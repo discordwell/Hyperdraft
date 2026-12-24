@@ -222,7 +222,7 @@ const STOPS: readonly Stop[] = [
       ...ACTS.map((_, act): Offer => ({ how: "choose", chance: chance(WRECK.odds.part), draws: [{ pool: laid(act) }], acts: [act + 1] })),
     ],
   },
-  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull, refit a card, clear a Jammed card, or break up a ship of yours, which mends ${QUIET.strip.hull} hull and takes the card out of the deck.`] },
+  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull${QUIET.mend.times === 1 ? ", once in one Cover" : ""}, refit a card, clear a Jammed card, or break up a ship of yours, which mends ${QUIET.strip.hull} hull and takes the card out of the deck.`] },
   {
     id: "yard", name: STOP_NAMES["yard"]!, as: "shop",
     gives: [`${YARD.plates.hull} hull for ${cost(YARD.plates.price)}, as often as you like.`, `Strikes a card out of your deck for ${cost(YARD.strike)}, and ${YARD.more} more each time after.`, `Builds a ship again that was lost for good, for ${cost(YARD.rebuild)}.`, "No part that a captain still ahead of you on the map carries is sold there or lies in a wreck, as long as there is another."],

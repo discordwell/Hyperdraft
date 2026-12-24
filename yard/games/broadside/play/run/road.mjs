@@ -197,7 +197,7 @@ export function road(toy) {
     }
     if (kind === 'quiet') {
       const done = w.does ?? [], t = does(s) /* what is wrenched off her when she turns comes after the watches, and none of them can mend it */, left = QUIET.watches - watches(done), more = (d) => add(d, { does: [...done, d] })
-      if (left >= QUIET.mend.watches && t.hull < t.of) more('mend')
+      if (left >= QUIET.mend.watches && t.hull < t.of && count(done, 'mend') < QUIET.mend.times) more('mend')
       if (left >= QUIET.strip.watches) for (const id of new Set(t.deck.filter(isShip))) more(`strip:${id}`)
       if (left >= QUIET.clear.watches && t.deck.includes(JAMMED)) more('clear')
       if (left >= QUIET.refit.watches) for (const id of refits(t)) more(`refit:${id}`)
