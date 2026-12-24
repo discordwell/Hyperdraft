@@ -106,6 +106,9 @@ MANUAL = (
          "how many cards do i draw", "how do i draw more cards", "get more cards", "my hand is empty"),
         ("Should I summon first or attack first?", "Summon first. After the first attack you can go on attacking, play Quick spells and traps, and guess. Anything else ends your attacks for this turn.",
          "attack first or summon first", "what comes first", "when do i summon"),
+        ("How do I lay a card face-down?", "Drag it onto your side and let go where it says “Face-down”. A monster lies there in defence, and is your one monster of the turn. A spell or a "
+         "trap lies in the small row.",
+         "how to put a card face down", "set a card", "set a monster", "how do i set a trap", "play a card upside down"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("monsters", "Monsters", (
         "Your one monster a turn comes from your hand, standing in attack or lying face-down in defence.",
@@ -127,16 +130,22 @@ MANUAL = (
         ("How do I turn a monster to defence?", "Pick it up, and beside it stands “To defence”: let go there. Not in the turn it came, and not after it attacked.",
          "how do i switch to defence", "how do i switch to attack", "change to defence", "turn my monster"),
         ("What is defence for?", "A monster in defence costs you no life when it falls. It lies on its side, uses its DEF, and cannot attack.",
-         "what does defence do", "what is defence for", "why does my monster lie on its side", "monster is sideways"),
+         "what does defence do", "what is defence for", "why does my monster lie on its side", "monster is sideways",
+         "a card lying sideways", "the card lying sideways with a blue shield"),
         ("What do ATK and DEF mean?", "ATK counts while a monster stands in attack, DEF while it lies in defence. The higher number wins the fight.",
          "what is atk", "what is def", "the numbers on a monster", "how strong is my monster"),
         ("What does the level of a monster mean?", "How much it costs to summon the monster. Up to level {FREE} it is free, level {COSTS_ONE} cost one of your monsters, higher ones two.",
          "what is a level", "what are the stars on a card"),
         ("Why can’t I play this card?", "You have summoned a monster already this turn, or this one is too strong to come without giving up others. Or a spell has nothing to do now. A "
          "trap is laid face-down first, and works from the next turn on. The cards you can play now have a gold edge."),
-        ("Where did my monster go?", "To the graveyard, when it was destroyed or given up. Or they took it: Brain Control and Enemy Controller for a turn, and Thousand-Eyes Restrict "
-         "swallows it.",
-         "they took my monster", "my monster is on their side", "they stole my monster", "my monster disappeared", "my monster is stuck to theirs"),
+        ("Where did my monster go?", "To the graveyard, when it was destroyed or given up. Or it was banished, by D.D. Warrior Lady for one: it lies at the card with a cross and does "
+         "not come back. Or they took it: Brain Control and Enemy Controller for a turn, and Thousand-Eyes Restrict swallows it.",
+         "they took my monster", "my monster is on their side", "they stole my monster", "my monster disappeared", "my monster is stuck to theirs",
+         "my monster is gone and not in the graveyard", "it is not in the graveyard"),
+        ("Why did the ATK of my monster change?", "Another card makes it stronger, such as The A. Forces or Command Knight, and its number falls when that card is gone. Blade Knight is stronger "
+         "only while you hold one card or none. Breaker the Magical Warrior gives up what it came with.",
+         "my monster was stronger before", "my monster lost attack", "why is my monster weaker now", "its number went down again",
+         "monster was 1700 and now only 1500 again"),
     ), "test_monsters_as_the_wiki_tells_it"),
     ("attack", "An attack", (
         "Each monster that stands in attack can attack once a turn. The higher number stands.",

@@ -70,7 +70,8 @@ MANUAL = (
         ("What does the sun with the number mean?", "Down to there the light reaches, and both sides see everything in it. In so many rounds as the number says it goes one depth deeper.",
          "what is the sun with the number", "small sun on the left with a number", "why does the light move", "what does the sun mean"),
         ("What are the depths?", "{NAMES}, from the top to the bottom. A shot loses {ONE} for each depth it crosses, and the light comes down from above.",
-         "what is crush", "what does crush mean", "what happens at the bottom of the sea", "what are the flags on the left", "the levels of the sea"),
+         "what is crush", "what does crush mean", "what happens at the bottom of the sea", "what are the flags on the left", "the levels of the sea",
+         "the coloured flags on the rope", "the flags on the rope on the left"),
     ), "test_the_light_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "You draw a card, get {TORPEDOES} Torpedoes and {SONAR} Sonar, and each of your boats loads a torpedo. Then do as much as you can pay for, in any "
@@ -103,6 +104,8 @@ MANUAL = (
          "how do i play a boat", "how do i use a card", "put a boat in the water"),
         ("Why did my boat explode at the start of their turn?", "It lay at the depth of a Magnetic Mine. That hits the boat of yours with the most hull there, and is gone.",
          "something exploded next to my boat at the start of their turn", "what is a mine", "hit by a mine"),
+        ("What is the number on a standing order?", "So much damage it does to the other side’s Flagship when its own side’s turn ends, as things lie now.",
+         "the number on a doctrine", "the number on the card that stays"),
     ), "test_boats_and_orders_as_the_wiki_tells_it"),
     ("moving", "Rising and diving", (
         "Once a turn each boat can go one depth up or down. To rise is free. To dive costs {ONE} Sonar, and makes the boat dark again.",
@@ -112,9 +115,11 @@ MANUAL = (
         ("Can every boat go down to {BOTTOM}?", "No. The card says how high and how deep it can go."),
         ("How do I dive?", "Drag the boat one depth down. That costs {ONE} Sonar, once a turn, and not in the turn it was launched.",
          "how do i dive", "how do i move a boat", "how do i rise", "go deeper",
-         "how do i go deeper"),
+         "how do i go deeper",
+         "make my submarine go deeper"),
         ("Why can’t my boat go deeper?", "It has moved this turn, or was launched this turn, or you have no Sonar, or its card does not let it go lower.",
-         "boat wont go any deeper", "cant put my boat at the bottom", "why cant i dive", "my boat does not move"),
+         "boat wont go any deeper", "cant put my boat at the bottom", "why cant i dive", "my boat does not move",
+         "my boat wont go down to where the other one is", "it does not go down to that depth"),
     ), "test_rising_and_diving_as_the_wiki_tells_it"),
     ("firing", "Firing", (
         "A boat holds one torpedo. It can fire at any enemy boat you see, at any depth. The torpedo hits with the boat’s power, {ONE} less for each depth "
@@ -135,7 +140,9 @@ MANUAL = (
          "why cant i shoot", "why cant i fire at it", "why cant i shoot the shadow", "why cant my new boat fire", "my new boat wont fire",
          "their ship is right there but i cant hit it", "why cant i attack"),
         ("Why did my shot do less damage?", "It loses {ONE} for each depth between your boat and the other. Fire from the same depth, and nothing is lost.",
-         "why did my shot do less damage", "my shot did less damage than the number says", "what does the minus with the arrow mean"),
+         "why did my shot do less damage", "my shot did less damage than the number says", "what does the minus with the arrow mean",
+         "my sub did less than its attack", "it hit for less than its number",
+         "it says 3 damage but did only 1"),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
         "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "
@@ -158,7 +165,8 @@ MANUAL = (
          "why cant my boat guard", "why cant i block", "cant block with my planes", "drones cannot guard"),
         ("Why was my boat hit when I fired?", "A loaded boat of theirs guarded, perhaps the one you fired at. It took your torpedo, and fired back at the same moment.",
          "i shot and my own boat got hit", "my boat was hit in my own turn", "they fired back",
-         "i fired first and my own sub got damaged"),
+         "i fired first and my own sub got damaged",
+         "i fired and lost health myself"),
     ), "test_guarding_as_the_wiki_tells_it"),
     ("signs", "The signs", (
         "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",
@@ -184,9 +192,12 @@ MANUAL = (
         ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
         ("Why did my Flagship lose hull without a shot?", "A card did it. Black Sea Doctrine takes {ONE} for each of their dark boats when their turn ends, and Crush-Depth Doctrine {ONE} for each of their "
          "dives.",
-         "my flagship lost life and nobody shot", "why did my boat take damage at the end of the turn", "why do i lose life each turn"),
+         "my flagship lost life and nobody shot", "why did my boat take damage at the end of the turn", "why do i lose life each turn",
+         "it says sunk by a doctrine but no boat hit me", "a doctrine hit me"),
         ("What is my life?", "The hull of your Flagship, the white number on your largest boat. It starts at {HULL}. When the Flagship sinks, you have lost.",
-         "how much life do i have", "what is a flagship", "where is my life", "the hull of my big ship", "hull of my flagship"),
+         "how much life do i have", "what is a flagship", "where is my life", "the hull of my big ship", "hull of my flagship",
+         "my flagship",
+         "do i have to sink all of them or only the big one"),
     ), "test_winning_as_the_wiki_tells_it"),
     ("start", "The start", (
         "Chance says who begins. That side is dealt {DEALT_FIRST} cards, the other {DEALT_SECOND}, with {MORE_TORPEDOES} Torpedo and {MORE_SONAR} Sonar more. "
