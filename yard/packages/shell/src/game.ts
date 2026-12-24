@@ -1870,8 +1870,9 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
-   * Draws the interface's sounds, the page's drawn beds and then every other sound before the first press, once the page
-   * waits for none of its pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
+   * Makes the page's audio context, asleep until the first press, and draws the interface's sounds, the page's drawn beds
+   * and then every other sound before that press, once the page waits for none of its pictures, so that press neither stalls
+   * nor waits. Absent: all is made and drawn from the first press on.
    */
   readonly early?: boolean;
   /**
