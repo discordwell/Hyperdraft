@@ -187,7 +187,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   counts at the moment, `then`: what it counts next turn, and `cord`: it is still to put the light out, or did so this
  *   turn (foe-words/moon.ts; the Devil in the moon).
  * - `quick`: as she Highballs it makes its move, before the train goes round again, and none as the foes' turn comes
- *   (foe-words/round.ts).
+ *   (foe-words/round.ts). `parting`: felled in a turn of hers that it began with more than half its health, it makes its
+ *   move first (the same file).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -217,6 +218,7 @@ export type FoeData = {
   readonly beside?: { readonly n: number; readonly back?: true };
   readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number; readonly then?: number; readonly cord?: "held" | "pulled" };
   readonly quick?: true;
+  readonly parting?: true;
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -359,6 +361,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  * - `moves`: the moves each foe has made in the foes' turn, by its uid, in order, one it has begun among them; absent before the first.
  * - `landing`: what becomes of the foe's hit now landing (`Landing`), null whenever nothing is. The forecast reads it as core
  *   tells the hit.
+ * - `parting`: the foes that make their move first, if they fall before the foes' turn (`FoeData.parting`): those with
+ *   more than half their health as the turn started. One that has made it is out of it. Absent for none.
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
  *   from Daisy since the turn began, by the foe (`rob` asks whether any of its hit got to her).
  * - `hits`: the damage each carriage hits for as this turn's end was begun, by its card, or null before it: whom "the
@@ -385,6 +389,7 @@ export type TurnTally = {
   swung: number[];
   boilers: number;
   highballed: number;
+  parting?: number[];
   hitFoes: number[];
   reached: Record<string, number>;
   hits?: Readonly<Record<string, number>> | null;
@@ -666,7 +671,8 @@ export type RoadRun = {
  *   `lampOut` (foe): a foe with the moon behind it puts the light out at half its health, told after the hit that took it there.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
- * - `quick` (foe): she Highballs, and this foe makes its move first (`FoeData.quick`), told before it.
+ * - `quick` (foe): she Highballs, and this foe makes its move first (`FoeData.quick`), told before it. `parting` (foe): the
+ *   hit about to land fells this foe, and it makes its move first (`FoeData.parting`), told before it.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
  * - `handsOut` (card, foe): a foe puts a bottle in your hand. `encore` (card, foe; n how many times it does its act now):
  *   you drank one. `swigs` (foe; n of them): it drinks the ones you left, its Strength told next.
@@ -677,7 +683,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -881,6 +887,10 @@ export type TrainPort = {
   readonly showsNext: (foe: number, moves: readonly string[], turns: number) => void;
   /** A foe makes the move it shows now, in her turn, and none as the foes' turn comes (core `movesNow`). */
   readonly movesNow: (foe: number) => void;
+  /** Whether a hit (as `hit` takes it) would fell a foe as it stands, past its Block. */
+  readonly fells: (foe: number, n: number, by: By, attack: boolean, most?: number) => boolean;
+  /** A foe loses all its Block. */
+  readonly bares: (foe: number) => void;
   /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */
   readonly addFoe: (key: string, hp: number) => number;
   /** A foe is back at the health it came with; what it gained. */

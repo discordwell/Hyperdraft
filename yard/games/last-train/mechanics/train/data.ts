@@ -115,6 +115,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   bets: [(x) => isObj(x) && some(x["first"]) && some(x["step"]) && optional(x, "hard", some), "a first bet and a step of 1 or more"],
   bottles: [(x) => Array.isArray(x) && x.length > 0 && x.every((r) => Array.isArray(r) && r.length > 0 && r.every((b) => typeof b === "string")), "the bottles of each turn"],
   quick: [(x) => x === true, "true"],
+  parting: [(x) => x === true, "true"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 

@@ -1025,6 +1025,26 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a1_heelers", HEELERS, spare(15)), script: [end(), now(hp(HP - SNAP), seen("named", [])), end(), now(hp(HP - SNAP - NIP))] },
     ],
   },
+  "intent-falls": {
+    says: "fact",
+    shows: "On Hard the third Vulture, felled on turn 1 from all its health, bites first; on Regular it falls without a bite. The second on Hard, felled on turn 2, bites first where it starts that turn with 1 more than half its health, and not where it starts it with half.",
+    plays: (["regular", "hard"] as const).map((difficulty): Play => ({
+      setup: fightOf("a3_birds", VULTURES, [...KILLER, ...spare(10)], { difficulty }),
+      script: [...kill("VultureC"), now(foesAre("VultureA", "VultureB"), hp(HP - (difficulty === "hard" ? blow("vulture", 1, 2, HARD) : 0)))],
+    })),
+    run: () => {
+      const half = Math.floor(HARD.vulture.hp / 2);
+      /** What felling the second bird on turn 2 costs her, begun with this health. The deck's cards have the uids of their places. */
+      const costs = (health: number): number => {
+        const whole = buildExampleState(game, fightOf("a3_birds", VULTURES, [...spare(5), ...KILLER, ...spare(5, 6)], { difficulty: "hard" }));
+        const two = take(edit(whole, (es) => void (es.enc.enemies[1]!.hp = health), game), "endTurn:").state;
+        const felled = ["play:6", "play:7", "play:8", "play:9", "play:10:e2"].reduce((s, key) => take(s, key).state, two);
+        expect(felled.screen.screen === "encounter" && felled.screen.enc.enemies.map((e) => e.uid as number)).toEqual([1, 3]);
+        return two.run.hp - felled.run.hp;
+      };
+      expect([costs(half), costs(half + 1)]).toEqual([0, blow("vulture", 2, 1, HARD)]);
+    },
+  },
   "intent-two": {
     says: "no",
     shows: "Two carriages are laid on turn 3, and the Company Town and its first model both go for the back one. The Town's hit destroys it, the model's lands on you, and the carriage ahead is untouched.",

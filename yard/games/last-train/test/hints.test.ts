@@ -125,6 +125,7 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
   },
   "tie_burner: the front carriage": () => when("tie_burner", word("light:front"))[0] === 1,
   "coyote: the other goes mad": (r) => starts("coyote").length === 2 && r.coyote.data.mad! > 20,
+  "vulture: on Hard, and on Hard alone, each moves before it falls": () => [HARD.vulture, FOES.vulture].map((f) => f.data.parting === true).join() === "true,false",
   "vulture: it flies, and hits hardest the turn after it takes one": (r) => r.vulture.data.air === true && movesOf(r.vulture, 0).every((m, i) => i === 0 || (dealt(m) === Math.max(...r.vulture.cycle.map((x) => dealt([x])))) === all(movesOf(r.vulture, 0)[i - 1]!).some(word("hook:blocker"))),
   "gun_car: the most hits, so the most from Strength": (r) => {
     const count = (k: FoeKey): number => Math.min(...movesOf(r[k], 0).map((m) => all(m).reduce((n, d) => n + ("hit" in d ? (d.times ?? 1) : 0), 0)));
