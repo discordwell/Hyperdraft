@@ -32,6 +32,14 @@ export function ActionButton(props: {
   readonly tip?: TipProps | null | undefined;
   /** A control that moves the game on (END TURN, SKIP, LEAVE ...): the screen checks hold it whole on screen. */
   readonly moveOn?: string | undefined;
+  /**
+   * A thing that costs something. As asked, 2026-12-24: "one press on the goods shows the thing large with its price and a
+   * button that says what it does ("BUY 90"); only that button ... pays. A press on the goods never does, not the first, not
+   * the second". So it sends nothing: what stands round it takes it up (CardList.tsx `useTaken`).
+   */
+  readonly goods?: boolean | undefined;
+  /** The button that pays, or gives something up: it is named so for the player's hand and for the tests (page.ts `ATTR.pays`). */
+  readonly pays?: boolean | undefined;
   /** What a screen reader calls it, where the game says it better than the engine's name for the action; absent, that name. */
   readonly label?: string | undefined;
   /** The control's name for a gesture or a test (page.ts `data-control`). */
@@ -64,7 +72,9 @@ export function ActionButton(props: {
       {...props.attrs}
       className={props.className}
       style={props.style}
-      data-action-key={legal ? (key ?? undefined) : undefined}
+      data-action-key={legal && props.goods !== true ? (key ?? undefined) : undefined}
+      data-goods={legal && props.goods === true ? (key ?? undefined) : undefined}
+      data-pays={props.pays === true ? "" : undefined}
       data-action-name={name}
       data-control={props.control}
       data-danger={props.danger === true ? "true" : undefined}
@@ -73,7 +83,7 @@ export function ActionButton(props: {
       disabled={!legal}
       aria-description={!legal ? props.reason : undefined}
       onClick={(event) => {
-        if (key === null || (props.keyboardOnly && event.detail !== 0)) return;
+        if (key === null || props.goods === true || (props.keyboardOnly && event.detail !== 0)) return;
         props.onPressed?.();
         store.send({ kind: "act", key: key as ActionKey });
       }}

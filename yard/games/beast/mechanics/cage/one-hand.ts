@@ -158,7 +158,7 @@ export type AtDoor = { readonly push: number; readonly costs: number | null };
  * and its door (`doors`), by how many more cards he has played by then, none first and his whole hand last. One alone where
  * no card he plays makes anything in there push harder.
  *
- * Regression (a player, 2026-12-22, in Lost Property): the Rat Swarm pushes 2 harder for each card played and takes three
+ * Regression (a player, 2026-12-22, in Lost Property): SCP-610 pushes 2 harder for each card played and takes three
  * to frighten, and its sign said the four bars would hold it, as they would have before the first.
  */
 export type OneMore = { readonly uid: number; readonly wins: readonly number[]; readonly doors: readonly AtDoor[] };

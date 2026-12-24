@@ -1,15 +1,12 @@
-import type { Drawn, Others, Pt } from "../lines.ts";
+import type { Drawn, Pt } from "../lines.ts";
 import { box, ellipse, flat, laid, n, poly, stroke, under } from "../lines.ts";
-import { fromTheBottom } from "./bottom.ts";
-import { HIM_SITTING, RUTH_READING, cutOut } from "./cut_out.ts";
-import { INK, doormanToUs } from "./after_you.ts";
-import { BAR, BAR_LIT, DARK, DOOR, DOOR_LIT, DOOR_SHADE, FLOOR_BACK, barred, block, bunkIn, cage, chalk, inked, line, shutDoor, tagged } from "./block.ts";
-import { greyMan } from "./shut_in.ts";
+import { RUTH_READING, cutOut } from "./cut_out.ts";
+import { INK } from "./after_you.ts";
+import { BAR, BAR_LIT, block, cage, inked, line, tagged } from "./block.ts";
 
-// The story's pictures from the end of Act 2 to the last fight (2026-12-23), in the hand of the opening's paintings and
-// in their measure (1672 by 941): Ruth let out and O-5 shut in by her own book, the yard emptying through the gate, his
-// block with every door shut, and SCP-3125 on every screen. Each says who, where and what has just happened with its
-// words covered (the coordinator, ADDENDUM-289).
+// The two pages of the story with no painting of their own yet (2026-12-23), in the hand of the opening's paintings and in
+// their measure (1672 by 941): O-5 shut in by her own book, and SCP-3125 on every screen with its cage empty. Each says
+// who, where and what has just happened with its words covered (the coordinator, ADDENDUM-289).
 
 // ---- O-5 ----------------------------------------------------------------------------------------------------------------
 
@@ -17,11 +14,11 @@ const WOOL = "#2b2744", WOOL_LIT = "#4a4570", WOOL_SHADE = "#1b1930", DRESS = "#
 const HAIR = "#8d92ab", HAIR_LIT = "#b9bfd1", HAIR_SHADE = "#666a86", SKIN = "#dba58f", SKIN_SHADE = "#b97f72", GOLD = "#e8ad3f", GOLD_LIT = "#f8d97c", GLOVE = "#f4efe2", GLOVE_SHADE = "#cdc6c0";
 
 /** A hand round a bar, its middle at (`x`, `y`). */
-export const gripping = (x: number, y: number, left: boolean, ink = GLOVE, shade = GLOVE_SHADE): string =>
+const gripping = (x: number, y: number, left: boolean, ink = GLOVE, shade = GLOVE_SHADE): string =>
   `<g transform="translate(${n(x)} ${n(y)})${left ? "" : " scale(-1 1)"}">${inked("M-24 -22C-20 -34 8 -36 20 -28C28 -22 26 -12 20 -8C28 -4 28 8 20 12C26 18 22 30 12 30C-4 34 -22 30 -26 18C-32 4 -30 -12 -24 -22Z", ink, 5)}${flat("M-24 16C-14 26 4 28 18 22C18 28 14 30 10 30C-4 33 -20 29 -24 16Z", shade)}${line("M20 -8C8 -10 -2 -8 -8 -4M20 12C8 10 -2 12 -8 14", 3.4)}</g>`;
 
-/** O-5 as the fight shows her (o5.ts), her feet at 0,0 and 500 tall; her hands on the bars either side of her when `held`, by her sides when not. */
-export function o5(held: number | null): string {
+/** O-5 as the fight shows her (o5.ts), her feet at 0,0 and 500 tall, her hands on the bars `held` to either side of her. */
+function o5(held: number): string {
   let out = "";
   // Her cape, its lining, her shoes.
   out += inked("M-66 -352C-104 -300 -128 -160 -150 -34C-110 -14 -70 -22 -40 -14L40 -14C70 -22 110 -14 150 -34C128 -160 104 -300 66 -352Z", WOOL, 6);
@@ -32,11 +29,7 @@ export function o5(held: number | null): string {
   out += inked("M-46 -346C-56 -240 -60 -120 -62 -22C-30 -14 30 -14 62 -22C60 -120 56 -240 46 -346Z", DRESS, 6) + flat("M24 -344C38 -230 42 -110 42 -18L60 -23C58 -120 54 -240 44 -344Z", DRESS_SHADE) + line("M0 -300V-18", 3.4);
   for (const y of [-190, -146, -102, -58]) out += inked(ellipse(0, y, 6, 6), GOLD, 3.4);
   // Her arms.
-  if (held === null) {
-    for (const s of [-1, 1]) out += `<g transform="scale(${s} 1)">${inked("M46 -340C78 -336 92 -300 96 -250C98 -216 96 -190 92 -170L62 -172C64 -210 60 -260 46 -290Z", DRESS, 6)}${inked("M60 -176L94 -174L93 -158L60 -160Z", GOLD, 4.4)}${inked("M62 -160C58 -140 62 -120 74 -114C88 -112 94 -130 92 -158Z", GLOVE, 5)}</g>`;
-  } else {
-    for (const s of [-1, 1]) out += `<g transform="scale(${s} 1)">${inked(`M46 -340C76 -338 96 -300 102 -262C108 -244 ${held - 4} -238 ${held - 8} -262L${held + 24} -270C${held + 18} -218 ${held - 10} -204 92 -212C66 -224 52 -270 46 -300Z`, DRESS, 6)}${inked(`M${held - 14} -272L${held + 26} -282L${held + 28} -264L${held - 10} -254Z`, GOLD, 4.4)}</g>`;
-  }
+  for (const s of [-1, 1]) out += `<g transform="scale(${s} 1)">${inked(`M46 -340C76 -338 96 -300 102 -262C108 -244 ${held - 4} -238 ${held - 8} -262L${held + 24} -270C${held + 18} -218 ${held - 10} -204 92 -212C66 -224 52 -270 46 -300Z`, DRESS, 6)}${inked(`M${held - 14} -272L${held + 26} -282L${held + 28} -264L${held - 10} -254Z`, GOLD, 4.4)}</g>`;
   // The cape's collar over her shoulders, and its two wings.
   for (const s of [-1, 1]) out += `<g transform="scale(${s} 1)">${inked("M18 -352L48 -372L104 -442C102 -404 90 -368 62 -344Z", CRIMSON, 6)}${flat("M62 -346C88 -368 100 -402 103 -436L74 -376Z", CRIMSON_SHADE)}</g>`;
   out += inked("M-20 -368C-60 -366 -92 -352 -92 -334C-90 -318 -58 -320 -36 -328L0 -322L36 -328C58 -320 90 -318 92 -334C92 -352 60 -366 20 -368Z", WOOL, 6) + stroke("M-80 -340C-66 -352 -44 -356 -28 -356M80 -340C66 -352 44 -356 28 -356", WOOL_LIT, 5);
@@ -55,30 +48,6 @@ export function o5(held: number | null): string {
   return out + line("M-6 -432C-3 -436 3 -436 6 -432", 6);
 }
 
-// ---- the end of Act 2 ----------------------------------------------------------------------------------------------------
-
-/** Ruth a step out of a door, the binder in her arms, her face to screen-left: `k` is how large. */
-function ruthWalking(others: Others, x: number, foot: number, k: number): string {
-  // Painted, she stands, and she is worried: her legs, her mouth and her brow are drawn again.
-  const legs = inked("M-14 -222L42 -222C44 -160 52 -96 66 -40L30 -28C14 -70 0 -110 -8 -150Z", "#263a4b") + inked("M28 -30L66 -42C76 -36 84 -22 80 -14C74 -4 58 0 44 0C28 2 10 4 8 -8C8 -18 18 -24 28 -30Z", "#c6c1b4") + inked("M-36 -222L26 -222C22 -150 0 -84 -30 -22L-66 -36C-50 -90 -40 -150 -36 -222Z", "#314759") + inked("M-70 -38C-88 -34 -104 -26 -104 -14C-102 -4 -92 -2 -82 -2L-40 -4C-32 -6 -30 -16 -30 -26Z", "#e1dcd0");
-  const glad = flat(ellipse(108.5, 93, 12, 6), "#e2c5cc") + flat("M102 37L121 38L121 47L102 47Z", "#e2c5cc") + stroke("M97 90C102 99 114 99 119 89", INK, 3) + stroke("M104 41C109 35 114 35 118 38", INK, 3.6);
-  return `<g data-who="keeper" transform="translate(${n(x)} ${n(foot)}) scale(${k})">${legs}<g clip-path="url(#ruth-top)">${others.as("keeper", "idle", 0, 0, 530, true)}<g transform="scale(-1.016 1.016) translate(-81 -526)">${glad}</g></g></g><defs><clipPath id="ruth-top"><path d="M-120 -560H120V-214H-120Z"/></clipPath></defs>`;
-}
-
-/** "Thank you." "Don't tell anyone.": the Beast holds a cell's door open, Ruth comes out of it, and O-5 is in a cage beside them. */
-export const letOut: Drawn = (_, _size, him, others) => {
-  let out = block(690, [150, 760, 1300]);
-  // The open cell: its frame, the dark, the bunk, the light on its floor.
-  out += inked(box(692, 150, 336, 552), DOOR, 6) + flat(box(698, 156, 324, 7), DOOR_LIT) + inked(box(716, 176, 288, 526), DARK, 5) + bunkIn(850, 520, 154) + flat(poly([[716, 702], [1004, 702], [1070, 776], [690, 776]]), FLOOR_BACK);
-  // Its leaf, swung out toward us.
-  out += inked(poly([[704, 170], [560, 96], [560, 838], [704, 716]]), DOOR, 6) + flat(poly([[698, 178], [568, 112], [568, 122], [698, 188]]), DOOR_LIT) + inked(poly([[560, 96], [540, 102], [540, 830], [560, 838]]), DOOR_SHADE, 5);
-  out += flat(poly([[596, 222], [668, 246], [668, 366], [596, 360]]), DARK) + [614, 632, 650].map((x) => { const top = 222 + (x - 596) * 0.33; return inked(box(x - 4, top, 8, 360 + (x - 596) * 0.08 - top), DOOR, 3.4); }).join("") + line(poly([[596, 222], [668, 246], [668, 366], [596, 360]]), 5);
-  for (const [x, y] of [[580, 140], [688, 196], [580, 800], [688, 700]] as const) out += inked(ellipse(x, y, 5, 6), BAR_LIT, 3);
-  out += under(330, 872, 250, "#3f6680") + him("camattack", 310, 868, 640);
-  out += under(890, 836, 130, "#3f6680") + ruthWalking(others, 892, 832, 1.04);
-  return out + under(1400, 852, 260, "#3f6680") + `<g data-lock="">${cage(1190, 226, 420, 622, 5, `<g data-who="boss-2" transform="translate(1400 812) scale(1.02)">${o5(null)}</g>`, [1558, 262])}</g>`;
-};
-
 /** "It's your book, O-5.": she has the bars in both hands, and Ruth the book open before her. */
 export const heldByTheBook: Drawn = (_, _size, _him, others) => {
   let out = block(860, [420, 1160]);
@@ -95,59 +64,7 @@ export const heldByTheBook: Drawn = (_, _size, _him, others) => {
 
 // ---- the yard ------------------------------------------------------------------------------------------------------------
 
-const NIGHT = "#222870", STEEL = "#566ab6", STEEL_LIT = "#7d90cf", STEEL_SHADE = "#3a4c96", LEMON = "#f4e25a", ROAD = "#3f4a96", RIVET = "#b8c4c0";
-
-function yardPost(x: number, y: number, foot: number): string {
-  const w = 84;
-  const down = (at: number): number => Math.min(foot, at);
-  let bands = "";
-  for (let at = y + 46; at < foot; at += 92) bands += poly([[x, at], [x + w, down(at + 46)], [x + w, down(at + 92)], [x, down(at + 46)]]);
-  return flat(box(x, y, w, foot - y), LEMON) + flat(bands, STEEL_SHADE) + line(box(x, y, w, foot - y), 6) + inked(box(x - 8, y - 26, w + 16, 30), STEEL, 6) + inked(ellipse(x + w / 2, y - 40, 20, 18), "#fdf7dc", 5);
-}
-
-/** A leaf of the gate swung open, from its hinge at `x0` to its end at `x1`, its foot and head falling away from (`y0`, `f0`) to (`y1`, `f1`). */
-function openLeaf(x0: number, x1: number, y0: number, f0: number, y1: number, f1: number): string {
-  let out = "";
-  const at = (t: number): readonly [number, number, number] => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, f0 + (f1 - f0) * t];
-  for (let i = 0; i <= 5; i++) { const [x, y, f] = at(i / 5); out += inked(box(x - 7, y, 14, f - y), RIVET, 4.6) + flat(box(x - 4, y + 4, 4, f - y - 8), "#e4ece8") + inked(poly([[x - 10, y + 2], [x, y - 32], [x + 10, y + 2]]), RIVET, 4.6); }
-  for (const t of [0.05, 0.5, 0.94]) { const y = (k: number): number => { const [, a, f] = at(k); return a + (f - a) * t; }; out += inked(poly([[x0, y(0)], [x1, y(1)], [x1, y(1) + 26], [x0, y(0) + 26]]), STEEL, 5); }
-  return out;
-}
-
-/** Everybody out ("Everyone's leaving. You could go too."): the front gate wide open, the Doorman at it, and all of them running for it past the Beast. */
-export const everyoneLeaves: Drawn = (plate, size, him, others) => {
-  let out = laid(plate, size);
-  out += `<defs><linearGradient id="leaving-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="300"><stop offset="0" stop-color="#222870"/><stop offset=".5" stop-color="#4a3c94"/><stop offset="1" stop-color="#684cb0"/></linearGradient></defs>${flat(box(620, 0, 1052, 500), "url(#leaving-sky)")}`;
-  out += [[760, 90], [850, 200], [930, 60], [1020, 150], [1120, 80], [1210, 190], [1480, 120], [1590, 70], [1620, 210], [900, 300], [1160, 290]].map(([x, y]) => flat(box(x!, y!, 5, 5), LEMON)).join("");
-  // The road away over the hills, and the yard's ground before it.
-  out += flat("M620 470C730 410 860 404 960 440C1080 392 1220 390 1330 432C1450 404 1580 410 1672 430V700H620Z", NIGHT) + flat("M1120 408C1160 420 1160 436 1110 452C1000 486 900 540 770 700H1250C1190 600 1150 540 1200 500C1240 466 1210 420 1150 404Z", ROAD);
-  out += flat("M620 690H1672V941H620Z", "#566ab0") + flat("M740 690H1290L1420 941H420Z", "#6478ba") + stroke("M620 690H1672", NIGHT, 4);
-  // Those already on the road, the smallest furthest off.
-  for (const [who, x, foot, tall] of [["beast_guard", 1146, 446, 34], ["kennel_dog", 1116, 470, 48], ["beast_eyes", 1000, 528, 92], ["beast_guard", 1092, 552, 88], ["kennel_dog", 950, 600, 120], ["beast_eyes", 1080, 690, 210]] as const) out += others.as(who, "attack", x, foot, tall);
-  out += openLeaf(660, 512, 130, 700, 70, 800) + openLeaf(1330, 1540, 130, 700, 70, 830) + yardPost(620, 90, 700) + yardPost(1290, 90, 700);
-  // Those at the gate and those still in the yard.
-  out += others.as("beast_moth", "attack", 1010, 330, 200) + others.as("beast_moth", "attack", 800, 210, 130) + others.as("fence_walker", "attack", 850, 770, 440);
-  out += under(1130, 812, 150, "#46589c") + `<g transform="translate(1130 812) scale(-1.04 1.04)">${fromTheBottom()}</g>` + under(610, 866, 100, "#46589c") + others.as("beast_guard", "attack", 610, 862, 330) + under(930, 902, 120, "#46589c") + others.as("kennel_dog", "attack", 930, 900, 330);
-  out += under(1490, 872, 116, "#46589c") + `<g data-who="villain" transform="translate(${n(1490 - 480 * 0.78)} ${n(872 - 872 * 0.78)}) scale(.78)">${doormanToUs()}</g>`;
-  return out + under(240, 900, 210) + him("host", 240, 896, 640);
-};
-
-// ---- his block, full ------------------------------------------------------------------------------------------------------
-
-/** "Is he gone?" "No. I live here.": every door shut and marked, The Grey Man at the bars of his, and the Beast on the bench beside it. */
-export const everyDoorShut: Drawn = (_, _size, _him, others) => {
-  let out = block(744, [40, 640, 1240]);
-  const mark = (x: number): string => chalk(`M${x + 8} 470L${x - 4} 590`, 13);
-  out += shutDoor(66, 190, 220, 744, barred(114, 240, 124, 120, 4), mark(176)) + shutDoor(1512, 190, 220, 744, barred(1560, 240, 124, 120, 4), mark(1622));
-  // His window, as wide as his door: him behind it, and his hands round two of its bars.
-  const at = { x: 418, y: 206, w: 232, h: 262 } as const;
-  const see = `<defs><clipPath id="his-window"><path d="${box(at.x, at.y, at.w, at.h)}"/></clipPath></defs><g clip-path="url(#his-window)">${flat(box(at.x, at.y, at.w, at.h), "#0d4a45")}<g data-who="boss-1" transform="translate(522 824) scale(2.05)">${greyMan(0.8)}</g></g>`;
-  const hands = `<g transform="translate(476 424) scale(.94)">${gripping(0, 0, true, "#d5dcd8", "#aab6b8")}</g><g transform="translate(592 424) scale(.94)">${gripping(0, 0, false, "#d5dcd8", "#aab6b8")}</g>`;
-  out += shutDoor(378, 160, 312, 744, barred(at.x, at.y, at.w, at.h, 3, see) + hands, chalk("M544 512L528 650", 16));
-  // The bench he sits on, and him.
-  out += under(1040, 866, 350, "#3f6680") + inked(box(800, 716, 22, 104), DOOR_SHADE) + inked(box(1408, 716, 22, 104), DOOR_SHADE) + inked(box(770, 690, 690, 30), "#f0e9d6", 6) + inked(box(770, 718, 690, 30), DOOR, 6) + flat(box(776, 722, 678, 6), DOOR_LIT);
-  return out + `<g data-who="player">${cutOut(HIM_SITTING, others.painting(HIM_SITTING.painting), "him-sitting", 1984, 98, 0.86, true)}</g>`;
-};
+const STEEL = "#566ab6", STEEL_LIT = "#7d90cf", STEEL_SHADE = "#3a4c96";
 
 // ---- SCP-3125, shut in ----------------------------------------------------------------------------------------------------
 
@@ -171,7 +88,7 @@ function finger(path: readonly Pt[]): string {
 }
 
 /** SCP-3125 as the fight shows it (scp_3125.ts), folded up to go in a cage: a five-sided rent, an eye with five fangs round it, and five fingers out of it. */
-export function fives(): string {
+function fives(): string {
   const turn = (k: number, r: number, off = 0): Pt => [Math.sin((k / 5) * 2 * Math.PI + off) * r, -Math.cos((k / 5) * 2 * Math.PI + off) * r];
   const rent = poly([0, 1, 2, 3, 4].map((k) => turn(k, 98, 0.62)));
   let out = inked(rent, VOID, 14) + stroke(rent, VIOLET, 7);
@@ -190,15 +107,11 @@ function screen(x: number, y: number, w: number, h: number, half: number): strin
   return out + stroke(`M${n(x - iw / 2 + 12)} ${n(y + ih / 2 - 22)}L${n(x - iw / 2 + 44)} ${n(y - ih / 2 + 14)}`, "#c9fbff", 5);
 }
 
-/** "Everybody, this is SCP-3125.": it is on every screen of the yard, and his camera is on a cage, with it inside or, `open`, with nobody in it any more. */
-const onScreens = (open: boolean): Drawn => (plate, size, him) => {
+/** "Everybody, this is SCP-3125.", in a run none of its spiders was shut in: it is on every screen of the yard, and his camera is on a cage with nobody in it. */
+export const onEveryScreenLoose: Drawn = (plate, size, him) => {
   let out = laid(plate, size) + `<defs><g id="fives">${fives()}</g></defs>`;
   out += inked(box(1030, 60, 26, 760), STEEL, 6) + inked(box(1590, 60, 26, 760), STEEL, 6) + inked(box(1000, 800, 86, 28), STEEL_SHADE, 5) + inked(box(1560, 800, 86, 28), STEEL_SHADE, 5) + inked(box(1010, 40, 626, 28), STEEL, 6);
   for (const [x, y, half] of [[1140, 160, 100], [1323, 160, 190], [1506, 160, 62], [1140, 350, 180], [1323, 350, 58], [1506, 350, 120], [1140, 540, 60], [1323, 540, 130], [1506, 540, 190]] as const) out += screen(x, y, 176, 176, half);
-  const inside = open ? "" : '<g data-smudge="smudge-caged" transform="translate(916 622) scale(1.06)"><use href="#fives"/></g>';
-  out += under(915, 852, 240) + `<g ${open ? 'data-open=""' : 'data-lock=""'}>${cage(716, 400, 400, 450, 4, inside, [1066, 436], ["#1f2a68", "#34458e"], open)}</g>`;
+  out += under(915, 852, 240) + `<g data-open="">${cage(716, 400, 400, 450, 4, "", [1066, 436], ["#1f2a68", "#34458e"], true)}</g>`;
   return out + under(330, 880, 230) + him("camattack", 330, 876, 680);
 };
-export const onEveryScreen = onScreens(false);
-/** The same page in a run none of its spiders was shut in. */
-export const onEveryScreenLoose = onScreens(true);
