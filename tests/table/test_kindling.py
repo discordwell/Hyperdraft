@@ -341,6 +341,21 @@ def test_the_number_at_a_paw_is_what_the_attack_then_does():
     assert len(seen) > 30
 
 
+@pytest.mark.parametrize("guard", range(13))
+def test_a_strike_asks_which_attack_only_where_both_do_something(guard):
+    """Stoke hits for 5 and Burn Everything for 12: what stands there afterwards says which of them did anything."""
+    st, hand = scene("furnace", "fenking", lights=("ember",) * 4), table_game("kindling").hand
+    st.sides[1].front.guard = guard
+    game, does = KindlingGame(st), {}
+    for m in moves(st, "attack"):
+        after = st.copy()
+        C.do(after, m)
+        does[move_id(m)] = C.left(after, after.sides[1].front) < C.left(st, st.sides[1].front) if after.sides[1].front else True
+    listed = [a for a in hand.legal(game, hand.decision(game)) if a.kind == "attack"]
+    assert {a.id for a in listed} == {*does} and len(does) == 2
+    assert {a.id for a in listed if not a.disabled_reason} == ({id for id, some in does.items() if some} or {*does})
+
+
 def test_a_paw_tells_everything_its_number_is_made_of():
     """What a creature's paw says of itself adds up, on both sides, in front and on the bench."""
     added = set()
