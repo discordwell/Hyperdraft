@@ -34,7 +34,7 @@ import { Toad } from "./toad-falls.ts";
 import { Tor } from "./tor.ts";
 import { Geode } from "./geode-room.ts";
 import { fallingAt, lastPieces, lyingAs, overAt, stillAt, type Her, type Last } from "./last.ts";
-import { SUNK, drawLies, type Lies } from "./rock.ts";
+import { SUNK, drawLies, feetOf, type Lies } from "./rock.ts";
 import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, underfoot, SHADE, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
 import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
@@ -289,6 +289,7 @@ export class FightStage {
       this.whose = boss.is;
     }
     this.boss.seen(boss, time.now(), playing, level === "off" || snap);
+    this.restsBoss();
     this.comesIn();
     const seen = holeOf(scene), had = this.hole;
     if (seen === null) this.hole = null;
@@ -300,6 +301,15 @@ export class FightStage {
     // One that lay fallen and fights again is no longer drawn as it lay.
     for (const r of director.rigs.values()) if (r.kind === "fighter" && r.leaveAt === null && r.pose.final() === "defeat") r.pose.place(r.rest);
     if (snap) director.snap();
+  }
+
+  /** Where the page after the fight has the boss lie, from the Work that fells him on: his fall takes him there. He is off the stage's own list before it is over. */
+  private restsBoss() {
+    const at = liesOf(this.scene), unit = unitOf(this.scene.rect), his = [...this.driver.director.rigs.values()].find(r => this.boss.is(r.who));
+    if (at === null) return this.boss.willRest(null, unit);
+    if (his === undefined || plain(his.art) !== at.art) return;
+    const feet = feetOf({ art: at.art, x: at.x/unit, y: at.y/unit, tall: at.tall/unit, edge: at.edge });
+    this.boss.willRest({ x: feet.x*unit, y: feet.y*unit, height: at.tall, edge: at.edge }, unit);
   }
 
   /** Nobody is about anything. */
@@ -792,15 +802,17 @@ export class FightStage {
     const his = [...director.rigs.values()].find(r => this.boss.is(r.who)), bossAt = his === undefined ? 0 : his.slot.at(now)+this.boss.off(now);
     // He falls from the blow that fells him, lit by it as whoever is hit is.
     const lit = his !== undefined && his.flash !== null && now >= his.flash.t0 && now < his.flash.t1;
-    const stands: Stands = (art, height, pose, body, x, y, light, ground) => void this.blow(stamp, art, { height, under: 0 }, pose, body, x, y, unit, lit ? "flash" : light, 1, ground, false, his === undefined ? null : this.crackedNow(his.who, now));
+    // Whoever falls last lies on the ground under this picture as well.
+    const down: Stamp = under === null ? stamp : (...drawn) => (stamp(...drawn), under(...drawn)), floor: Hall = { ...round, stamp: down };
+    const stands: Stands = (art, height, pose, body, x, y, light, ground) => void this.blow(down, art, { height, under: 0 }, pose, body, x, y, unit, lit ? "flash" : light, 1, ground, false, his === undefined ? null : this.crackedNow(his.who, now));
     if (his !== undefined && !this.boss.down(his.who)) this.boss.behind(view, bossAt, his.feetY, his.height);
-    if (!reduced) this.boss.fallen(round, stands, false);
+    if (!reduced) this.boss.fallen(floor, stands, false);
     if (lively) drawPieces(view, actor, "back");
     if (!reduced) this.reels(now);
     this.running = this.running.filter(o => now < o.t1);
     if (!reduced) for (const o of this.running) cracksOn(view, o);
     // The last of the fight goes nowhere more, whatever the page has of him yet.
-    const stays = reduced ? null : this.stays, down: Stamp = under === null ? stamp : (...drawn) => (stamp(...drawn), under(...drawn));
+    const stays = reduced ? null : this.stays;
     const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
@@ -899,7 +911,7 @@ export class FightStage {
       if (out !== null) stamp(surface(out), den.x, den.y+den.h-ARM.h*unit, ARM.w*unit, ARM.h*unit);
     }
     if (!reduced) {
-      this.boss.fallen(round, stands, true);
+      this.boss.fallen(floor, stands, true);
       if (his !== undefined) this.boss.before(view, bossAt, his.feetY, his.height);
       if (lively) drawPieces(view, actor, "front");
       contact(stamp, figures, acting ? director.fx.filter(f => f.kind !== "throw") : director.fx, now);

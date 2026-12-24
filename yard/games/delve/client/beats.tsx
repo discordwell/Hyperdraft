@@ -795,10 +795,17 @@ const untimed = (x: DelveEvent): boolean => x.e === "turnStarted" || x.e === "sh
 
 /** How a card goes that leaves as her Work ends, with nothing but such cards still to go: under what is still seen of it (2026-12-24: the page stood still for the hand, a quarter of every turn's wait with the deal). */
 function letGo(cue: EventCue, at: At): { readonly beside?: number; readonly behind?: true } {
-  const { list, i } = placeOf(cue), goes = (x: DelveEvent | Block<DelveEvent>): boolean => !isBlock(x) && ((x.e === "cardMoved" && x.from === "hand") || isMech(x, COURSE, "beside") || isMech(x, NOISE, "marked"));
-  // A boss's fall is not to be shared.
-  const last = list.slice(0, i).flatMap(flat).findLast((x) => !goes(x)), boss = last?.e === "defeated" && bossOf(last.enemy as unknown as number, at) !== null;
-  return cue.within.at(-1)?.block === "endTurn" && list.slice(i).every(goes) && at.obs?.inner.screen.view === "encounter" && !boss ? { beside: HOLD.lets, behind: true } : {};
+  // A boss's fall is not to be shared, but by the card used up in the blow that felled him: it goes as that is done, as any does (2026-12-24: it stood in its block till he lay).
+  if (underBoss(cue, at)) return cue.event.e === "cardMoved" && cue.event.to === "resolving" ? { beside: 0 } : {};
+  const { list, i } = placeOf(cue);
+  return cue.within.at(-1)?.block === "endTurn" && list.slice(i).every(goesOff) && at.obs?.inner.screen.view === "encounter" ? { beside: HOLD.lets, behind: true } : {};
+}
+/** A card or a mark that only leaves, with nothing done by it. */
+const goesOff = (x: DelveEvent | Block<DelveEvent>): boolean => !isBlock(x) && ((x.e === "cardMoved" && x.from === "hand") || isMech(x, COURSE, "beside") || isMech(x, NOISE, "marked"));
+/** Whether the last thing done before a cue is a boss's fall. */
+function underBoss(cue: EventCue, at: At): boolean {
+  const { list, i } = placeOf(cue), last = list.slice(0, i).flatMap(flat).findLast((x) => !goesOff(x));
+  return last?.e === "defeated" && bossOf(last.enemy as unknown as number, at) !== null;
 }
 
 /** Who comes in at the end of the foes' turn by his own feet: he waited past the seam, and has his place in the line. */

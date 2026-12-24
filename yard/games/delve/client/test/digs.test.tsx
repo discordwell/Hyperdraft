@@ -6,7 +6,7 @@ import type { Stamp } from "../skin/batch.ts";
 import { DIG, DigScene } from "../skin/digs.ts";
 import { METAL } from "../skin.tsx";
 import { look } from "../art.tsx";
-import { remainsOf } from "../skin/remains.ts";
+import { inRun, remainsOf } from "../skin/remains.ts";
 import { drawLies, liesAcross } from "../skin/rock.ts";
 import { edgeOf, wonPlaces } from "../slabs.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
@@ -65,11 +65,13 @@ describe("the room a fight was won in", () => {
   });
 
   // Regression (each boss's end filmed, 2026-12-24): his maul had flown out of his hands and his stones had come down after him, and here he lay with it in his hands and no stone about.
-  it("has the Mason lie with nothing in his hands, his stones about him and his maul apart", () => {
-    const { raster: r } = remainsOf(look.figureArt("delve_maren"), 1)!, full = Array.from({ length: r.w }, (_, x) => Array.from({ length: r.h }, (_, y) => r.pixels[y * r.w + x]).some(Boolean)), gap = full.indexOf(false, full.indexOf(true));
+  // In a run's own picture, that is; in the room it stays up on the landing where it felled him.
+  it("has the Mason lie with nothing in his hands and his stones about him, and in a run's picture his maul apart", () => {
+    const art = look.figureArt("delve_maren"), r = inRun(art, 1)!, full = Array.from({ length: r.w }, (_, x) => Array.from({ length: r.h }, (_, y) => r.pixels[y * r.w + x]).some(Boolean)), gap = full.indexOf(false, full.indexOf(true));
     expect(gap).toBeGreaterThan(r.w * 0.2);
     expect(gap).toBeLessThan(r.w * 0.5);
     expect(full.slice(gap + 6, full.lastIndexOf(true)).every(Boolean)).toBe(true);
+    expect(remainsOf(art, 1)!.raster.w).toBeLessThan(r.w - gap);
   });
 
   // Regression (looked at, 2026-12-24): one shadow lay between the two, and the lid hung over it.

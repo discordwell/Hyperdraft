@@ -14,6 +14,7 @@ import { OWN_MOVES, STILL, type Blow } from "./foes.ts";
 import { stairOf } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { chance, chip, type View } from "./pieces.ts";
+import type { Left } from "./remains.ts";
 import { Model, cached } from "./voxels.ts";
 
 /** How many stones are bound to his maul at so much Rise, and how many courses of the wall at his feet are up at so much Guard. */
@@ -30,8 +31,11 @@ const KNELLS = [340, 610] as const, RING = 420, COMES = 900;
 /** He has his bar in hand until this long (ms) after its last thrust. */
 const BAR = 620;
 
-/** His fall from its start (ms): he reels and his maul flies up, he is up on his stair's landing, it comes down on him there, he is at the stair's foot, and on the floor. */
-const FALL = { flees: 220, landing: 700, maul: 980, foot: 1760, floor: 1980, all: 2600 } as const;
+/** His fall from its start (ms): he reels and his maul flies up, he is up on his stair's landing, it comes down on him there, he is at the stair's foot, and on the floor; and the last of his stones lies. */
+export const FALL = { flees: 220, landing: 700, maul: 980, foot: 1760, floor: 1980, stones: 2360, all: 2600 } as const;
+/** He gathers speed so on his way down it, and strikes it so many times, at these ms, the last at its foot. */
+const GATHERS = 1.25, STRIKES = 4;
+export const BUMPS: readonly number[] = Array.from({ length: STRIKES }, (_, i) => Math.round(FALL.maul+(FALL.foot-FALL.maul)*((i+1)/STRIKES)**(1/GATHERS)));
 /** How much smaller he is up on the landing. */
 const FAR = .58;
 const REELS: Motion<Blow> = { keys: [[0,STILL],[.3,{tilt:26,nod:26,arm:150,stride:-30},out],[1,{tilt:16,nod:10,arm:110,stride:-20}]] };
@@ -56,14 +60,28 @@ const loose = cached(40, key => {
   const [stones, degrees, k] = key.split(":").map(Number) as [number, number, number];
   return sprite(tooled(stones, degrees), k);
 });
-/** As his fall leaves him, for the room he was felled in (rock.ts) and the pictures of a run (cut.ts), `k` cells to one of his own: flat on his back with nothing in his hands, the stones that came down after him about him, and his maul apart. */
-export const felled = cached(6, key => {
-  const k = Number(key), art = "enemy/delve_maren", foot = corner(art, k), h = tallOf(art)*k;
-  const lies = (m: Model, x: number, low: number): Laid => { const s = m.stand(false, k); return { ...s, u: x*h, v: s.y-low*h }; };
-  return laid([
-    { ...modelOf(`${art}+m0`, "empty", { ...FLAT, spin: 90 }).stand(false, k), u: foot.x, v: foot.up-.1*h },
-    lies(tooled(0, -62), -.52, .1), ...([[.62, .0, 180], [.76, .07, 45], [.68, -.12, 0], [.5, .17, 90], [-.06, .19, 0]] as const).map(([x, low, degrees]) => lies(cut(degrees), x, low)),
-  ]).raster;
+/** Five of his stones come down after him: so many ms before the last of them, and where each lies, in shares of his height right of his feet and nearer than they are; and how large they are of what he binds to his maul. */
+const STONES = [390, 330, 200, 150, 0].map((early, i) => ({ early, x: -.42+.24*i, near: .05*(i%2) })), LARGE = .9;
+/** So far (shares of his height) right of the foot of his stair he comes to rest, and so far under his feet's place his back is. */
+const RESTS = .1, UNDER = .1;
+/** Where his fall ends on a stage so wide (px), who is so tall. */
+export const stairsFoot = ({ w, unit }: { readonly w: number; readonly unit: number }, tall: number): number => stairOf(Math.ceil(w/unit)).steps[0]!.x*unit+tall*RESTS;
+/** As his fall leaves him, `k` cells to one of his own: flat on his back with nothing in his hands, and the stones that came down after him before him. */
+const lying = (k: number): readonly Laid[] => {
+  const art = "enemy/delve_maren", foot = corner(art, k), h = tallOf(art)*k;
+  return [
+    { ...modelOf(`${art}+m0`, "empty", { ...FLAT, spin: 90 }).stand(false, k), u: foot.x, v: foot.up-UNDER*h },
+    ...STONES.map(({ x, near }) => ({ ...cut(0).stand(false, k*LARGE), u: x*h, v: 3*k*LARGE-near*h })),
+  ];
+};
+/** So for the room he was felled in (rock.ts), told by his feet's place; and with his maul apart from him for the pictures of a run (remains.ts `inRun`). */
+export const felled = cached(6, (key): Left => {
+  const { raster, x, y } = laid(lying(Number(key)));
+  return { raster, x: raster.w/2, foot: 0, feet: { x, up: y } };
+});
+export const withMaul = cached(6, key => {
+  const k = Number(key), h = tallOf("enemy/delve_maren")*k, s = tooled(0, -62).stand(false, k);
+  return laid([...lying(k), { ...s, u: -.95*h, v: s.y-.1*h }]).raster;
 });
 const ore = cached(4, k => { const m = new Model(); m.add(I.bluesilver, -2.5,-2.5,-2.5, 5,5,5, "glass", 2); return sprite(m, Number(k)); });
 /** So many courses of cut stone, laid in bond. */
@@ -93,6 +111,7 @@ export class Mason extends Boss {
   private bar: { readonly t0: number; readonly t1: number } | null = null;
   private readonly comes = new Map<FigureId, { readonly t0: number; readonly home: number | null }>();
   protected override readonly falls = FALL.all;
+  protected override readonly thrown = [FALL.maul, FALL.floor] as const;
 
   protected override clear() {
     super.clear();
@@ -238,13 +257,13 @@ export class Mason extends Boss {
 
   /** He falls down his own stair: his maul goes up out of his hands as he flees onto it, comes down on him there, and he goes over and over to its foot, his stones after him and each lamp out that he goes by. */
   override fallen(v: View, stands: Stands, front: boolean) {
-    const f = this.fell;
+    const f = this.goingTo(v.t), to = this.rests;
     if (f === null) return;
     const e = v.t-f.t0, w = Math.ceil(v.w/v.unit), { steps, landing, lamps } = stairOf(w), k = this.cell(f.height, v.unit), stones = this.stones.to;
-    const px = (p: { readonly x: number; readonly up: number }) => ({ x: p.x*v.unit, y: v.h-p.up*v.unit }), up = px(landing), foot = px(steps[0]!), rest = { x: foot.x+f.height*.1, y: f.y };
+    const px = (p: { readonly x: number; readonly up: number }) => ({ x: p.x*v.unit, y: v.h-p.up*v.unit }), up = px(landing), foot = px(steps[0]!), rest = to ?? { x: stairsFoot(v, f.height), y: f.y };
     /** How large he is so far up his stair. */
     const size = (y: number) => 1-FAR*clamp((f.y-y)/(f.y-up.y));
-    const rolls = part(e, FALL.maul, FALL.foot), down = rolls**1.25;
+    const rolls = part(e, FALL.maul, FALL.foot), down = rolls**GATHERS;
     if (!front) {
       for (const [i, l] of lamps.entries()) if (i < 3 && down >= 1-i*.42-.08) put(v, lamp(I.slateDeep), l.x*v.unit, v.h-l.up*v.unit);
       // His maul lies on the landing, on the step it broke.
@@ -264,21 +283,21 @@ export class Mason extends Boss {
     } else if (e < FALL.floor) {
       // Over and over, a bounce for every third step.
       const spin = -990*(down*.86+.14*falls), on = { x: up.x+(foot.x-up.x)*down, y: up.y+(foot.y-up.y)*down }, x = on.x+(rest.x-on.x)*falls, y = on.y+(rest.y-on.y)*fall(falls), s = size(y);
-      const hop = Math.abs(Math.sin(down*4*Math.PI))*h*.09+Math.sin(Math.PI*falls)*h*.2;
+      const hop = Math.abs(Math.sin(down*STRIKES*Math.PI))*h*.09+Math.sin(Math.PI*falls)*h*.2;
       stands(art, h*s, empty, { ...BALL, spin }, x, y-hop-h*s*.2*(1-Math.cos(spin*Math.PI/180))/2, 0, y);
       for (let i = 0; i < 4; i++) burst(v, part(rolls, .1+i*.24, .4+i*.24), 82+i, 8, up.x+(foot.x-up.x)*(.2+i*.26), up.y+(foot.y-up.y)*(.2+i*.26), h*.2, h*.1, STONE);
     } else {
       const u = part(e, FALL.floor, FALL.floor+260), hop = Math.sin(Math.PI*u)*h*.06;
-      stands(art, h, empty, { ...FLAT, spin: 90-10*Math.sin(Math.PI*u) }, rest.x, rest.y-hop+h*.1, 0, rest.y);
+      stands(art, h, empty, { ...FLAT, spin: 90-10*Math.sin(Math.PI*u) }, rest.x, rest.y-hop+h*UNDER, 0, rest.y);
       burst(v, part(e, FALL.floor, FALL.floor+420), 90, 26, rest.x, rest.y, h*.9, h*.14, EARTH);
     }
     this.maulsWay(v, e, f, up, stones, k);
     // Five of his stones come down after him, and lie about him.
-    for (let i = 0; i < 5; i++) {
-      const t0 = FALL.maul+130+[0,60,190,240,390][i]!, u = part(e, t0, t0+640), last = part(e, t0+640, t0+860), to = rest.x+h*(-.42+.24*i);
+    for (const [i, { early, x: aside, near }] of STONES.entries()) {
+      const t0 = FALL.stones-860-early, u = part(e, t0, t0+640), last = part(e, t0+640, t0+860), lies = { x: rest.x+h*aside, y: rest.y+h*near };
       if (u <= 0) continue;
-      const x = up.x+(foot.x-up.x)*u, y = up.y+(foot.y-up.y)*u, s = size(y)*.9;
-      put(v, block(`${round(540*u+180*last)}:${(k*(s+(.9-s)*last)).toFixed(1)}`), x+(to-x)*last, y+(f.y+h*.05*(i%2)-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
+      const x = up.x+(foot.x-up.x)*u, y = up.y+(foot.y-up.y)*u, s = size(y)*LARGE;
+      put(v, block(`${round(540*u+180*last)}:${(k*(s+(LARGE-s)*last)).toFixed(1)}`), x+(lies.x-x)*last, y+(lies.y-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
     }
   }
   /** Up out of his hands and out of sight, and down on the landing he stands on. */

@@ -36,7 +36,11 @@ const ENTERS = 460;
 const MINER = .79;
 
 /** His fall from its start (ms): the staff leaves his hand, the slabs give way, his knee is on the floor, his crown comes off and lies still, and the lamps come on. */
-const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
+export const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
+/** His staff springs up once from the floor and lies, so long after it struck it; and his crown meets the floor after so much of its way, again, and lies still: when that is. */
+export const STAFF_SPRINGS = 170;
+const CROWN = [.28, .5] as const;
+export const CROWN_LANDS: readonly number[] = [...CROWN, 1].map(u => Math.round(FALL.crown[0]+(FALL.crown[1]-FALL.crown[0])*u));
 const KNEEL: Motion<Blow> = { keys: [[0,STILL],[.035,{tilt:18,nod:20,arm:46,reach:2,stride:-14},out],[.11,{tilt:3,nod:2,arm:30,stride:8}],[.17,{tilt:9,nod:8,low:1}],[.24,{tilt:-3,nod:-4,low:0}],[.31,{tilt:4,nod:0,low:1,stride:4}],[.415,{low:8,tilt:-17,nod:-18,stride:46,arm:18,reach:-1},fall],[.45,{low:7,tilt:-13}],[.6,{nod:-30,tilt:-18}],[1,{nod:-30,tilt:-18,low:7,stride:46,arm:18}]] };
 
 const stood = (m: Model, k = 1) => { const s = m.stand(false, k); return { r: s.raster, x: s.x, up: s.y }; };
@@ -349,15 +353,15 @@ export class King extends Boss {
     const show = (what: string, degrees: number, x: number, y: number) => put(v, loose(`${what}:${((Math.round(degrees/15)*15)%360+360)%360}:${k}`), x, y);
     const h = f.height;
     if (!held) {
-      const u = part(e, ...FALL.staff), bounce = part(e, FALL.staff[1], FALL.staff[1]+170);
+      const u = part(e, ...FALL.staff), bounce = part(e, FALL.staff[1], FALL.staff[1]+STAFF_SPRINGS);
       show("staff", 10*Math.sin(Math.PI*bounce)-90*fall(u), f.x+h*(.2+.32*u), foot-h*(.34*(1-fall(u))+.03+.03*Math.sin(Math.PI*bounce)));
     }
     if (off) {
       // Off his bowed head, down, up a little, and it rolls and lies on its side.
-      const u = part(e, ...FALL.crown), drop = fall(part(u, 0, .28)), hop = Math.sin(Math.PI*part(u, .28, .5)), rolls = out(part(u, .28, 1));
+      const u = part(e, ...FALL.crown), drop = fall(part(u, 0, CROWN[0])), hop = Math.sin(Math.PI*part(u, ...CROWN)), rolls = out(part(u, CROWN[0], 1));
       show("crown", 90*drop+360*rolls, f.x-h*(.2+.14*drop+.3*rolls), foot-h*(.56*(1-drop)+.1*hop+.06));
     }
-    for (const [t0, many, wide] of [[FALL.knee, 22, .55], [FALL.crown[0]+(FALL.crown[1]-FALL.crown[0])*.28, 6, .1]] as const) {
+    for (const [t0, many, wide] of [[FALL.knee, 22, .55], [CROWN_LANDS[0]!, 6, .1]] as const) {
       const s = part(e, t0, t0+340);
       if (s > 0 && s < 1) for (let i = 0; i < many; i++) chip(v, i%3 ? GROUND.hall.lip : I.stone, [f.x-(many === 6 ? h*.34 : 0)+(chance(i, 1)-.5)*h*wide*(1+s), foot-h*(.04+.14*chance(i, 2))*4*s*(1-s)], 1+Math.round(chance(i, 3)), 1);
     }
