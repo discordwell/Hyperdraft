@@ -1,5 +1,5 @@
 /**
- * Eleven ways to lie, sit and leap. The origin is on the ground under the cat, up is minus, and a sitting cat is about 100
+ * Fourteen ways to lie, sit and leap. The origin is on the ground under the cat, up is minus, and a sitting cat is about 100
  * high (110 with its ears). `body` draws it with a few limbs; the head and the tail are separate sheets, so that they can move.
  */
 import type { Box, Poly } from './tools';
@@ -36,11 +36,35 @@ export interface Pose {
   wide?: number;
   /** Everything turns round before its eyes. */
   dizzy?: number;
+  /** One picture of a step: its coat has the same patches in the other. */
+  step?: number;
   body: (B: Limbs) => void;
 }
-export type PoseName = 'sit' | 'loaf' | 'curl' | 'sprawl' | 'belly' | 'stretch' | 'eat' | 'eatfront' | 'dangle' | 'leap' | 'flat';
+export type PoseName = 'sit' | 'loaf' | 'curl' | 'sprawl' | 'belly' | 'stretch' | 'eat' | 'eatfront' | 'dangle' | 'leap' | 'flat' | 'walk1' | 'walk2' | 'wash';
 
 const across = (p: Poly): Poly => p.map(([x, y]) => [-x, y]);
+
+/** On its way somewhere, to the right, its tail up: the two pictures of a step, the legs of the near and the far side changed over. */
+const walking = (near: [hind: Poly, front: Poly], far: [hind: Poly, front: Poly]): Pose => ({
+  box: [-84, -100, 164, 116],
+  head: [43, -58, 0.04, 1],
+  shadow: [0, -1, 54, 7],
+  step: 1,
+  tail: { base: [-38, -46], pts: [[-36, -44], [-54, -52], [-60, -72], [-52, -90]], w: [10, 8] },
+  body(B: Limbs) {
+    for (const leg of far) B.leg(leg, [13, 9]);
+    B.body(
+      [[42, -34], [45, -48], [33, -58], [8, -54], [-16, -56], [-36, -53], [-45, -40], [-41, -27], [-20, -22], [6, -20], [30, -22]],
+      {
+        belly: [[34, -20], [8, -22], [-22, -23], [-16, -14], [20, -13]],
+        stripes: [[24, -60], [11, -57], [-2, -57], [-15, -59], [-28, -58]].map(([x, y]) => [[x, y - 2], [x - 3, y + 12], [x, y + 24]]),
+        swirl: [-24, -38, 12],
+        badge: [14, -38, 9],
+      },
+    );
+    for (const leg of near) B.leg(leg, [15, 9.5], 1);
+  },
+});
 export const POSE: Record<PoseName, Pose> = {
   /** Somebody large sits on it: a rug with four legs. */
   flat: {
@@ -88,6 +112,36 @@ export const POSE: Record<PoseName, Pose> = {
       B.paw(25, -1.5, 8, 4.4);
       B.leg([[7, -40], [8, -18], [7.5, -3]], [12, 9.5], 1);
       B.leg([[-7, -41], [-8, -18], [-8.5, -2]], [12.5, 10], 1);
+    },
+  },
+  walk1: walking([[[-32, -34], [-26, -18], [-18, -2]], [[30, -32], [24, -16], [14, -2]]], [[[-34, -32], [-44, -18], [-54, -6]], [[32, -32], [42, -18], [48, -5]]]),
+  walk2: walking([[[-32, -34], [-44, -18], [-52, -4]], [[30, -32], [40, -17], [47, -3]]], [[[-34, -32], [-28, -18], [-20, -4]], [[32, -32], [26, -18], [16, -4]]]),
+  /** As it sits, one paw at its mouth. */
+  wash: {
+    box: [-70, -84, 140, 98],
+    head: [-3, -66, 0.2, 1],
+    shadow: [2, -1, 40, 7],
+    sleep: 1,
+    tail: { base: [27, -7], pts: [[24, -6], [42, -1], [54, -12], [53, -30], [60, -44]], w: [10, 8] },
+    body(B: Limbs) {
+      B.body(
+        [
+          [-13, -70], [-19, -54], [-22, -38], [-31, -23], [-35, -9], [-29, 0], [-10, 2], [12, 2], [30, 0], [36, -9], [32, -24], [23, -40], [18, -56],
+          [12, -70],
+        ],
+        {
+          bib: [[-9, -64], [-14, -50], [-11, -30], [-5, -16], [0, -12], [6, -17], [11, -31], [13, -50], [9, -64]],
+          stripes: [[-1, -58], [1, -58], [-1, -45], [1, -45], [-1, -33], [1, -33], [-1, -21], [1, -21], [-1, -11], [1, -11]].map(([s, y], i) => [[s * (26 + (y > -34 ? 12 : 0)), y - 3], [s * 20, y + 2], [s * 11, y + 1 + (i % 3)]]),
+          swirl: [22, -18, 13],
+          badge: [17, -34, 8],
+        },
+      );
+      B.line([[-32, -20], [-25, -26], [-18, -17], [-19, -4]], 1.1);
+      B.line([[33, -20], [26, -27], [18, -18], [19, -4]], 1.1);
+      B.paw(-24, -1.5, 8, 4.4);
+      B.paw(25, -1.5, 8, 4.4);
+      B.leg([[7, -40], [8, -18], [7.5, -3]], [12, 9.5], 1);
+      B.leg([[-8, -40], [-27, -37], [-19, -52]], [12.5, 10], 1, 1);
     },
   },
   loaf: {
