@@ -455,14 +455,14 @@ describe("the pages between fights", () => {
     const m = store.getSnapshot().model;
     const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
     if (!phoneBox.ok) throw new Error("no phone box");
-    // The page as it is laid has the signs of a run's every page behind it (corner.tsx).
-    const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b })).replace(/<link[^>]*>/g, "").replace(/<div data-region="corner".*$/s, "");
+    const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
+    // The page has the signs at its corner over it (laid.tsx `ofRun`), and their pictures are asked for with its own.
+    const bare = (html: string) => html.replace(/<link[^>]*>/g, "").replace(/^<div[^>]*>|<\/div>$/g, "");
     for (const name of ["reward", "rest"] as const) {
       const laid = viewsOf(null)[name] as ComponentType<ViewProps<Shape>>;
-      const [phones, desks] = [at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box), at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024)];
-      expect(at(laid, phoneBox.box), name).toBe(phones);
-      expect(at(laid, box1024), name).toBe(desks);
-      expect(desks, name).not.toBe(phones);
+      expect(bare(at(laid, phoneBox.box)), name).toContain(bare(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box)));
+      expect(bare(at(laid, box1024)), name).toContain(bare(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024)));
+      expect(at(laid, box1024), name).not.toBe(at(laid, phoneBox.box));
     }
   });
 });

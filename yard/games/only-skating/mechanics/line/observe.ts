@@ -13,7 +13,7 @@
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
 import type { AmountNow, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, actionDef, andList, capitalize, cloneState, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, onInAt, redrawPiles, startPlayerTurn, wordsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, actionDef, andList, blowsOf, capitalize, cloneState, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, onInAt, redrawPiles, startPlayerTurn, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -35,7 +35,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
-import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotComes, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
+import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
@@ -143,10 +143,18 @@ function asOf(landing: Landing, goesOn: boolean): Landing {
   return now;
 }
 
+/** A landing with what the place does after it as it will be, where the place asks that: the blow that comes back, with what her cards do as she lands. */
+function onceLanded(es: EncSim, s: LineState, foe: number, landing: Landing, goesOn: boolean): Landing {
+  if (goesOn || landing.endsFight || !spotAsksAfter(es, s)) return landing;
+  const { trick: _, ...as } = landing;
+  const trick = would(es, s, { t: "land", foe, landing: as, comes: endCopy(es, payloadText({ t: "land", foe })).comes });
+  return trick === null ? as : { ...as, trick };
+}
+
 /** The Land button's price on one foe (promise 3): "17 × 1.5 = 25. The Kick lets one go." */
 export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const goesOn = landsFree(es, s);
-  const landing = asOf(landingOf(es, s, foe), goesOn);
+  const landing = onceLanded(es, s, foe, asOf(landingOf(es, s, foe), goesOn), goesOn);
   const { settled } = settlementNow(es, s);
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
@@ -306,6 +314,8 @@ type EndCopy = {
   readonly collected: number;
   readonly nextBlow: Blow | null;
   readonly heard: readonly SpotHeard[];
+  /** What each of them still up hits for as their turn begins, by uid. */
+  readonly comes: ReadonlyMap<number, number>;
 };
 
 /** A log that hears the line's events on the copy, and where in the turn each came; it keeps nothing else. */
@@ -339,14 +349,20 @@ function endCopy(es: EncSim, payload: string): EndCopy {
   copy.enc.pending = null;
   // A move hidden now is made by no one on the copy, as on core's forecast: the price counts only what she can see.
   for (const e of copy.enc.enemies) if (intentHidden(es, e.uid)) e.intent = null;
-  endTurnThroughEnemyTurn(copy, payload);
+  const comes = new Map<number, number>();
+  endTurnThroughEnemyTurn(copy, payload, undefined, () => {
+    for (const e of copy.enc.enemies) {
+      const hits = e.hp <= 0 ? [] : blowsOf(copy, e);
+      if (hits.length > 0) comes.set(e.uid, hits.reduce((n, x) => n + x, 0));
+    }
+  });
   const mid = copyOf(lineOf(copy));
   const hpMid = copy.run.hp;
   const collected = (): number => heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
-  if (copy.enc.outcome !== null) return { mid, after: null, hpMid, hpAfter: hpMid, energy: null, collected: collected(), nextBlow: null, heard };
+  if (copy.enc.outcome !== null) return { mid, after: null, hpMid, hpAfter: hpMid, energy: null, collected: collected(), nextBlow: null, heard, comes };
   startPlayerTurn(copy);
   const who = copy.enc.outcome === null ? atHer(copy) : undefined;
-  return { mid, after: copyOf(lineOf(copy)), hpMid, hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), heard };
+  return { mid, after: copyOf(lineOf(copy)), hpMid, hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), heard, comes };
 }
 
 /** A price that says only `words`: no end of the turn now, or a ride she may not take. */

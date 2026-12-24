@@ -6,48 +6,6 @@ import { P } from './palette.ts';
 
 // The Mummers wear old theatre flats cut down to faces. The expression is
 // painted across the splinters, under a cap pulled down by the little bells.
-export function mummer(coat:Group, head:Group, left:Group, right:Group, fit:number) {
-  loft(coat,P.rubber,[[-7,13,9],[3,9,7],[19,12,8],[24,12,8],[28,4,5],[36,3,3]],.91,.046,3);
-  for (const s of both) {
-    const half=group(coat); half.scale.x=s;
-    const dye=s<0?P.ochre:P.blue;
-    plate(half,dye,[[0,-3],[10,-7],[13,24],[0,21]],6,2,.34);
-    for(let i=0;i<3;i++) {
-      const flap=group(half,3+i*4,0,8-i*3);
-      flap.rotation.z=.14+i*.14;
-      plate(flap,i%2?P.slate:dye,[[-3,2],[4,2],[4,-13],[1,-12],[0,-18-i*4]],0,1);
-      handBell(flap,0,-17-i*4,0,.27);
-    }
-    const cap=group(head); cap.scale.x=s;
-    const y=12+s*fit*3;
-    loft(cap,dye,[[4,6,6,4],[9,7,6,6],[y+2,6,5,8],[y+4,3,3,10]],.96,.06);
-    cord(cap,dye,[[9,y,0],[14,y,0],[17,y-5,1],[17,y-9,1]],2.5);
-    handBell(cap,17,y-8,1,.54);
-    // A short guard and a tapering double bevel give each knife an edge at play size.
-    const blade=s<0?left:right;
-    rod(blade,P.boot,[0,-7,0],[0,6,0],1.2);
-    egg(blade,P.brass,0,-7,0,1.84);
-    box(blade,P.brass,0,5,0,12,1.7,2,.61);
-    plate(blade,P.nickel,[[-2.4,6],[-1.8,27],[0,39],[2.3,24],[2.6,6]],-.69,1.38);
-    rod(blade,P.wax,[-2.32,6,1.13],[-1.64,27,1.13],.55,.29);
-    plate(blade,P.edge,[[-2.4,6],[-1.8,27],[0,39],[0,6]],.73,.4);
-  }
-  loft(coat,P.boot,[[-1,11,10],[3,11,10]],.9);
-  for(let j=0;j<15;j++) {
-    const t=j*2*Math.PI/15;
-    egg(coat,j%2?P.linen:P.bone,11*Math.sin(t),26-2*Math.cos(t),8*Math.cos(t),2.15,4.3,3,.4*Math.sin(t));
-  }
-  egg(head,P.hair,0,0,0,8.4,10,7);
-  plate(head,P.wax,[[-9,6],[-5,9],[1,8],[7,10],[9,4],[7,-5],[4,-10],[1,-8],[-1,-11],[-4,-9],[-5,-6],[-8,-7]],3,4,.41);
-  for(const s of both) {
-    plate(head,s<0?P.ochre:P.slate,[[s*1,3],[s*5,8],[s*7,2],[s*4,-4]],7.46,.31);
-    egg(head,P.tyre,s*4,1,8.1,2.61,1.59,.57,.33*s);
-    egg(head,P.bone,s*4,1,8.6,.48);
-  }
-  plate(head,P.tyre,[[-6,-2],[-2,-4],[2,-4],[6,-2],[4,-5],[0,-7],[-4,-5]],7.58,.42);
-  egg(head,P.bronze,0,-1,8.6,1.7,1.32,1.66);
-}
-
 // The critic is the Mummers' tallest: a mourner's coat, a stovepipe hat, a mask
 // that is nearly all nose, and a pencil as long as he is wide awake.
 export function critic(coat:Group, head:Group, pencil:Group, book:Group) {
