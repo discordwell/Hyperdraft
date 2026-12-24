@@ -70,8 +70,9 @@ const FOES = {
   // T5 r3 (LN32 (1)): the meadow's boss snaps too, so it asks for the first fight's order again and a careless row
   // loses it.
   // 2026-12-23, as asked: "his Hail falls past walls, with the arc the page has for it ... It is his answer to a row that
-  // stands, so nothing else of his gets stronger." Its rocks come down on her and on the whole course.
-  tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", past(7, 2))] },
+  // stands, so nothing else of his gets stronger." Its rocks come down on her and on the whole course. 2026-12-24: 8 twice
+  // where it was 11: past walls, at 11 it took 8 health more off the plainer of the two measuring players by the act's end.
+  tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", past(5, 2))] },
 } as const satisfies Record<string, Foe>;
 
 /** The meadow's six kept kinds, as this file builds them. */
