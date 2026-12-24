@@ -55,7 +55,7 @@ function wagonRig(step: Step) {
     hull.position.y = -.5 + rests(-z)/198;
     hull.position.x = .03*h*(1-over) - 104*Math.sin(down)/198;
     cannon.position.x = kick*31;
-    cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
+    cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)-.8*Math.max(0,over*3-2);
     chest.show(t, over);
     side.show(t, kick);
   };

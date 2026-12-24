@@ -145,6 +145,8 @@ describe("the Colonel on his wagon", () => {
     // Once down he stays there: he sat as the ground was struck, and what of him goes on is his head.
     expect(Math.max(...sat) - Math.min(...sat)).toBeLessThan(0.06);
     expect(liesAfter(falls)).toBeLessThan((TURNS_OVER.lies - TURNS_OVER.from) * TURNS_OVER.ms * 1.2);
+    // The gun drops away from him, not over his face.
+    expect(under.getObjectByName("muzzle")!.getWorldPosition(new Vector3()).x).toBeGreaterThan(middle(pointsOf(him, (part) => part === "crown")).x + 0.2);
     // And he sits there still once its end is over and it only lies.
     const there = hips();
     at(9, {});
