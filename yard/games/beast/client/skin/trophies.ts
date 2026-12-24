@@ -372,9 +372,6 @@ const nameOf = (name: string): string => {
   return section === null ? name.replace(/^beast_/, "") : `section/${section}${name.endsWith("/small") && "small" in SECTION_THINGS[section] ? "/small" : ""}`;
 };
 
-/** The pictures of the wiki's shelf, the large and the small. */
-const SHELF: readonly string[] = [...new Set(Object.keys(SECTION_THINGS).flatMap((id) => [nameOf(`section/${id}`), nameOf(`section/${id}/small`)]))];
-
 /** A picture's side, in pixels: the largest a locker shows a trophy at, and a bay of the Rest room its thing, on a sharp screen. */
 const SIDE = 512, BAY_SIDE = 1024;
 
@@ -438,6 +435,9 @@ function build(name: string, material: THREE.Material): THREE.Group {
   const section = sectionIn(name);
   return (section === null ? buildTrophy(name, material) : buildSectionThing(section, material, name.endsWith("/small")))!;
 }
+
+/** The pictures of the wiki's shelf, the large and the small. */
+const SHELF: readonly string[] = [...new Set(Object.keys(SECTION_THINGS).flatMap((id) => [nameOf(`section/${id}`), nameOf(`section/${id}/small`)]))];
 
 /** Each trophy's picture by its id, each thing's of the Rest room and of the wiki's sections by its name, drawn once for the page's life; `none` for one with no build here. */
 function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in the page's idle moments, so no locker, tray, bay or shelf of the wiki stands empty as it opens: the shelf's first, since it opens over any page. */ readonly soon: () => void } {
