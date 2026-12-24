@@ -67,10 +67,10 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
-  // One for each ore left in it, one more of them each turn, and its lid a little harder each turn.
+  // One for each ore it comes with, and its lid harder each turn. The lid is in both its moves, so she first meets it on turn one.
   geode: {
     Throw: (n, rise, on, turn) => (n === onEither(GEODE.throws, on) ? STONE.seam!.ore * (n + rise) : n + rise + (turn - 1) * onEither(GEODE.harder, on)),
-    Snap: (n, rise, on, turn) => n + rise + (turn - 1) * onEither(GEODE.harder, on),
+    Snap: (n, rise) => n + rise,
   },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},

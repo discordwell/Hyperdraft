@@ -175,7 +175,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // a mason's yard: cut stone lying about)"): client/skin/land.ts stands the stone there (`cutStone`), and the scene says it.
   { key: "a2.boss", id: kept(14), slot: "boss", foes: ["maren"], sends: "crawler", seam: { metal: 3, ore: 10 } },
   // The Geode, alone. Its seam is what it is full of as it comes in (mechanics/course/foes/geode.ts).
-  { key: "a2.boss.geode", id: own("geode"), slot: "boss", undrawn: true, foes: ["geode"], sends: "crawler", seam: { metal: 3, ore: 3 } },
+  { key: "a2.boss.geode", id: own("geode"), slot: "boss", foes: ["geode"], sends: "crawler", seam: { metal: 3, ore: 3 } },
 ];
 
 /** A fight's tier, by its slot. */

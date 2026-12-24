@@ -22,7 +22,7 @@ export const GEODE_MOVES = { throws: "Throw", shuts: "Snap" } as const;
  * and the health each ore she digs takes, `deep`: Regular and Hard. Its bar is in
  * `parts`: one more ore at each notch.
  */
-export const GEODE = { throws: [8, 12], snaps: [20, 30], harder: [8, 12], deep: [14, 25], parts: 6 } as const;
+export const GEODE = { throws: [9, 13], snaps: [20, 30], harder: [8, 12], deep: [14, 25], parts: 6 } as const;
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 /** The times it has shut since it came. */

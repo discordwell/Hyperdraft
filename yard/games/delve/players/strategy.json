@@ -2659,6 +2659,13 @@
    ]
   },
   {
+   "case": "delve_a2_geode",
+   "name": "The Geode",
+   "tier": "boss",
+   "act": 2,
+   "beats": "Shut while there is ore in it. Lay what digs and the small hits on the left, so that its last ore goes before the biggest hit lands. Each ore left in it flies over the walls, and only Guard meets it. Its Snap batters walls and is harder each turn, so do not wait."
+  },
+  {
    "case": "delve_fight_306",
    "name": "The Lamp-thief",
    "tier": "elite",
