@@ -48,7 +48,7 @@ export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
     const [regular, hard] = (["regular", "hard"] as const).map((d) => [...new Set(healthIn(game, def, d, f))].join(" to ")) as [string, string];
     return { health: { regular, ...(hard === regular ? {} : { hard }) } };
   };
-  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, when, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...(when === undefined ? {} : { when }), ...healthOf(foe, f), ...r }));
+  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, when, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...(when === undefined ? {} : { when }), ...healthOf(foe, f), ...(own.foes?.[foe]?.turns === false ? { regular: { turns: [] } } : r) }));
   return Object.values(c.cases).map((f): FightEntry => {
     const [where, event] = [own.where?.[f.id], own.toldIn?.[f.id]];
     const { rows, or } = event === undefined ? fightRows(game, f.id, read) : { rows: f.enemies.map((e): FightRow => ({ foe: e.enemy, regular: { turns: [] } })) };
@@ -136,8 +136,9 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
     const alone = stands.length > 0 ? undefined : aloneRow(from, def);
     // What stands at the head of its page is its book's; the rest are its rules.
     const parts = placed(from.parts?.(def.id) ?? []);
-    const told = parts.first.flatMap((p) => p.lines);
-    const lines = [...[...parts.moves, ...parts.after].flatMap((p) => p.lines), ...foeRules(game, def)];
+    const all = [...[...parts.moves, ...parts.after].flatMap((p) => p.lines), ...foeRules(game, def)];
+    const told = [...parts.first.flatMap((p) => p.lines), ...all.filter((x) => own.lineIs?.(x, def.id) === "told")];
+    const lines = all.filter((x) => own.lineIs?.(x, def.id) === undefined);
     // A line that names somebody whose name is not said yet stands behind a press of its own.
     const tells = (line: string): boolean => own.later?.(line, def.id) === true || (waits?.unsaid !== true && unsaid.some((d) => line.includes(d.name.replace(/^The /, ""))));
     const later = lines.filter(tells);
