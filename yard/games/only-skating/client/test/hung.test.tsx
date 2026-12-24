@@ -103,7 +103,7 @@ describe.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [932, 430]] as
     lineIn(game, es.state).spot.trick!.on = KINDS.map(() => now);
     const p = es.enc.piles;
     p.habits.push(...p.unseen.splice(0, 5));
-    for (const [i, uid] of p.habits.entries()) es.run.deck[uid]!.card = (["muscle_memory", "ambidextrous", "deja_vu", "no_pads", "hangtime"] as const)[i]! as never;
+    for (const [i, uid] of p.habits.entries()) (es.run.deck[uid] as { card: string }).card = (["muscle_memory", "ambidextrous", "deja_vu", "no_pads", "hangtime"] as const)[i]!;
   });
   it("the four that hang over her, side by side under the sign", async () => {
     const { html, model, box } = await opened(at(LOOSE), [w, h]), all = labels(html);
