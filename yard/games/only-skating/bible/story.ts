@@ -228,7 +228,7 @@ const act1: Scene[] = [
   // in his fight. His runs' alone.
   ...his("a1-boss", {
     key: "a1-late", act: 1, day: 10, slot: "late", title: "The Gate", fight: false,
-    names: { people: ["boss-1", "villain"] }, states: ["boss-1.why", "boss-1.tie"],
+    meets: meet(["boss-1", "boss-1"]), names: { people: ["boss-1", "villain"] }, states: ["boss-1.why", "boss-1.tie"],
     opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate; a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and Velvet is skating away from it" }),
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },

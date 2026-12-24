@@ -361,7 +361,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
       ...runsOf(first(seeds, SEEDS_OF.stall), "stall", { stall: true }),
       ...runsOf(first(seeds, SEEDS_OF.lookahead), "lookahead", { player: "lookahead" }),
       ...BLESSINGS.flatMap((b) => runsOf(first(seeds, SEEDS_OF.forced), `forced:${b}`, { forced: b, offer: "never" })),
-      ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).flatMap((a) => BOSSES_OF(a).filter((k) => has(c, k)).map((k): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: k })))))),
+      ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).flatMap((a) => BOSSES_OF(a).filter((k) => has(c, k)).map((k): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: k }))))),
     ],
   },
   // No fork: which kind of deck wins, read on the game as it stands, with the waiters and the 540 census beside it.

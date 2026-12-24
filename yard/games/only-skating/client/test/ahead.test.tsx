@@ -12,6 +12,7 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
+import { fight } from "../../content/keys.ts";
 import { cutOut } from "../art.tsx";
 import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
@@ -280,7 +281,7 @@ describe("the run page's view of the act ahead", () => {
   // Regression (2026-12-23): the boss was looked for at the front of his room, two of his men stood there, and a sign of a
   // house stood at the road's end in every act.
   it("ends the road on the act's boss himself, never on his sign", () => {
-    expect(BOSSES.slice(0, 3).map((b) => bossFoe(caseIdOf(b.key)))).toEqual(["pay_wagon", "cook", "lord"]);
+    expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => bossFoe(fight(k)))).toEqual(["pay_wagon", "cook", "lord"]);
     const html = renderState(client, ways, [1440, 900]);
     expect(html).toContain('data-region="at-the-end"');
     expect(html).not.toContain('data-glyph="boss"');

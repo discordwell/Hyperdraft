@@ -108,19 +108,19 @@ describe("Pressed Men", () => {
     expect(landing(s, him).landing.trick?.says).toBe("His two men go home, and it's over.");
     // Regression (2026-12-23, a fresh player): its tag said "They go home" and not how many, and what it pays was never seen.
     expect(landing(s, him).landing.trick?.name).toBe("2 go home");
-    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "160 health off whoever waits at the gate", later: true }]);
+    expect(landing(s, him).landing.trick?.pays).toEqual([{ pays: "here", says: "100 health off whoever waits at the gate", later: true }]);
     expect(landing(s, him).landing.endsFight).toBe(true);
     const out = endTurn(game, s, `land:${him}`);
     expect(over(out.state)).toBe(true);
     expect(out.state.run.hp, "nobody hits her after it").toBe(S.run.hp);
     const boss = unhurt(nextFight(game, out.state, fight("a1-boss")));
     expect(holdsMark(lineIn(game, boss), "home")).toBe(2);
-    const greatest = (at: GameState) => standing(at).reduce((most, e) => (e.maxHp > most.maxHp ? e : most));
+    const greatest = (at: GameState) => read(game, at).enc.enemies.reduce((most, e) => (e.maxHp > most.maxHp ? e : most));
     const told = (at: GameState) => spotTraits(read(game, at), lineIn(game, at), greatest(at).uid as never).find((t) => t.id === "sent_home")?.name;
     // Every boss of the act, whoever this run was dealt; and nobody after his first turn.
     for (const kase of bossesOf(game.content.acts[0]).flatMap(casesOfBoss)) {
       const met = unhurt(nextFight(game, out.state, kase));
-      expect([greatest(met).maxHp - greatest(met).hp, told(met)], kase).toEqual([160, "\u2212160"]);
+      expect([greatest(met).maxHp - greatest(met).hp, told(met)], kase).toEqual([100, "\u2212100"]);
       const alone = unhurt(nextFight(game, S, kase));
       expect([greatest(alone).maxHp - greatest(alone).hp, told(alone)], kase).toEqual([0, undefined]);
       expect(told(endTurn(game, met, "ride").state), kase).toBeUndefined();

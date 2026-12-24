@@ -9,11 +9,11 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 import type { Condition } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { CUT_OUTS, FINAL_NAMES, art } from "./art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art, cutOut } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import type { SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { bossFoe, cutOut, standsAt } from "./stop-figure.tsx";
+import { bossFoe, standsAt } from "./stop-figure.tsx";
 
 type Picture = string | null;
 
