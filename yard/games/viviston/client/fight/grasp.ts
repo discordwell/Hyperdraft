@@ -27,6 +27,12 @@ export function grasp(i: number, bow: Spot, size: number, px: number, spar: (alo
   return { at: { x: bow.x * q.along, y: bow.y * q.along }, turn: Math.PI / 2 + side * q.aside, palm, number: Math.max(palm + 1.1 * size, thick + 0.62 * px) + (under ? 0.95 * px : 0), thick, under, slim };
 }
 
+/** The i-th of `n` hands on a block that lies level, from the left: each in a hollow of its own, as long as there is one for each, or side by side with their fingers on its front, and all from below. Null: it is too short for so many (asked for so, 2026-12-24). */
+export function onBlock(i: number, n: number, { left, right, y, thick, hollows }: { readonly left: number; readonly right: number; readonly y: number; readonly thick: number; readonly hollows: readonly Spot[] }, size: number, px: number): Grasp | null {
+  const own = { turn: Math.PI / 2, under: false, slim: false }, hollow = n > hollows.length ? undefined : hollows[/* one alone is in the middle */ n === 1 ? Math.floor(hollows.length / 2) : i]; if (hollow !== undefined) return { ...own, at: hollow, palm: 0.6 * size, number: 1.7 * size + 0.3 * px, thick: 0.2 * size };
+  const step = (right - left) / n, palm = thick + 0.35 * size; return step < 2.4 * size ? null : { ...own, at: { x: left + step * (n === 1 ? /* its door is seen */ 0.36 : i + 0.5), y }, palm, number: Math.max(palm + 1.1 * size, thick + 0.62 * px), thick };
+}
+
 /** So many hands have a place each; more of them are strewn along the hull. */
 export const PLACED = 3;
 /** The i-th of `n` hands that are strewn, from its bow to its stern: they lie apart before they lie on one another, every second one from behind its lower edge, and their arms come from both sides (asked for so, 2026-12-23). */

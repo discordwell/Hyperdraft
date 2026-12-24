@@ -42,7 +42,7 @@ export type Stone = {
   readonly by: 'blow' | 'order' | 'state';
   /** What it does it does caught or not: its light stays on in her hands, and its pieces go on. */
   readonly always?: true;
-  /** Hollows for hands: the first that hold it lie in these, each in its own. */
+  /** The middle of each hollow for a hand: those that hold it lie in these, each in its own, as long as there is one for each. Without them they stand side by side along its body. */
   readonly holds?: readonly P[];
 };
 

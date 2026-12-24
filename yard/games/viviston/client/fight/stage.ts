@@ -42,7 +42,7 @@ import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.
 import { C, OWED, dark, type Face, GAINS, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, glare, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
-import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
+import { among, type Grasp, grasp, onBlock, PLACED, sized, strewn } from "./grasp.ts";
 import { Clasps, SHUTS } from "./clasps.ts";
 import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { barred, gives, ringed } from "./ring.ts";
@@ -1002,12 +1002,13 @@ export class Stage {
   private tooled(id: string): number | null { const t = this.tool(handOf(this.view as Fight, id)); return t === null ? null : t.long * this.palm(id); }
   /** A hand with a part stands off the hull, so that the end of the part is on it: straight before the plates, and where her back is too near for that, from the side their lower face looks to (asked for so, 2026-12-23). */
   private worked(f: Foe, g: Grasp, size: number, { long, past }: { readonly long: number; readonly past: boolean }): Grasp {
-    const { x, y } = this.keel(f), side = x * y < 0 ? 1 : -1, square = Math.acos(Math.min(1, Math.abs(y) / (Math.hypot(x, y) || 1))), at = this.home.get(f.id) ?? this.p(f.id), room = (this.o.her.under(at.x + g.at.x)?.y ?? Infinity) - 34 * this.k - at.y - g.at.y;
+    const { x, y } = /* one that lies level is met from below */ this.hulls?.block?.(f.id) != null ? { x: -1, y: 0 } : this.keel(f), side = x * y < 0 ? 1 : -1, square = Math.acos(Math.min(1, Math.abs(y) / (Math.hypot(x, y) || 1))), at = this.home.get(f.id) ?? this.p(f.id), room = (this.o.her.under(at.x + g.at.x)?.y ?? Infinity) - 34 * this.k - at.y - g.at.y;
     const plates = (turn: number): number => this.hulls?.plates?.(f.id, g.at, turn) ?? 0.5 * g.thick, way = (low: number): number => (side > 0 ? low : Math.PI - low), off = (turn: number): number => long * size + (past ? -plates(turn + Math.PI) : plates(turn));
     const turn = way(Math.min(square, Math.asin(Math.max(0.2, Math.min(1, room / off(way(square))))))), far = off(turn); return { ...g, palm: far, number: far, turn, thick: plates(turn), under: false };
   }
   /** The i-th place for a hand on this ship. On trial the second is the stern, so that the bow is seen. */
   private holds(i: number, f: Foe, size: number, n: number): Grasp {
+    const block = this.trial ? this.hulls?.block?.(f.id) ?? null : null, level = block === null ? null : onBlock(i, n, block, size, this.figure(size)); if (level !== null) return level;
     const spar = (along: number): boolean => this.hulls?.slim?.(f.kind, (along * Math.hypot(this.keel(f).x, this.keel(f).y)) / this.radius(f.id)) ?? false;
     return this.trial && n > PLACED ? strewn(i, n, this.keel(f), size, this.figure(size), spar) : grasp(this.trial && (i === 1 || i === 2) ? 3 - i : i, this.keel(f), size, this.figure(size), spar);
   }
@@ -1070,6 +1071,8 @@ export class Stage {
       const p = at.get(f.id) as Spot, r = this.bulk(f), hull = Math.abs(this.keel(f).y) + 0.4 * r - 26 * this.z, short = p.y + Math.max(hull, rules.caught(v, f) ? 0 : r + this.wordsEnd(v, f)) - words;
       at.set(f.id, { x: p.x, y: p.y - Math.max(0, Math.min(short, p.y - this.bar - r - 29 * this.z)) });
     }
+    // One with pieces that hang over it stands so low that all of them are seen (asked for so, 2026-12-24).
+    for (const f of off) { const p = at.get(f.id)!, tops = this.hulls?.tops?.(f.kind) ?? 0; if (tops > 0) at.set(f.id, { x: p.x, y: Math.max(p.y, this.bar + tops * this.bulk(f)) }); }
     // Far back is a little higher.
     for (const f of late) { const p = at.get(f.id) as Spot; at.set(f.id, { x: p.x, y: Math.max(this.bar + 0.62 * this.bulk(f), p.y - 0.3 * this.bulk(f)) }); }
     this.inWall(v, at, () => true); const slab = slabIn(v); if (slab !== undefined && !this.drags(slab.id)) { const q = this.slabs.lies(this.sky); at.set(slab.id, { x: q.x, y: q.y }); }

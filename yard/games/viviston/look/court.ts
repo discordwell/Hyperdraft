@@ -38,7 +38,7 @@ export const COURT: Readonly<Record<string, Ship>> = {
   thankYouForWaiting: court('auditor', [1007, 598], {
     over: 'auditor-over', dark: 'auditor-dark', at: [41.8, 410.4], body: [2.2, 402.5, 1002.2, 193.7], door: [493.2, 547.2, 20.9, 28.1], by: 'state', lights: HOLLOWS.map(([a, b, c, e]): Rect => [Math.min(a, c), FAR_EDGE, Math.max(b, e) - Math.min(a, c), NEAR_EDGE - FAR_EDGE]),
     pieces: CUBES.map((cut, i): Piece => { const [a, b, c, e] = HOLLOWS[i]!; return { cut, goes: [[(a + b + c + e) / 4 - cut[0] - cut[2] / 2, NEAR_EDGE + STUD - cut[1] - cut[3]]], puts: [i], into: [[a, FAR_EDGE], [c, NEAR_EDGE], [e, NEAR_EDGE], [b, FAR_EDGE]] }; }),
-  }, 5.2, { bow: ['auditor-left', 0.7, 393.1, 353, 198] }, { way: STAMPS }),
+  }, 4.6, { bow: ['auditor-left', 0.7, 393.1, 353, 198] }, { way: STAMPS }),
   // Curfew: two lamps on two posts, and a cap over each: one comes down for each hand that it puts to sleep.
   lightsOutAtNine: court('curfew', [737, 554], {
     over: 'curfew-over', dark: 'curfew-dark', at: [70.1, 212], body: [1.9, 217, 733.5, 335.4], door: [357.1, 498.5, 22.3, 32.2], by: 'order', lights: [[75, 217, 113.5, 94.2], [547.5, 217.6, 113.5, 94.2]],

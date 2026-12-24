@@ -88,6 +88,10 @@ export type Hulls = {
   struck?(id: string, from: Spot, what: Blow["what"], by: Whose, hard: number, after: number): boolean;
   /** The shields they have in the last picture. They are drawn over her arms, so that a hand in one is seen through it. */
   shields?(): readonly Shield[];
+  /** Of one of the Court: its body, which lies level, from the middle of the ship: from where to where it goes, how high its middle is, half as thick as it is, and its hollows for hands. Null: it has none, or has not been drawn (asked for so, 2026-12-24). */
+  block?(id: string): { readonly left: number; readonly right: number; readonly y: number; readonly thick: number; readonly hollows: readonly Spot[] } | null;
+  /** So many of its radii a ship of this kind goes up from its middle with what hangs over it; 0: no further than any other. */
+  tops?(kind: string): number;
   /** Of one of the Court: how heavy a loose piece of a ship of this kind is, 0 to 1; undefined: it has none (look/stone.ts; asked for so, 2026-12-24). */
   heft?(kind: string, piece?: number): number | undefined;
   /** The pieces that came down since this was last asked, where the board says where they stand (`down`). */
