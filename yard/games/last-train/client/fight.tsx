@@ -1421,7 +1421,7 @@ export function Fight(props: Props) {
               2026-12-24): beside it, it pushed the discard pile's number under a hand of six. */}
           <span className="row" style={{ position: "relative", gap: 8, alignItems: "center", flexWrap: "nowrap", lineHeight: 1 }}>
             <DrawPile n={held.draw} />
-            {next !== null && <span style={{ position: "absolute", left: 0, top: "calc(100% - 8px * var(--text-more, 0))", display: "flex" }}><NextTurn of="draw" n={next.draw} back={next.back} drawn={next.drawn} /></span>}
+            {next !== null && <span style={{ position: "absolute", left: 0, top: "calc(100% - 11px * var(--text-more, 0))", display: "flex" }}><NextTurn of="draw" n={next.draw} back={next.back} drawn={next.drawn} /></span>}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
         </div>
