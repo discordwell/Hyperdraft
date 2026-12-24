@@ -56,7 +56,7 @@ export interface EndingProps<B extends Board = Board> {
   did: { id: string; card: CardOf<B> } | null;
   /** The game's own `Story`. Null: it has none. */
   story: ReactElement | null;
-  /** One small line: the last matches, the streak, the best. Null in a watched match and in a run. */
+  /** One small line: a sign for each of the last matches (`sign.ts` of the game), and how many were won in a row. Null in a watched match and in a run. */
   record: ReactElement | null;
   /** What most people press: "Again on Regular", "Again against Claude", "To the next match". It has the focus. `.t-end-again` in CSS. */
   again: ReactElement;
