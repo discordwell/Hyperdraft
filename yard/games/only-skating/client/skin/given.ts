@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { cut, eyeLight, plaster } from './changes.ts';
+import { eyeLight, plaster } from './changes.ts';
+import { limbCracks } from './cracks.ts';
 import { darkGlass } from './gods.ts';
 import { egg, group, type Pt } from './materials.ts';
 import { P } from './palette.ts';
@@ -15,7 +16,10 @@ const ALONG: Pt = [0, 1, 0];
 /** One of the units the pieces are drawn in (she is 94 of them high), in the file's. */
 const UNIT = 1.8 / 94;
 
-const CUT: On = { bone: 'fore-1', at: [.049, .104, .06], out: [.71, 0, .68], up: ALONG };
+/** The arm the gods' cracks go over (cracks.ts): its joints from the knuckles up to the shoulder, and whose corners lie on it, up to how far from its middle. */
+const ARM = ['curl1a-1', 'fist-1', 'fore-1', 'sleeve-1'] as const, HELD: Readonly<Record<string, number>> = { 'fist-1': .13, 'fore-1': .13, 'sleeve-1': .13, 'body': .085 };
+/** How far past her shoulder the arm goes on, and how far over its cloth the cracks lie. */
+const PAST = .14, ON_IT = .0015;
 const ELBOW: On = { bone: 'sleeve1', at: [0, .225, 0], out: [.74, 0, .67], up: ALONG };
 const KNEE: On = { bone: 'shin1', at: [0, .012, 0], out: [-.5, 0, -.87], up: ALONG };
 /** Her eyes look past the one who plays, so their light is turned to him. */
@@ -47,7 +51,7 @@ export function given(her: T.Object3D, gods: readonly TrickMark[]): void {
     return on;
   };
   for (const god of new Set(gods)) {
-    if (god === 'spin') cut(mount(CUT, god, 1.15, .84));
+    if (god === 'spin') for (const skin of skins) crackedArm(skin);
     if (god === 'grind') {
       plaster(mount(ELBOW, god, 1.04, 1), false);
       plaster(mount(KNEE, god, 1.62, 1.3), true);
@@ -66,6 +70,66 @@ export function given(her: T.Object3D, gods: readonly TrickMark[]): void {
       }
     }
   }
+}
+
+/** The cloth of one arm of a mesh once more, with nothing on it but the gods' cracks, on the same bones. */
+function crackedArm(skin: T.SkinnedMesh): void {
+  const { index, attributes: { position, normal, skinIndex, skinWeight } } = skin.geometry, { bones, boneInverses } = skin.skeleton;
+  const joints = ARM.map(name => new T.Vector3().setFromMatrixPosition(boneInverses[bones.findIndex(bone => bone.name === name)]!.clone().multiply(skin.bindMatrix).invert()));
+  // Laid open: how far a corner is along the arm from its knuckles, and how far across and out from its middle.
+  const way = joints[3]!.clone().sub(joints[0]!).normalize(), across = new T.Vector3(0, 1, 0).cross(way).normalize(), out = way.clone().cross(across);
+  const p = new T.Vector3(), q = new T.Vector3(), n = new T.Vector3();
+  const laid = (i: number): T.Vector3 | null => {
+    const most = [0, 1, 2, 3].reduce((a, k) => skinWeight!.getComponent(i, k) > skinWeight!.getComponent(i, a) ? k : a, 0);
+    let off = HELD[bones[skinIndex!.getComponent(i, most)]!.name];
+    if (off === undefined) return null;
+    p.fromBufferAttribute(position!, i);
+    let far = 0, nearest: T.Vector3 | null = null;
+    joints.slice(1).forEach((b, k) => {
+      const a = joints[k]!, long = a.distanceTo(b), t = q.copy(p).sub(a).dot(n.copy(b).sub(a))/long, at = T.MathUtils.clamp(t, k === 0 ? -Infinity : 0, k === 2 ? long+PAST : long);
+      q.copy(a).addScaledVector(n.normalize(), at).sub(p).negate();
+      if (q.length() < off!) { off = q.length(); nearest = new T.Vector3(far+at, q.dot(across), q.dot(out)).divideScalar(UNIT); }
+      far += long;
+    });
+    return nearest;
+  };
+  const kept = new Map<number, number | null>(), faces: number[] = [], at: number[] = [], facing: number[] = [], limb: number[] = [], held: number[] = [], much: number[] = [];
+  const corner = (i: number): number | null => {
+    const known = kept.get(i);
+    if (known !== undefined) return known;
+    const lies = laid(i), next = lies && at.length/3;
+    kept.set(i, next);
+    if (!lies) return null;
+    limb.push(...lies.toArray());
+    at.push(...p.fromBufferAttribute(position!, i).addScaledVector(n.fromBufferAttribute(normal!, i).normalize(), ON_IT).toArray());
+    facing.push(...n.toArray());
+    for (let k = 0; k < 4; k++) { held.push(skinIndex!.getComponent(i, k)); much.push(skinWeight!.getComponent(i, k)); }
+    return next;
+  };
+  for (let k = 0; k < index!.count; k += 3) {
+    const face = [0, 1, 2].map(j => corner(index!.getX(k+j)));
+    if (face.every(i => i !== null)) faces.push(...face);
+  }
+  if (faces.length === 0) return;
+  const shape = new T.BufferGeometry().setIndex(faces), long = joints.slice(1).reduce((far, b, k) => far+b.distanceTo(joints[k]!), 0)/UNIT;
+  shape.setAttribute('position', new T.Float32BufferAttribute(at, 3));
+  shape.setAttribute('normal', new T.Float32BufferAttribute(facing, 3));
+  shape.setAttribute('limb', new T.Float32BufferAttribute(limb, 3));
+  shape.setAttribute('skinIndex', new T.Uint16BufferAttribute(held, 4));
+  shape.setAttribute('skinWeight', new T.Float32BufferAttribute(much, 4));
+  overHer(skin, shape, limbCracks(long+7), 'spin');
+}
+
+/** Puts a piece on her bones over a mesh of hers. */
+function overHer(skin: T.SkinnedMesh, shape: T.BufferGeometry, material: T.Material, god: TrickMark): void {
+  const on = new T.SkinnedMesh(shape, material);
+  on.name = 'change:'+god;
+  on.frustumCulled = false;
+  on.position.copy(skin.position);
+  on.quaternion.copy(skin.quaternion);
+  on.scale.copy(skin.scale);
+  skin.parent!.add(on);
+  on.bind(skin.skeleton, skin.bindMatrix);
 }
 
 /** One finger as its file has it: from where it comes out of the cloth, which way it goes. */
@@ -119,12 +183,5 @@ function longFingers(skin: T.SkinnedMesh, glass: T.Material): void {
   shape.setAttribute('normal', new T.Float32BufferAttribute(facing, 3));
   shape.setAttribute('skinIndex', new T.Uint16BufferAttribute(held, 4));
   shape.setAttribute('skinWeight', new T.Float32BufferAttribute(much, 4));
-  const black = new T.SkinnedMesh(shape, glass);
-  black.name = 'change:hands';
-  black.frustumCulled = false;
-  black.position.copy(skin.position);
-  black.quaternion.copy(skin.quaternion);
-  black.scale.copy(skin.scale);
-  skin.parent!.add(black);
-  black.bind(skin.skeleton, skin.bindMatrix);
+  overHer(skin, shape, glass, 'hands');
 }
