@@ -154,6 +154,7 @@
    ],
    "where": "Behind the last stop, its right end cut by the page: in Act 1 nearly four stops of the road wide (about 380 px on the desk, 150 on a phone, of which the left half to two thirds is seen), in Act 2 nearly seven (about 700 px). Lord Alabaster stands before it right of the middle, all in white, with a small sign under him, and the act's boss before its lower right part; so the right half is calm middle-blue and never pale. The wall's foot at 97% of the height, and the page lets the lowest sixth fade out.",
    "cut_out": true,
+   "cut_by_edge": ["left", "right", "bottom"],
    "hand": "scene.a2-close",
    "also_send": null,
    "pictures_say": "The picture is for the dome that stands in its right part, half of it seen: its iron, its glass, the sky and the hills in it, and the way it is painted. Nothing else in it is wanted: no people, no hanging islands.",

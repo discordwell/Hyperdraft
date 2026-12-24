@@ -42,7 +42,7 @@ export function withOf(act: ActionDef): string | undefined {
 }
 
 /** What goes over to her from one who strikes her from where he stands (skin/crosses.ts), in the colour of his trade; `stones` are the floor's own. */
-export type Sent = "stones" | "frame" | "net" | "ink" | "paper" | "cord";
+export type Sent = "stones" | "frame" | "net" | "ink" | "paper" | "cord" | "blare";
 /** By what it does to her as it lands. */
 const SENDS: Readonly<Record<string, Sent>> = { frame: "frame", net: "net", lift: "ink", sign: "paper", collect: "cord", pocket: "cord" };
 /** What a reach sends over, or undefined for a blow that is no reach. */
