@@ -1,4 +1,4 @@
-// What shall we grow, or take of what somebody gives: the hands themselves come up out of her back side by side, still small, each with what it is and faintly how large it becomes. One of them
+// What shall we grow, or take of what somebody gives: the hands themselves come up out of her back side by side, a little small, each with what it is, and each once: no larger one stands faintly behind it (asked for so, 2026-12-24). One of them
 // is pulled out, and lies down along her back; or the empty one is pressed back in, and it is none of them (asked for so, 2026-12-23). What can be had is the old page's (`client/pages.tsx`).
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -33,7 +33,7 @@ import { picturesOf, useThere } from './there.ts';
 import { BACK } from './flank.ts';
 
 /** How large a hand is before it is pulled out, the empty one too, and then; and how far that goes back in behind her, in its own heights. */
-const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const;
+const GROWS = { desk: [0.8, 1], phone: [0.68, 0.84] } as const;
 export const IN = 1.05;
 /** All of them are smaller by as much as the longest words over one need. */
 export const SMALLER = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
@@ -54,7 +54,7 @@ export function GrowPage(props: Props) {
     const id = c?.id ?? 'none', { thing, arm } = row[i]!, whole = c === null ? EMPTY : handOf(c), away = taken !== null && taken !== id, grows = c === null ? small : mix(small, large, far(id)), by = c === null || whole !== null ? null : pictureOf(c);
     // Out it lies down over her back, with the others; what is not taken goes back in.
     const at = lies && taken === id ? laidBy(whole, thing, stand, back).thing : away || c === null ? { ...thing, y: thing.y + IN * thing.h * (away ? 1.4 : far(id)) } : thing;
-    return { id, thing: at, arm, whole, looks: by === null ? null : <img src={by.src} alt="" draggable={false} data-round={by.round} />, find: c?.id ?? null, grows, ...(c === null || taken !== null ? {} : { becomes: large / grows }), ...(lies && taken === id ? laidBy(whole, thing, stand, back) : {}) };
+    return { id, thing: at, arm, whole, looks: by === null ? null : <img src={by.src} alt="" draggable={false} data-round={by.round} />, find: c?.id ?? null, grows, ...(lies && taken === id ? laidBy(whole, thing, stand, back) : {}) };
   });
   const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? small : large) - 4;
   return (
