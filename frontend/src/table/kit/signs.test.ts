@@ -58,7 +58,7 @@ describe('what is told of a sign', () => {
   });
 });
 
-// The house of SCP lies hidden under its corridor: the words about a door kept off its cells, and stood over "Turn back" (2026-12-24).
+// The house of SCP lies hidden under its corridor (2026-12-24).
 it('keeps out of the way of what is drawn, and not of what is hidden', () => {
   const at = (left: number, seen: boolean) => Object.assign(document.createElement('i'), { getBoundingClientRect: () => new DOMRect(left, 0, 10, 10), checkVisibility: () => seen });
   const door = at(0, true), inIt = at(1, true);
