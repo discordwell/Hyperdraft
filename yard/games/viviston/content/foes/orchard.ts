@@ -9,7 +9,7 @@ const KINDS = ["box", "fist", "drop"] as const;
 type Fruit = (typeof KINDS)[number];
 /** So many ends of turns a fruit hangs there before it is ripe; and as many of them as that, and the ripe one, are on it at once. */
 const RIPE = 2;
-const n = { first: 9.5, big: 19, small: 4.5, bays: 3, most: 5, half: 2, box0: 3, box1: 5, box2: 7, fist0: 1, fist1: 2, fist2: 4, drop0: 4, drop1: 8, drop2: 12 };
+const n = { first: 9.5, big: 19, small: 5.5, bays: 3, most: 5, half: 2, box0: 3, box1: 5, box2: 7, fist0: 1, fist1: 2, fist2: 4, drop0: 3, drop1: 5, drop2: 8 };
 type N = Readonly<typeof n>;
 /** What a fruit has in it by its age. */
 const inIt = (n: N, of: Fruit, age: number): number => n[`${of}${Math.min(age, RIPE) as 0 | 1 | 2}`];
