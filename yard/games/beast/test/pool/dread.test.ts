@@ -19,7 +19,7 @@ import { PLAIN } from "../../content/relics.ts";
 import type { CagePort, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { key } from "../../mechanics/types.ts";
 import { trophyId } from "../../content/keys.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import type { CardFace, EncSim } from "../../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import type { Room, ThingSpec } from "../helpers/fake-room.ts";

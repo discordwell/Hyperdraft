@@ -34,7 +34,7 @@ function packFight(deck: readonly KindKey[], o: { readonly tier?: number; readon
   const tier = o.tier ?? 0;
   return encounterState(
     pack,
-    { caseId: caseId(`${PREFIX}moths`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: (o.relics ?? []).map(trophyId), flags: [], hp: pack.content.economy.maxHp },
+    { caseId: caseId(`${PREFIX}three_prisoners`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: (o.relics ?? []).map(trophyId), flags: [], hp: pack.content.economy.maxHp },
     1,
   );
 }

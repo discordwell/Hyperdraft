@@ -10,7 +10,7 @@ import { narrate, renderIntro, renderObservation } from "../../../packages/proto
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
 import { loadTable } from "../../../packages/sim/src/run-policy.ts";
-import { game as pack } from "../content/index.ts";
+import { game as pack } from "./helpers/as-it-was.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
