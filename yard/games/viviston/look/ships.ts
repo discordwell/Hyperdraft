@@ -140,7 +140,7 @@ const OWN: Readonly<Record<string, Ship>> = {
 const LIKE_RAIDERS: ReadonlySet<string> = new Set(['picket', 'ram', 'lighter']), BLUNT: ReadonlySet<string> = new Set(['ram', 'lighter']), RAMMERS = RAIDERS.map((s): Ship => ({ ...s, way: RAMS }));
 
 /** Kinds of which no two stand alike, met in turn. The Muster has no pictures of its own yet: three small ones that are painted stand for its twelve (asked for so, 2026-12-23). */
-const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntries([...LIKE_RAIDERS].map((kind) => [kind, BLUNT.has(kind) ? RAMMERS : RAIDERS])), muster: ([[OWN['clerk']!, 2.6], [RAIDERS[2], 3.3], [OWN['limpet']!, 2.8]] as const).map(([s, far]) => ({ ...s, way: RAMS, long: { far, held: 1.2 * far } })) };
+const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntries([...LIKE_RAIDERS].map((kind) => [kind, BLUNT.has(kind) ? RAMMERS : RAIDERS])), muster: ([[OWN['clerk']!, 2.6], [RAIDERS[2], 3.3], [OWN['limpet']!, 2.8]] as const).map(([s, far]) => ({ ...s, way: { ...RAMS, /* until the engine of the last one has given up */ ends: 1.1 }, long: { far, held: 1.2 * far } })) };
 
 /** The ship of a kind that is met as the `n`th of its fight; null: this kind is not painted in this look. */
 export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? SEVERAL[kind]?.[n % SEVERAL[kind]!.length] ?? null;
