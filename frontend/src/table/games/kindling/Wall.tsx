@@ -2,11 +2,11 @@
  * The game itself, on the wall: the shadows of what a creature may become. Each has the cups it wants, full where the
  * creature holds that light; when all are full its eyes open, and the creature can step into it.
  */
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type CSSProperties } from 'react';
 import { MoveButton, Place, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import type { Who } from '../../types';
-import { measure, paper, shade, shadow, turned } from './figures';
+import type { Move, Who } from '../../types';
+import { measure, outline, paper, shade, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
 import type { Points } from './Kin';
@@ -78,6 +78,17 @@ function useFading(form: string) {
   return mark;
 }
 
+const AT_ONCE = 300; // ms: the second of two quick presses is not meant for the word the first one brought
+
+/** What the word on the wall says is done by pressing it. A mouse that only comes to it is shown what would be.
+ * The press does not take the focus from the shadow: that lets go of what it shows, and the word was gone before it was pressed. */
+function Press({ move, ...own }: { move: Move } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { make, rest, by, sent } = usePlay<KinBoard>(), came = useRef(0);
+  useEffect(() => { came.current = performance.now(); }, []);
+  return <button type="button" tabIndex={-1} data-place={move.placement ?? undefined} disabled={by === 'drag' || sent} {...own} onMouseDown={(e) => e.preventDefault()} onClick={() => performance.now() - came.current > AT_ONCE && make(move)}
+    onPointerEnter={(e) => e.pointerType === 'mouse' && rest(move)} onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)} />;
+}
+
 function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   who: Who; id: string; onPoint: Points; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number]; aside: boolean;
 }) {
@@ -127,9 +138,12 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       </span>
     </>
   );
-  const own = useFading(b.form);
+  const own = useFading(b.form), lit = move && play.aimed === move ? move : null;
   return (
     <>
+    {/* While the word stands on it, a finger presses all of the shadow, also what whoever is to step into it hides: his crest is just under its face, and
+        the second touch there put him away again (2026-12-24). */}
+    {lit && play.pointer.current.touch && <Press move={lit} className="kin-cast" aria-hidden style={{ ...style, clipPath: outline(b.form, mirror, (share) => u(tall * share), true) }} />}
     <i ref={own} hidden />
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} data-under={`What ${who === 'you' ? 'yours' : 'theirs'} can become`} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
@@ -141,7 +155,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
-      {move && play.aimed === move && <span className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</span>}
+      {lit && <Press move={lit} className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</Press>}
       <span className="kin-brings">{attack && <span role="img" aria-label={`${attack.name}: ${hit ?? '?'}`} data-say={known(attack.says)}><Paw cost={attack.cost} has={lights.length}>{hit ?? '?'}</Paw></span>}
         {health !== undefined && <span role="img" aria-label={`Health ${health}`} data-say={`Grown, it would have ${health} health left.`}><Heart share={health / Math.max(1, form?.health ?? health)}>{health}</Heart></span>}</span>
     </span>

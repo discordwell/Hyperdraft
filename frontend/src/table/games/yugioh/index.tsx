@@ -4,7 +4,7 @@ import { ASKS } from './Asked';
 import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
-import { heavy } from './Field';
+import { flips, heavy } from './Field';
 import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
 import lesson from './lesson.json';
 import { Opening } from './Opening';
@@ -35,7 +35,7 @@ function modeName(move: Move, board: DuelBoard) {
   if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
   const card = move.source ? board.cards[move.source] : undefined;
   if (move.kind === 'flip' && card) {
-    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.turned_up ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase())}</small>}</span>;
+    return <span className="yg-guess yg-turns-up"><b><Sign name="blade" />{card.turned_up ?? card.atk} Turn it up</b>{card.sub === 'flip' && <small>{flips(card)}</small>}</span>;
   }
   const own = move.label.split(': ');
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
@@ -184,6 +184,7 @@ export default defineGame<DuelBoard>({
   modeName,
   pickWord,
   atOnce: (move, _board, touch) => !touch && move.kind === 'flip' && !move.chance, // the pointer has shown what stands up there, and Undo lays it down again
+  again: (id, board, touch) => touch && !!board.cards[id]?.down && board.you.monsters.includes(id), // it turns up, by the button on it or by being touched again
   sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {
     cutAhead(steps);
