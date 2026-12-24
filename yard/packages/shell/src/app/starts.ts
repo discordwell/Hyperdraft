@@ -27,9 +27,9 @@ export const REGULAR_LINE = "Easier fights. Good for a first run.";
 /** How far back UNDO goes on Regular: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). It stands in every game where Regular is chosen, and nowhere else. */
 export const REGULAR_UNDO = "Undo as far back as the last boss.";
 
-/** What a difficulty does, in the game's words where it has them. */
+/** What a difficulty does, in the game's words where it has them; what it gives stands on a line of its own. */
 export function difficultyLine(words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string {
-  return d === "hard" ? beside(words, d) : `${beside(words, d)} ${REGULAR_UNDO}`;
+  return d === "hard" ? beside(words, d) : `${beside(words, d)}\n${REGULAR_UNDO}`;
 }
 
 /** What a difficulty does, said when its button is pointed at. */

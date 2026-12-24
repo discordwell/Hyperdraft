@@ -23,8 +23,10 @@ test("the page that goes is seen over the one that comes, which takes a press at
     page.evaluate(() => {
       const root = document.documentElement;
       const { turnFrom, turnTo } = root.dataset;
-      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it.
-      const goes = document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it,
+      // for the whole page or for the parts of it that go by themselves (the one that goes longest).
+      const long = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+      const goes = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition-old(")).sort((a, b) => long(b) - long(a))[0];
       return { kind: document.body.getAttribute("data-page-kind"), turn: turnFrom === undefined ? null : `${turnFrom} > ${turnTo}`, gone: goes === undefined ? null : (goes.effect!.getComputedTiming().progress ?? 0), idle: (window as unknown as Win).__yard.idle() };
     });
   const press = async (what: string) => {
@@ -60,7 +62,8 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
   const left = await page.evaluate(async (first) => {
     const root = document.documentElement;
     const frame = () => new Promise((then) => requestAnimationFrame(then));
-    const fade = () => document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+    const long = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+    const fade = () => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition-old(")).sort((a, b) => long(b) - long(a))[0];
     root.style.setProperty("--turn-ms", "300ms", "important");
     document.querySelector<HTMLElement>(first)!.click();
     while (document.body.getAttribute("data-page-kind") === "title") await frame();
