@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, ball, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import { DEEP, aside, ball, beast, cracks, does, fall, fight, grows, guards, late, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { OVER, PAST } from "../../mechanics/beasts.ts";
 import { OFFER } from "../../mechanics/beasts/loy.ts";
 import { atLeast, card, does as own, worn } from "../cards/kit.ts";
@@ -299,7 +299,9 @@ export const fights3: CaseDef[] = [
   or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"),
-  or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"),
+  // The Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one. The other rooms here have no `late`:
+  // 2026-12-24, half the decks lose something in each as it is, and one more foe killed ordinary ones there (a Petitioner 4 to 6 of 20).
+  late(or(fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"), "doorhead@butts", "master_gunner@0"), DEEP, { comes: ["seam_louse"], after: 1 }),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
   or(fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"), "petitioner", "headsman@holds"),
   or(fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"), "master_gunner@0", "seam_louse", "seam_louse"),
