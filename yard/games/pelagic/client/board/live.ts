@@ -570,10 +570,10 @@ class Live {
     return key === null ? { kind: "local", msg: { t: "act", follower: id } } : { kind: "act", key };
   }
 
-  private glances: false | true | "end" = false;
-  glancing = (): false | true | "end" => this.glances;
+  private glances = false;
+  glancing = (): boolean => this.glances;
   /** The next turn's strikes stand in the water in place of this one's, for as long as she looks at them. */
-  glance(on: false | true | "end"): void {
+  glance(on: boolean): void {
     if (this.glances === on) return;
     this.glances = on;
     if (this.scene !== null) this.scene.glances = on;

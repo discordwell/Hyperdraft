@@ -226,7 +226,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   for (const l of rows) {
     const { way, lane, wide } = l.way;
     const L = LOOKS[act][lane.hidden ? "dark" : "strike"];
-    const open = clamp(l.open) * (s.glances === "end" ? 1 : 1 - looks);
+    const open = clamp(l.open) * (1 - looks);
     const stop = clamp(l.stop, 20, way.len);
     const blunt = l.guarded && stop < way.len - 12;
     // Nobody can tell what comes in the dark: no edge, no one width, only that something does (promise 24).

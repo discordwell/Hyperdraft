@@ -54,7 +54,7 @@ import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import { cornerRoom } from "../frame.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, reachX, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -62,7 +62,7 @@ import { boxesOf, marksOf, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, homes, kinSize, landsAt, nextWays, restOf, statusesOn, hunterSize } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, homes, kinSize, landsAt, nextSeen, nextWays, restOf, statusesOn, hunterSize } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -1321,18 +1321,17 @@ const SIZED: readonly GlyphName[] = ["dive", "hunts"];
 /** What a mark among the beads says that it does on that turn. */
 const DOES: Partial<Readonly<Record<GlyphName, string>>> = { wakes: "wakes by itself", eat: "eats", swallow: "swallows your biggest" };
 
-/** The numbers of the next turn's strikes, where each comes from, while they stand in the water (live.ts `glance`): dashed, as what is still to come. */
+/** The numbers of the next turn's strikes, where each comes from, while they stand in the water (stand.ts `nextSeen`): dashed, as what is still to come. */
 function NextNumbers(props: { readonly board: Board; readonly u: Measure; readonly k: number; readonly size: number }) {
   const { board: b, u } = props;
   const on = useSyncExternalStore(live.subscribe, live.glancing, live.glancing);
-  if (!on || b.playing) return null;
+  if (!nextSeen(b, on)) return null;
   const from = { hunter: b.hunter, lanes: b.next };
-  const tag = (w: LaneWay): Pin => { const p = tagOf(from, u, w); return on !== "end" ? p : along(w.way, reachX(w.way, p.x - 118)); };
   return (
     <>
-      {on !== "end" && <style>{GLANCE}</style>}
+      {b.lanes.length > 0 && <style>{GLANCE}</style>}
       {[...nextWays(b, homes(b, u), u).values()].map((w) => (
-        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tag(w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
+        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tagOf(from, u, w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
           {w.lane.hidden ? <Glyph name="hidden" size={props.size} /> : w.lane.amount}
           {marksOf(w.lane).map((g) => <Glyph key={g} name={g} size={Math.round(props.size * 0.86)} />)}
         </span>
@@ -1340,6 +1339,7 @@ function NextNumbers(props: { readonly board: Board; readonly u: Measure; readon
     </>
   );
 }
+/** This turn's numbers make room for them. */
 const GLANCE = `[data-region="water"] [data-lane] > * > * { opacity: 0; transition: opacity .14s; }`;
 
 /** What its strikes are stronger by since it came (signs.ts `grownSign`), with its meal where it eats this turn. */

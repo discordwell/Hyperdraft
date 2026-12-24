@@ -525,6 +525,12 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
   );
 }
 
+/**
+ * Whether the next turn's strikes stand in the water: while she looks at them (live.ts `glance`), and all through a turn that has none of
+ * its own, so that she sees what she sets up for (a stranger, 2026-12-24, took the first turn for a quiet hunt and was hit by the next).
+ */
+export const nextSeen = (b: Pick<Board, "lanes" | "playing">, looked: boolean): boolean => b.lanes.length === 0 || (looked && !b.playing);
+
 /** Where the next turn's strikes will come from: whoever throws one stands where it stands now, and one still to come is at the edge it comes in by. */
 export function nextWays(b: Pick<Board, "next" | "hunter">, at: ReadonlyMap<number, Pt>, m: Measure): ReadonlyMap<StrikeRef, LaneWay> {
   const late = [...new Set(b.next.filter((l) => !byHunter(l.ref) && !at.has(l.foe)).map((l) => l.foe))];
