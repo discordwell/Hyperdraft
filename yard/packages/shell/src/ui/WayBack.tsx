@@ -26,20 +26,22 @@ const most = (room: number, tall: number): number => PAD + (Math.floor((room - P
 /** Fewer lines than this over or under the button are too few to look along: the list stands beside it then, where it has the page's height. */
 const FEW = 5;
 
+/** A list's size, and how much of the page's top it leaves free (`GameClient.wayBack`). */
+type Sized = { readonly wide: number; readonly tall: number; readonly top?: number };
 type Sides = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 /**
  * Where the list stands by a button `at` (design px): up from one in the page's lower half, down from one above, its side
  * at the button's. Beside one at about half the height of a low page, level with it (seen on a phone, 2026-12-24: over such
  * a button there was room for two lines and a half of nine).
  */
-export function wayStands(box: DesignBox, at: Sides | null): CSSProperties {
-  const { w, h } = box.size, form = box.form === "phone" ? "phone" : "desk", width = WIDE[form], tall = TALL[form];
+export function wayStands(box: DesignBox, at: Sides | null, { wide: width, tall, top: free = EDGE }: Sized): CSSProperties {
+  const { w, h } = box.size;
   if (at === null) return { right: EDGE, top: EDGE, width, maxHeight: most(h - 2 * EDGE, tall) };
-  const { left, right, top, bottom } = at, mid = (top + bottom) / 2, up = mid > h / 2, room = (up ? top : h - bottom) - GAP - EDGE;
+  const { left, right, top, bottom } = at, mid = (top + bottom) / 2, up = mid > h / 2, room = (up ? top - free : h - bottom - EDGE) - GAP;
   const beside = right > w / 2 ? left - GAP - width : right + GAP;
   if (room < FEW * tall && beside >= EDGE && beside + width <= w - EDGE) {
     // Half as high as it may be, both ways from the button's middle; a shorter list stands in the middle of that.
-    const half = Math.min(mid, h - mid) - EDGE;
+    const half = Math.min(mid - free, h - mid - EDGE);
     return { left: beside, top: mid - half, bottom: h - mid - half, height: "fit-content", marginBlock: "auto", width, maxHeight: most(2 * half, tall) };
   }
   const x = Math.min(Math.max(EDGE, right > w / 2 ? right - width : left), w - width - EDGE);
@@ -47,11 +49,11 @@ export function wayStands(box: DesignBox, at: Sides | null): CSSProperties {
 }
 
 /** `wayStands` by the button `by`, as it is seen. */
-function placed(box: DesignBox, by: HTMLElement | null): CSSProperties {
+function placed(box: DesignBox, by: HTMLElement | null, sized: Sized): CSSProperties {
   const page = by?.closest<HTMLElement>('[data-region="app"]')?.getBoundingClientRect(), at = by?.getBoundingClientRect();
-  if (page === undefined || at === undefined || at.width === 0) return wayStands(box, null);
+  if (page === undefined || at === undefined || at.width === 0) return wayStands(box, null, sized);
   const k = page.width / box.size.w;
-  return wayStands(box, { left: (at.left - page.left) / k, right: (at.right - page.left) / k, top: (at.top - page.top) / k, bottom: (at.bottom - page.top) / k });
+  return wayStands(box, { left: (at.left - page.left) / k, right: (at.right - page.left) / k, top: (at.top - page.top) / k, bottom: (at.bottom - page.top) / k }, sized);
 }
 
 const ROW: CSSProperties = { display: "flex", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box", margin: 0, border: "none", borderRadius: "calc(var(--radius) / 2)", background: "transparent", color: "inherit", boxShadow: "none", clipPath: "none", transform: "none", fontSize: "var(--fs-sm)", fontWeight: 500, fontStyle: "normal", letterSpacing: "normal", lineHeight: 1.25, textAlign: "left", textTransform: "none", whiteSpace: "normal" };
@@ -60,7 +62,9 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const store = useStore();
   const open = store.wayList();
   const el = useRef<HTMLDivElement>(null);
-  const [at] = useState(() => placed(props.box, open?.by ?? null));
+  const form = props.box.form === "phone" ? "phone" : "desk", phone = form === "phone";
+  const sized = store.game.wayBack?.[form] ?? { wide: WIDE[form], tall: TALL[form] };
+  const [at] = useState(() => placed(props.box, open?.by ?? null, sized));
   const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Whether the press under way began beside the list. The hold that opened it goes on over this layer: a finger's long
   // press sends a `contextmenu` here at half a second, or a click as it lifts, and neither is a press beside the list.
@@ -69,19 +73,10 @@ export function WayBack(props: { readonly box: DesignBox }) {
   // The line pointed at, shown or about to be, and where the last press was: the list is another once one has gone, and
   // the line that comes to lie under a pointer that has not moved is not pointed at.
   const aimed = useRef<number | null>(null), pressed = useRef<{ readonly x: number; readonly y: number } | null>(null);
-  const phone = props.box.form === "phone";
   const rows = (): readonly HTMLElement[] => [...(el.current?.querySelectorAll<HTMLElement>("[data-way]") ?? [])];
-  const lineHere = (): HTMLElement | null => el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
-  // Gone to another moment, the list has other lines (a fight's turns, once one is in it): where one stands is in sight, and the
-  // line past it (`scrollPaddingBlock`): at the list's very end it stood under the fade.
-  const here = open?.list.at;
-  // In braces: a browser of 2026 gives a promise back for a scroll, and React would call it as the effect goes.
   useLayoutEffect(() => {
-    lineHere()?.scrollIntoView({ block: "nearest" });
-  }, [here]);
-  useLayoutEffect(() => {
-    const line = lineHere();
-    if (line !== null) focusQuietly(line);
+    const here = el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
+    if (here !== null) focusQuietly(here);
     const by = open?.by ?? null;
     return () => {
       clearTimeout(wait.current);
@@ -89,6 +84,9 @@ export function WayBack(props: { readonly box: DesignBox }) {
       queueMicrotask(() => by?.isConnected === true && focusQuietly(by));
     };
   }, []);
+  // The line one stands at now is in sight, wherever one has gone.
+  const stands = open?.list.at;
+  useLayoutEffect(() => void el.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest" }), [stands]);
   // Escape shuts it wherever the keys are.
   useEffect(() => {
     const shut = (e: globalThis.KeyboardEvent): void => {
@@ -111,7 +109,8 @@ export function WayBack(props: { readonly box: DesignBox }) {
     }, ms);
   };
   const points = (e: PointerEvent, line: Line): void => {
-    if (e.pointerType !== "mouse" || (pressed.current?.x === e.clientX && pressed.current.y === e.clientY)) return;
+    // A click says where it was in whole px, a move in parts of one.
+    if (e.pointerType !== "mouse" || (pressed.current !== null && Math.abs(pressed.current.x - e.clientX) < 1 && Math.abs(pressed.current.y - e.clientY) < 1)) return;
     pressed.current = null;
     if (aimed.current !== line.at) shows(line, REST_MS);
   };
@@ -147,7 +146,7 @@ export function WayBack(props: { readonly box: DesignBox }) {
         className="tip"
         onKeyDown={onKeyDown}
         onPointerLeave={(e) => e.pointerType === "mouse" && shows(null, OFF_MS)}
-        style={{ position: "absolute", ...at, boxSizing: "border-box", padding: PAD, overflowY: "auto", scrollPaddingBlock: TALL[phone ? "phone" : "desk"], overscrollBehavior: "contain", border: "var(--stroke) solid var(--line)", boxShadow: "var(--shadow-hard)" }}
+        style={{ position: "absolute", ...at, boxSizing: "border-box", padding: PAD, overflowY: "auto", scrollPaddingBlock: sized.tall, overscrollBehavior: "contain", border: "var(--stroke) solid var(--line)", boxShadow: "var(--shadow-hard)" }}
       >
         {lines.map((l) => (
           <button
@@ -160,7 +159,7 @@ export function WayBack(props: { readonly box: DesignBox }) {
             onPointerEnter={(e) => points(e, l)}
             onPointerMove={(e) => points(e, l)}
             onClick={(e) => goes(e, l)}
-            style={{ ...ROW, minHeight: TALL[phone ? "phone" : "desk"], padding: phone ? "4px 8px" : "3px 8px", cursor: "pointer", ...(l.where === "ahead" ? { opacity: 0.62 } : {}), ...(pointed === l.at ? { background: "color-mix(in srgb, currentColor 18%, transparent)", opacity: 1 } : {}), ...(l.where === "here" ? { fontWeight: 700, boxShadow: "inset 3px 0 0 currentColor" } : {}) }}
+            style={{ ...ROW, minHeight: sized.tall, padding: phone ? "4px 8px" : "3px 8px", cursor: "pointer", ...(l.where === "ahead" ? { opacity: 0.62 } : {}), ...(pointed === l.at ? { background: "color-mix(in srgb, currentColor 18%, transparent)", opacity: 1 } : {}), ...(l.where === "here" ? { fontWeight: 700, boxShadow: "inset 3px 0 0 currentColor" } : {}) }}
           >
             <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, display: "grid", placeItems: "center" }}>
               {l.sign !== null && store.game.glyphs[l.sign] !== undefined && <Glyph name={l.sign} size={18} />}

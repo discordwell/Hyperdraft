@@ -66,8 +66,8 @@ const LOOK: CSSProperties = { display: "inline-flex", flexDirection: "column", a
 /** How long a press stands on UNDO before the way back opens (ui/WayBack.tsx), and how far it may move meanwhile. */
 const HOLD_MS = 350, SLOP = 10;
 
-/** Opens the way back by a hold, a right click, the small arrow in the button's corner, or an arrow key on the button; a short press is UNDO's own. */
-function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave" | "onContextMenu" | "onKeyDown"> & { /** Whether the press this click ends has opened it. */ readonly opened: () => boolean; readonly open: (by: HTMLElement) => void } {
+/** Opens the way back by a hold, a right click, the small arrow in the button's corner, or an arrow key on the button; a short press is UNDO's own. For a button a game draws itself too. */
+export function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave" | "onContextMenu" | "onKeyDown"> & { /** Whether the press this click ends has opened it. */ readonly opened: () => boolean; readonly open: (by: HTMLElement) => void } {
   const store = useStore();
   const press = useRef<{ readonly x: number; readonly y: number; readonly off: () => void } | null>(null);
   const did = useRef(false);
