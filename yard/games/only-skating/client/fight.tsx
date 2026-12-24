@@ -45,7 +45,7 @@ import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
-import { againLine, shareSign, wornFx } from "../mechanics/line/stale.ts";
+import { againLine, wornFx } from "../mechanics/line/stale.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import type { Lifts } from "./hand-on.ts";
@@ -91,7 +91,7 @@ import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING } from "./line.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
-import { pinnedOf, scoringNothing } from "./signs.tsx";
+import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
 import { Asks, Owes, debtOn } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
@@ -454,7 +454,7 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The same trick again in one line, by how much of itself it counts for (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
+ * it costs her. The same trick again in one line, once it counts for nothing (`line/stale.ts`). The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: how
  * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
@@ -480,8 +480,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
   const falls = d === null ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return falls;
-  const share = mech.line.worn[String(h.uid)];
-  if (share !== undefined) return { glyph: "stale", says: shareSign(share), line: againLine(share, mech.line.wornBefore.includes(String(h.uid)) ? "line" : "turn") };
+  if (mech.line.worn[String(h.uid)] === 0) return { glyph: "stale", says: NOTHING, line: againOf(h, mech)! };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
   if (mech.line.chipper?.chips.includes(h.uid as number) === true) return { glyph: "chip", says: "Free", line: "Out of the Wood Chipper: you play it once for nothing, then it's gone." };
   const with_ = mech.line.company;
@@ -492,13 +491,20 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." } : null;
 }
 
-/** A card's face as its stamp has it: one that would score nothing says so where its points are. */
-export const stamped = (face: CardFace, stamp: Stamp | null): CardFace => (stamp?.says === NOTHING ? redrawn(face, scoringNothing(face)) : face);
+/** Why a card of her hand counts for less than the whole of itself: she has done it already. Null for one that is fresh. */
+export function againOf(h: Pick<HandCard, "uid">, mech: FightMech | null): string | null {
+  const uid = String(h.uid), share = mech?.line.worn[uid];
+  return share === undefined ? null : againLine(share, mech!.line.wornBefore.includes(uid) ? "line" : "turn");
+}
 
-/** What is said of a card of her hand under the pointer: what its stamp means, and what raises its points now. */
+/** A card's face as its stamp has it: one that would score nothing says so where its points are, and those of one that counts for less (`again`, `againOf`) are paler. */
+export const stamped = (face: CardFace, stamp: Stamp | null, again: string | null = null): CardFace => (stamp?.says === NOTHING ? redrawn(face, scoringNothing(face)) : again !== null ? redrawn(face, countingLess(face, again)) : face);
+
+/** What is said of a card of her hand under the pointer: what its stamp means, why it counts for less, and what raises its points now. */
 export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): string | undefined {
   const now = mech?.line.brings[String(h.uid)];
-  const says = [stamp?.line, stamp?.says === NOTHING || now?.times === 0 ? null : now?.from].filter((x) => x != null && x !== "");
+  const again = againOf(h, mech);
+  const says = [stamp?.line, again === stamp?.line ? null : again, stamp?.says === NOTHING || now?.times === 0 ? null : now?.from].filter((x) => x != null && x !== "");
   return says.length === 0 ? undefined : says.join(" ");
 }
 
@@ -833,7 +839,7 @@ export function Fight(props: Props) {
   /** What a card of hers shows, in the hand and carried alike: its cost and its numbers as they are now. */
   const shows = (h: HandCard) => {
     const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, heldUid === h.uid);
-    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp) };
+    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const gets = getsNext(o, held.hand, heldUid, looked, m.shell.replayKind === "own");

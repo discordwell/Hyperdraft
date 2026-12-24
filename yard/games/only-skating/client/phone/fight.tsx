@@ -66,7 +66,7 @@ import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, landsWith, useLeaps, useOnEach, useOnHer, useWould } from "../would.ts";
-import { BESIDE_HIM, Body, FigureAnchor, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
+import { BESIDE_HIM, Body, FigureAnchor, againOf, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
 import { hammersOf } from "../hammers.ts";
 import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
@@ -426,7 +426,7 @@ export function PhoneFight(props: Props) {
   /** What a card of hers shows, in the hand and carried alike: its cost and its numbers as they are now. */
   const shows = (h: (typeof held.hand)[number]) => {
     const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, heldUid === h.uid);
-    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp) };
+    return { stamp, full, drawn: stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp, againOf(h, mech)) };
   };
   const styleHeld = styleOf(held.hand, onHer === null ? null : heldUid);
   const card = phoneCard(box);
@@ -438,7 +438,7 @@ export function PhoneFight(props: Props) {
   const gets = getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own");
   // A press on the card that stands up is no landing, where LAND lies over it (as on a desk: hand-moves.tsx `stands`).
   const under = (x: number): boolean => peeked !== null && Math.abs(x - (l.hand.x + lies.way!.x + peekW / 2)) < peekW / 2 + (landWide(look) / 2 + landOut(look)) * l.u;
-  const peekStamp = peeked === null ? null : stampOf(peeked, mech, holdsPart(o, "locals_only"));
+  const { stamp: peekStamp, drawn: peekFace } = peeked === null ? { stamp: null, drawn: null } : shows(peeked);
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   // Two Styles lay over the heat of Suet's pot and the button on it: where nobody is to come and nothing is said, they hang over it.
   const overPot = trick !== null && thingAt(l, trick.key).own && !speaks && skate === null && mech !== null && mech.line.next.length === 0;
@@ -612,9 +612,9 @@ export function PhoneFight(props: Props) {
       {peeked !== null && (
         <div data-peek="" data-goes="" data-peek-of={peeked.uid} aria-hidden="true" style={{ position: "absolute", left: l.hand.x + lies.way!.x, top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
-            <Card face={stamped(faceOf(peeked, -1), peekStamp)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
+            <Card face={{ ...peekFace!, uid: -1 }} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>
-          <Leap phone kinds={leaps.get(peeked.uid) ?? []} w={peekW} top={0} cut={pinnedOf(faceOf(peeked, -1).pinned ?? "").symbols} />
+          <Leap phone kinds={leaps.get(peeked.uid) ?? []} w={peekW} top={0} cut={pinnedOf(peekFace!.pinned ?? "").symbols} />
           {peekStamp !== null && <HandStamp stamp={peekStamp} left={4} top={4} />}
         </div>
       )}
