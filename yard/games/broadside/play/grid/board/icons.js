@@ -71,6 +71,7 @@ const WORDS = {
   small: { name: 'Small ship', word: /\bsmall ships?\b/i, says: 'Whatever is laid on a bay and goes out.' },
   great: { name: 'Great ship', word: /\bgreat ships?\b/i, says: 'She, or the captain across from her.' },
   stern: { name: 'Stern', word: /\bstern\b/i, says: 'Her end with the engines.' },
+  load: { name: 'Load', says: 'A gun that has fired is loaded again, for one order.' },
   fire: { name: 'Fire', word: /\bFire\b/, says: 'Every loaded gun of hers goes off when the turn ends, at the first foe that comes past it.' },
   bow: { name: 'Bow', word: /\bbow\b/i, says: 'Her end that goes ahead.' },
   cover: { name: 'Cover', word: /\bCover\b/, says: 'A quiet stop on the map, for mending and refitting.' },
