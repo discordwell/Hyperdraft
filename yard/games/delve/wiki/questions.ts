@@ -143,7 +143,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "guard-reach",
       q: "Does Guard stop a hit that reaches past my walls?",
-      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light. Get Behind the Wall or a Gatepost has your walls meet it.",
+      a: "Yes. Reach passes only your walls. Get Behind the Wall or a Gatepost has your walls meet it.",
       also: [
         "Does my Guard work against reach?",
         "Can I block a hit that reaches?",

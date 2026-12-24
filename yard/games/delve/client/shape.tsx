@@ -828,8 +828,6 @@ export const GLYPHS = [
   // a foe's marks on the course (CourseView.foes): in Wren's lamp, lit, in the dark, a night thing; turned to stone (a
   // card's word); a move lost, whatever took it
   "front", "lit", "dark", "night", "stone", "lost",
-  // what the meadow's dark lets by (table.tsx `darkDoes`)
-  "past-guard",
   // the dark drawing in on a fight that stands still (rule noise.draws-in)
   "closing",
   // a move that comes to nothing by itself: its foe falls first, or the fight ends first (T7 r7 fixer, 2026-12-10)

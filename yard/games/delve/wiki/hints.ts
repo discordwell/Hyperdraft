@@ -31,7 +31,7 @@ export const hints: Hints = {
     // course.face, course.forge, noise.heard, noise.bill
     "Lay a card that digs on the last block, and it digs ore there instead of hitting. After the fight the ore raises your cards at the forge. But each ore makes a noise, and enough noise wakes one more foe.",
     // light.fell, light.salt, light.hall
-    "In the dark a foe hides its next move, or hits you harder, or hits past your Guard. One light is enough for all of them.",
+    "In the dark a foe hides its next move, or hits you harder. One light is enough for all of them.",
     // run.healing
     `What you lose in a fight you carry on with: a fight won gives back only ${ECO.healAfterCase.regular} health, and ${ECO.healAfterCase.hard} on Hard. Before you press Work the page shows what it will leave of you and of each foe.`,
     // run.map, run.boss
@@ -85,7 +85,7 @@ export const hints: Hints = {
     // 85 of 100 health lost was lost in a turn without any Guard, by both players: 3670 of 4325 and 3330 of 3927.
     "You lay no Guard at all. Most of the health a run loses goes in turns without any. When the page says you will lose more than you can spare, give a block to Guard.",
     // light.fell. A stranger's worst blow of the run came from there.
-    "You forget the foes behind the first one. In Act 1 they stand in the dark, and their hits go past your Guard. A wall stops them, and once a light is set your Guard does too.",
+    "You forget the foes behind the first one. In Act 1 they stand in the dark and hide what they will do, but they hit you all the same. Once a light is set you see it.",
     // course.snaps. The Great Tor's snap got through 18 times of 20.
     "You hit a foe that snaps back while no wall stands. Lay a wall left of your hits and it won't snap. Only the Den Mother snaps past walls.",
     // foes/stone.ts. A stranger: "my best card was gone".

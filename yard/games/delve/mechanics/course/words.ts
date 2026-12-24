@@ -1124,7 +1124,7 @@ function blockLine(b: BlockView): string {
  */
 const DARK: Readonly<Record<Place, string>> = {
   // Ask T7-lamp-words: the condition the lights' words say, here too.
-  fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
+  fell: "The foes behind the front are in the dark. You can't see what they will do. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
   // A light settles them: it ends Ravenous and nothing more (2.11; ask T7-sleep-words: "back to sleep" read as a foe
   // that does nothing).
   salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down settles them, so they are no longer Ravenous.",
