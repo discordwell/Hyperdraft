@@ -226,6 +226,13 @@ describe("a landing is said as the Block that comes before it leaves things", ()
     expect(was - healthIn(endTurn(game, s, `land:${l.foe}`).state, l.foe)).toBe(l.landing.deals);
   });
 
+  it("and are not in a landing her turn goes on after, which no Block comes before (Double Set)", () => {
+    const s = edit(game, wears(guarded("no_pads", [[4, "grind"], [4, "spin"]]), "no_pads"), (es) => void es.run.relics.push("double_set" as (typeof es.run.relics)[number]));
+    const l = viewOf(s).lands[0]!, was = healthIn(s, l.foe);
+    expect(l.goesOn).toBe(true);
+    expect(was - healthIn(endTurn(game, s, `land:${l.foe}`).state, l.foe)).toBe(l.landing.deals);
+  });
+
   it("where Gravel Rash fells the last of them with it, the fight is won and nothing is said to be landed", () => {
     const s = edit(game, wears(guarded("gravel_rash", [[4, "spin"], [4, "grind"], [4, "flip"], [4, "hands"], [4, "spin"]]), "gravel_rash"), (es) => {
       es.enc.enemies = es.enc.enemies.slice(0, 1);
@@ -424,6 +431,23 @@ describe("a card that spends all she has of a thing counts what she has as it as
     const { says, from, to } = asks(edit(game, unhurt(spotFight("a1-first-boots", {}, deckOf("caveman"))), (es) => void (es.enc.player.block = 3)), "caveman");
     expect(to.mult - from.mult).toBe(1);
     expect(says).toBe(1);
+  });
+
+  it("and not the Block a foe takes who is against the trick (Dead Weight at No Grinds)", () => {
+    const { says, from, to } = asks(edit(game, unhurt(spotFight("a1-under-last", {}, deckOf("dead_weight"))), (es) => {
+      es.enc.player.block = 6;
+      es.enc.enemies = es.enc.enemies.filter((e) => ["old_no", "no_grind"].includes(e.enemy as string));
+    }), "dead_weight");
+    expect(says).toBeLessThan(6 + 4);
+    expect(says).toBe(to.trickPoints + to.plainPoints - from.trickPoints - from.plainPoints);
+  });
+
+  it("and nothing for a trick that scores nothing (Darkslide after a grind, on a turn he has seen it before)", () => {
+    const has = plantHand(game, unhurt(spotFight("a1-first-boots", {}, ["darkslide", "boardslide", ...Array.from({ length: 8 }, () => "ollie")])), ["boardslide"]);
+    const at = edit(game, play(game, has, inHand(game, has, "boardslide")[0]!).state, (es) => void (lineIn(game, es.state).heckled = true));
+    const { says, from, to } = asks(at, "darkslide");
+    expect(to.trickPoints).toBe(from.trickPoints);
+    expect(says).toBe(0);
   });
 
   it("and not the energy it costs her (Full Send, where the Flat Bar has every card cost 1)", () => {
