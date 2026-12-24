@@ -191,7 +191,7 @@ it.each([[1, 4, 4], [4, 6, 6], [0, 10, 3], [0, 1, 1]])('the shot that brings the
 it('a program that hits everybody twice strikes in waves, and is told in no more time than two attacks', () => { // Subroutine Cascade out of a Recursive Sentinel hit seven robots twice: 5.5 s (2026-12-24)
   const ids = Array.from({ length: 7 }, (_, i) => `r${i}`), cards = Object.fromEntries([...ids.map((id) => [id, { name: id, power: 1, body: 5, parts: [] }]), ['g', { name: 'Subroutine Cascade', kind: 'program' }]]);
   const was = { cards, you: { core: 'a', robots: [], workshop: 9 }, foe: { core: 'b', robots: ids, workshop: 9 }, yard: [] } as unknown as Clankers;
-  const then = { ...was, cards: Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...c, body: 3 }])) } as unknown as Clankers;
+  const then = { ...was, cards: Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...(c as object), body: 3 }])) } as unknown as Clankers;
   const hits = ids.map((robot) => ({ what: 'hit', robot, amount: 1 })), beats = [{ what: 'run' }, ...hits, { what: 'again' }, ...hits.map((e) => ({ ...e }))];
   const steps = [{ n: 0, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board: was }, { n: 1, by: 'you', kind: 'run', source: 'g', targets: [], beats, placement: null, undoes: null, board: then }] as unknown as Step<Clankers>[];
   const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 }), blows = told.inside.map(({ beat: b }) => b as Beat & Blow);
