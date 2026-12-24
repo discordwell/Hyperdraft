@@ -12,7 +12,7 @@ import { bake, FIRST } from './bake';
 import { friendFrom, landsMs, type CatBeat } from './beats';
 import { arrives, nears, stalks, type Bout } from './fight';
 import { HOP_UP, LOOKS, couchScene, downScene, friendComes, hopMs, outOfBasket, overHedge, unveilScene, waitScene, waveOf } from './scene';
-import { Cat, Drawing, bodyOf, catJob, tagAt } from './Drawn';
+import { Cat, Drawing, bodyOf, catJob, fringeOf, tagAt } from './Drawn';
 import { LEAST, edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
@@ -85,13 +85,14 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
     const all = [...zone(`${who}.${place}`).map((c) => ({ ...c, guest: false })), ...guests], cats = [...all.filter((c) => !c.ghost), ...all.filter((c) => c.ghost)], sick = place === 'bowl' && board[who].sick;
     const seat = seats(house, place, cats.map((c) => c.id), (id) => find(id)?.key ?? id, sick);
     // Nobody lies half out of the window, nor over what hangs beside the couch: there they sit closer from the third on.
-    const [left, right] = place === 'couch' ? [house.couch.x, house.couch.x + house.couch.w] : who === 'you' ? [4, at.W - 4] : [at.win.x, at.win.x + at.win.w];
+    const [left, right] = place === 'couch' ? [house.couch.x, house.couch.x + house.couch.w] : who === 'you' ? [0, at.W] : [at.win.x, at.win.x + at.win.w];
     const [top, end] = who === 'you' ? [at.floor - at.you.couch.w * 0.3, at.lap.y] : [at.opp.floor - 40 * at.s, at.opp.y + at.opp.h];
     cats.forEach((c, i) => {
       const card = find(c.id), rows = who === 'you' ? 11 : 3, up = awake > 0 && waveOf(seat[i].x, at.W) < awake, counted = !c.ghost && sits.has(c.id);
       let s: Seat = up ? { ...seat[i], pose: 'sit' } : seat[i];
       const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', s.pose, s.u * at.s, s.flip);
-      s = { ...s, x: s.x + Math.max(0, left - s.x - bx) - Math.max(0, s.x + bx + w - right) };
+      const tip = place === 'couch' ? 0 : fringeOf(card?.key ?? 'tabitha', s.pose, s.u * at.s); // a tail as well
+      s = { ...s, x: s.x + Math.max(0, left - s.x - bx + tip) - Math.max(0, s.x + bx + w + tip - right) };
       out.push({
         ...s, ...(counted ? { pose: 'sit' as const } : {}), id: c.id, ghost: c.ghost, guest: c.guest, card, where: 'house', who, place, mood: sick && !up && !counted ? 'sick' : 'up',
         z: (who === 'you' ? Z.you : Z.foe) + Math.max(0, Math.min(rows, Math.round(((s.y - top) / (end - top)) * rows))),
