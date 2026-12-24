@@ -140,6 +140,9 @@ export const hints: Hints = {
     beast_got_your_nose: { cards: cards("hello", "surprise"), line: "Small scares first: bring a thing to exactly 5 from breaking, and this card comes back to do the same to the next one." },
     beast_tug_of_war: { cards: cards("surprise", "slam"), line: "Run the small ones in and leave the largest outside: it holds the door on them. Once it is in the cage itself it pulls no more." },
     beast_switcheroo: { cards: cards("surprise", "steel_bars"), line: "It asks for no Fright at all, so keep it for the one that is hardest to break. Run a small one in first, then change them, and have bars for the large one." },
+    beast_hold_it_in: { cards: cards("encore", "air_horn"), line: "Hold it while things are in the cage: your loud cards make none of them push harder. Play it when the cage is empty, and every loose thing takes all that Loud at once. Echo counts it too, if you play Echo after it." },
+    beast_just_a_rehearsal: { cards: cards("found_you", "conga_line"), line: "Play the rest of your hand first. It gives back only what you have already played this turn, so keep it for the turn that holds your best cards, and play that turn twice." },
+    beast_pay_you_to_get_in: { cards: cards("surprise", "packed_house"), line: "It asks for less the closer a thing is to breaking. Frighten the hardest one first and pay for the rest: it walks in without panic, so it pushes with its own number and no more." },
     beast_deluxe_cage: { cards: cards("wall_of_sound", "crowd_barrier"), line: "It adds half again to every card that puts up bars, so the largest gain most." },
   },
 };

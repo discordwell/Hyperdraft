@@ -48,10 +48,8 @@ const BUFFERING: JunkCardDef = {
   says: "Does nothing but take a place in your hand.",
 };
 
-/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose! and Tug of War came in their places. */
-const GONE: readonly KindKey[] = ["got_you", "lean_in_hard"];
-/** Cards that are built and offered nowhere yet. */
-const WAITING: readonly KindKey[] = ["hold_it_in", "just_a_rehearsal", "pay_you_to_get_in"];
+/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose! and Tug of War came in the places of the first two, and Hold It In, Just a Rehearsal and I'll Pay You to Get In in those of the next three. */
+const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "quiet_set", "night_shift", "bet_cant"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
@@ -166,7 +164,7 @@ const content: Content = {
   economy,
   tuning,
   cards: indexById(CARDS),
-  notOffered: [...GONE, ...WAITING].map(kindId),
+  notOffered: GONE.map(kindId),
   relics: indexById(RELICS),
   // The probe's eight (content/things.ts), which Act 1 and the measured fights keep, and each act's own kinds.
   enemies: indexById([...ENEMIES, ...ACT_ENEMIES]),
