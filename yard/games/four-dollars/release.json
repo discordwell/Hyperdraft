@@ -1,14 +1,14 @@
 {
- "commit": "8920fcf48a404d331da35ea256b6d4cda56caed9",
+ "commit": "e3b4315dd1bdcc9257298b483f316a17ec4fc675",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T16:45:27Z",
+ "moved": "2026-12-24T17:05:05Z",
  "news": {
-  "said": "Crack Wise and Come On In",
-  "at": "2026-12-24T16:45:27Z"
+  "said": "The hand comes whole",
+  "at": "2026-12-24T17:05:05Z"
  }
 }
