@@ -213,6 +213,8 @@ export function LandComes(props: { readonly then: EndNumbers; readonly at: { rea
   );
 }
 
+/** What stands beside a price on its strip, each on a piece of ink of its own. */
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
 function LandFace(props: { /** The landing it is, null for one that only comes with a card. */ readonly end: End | null; readonly block: number; readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly parts: readonly SeenPart[]; readonly thing: string | null; readonly mark?: LandMarked | undefined; readonly door?: Door | null; readonly brings: boolean; readonly goesOn: boolean; /** The fight is won with it. */ readonly wins: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
   const z = sizes(props.look), { look, mark, end, door = null } = props, all = onlyAsks(mark, props.price);
   const asks = useTip({ title: end?.trick?.name ?? "", line: end?.trick?.says ?? "" }, { focusable: false });
@@ -225,7 +227,6 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const at = (p: SeenPart): number => props.parts.indexOf(p);
   // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once.
   const twice = mark?.most === true && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
-  const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
   // What it does that no number says: it wins the fight, or her turn goes on after it, or what is in him comes out.
   const [ink, gap] = z.lead, flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(signed(look) ? FLAG_ALONE : gap - STRIP_GAP)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(ink)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
   const does = props.wins ? null : props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(gap - STRIP_GAP - 4)} 0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={(small(look) ? 18 : 30) * (look.k ?? 1)} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * DOES), height: u(z.f * DOES), marginRight: u(gap - STRIP_GAP) }} /> : null;
@@ -238,19 +239,19 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
         {props.on}
         {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? (THIN - BOLT) * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
         {door !== null && (
-          <span data-spare={door.spare} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...beside, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
+          <span data-spare={door.spare} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...CHIP, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
             <Glyph name="shut" style={{ width: "1.1em", height: "1.1em" }} />
             <span style={door.would ? { ...WOULD_LINE, ...(door.fits ? { backgroundImage: `linear-gradient(${COSTS.ink},${COSTS.ink})` } : {}) } : undefined}>{door.spare}/{door.most}</span>
           </span>
         )}
         {mark !== undefined && shown > 0 && (
-          <span {...asks} data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
+          <span {...asks} data-land-asks={mark.does} style={{ ...CHIP, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
             <Glyph name={mark.sign} style={{ width: "1.1em", height: "1.1em" }} />
             {!twice && <span style={mark.would ? WOULD_LINE : undefined}>{mark.n}</span>}
           </span>
         )}
         {[...parts].sort((a, b) => at(a) - at(b)).map((p) => (
-          <span key={p.key} style={beside}><PartTold part={p} h={z.part} thing={props.thing} all={isAll(p, props.price.comes, row)} /></span>
+          <span key={p.key} style={CHIP}><PartTold part={p} h={z.part} thing={props.thing} all={isAll(p, props.price.comes, row)} /></span>
         ))}
       </Strip>
       {!props.cannot && !all && (
@@ -266,6 +267,8 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = sizes(look), hit = e.took.filter((t) => t.hp > 0 || t.falls).length;
+  // With the card looked at, what that would make of it.
+  const now = e.gives, will = then == null || then.gives === UNSURE ? now : (then.gives ?? undefined);
   const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
@@ -273,7 +276,12 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
-            {`×${e.pours ?? hit}`}
+            <span style={will?.pours !== now?.pours ? WOULD_LINE : undefined}>×{will?.pours === undefined ? hit : figureOf(will.pours)}</span>
+            {will !== undefined && will.n !== will.of && (
+              <span data-gives={`${will.n}/${will.of}`} style={{ ...CHIP, margin: `0 ${u(2)} 0 ${u(6)}`, fontSize: u(z.part * 0.86), color: COSTS.bone }}>
+                <span style={will.n !== now?.n || will.of !== now.of ? WOULD_LINE : undefined}>{figureOf(will.n)}/{figureOf(will.of)}</span>
+              </span>
+            )}
           </span>
         } />
         {claimsOf(e).map((s, i) => (

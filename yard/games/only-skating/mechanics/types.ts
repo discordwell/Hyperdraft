@@ -657,6 +657,8 @@ export type Landing = {
   readonly heldLands: number;
   /** On a thing that holds so much of its own (a pot): what is in each one this tips, one after another. `deals` is all of it. */
   readonly pours?: readonly number[];
+  /** On a thing: what the line came to, before the thing made of it what each of them gets (`deals`). */
+  readonly comes?: number;
   /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
   readonly keeps?: number;
   /** The spot's trick, where this landing does it. */
@@ -980,6 +982,8 @@ export type LineView = {
   /** The Wood Chipper; null for a run without one. */
   readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
+  /** What the line comes to with everything that counts, whoever it is landed on and whether or not anybody can be landed on now; null for an empty one. */
+  readonly comes: Pick<Landing, "deals" | "items"> | null;
   /** Those who stand and whom no landing can be made on this turn, with or without a line to land (`payload.ts` `unreached`): why, in a name and a sentence; the kind of trick that would reach him (`kind`), or how many more would (`n`). */
   readonly unreached: readonly { readonly foe: number; readonly name: string; readonly says: string; readonly kind?: Kind; readonly n?: number }[];
   /** Why a line with cards in it lands on nobody yet (`payload.ts` `landRefusal`), or null. */

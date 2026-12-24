@@ -34,7 +34,7 @@ import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
 import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
-import { counted, foursOf, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
+import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
 import { takesBlock } from "./arrives.ts";
@@ -251,6 +251,12 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   if (gone !== "") words.push(gone);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
+}
+
+/** What the line comes to on nobody in particular (`LineView.comes`). */
+function comesTo(now: EncSim, line: LineState): NonNullable<LineView["comes"]> {
+  const { es, s } = asItEnds(now, line, null), { deals, items } = landingUntold(es, s, null);
+  return { deals, items };
 }
 
 /** What the golden hand makes better for good where a card of the line asks it to (High Five), or null: one that is Fixed by now has more points, each time it is asked for. */
@@ -590,6 +596,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     board: boardView(es, s),
     chipper: chipperView(es, s),
     lands: open && landRefusal(es, s) === null ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
+    comes: s.cards.length > 0 ? comesTo(es, s) : null,
     thing: open && landRefusal(es, s) === null ? thingPrice(es, s) : null,
     unreached: open ? unreached(es, s) : [],
     notYet: open && s.cards.length > 0 ? landRefusal(es, s) : null,

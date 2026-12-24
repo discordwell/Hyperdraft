@@ -22,7 +22,7 @@ import { CardPicture } from "./card-plus.tsx";
 import { Splash } from "./cost.tsx";
 import type { thingGlyph } from "./place-marks.ts";
 import { HourFlies } from "./hour.tsx";
-import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
+import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, madeOf, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { reachedAt, wouldCome } from "./num.tsx";
 import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
@@ -284,8 +284,8 @@ export function WillHit(props: { readonly layout: FightLayout; readonly wide: nu
   });
 }
 
-/** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. */
-type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly wide: number };
+/** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. `thing`: where the place's own thing is, for a landing on that. */
+type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly thing?: Point | null; readonly wide: number };
 
 /** The landing being counted, how it is played back and how far that is; null with none. */
 function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playback; readonly t: number; readonly level: Parameters<typeof playbackOf>[1] } | null {
@@ -302,6 +302,9 @@ export function MakesRoom(props: Pick<Counted, "landed" | "obs"> & { readonly ch
   return <div data-makes-room={away ? "gone" : ""} style={{ transition: "opacity 120ms linear", ...(away ? { opacity: 0 } : {}) }}>{props.children}</div>;
 }
 
+/** How long the whole sum stands on a thing of the place it has landed on, ms at Normal: read, and gone before the first of what comes out of that. */
+const ON_THING = 340;
+
 /**
  * The count beside her. Nothing of it takes a press: a press anywhere skips to the blow.
  */
@@ -309,15 +312,16 @@ export function LandingCount(props: Counted) {
   const c = useCount(props);
   if (props.landed === null || c === null) return null;
   const { p, t, level } = c;
-  // On whom she hits, the shell draws it from the blow's own frame on; a landing on a thing of the place leaves it to go off.
-  const on = props.landed.foe === null || level === "off" ? null : props.on(props.landed.foe);
-  const goes = level === "off" || on !== null ? 0 : 160, gone = goes === 0 ? 0 : clamp01((t - p.hit) / goes);
-  if (t < 0 || t >= p.hit + goes) return null;
+  // On whom she hits, the shell draws it from the blow's own frame on. On a thing of the place it stands there a moment, all
+  // she made, before that gives what it has; and one a card lands on them all goes off.
+  const thing = props.landed.thing === true ? (props.thing ?? null) : null, on = level === "off" ? null : props.landed.foe === null ? thing : props.on(props.landed.foe);
+  const stays = on !== null && on === thing ? ON_THING : 0, goes = level === "off" || (on !== null && on !== thing) ? 0 : 160, gone = goes === 0 ? 0 : clamp01((t - p.hit - stays) / goes);
+  if (t < 0 || t >= p.hit + stays + goes) return null;
   const u = props.unit ?? 1;
   const i = stepAt(p, t);
   const hour = p.steps.find((s) => s.hour !== undefined), far = hour === undefined ? 0 : (t - hour.at) / HOUR.flies + 1;
   return (
-    <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone > 0 ? `translateX(${Math.round(60 * gone * u)}px)` : undefined }}>
+    <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone === 0 ? undefined : on === null ? `translateX(${Math.round(60 * gone * u)}px)` : `translateY(${Math.round(-30 * gone * u)}px)` }}>
       {i === null ? <Whole p={p} t={t} u={u} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
       {hour !== undefined && props.dial != null && far > 0 && far < 1 && <HourFlies says={`${hour.hour}`} from={{ x: props.dial.x - props.at.x, y: props.dial.y - props.at.y }} to={{ x: 90 * u, y: 40 * u }} far={far} size={84 * u} ink="var(--game-spin)" />}
     </div>
@@ -403,7 +407,7 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
       </div>
       <div style={{ position: "absolute", left: 0, top: -28 * u }}>
         {/* Up the steps of a place it is one number, the same again with each and larger with each. */}
-        <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / props.p.landing.deals) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} />
+        <Sum s={s.mark === undefined ? s : { points: s.mark.sum, times: 1, plain: 0 }} px={COUNT * u * (s.mark === undefined ? 1 : Math.min(2, 1 + 0.2 * (s.mark.sum / madeOf(props.p.landing)) * placeTimes(props.p.landing)))} pop={slam(props.t - s.at, s.mark === undefined ? 1.28 : 1.5)} />
         {s.mark === undefined && s.parts.length > 0 && <SumParts parts={s.parts} glyph={18 * u} style={{ marginTop: 8 * u, fontSize: 18 * u }} />}
       </div>
     </>
@@ -415,7 +419,7 @@ const BEFORE_HER = 0.2;
 
 /** Where the whole sum's number stands `t` ms in, from `at`: its left edge and top, `px` its size, `grow` how much of it is drawn, and how far it is on its `way` to the middle of whom she hits. */
 function sumAt(p: Playback, t: number, o: { readonly u: number; readonly wide: number; readonly at: Point; readonly on: Point | null }): { readonly px: number; readonly left: number; readonly top: number; readonly grow: number; readonly way: number } {
-  const { u, at, on } = o, signs = whole(p.landing.deals).length;
+  const { u, at, on } = o, signs = whole(madeOf(p.landing)).length;
   const px = blowPx(p.force, signs, u, o.wide - at.x - 12), lands = on === null ? px : blowPx(p.force, signs, u, roomAt(on, o.wide));
   // Down with her, faster and faster; a small one is off as she is and there before her.
   const flies = clamp01((t - p.leaves) / Math.max(1, p.hit - p.leaves));
@@ -431,7 +435,7 @@ function sumAt(p: Playback, t: number, o: { readonly u: number; readonly wide: n
  */
 function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly wide: number; readonly at: Point; readonly on: Point | null; readonly still: boolean }) {
   const { p, u, still } = props;
-  const l = p.landing;
+  const l = p.landing, made = madeOf(l);
   const last = l.tally.at(-1)!;
   const phone = u < 1, big = isBig(p);
   const { px, way, left, top, grow } = sumAt(p, props.t, props);
@@ -447,8 +451,8 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
           {sum}
         </div>
       )}
-      <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left, top, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${still ? 1 : slam(props.t - p.sum, 1.5) * grow})`, transformOrigin: `${50 * way}% 50%`, color: big ? "var(--game-spin)" : "var(--paper)" }}>
-        {whole(l.deals)}
+      <div data-landing-sum={made} className="display" style={{ position: "absolute", left, top, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${still ? 1 : slam(props.t - p.sum, 1.5) * grow})`, transformOrigin: `${50 * way}% 50%`, color: big ? "var(--game-spin)" : "var(--paper)" }}>
+        {whole(made)}
         {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, top: "100%", ...goes }}>{sum}</div>}
       </div>
     </>

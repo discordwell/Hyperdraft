@@ -358,7 +358,7 @@ export const slice: Slice<Shape> = {
     if (d.cue.t === "event" && d.cue.event.e === "mech" && d.cue.event.by === LINE && d.cue.event.ev === LINE_EV.hand) return { ...local, said: null, landed: null, greeted: true };
     const said = saidAt(d, local.said);
     const own = d.cue.t === "event" ? cardLanding(d.cue.event) : null;
-    const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
+    const landed = own !== null ? { foe: null, own: own.landing, ...(own.thing === true ? { thing: true as const } : {}), replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fallen = fallenAt(d, local.fallen ?? null);
     const paid = paidAt(d, local.paid ?? null);
     const lifted = liftedAt(d, local.lifted ?? null);

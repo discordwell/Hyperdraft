@@ -26,12 +26,11 @@ import { FALLS_MS } from "./hour-at.ts";
 import { HourFlies, dialOf } from "./hour.tsx";
 import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
-import { TIPPED, tipsFor } from "./tips.ts";
+import { TIPPED, TIPS, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
 import { ThingMark, grownBy } from "./land.tsx";
-import { figure } from "./sum.tsx";
 import { CHALK_PX, chalkedAt } from "./chalked.ts";
 import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -40,7 +39,7 @@ import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
-import { clamp01, useSince } from "./sum.tsx";
+import { INK_EDGE, clamp01, figure, slam, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers } from "./would.ts";
 
 // ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
@@ -255,6 +254,29 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
     if (hit && level !== "off") run("boom", 1.1);
   }, [hit]);
   return null;
+}
+
+/** What was in the pots, ms at Normal: how long it stands after the last of them, how much of that it takes to go, and how fast the ones before it make room for the next. */
+const POUR = { stays: 640, goes: 200, moves: 120 } as const;
+/**
+ * What each pot a landing tips has in it, as that goes over: a number after the other where the place's thing is, each
+ * under the ones before it, so that at the last they all stand there. What they do to them stands on them.
+ */
+export function Pours(props: { readonly landed: Landed | null; readonly paid: Paid | null; readonly at: Point; readonly unit?: number }) {
+  const { landed, paid, at, unit: u = 1 } = props;
+  const still = levelOf(useSnap().shell.settings.motion) === "off", t = useSince(paid), pours = landed?.own?.pours;
+  if (still || t === null || paid === null || paid.to !== null || pours === undefined || landed!.replay !== paid.replay || landed!.at > paid.at) return null;
+  const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = 64 * u, left = POUR.stays - since(pours.length - 1);
+  if (left <= 0) return null;
+  return (
+    <div aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: px, lineHeight: 1, color: "var(--paper)", textShadow: INK_EDGE, opacity: clamp01(left / POUR.goes), pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      {pours.map((n, i) => since(i) >= 0 && (
+        <span key={i} data-pour={n} style={{ position: "absolute", left: 0, top: -px * pours.reduce((up, _, j) => (j > i ? up + clamp01(since(j) / POUR.moves) : up), 0), transform: `translate(-50%, -50%) scale(${slam(since(i), 1.4)})` }}>
+          {figure(n)}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
