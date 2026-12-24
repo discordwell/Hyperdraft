@@ -9,6 +9,7 @@ import { stuff } from "../skin-sprites.ts";
 import { rolls } from "../road/skin/chart.ts";
 import { PANEL, PRESS, SIGN, TIP_PRESS } from "./panels.ts";
 import { TOKEN_CSS } from "./token.ts";
+import { grows } from "./grows.ts";
 
 const { brass, rope } = stuff;
 const NIGHT = "7, 13, 34", LAMP = "255, 207, 120", HOLE = "#120a10";
@@ -231,6 +232,6 @@ export function installBoardCss(doc: Document | undefined = globalThis.document)
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-boards";
-  el.textContent = BOARD_CSS + TOKEN_CSS;
+  el.textContent = grows(BOARD_CSS + TOKEN_CSS);
   doc.head.appendChild(el);
 }

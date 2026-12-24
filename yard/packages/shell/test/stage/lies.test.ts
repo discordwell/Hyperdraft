@@ -46,6 +46,29 @@ describe("one that fell lies where the scene has it", () => {
       expect(d.moving(3000)).toBe(false);
     });
 
+  // Regression (a player's look, 2026-12-24): the dog was thrown, and thrown again as the next page's scene came in his flight.
+  for (const defeat of ["tumbles", "slides"] as const)
+    for (const after of [0, 16, 300, 400, 480])
+      it(`that ${defeat} is thrown once, its scene ${after} ms after its fall`, () => {
+        const d = new Director(tableEnv(fixtureTable({ looks: { duelist: { hit: "flash", defeat } } })));
+        d.place(scene([stands]), 0);
+        d.beat(kill, 100, 100);
+        d.beat(falls, 100, 400);
+        d.place(scene([fallen]), 100 + after);
+        const land = d.rigs.get("e1")!.lies;
+        /** How high it is, and how far round, all the way down. */
+        const way = Array.from({ length: Math.floor((land - 100) / 8) }, (_, i) => at(d, 100 + 8 * i)).map((s) => ({ up: s.ground - s.y, turned: s.rotation }));
+        const top = way.reduce((n, s, i) => (s.up > way[n]!.up ? i : n), 0);
+        expect(way[top]!.up, "it is thrown").toBeGreaterThan(30);
+        for (let i = 1; i < way.length; i++) {
+          const more = way[i]!.up - way[i - 1]!.up;
+          expect(i <= top ? more : -more, `${i <= top ? "up" : "down"} at ${100 + 8 * i}`).toBeGreaterThan(-0.01);
+          expect(Math.abs(way[i]!.turned - way[i - 1]!.turned), `turning at ${100 + 8 * i}`).toBeLessThan(0.1);
+        }
+        const lain = at(d, land);
+        expect([lain.x, lain.y, Math.abs(lain.rotation), lain.lies?.over]).toEqual([1150, 640, 0, 1]);
+      });
+
   it("lies there at once with motion off, on a frozen page, and in a scene that opens with it", () => {
     const off = fight(true);
     off.beat(falls, 100, 400);

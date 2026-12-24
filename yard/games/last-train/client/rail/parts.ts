@@ -118,6 +118,9 @@ export type Going = {
   readonly shore: number;
   /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
   readonly dark: number;
+  /** How much of a cruise she rolls at, 0 as she stands to 1; and whether what comes out of her goes on while she does. */
+  readonly rolls: number;
+  readonly idles: boolean;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
   readonly rush: number;
   /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */

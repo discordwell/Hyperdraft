@@ -197,8 +197,9 @@ export const TOOLS_CARDS = {
       [{ do: "while", what: "tuned", who: "others" }],
     ],
   },
+  // Dead Ringers has its place in the offers since 24 December 2026.
   copycow: {
-    name: "Copycow", rarity: "uncommon", cost: [1, 1], paint: "jade",
+    name: "Copycow", rarity: "special", cost: [1, 1], paint: "jade",
     played: [
       [{ do: "copy", who: "front", n: 1 }],
       [{ do: "copy", who: "front", n: 2 }],
@@ -265,8 +266,9 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 1, per: "scrip", every: 3 }],
     ],
   },
+  // Out of the offers since 24 December 2026: Dine and Dash gives cards and energy for health too, and has a Couple side of its own.
   high_steaks: {
-    name: "High Steaks", rarity: "rare", cost: [0, 0], paint: "jade",
+    name: "High Steaks", rarity: "special", cost: [0, 0], paint: "jade",
     played: [
       [{ do: "loseHealth", n: 3 }, { do: "draw", n: 3 }, { do: "energy", n: 1 }],
       [{ do: "loseHealth", n: 3 }, { do: "draw", n: 5 }, { do: "energy", n: 1 }],

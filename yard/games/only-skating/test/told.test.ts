@@ -92,7 +92,7 @@ describe("a hit that grows by itself", () => {
     }
     expect(wrong).toEqual([]);
     expect([...told].sort()).toEqual(GROW);
-    expect([...untold].sort()).toEqual(["bedtime", "cook", "lord_collection", "lord_deep", "trooper"]);
+    expect([...untold].sort()).toEqual(["bedtime", "cook", "giant", "lord_collection", "lord_deep", "trooper"]);
   }, 240_000);
 });
 

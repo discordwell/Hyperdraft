@@ -45,6 +45,7 @@ import {
   intentNow,
   loseBlock,
   loseHp,
+  moveAfter,
   realHp,
   showsNext,
   shuffleIn,
@@ -241,19 +242,21 @@ export function portOf(es: EncSim): TrainPort {
     return carried.bolted;
   };
   let said: { readonly cards: number; readonly words: ReadonlySet<Word> } | null = null;
+  /** Where a move stands in its foe's order; null for one it makes only once, and for none. */
+  const placeOf = (foe: number, move: ActionId | undefined): number | null => {
+    const e = enemyByUid(es, foe as EnemyUid);
+    const then = e === null ? null : enemyDef(es.game.content, e.enemy).pattern.then;
+    const at = move !== undefined && then?.kind === "cycle" ? then.order.indexOf(move) : -1;
+    return at < 0 ? null : at;
+  };
   return {
     foes: () => foesOn(es),
     names: (foe) => {
       const s = trainIn(es);
       return s === null ? [] : namesBy(es, s, foe);
     },
-    shown: (foe) => {
-      const e = enemyByUid(es, foe as EnemyUid);
-      if (e === null || e.intent === null) return null;
-      const { then } = enemyDef(es.game.content, e.enemy).pattern;
-      const at = then.kind === "cycle" ? then.order.indexOf(e.intent.action) : -1;
-      return at < 0 ? null : at;
-    },
+    shown: (foe) => placeOf(foe, enemyByUid(es, foe as EnemyUid)?.intent?.action),
+    next: (foe) => placeOf(foe, moveAfter(es, foe as EnemyUid, { again: trainIn(es)?.again?.[String(foe)] ?? 0 }) ?? undefined),
     hits: (w) => hitsFirst(es, w),
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {
@@ -286,7 +289,7 @@ export function portOf(es: EncSim): TrainPort {
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
-    hit: (foe, n, by, attack) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack),
+    hit: (foe, n, by, attack, most) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack, [], most),
     gainBlock: (n) => addBlock(es, player, n),
     loseBlock: (n) => void loseBlock(es, player, n),
     draw: (n): Drew => {
@@ -325,6 +328,7 @@ export function portOf(es: EncSim): TrainPort {
       toExhausted(es, uid);
       return uid;
     },
+    newCinder: () => newCard(cardDef(es.game.content, CINDER), 0),
     hire: () => newCard(cardDef(es.game.content, card(HIRED)), 0),
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),

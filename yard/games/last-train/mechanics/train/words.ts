@@ -86,13 +86,13 @@ function burnWith(game: Game, relics: readonly string[]): number {
 /**
  * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). What it does
  * held is the owner's own sentence (2026-12-23): "if you still hold it when your turn ends, it burns you for 2 and is gone". `burn`: what
- * it burns her for, less where a fitting she has softens it. `played`: the damage it deals where something lets it be
+ * it burns her for, less where a fitting she has softens it. `dead`: what has dead carriages work on her train now. `played`: the damage it deals where something lets it be
  * played now, or null. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so
  * many words that its picture was a strip. `lays`: what laying it costs now, in the hand.
  */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null, lays: number = t.layFloor): string {
+export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
   const held = `If you still hold it when your turn ends, it ${a.cinders === "burn" ? `burns you for ${burn} and is gone` : "goes to your discard pile"}.`;
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Coupled for ${lays}, it does nothing.`;
+  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Coupled for ${lays}, ${deadDoes(dead)}.`;
 }
 
 /**
@@ -100,10 +100,13 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
  * (`words.hardJunk`), then its lay at the train's lay floor. Regression (ask
  * T7-ear-tag-words): its face said it can't be played and named no lay, yet laying it took 1 energy. `lays`: what that costs now, in the hand.
  */
-export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor): string {
+export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
-  return `${stays} Can't be played. Coupled for ${lays}, it does nothing.`;
+  return `${stays} Can't be played. Coupled for ${lays}, ${deadDoes(dead)}.`;
 }
+
+/** What a card that is a dead carriage once it is laid does there: nothing, or what the carriage ahead does while Dead Ringers is coupled. */
+const deadDoes = (dead: InHand["dead"]): string => (dead === null ? "it does nothing" : `it does what the carriage ahead of it does${dead.better ? ", as if upgraded" : ""}`);
 
 /** An empty boxcar's words: nobody plays or lays one. */
 const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
@@ -111,8 +114,8 @@ const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does 
 /** A bottle's words: what drinking it gives, and what comes of it either way. */
 const bottleWords = (d: CardData, tier: number, t: TrainTuning, a: AshTuning): string => `Play: ${sideWords(d, "played", tierOf(tier), t, a)} Doctor Sulfur does this turn's act once more. If you don't play it, he drinks it and gains Strength.`;
 
-/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, what playing this card and laying it cost now, and how often it would do its Play line too, laid now. `blow`: what a foe who joined deals, on the card he became. */
-export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number; readonly lines: number; readonly blow?: number };
+/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, what playing this card and laying it cost now, and how often it would do its Play line too, laid now. `dead`: what has dead carriages work on her train, or null (side.ts `deadMirror`). `blow`: what a foe who joined deals, on the card he became. */
+export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number; readonly lines: number; readonly dead: { readonly better: boolean } | null; readonly blow?: number };
 
 /** A foe who joined, with his own number on him: his sides say what they deal, and no longer where it came from. */
 function withBlow(d: CardData, blow: number | undefined): CardData {
@@ -124,9 +127,9 @@ function withBlow(d: CardData, blow: number | undefined): CardData {
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight (`InHand`). */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: InHand | null = null): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), now?.deals ?? null, now?.lays);
+  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), now?.deals ?? null, now?.lays, now?.dead);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
-  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays);
+  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays, now?.dead);
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
   if (d?.bottle === true) return bottleWords(d, tier, trainTuning(game), ashTuning(game));

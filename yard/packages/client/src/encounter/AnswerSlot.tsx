@@ -6,6 +6,9 @@
 // played on him does so there too (answer.ts `answersHim`), and the slot lights for it. A move he shows a turn ahead has
 // the same slot in grey (`later`), which takes the same card now: he does nothing next turn, and the slot stands filled
 // (`Stopped`). Of somebody who is not here yet it only says what will stop him (`StopLater`).
+//
+// With Every Man Has His Price in play a second one stands beside it, an envelope (`BribeSlot`), which takes any card of
+// the hand but those his own takes, and how often still where that is more than once.
 
 import type { StopView } from "@yard/core";
 import { answerThing } from "@yard/core";
@@ -13,8 +16,8 @@ import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { answerFor, answerKey, answerTakes } from "./answer.ts";
-import { aimedIn, boxAt, nowKey, useInHand } from "./places.ts";
+import { answerFor, answerKey, answerTakes, bribeFor, bribeTakes } from "./answer.ts";
+import { aimedIn, boxAt, bribeAt, nowKey, useInHand } from "./places.ts";
 import type { EncounterModel } from "./model.ts";
 
 /** Round a box that takes the card he has in hand: the spend's yellow, twice as heavy where the move it stops is a blow. */
@@ -63,6 +66,80 @@ export function Stopped(props: { readonly stop: StopView; readonly who: string; 
   );
 }
 
+/** The spend slots' own mark: a card given to him is spent here, and not on the case. */
+function SpentHere(props: { readonly u: number }) {
+  const { u } = props;
+  return (
+    <span aria-hidden="true" data-spent-here="true" style={{ position: "absolute", right: -9 * u, top: -9 * u, display: "grid", placeItems: "center", width: Math.max(16, 22 * u), height: Math.max(16, 22 * u), borderRadius: "50%", background: "var(--spot)", color: "var(--on-spot)", boxShadow: "0 0 0 1.5px var(--chip-ring)" }}>
+      <Sym name="spend" size={Math.max(11, 15 * u)} />
+    </span>
+  );
+}
+
+/** How a slot he takes a card in is drawn: `takes`, the card in the hand fits it; `hot`, it hangs over it; `meets`, beside it the same card is a blow; `shut`, nothing can go in now. */
+const slotLook = (u: number, s: { readonly takes: boolean; readonly strong: boolean; readonly hot: boolean; readonly meets: boolean; readonly shut: boolean }): CSSProperties => ({
+  ...chipColours("board"),
+  ...({ "--cut": s.hot ? "var(--spot)" : "var(--panel)" } as object),
+  background: s.hot ? "var(--spot)" : "var(--panel)",
+  color: s.hot ? "var(--on-spot)" : "var(--paper)",
+  border: `var(--stroke) ${s.hot ? "solid" : "dashed"} ${s.takes ? "var(--spot)" : "var(--paper)"}`,
+  ...box(u),
+  ...(s.takes ? { boxShadow: litRing(s.strong) } : {}),
+  cursor: "pointer",
+  opacity: s.shut ? 0.6 : 1,
+  // It grows away from his own signs. Regression (on a phone at Mrs. Abernathy's, 2026-12-24): grown both ways it lay
+  // over the edge of the number it stops.
+  transform: s.meets ? "scale(1.25)" : undefined,
+  transformOrigin: "0 100%",
+  zIndex: s.meets ? 1 : undefined,
+});
+
+/** The slot that takes any card he can be paid off with (Every Man Has His Price), and how often still. */
+export function BribeSlot(props: { readonly m: EncounterModel; readonly uid: number; readonly reduced: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  const { m, uid } = props;
+  const hand = useInHand(m);
+  const u = m.layout.u;
+  const b = bribeFor(m, uid);
+  const words = { title: "Spend any card here to stop this", line: `It uses one of your spends, and ${m.enemyName(uid)} does nothing this turn. ${b?.left === 1 ? "It works only once more" : `It works ${b?.left ?? 0} more times`} here.` };
+  const tip = useTip({ page: "c:every_man_has_his_price", ...words }, { reduced: props.reduced, acts: true });
+  if (b === null) return null;
+  const spot = hand?.places.get(bribeAt(uid));
+  const takes = spot !== undefined;
+  /** An open choice has him give the card he is asked for. */
+  const now = spot?.goes.zone === "now";
+  const hot = takes && hand!.held?.zone === (now ? "now" : "answer") && hand!.held.target === uid;
+  const sends = now ? nowKey(hand!.uid, null, uid) : snap.selected !== null && bribeTakes(m, uid, snap.selected) ? answerKey(uid, snap.selected) : null;
+  const press = () => {
+    if (sends !== null) store.press(sends);
+    else store.refuse(m.enc.spendLimit < 1 ? "You have no spend left this turn." : snap.selected !== null && answerTakes(m, uid, snap.selected) ? "That card goes in the slot beside this one." : "Pick a card, then press here.");
+  };
+  return (
+    <button
+      type="button"
+      {...tip}
+      data-answer-of={uid}
+      data-answer-bribe={b.left}
+      data-action-key={sends ?? undefined}
+      data-answer-takes={takes ? "true" : undefined}
+      data-strong={spot?.strong === true ? "true" : undefined}
+      data-hot={hot ? "true" : undefined}
+      aria-label={`${words.title}. ${words.line}`}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        press();
+      }}
+      style={slotLook(u, { takes, strong: spot?.strong === true, hot, meets: takes && aimedIn(hand!.places), shut: !b.open })}
+    >
+      {/* The number first: the spend's sign lies on the slot's right corner. */}
+      {b.left > 1 && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1 }}>{b.left}</span>}
+      <Sym name="bribe" size={26 * u} />
+      <SpentHere u={u} />
+    </button>
+  );
+}
+
 /** The slot he takes a card in now: for the move he makes this turn, or (`later`) for the one he shows for the next, in grey and at its row's size. */
 export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: number; readonly later?: boolean; readonly u?: number; readonly reduced: boolean }) {
   const store = useStore();
@@ -88,7 +165,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const takes = spot !== undefined;
   /** An open choice has him give the card he is asked for. */
   const now = spot?.goes.zone === "now";
-  const hot = hand?.held?.zone === (now ? "now" : later ? "ahead" : "answer") && hand.held.target === uid;
+  const hot = takes && hand?.held?.zone === (now ? "now" : later ? "ahead" : "answer") && hand!.held!.target === uid;
   // A blow is let go beside it as well as on it, so it comes to meet one.
   const meets = takes && aimedIn(hand!.places);
   /** What a press sends now: the raised card that answers him, or his price. */
@@ -114,32 +191,14 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         press();
       }}
       style={{
-        ...chipColours("board"),
-        ...({ "--cut": "var(--panel)" } as object),
-        background: hot ? "var(--spot)" : "var(--panel)",
-        color: hot ? "var(--on-spot)" : "var(--paper)",
-        border: `var(--stroke) ${hot ? "solid" : "dashed"} ${takes ? "var(--spot)" : "var(--paper)"}`,
-        ...box(u),
-        ...(takes ? { boxShadow: litRing(spot.strong) } : {}),
-        cursor: "pointer",
-        // Closed: nothing in the hand answers him, or no spend is left.
-        opacity: a.open ? 1 : 0.6,
+        // Shut: nothing in the hand answers him, or no spend is left.
+        ...slotLook(u, { takes, strong: spot?.strong === true, hot, meets, shut: !a.open }),
         // Next turn's, until a card for it is in the air or raised.
         filter: later && !takes ? "grayscale(0.9)" : undefined,
-        // It grows away from his own signs. Regression (on a phone at Mrs. Abernathy's, 2026-12-24): grown both ways it lay
-        // over the edge of the number it stops.
-        transform: meets ? "scale(1.25)" : undefined,
-        transformOrigin: "0 100%",
-        zIndex: meets ? 1 : undefined,
       }}
     >
       <Sym name={a.symbol ?? "coin"} size={26 * u} />
-      {/* The spend slots' own mark: a symbol asked for here is spent here, and not on the case. */}
-      {a.symbol !== null && (
-        <span aria-hidden="true" data-spent-here="true" style={{ position: "absolute", right: -9 * u, top: -9 * u, display: "grid", placeItems: "center", width: Math.max(16, 22 * u), height: Math.max(16, 22 * u), borderRadius: "50%", background: "var(--spot)", color: "var(--on-spot)", boxShadow: "0 0 0 1.5px var(--chip-ring)" }}>
-          <Sym name="spend" size={Math.max(11, 15 * u)} />
-        </span>
-      )}
+      {a.symbol !== null && <SpentHere u={u} />}
       {a.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1, opacity: afford ? 1 : 0.5 }}>{a.gold}</span>}
       {a.gold !== null && a.cards.length > 0 && (
         <>

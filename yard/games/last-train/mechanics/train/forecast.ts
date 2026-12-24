@@ -146,7 +146,7 @@ export type FireAhead = { readonly gone: readonly Gone[]; readonly foes: Readonl
 export type Falls = "before" | "after" | "leaves";
 
 /**
- * What a carriage does the next time it works (`now`, works-now.ts), and what it then does as the next turn starts, of each
+ * What a carriage does if it works now (`now`, works-now.ts), and what it does as the next turn starts, of each
  * kind that differs (`then`): 0 of one it no longer makes, null with none that differs, where it sits that pass out or is gone,
  * and where nobody can know.
  */

@@ -378,6 +378,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    if (e.bribe !== undefined) lines.push(`    Any card spent on it makes it Hesitate (${e.bribe.left} left${e.bribe.open ? "" : ", and you cannot now"})`);
+    if (e.pinned !== undefined) lines.push(`    Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
@@ -441,6 +443,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
+  if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
@@ -451,6 +455,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
     lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""}${ruleCited(w, "rule 28")}.`);
   }
+  for (const g of v.given ?? []) lines.push(`${g.n} ${g.n === 1 ? "symbol" : "symbols"} from ${g.name} on the way: on the case with the first card you play, or as this turn ends.`);
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn reads if you end your turn now.
   if (v.drinking.next !== null) lines.push(`${v.drinking.next.text}${ruleCited(w, "rule 172")}.`);
@@ -919,6 +924,9 @@ export function renderIntro(intro: IntroData | undefined): string | null {
 export function endingLine(l: EndingPanel["lines"][number]): string {
   return l.narrated === true ? ` ${l.says}` : ` ${l.name}: “${l.says}”`;
 }
+
+/** What counts twice in the turn after you slept on it (Sleep on It). */
+export const twiceSaid = (all: boolean): string => (all ? "everything you put on the case counts twice" : "each symbol you spend counts twice");
 
 /** Held symbols in rule 1's order, then wilds: "lens, book, 1 wild" (rule 28). */
 export function heldText(symbols: readonly string[], wilds: number): string {

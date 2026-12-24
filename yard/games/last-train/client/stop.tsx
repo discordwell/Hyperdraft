@@ -20,6 +20,8 @@ import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../content/index.ts";
@@ -203,12 +205,16 @@ export function givenMarks(gives: string, said: readonly string[] = []): { reado
   return { marks, text: text.join(" "), signed: signed.join(" ") };
 }
 
-export const MarkSaid = (props: { readonly mark: Mark; readonly px: number }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", fontSize: props.px, lineHeight: 1.15 }}>
-    <Glyph name={props.mark.glyph} size={Math.round(props.px * 1.1)} />
-    {props.mark.text}
-  </span>
-);
+/** A sign and its number. `px`: how large as drawn; it stands as large as the player has the words. */
+export function MarkSaid(props: { readonly mark: Mark; readonly px: number }) {
+  const px = useTextPx()(props.px);
+  return (
+    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", fontSize: px, lineHeight: 1.15 }}>
+      <Glyph name={props.mark.glyph} size={Math.round(px * 1.1)} />
+      {props.mark.text}
+    </span>
+  );
+}
 
 /** What a choice asks, on its own ground at the choice's right: a sign and a number, his bill and the card it is for, or a few words. */
 function Asked(props: { readonly asks: string; readonly px: number; readonly hp: number | null }) {
@@ -221,7 +227,7 @@ function Asked(props: { readonly asks: string; readonly px: number; readonly hp:
   return (
     <span data-way-asks={props.asks} role="img" aria-label={text} style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 5, maxWidth: "62%", padding: "2px 9px", borderRadius: 999, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)" }}>
       {bill && <Standing art={BILL} h={Math.round(props.px * 1.25)} style={{ flex: "none" }} />}
-      {mark !== null ? <MarkSaid mark={{ ...mark, text: mark.text + left }} px={props.px} /> : <span style={{ fontSize: props.px - 2, lineHeight: 1.15 }}>{text}</span>}
+      {mark !== null ? <MarkSaid mark={{ ...mark, text: mark.text + left }} px={props.px} /> : <span style={{ fontSize: asText(props.px - 2), lineHeight: 1.15 }}>{text}</span>}
     </span>
   );
 }
@@ -243,11 +249,11 @@ export function WayTold(props: { readonly way: WayWords; readonly bill: string |
   return (
     <>
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 10, rowGap: 2 }}>
-        <span className="display" style={{ fontSize: px.name, lineHeight: 1.12 }}>{w.name}</span>
+        <span className="display" style={{ fontSize: asText(px.name), lineHeight: 1.12 }}>{w.name}</span>
         <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} hp={props.hp} />
       </span>
       {w.short !== undefined && (
-        <span data-way-short="" style={{ ...SENTENCE, fontWeight: WORDS_HEAVY.own, fontSize: px.words, lineHeight: 1.2 }}>
+        <span data-way-short="" style={{ ...SENTENCE, fontWeight: WORDS_HEAVY.own, fontSize: asText(px.words), lineHeight: 1.2 }}>
           <Words text={w.short} />
         </span>
       )}
@@ -266,7 +272,7 @@ export function WayTold(props: { readonly way: WayWords; readonly bill: string |
             </span>
           )}
           {text !== "" && (
-            <span style={{ ...SENTENCE, fontSize: px.words, lineHeight: 1.28 }}>
+            <span style={{ ...SENTENCE, fontSize: asText(px.words), lineHeight: 1.28 }}>
               <Words text={text} />
             </span>
           )}
@@ -349,11 +355,12 @@ export function billsOf(stop: { readonly ways: readonly WayWords[] }): { readonl
 /** The page's sizes by form: its sides, the room between its parts, how tall a figure of height 1 stands at most, a billed card, a line's words. */
 const LAY = {
   desk: { pad: 20, gap: 16, tall: 560, card: BILLED_CARD, line: null },
-  phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": "13px", "--fs-sm": "11.5px" } as CSSProperties },
+  phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": asText(13), "--fs-sm": asText(11.5) } as CSSProperties },
 } as const;
 
 /** The stop's page under the run bar: the train slowing on the line, what is said there, and the choices along its foot before the lever, which is the way past them. */
 export function StopPage(props: { readonly model: Model; readonly box: DesignBox; readonly send: Send<Shape> }) {
+  const tx = useTextPx();
   const lt = pageObs(props.model)!;
   const stop = stopOf(props.model)!;
   const o = lt.inner;
@@ -367,7 +374,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   const { rail } = stopStaging(lt, stop, area, low);
   // On a painted scene the post stands before the picture, its foot behind the choices.
   const next = takesHealth(stop) && !stop.asking ? oneOn(o, lt.bosses) : [];
-  const post = next.length === 0 ? null : postLay(next, stop.kind === "wreck" ? rail + (phone ? 6 : 14) : area.h, phone);
+  const post = next.length === 0 ? null : postLay(next, stop.kind === "wreck" ? rail + (phone ? 6 : 14) : area.h, phone, tx);
   const { staging, cars } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
   const place = (
     <div style={{ position: "absolute", left: -left, right: -right, top: 0, bottom: 0 }}>
@@ -457,7 +464,7 @@ const Calls = (props: { readonly lines: readonly Said[]; readonly style?: CSSPro
 
 /** What his bill takes, on the Devil's own colour. */
 export const BillWords = (props: { readonly words: string; readonly px: number; readonly style?: CSSProperties }) => (
-  <span data-bill-words="" style={{ fontSize: props.px, lineHeight: 1.28, fontWeight: 600, padding: "8px 12px", borderRadius: "var(--radius)", background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", borderLeft: "5px solid var(--game-devil)", ...props.style }}>
+  <span data-bill-words="" style={{ fontSize: asText(props.px), lineHeight: 1.28, fontWeight: 600, padding: "8px 12px", borderRadius: "var(--radius)", background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", borderLeft: "5px solid var(--game-devil)", ...props.style }}>
     {props.words}
   </span>
 );

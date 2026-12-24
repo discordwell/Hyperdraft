@@ -6,6 +6,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { asTextTo } from "./text.ts";
 import { goesUnder } from "./layout.tsx";
 import type { FoeSpot, TrainLayout } from "./shape.tsx";
 
@@ -50,7 +51,7 @@ export function CopySaid(props: { readonly flatcar: number; readonly name: strin
   return (
     <span {...tip} data-copy-of={props.flatcar} role="img" aria-label={`A copy of ${props.name}`} style={{ position: "absolute", left: rect.x, top: rect.y - (SHARE.gap + SHARE.h) * u, width: rect.w, height: rect.h + (SHARE.gap + SHARE.h) * u }}>
       {gives !== null && gives > 0 && (
-        <span data-copy-gives={gives} className="display plate" style={{ position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 4 * u, height: SHARE.h * u, boxSizing: "border-box", padding: `0 ${8 * u}px`, borderRadius: 6 * u, fontSize: 17 * u, lineHeight: 1, whiteSpace: "nowrap" }}>
+        <span data-copy-gives={gives} className="display plate" style={{ position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 4 * u, height: SHARE.h * u, boxSizing: "border-box", padding: `0 ${8 * u}px`, borderRadius: 6 * u, fontSize: asTextTo(17 * u, 21 * u), lineHeight: 1, whiteSpace: "nowrap" }}>
           <Glyph name="hit" size={16 * u} />
           <span>{gives}</span>
         </span>

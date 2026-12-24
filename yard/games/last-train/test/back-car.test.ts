@@ -18,8 +18,8 @@ import type { Run } from "./helpers/road-stops.ts";
 /** A run on the chart with `rows` stops taken and this boss at the end of Act 1. */
 function on(rows: number, boss: FightKey = "a1_hangman", x: Run = {}): GameState {
   const s = onChart(rows, x);
-  s.run.deal = { ...s.run.deal!, places: { ...s.run.deal!.places, 1: { ...s.run.deal!.places[1]!, boss: fight(boss) as CaseId } } };
-  return s;
+  const { deal } = s.run;
+  return { ...s, run: { ...s.run, deal: { ...deal!, places: { ...deal!.places, 1: { ...deal!.places[1], boss: fight(boss) as CaseId } } } } };
 }
 const goesAt = (s: GameState): number | null => backCarGoesAt(game, s.run, runTrain(s));
 /** What the chart says of each stop of a kind still ahead, by its row. */

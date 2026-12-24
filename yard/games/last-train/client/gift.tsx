@@ -12,6 +12,7 @@ import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { story } from "../bible/story.ts";
 import { paceOf, useTakenOver } from "./going.ts";
 import { BarOver } from "./chart.tsx";
@@ -30,6 +31,8 @@ import { plateSize } from "./scenes.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
 import { Front, painted } from "./staged.tsx";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX } from "./text.ts";
 import type { Gift } from "./way.tsx";
 import { brought, giftOf, useWayKeys, useWayOn } from "./way.tsx";
 import { offeredFace } from "./wiki.tsx";
@@ -65,7 +68,7 @@ export type GiftLay = Near & {
 };
 
 /** The cab with `n` cards on its floor, `says` said by Buck and `first` by Clinker before him, as drawn (1728 by 934; a phone 844 by 390) and for any other window. */
-export function giftLay(box: DesignBox, n: number, says: readonly string[], first: readonly string[] = []): GiftLay {
+export function giftLay(box: DesignBox, n: number, says: readonly string[], first: readonly string[] = [], tx: TextPx = DRAWN_PX): GiftLay {
   const near = nearOf(box);
   const { phone, s, u, top } = near;
   const { w, h } = box.size;
@@ -73,15 +76,16 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[], firs
   const k = Math.min(s, 1.15 * u);
   const stands = (of: { readonly w: number; readonly h: number }, x: number, wide: number, foot: number): Rect => ({ x, y: h - foot * s - (wide * k * of.h) / of.w, w: wide * k, h: (wide * k * of.h) / of.w });
   if (phone) {
-    const [side, gap, px] = [12, 7, Math.max(12, 12.5 * s)];
-    const line = plateSize(first, 12, 290, { x: 20, y: 13 });
+    const [side, gap, px, own, told] = [12, 7, tx(Math.max(12, 12.5 * s)), tx(12), tx(13)];
+    const line = plateSize(first, own, (290 * own) / 12, { x: 20, y: 13 });
+    const howW = (HOW_W * told) / 13;
     // Over the cards: Clinker's head, his line at its right, and then what a finger is told.
     const at = (cw: number) => {
       const [y, x] = [h - side - cw * 1.4, side + n * (cw + gap) + 4];
       const over = { x: side + 60 + 14, y: y - 2 - line.h, ...line };
-      const how = { x: first.length === 0 ? side : over.x + over.w + 6, y: y - 18, px: 13 };
+      const how = { x: first.length === 0 ? side : over.x + over.w + 6, y: y - 5 - told, px: told };
       // Buck's words keep clear of both: on a phone lower than most the cards leave them more room than that.
-      return { x, y, over, how, says: plateSize(says, px, w - 8 - Math.max(x, first.length === 0 ? 0 : how.x + HOW_W + 6), { x: 20, y: 13 }) };
+      return { x, y, over, how, says: plateSize(says, px, w - 8 - Math.max(x, first.length === 0 ? 0 : how.x + howW + 6), { x: 20, y: 13 }) };
     };
     // What he says stands over the lever: on a low phone the cards make room for a wider plate of it.
     let cw = Math.min((w - side - Math.max(186, 238 * u) - n * gap) / n, (h - top - (first.length > 0 ? 50 : 20) - side) / 1.4);
@@ -96,7 +100,7 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[], firs
       cards,
       folk: { stoker: clinker, player: stands(FOLK.player, 190 * u, 440, 51), ox },
       says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.ox.x - plate.x) },
-      first: clinker === null ? null : { ...over, px: 12, side: "left", mouth: Math.max(8, Math.min(over.h - 8, clinker.y + clinker.h * MOUTH.stoker.y - over.y)) },
+      first: clinker === null ? null : { ...over, px: own, side: "left", mouth: Math.max(8, Math.min(over.h - 8, clinker.y + clinker.h * MOUTH.stoker.y - over.y)) },
       how,
     };
   }
@@ -114,11 +118,12 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[], firs
   const x0 = Math.max(from, Math.min(to - wide, 0.49 * w - wide / 2));
   const foot = 50 * s;
   const cards = Array.from({ length: n }, (_, i): Rect => ({ x: x0 + i * (cw + gap), y: h - foot - ch, w: cw, h: ch }));
-  const px = Math.max(16, 26 * s);
-  const size = plateSize(says, px, 460 * s, { x: 36, y: 26 });
+  const drawn = Math.max(16, 26 * s), px = tx(drawn);
+  const more = px / drawn;
+  const size = plateSize(says, px, 460 * s * more, { x: 36, y: 26 });
   const plate = { x: Math.min(w - 12 - size.w, 1290 * u), y: Math.max(top + 10 * s, ox.y - 60 * s - size.h), ...size };
   const stoker = stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69);
-  const line = plateSize(first, px, 560 * s, { x: 36, y: 26 });
+  const line = plateSize(first, px, 560 * s * more, { x: 36, y: 26 });
   const from0 = stoker.x + stoker.w * MOUTH.stoker.x;
   // Over his horns, and never over a card.
   const over = { x: Math.max(12, from0 - 0.5 * line.w), y: Math.min(stoker.y - 20 * s, h - foot - ch - 8) - line.h, ...line };
@@ -128,7 +133,7 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[], firs
     folk: { stoker, player, ox },
     says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.ox.x - plate.x) },
     first: first.length === 0 ? null : { ...over, px, side: "below", mouth: from0 - over.x },
-    how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 },
+    how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: tx(18) },
   };
 }
 
@@ -169,7 +174,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   const { lever, leaves } = useWayOn(model, box);
   useWayKeys(model, props.send);
   const [first, says] = [picture.lines.filter((l) => l.by === CLINKER), picture.lines.filter((l) => l.by !== CLINKER)].map((of) => of!.map((l) => l.text)) as [string[], string[]];
-  const l = giftLay(box, gift.cards.length, says, first);
+  const l = giftLay(box, gift.cards.length, says, first, useTextPx());
   const needs = needsOf(model);
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
   const ms = model.shell.intro ? 0 : COMES_MS * paceOf(model.shell);

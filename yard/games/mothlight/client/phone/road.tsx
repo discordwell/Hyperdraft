@@ -56,6 +56,8 @@ import { overWindow, windowIn } from "./edges.ts";
 import { ReadCard } from "./face.tsx";
 import { Down, Scrolls, useBelow } from "./more.tsx";
 import { listed } from "./words.tsx";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 type Props = ViewProps<Shape> & { readonly bar: ReactNode };
 
@@ -85,7 +87,7 @@ export function PhoneChartOver(props: Props) {
 function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonly goes?: (() => void) | null | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       {props.of !== undefined && <Painted of={props.of} goes={props.goes ?? null} over={props.over} />}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade }} />}
       {props.children}
@@ -157,8 +159,8 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
               <button type="button" className="trader-pick" aria-pressed={picked === r.relic} data-picked={picked === r.relic ? "" : undefined} data-opens={relic(r.relic) ?? undefined} data-offer={`relic/${r.relic}`} aria-label={r.name} {...whyNot(r.sold ? null : shortOf(r.price, gold))} onClick={() => { if (relic(r.relic) === null) return; setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} style={{ left: -152, top: -132, width: 304, height: 156 + px(108) }}>
                 <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
                 <span className="trader-said" style={{ left: 0, right: 0, top: 156 }}>
-                  <b style={{ fontSize: px(18), columnGap: px(9) }}>{r.name}<span><Money n={r.price} size={17} /></span></b>
-                  <span className="rule" data-words="rules" style={{ marginTop: px(3), fontSize: px(14), lineHeight: 1.26 }}><RulesText text={r.text} size={px(14)} tips /></span>
+                  <b style={{ fontSize: asText(px(18)), columnGap: px(9) }}>{r.name}<span><Money n={r.price} size={17} /></span></b>
+                  <span className="rule" data-words="rules" style={{ marginTop: px(3), fontSize: asText(px(14)), lineHeight: 1.26 }}><RulesText text={r.text} size={px(14)} tips /></span>
                 </span>
               </button>
             </Laid>
@@ -314,7 +316,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </>
       }
     >
-      <style>{wayStyle}</style>
+      <style>{grows(wayStyle)}</style>
       <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={{ paddingTop: won ? footOf(w, h) - PAGE_TOP : at !== null ? at.feet + 4 : h * LOST_TOP }}>
         <div data-late="">
           {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (

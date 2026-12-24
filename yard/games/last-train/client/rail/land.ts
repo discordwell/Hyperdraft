@@ -632,6 +632,9 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
   };
 }
 
+/** How long the land takes to come over the painting that stood in for it, ms, where that has been looked at for `seen` ms on the same page: before that it is there at once. */
+const COMES = { ms: 550, seen: 250 } as const;
+
 /** `aloft`: what stands in its sky, before the clouds and behind the country (heaven.ts). */
 export function makeLand(_art: ArtTable, aloft: Container): Land {
   const back = new Container();
@@ -642,6 +645,10 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let loaded = false;
   let pending: Promise<void>[] = [];
   let asks = 0;
+  /** The page it was last drawn on, how long the painting has stood there in its place, ms, and how much of the land has come over that, of 1. */
+  let page: Going["page"] | null = null;
+  let bare = 0;
+  let come = 1;
   /** Gives up what is asked for again. */
   let stops: readonly (() => void)[] = [];
   const land: Land = {
@@ -685,6 +692,9 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
         showing = next;
         back.addChild(next.back);
         front.addChild(next.front);
+        // Regression (a first visit filmed on the owner's line, 2026-12-24): the whole country changed in one picture, in the middle of the first fight.
+        come = bare > COMES.seen ? 0 : 1;
+        bare = 0;
         loaded = true;
         pending = [];
       }).catch(() => {
@@ -695,8 +705,14 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       })];
       return pending;
     },
-    ready: () => showing !== null && loaded,
-    draw(g) { showing?.draw(g); },
+    ready: () => showing !== null && loaded && come === 1,
+    draw(g) {
+      if (g.page !== page) [page, bare, come] = [g.page, 0, 1];
+      if (showing === null) bare += g.dt;
+      else come = g.moving ? Math.min(1, come + g.dt / COMES.ms) : 1;
+      back.alpha = front.alpha = come * come * (3 - 2 * come);
+      showing?.draw(g);
+    },
     destroy() {
       wanted = null;
       for (const stop of stops) stop();

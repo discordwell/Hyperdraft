@@ -45,7 +45,7 @@ import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape, TakenEvent } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
-import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_BACK_MS, DROPS_MS, GIVES, HATCH_MS, HOOKED_MS, HOUSE_MS, LAMP_OUT_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES, saysFalling } from "./said.ts";
 import type { Fling } from "./rail/drives.ts";
@@ -489,11 +489,13 @@ const DOGS = 3;
 const CORD_MS = 400;
 /** The bell on his cord, and at full moon a cow is heard somewhere. */
 const cord = (light: number): readonly Beat[] => [heard("goes.bell", { rate: 0.62, gain: -8 }), ...(light === 2 ? [heard("cow.moo", { after: 220, rate: 0.9, gain: -5 })] : [])];
-/** One in the moon shows his next move, and the light goes on to it. A fight's first is there as he has come. */
+/** The light he stood in as the step began, and none once he has put it out in it. */
+const litBefore = (foe: EnemyView, at: At): number | undefined => (at.log?.some((x) => flat(x).some((e) => isTrain(e) && e.ev === "lampOut")) === true ? 0 : at.before?.fight?.foes[String(foe.enemy)]?.moon?.now);
+/** One in the moon shows his next move, and the light goes on to it. A fight's first is there as he has come, and where it stays as it is he pulls no cord. */
 function moonTurns(e: Extract<GameEvent, { e: "intent" }>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = e.actor === null || e.again === true || within.some((b) => b.block === "encounterStart") ? null : foeAt(e.actor as number, at);
   const light = foe === null || foe.hp <= 0 ? null : moonOf(String(foe.enemy), e.action as string);
-  return light === null ? [] : [{ beat: "hold", ms: CORD_MS }, ...cord(light)];
+  return light === null || foe === null || light === litBefore(foe, at) ? [] : [{ beat: "hold", ms: CORD_MS }, ...cord(light)];
 }
 
 /** A machine's next blow, on its way as the one before it has been seen. */
@@ -547,7 +549,7 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
   if (targets.length === 0 || isHouse(foe.enemy)) return [];
   const weight = foeWeight(foe.uid as number, at);
   // The Devil in the moon stays there: it is a shadow that goes along the train to what he strikes (rail/lamp.ts).
-  const light = moonOf(String(foe.enemy), foe.intent?.action as string | undefined);
+  const light = at.view.moon?.foe === (foe.uid as number) ? at.view.moon.light : null;
   // Each time the moon has come round one more of them runs with it, as his blows are harder, and is heard.
   if (light !== null) {
     const dogs = Math.min(DOGS, roundOf(String(foe.enemy), at.view.inner.encounter?.turn ?? 1));
@@ -866,6 +868,15 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const who = FIG.foe(foe), { points, drops } = DROPS_BACK_MS, ms = points + drops, n = Math.min(e.n, 6);
       if (at.level === "off") return [heard("train.brake"), { beat: "hold", ms: PAYS_MS.seen }];
       return [STEADY, { beat: "scenery", cue: "comesBack", who, n: e.n, ms }, { beat: "pose", who, pose: "attack", ms }, heard("train.brake", { after: points - 60, gain: 2, dip: 9 }), ...Array.from({ length: n }, (_, i) => heard("train.clatter", { after: Math.round(points + ((i + 0.6) * drops) / (n + 1)), rate: 1.1 + 0.05 * i, gain: -6 })), heard("train.couple", { after: ms - 40 }), { beat: "hold", ms: ms + 220 }];
+    }
+    // At half his health he reaches up and pulls, and the moon goes dark from him outwards (rail/lamp.ts).
+    case "lampOut": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined) return [];
+      const who = FIG.foe(foe), { pulls, goes, stands } = LAMP_OUT_MS, ms = pulls + goes + stands;
+      const click = (after: number) => [heard("hand.latch", { after, rate: 0.8, gain: 4, dip: 12 }), heard("goes.bell", { after: after + 20, rate: 0.5, gain: -3 })];
+      if (at.level === "off") return [...click(0), { beat: "hold", ms: PAYS_MS.seen }];
+      return [STEADY, { beat: "scenery", cue: "lampOut", who, ms }, { beat: "pose", who, pose: "idle", ms }, heard("by.whip", { after: pulls - 90, gain: -4 }), ...click(pulls), { beat: "hold", ms }];
     }
     case "swap":
     case "build":

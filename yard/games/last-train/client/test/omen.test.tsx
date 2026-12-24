@@ -9,6 +9,7 @@ import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, mapView } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { textPx } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -29,8 +30,9 @@ const ON = "The Hangman takes your back carriage on day 10. Beat him, and you ha
 
 /** The act's chart with `rows` stops taken and this boss at the end of Act 1. */
 function on(rows: number, boss: FightKey = "a1_hangman", x: Run = {}): Store<Shape> {
-  const inner: GameState = onChart(rows, x);
-  inner.run.deal = { ...inner.run.deal!, places: { ...inner.run.deal!.places, 1: { ...inner.run.deal!.places[1]!, boss: fight(boss) as CaseId } } };
+  const s = onChart(rows, x);
+  const { deal } = s.run;
+  const inner: GameState = { ...s, run: { ...s.run, deal: { ...deal!, places: { ...deal!.places, 1: { ...deal!.places[1], boss: fight(boss) as CaseId } } } } };
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.loadFixture({ inner, seam: [] } as LtState);
   store.settleNow();
@@ -91,7 +93,8 @@ const NAMES = ["The Wreck of the 4:15", "The Riders' Camp", "The Company Store",
 const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 describe("where it stands, on Act 1's chart of 120 seeds", () => {
-  it.each(SHEETS)("$name: on the sheet, in its row's column, over no stop, no name and nobody's words", (s) => {
+  it.each(SHEETS.flatMap((s) => (["normal", "largest"] as const).map((text) => ({ ...s, text }))))("$name, words $text: on the sheet, in its row's column, over no stop, no name and nobody's words", ({ text, ...s }) => {
+    const tx = (px: number): number => textPx(px, text);
     const wrong: string[] = [];
     for (let seed = 1; seed <= 120; seed++)
       // With no Unknown named, and with every one.
@@ -99,8 +102,8 @@ describe("where it stands, on Act 1's chart of 120 seeds", () => {
         const map = mapView(game, onChart(0, { seed }).run)!;
         const laid = layOut(map, 1, s, s.phone);
         const ids = map.stops.filter((x) => x.kind !== LAST_STOP).map((x) => x.id);
-        const names = Object.values(namesLaid(laid, told ? map.stops.filter((q) => q.kind === "unknown").map((q, i) => ({ id: q.id, name: NAMES[(seed + i) % NAMES.length]! })) : [], ids)).map((n) => n.slip);
-        const { plate } = omenBox(laid, 9, map.stops, names, standing(map, laid).ways);
+        const names = Object.values(namesLaid(laid, told ? map.stops.filter((q) => q.kind === "unknown").map((q, i) => ({ id: q.id, name: NAMES[(seed + i) % NAMES.length]! })) : [], ids, [], tx)).map((n) => n.slip);
+        const { plate } = omenBox(laid, 9, map.stops, names, standing(map, laid).ways, tx);
         const at = `seed ${seed}${told ? ", named" : ""}`;
         const u = laid.u;
         if (plate.x < laid.rim || plate.y < laid.rim || plate.x + plate.w > s.w - laid.rim || plate.y + plate.h > s.h - laid.rim) wrong.push(`${at}: off the sheet`);
@@ -112,11 +115,11 @@ describe("where it stands, on Act 1's chart of 120 seeds", () => {
         }
         for (const n of names) if (shared(plate, n) > 0) wrong.push(`${at}: on a name`);
         const end = laid.at[laid.end]!;
-        const his = plateOf(laid, "The Hangman Express");
+        const his = plateOf(laid, "The Hangman Express", tx);
         if (shared(plate, { x: end.x - laid.bossW / 2, y: his.y, w: laid.bossW, h: his.h }) > 0) wrong.push(`${at}: on his name`);
-        const title = titleOf(laid);
+        const title = titleOf(laid, tx);
         if (shared(plate, { x: title.x - 14 * title.px, y: title.y - title.px, w: 14 * title.px, h: 1.2 * title.px }) > 0) wrong.push(`${at}: on the act's name`);
-        if (shared(plate, askedBox(laid, 47, [plate])) > 0) wrong.push(`${at}: under the words of a stop marked`);
+        if (shared(plate, askedBox(laid, 47, tx, [plate])) > 0) wrong.push(`${at}: under the words of a stop marked`);
       }
     expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
   }, 120_000);
