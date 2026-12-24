@@ -182,7 +182,7 @@ export const BLOWS = {
   },
   /** The same boards all but shut, one stick, from over his shoulder and round and flat down on her. */
   slap: {
-    drawn: { hips: { ahead: -0.07, down: 0.02, faces: 34 }, trunk: { bent: -14, turned: -34 }, head: { faces: 20, down: 0 }, front: foot(0.13), back: foot(-0.15), hand: hand(104, 0.9), holds: 142, other: hand(80, 0.7) },
+    drawn: { hips: { ahead: -0.07, down: 0.02, faces: 34 }, trunk: { bent: -14, turned: -34 }, head: { faces: 20, down: 0 }, front: foot(0.13), back: foot(-0.15), hand: hand(70, 1), holds: 126, other: hand(58, 0.85) },
     lands: { hips: { ahead: 0.07, down: 0.13, faces: 42 }, trunk: { bent: 40, turned: 26 }, head: { faces: 22, down: -6 }, front: foot(0.19), back: foot(0, 32), hand: hand(-8, 1), holds: -14, other: hand(-20, 0.9) },
     hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 6 }, hand: { at: -6 }, holds: -8 },
     jaws: { drawn: 26, lands: -21 },

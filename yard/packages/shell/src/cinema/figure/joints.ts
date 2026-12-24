@@ -7,8 +7,8 @@
 
 import * as THREE from "three";
 
-/** What swings: the joint it hangs from, how fast it is brought back to where it hangs and how soon that is spent, how much of the thigh over it a piece of a coat goes along with, and of the whole leg under it, hip to ankle, one that hangs to his feet. */
-export type Hangs = { readonly on: string; readonly stiff: number; readonly slow: number; readonly thigh?: number; readonly leg?: number; readonly drift?: Drift } & Partial<Door>;
+/** What swings: the joint it hangs from, how fast it is brought back to where it hangs and how soon that is spent, how much of the thigh over it a piece of a coat goes along with, and of the whole leg under it, hip to ankle, one that hangs to his feet, and how much that goes by a bent knee and not by his foot; and how far under its end its lowest strips hang, as a share of its length from its joint. */
+export type Hangs = { readonly on: string; readonly stiff: number; readonly slow: number; readonly thigh?: number; readonly leg?: number; readonly knee?: number; readonly low?: number; readonly drift?: Drift } & Partial<Door>;
 /** Cloth and hair of one who hangs in the air: it goes with what it is on, and by itself so many degrees to and fro, once in so many seconds, beginning at such a share of that. */
 export type Drift = readonly [turned: number, every: number, from: number];
 /** A door, a shutter: it only turns about the upright line of him it is on, so many degrees either way at the most (`door`), creaks to and fro so many as he stands (`sway`), and is pressed shut so many as he lies on it (`shut`). */
