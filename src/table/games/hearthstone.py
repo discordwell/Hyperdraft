@@ -15,7 +15,7 @@ from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tri
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, may_be, redeal, traps_of
 from src.ai.hearthstone.win import Eyes, _unknown, veiled
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
-                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, words)
+                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Option, boosted, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
@@ -58,6 +58,18 @@ def turned(d: Def, bonus: int = 0) -> dict[str, Any]:
     return {"across": said["text"], "ember_across": said["ember"]} if d.across else {}
 
 
+def _way(d: Def, o: Option, bonus: int, atk: int, hp: int) -> dict[str, Any]:
+    """What stands there once ``d`` is played, or used, this way: the minion it brings, or ``d`` itself with what the way gives it."""
+    text = boosted(o.text, bonus)
+    if o.calls:
+        d = CARDS[o.calls]
+        atk, hp, text = d.atk, d.hp, words(d)
+    more_atk, more_hp, kw = o.gives
+    body = {"attack": atk + more_atk, "health": hp + more_hp, "printed_attack": d.atk, "printed_health": d.hp,
+            "keywords": [k for k, bit in KEYWORDS.items() if (d.kw | kw) & bit]} if d.kind == MINION else {}
+    return {"name": d.name, "kind": d.kind, "art": picture(d), "text": text, **body}
+
+
 class Hearthstone(TableGame):
     # owner 2026-12-22, on its name: "Nine Fires is a good name."
     id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
@@ -91,13 +103,16 @@ class Hearthstone(TableGame):
             bonus = g.spell_damage(i)
             hero, power = CARDS[f"hero_{s.cls}"], CARDS[s.cls]
 
+            def ways(d: Def, atk: int = 0, hp: int = 0) -> dict[str, Any]:
+                return {"ways": [_way(d, o, bonus, atk, hp) for o in d.options]} if own and d.options else {}
+
             def card(c: Card, **more: Any) -> str:
                 d = c.d
                 size = d.size(g, i) if d.size else (d.atk + c.atk, d.hp + c.hp)
                 body = {"attack": size[0], "health": size[1]} if d.kind in (MINION, WEAPON) else {}
                 if body and not d.size:
                     body.update(printed_attack=d.atk, printed_health=d.hp)
-                return show(c.id, d, own, bonus, printed_cost=d.cost, **body, **more)
+                return show(c.id, d, own, bonus, printed_cost=d.cost, **body, **ways(d, *size), **more)
 
             def counted(c: Card, id: str) -> str:
                 if c.key in COUNTS and (now := _comes_to(g, i, c)) is not None:
@@ -147,8 +162,7 @@ class Hearthstone(TableGame):
                 "hero": show(s.hero_id, hero, own, attack=g.hero_attack(i) if i == g.active else s.hero_atk, health=s.life,
                              max_health=LIFE, armor=s.armor, frozen=bool(s.hero_frozen),
                              can_attack=i == g.active and g.hero_ready(i) is None),
-                "power": show(s.power_id, power, own, power_cost=g.power_cost(i),
-                              options=[o.text for o in power.options]),
+                "power": show(s.power_id, power, own, power_cost=g.power_cost(i), **ways(power)),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": threat,
                 "threat_by_power": threat - _blows(strikers, i) if strikers else 0,
                 **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),

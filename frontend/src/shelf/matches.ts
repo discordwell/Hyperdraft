@@ -42,7 +42,7 @@ export function useLeft(): Readonly<Record<string, string>> {
     if (run) drop(draft.look(run.id).then((now) => {
       if (now.phase === 'over') keep(now);
       return now.phase === 'over';
-    }), unkeep);
+    }), () => unkeep(run.id));
     return () => {
       here = false;
     };

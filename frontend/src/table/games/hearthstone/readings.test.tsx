@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import game from './index';
 import { Face } from './Face';
 import { maybe } from './Hearth';
+import type { Move } from '../../types';
 import type { Card, Hearthstone, Side } from './types';
 
 const star = {
@@ -30,4 +31,16 @@ it('says what a trap of theirs would do to you, and names none that would have s
 it('draws the signs of a card of theirs as it draws yours', () => {
   const signs = (card: Card) => render(<Face id="2" card={card} size="hand" />).container.querySelector('.hs-card')!.innerHTML;
   expect(signs(theirs)).toBe(signs(star));
+});
+
+// The Grandmaster's two cards wanted four clicks (2026-12-24).
+it('one click is the answer where Undo takes it back and all of it is seen: a stone back into the hand, one of two forms', () => {
+  const answers = (more: object, touch = false) => game.atOnce!({ kind: 'pick', modes: [], placement: null, chance: false, ...more } as unknown as Move, {} as Hearthstone, touch);
+  expect(answers({ placement: 'hand' })).toBe(true);
+  expect(answers({ placement: 'hand' }, true)).toBe(false); // a stone is small under a finger: it is pointed out first
+  expect(answers({ placement: 'hand', chance: true })).toBe(false);
+  expect(answers({ placement: 'hearth' })).toBe(false);
+  expect([false, true].map((touch) => answers({ kind: 'play', modes: [1] }, touch))).toEqual([true, true]);
+  expect([false, true].map((touch) => answers({ kind: 'play', modes: [1], chance: true }, touch))).toEqual([true, false]); // it draws: no Undo after it
+  expect(answers({ kind: 'play', placement: 'table' })).toBe(false);
 });
