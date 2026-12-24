@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import { BoxContext } from "../src/app/box.ts";
-import { SURE_MS, givesUpQuestion, pressOn, underIt } from "../src/app/starts.ts";
+import { SURE_MS, givesUpQuestion, pressOn, tutorialTip, underIt } from "../src/app/starts.ts";
 import type { Store } from "../src/app/store.ts";
 import { Title } from "../src/app/Title.tsx";
 import type { GameClient, GameShape, LessonBoard } from "../src/game.ts";
@@ -97,6 +97,39 @@ describe("a press that would give a saved run up", () => {
     expect(t.screen()).toBe("game");
   });
 
+  // Regression (a game's lead, 2026-12-24): Enter held on Regular asked, and half a second later its own repeat gave the run up.
+  it("is not answered by a key held down, and is not asked again by it once it is taken back", async () => {
+    const t = await title(left("hard")), before = t.storage.getItem(KEEPS);
+    const down = (key: string, repeat: boolean) => t.page.tells("keydown", { key, repeat, preventDefault() {}, stopPropagation() {} });
+    await down("Enter", false);
+    await t.press("new-regular");
+    for (let i = 0; i < 8; i++) {
+      await down("Enter", true);
+      await t.press("new-regular", SURE_MS + 100);
+    }
+    expect([t.asking(), t.screen(), t.storage.getItem(KEEPS)]).toEqual([["new-regular"], "title", before]);
+    await t.page.tells("pointerdown", { target: { closest: () => null } });
+    await down("Enter", true);
+    await t.press("new-regular");
+    expect(t.asking()).toEqual([]);
+    // A Space held long is one press, made as it is let go: it asks, and no such press is the answer.
+    for (const _ of [1, 2]) {
+      await down(" ", true);
+      await t.press("new-regular");
+      expect([t.asking(), t.screen()]).toEqual([["new-regular"], "title"]);
+    }
+    await down("Enter", false);
+    await t.press("new-regular");
+    expect(t.screen()).toBe("game");
+  });
+
+  it("begins nothing by the repeat of a key that was pressed on another page", async () => {
+    const t = await title();
+    await t.page.tells("keydown", { key: "Enter", repeat: true });
+    await t.press("new-regular");
+    expect(t.screen()).toBe("title");
+  });
+
   it("is taken back by Escape, by a press elsewhere and by a press on another way, and the saved run is there", async () => {
     const t = await title(left()), before = t.storage.getItem(KEEPS);
     await t.press("new-regular");
@@ -135,6 +168,14 @@ describe("its words", () => {
     expect(givesUpQuestion({ where: "in act 2", difficulty: "hard", ends: 0 })).toBe("You have a run in act 2 on Hard. Press again to give it up");
     expect(givesUpQuestion({ where: null, difficulty: "regular", ends: 3 })).toBe("You have a run on Regular. Press again to give it up, and your 3 in a row");
     expect([underIt({}, "regular"), underIt({}, "hard"), underIt({ starts: { regular: "Three acts.", hard: "Four acts." } }, "regular")]).toEqual(["Undo as far back as the last boss.", null, "Three acts. Undo as far back as the last boss."]);
+  });
+
+  it("say that a run waits for the Tutorial only where there is one", async () => {
+    const [none, saved] = [(await title()).store, (await title(left())).store] as const;
+    expect(tutorialTip(none).line).toBe("How the game is played, by playing it.");
+    expect(tutorialTip(saved).line).toBe("How the game is played, by playing it. A run you are in waits where it is.");
+    none.newRun("regular");
+    expect(tutorialTip(none).line).toContain("A run you are in waits");
   });
 
   it("moves the moment on with every press that is too soon", () => {

@@ -88,4 +88,6 @@ client or page that shows it.
   Settings."
 - **Settings, RECORD RUNS**: "Each run is recorded without a name, to tune the
   game: the cards, the choices, the times and the size of the window. A random
-  id is kept in this browser. Off: nothing is recorded or sent."
+  id is kept in this browser. Off: nothing is recorded or sent." Since
+  2026-12-24, when a player can keep a run in his own browser, the last
+  sentence reads "When this is off, nothing of a run leaves your browser."

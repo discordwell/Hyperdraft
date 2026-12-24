@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { PressAt } from "./again.ts";
 import { isAgain } from "./again.ts";
 
@@ -128,6 +128,25 @@ export const closes = (close: () => void, on?: EventTarget) => (e: Pick<MouseEve
   if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }, on);
   close();
 };
+
+/** The key whose holding down made a button's click: a repeated Enter makes one again and again, a Space held long makes its one as it is let go. Null for every other press. */
+export type HeldKey = "Enter" | " " | null;
+
+/**
+ * Tells of a button's click whether a key held down made it (`HeldKey`), for a button that asks once more before it does what
+ * cannot be taken back: the repeat of a key is nobody's answer. Regression (a game's lead, 2026-12-24): Enter held on Regular
+ * over a saved run asked, and half a second later its own repeat gave the run up.
+ */
+export function useHeldKey(): (click: Pick<MouseEvent, "detail">) => HeldKey {
+  const held = useRef<HeldKey>(null);
+  useEffect(() => {
+    const down = (e: KeyboardEvent): void => void (held.current = e.repeat && (e.key === "Enter" || e.key === " ") ? e.key : null);
+    addEventListener("keydown", down, true);
+    return () => removeEventListener("keydown", down, true);
+  }, []);
+  // A key's click has no count of presses.
+  return (click) => (click.detail > 0 ? null : held.current);
+}
 
 /** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
 export function useOpenedByPress(): void {

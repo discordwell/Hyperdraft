@@ -1053,9 +1053,9 @@ export function checksPage(model: Model, checks: readonly CheckResult[], notes: 
  * What a run's record holds, as the game's Settings says it (@yard/protocol RECORD_NOTE). 2026-12-06, the owner (BRIEF
  * 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The player is told what is
  * recorded and can turn it off; the wiki says the same. 2026-12-08: the maintainer's words, awaiting the owner's (as
- * RECORD_NOTE's); off stops the record itself, so off is "nothing is recorded or sent".
+ * RECORD_NOTE's, whose last sentence its own follows).
  */
-export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing is recorded or sent.";
+export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing of a run leaves this browser.";
 
 /** The path of the credits page (asks T2-credit-wiki, T1-credits; B5.26-licence). */
 export const CREDITS_PATH = "credits.html";

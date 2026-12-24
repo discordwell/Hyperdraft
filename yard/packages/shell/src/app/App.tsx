@@ -31,6 +31,8 @@ import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
+import { KeptLayer } from "../kept/Layer.tsx";
+import { keptIn } from "../kept/shelf.ts";
 import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -264,7 +266,7 @@ function OwnSettings(props: { readonly children: ReactNode }) {
 }
 
 /**
- * The drawer open now: the settings and the credits, the shell's or a page of the game's own, or a game's by its name. When the last one shuts, the focus goes back to
+ * The drawer open now: a kept run's page, the settings and the credits, the shell's or a page of the game's own, or a game's by its name. When the last one shuts, the focus goes back to
  * what opened the first, and opens no tooltip there (ask G2-tip-escape). Regression (2026-12-23): SETTINGS opens CREDITS
  * over a page still inert, which takes no focus between the two, and Escape out of CREDITS left the focus on nothing.
  */
@@ -278,8 +280,10 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
     opener.current = document.activeElement as HTMLElement | null;
   }, []);
   useEffect(() => () => focusQuietly(opener.current), []);
+  const kept = keptIn(props.name);
   // As wide as what is in it asks for once that is here, where it comes behind the title.
   useComingPart(store.game.views.part ?? null);
+  if (kept !== null) return <KeptLayer box={props.box} runId={kept} />;
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   const own = Own === undefined ? null : <Own box={props.box} model={snap.model} send={send} />;

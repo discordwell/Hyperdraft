@@ -13,6 +13,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
 import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { DIFFICULTY_NAME, endLine } from "../../../packages/shell/src/session/past.ts";
 import { AgainButton, OtherButton } from "../../../packages/shell/src/ui/Again.tsx";
@@ -54,7 +55,7 @@ export const wonSaid = (o: Observation): string => `Won on ${DIFFICULTY_NAME[o.r
 const onHow = (o: Observation): string => `on ${DIFFICULTY_NAME[o.run.difficulty]}`;
 
 /** How many of his last runs stand in a line `w` wide after their name, each mark as wide as the shell draws it (ui/Past.tsx): none under a button. */
-const marksIn = (w: number, phone: boolean): number => (phone ? Math.min(5, Math.floor((w - 66) / PHONE.tap)) : Math.floor((w - 90) / 20));
+const marksIn = (w: number, phone: boolean): number => (phone ? Math.min(5, Math.floor((w - 66) / PHONE.tap)) : Math.floor((w - 104) / 20));
 
 /** Each way of coming to a place, and how long it takes, ms at Normal. Nothing waits for any of it: a press is taken from the first frame. */
 const COMES = {
@@ -102,6 +103,9 @@ function Ways(props: { readonly send: Props["send"]; readonly played: Difficulty
     </>
   );
 }
+
+/** Her button that keeps the run: on a phone in two short words. */
+const keeps = (phone: boolean): { readonly keep: string; readonly open: string } => (phone ? { keep: "KEEP RUN", open: "OPEN RUN" } : { keep: "KEEP THIS RUN", open: "OPEN THIS RUN" });
 
 /** Under words that would stand on the drawing itself: the dark of the buttons, cut as slanted. */
 const PLATE = { background: "var(--game-ink-plum-deep)", color: "var(--game-ink-white)", clipPath: "polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" } as const;
@@ -180,6 +184,7 @@ function Won(props: Props & { readonly o: Observation }) {
         </div>
       )}
       <Ways send={props.send} played={o.run.difficulty} choose={l.choose} back={l.back} px={{ choose: l.px.back, back: l.px.back }} won style={comes("press", 420)} />
+      <KeepRun labels={keeps(form === "phone")} style={{ ...at(l.keep), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.keep, lineHeight: 1.05, ...comes("press", 420) }} box={{ ...PLATE, position: "absolute", left: l.keep.x, bottom: size.h - l.choose.y + 8, width: form === "phone" ? 300 : 420 * l.d, padding: 12 }} />
       <AgainButton
         label={AGAIN}
         difficulty={o.run.difficulty}
@@ -266,6 +271,11 @@ function Lost(props: Props & { readonly o: Observation }) {
       <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }}>
         <FreshTicket size={l.fresh} label={AGAIN} on={onHow(o)} px={l.px} phone={phone} />
       </AgainButton>
+      <KeepRun
+        labels={keeps(phone)}
+        style={{ ...at(l.keep), minWidth: 0, minHeight: 0, padding: 0, fontSize: l.px.keep, lineHeight: 1.05, ...over, ...comes("press", 260) }}
+        box={{ ...PLATE, position: "absolute", right: box.size.w - l.told.right, bottom: box.size.h - l.told.foot, width: Math.min(420, l.told.w), padding: 12 }}
+      />
       <WhyLost
         style={{ ...at(l.why), minWidth: 0, minHeight: 0, padding: 0, fontSize: l.px.why, lineHeight: 1.05, ...over, ...comes("press", 260) }}
         box={{ position: "absolute", right: box.size.w - l.told.right, bottom: box.size.h - l.told.foot, width: l.told.w, maxHeight: l.told.h, fontSize: l.told.px }}

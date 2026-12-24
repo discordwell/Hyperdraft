@@ -19,7 +19,7 @@ import { Sign } from "../wiki/signs.tsx";
 import { PLAN_PAGE, openWiki, wiki } from "../wiki/store.ts";
 import { goingOn } from "../app/going-on.ts";
 import type { Store } from "../app/store.ts";
-import { START_CONTROL, START_WORD, TUTORIAL_TIP, litOf, startsHere } from "../app/starts.ts";
+import { START_CONTROL, START_WORD, litOf, startsHere, tutorialTip } from "../app/starts.ts";
 import type { BarDress, DressItem, GameShape, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { levelOf } from "../stage/level.ts";
@@ -183,7 +183,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
         </TipButton>
       )}
       {tutorial && (
-        <TipButton words={TUTORIAL_TIP} data-control={START_CONTROL.tutorial} data-lit={litOf(store, goingOn(save) !== null) === "tutorial" ? "" : undefined} onClick={() => store.openTutorial()}>
+        <TipButton words={tutorialTip(store)} data-control={START_CONTROL.tutorial} data-lit={litOf(store, goingOn(save) !== null) === "tutorial" ? "" : undefined} onClick={() => store.openTutorial()}>
           {START_WORD.tutorial}
         </TipButton>
       )}

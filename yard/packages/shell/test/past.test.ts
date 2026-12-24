@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import type { Past, PastRun } from "../src/session/past.ts";
-import { NO_PAST, PAST_RUNS, endLine, givesUpLine, pastFromIndex, pastOf, pastRunWords, runKeptOf, streakLine, withRun } from "../src/session/past.ts";
+import { NO_PAST, PAST_RUNS, endLine, givesUpLine, pastFromIndex, pastOf, pastRunWords, runKeptOf, streakLine, whenOf, withRun } from "../src/session/past.ts";
 import { firstPast, memoryStore, storedPast, writePast } from "../src/session/save.ts";
 import { tiny } from "./fixture/game.tsx";
 
@@ -54,7 +54,7 @@ describe("what is read back", () => {
     const p = firstPast(store, tiny.ns);
     expect(p).toEqual(pastFromIndex(index));
     expect(p.streaks).toEqual({ regular: { now: 1, best: 1, wins: 1, runs: 1 }, hard: { now: 0, best: 3, wins: 3, runs: 4 } });
-    expect(p.last[0]).toEqual({ won: true, difficulty: "regular", at: "2026-12-26T00:00:00.000Z", where: null, by: null });
+    expect(p.last[0]).toEqual({ won: true, difficulty: "regular", at: "2026-12-26T00:00:00.000Z", where: null, by: null, run: "r-6" });
     store.setItem(storageKey(tiny.ns, KEY.runs), JSON.stringify([...index, index[0]]));
     expect(firstPast(store, tiny.ns)).toEqual(p);
   });
@@ -100,6 +100,12 @@ describe("the words", () => {
 
   it("says of a past run how it ended, how far it got and what beat it, as far as it knows", () => {
     expect(pastRunWords(run(true, "regular", { where: "on day 9" }))).toEqual({ title: "Won on Regular", line: "" });
+    // One whose end is dated begins with the day and the time, by the player's own clock.
+    const at = new Date(2025, 11, 4, 9, 5).toISOString(), now = new Date(2026, 0, 2);
+    expect(whenOf(at, new Date(2025, 11, 24))).toBe("4 December, 09:05");
+    expect(whenOf(at, now)).toBe("4 December 2025, 09:05");
+    expect(whenOf("nonsense", now)).toBeNull();
+    expect(pastRunWords(run(false, "hard", { at, where: "on day 9", by: "The Digger" }))).toEqual({ title: whenOf(at), line: "Lost on Hard. It ended on day 9. The Digger beat you." });
     expect(pastRunWords(run(false, "hard", { where: "on day 9", by: "The Digger" }))).toEqual({ title: "Lost on Hard", line: "It ended on day 9. The Digger beat you." });
     expect(pastRunWords(run(false, "hard", { where: "on day 4", left: true }))).toEqual({ title: "Given up on Hard", line: "It ended on day 4." });
     expect(pastRunWords(run(false))).toEqual({ title: "Lost on Hard", line: "" });

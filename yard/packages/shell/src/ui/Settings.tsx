@@ -113,6 +113,14 @@ export function Settings() {
             ))}
           </Group>
         )}
+        {/* While a run is on, the way out of it stands in sight, before all there is to set (two strangers' first looks,
+            2026-12-24: it was the last thing, far under the window's edge). Its heading is one a person would say (ask
+            T7-shell-words: "ELSEWHERE" over a TITLE button). */}
+        {stop !== undefined && (
+          <Group title="Stop for now" note={stop.note}>
+            <Way way={stop} />
+          </Group>
+        )}
         {rows.map((r) => (
           <Group key={r.id} title={r.title} note={r.note}>
             {r.slides === undefined ? (
@@ -127,12 +135,6 @@ export function Settings() {
         {credits !== undefined && (
           <Group title="Credits">
             <Way way={credits} />
-          </Group>
-        )}
-        {/* A heading a person would say (ask T7-shell-words: "ELSEWHERE" over a TITLE button). */}
-        {stop !== undefined && (
-          <Group title="Stop for now" note={stop.note}>
-            <Way way={stop} />
           </Group>
         )}
       </div>

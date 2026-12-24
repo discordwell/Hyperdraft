@@ -3,16 +3,17 @@
 // `StartButton`, and a title a game draws itself hangs `way.button` on whatever it has for one, or uses `StartButton` in
 // its own dress. The question a press asks, the double click, Escape and a press elsewhere are all kept here.
 
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { Difficulty } from "../game.ts";
+import { useHeldKey } from "../ui/click.ts";
 import { useEscape } from "../ui/escape.ts";
 import type { TipWords } from "../ui/Tip.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import type { Asking, StartId } from "./starts.ts";
-import { START_CONTROL, START_WORD, TUTORIAL_TIP, beginOn, beside, givesUpQuestion, litOf, pressOn, underIt } from "./starts.ts";
+import { START_CONTROL, START_WORD, beginOn, beside, givesUpQuestion, litOf, pressOn, tutorialTip, underIt } from "./starts.ts";
 
 /** One way to begin, as it stands now. */
 export type Way = {
@@ -55,7 +56,7 @@ export function useStarts(): Starts {
   const gives = store.givesUp();
   const question = gives === null ? null : givesUpQuestion(gives);
 
-  const way = (id: StartId, tip: ReturnType<typeof useTip>, moves: string, rests: string | null, press: (at: number) => void, asks: string | null = null): Way => {
+  const way = (id: StartId, tip: ReturnType<typeof useTip>, moves: string, rests: string | null, press: (e: MouseEvent<HTMLButtonElement>) => void, asks: string | null = null): Way => {
     const asked = asks !== null && asking?.on === id;
     return {
       id,
@@ -72,12 +73,13 @@ export function useStarts(): Starts {
         "data-move-on": moves,
         ...(lit === id ? { "data-lit": "" } : {}),
         ...(asked ? { "data-asking": "" } : {}),
-        onClick: (e) => press(e.timeStamp),
+        onClick: press,
       } as ButtonHTMLAttributes<HTMLButtonElement>,
     };
   };
-  const begins = (on: Difficulty) => (at: number) => {
-    const next = pressOn(asking, on, at, question !== null);
+  const held = useHeldKey();
+  const begins = (on: Difficulty) => (e: MouseEvent<HTMLButtonElement>) => {
+    const next = pressOn(asking, on, e.timeStamp, question !== null, held(e));
     if (next !== "begin") return setAsking(next);
     takeBack();
     beginOn(store, on);
@@ -86,7 +88,7 @@ export function useStarts(): Starts {
     continue: useTip(going?.words ?? NO_WORDS),
     regular: useTip({ title: START_WORD.regular, line: beside(words, "regular") }),
     hard: useTip({ title: START_WORD.hard, line: beside(words, "hard") }),
-    tutorial: useTip(TUTORIAL_TIP),
+    tutorial: useTip(tutorialTip(store)),
   };
   const goes = going === null ? null : way("continue", tips.continue, "continue", going.at, () => void store.send({ kind: "continue" }));
   return {

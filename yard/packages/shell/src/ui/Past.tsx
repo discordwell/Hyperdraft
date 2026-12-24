@@ -5,14 +5,17 @@
 // new-run page and ending place them already.
 
 import type { CSSProperties } from "react";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { Difficulty } from "../game.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import type { KeptRun } from "../kept/shelf.ts";
 import type { GivenUp, PastRun } from "../session/past.ts";
-import { DIFFICULTIES, endLine, givesUpLine, pastRunWords, streakLine } from "../session/past.ts";
+import { DIFFICULTIES, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
+import { TipButton } from "./Button.tsx";
 import { FoePicture } from "./Foe.tsx";
+import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 const LINE: CSSProperties = { margin: 0, textWrap: "balance" };
@@ -38,44 +41,79 @@ export function StreakLine(props: { readonly difficulty?: Difficulty; readonly s
 
 /** A mark's drawing in a 16 by 16 box: a tick for a run won, a cross for one lost. */
 const MARK = { won: "M2.5 8.5 6.5 12.5 13.5 3.5", lost: "M4 4 12 12M12 4 4 12" } as const;
-/** A mark's box, in design px: the phone's is a finger's. */
-const MARK_PX = 20;
+/** A mark's box on a desk, in design px, and its drawing's in it; `newest`: the last run's. A phone's box is a finger's. */
+const MARK_PX = { side: 20, sign: 14 } as const;
+const NEWEST_PX = { side: 26, sign: 19 } as const;
 /** How many marks stand in a line on a phone, each a finger wide. */
 const PHONE_MARKS = 5;
 
-function Mark(props: { readonly run: PastRun; readonly side: number }) {
-  const { run, side } = props;
-  const words = pastRunWords(run);
+/** A mark a press opens: framed, so that it looks it, and all of its box takes the press. */
+const pressed = (side: number, at: boolean): CSSProperties => ({ width: side, height: side, minWidth: 0, minHeight: 0, padding: 0, flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", ...(at ? { outline: "2px solid var(--focus)", outlineOffset: -2 } : {}) });
+
+/** A run as a tick or a cross: with `onClick` a button (a run he kept: it opens), `at` the one that is open. */
+export function RunMark(props: { readonly won: boolean; readonly words: TipWords; readonly side: number; readonly sign?: number; readonly at?: boolean; readonly control?: string; readonly onClick?: () => void }) {
+  const { won, words, side, onClick } = props, sign = props.sign ?? MARK_PX.sign;
   const tip = useTip(words);
+  const names = { "aria-label": `${words.title}. ${words.line}`.trim(), "data-past-run": won ? "won" : "lost" } as const;
+  const drawn = (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width={sign} height={sign} fill="none" stroke="currentColor" strokeWidth={won ? 2.6 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d={MARK[won ? "won" : "lost"]} />
+    </svg>
+  );
+  if (onClick !== undefined)
+    return (
+      <TipButton words={words} {...names} data-control={props.control} aria-pressed={props.at} onClick={onClick} style={pressed(side, props.at === true)}>
+        {drawn}
+      </TipButton>
+    );
   return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`.trim()} data-past-run={run.won ? "won" : "lost"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: side, height: side, flex: "none", opacity: run.won ? 1 : 0.7 }}>
-      <svg aria-hidden="true" viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={run.won ? 2.6 : 1.8} strokeLinecap="round" strokeLinejoin="round">
-        <path d={MARK[run.won ? "won" : "lost"]} />
-      </svg>
+    <span {...tip} {...names} role="img" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: side, height: side, flex: "none", opacity: won ? 1 : 0.7 }}>
+      {drawn}
     </span>
   );
 }
 
+/** How far apart, in ms, the two clocks may stand that a run's mark and its log were dated by, of a run from before a mark named its run. */
+const SAME_MS = 5000;
+/** The run he kept that a mark stands for, or null. */
+function keptOf(run: PastRun, kept: readonly KeptRun[]): KeptRun | null {
+  const of = run.run === undefined ? kept.find((k) => run.at !== null && k.endedAt !== null && k.difficulty === run.difficulty && k.result === (run.won ? "won" : "lost") && Math.abs(Date.parse(k.endedAt) - Date.parse(run.at)) < SAME_MS) : kept.find((k) => k.runId === run.run);
+  return of ?? null;
+}
+
 /**
- * His last runs in one line, newest first, each a mark whose tooltip says how it ended, how far it got and what beat it.
+ * His last runs in one line, the newest at the right and a little larger, each a mark whose tooltip says when it ended, how,
+ * how far it got and what beat it (the owner, 2026-12-24). The mark of a run he kept is a button and opens its page
+ * (kept/Layer.tsx); the ones he kept that have no mark here stand before them as one, "+3", and none falls out of reach.
  * `named`: "Last runs" stands before them, for a page that says nothing else of them (a player's three runs, 2026-12-23: a
- * tick under "Your first win on Hard." told him nothing).
+ * tick under "Your first win on Hard." told him nothing). `most`: how many marks there is room for, "+3" among them.
  */
 export function LastRuns(props: { readonly named?: boolean; readonly most?: number; readonly style?: CSSProperties | undefined }) {
-  const store = useStore();
+  const store = useStore(), { shelf } = store;
   const phone = useForm() === "phone";
-  const runs = store.past.last.slice(0, props.most ?? (phone ? PHONE_MARKS : undefined));
-  if (runs.length === 0) return null;
+  const kept = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
+  const most = props.most ?? (phone ? PHONE_MARKS : PAST_RUNS + 1);
+  const all = store.past.last.map((run) => ({ run, kept: keptOf(run, kept) }));
+  const outside = (n: number): readonly KeptRun[] => kept.filter((k) => !all.slice(0, n).some((m) => m.kept === k));
+  const shown = outside(most).length > 0 ? most - 1 : most, marks = all.slice(0, shown).reverse(), more = outside(shown);
+  if (marks.length === 0 && more.length === 0) return null;
+  const side = phone ? PHONE.tap : MARK_PX.side;
   return (
-    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", ...props.style }}>
+    <div role="group" aria-label="Your last runs, the newest last" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", ...props.style }}>
       {props.named === true && (
         <span style={{ marginRight: 6, whiteSpace: "nowrap", fontSize: "max(var(--fs-xs), .8em)" }}>
           Last runs
         </span>
       )}
-      {runs.map((run, i) => (
-        <Mark key={`${run.at ?? ""}:${i}`} run={run} side={phone ? PHONE.tap : MARK_PX} />
-      ))}
+      {more.length > 0 && (
+        <TipButton words={{ title: `${more.length} more you kept`, line: "Runs from before these." }} data-control="kept-more" onClick={() => store.openKept(more.at(-1)!.runId)} style={{ ...pressed(side, false), width: "auto", minWidth: side, padding: "0 3px", fontSize: phone ? "var(--fs-md)" : 13, letterSpacing: "normal" }}>
+          +{more.length}
+        </TipButton>
+      )}
+      {marks.map(({ run, kept: k }, i) => {
+        const px = i === marks.length - 1 ? NEWEST_PX : MARK_PX;
+        return <RunMark key={`${run.at ?? ""}:${i}`} won={run.won} words={pastRunWords(run)} side={phone ? side : px.side} sign={px.sign} {...(k === null ? {} : { control: `kept-${k.runId}`, onClick: () => store.openKept(k.runId) })} />;
+      })}
     </div>
   );
 }
