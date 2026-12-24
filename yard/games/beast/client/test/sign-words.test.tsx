@@ -125,7 +125,7 @@ describe("the words of a sign", () => {
 
   // Regression (2026-12-23): on a desk a thing in the cage could not be pointed at: the cage, over it, answered for it.
   it("are a caged thing's own on a desk, over the cage's", () => {
-    const f = script().frames.find((x) => x.id === "caged")!;
+    const f = script().frames.find((x) => x.id === "shut-ready")!;
     const markup = pageOf(f, "desk");
     const inside = [...markup.matchAll(/data-line-in-cage="([^"]+)"/g)].map((m) => m[1]!);
     expect(inside.length).toBeGreaterThan(0);
