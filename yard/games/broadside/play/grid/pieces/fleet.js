@@ -1,5 +1,5 @@
 // fleet.js: the small ships of both sides, what they send and what they lay. Each has one outline of its own that is read from above at thirty pixels, and the outline is its work.
-// HERS ARE PALE AND HEAVY: broad, thick, cut out of slabs as she is. HIS AND THE FOES' ARE NEAR BLACK WITH AN EDGE OF DULL RED: long, narrow, thin. Nobody has to read which is which.
+// HERS ARE PALE AND HEAVY: broad, thick, cut out of slabs as she is. HIS AND THE FOES' ARE PLUM IRON WITH A DARK EDGE, lighter than his great ship: long, narrow, thin. Nobody has to read which is which.
 // They are spacecraft: no keel, no deck, no mast; an engine is a bell one looks into, and what is not needed is not there. Bow to +x, port -z, one unit twenty metres. hulls.js draws them, boats.js moves them, models.js has their names.
 import { INK } from './palette.js'
 const PI = Math.PI, both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])]
@@ -7,7 +7,7 @@ const PI = Math.PI, both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => 
 /** the paint of both sides, in one place, so that another manner is one change. edge: the line round a ship, by which it stands off whatever it lies before */
 export const PAINT = {
   ours: { side: INK.hersSide, deck: INK.hers, slab: INK.hersToo, dark: INK.herDark, mark: INK.hersMark, edge: INK.space },
-  theirs: { side: INK.foeToo, deck: INK.foe, slab: INK.foe, dark: INK.himDark, mark: INK.foeMark, edge: INK.himEdge },
+  theirs: { side: '#80656f', deck: '#cdb1ba', slab: '#b08f9b', dark: INK.himDark, mark: '#f6e6e6', edge: '#0c0710' },
 }
 
 /** shapes(hue, paint of hers, paint of theirs): every shape is f(g). The shapes in `edge` belong to the outline of a ship */
@@ -25,7 +25,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
   const engine = (g, x, z, r, c, dark, y = 0.3, long = r * 2.2) => { edge(g, () => hue(g, c, 0.12).spun(x, y, z, [[r * 0.98, 0], [r, 0.3], [r * 0.66, long * 0.45], [r * 0.94, long * 0.5], [r * 0.94, long], [0, long]], 14)); hue(g, dark, 0).spun(x, y, z, [[0, r * 0.5], [r * 0.9, 0.02]], 14); hue(g, INK.fire, 1).spun(x, y, z, [[0, -r * 0.95], [r * 0.5, -r * 0.8], [r * 0.78, -r * 0.3], [r * 0.7, 0], [0, 0.1]], 12) }
   const tin = (g, x, y, z, s, c, h) => { drum(g, x, y, z, 1.05 * s, 0.8 * s, c, 0.2, 12); for (let i = 0; i < 6; i++) { const a = i * PI / 3; bar(g, [x + Math.cos(a) * 0.9 * s, y + 0.4 * s, z + Math.sin(a) * 0.9 * s], [x + Math.cos(a) * 1.7 * s, y + 0.4 * s, z + Math.sin(a) * 1.7 * s], 0.17 * s, h) } }
   /** A torpedo, the most dangerous small thing there is, and it looks so: half of it is a warhead, long and drawn to a point and brighter than anything else of its side; the other half is engine, open behind over its whole width. r: half as wide as the body, l: how long. Hers has two stubs behind, his has none. (The lead, 2026-12-23: it has to be seen at once among his small craft.) */
-  const lance = (g, r, l, { P = E, head = '#f79a88', neck = l * 0.07 } = {}) => {
+  const lance = (g, r, l, { P = E, head = '#ffd9d2', neck = l * 0.07 } = {}) => {
     if (P === O) pair(g, [[-l * 0.43, r * 0.8], [-l * 0.43, r * 1.55], [-l * 0.25, r * 1.55], [-l * 0.13, r * 0.8]], -0.7, 0.9, P.side, 0.2)
     slab(g, both([[-l * 0.44, 0], [-l * 0.44, r * 0.86], [-l * 0.36, r], [neck - 1.3, r], [neck - 0.5, r * 0.8], [neck - 0.5, 0]]), -1.8, 2, P.slab, 0.6)
     slab(g, both([[-l * 0.40, 0], [-l * 0.40, r * 0.34], [neck - 2, r * 0.34], [neck - 2, 0]]), 2, 3.3, P.side, 0.3); slab(g, both([[neck - 1, 0], [neck - 1, r * 0.78], [neck + 0.6, r * 0.78], [neck + 0.6, 0]]), -1.5, 1.9, P.dark, 0)

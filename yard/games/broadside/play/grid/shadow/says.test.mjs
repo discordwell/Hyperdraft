@@ -74,16 +74,16 @@ test('two orders that go together go in either order, and an order that stands t
 })
 
 // "On Fire: 3 to the first foe that passes" was read as "is my ship burning?", at both sizes. The lead's words: "When you fire: 3 to the first foe that passes." (2026-12-23, letter 38)
-test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes, 5 if it is alone on its side.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
+test('no sentence of a card begins with "On Fire"', () => { const all = Object.values(WORDS.cards).flatMap((c) => [c.text, c.brief, c.drilled, c.drilledBrief]).filter(Boolean); assert.ok(all.includes('When you fire: 3 to the first foe that passes, 5 if nothing lies beside it.')); assert.deepEqual(all.filter((l) => /^On Fire/.test(l)), []) })
 
 // "I sent four ships at his side, nothing said how much would get through, and nothing did." (A stranger, 2026-12-23, letter 46.)
-test('a side of his says how much of its armor is reached as long as nothing goes through, then what goes through, and it is what End turn takes from him', () => {
+test('a side of his says how many more it takes as long as nothing goes through, then what goes through, and it is what End turn takes from him', () => {
   const s = step(start(3, 'match.sealed', 'hard'), 'his:').state, side = []; Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1, seal: 0, bays: Array(6).fill(null) })
   for (const [card, ahead] of [['fighters', -2], ['fighters', -1], ['fighters', 0], ['corvette', 1]]) {
     shipIn(s, card, cell(s, ahead, 7)); s.ships.at(-1).on = 'here'; const f = future(rules, s, 1), [m, ...more] = taken(f).marks.filter((q) => q.to === 'him'); assert.equal(more.length, 0)
     assert.equal(see(s).him.hull - see(step(s, 'end').state).him.hull, m.n); side.push(amount(m))
   }
-  assert.deepEqual(side, ['1 of 3', '2 of 3', '3 of 3', '−2'])
+  assert.deepEqual(side, ['+3', '+2', '+1', '−2'])
 })
 
 // "−8 · Bombers ×2: 8 · Armor stops 2" stood at her side: 8 less 2, and it was 8. Three of them had brought 12. (Act 1 by hand, 2026-12-23.)

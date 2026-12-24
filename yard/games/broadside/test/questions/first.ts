@@ -823,9 +823,9 @@ export const PROOFS: Proofs = {
       expect(end(next).state.him.face).toBe((s.him.face + 1) % 4);
     },
   },
-  "red-frame": {
-    says: "no",
-    shows: "The places the page marks for a Chaser and a Gunship are those they lie at after End turn, and she lies two spaces on. The way of a Torpedo that was just laid begins at her bay two spaces on.",
+  "pale-ship": {
+    says: "fact",
+    shows: "The places where the page has a Chaser and a Gunship pale are those they lie at after End turn, and she lies two spaces on. The way of a Torpedo that was just laid begins at her bay two spaces on.",
     run: () => {
       const s = small([["chaser", 5, 6, 0], ["gunboat", 0, 8, 0]]);
       for (const f of s.foes) { const [t, o] = from(s, [f.x, f.y]), [x, y] = at(s, t + 3, o); f.to = { x, y, face: f.face, count: 0 }; }
@@ -842,7 +842,7 @@ export const PROOFS: Proofs = {
   },
   "end-second": {
     says: "fact",
-    shows: "A torpedo that arrives in the turn after this one: 0 and 4 on End turn, and so it comes when nothing is done. Fighters sent to it in this turn, or in the next, and it takes nothing.",
+    shows: "A torpedo that arrives in the turn after this one: nothing goes now and 4 in the turn after, and so it comes when nothing is done. Fighters sent to it in this turn, or in the next, and it takes nothing.",
     run: () => {
       const s = small([FAR_OFF]), torpedo = comes(s, 2, 6, 3), costs = (q: State): readonly number[] => rules.losses(q).slice(0, 2).map((l) => l.n), first = end(s).state, second = end(first).state;
       const [now, next] = costs(s);

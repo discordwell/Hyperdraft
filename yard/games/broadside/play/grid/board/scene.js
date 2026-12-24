@@ -7,6 +7,8 @@ import { frame as massTurns, stand as massAt } from '../pieces/mass.js'
 import * as hurt from '../pieces/hurt.js'
 import * as boats from '../pieces/boats.js'
 import { makeCards } from '../pieces/cards.js'
+import { PIXEL } from '../pieces/hulls.js'
+import { makePale } from '../pieces/pale.js'
 import * as pieces from '../pieces/pieces.js'
 import * as ship from '../her/ship.js'
 import { LAG } from '../her/weight.js'
@@ -60,7 +62,7 @@ class Paint extends T.Mesh {
 export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), cam = new T.PerspectiveCamera(26, 1, 2, 9000), space = makeSpace(R, { shadow: phone ? 1536 : 2048 })
   pieces.begin(space.scene); ship.begin(space, { phone }); boats.begin(space, { phone })
-  const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; const marks = new T.Group(); marks.add(low, high); space.scene.add(marks) // what is painted on a cell of hers wins over what stands there. Each is shown when there is something in it; a guest on the stage shuts off both, however often the table draws
+  const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; const pale = makePale(R, { phone, barrels: ship.barrels }), marks = new T.Group(); marks.add(low, high, pale.quad, pale.over); space.scene.add(marks) // what is painted on a cell of hers wins over what stands there. Each is shown when there is something in it; a guest on the stage shuts off both, however often the table draws
   const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   let g = null, B = null, W = 1, H = 1, box = [0, 0, 1, 1], clock = 0, size = [1, 1]
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
@@ -95,7 +97,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function open(kind, reach, fixed = false) {
     home(); blows.clear(); ridges.clear(); hurt.clear(); boats.clears(); ship.travels(); eye.new = true
     if (B?.of === `open${reach}`) return
-    wants = goes = null; eye.u = eye.v = 0
+    wants = goes = aims1 = slides = null; stood = false; eye.u = eye.v = 0
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = openField(S, reach, kind === 'hex'); B.of = `open${reach}`; B.fixed = fixed; pitch = reach[2] ?? PITCH; size = reach; space.scene.add(B.group); for (const o of space.scene.children) if (o.isPoints) o.visible = false
     fit()
@@ -112,9 +114,14 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
   /** The sky comes round while she swings: drawn small while it moves, and whole when it stands. */
   function sky(k = 1) { const [x, z] = middle(); eye.seen = eye.a; eye.was = eye.far; eye.k = k; space.aim(cam, x, z, Math.max(B.wide, B.deep) * 0.62, { far: 0.3, w: Math.ceil(W * k), h: Math.ceil(H * k), px: k }); stand() }
+  /** WHILE A TURN PLAYS THE PICTURE STANDS, so everybody comes to lie on the pale body that one has seen; when all have arrived it slides once, by what she has gone, and she is at the same place on the glass again. (24 December 2026: "The view jumps" was said eight times by three strangers.) */
+  let stood = false, slides = null
+  const stays = (is) => { stood = is; if (is) slides = null }, slide1 = (s) => { stood = false; if (s <= 0 || calm || guest || !B?.open) { slides = null; return } slides = { x: eye.x, z: eye.z, t0: clock, t1: clock + s } }
   /** The eye follows her, a little late, so that she is seen to set off and to come round. True while it moves. */
   function follow(dt) {
     const p = on.get('me'); if (!(B?.open || B?.turns) || !p) return false
+    if (stood && B.open) return false
+    if (slides) { const k = slowly((clock - slides.t0) / (slides.t1 - slides.t0)); if (goes) { const { from, to, t0, t1 } = goes, q = t1 > t0 ? slowly((clock - t0) / (t1 - t0)) : 1; for (const n in to) eye[n] = from[n] + (to[n] - from[n]) * q; if (q >= 1) goes = null; lens() } eye.x = slides.x + (p.position.x - slides.x) * k; eye.z = slides.z + (p.position.z - slides.z) * k; if (clock >= slides.t1) { slides = null; eye.x = p.at0.x; eye.z = p.at0.z; sky() } else stand(); return true }
     if (p.swings > clock && p.act) { if (goes) { goes.t0 += dt; goes.t1 += dt } return true } // the picture stands while she swings: her hull is what moves (the lead, 2026-12-23)
     const x = p.position.x, z = p.position.z, way = -p.rotation.y, a = heads(way), ends = arrivals.size && !loose.size && !p.act, near = 1 - Math.exp(-dt * (ends ? 7 : 2.6)), turn = 1 - Math.exp(-dt * (ends ? 6 : 2)), dx = x - eye.x, dz = z - eye.z; let da = wrap(a - eye.a)
     if (B.slip) { B.slip.x -= Math.cos(way) * dt * 7; B.slip.y -= Math.sin(way) * dt * 7 }
@@ -149,8 +156,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** The nearest the camera can come, looking down as steeply as it does, so that everything wanted lies in the free part of the page: { far, u, v }. */
   const frustum = () => ({ k: H / 2 / Math.tan((cam.fov * Math.PI) / 360), n: Math.sin(pitch), c: Math.cos(pitch), wide: box[2] - box[0], deep: box[3] - box[1] })
   /** Does the picture as it stands hold everything that is wanted? */
-  function holds({ far, u, v }) { const { k, n, c, wide, deep } = frustum(); return wants.every((w) => { const { x, z, y, pad } = w; const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; return X - pad[0] >= -wide / 2 - 2 && X + pad[2] <= wide / 2 + 2 && Y - pad[1] >= -deep / 2 - 2 && Y + pad[3] + laps(X, w) <= deep / 2 + 2 }) }
-  function nearest() {
+  function holds({ far, u, v }, all = wants) { const { k, n, c, wide, deep } = frustum(); return all.every((w) => { const { x, z, y, pad } = w; const q = k / (far - (z - v) * c - y * n), X = (x - u) * q, Y = ((z - v) * n - y * c) * q; return X - pad[0] >= -wide / 2 - 2 && X + pad[2] <= wide / 2 + 2 && Y - pad[1] >= -deep / 2 - 2 && Y + pad[3] + laps(X, w) <= deep / 2 + 2 }) }
+  function nearest(wants, keeps = null) {
     const { k, n, c, wide, deep } = frustum()
     const at = (far) => { // the middle for this distance, and whether all of it has room
       let u = 0, v = 0, fits = false
@@ -162,17 +169,22 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       }
       return { far, u, v, fits }
     }
-    let lo = 200, hi = 9000; for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
-    const { far, u, v } = at(hi); return { far, u, v, mx: (box[0] + box[2]) / 2, my: (box[1] + box[3]) / 2 }
+    const most = S * k / LEAST; let lo = 200, hi = Math.max(210, Math.min(9000, most)); for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; if (at(d).fits) hi = d; else lo = d }
+    let { far, u, v, fits } = at(hi); if (!fits && keeps) { const own = nearest(keeps), here = (q) => ({ far, u: own.u + (u - own.u) * q, v: own.v + (v - own.v) * q }); let a = 0, b = 1; for (let i = 0; i < 16; i++) { const q = (a + b) / 2; if (holds(here(q), keeps)) a = q; else b = q } ({ u, v } = here(a)) } // not all of them have room: she is in the picture, and the picture looks as far toward the others as that lets it
+    return { far, u, v, mx: (box[0] + box[2]) / 2, my: (box[1] + box[3]) / 2 }
   }
-  /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. The camera comes as near as they let it, in s seconds, and never moves while nothing
-   *  has changed. calm: 'plays', only as far as something would lie outside it, or it is much too far away. places: [{ at, pad }], pad: the room round it for what is written there, in pixels: left, over, right, under. */
+  /** A space of the board is never narrower than so many pixels: who does not fit then has a small picture at the rim, with an arrow. ("Half the size", 12 times in two matches.) */
+  const LEAST = phone ? 22 : 56
+  /** On an open board, what the picture has to hold: the whole of her with her pipes, as she lies at `her`, and cells round her. places: [{ at, pad, clear, must }], pad: the room round it for what is written there, in pixels: left, over, right, under; must: who strikes her or can, and where the great ships will lie.
+   *  How far off the eye is, is settled when a fight begins. calm: a turn is over, and it changes only for a reason: somebody who must be seen would lie outside, or it has been much too far for two turns. */
+  let wide1 = 0
   function hold(her, places, s = 0, calm = false) {
     if (!B?.open) return
     const [x, z] = flat(her.at), to = face(her.face), c = Math.cos(heads(to)), n = Math.sin(heads(to)), i = Math.cos(to - heads(to)), j = Math.sin(to - heads(to))
-    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad, clear }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad, clear } })]
-    if (guest) return; const now = goes?.to ?? eye; if (calm && holds(now) && now.far < nearest().far * 1.3) return
-    airy = calm ? 1.05 : 1; nears(s)
+    wants = [...HULL.map(([a, b, h]) => ({ x: (a * i - b * j) * S, z: (a * j + b * i) * S, y: h * S, pad: [6, 4, 6, 4], must: true, own: true })), ...places.map(({ at, pad, clear, must, own }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad, clear, must, own } })]
+    if (guest) return; const now = goes?.to ?? eye, must = wants.filter((w) => w.must), all = nearest(wants), fits = holds({ ...all }, wants); wide1 = calm && now.far > all.far * 1.7 ? wide1 + 1 : 0; aims1 = fits ? wants : must
+    if (calm && holds(now, must) && wide1 < 2) return
+    wide1 = 0; airy = calm ? 1.15 : 1; nears(s)
   }
   /** How this board shows her, for the map (chart.js): where she is on the page, how far off, how steeply it is looked at, and which way she lies there. him: he has broken up, where his wreck is from her, and how it broke. */
   const seen = () => { const p = on.get('me'), q = on.get('him'), e = q?.wreck && q.end, dx = e && q.at0.x - p.at0.x, dz = e && q.at0.z - p.at0.z, c = Math.cos(eye.a), n = Math.sin(eye.a); return { him: e ? { x: dx * c + dz * n, z: dz * c - dx * n, turn: wrap(q.at0.turn - eye.a), end: { x: e.at.x, z: e.at.z, way: e.way } } : null, x: px([p.at0.x, p.at0.z])[0], y: px([p.at0.x, p.at0.z])[1], far: eye.far, pitch, turn: wrap(p.at0.turn - eye.a) } }
@@ -182,9 +194,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function arrive({ x, y, far, pitch: steep }, s) { if (!B?.open || calm || guest) return; const { k } = frustum(), n = Math.sin(steep), c = Math.cos(steep), Y = y - (box[1] + box[3]) / 2, v = -Y * far / (n * k + Y * c), u = -(x - (box[0] + box[2]) / 2) * (far + v * c) / k; goes = { from: { far, u, v, dip: steep - pitch }, to: { far: eye.far, u: eye.u, v: eye.v }, t0: clock, t1: clock + s }; Object.assign(eye, { far, u, v }); dip = steep - pitch; lens(); stand() }
   /** The picture as it is now, on a canvas of its own. */
   const shot = () => { if (guest?.shot) guest.shot(); else if (guest) guest.frame(0, clock); else space.render(cam); const q = document.createElement('canvas'); q.width = R.domElement.width; q.height = R.domElement.height; q.getContext('2d').drawImage(R.domElement, 0, 0); return q }
-  let airy = 1 // how much farther than the nearest the camera stands
+  let airy = 1, aims1 = null // how much farther than the nearest the camera stands; and what it holds: all, or, where that is too much, only who must be seen
   function nears(s) {
-    const to = nearest(); to.far *= airy; const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
+    const to = nearest(aims1 ?? wants, wants.filter((w) => w.own)), room = S * frustum().k / LEAST; to.far = Math.max(to.far, Math.min(to.far * airy, room)); const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v, to.mx - now.mx, to.my - now.my) < 1) return
     if (!s) { goes = null; dip = 0; Object.assign(eye, to); lens(); return sky() }
     goes = { from: { ...eye, dip }, to, t0: clock, t1: clock + s }
   }
@@ -227,7 +239,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** How the bays of a great ship stand, told to it. */
   const arm = (b, quiet = false) => { const p = on.get(b.id ?? 'me'); if (p && b.bays) ship.bays(p, b.bays, { quiet }); if (p && ship.has(p.kind)) { ship.plates(p, b.armor?.bow); if (b.tube !== undefined) ship.tubed(p, b.tube, { quiet }) } if (b.orders) ship.swings(p, b.orders.find((o) => o.by)?.in ?? 0) }
   /** Everybody where they belong, at once: at the beginning, after an undo, and when a turn is over or cut short. parts: [{ on: [ahead, across], piece }] bolted to her. */
-  function settle(bodies, glide = 0) {
+  function settle(bodies, glide = 0, quiet = glide > 0) {
     if (guest) return // it has her and the eye until it leaves, and whoever begins a board after it settles that one. (The map, 23 December: she lay beside her course and the stops stood elsewhere, after a match whose captain was still thinking)
     for (const w of [...waits]) { waits.delete(w); w.go() }
     loose.clear(); led = null; tried.clear()
@@ -235,10 +247,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0); if (b.id === 'him' || b.great) ship.walled(p, !!b.most, false, !!(b.most || b.later)) }
+    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, quiet); if (b.id === 'him' || b.great) ship.walled(p, !!b.most, false, !!(b.most || b.later)) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
     const me = on.get('me'); if (me && (eye.new || glide)) me.late = null // somebody wanted to see the end: she lies there
-    if (eye.new) { comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p, true) }
+    if (eye.new) { stood = false; slides = null; comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p, true) }
     if (eye.new && on.has('me')) { const h = on.get('me').at0; eye.new = false; eye.x = h.x; eye.z = h.z; eye.a = wrap(heads(h.turn)); sky() } // what begins stands there at once; the picture comes round only when she does
     if (!was) return
     const h = on.get('me').at0, back = (q) => { const c = Math.cos(h.turn), n = Math.sin(h.turn); return { x: h.x + q.x * c - q.z * n, z: h.z + q.x * n + q.z * c, turn: h.turn + q.turn } }
@@ -300,10 +312,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** a great ship goes: whoever is held would go with it, and pulls (../pieces/claw.js) */
   const goes1 = (a) => ['move', 'turn'].includes(a.do) && ship.has(on.get(a.id)?.kind)
   /** Plays the acts. say(kind, data) is called as things land: 'hit', 'gone', 'order'. Ends early when `live()` turns false. won: with the last who falls in them the match is won. */
+  let orders = false // what he orders goes out in 0.7 s, all of it together, so that one sees them go on
   async function run(list, say, live, won = false, end = false, own = false) {
     if (own) { // what he orders between two turns: each of his goes its own way, and nobody waits for the one before (the lead, 2026-12-23: "The turn is no longer than it was")
-      const all = new Map(); for (const a of list) { const id = a.piece?.id ?? a.id ?? ''; all.set(id, [...(all.get(id) ?? []), a]) }
-      return void await Promise.all([...all.values()].map((way, n) => wait(n * 0.1).then(() => live() && run(way, say, live))))
+      orders = true; const all = new Map(); for (const a of list) { const id = a.piece?.id ?? a.id ?? ''; all.set(id, [...(all.get(id) ?? []), a]) }
+      return void await Promise.all([...all.values()].map((way) => (live() ? run(way, say, live) : null))).finally(() => { orders = false })
     }
     const sails = list.filter((a) => goes1(a)).map((a) => a.id); if (end && !sails.length) boats.strains()
     const last = won && list.flatMap((a) => a.does ?? []).filter((d) => d.t === 'gone' && !d.mine && d.why !== 'left' && on.get(d.id)?.side === 'them').at(-1)
@@ -338,7 +351,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       } else if (a.do === 'move' && p?.boat && !a.does.length && list.slice(i + 1).some((b) => b.id === a.id && bends(b))) { go(p, 'comes', { to: flat(a.to) }, -1); await wait(small(a, list) ? 0.07 : 0.3) } // the mass turns it at the end of the turn: until then it is not quite there
       else if (bends(a)) { go(p, 'bend', { turn: face(a.face) }, -1); await wait(bends(list[i + 1]) ? 0.12 : 0.6) }
       else if (a.do === 'move' && p) {
-        const w = p.side === 'you' && WEIGHT[p.is], s = big ? (B.open ? 0.8 + 0.45 * a.n : 1.1 + 0.6 * a.n) : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
+        const w = p.side === 'you' && WEIGHT[p.is], s = big ? (B.open ? 0.8 + 0.45 * a.n : 1.1 + 0.6 * a.n) : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : orders ? 0.7 : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
         if (big) { for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.08, s) } }
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
         along(s); does(s); there = Math.max(there, clock + s * (a.sent ? 1 : 0.75)); if (B.open) big ? pair?.do !== 'turn' /* she still comes round, and he has long been there: they draw in when that is over too */ && readies((0.8 + 0.45 * Math.max(a.n, pair?.n ?? 0)) * 0.94) : !small(a, list) && readies(there - clock, 0.25); await wait(big ? (B.open && ['new', 'fuel', 'drift', 'plates'].includes(list.slice(i + 1).find((q) => !gone.has(q))?.do) ? s - 0.55 /* the bays open while it comes to rest */ : s * 0.94) : small(a, list) ? (a.does.length ? 0.1 : 0.05) : there - clock)
@@ -421,7 +434,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const rests = () => wait(calm ? 0 : 1.3 - boats.since())
   /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
   let drag = 0, owed = 0 // owed: the seconds a guest has not been shown yet
-  const jolt = (k = 1) => { if (!calm) voice.drags(drag = Math.max(drag, 0.55 * k)) } // said before what it is the jolt of: who is heard with it has to know how late it will be seen
+  const jolt = (k = 1) => { if (!calm && !kept) voice.drags(drag = Math.max(drag, 0.55 * k)) } // said before what it is the jolt of: who is heard with it has to know how late it will be seen
   /** One step of dt seconds, and the picture of it. show: false for a step nobody sees, on a machine too slow to draw them all (pulse.js) */
   let lifted = null, led = null
   /** The craft of a flight fly on a level of their own, and looked at askew the whole flight was drawn a sixth of a space over the space it lies in. (A stranger, 2026-12-23: small ships "float above their square".) So it lies as much lower: nothing is under it. */
@@ -451,9 +464,25 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
     flies?.moves?.(clock); hover(dt); const follows = follow(dt), moved = leaning() || follows; arrives(follows)
     const seen = eyed(); ship.frame(seen, clock); for (const p of on.values()) if (p.rides?.turn !== undefined && !p.act) aboard(p)
-    pieces.frame(seen, clock); boats.frame(seen, clock, on.get('me')); massTurns(clock, calm); if (show) { space.render(seen); drawn() } return moved
+    pieces.frame(seen, clock); boats.frame(seen, clock, on.get('me')); massTurns(clock, calm); PIXEL.value = eye.far / frustum().k; pale.frame(seen, clock); if (show) { space.render(seen); drawn() } return moved
   }
 
+  /** THE TURN IS PLAYED ONCE BEFORE IT IS ENDED, AND GOES BACK (table.js, rehearse): nothing is heard of it, the clock does not drag, and what it leaves on the two great ships is remembered, so that it can be undone. false: it is the turn itself now, from there on. */
+  let kept = null
+  const rehearses = (is) => { voice.mutes(is); if (!is) { kept = null; return } stays(true); kept = { ice: ridges.keeps(), ships: new Map([...on].filter(([, p]) => ship.has(p.kind)).map(([id, p]) => [id, { holes: p.holes.map((h) => ({ ...h })), dark: p.dark.slice(), met: p.met, stall: p.stall, falls: p.falls }])) } }
+  /** Everybody glides back to where they lay, in s seconds: whoever is gone is there again, whoever came is not, and no wound is left. */
+  const backs = (bodies, s = 0.3) => {
+    const was = new Map([...on].map(([id, p]) => [id, { x: p.position.x, z: p.position.z, turn: -p.rotation.y }])); for (const w of [...waits]) { waits.delete(w); w.go() } loose.clear(); drag = 0; hurt.clear(); blows.clear(); boats.clears(); if (kept) ridges.restores(kept.ice, s + 0.05); settle(bodies, 0, true)
+    for (const [id, p] of on) if (ship.has(p.kind)) { ship.stands(p); Object.assign(p, kept?.ships.get(id)) } kept = null; voice.mutes(false)
+    if (s > 0 && !calm) for (const b of bodies) { const p = on.get(b.id), from = was.get(b.id), to = rest(b); if (!from || p.rides || Math.hypot(from.x - to.x, from.z - to.z) < 0.5 && Math.abs(wrap(from.turn - to.turn)) < 0.01) continue; pose(p, from); if (p.late) p.late = null; loose.add({ p, a: [from.x, from.z], b: [to.x, to.z], t0: clock, t1: clock + s, ease: quickly, turn: [from.turn, wrap(to.turn - from.turn)] }) }
+    void wait(s + 0.02).then(() => { if (!kept && stood) stood = false })
+  }
+  /** Some go on from where they lie, in s seconds: [{ id, at }]. */
+  const hops = (list, s) => { for (const { id, at } of list) { const p = on.get(id); if (!p || !at) continue; const [x, z] = flat(at), { x: X, z: Z, turn } = p.at0, d = Math.hypot(x - X, z - Z); if (d < 2) continue; if (p.act) { Object.assign(p.at0, p.act.end); cut(p) } loose.add({ p, a: [X, Z], b: [x, z], t0: clock, t1: clock + s, ease: slowly, turn: [turn, wrap(Math.atan2(z - Z, x - X) - turn)] }) } }
+  /** Where everybody will lie: [{ ...a body as `see` has it, can: it can strike her in the turn after, guns: [{ bay, at }], those of a great ship that strike from there }] (../pieces/pale.js) */
+  const shows = (list) => pale.show(list.map((b) => { const [x, z] = flat(b.at), kind = kindOf(b); return { id: b.id, piece: ship.has(kind) ? null : kind, mine: b.mine, can: !!b.can, x, z, turn: face(b.face), p: on.get(b.id) ?? null, guns: b.guns?.map(({ bay, at }) => [bay, flat(at)]) ?? null } }), boats.scaleOf)
+  /** Who strikes her, in the ships themselves: Map(key -> 'now' | 'later'), the keys of sight.js. A gun or an arm of his that only can has its rim drawn on the glass (glass.js). */
+  const heat = (of) => { for (const [id, p] of on) if (p.boat) p.heat = { now: 2, later: 1 }[of.get(id)] ?? 0; const him = on.get('him'); if (him && ship.has(him.kind)) ship.heat(him, { bays: [0, 1, 2, 3, 4, 5].filter((b) => of.get(`him:${b}`) === 'now'), bow: of.has('him:bow'), arms: ['him:port', 'him:starboard'].map((k) => of.get(k) === 'now') }) }
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
     /** Which guns of a great ship will fire, and at whom, as places on the board: [{ bay, at }]; [] when Fire is not ordered. They come round and stay so (../her/ship.js) */
@@ -464,9 +493,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     /** He who waits comes before her, and then the eye rises to where the board has it (entrance.js). last: he holds the end of an act. Gives how long that takes (PACE), or null where there is nobody or nothing should move. */
     meets(last, ends) { const her = on.get('me'), him = on.get('him'); if (!him || calm || !B?.open) return null; const pace = PACE[+last]; flies = { ...entrance({ him, her, aspect: W / H, reach: ship.reach(him.kind), ...pace, pose, with: [...on.values()].filter((p) => p !== him && p !== her && p.side === 'them'), shows: (k) => { ridges.sinks(500 * (1 - k)); B.seen.value = k; for (const q of [low, high, deck]) q.material.opacity = k }, lights: (p, q) => { for (let i = 0; i < 6; i++) if (q > 0.22 + 0.07 * i) ship.lights(p, i) } }), ends }; return pace },
     /** How that begins, as it lies from her: for the map, whose eye comes down to there. */
-    /** ids: who of hers will be gone with this turn (signs.js): each hangs there torn and dark (../pieces/boats.js, ruins). */ doomed(ids) { for (const [id, p] of on) if (p.boat) p.doomed = ids.has(id) }, lit: ship.lit, first: (me, him, last) => first(lies(me, him).him, W / H, last, ship.reach(ship.shipOf(him.great))), /** What of the glass her hull lies on, or his, as points in pixels: his bow plates lie before the cells he has. */ hull: (id) => { const p = on.get(id); if (!p) return [] /* the page is drawn once before anybody is set */; const c = Math.cos(p.at0.turn) * S, n = Math.sin(p.at0.turn) * S; return Array.from({ length: 42 }, (_, i) => { const u = -3.7 + 0.61 * Math.floor(i / 3), v = (i % 3 - 1) * 1.3; return px([p.at0.x + u * c - v * n, p.at0.z + u * n + v * c], UP) }) },
+    lit: ship.lit, first: (me, him, last) => first(lies(me, him).him, W / H, last, ship.reach(ship.shipOf(him.great))), /** What of the glass her hull lies on, or his, as points in pixels: his bow plates lie before the cells he has. */ hull: (id) => { const p = on.get(id); if (!p) return [] /* the page is drawn once before anybody is set */; const c = Math.cos(p.at0.turn) * S, n = Math.sin(p.at0.turn) * S; return Array.from({ length: 42 }, (_, i) => { const u = -3.7 + 0.61 * Math.floor(i / 3), v = (i % 3 - 1) * 1.3; return px([p.at0.x + u * c - v * n, p.at0.z + u * n + v * c], UP) }) },
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { voice.cut(); boats.rushed(); eye.new = !!(B?.open || B?.turns) },
+    pale: shows, /** for held.check.mjs: who lies pale, and who strikes her (2 now, 1 the turn after) */ get pales() { return pale.all }, get heats() { return Object.fromEntries([...on].filter(([, p]) => p.boat).map(([id, p]) => [id, p.heat ?? 0])) }, heat, stays, slides: slide1, rehearses, backs, hops, calm, get unit() { return PIXEL.value }, get stood() { return stood },
     lift, leads, lays, drops, tries, cast: ship.cast,
     /** She rolls about her own length, from now on; and whatever still rolls is there in half a second, for something else is ordered (../her/ship.js) */
     rolls: () => ship.rolls(on.get('me')), hastens: () => { for (const id of ['me', 'him']) ship.hastens(on.get(id)) },

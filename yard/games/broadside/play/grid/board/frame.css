@@ -1,5 +1,5 @@
 /* the upper edge of the page: both great ships cut open, bow to bow, and the turns between them (frame.js) */
-.rooms{position:relative;display:block;flex:none;--lit:#f1e8d8;--steel:#4d5870;--hole:#0a0f19;--rag:#66738a;--edge:#fff8ea}.tb-him .rooms{--lit:#e9574a;--steel:#75201f;--hole:#14070a;--rag:#a02c27;--edge:#ea7460;transform:scaleX(-1)}
+.rooms{position:relative;display:block;flex:none;--lit:#f1e8d8;--steel:#4d5870;--hole:#0a0f19;--rag:#66738a;--edge:#fff8ea}.tb-him .rooms{--lit:#c9b1bd;--steel:#584653;--hole:#140f19;--rag:#7b6675;--edge:#c6adbb;transform:scaleX(-1)}
 .rooms svg{position:absolute;inset:0;overflow:visible}.rooms .end{fill:var(--steel)}.rooms .lit{fill:none;stroke:var(--edge);stroke-width:1.2}
 .rooms i{position:absolute;top:0;bottom:0}.rooms i::before,.rooms i::after{content:'';position:absolute;inset:0}
 .rooms i::before{background-color:var(--hole);clip-path:var(--in)}.rooms i::after{background:var(--rag);clip-path:var(--torn);opacity:.55}
@@ -10,7 +10,7 @@
 @media(prefers-reduced-motion:reduce){.rooms em{display:none}.rooms i::before,.rooms i::after{animation:none!important}}
 .rooms s{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:#ffd27a;text-decoration:none}
 /* the wall behind which nothing need be taken: a bulkhead from plate to plate, and the rooms behind it are whole and dark */
-.rooms{--kept:#98362f}.rooms i.on.kept::before{background-color:var(--kept)}
+.rooms{--kept:#6d5a68}.rooms i.on.kept::before{background-color:var(--kept)}
 .rooms s.half{top:calc(var(--top) - 2px);bottom:calc(var(--foot) - 2px);width:7px;margin-left:-3.5px;background:linear-gradient(90deg,#a99c93 0 2px,#5f5650 2px 5px,#fff8ea 5px)}.tb-him.near s.half{background:#fff8ea}
 .rooms s q,.tb-him>q{quotes:none;position:absolute;top:calc(100% + var(--foot) + 5px);width:max-content;transform:scaleX(-1);font:600 17px/1 "Barlow Condensed";color:#fff;opacity:0;pointer-events:none;z-index:3}.tb-him>q{transform:none;right:0;top:calc(100% + 32px)}
 .rooms s.half::after{content:'';position:absolute;left:calc(50% - .5px);top:100%;width:1px;height:calc(var(--foot) + 3px);background:#fff8ea;opacity:0}/* from the wall to its words */

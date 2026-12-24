@@ -4,7 +4,7 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 
 ## 1. Every place is marked at once; one that would refuse is dark; one that matters more looks different
 - The places come from the rules and never from the drawing: `spots()` for a card, `ways()` for a ship (table.js). `draw()` paints them in the same picture in which the thing is taken up, `lit()` paints one.
-- Marked otherwise: a bay that is hit this turn is hatched red (`shot`), one that is hit next turn has red dashes on top of its green (`soon`, from `shotAt`; D). What would be stopped or doubled is said by the signs of `could` in grid/shadow/page.js.
+- Marked otherwise: a bay that is hit this turn is filled red over its green (`shot`), one that is hit next turn has a red rim on top of it (`soon`, from `shotAt`; D). What would be stopped or doubled is said by the signs of `could` in grid/shadow/page.js.
 - The box of a ship that is taken up goes: `.sending .tb-info` in table.css (C). It lay on places she could go to.
 - Not to lose: the red must be seen while a card is held, for then one chooses the bay. Any new light goes under it.
 
@@ -24,9 +24,9 @@ The owner, 2026-12-24, for every game: "we should show highlights of the accepta
 - `drop` gives an order only when `placeOf` has one; else `nowhere()` says why and the thing goes back (`sc.drops`, `cardsOf`).
 
 ## What proves it: grid/board/held.check.mjs, by name
-- 1: "a bay that is hit next turn has its red dashes", "the box of a ship that is taken up"
+- 1: "a bay that is hit next turn has its red rim", "the box of a ship that is taken up"
 - 2: "a card that is held over its place", "a ship that is held lies already", "one of hers held over a space"
 - 3: "what a finger carries goes", "a finger: any point of a ship", "the mouse: any point of a ship"
 - 4: "the mouse: what missed", "a finger: what missed", "a card dropped on nothing", "the right button puts down"
 - grid/shadow/mouse.check.mjs plays with real presses; its finger looks at where the thing hangs, not at itself.
-- They read colours: the dashes test counts red points (over 190, under 110, under 130). New colours need new limits there.
+- They read colours: the test of that rim counts red points (over 190, under 110, under 130). New colours need new limits there.

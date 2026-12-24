@@ -82,6 +82,10 @@ export function comes(pts, [x, z], seconds) {
   drifts.until = Math.max(drifts.until, clock + (still ? 0 : seconds)); stale = true
 }
 export const clear = () => { cells = new Map(); doomed = new Set(); whose = new Map(); stale = true; drifts = { on: false, until: -99, from: '' }; told = ''; way = null }
+/** All of it as it stands now, down to the blocks that have burst already, and all of it so again: a turn is shown before it is ended, and goes back (../board/scene.js, backs). While the ships glide back over it, for so many seconds, nothing breaks. */
+export const keeps = () => ({ cells: [...cells].map(([k, c]) => [k, { ...c, list: c.list.map((s) => ({ ...s })) }]), doomed: [...doomed], told, way, drifts: { ...drifts } })
+export const restores = (q, seconds) => { cells = new Map(q.cells); doomed = new Set(q.doomed); ({ told, way } = q); drifts = { ...q.drifts }; stale = true; spared = clock + seconds }
+let spared = -99
 export const done = () => { for (const [k, c] of cells) if (c.hit !== null) cells.delete(k); last = -99; stale = true }
 export const busy = () => stale || clock - last < GONE || clock < drifts.until
 
@@ -113,7 +117,7 @@ function parts(small) { for (const c of cells.values()) { if (c.hit !== null) co
 const aside = (c, s) => { const o = c.open; if (!o) return; const x = s.x - c.at[0], z = s.z - c.at[1], d = Math.hypot(x, z) || 1, k = o * Math.max(0, ASIDE / d - 1); P.x += x * k; P.z += z * k; P.y -= 7 * o; S.multiplyScalar(1 - 0.4 * o) }
 /** ships: the great ships that are there; small: everybody else who is no torpedo */
 export function frame(seconds, { she, ships = she ? [she] : [], small = [], light = null }) {
-  clock = seconds; if (cells.size) parts(small); if (cells.size && doomed.size && !still) ships.forEach(met); if (!stale && !(way && cells.size) && clock - last > GONE + 0.5 && clock > drifts.until + 0.1) return
+  clock = seconds; if (cells.size) parts(small); if (cells.size && doomed.size && !still && clock >= spared) ships.forEach(met); if (!stale && !(way && cells.size) && clock - last > GONE + 0.5 && clock > drifts.until + 0.1) return
   for (const [k, c] of cells) if (c.hit !== null && c.list.every((s) => s.hit && clock - s.hit.t0 > GONE)) cells.delete(k)
   const n = [0, 0, 0], m = new Map([...craft.keys()].map((k) => [k, 0])), put = (k, tone) => { if (m.has(k)) { const i = m.get(k); if (i < MOST_CRAFT) { craft.get(k).put(i, M.compose(P, Q, S), tone); m.set(k, i + 1) } return } const o = shapes[k]; if (n[k] >= MOST) return; o.tone.setX(n[k], tone); o.setMatrixAt(n[k]++, M.compose(P, Q, S)) }
   for (const c of cells.values()) { const [mx, mz, t1, span] = c.slide ?? [0, 0, 0, 1], left = still ? 0 : 1 - smooth(0, 1, (clock - t1) / span); if (way && c.hit === null) tail(c, mx * left, mz * left, left > 0 ? 4 * left * (1 - left) : 0, put); for (const s of c.list) {

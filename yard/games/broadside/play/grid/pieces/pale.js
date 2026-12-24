@@ -1,0 +1,70 @@
+// pale.js: WHERE EVERYBODY WILL LIE WHEN THE TURN IS OVER, as the bodies themselves: flat, seen through, with a light rim, under all that is there now. No pale body: it stays. (24 December 2026, after the owner: "it can be kinda hard to see what's coming up")
+// All of them are painted at once into a picture of their own, each with a number, and the rim is drawn where the number changes: so two that lie beside each other keep theirs. That is done when the list, the eye or the window changes and is kept until then; while the picture stands it is one quad.
+// What was there before goes out over what comes, in an eighth of a second.
+import * as T from 'three'
+import { FLAT } from './palette.js'
+import { bare, boatOf, SUN } from './hulls.js'
+import { hullOf } from './models.js'
+
+const SIDES = { hers: { shade: [0.28, 0.38, 0.52], light: [0.90, 0.95, 1.0], rim: [0.89, 0.94, 1.0], k: 0.62 }, his: { shade: [0.36, 0.28, 0.35], light: [1.0, 0.90, 0.95], rim: [0.93, 0.83, 0.88], k: 0.60 } }, RED = [1.0, 0.184, 0.271], MELTS = 0.12
+const v3 = (l) => `vec3(${l.map((v) => v.toFixed(3)).join(', ')})`
+/** One of them: how light a face is, whose it is, and its number; a number over a half: it can strike her in the turn after, and its rim is red */
+const flat = (id) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, side: T.DoubleSide, uniforms: { uSun: SUN, uId: { value: id } }, vertexShader: `varying vec3 vN, vC; void main(){ vec4 p = vec4(position, 1.0); vec3 n = normal; vC = color;
+  #ifdef USE_INSTANCING
+    p = instanceMatrix*p; n = mat3(instanceMatrix)*n;
+  #endif
+  vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*viewMatrix*modelMatrix*p; }`, fragmentShader: `varying vec3 vN, vC; uniform vec3 uSun; uniform vec2 uId; ${FLAT} void main(){ gl_FragColor = vec4(dot(tone(back(vC), normalize(vN), uSun, 1.0), vec3(0.30, 0.59, 0.11)), uId, 1.0); }` })
+/** a barrel that strikes her from there: drawn over everything, for the ship that lies there now hides it */
+const HOT = () => new T.ShaderMaterial({ toneMapped: false, transparent: true, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position, 1.0); }', fragmentShader: 'varying vec3 vN; uniform float k; void main(){ gl_FragColor = vec4(vN.y > 0.95 ? vec3(1.0, 0.50, 0.57) : mix(vec3(0.50, 0.01, 0.09), vec3(1.0, 0.17, 0.28), smoothstep(-0.2, 0.5, vN.y)), k); }' })
+const TRI = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); return g }
+
+/** R: the renderer. barrels: where those of a great ship lie (../her/ship.js). Gives { quad, over, show, frame }: the quad and the barrels go into the scene of the board. */
+export function makePale(R, { phone = false, barrels }) {
+  const scene = new T.Scene(), size = new T.Vector2(), full = { depthTest: false, depthWrite: false }, sheet = () => new T.WebGLRenderTarget(4, 4, { depthBuffer: false }), raw = new T.WebGLRenderTarget(4, 4, { samples: phone ? 2 : 4 }), kept = [sheet(), sheet()], own = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  const rims = new T.ShaderMaterial({ ...full, toneMapped: false, uniforms: { map: { value: raw.texture }, px: { value: new T.Vector2() } }, vertexShader: 'varying vec2 v; void main(){ v = uv; v = position.xy*0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `varying vec2 v; uniform sampler2D map; uniform vec2 px;
+    void main(){ vec4 t = texture2D(map, v); float a = t.a, o = 0.0, red = 0.0, whose = a > 0.01 ? t.g/a : 0.0; vec2 id = t.gb/max(a, 0.01);
+      for(int i = 0; i < 16; i++){ float w = float(i)*0.3926991; vec4 q = texture2D(map, v + vec2(cos(w), sin(w))*px); if(q.a < 0.02) continue; vec2 d = q.gb/q.a; float e = a < 0.5 ? q.a - a : step(0.012, abs(d.y - id.y)); if(e > o){ o = e; if(a < 0.5) whose = d.x; } if(d.x > 0.35 && d.x < 0.65 && a < 0.5) red = max(red, q.a); }
+      bool his = whose > 0.35, can = a > 0.5 ? id.x > 0.35 && id.x < 0.65 : red > 0.3; o = clamp(o, 0.0, 1.0); float l = smoothstep(0.02, 0.50, t.r/max(a, 0.01));
+      vec3 c = his ? mix(${v3(SIDES.his.shade)}, ${v3(SIDES.his.light)}, l) : mix(${v3(SIDES.hers.shade)}, ${v3(SIDES.hers.light)}, l), rim = can ? ${v3(RED)} : his ? ${v3(SIDES.his.rim)} : ${v3(SIDES.hers.rim)}; float k = a*(his ? ${SIDES.his.k.toFixed(2)} : ${SIDES.hers.k.toFixed(2)});
+      gl_FragColor = vec4(c*k*(1.0 - o) + rim*o, k*(1.0 - o) + o); }` }), blit = new T.Mesh(TRI(), rims); blit.frustumCulled = false; own.add(blit)
+  // the quad lies under the board: whatever is there now hides it, and the rubble too, and the rocks and the world below do not
+  const quad = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).scale(9000, 1, 9000), new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { now: { value: kept[0].texture }, was: { value: kept[1].texture }, k: { value: 1 }, dots: { value: new T.Vector2(1, 1) } }, vertexShader: 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D now, was; uniform float k; uniform vec2 dots; void main(){ vec2 v = gl_FragCoord.xy/dots; vec4 c = mix(texture2D(was, v), texture2D(now, v), k); if(c.a < 0.004) discard; gl_FragColor = c; }' })); quad.renderOrder = -8.5; quad.frustumCulled = false; quad.visible = false
+  const over = new T.Group(); let list = [], told = '', drawn = '', at = 0, clock = 0, made = new Map(), guns = []
+  const material = new Map(), number = (i, his, can) => { const k = `${i} ${his} ${can}`; if (!material.has(k)) material.set(k, flat(new T.Vector2(can ? 0.5 : his ? 1 : 0, (i + 1) / 40))); return material.get(k) }
+  /** A small ship of which nothing is there yet: its shape alone, as it is drawn on the board. */
+  const fresh = (b, scale) => { const side = b.mine ? 'you' : 'them', own = hullOf(b.piece, side); if (!own) return null; const it = boatOf(own, side), g = new T.Group(); for (const { geo, at } of bare(own, it)) for (const p of at) { const m = new T.Mesh(geo); m.position.set(...p); g.add(m) } g.scale.setScalar(scale(it)); g.position.y = it.swarm ? -(it.swarm.high + 2.2) * g.scale.x : 0; return g }
+  /** Whoever is there already, once more: every shape of the hull and of what moves on it, sharing them. */
+  const again = (p) => {
+    const g = new T.Group(), add = (m, to = g) => { const q = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, null, m.count) : new T.Mesh(m.geometry); if (m.isInstancedMesh) q.instanceMatrix = m.instanceMatrix; q.of = m; q.matrixAutoUpdate = false; to.add(q) }
+    if (p.boat) for (const h of [p.hull, p.turret, ...(p.talons ?? [])]) for (const m of h?.bare ?? []) add(m); if (!p.boat) for (const m of [p.hull, ...p.arms, ...Object.entries(p.moves).filter(([k]) => k !== 'rail').map(([, m]) => m)]) add(m)
+    return g
+  }
+  const lies = (o, up = null) => { const M = new T.Matrix4(); for (let q = o; q && q !== up; q = q.parent) { q.updateMatrix(); M.premultiply(q.matrix) } return M }
+  function paint(cam) {
+    R.getDrawingBufferSize(size); const [w, h] = [size.x, size.y]; for (const t of [raw, ...kept]) if (t.width !== w || t.height !== h) t.setSize(w, h)
+    const ratio = R.getPixelRatio(), tone = R.getClearColor(new T.Color()), keep = [R.getRenderTarget(), R.autoClear, R.getClearAlpha(), R.shadowMap.enabled]; rims.uniforms.px.value.set((phone ? 1.4 : 2.3) * ratio / w, (phone ? 1.4 : 2.3) * ratio / h); quad.material.uniforms.dots.value.set(w, h)
+    R.shadowMap.enabled = false; R.autoClear = true; R.setClearColor(0x000000, 0); R.setRenderTarget(raw); R.render(scene, cam); R.setRenderTarget(kept[0]); R.render(own, eye); R.setRenderTarget(keep[0]); R.setClearColor(tone, keep[2]); R.autoClear = keep[1]; R.shadowMap.enabled = keep[3]
+  }
+  const sign = (cam) => { const a = cam.matrixWorld.elements, b = cam.projectionMatrix.elements; let k = ''; for (const i of [0, 2, 12, 13, 14]) k += `${a[i].toFixed(3)} `; for (const i of [0, 5, 8, 9]) k += `${b[i].toFixed(5)} `; return `${k}${R.domElement.width} ${R.domElement.height}` }
+  return {
+    quad, over,
+    /** all: [{ id, piece: what it is drawn as, mine, x, z, turn, p: the one that is there now or null, can: it can strike her in the turn after, guns: [[bay, at]], of a great ship those that strike from there, and at what place }]; scale(it): how large a small ship is drawn */
+    show(all, scale) {
+      const key = JSON.stringify(all.map(({ p, x, z, turn, ...b }) => [b, !!p, Math.round(x), Math.round(z), turn.toFixed(2)])); if (key === told) return; told = key; kept.reverse(); quad.material.uniforms.now.value = kept[0].texture; quad.material.uniforms.was.value = kept[1].texture; at = clock; drawn = ''
+      for (const g of made.values()) scene.remove(g); made = new Map(); for (const g of guns) { over.remove(g); g.dispose(); g.material.dispose() } guns = []; list = all.slice(0, 39)
+      for (const [i, b] of list.entries()) {
+        const g = b.p ? again(b.p) : fresh(b, scale); if (!g) continue; g.b = b; const stuff = number(i, !b.mine, b.can); g.traverse((m) => { if (m.isMesh) m.material = stuff; m.frustumCulled = false }); scene.add(g); made.set(b.id, g)
+        if (b.guns?.length && b.p?.moves?.great) { const m = b.p.moves.great, q = new T.InstancedMesh(m.geometry, HOT(), b.guns.length), M = new T.Matrix4(), at0 = { x: b.x, z: b.z, turn: b.turn }, [sx, sy, sz] = b.p.scale; b.guns.forEach(([bay, to], n) => q.setMatrixAt(n, barrels(b.p, bay, to, at0, M))); q.position.set(b.x, 0, b.z); q.rotation.y = -b.turn; q.scale.set(sx, sy, sz); q.frustumCulled = false; q.renderOrder = 90; q.onBeforeRender = (r) => { r.state.buffers.depth.setMask(true); r.clearDepth() }; over.add(q); guns.push(q) }
+      }
+    },
+    /** Before every picture. hides: somebody else has the stage. */
+    frame(cam, seconds) {
+      clock = seconds; const u = quad.material.uniforms; u.k.value = Math.min(1, (clock - at) / MELTS); const on = list.length > 0 || u.k.value < 1; quad.visible = on && told !== ''; for (const g of guns) g.material.uniforms.k.value = u.k.value; if (!quad.visible) return
+      quad.position.set(cam.position.x, -60, cam.position.z) // deeper than any keel, higher than the first of the rocks far below
+      let stirs = ''; for (const g of made.values()) { const { p } = g.b; if (p?.parent && p.bays) for (const b of p.bays) stirs += `${b.rise.toFixed(1)}${b.lid.toFixed(1)}${b.out.toFixed(1)}` }
+      const now = `${sign(cam)}|${stirs}`; if (now === drawn) return; drawn = now
+      for (const g of made.values()) { const { p, x, z, turn } = g.b; if (p) { for (const m of g.children) { m.visible = m.of.visible; m.matrix.copy(lies(m.of, p)) } g.scale.copy(p.scale); g.position.y = p.boat ? -(p.it.swarm ? (p.it.swarm.high + 2.2) * p.k : 0) : 0 } g.position.x = x; g.position.z = z; g.rotation.y = -turn } paint(cam)
+    },
+    /** who lies pale, and where, in the units of the board: for held.check.mjs */ get all() { return list.map(({ id, x, z, turn, can }) => ({ id, x, z, turn, can })) },
+  }
+}

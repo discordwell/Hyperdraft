@@ -72,7 +72,7 @@ const beside = (light = false) => ({ light, into: gain(1, sets[0]), live: new Se
 
 /** One thing is heard. at: in so many seconds; k: how loud; rate: larger or smaller than it was made; p: from the left (-1) to the right of the picture; wet: how much of it goes into the steel; low, high: only what is below or above; bright: how much brighter or duller than it was made it may be, in dB. Never one of the last two, and never quite as it was: a little larger or smaller, a little brighter or duller, and what is heard every turn differs more than what is rare. */
 function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, exact = false, bright = null, onto = lies ? acts?.[act].low : acts?.[act] } = {}) {
-  const all = made[name]; const t = due(Math.max(0, at), onto?.light ? 1 : pace) + 0.004; if (!on || !all || (!onto.light && t < hush)) return null
+  const all = made[name]; const t = due(Math.max(0, at), onto?.light ? 1 : pace) + 0.004; if (!on || !all || (!onto.light && (mute || t < hush))) return null
   const had = (last[name] ??= []), often = onto.light || !wet, by = exact ? 0.006 : often ? 0.09 : 0.05; let i; do i = Math.floor(r() * all.length); while (had.includes(i)); had.push(i); if (had.length > Math.min(2, all.length - 1)) had.shift()
   const g = gain(k * level * (0.9 + 0.2 * r())), quick = rate * (1 + by * (2 * r() - 1)), tilt = A.createBiquadFilter(); tilt.type = 'highshelf'; tilt.frequency.value = 350 * 3.5 ** r(); tilt.gain.value = (bright ?? (often ? 5 : 2.5)) * (2 * r() - 1); let n = tilt
   for (const [type, f] of [['lowpass', low], ['highpass', high]]) if (f) { const q = A.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.5; n = n.connect(q) }
@@ -82,21 +82,22 @@ function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high =
 /** It begins at t. What is set ahead can be begun anew at another time, as long as it has not begun (drags) */
 function begun(buffer, rate, to, t, live) { const s = A.createBufferSource(); s.buffer = buffer; s.playbackRate.value = rate; s.connect(to); live.add(s); s.onended = () => live.delete(s); s.start(t); return Object.assign(s, { t, to }) }
 /** One of the greatest blows is near, or falls: her swing and the ice at her bow give way to it for so long, so that it does not drown in them */
-function yields(sec = 0.55) { if (!on) return; const t = due(); for (const g of acts[act].low.both) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.14, t, 0.05); g.gain.setTargetAtTime(1, due(sec), 0.3) } }
+function yields(sec = 0.55) { if (!on || mute) return; const t = due(); for (const g of acts[act].low.both) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.14, t, 0.05); g.gain.setTargetAtTime(1, due(sec), 0.3) } }
 /** Everything falls away, her engines too, and they come back only in so many seconds */
-function falls(sec) { const t = due(); bed.gain.cancelScheduledValues(t); bed.gain.setTargetAtTime(0.03, t, 0.08); bed.gain.setTargetAtTime(1, due(sec), 0.8) }
+function falls(sec) { if (mute) return; const t = due(); bed.gain.cancelScheduledValues(t); bed.gain.setTargetAtTime(0.03, t, 0.08); bed.gain.setTargetAtTime(1, due(sec), 0.8) }
 let quiet = -99, stood = false // when what is left of his end is over; she is to be heard after it
 /** She has held */
 function stays() { frees(due(), 0.15); const was = level, at = 2.95; level = times(LEVEL.holds); play('groan', { k: 0.10, rate: 0.62, wet: 0.7 }); play('bears', { at: 0.3, k: 0.5, rate: 0.9, wet: 0.35 }); play('shut', { at, k: 0.42, rate: 0.5, low: 1600, wet: 1.1 }); play('buckles', { at: at + 0.03, k: 0.2, rate: 0.55, wet: 0.9 }); play('bolt', { at: at + 0.02, k: 0.42, rate: 0.5, wet: 0.8 }); play('groan', { at: at + 0.05, k: 0.12, rate: 0.56, low: 900, wet: 0.8 }); play('creak', { at: at + 0.5, k: 0.12, rate: 0.8, p: 0.3, wet: 0.9 }); play('creak', { at: at + 1.15, k: 0.06, rate: 0.6, p: -0.3, wet: 0.9 }); level = was }
 /** What must be heard through a blow does not grow louder than it: what the turn plays steps back for it, to k, from now on and for so long, unless something else strikes her before that (blow). It is played `onto: over`, beside all that */
 function dips(k, sec, soon = 0.025) { if (on) lowers(Math.max(now(), due() - 0.05), due(sec), k, soon) }
-function lowers(t, to, k, soon) { dip = [t, to, k, soon]; stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(k, t, soon); stage.gain.setTargetAtTime(1, to, 0.25) }
+function lowers(t, to, k, soon) { if (mute) return; dip = [t, to, k, soon]; stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(k, t, soon); stage.gain.setTargetAtTime(1, to, 0.25) }
 function frees(t = due(), sec = 0.01) { if (!on || t < dip[0] || t > dip[1] + 1) return; dip = [-9, -9]; stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(1, t, sec) }
 let dip = [-9, -9], stalled = -9, ended = -9 // ended: when The Other One began to go
 /** So many seconds after the break of the last of them all there is nothing for a second, not even her; what was left of him does not come back with her */
 function stills(breaks) { soon(breaks + 1.8, () => { falls(1.1); dips(0, 3.2, 0.06) }) }
 let strings = [] // the cables that ring
 let hush = -9 // until then nothing begins but what the page says
+let mute = false // and the same for as long as a turn is only shown before it is ended (../board/table.js, rehearse)
 /** Heard again within so many seconds, a thing is softer each time, down to `least`: a row of them is one thing with an end */
 function again(name, within, by, least) { const t = due(), q = rows[name], n = q && t - q.t < within ? q.n + 1 : 0; rows[name] = { t, n }; return Math.max(least, by ** n) }
 let rows = {}
@@ -133,11 +134,13 @@ function stands(sec = 0.12) {
 
 // ---------------------------------------------------------------- what the ship and the table say
 export const voice = {
+  /** A turn is shown before it is ended: nothing of it is heard but what the page says of it. false: from now on all of it is */
+  mutes(is) { mute = is },
   /** How she is, at every picture. run: how fast she goes ahead, swing: how fast she comes round, 0 to 1; hurt: how much of her hull is gone. */
-  is(run, swing, hurt) { if (!on) return; const q = hurt >= 0.999 ? 3 : clamp(Math.floor(hurt * 4 + 1e-6), 0, 3), dead = hurt >= 0.999; if (Math.abs(run - she.run) < 0.04 && Math.abs(swing - she.swing) < 0.04 && q === she.q && dead === she.dead) return; const s = q !== she.q || dead !== she.dead ? 0.7 : 0.12; she = { run, swing, q, dead }; stands(s) },
+  is(run, swing, hurt) { if (!on || mute) return; const q = hurt >= 0.999 ? 3 : clamp(Math.floor(hurt * 4 + 1e-6), 0, 3), dead = hurt >= 0.999; if (Math.abs(run - she.run) < 0.04 && Math.abs(swing - she.swing) < 0.04 && q === she.q && dead === she.dead) return; const s = q !== she.q || dead !== she.dead ? 0.7 : 0.12; she = { run, swing, q, dead }; stands(s) },
   /** A swing is ordered, and comes in so many turns; 0: none is. What will turn her begins to load far down in her, and stays until it does. Taken back, it lets go. */
   loads(turns = 0) {
-    if (!on || turns === loads || !A) return; const was = loads, t = now(), l = layers.loads, up = turns === 1 ? 1 : 0.62, w = layers.strains; loads = turns; if (!l) return; w?.g.gain.cancelScheduledValues(t); w?.g.gain.setTargetAtTime(turns ? STRAINS * up * level : 0, t, turns ? 0.5 : 0.12); if (turns) w?.g.gain.setTargetAtTime(STRAINS * 0.55 * up * level, t + 7, 5); l.g.gain.cancelScheduledValues(t); l.f.frequency.cancelScheduledValues(t); l.s.playbackRate.cancelScheduledValues(t)
+    if (!on || mute || turns === loads || !A) return; const was = loads, t = now(), l = layers.loads, up = turns === 1 ? 1 : 0.62, w = layers.strains; loads = turns; if (!l) return; w?.g.gain.cancelScheduledValues(t); w?.g.gain.setTargetAtTime(turns ? STRAINS * up * level : 0, t, turns ? 0.5 : 0.12); if (turns) w?.g.gain.setTargetAtTime(STRAINS * 0.55 * up * level, t + 7, 5); l.g.gain.cancelScheduledValues(t); l.f.frequency.cancelScheduledValues(t); l.s.playbackRate.cancelScheduledValues(t)
     if (turns) { if (!was) play('shut', { k: 0.09, rate: 0.62, low: 420, wet: 0.7, onto: page }); l.g.gain.setTargetAtTime(0.30 * up * level, t + (was ? 0 : 0.12), was ? 0.8 : 1.1); l.f.frequency.setTargetAtTime(200 + 260 * up, t, 1.4); l.s.playbackRate.setTargetAtTime(0.84 + 0.18 * up, t, 1.8) } else { l.g.gain.setTargetAtTime(0, t, 0.22); l.f.frequency.setTargetAtTime(120, t, 0.3); l.s.playbackRate.setTargetAtTime(0.6, t, 0.35) }
     for (const s of creaks ?? []) s?.stop(t + 0.05); creaks = null
     if (turns) { let at = 1.6 + r(); creaks = Array.from({ length: 14 }, () => { const s = play('creak', { at, k: 0.032 * (0.5 + 0.7 * r()), rate: 0.7 + 0.3 * r(), p: r() * 1.6 - 0.8, low: 1100, wet: 1, onto: page }); at += 2.6 + 4.5 * r() + at * 0.06; return s }) } else if (was) play('creak', { k: 0.028, rate: 0.6, low: 700, wet: 0.6 })
@@ -178,7 +181,7 @@ export const voice = {
   enters(who = '', sec = 1.5) { const { n, rate } = stroked(who); play('drives', { k: 0.55, rate: rate * 1.9 / sec, p: -0.6, wet: 0.5 }); later(n, (i) => play('stroke', { at: sec * (0.12 + 0.62 * i / n), k: 0.34 + 0.12 * i, rate, p: -0.7 + 1.2 * i / n, wet: 0.5 })); play('groan', { at: sec * 0.7, k: 0.12, rate: 0.75, low: 1300, p: 0.4, wet: 0.9 }) },
   /** She comes round, in so many seconds: the engines at one end of a flank, then those at the other end of the other, then her whole length, and near the end what burns against it; then it settles. a, b: where her bow and her stern lie in the picture */
   groan(sec, a = 0, b = 0) {
-    if (!on) return; song.gives(sec); loads = 0; for (const s of creaks ?? []) s?.stop(now() + 0.3); creaks = null
+    if (!on || mute) return; song.gives(sec); loads = 0; for (const s of creaks ?? []) s?.stop(now() + 0.3); creaks = null
     const t = now(), l = layers.loads; if (l) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0.42 * level, t, 0.12); l.g.gain.setTargetAtTime(0, due(sec * 0.30), sec * 0.14 / pace); l.f.frequency.setTargetAtTime(620, t, 0.3); l.s.playbackRate.setTargetAtTime(1.12, t, 0.6) }
     const w = layers.strains; if (w) { w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(STRAINS * 1.6 * level, t, 0.1); w.g.gain.setTargetAtTime(0, due(sec * 0.25), sec * 0.1 / pace) }
     play('shut', { k: 0.26, rate: 0.6, p: a, wet: 1 }); burn(0.02, sec * 0.56, 0.30, a); burn(0.24, sec * 0.52, 0.24, b); burn(sec * 0.66, sec * 0.30, 0.20, -a)
@@ -297,7 +300,7 @@ export const voice = {
   /** How much quicker than by the clock on the wall the picture of a turn goes, from now on (due) */
   paces(k = 1) { pace = k },
   /** Two bows touch in so many seconds: what still sounds of the turn is over, her engines are gone, and nothing begins any more. Then `ram`, and what it leaves in the steel is all one hears */
-  nears(sec) { if (!on) return; const t = due(), a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.06); for (const s of a.live) s.stop(t + 0.6); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); falls(sec + 1.4); hush = due(sec) + 0.25 / pace },
+  nears(sec) { if (!on || mute) return; const t = due(), a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.06); for (const s of a.live) s.stop(t + 0.6); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); falls(sec + 1.4); hush = due(sec) + 0.25 / pace },
   /** A bow goes into a side, or into a bow. mine: hers is the one that goes in; p: where it meets her */
   ram(mine, p) {
     if (!on) return; hush = -9; falls(1.4); play('split', { k: 0.72, p: p * 0.6, rate: mine ? 0.9 : 0.8, wet: 0.5 }); play('buckles', { at: 0.09, k: 0.52, p, rate: mine ? 0.92 : 0.8, wet: 0.7 })
@@ -422,4 +425,4 @@ function under(sec, k, high, top) { sec /= pace
   s.connect(f); f.connect(g); g.connect(onto.into); g.connect(gain(0.4, onto.steel)); onto.live.add(s); s.onended = () => onto.live.delete(s); s.start(t, r() * 3); s.stop(t + sec + 0.05)
 }
 /** Engines on a flank, felt through the wall they stand on */
-function burn(at, sec, k, p) { const b = made.burn?.[0]; if (!b) return; sec /= pace; const t = due(at), s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0), q = A.createStereoPanner(), to = acts[act].low; s.buffer = b; s.loop = true; s.playbackRate.value = 0.92 + 0.12 * r(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(980, t + 0.35); q.pan.value = clamp(p, -1, 1) * 0.6; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(k * level, t, 0.09); g.gain.setTargetAtTime(0, t + sec, 0.13); s.connect(f); f.connect(g); g.connect(q); q.connect(to.into); g.connect(gain(0.25, to.steel)); to.live.add(s); s.onended = () => to.live.delete(s); s.start(t, r() * 3); s.stop(t + sec + 0.9) }
+function burn(at, sec, k, p) { const b = made.burn?.[0]; if (!b || mute) return; sec /= pace; const t = due(at), s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0), q = A.createStereoPanner(), to = acts[act].low; s.buffer = b; s.loop = true; s.playbackRate.value = 0.92 + 0.12 * r(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(980, t + 0.35); q.pan.value = clamp(p, -1, 1) * 0.6; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(k * level, t, 0.09); g.gain.setTargetAtTime(0, t + sec, 0.13); s.connect(f); f.connect(g); g.connect(q); q.connect(to.into); g.connect(gain(0.25, to.steel)); to.live.add(s); s.onended = () => to.live.delete(s); s.start(t, r() * 3); s.stop(t + sec + 0.9) }

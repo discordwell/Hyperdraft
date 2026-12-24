@@ -1,16 +1,16 @@
 // palette.js: COLOR AND LIGHT, all of it, for the ships, the page, the cards and the map: same hand, same screen. Another manner is put on here and nowhere else.
-// In js a color is `INK.name`, in css `var(--name)` once `tokens()` stands in the page. What holds whatever the manner: space is black; she and all that is hers is pale and cold, he and all that is his is red; what is open is lit warm, and nothing else is.
+// In js a color is `INK.name`, in css `var(--name)` once `tokens()` stands in the page. What holds whatever the manner: space is nearly black; she and all that is hers is pale and cold, he and all that is his is plum iron, and red is only what costs her hull (24 December 2026: while he was red, red could not say what is about to hit her); what is open is lit warm, and nothing else is.
 export const INK = {
-  space: '#05070d', star: '#8b95a3', night: '#0d131f', dusk: '#1b2230', day: '#cdb99f', // empty space; its stars; the planet on the map and the grounds of a page: its night side, a band on that, and the edge the sun is on
+  space: '#0a1422', star: '#6c7d93', night: '#0d131f', dusk: '#1b2230', day: '#cdb99f', // empty space; its stars; the planet on the map and the grounds of a page: its night side, a band on that, and the edge the sun is on
   far: '#0a0f1a', farToo: '#0f1623', farDay: '#121a28', // the planet behind a board: its night side and two steps toward the sun. Never brighter: on a board a bright line is a course
   her: '#d5c9b8', herToo: '#66738a', herSide: '#4d5870', herDark: '#10141c', herEdge: '#fff8ea', // the great ship: her pale planes, her blue ones, her walls, what lies in a seam, an edge the sun is on
   hers: '#ece4d6', hersToo: '#a9b4c4', hersSide: '#7d8a9e', hersMark: '#6fb4e6', // what she sends out: paler than she is, so that it is seen before her
-  him: '#a02c27', himToo: '#75201f', himDark: '#18080a', himEdge: '#ea7460', // he, the same
+  him: '#7b6675', himToo: '#584653', himDark: '#140f19', himEdge: '#c6adbb', // he, the same
   herPane: '#a9cdf2', himPane: '#a12c26', // where she can be in the next two turns, a pane one sees through; and where he can be
-  foe: '#c23c33', foeToo: '#8f2b26', foeMark: '#ffb59c',
+  foe: '#9a8391', foeToo: '#685463', foeMark: '#ecdadd',
   does: '#8ff0c8', harm: '#ff2f45', told: '#ffe39a', // what hers do, and where they can go; what hits her, filled, the strongest thing there is; what is said of the guns
-  craft: '#3a78a8', escort: '#2c5d86', ordnance: '#6d7682', order: '#74589e', // her cards, by their trade: what flies is blue, light or deep; what is loaded is steel; what is ordered is violet. None is his red, none is orange
-  bay: '#4d4c49', himBay: '#4a3230', himWay: '#6b4742', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay, of one of his, of a lit way on his deck, and the lamps round it; an engine that burns, a shot
+  craft: '#3a78a8', escort: '#2c5d86', ordnance: '#6d7682', order: '#74589e', // her cards, by their trade: what flies is blue, light or deep; what is loaded is steel; what is ordered is violet. None is orange
+  bay: '#4d4c49', himBay: '#2c1f27', himWay: '#4a3a41', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay, of one of his, of a lit way on his deck, and the lamps round it; an engine that burns, a shot
   hersShot: '#cfeaff', foeShot: '#ff8d79', // what they fire: the color of the side it comes from
   coal: '#332e30', coalToo: '#1f1c20', track: '#1c2029', // the dark mass of act 3: its two lit steps, and the dust it has caught
   haul: '#ffdf3d', // the one lamp of a freighter, and of a foundry, which builds them: a yellow that nothing else has, and nothing of the fleet ever, so that one knows them for the same people wherever they are (the lead, 2026-12-24)

@@ -13,7 +13,7 @@ const FACES = [["Barlow", "500", body500], ["Barlow", "600", body600], ["Barlow 
 export const FONT_CSS = FACES.map(([family, weight, url]) => `@font-face{font-family:"${family}";font-weight:${weight};src:url("${url}") format("woff2")}`).join("");
 
 /** What the shell's pages need of the look's colours; none is chosen here. */
-const INK = { night: LOOK.space, deep: LOOK.night, sea: LOOK.dusk, line: LOOK.herToo, pale: LOOK.hersToo, white: LOOK.hers, first: LOOK.hers, dark: LOOK.space, blue: LOOK.hersMark, harm: LOOK.foe, steel: LOOK.herSide, rim: LOOK.her, edge: LOOK.herEdge, seam: LOOK.herDark } as const;
+const INK = { night: LOOK.space, deep: LOOK.night, sea: LOOK.dusk, line: LOOK.herToo, pale: LOOK.hersToo, white: LOOK.hers, first: LOOK.hers, dark: LOOK.space, blue: LOOK.hersMark, harm: LOOK.harm, steel: LOOK.herSide, rim: LOOK.her, edge: LOOK.herEdge, seam: LOOK.herDark } as const;
 
 const skin: Skin = {
   id: "night",

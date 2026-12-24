@@ -25,7 +25,7 @@ export function meeting(his, more) {
   return step(s, 'his:').state
 }
 
-/** One lesson. asks: the order it wants, a sentence or asks(state). moves: the keys that are offered, until it is done(state): one order, if nothing else stands there. Then End turn is open. then: what is said after the order and after every End turn but the last; so many End turns it has, and he presses each himself.
+/** One lesson. asks: the order it wants, a sentence or asks(state). shields: whose armor stands there unasked. moves: the keys that are offered, until it is done(state): one order, if nothing else stands there. Then End turn is open. then: what is said after the order and after every End turn but the last; so many End turns it has, and he presses each himself.
  *  good(state, before): what came of it; answer or wrong says so. (The lead, 2026-12-23, after a fresh player whose turn ended by itself and cost 4 hull: "One move each, End turn pressed by the player.") */
 export const lessons = [
   {
@@ -33,7 +33,7 @@ export const lessons = [
     state: board([['chaser', 12, 3, 2, { held: 2 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
   },
   { // a ship that is out, and the number on End turn (the owner's order for the title, by the lead, 2026-12-24)
-    over: 'What it costs', asks: 'A torpedo comes at her. End turn says what this turn takes from her hull: −3. Drag the Fighters onto the torpedo.', then: ['Now End turn takes nothing from her. Press it.'], answer: 'End turn always shows what it takes from her, and beside that what comes the turn after.',
+    over: 'What it costs', asks: 'A torpedo strikes her with this End turn: it is red, and −3 stands on her side. Drag the Fighters onto the torpedo.', then: [(phone) => `Nothing is red any more. ${phone ? 'Hold' : 'Rest the pointer on'} End turn: the turn plays once and goes back. Then press it.`], answer: 'Solid red strikes with this End turn. A red rim can strike the turn after.',
     state: board([['chaser', 13, 3, 2, { held: 2 }]], { ships: [['fighters', 11, 4]], torps: [[8, 3, 1]] }), good: (s, was) => s.lights === was.lights, moves: /^send:s\d+:s/,
   },
   { // together, in one turn (the lead, 2026-12-23: "The lesson with the guns shows it"). A Gun alone on its side brings 5, so it is somebody whom 5 do not break
@@ -42,19 +42,19 @@ export const lessons = [
     state: board([['monitor', 8, 9, 3, { held: 3 }]], { bays: { 3: 'gun' }, hand: ['gun'] }), done: (s) => !!s.fire, good: (s) => !s.foes.length, moves: /^(card|fire)/,
   },
   { // where somebody will be
-    over: 'Torpedo', asks: 'A Torpedo runs a turn later, and by then the Chaser is in the red frame. Hold the Torpedo over her bays and lay it where its line runs into that frame.', then: ['Press End turn: it leaves the bay.', 'It runs three spaces a turn. Press End turn.'], answer: 'It went to where the Chaser would be.', wrong: 'The Chaser was in the red frame by then, and the line of the Torpedo did not run there.',
+    over: 'Torpedo', asks: 'A Torpedo runs a turn later, and by then the Chaser lies where the pale one is. Hold the Torpedo over her bays and lay it where its line runs into the pale Chaser.', then: ['Press End turn: it leaves the bay.', 'It runs three spaces a turn. Press End turn.'], answer: 'It went to where the Chaser would be.', wrong: 'The Chaser lay where the pale one was, and the line of the Torpedo did not run there.',
     state: board([['chaser', 8, 11, 0]], { hand: ['torpedo'] }), good: (s) => !s.foes.length, moves: /^card/,
   },
   { // the turn after next
-    over: 'Swing', asks: 'The pale fields are where a swing takes her. What is still there is crushed. The Gunship is held and cannot leave: swing toward it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
+    over: 'Swing', asks: 'Point at a swing: the outline is where she lies the turn after. What is still there is crushed. The Gunship is held and cannot leave: swing toward it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
     state: board([['gunboat', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^wheel/,
   },
   { // what cannot get out of it
-    over: 'In her way', asks: 'The bright field is where she goes this turn. Whoever lies there steps aside, unless something holds it. Lay the Grapple on the Gunship ahead of her.', then: ['It is held from the next turn. Press End turn.', 'It cannot leave now. Press End turn.'], answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'It was held, but not in her way.',
+    over: 'In her way', asks: 'The pale ship ahead is she herself when this turn is over. Whoever lies there steps aside, unless something holds it. Lay the Grapple on the Gunship ahead of her.', then: ['It is held from the next turn. Press End turn.', 'It cannot leave now. Press End turn.'], answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'It was held, but not in her way.',
     state: board([['gunboat', 10, 6, 0, { count: 1, to: [12, 6, 0] }], ['chaser', 6, 9, 0, { count: 1 }]], { hand: ['grapple'] }) /* it goes on before her while the Grapple closes (letter 40 of the lead, 23 December), and next turn it would step aside */, good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^card/,
   },
   { // armor
-    over: 'The other great ship', asks: 'The bars beside his hull are armor: 2 on each side, 4 at his bow. Drag the Bombers onto his engines, where he has none.', then: ['Press End turn.'], answer: 'All 4 went into his hull. Each bar stops 1 a turn, and the bow loses one in every turn it stops something.', wrong: 'The armor of that side took 2 of the 4.',
+    over: 'The other great ship', shields: 'him', asks: 'The shields at his sides are armor: 2 on each side, 4 at his bow. Drag the Bombers onto his engines, where he has none.', then: ['Press End turn.'], answer: 'All 4 went into his hull. Armor takes its number off what hits that side in one turn, and the bow loses one in every turn it stops something.', wrong: 'The armor of that side took 2 of the 4.',
     state: meeting({ at: [7, -5, 0] }, { ships: [['bombers', 8, 3]] }), good: (s, was) => was.him.lights - s.him.lights === 4, moves: (key, s) => /^send:s\d+:him/.test(key) || legal(s).some((k) => k.key === key && k.to?.with === 'him'), // the spaces beside him as well, those behind his engines too
   },
 ]
