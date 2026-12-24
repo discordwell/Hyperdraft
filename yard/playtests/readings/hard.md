@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 21:22 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 21:29 UTC. Renewed whenever a game is counted again.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 33 of 40, Mothlight 109 of 200, Only Skating 9 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 57 of 96, PONDEROUS 14 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
 
@@ -16,7 +16,7 @@ Whole runs on Hard, 24 December 2026, 21:22 UTC. Renewed whenever a game is coun
 | Hold Fast | 92 of 96 (3 / 0 / 1) | 55 of 96 (3 / 12 / 26) | 1 of 96 (57 / 37 / 1) \* | `36ec94f6c` (strongest, by habit), 24 Dec; `de7cb4935` (beginner), 24 Dec |
 | PONDEROUS | 22 of 40 (2 / 7 / 9) | 9 of 40 (5 / 9 / 17) | 1 of 40 (14 / 14 / 11) | `d1f34ca14`, 24 Dec |
 | Put It Down | 49 of 96 (floor 11: 8, floor 13: 39) | 45 of 96 (floor 11: 10, floor 13: 41) | 1 of 96 (floors 4 to 7: 36, floors 9 to 11: 45, floor 13: 14) | `38ba350b3`, 24 Dec |
-| Moult | 26 of 40 (1 / 3 / 10) | 10 of 40 (1 / 13 / 16) \* | 0 of 72 (72 / 0 / 0) | `8af1c3afe` (strongest, by habit), 24 Dec; `ea4fbd31a` (beginner), 24 Dec |
+| Moult | 29 of 40 (1 / 4 / 6) | 10 of 40 (1 / 13 / 16) \* | 0 of 72 (72 / 0 / 0) | `6affa5a2a` (strongest), 24 Dec; `8af1c3afe` (by habit), 24 Dec; `ea4fbd31a` (beginner), 24 Dec |
 
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3.
 
