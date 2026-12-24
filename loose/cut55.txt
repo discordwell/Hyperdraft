@@ -1,0 +1,5 @@
+build 55 = 5f9e2d5a00fbab77b8e31fe1c15309c9ae83cca8
+changed on the server: src/ai/clankers/bot.py src/ai/clankers/judge.json src/ai/clankers/judge.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats phone scp desk clankers phone kindling desk

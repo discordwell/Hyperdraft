@@ -1,0 +1,12 @@
+cats cats@#/cards cats@#/cards/doctor-naptime cats@#/decks cats@#/decks/couch-empire cats@#/words cats@#/words/lead cats@#/hints cats@#/how/places cats@@how~do~I~win
+clankers clankers@#/cards clankers@#/cards/big-swing clankers@#/decks clankers@#/decks/forge clankers@#/words clankers@#/words/chassis clankers@#/hints clankers@#/how/hits clankers@@how~do~I~win
+depths depths@#/cards depths@#/cards/cold-layer depths@#/decks depths@#/decks/wolfpack depths@#/words depths@#/words/torpedoes depths@#/hints depths@#/how/light depths@@how~do~I~win
+draft draft@#/cards draft@#/cards/adanto-vanguard draft@#/decks draft@#/decks/wu draft@#/words draft@#/words/tap draft@#/hints draft@#/how/deck draft@@how~do~I~win
+finance finance@#/cards finance@#/cards/overdraft finance@#/decks finance@#/decks/bull-run finance@#/words finance@#/words/capital finance@#/hints finance@#/how/rate finance@@how~do~I~win
+hearthstone hearthstone@#/cards hearthstone@#/cards/the-moon-queen hearthstone@#/decks hearthstone@#/decks/mage hearthstone@#/words hearthstone@#/words/hearth hearthstone@#/hints hearthstone@#/how/words hearthstone@@how~do~I~win
+kindling kindling@#/cards kindling@#/cards/twinbough kindling@#/decks kindling@#/decks/storm kindling@#/words kindling@#/words/light kindling@#/hints kindling@#/how/growing kindling@@how~do~I~win
+minecraft minecraft@#/cards minecraft@#/cards/phyrexian-crusader minecraft@#/decks minecraft@#/decks/builder minecraft@#/words minecraft@#/words/folk minecraft@#/hints minecraft@#/how/mining minecraft@@how~do~I~win
+mtg mtg@#/cards mtg@#/cards/earthbender-ascension mtg@#/decks mtg@#/decks/mono-red-netdeck mtg@#/words mtg@#/words/tap mtg@#/hints mtg@#/how/lands mtg@@how~do~I~win
+pokemon pokemon@#/cards pokemon@#/cards/gardevoir-ex pokemon@#/decks pokemon@#/decks/charizard pokemon@#/words pokemon@#/words/knocked-out pokemon@#/hints pokemon@#/how/beginning pokemon@@how~do~I~win
+scp scp@#/cards scp@#/cards/agent-no-name scp@#/decks scp@#/decks/corridor scp@#/words scp@#/words/heat scp@#/hints scp@#/how/site scp@@how~do~I~win
+yugioh yugioh@#/cards yugioh@#/cards/the-white-stone-of-legend yugioh@#/decks yugioh@#/decks/warrior yugioh@#/words yugioh@#/words/guess yugioh@#/hints yugioh@#/how/guess yugioh@@how~do~I~win

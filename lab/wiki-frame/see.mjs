@@ -7,7 +7,7 @@ const c = await b.newContext({ viewport: size, hasTouch: touch, isMobile: touch,
 p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 300)));
 p.on('console', (m) => m.type() === 'error' && console.log('CON', m.text().slice(0, 300)));
 for (const w of what) {
-  const [game, page = '', type] = w.split('@');
+  const [game, page = '', said] = w.split('@'), type = said?.replaceAll('~', ' ');
   await p.goto('about:blank');
   const t0 = Date.now();
   await p.goto(`http://127.0.0.1:${port}/draft/${game}/wiki${page}`);
@@ -17,6 +17,6 @@ for (const w of what) {
   if (type) { await p.click('.wk-q'); await p.keyboard.type(type, { delay: 20 }); }
   await p.waitForTimeout(700);
   await p.screenshot({ path: `${out}/${game}-${form}-${(page + (type ? '-' + type : '')).replace(/\W+/g, '_') || 'index'}.jpg`, type: 'jpeg', quality: 86 });
-  console.log(w, `${t1} ms`, JSON.stringify(await p.evaluate(() => { const l = document.querySelector('.wk-leaf'); return l && { leaf: [l.clientWidth, l.scrollWidth, l.clientHeight, l.scrollHeight], at: location.hash, broken: [...document.images].filter((i) => i.complete && !i.naturalWidth).length }; })));
+  console.log(w, `${t1} ms`, JSON.stringify(await p.evaluate(() => { const l = document.querySelector('.wk-leaf'); return l && { leaf: [l.clientWidth, l.scrollWidth, l.clientHeight, l.scrollHeight], at: location.hash, broken: [...document.images].filter((i) => !i.naturalWidth && i.getBoundingClientRect().top < innerHeight).length }; })));
 }
 await b.close();

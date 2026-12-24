@@ -1,6 +1,0 @@
-FAILED tests/table/test_hearthstone.py::test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see
-723 tests dealt:
-181 passed in 176.62s (0:02:56)
-1 failed, 179 passed, 1 skipped in 131.26s (0:02:11)
-181 passed in 147.73s (0:02:27)
-................................
