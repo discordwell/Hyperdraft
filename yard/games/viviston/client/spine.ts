@@ -37,7 +37,7 @@ export const HAND: Hand = {
 [data-flow="later"] .v-body { fill: var(--game-night); stroke: #fbe6d2; }
 .v-ring { stroke: var(--game-night); } .v-day { stroke: var(--ink); }
 .pl-stop:is([data-off="true"], [data-open="false"]:not([data-lit="true"], [data-next="true"])) .pl-sign { --disc: var(--game-tide); --rim: var(--game-flesh); --red: #f2907f; --redShade: #c25a52; --slate: #dfd3dd; --slateShade: #a497ad; }
-.pl-craft { filter: drop-shadow(0 0 .8px #f3cfc0) drop-shadow(0 0 .8px #f3cfc0) brightness(1.18); } /* A light round every thread fills its net. */ .pl-craft[data-ship="bumboat"] { filter: brightness(1.45); }
+.pl-craft { filter: drop-shadow(0 0 .8px #f3cfc0) drop-shadow(0 0 .8px #f3cfc0) brightness(1.18); } /* A light round every thread fills its net. */ .pl-craft[data-ship="bumboat"] { filter: brightness(1.45); } /* What has no ends has no outline. */ .pl-craft[data-endless] { filter: none; } .pl-sign .pl-craft[data-endless] { scale: 1.7; } .pl-floats:has(> [data-endless]) { animation: none; }
 .hf[data-page="chart"] .hf-undo.hf-undo { color: var(--game-chalk); }`,
 };
 

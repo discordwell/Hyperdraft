@@ -183,8 +183,9 @@ export class Gates {
   }
   /** The page without her: over her back, and under her flukes too. */
   private besideHer(g: CanvasRenderingContext2D, w: number, foot: number, { back, belly, gap }: Pick<Shown, "back" | "belly" | "gap">): void {
-    g.beginPath(); g.rect(-60, -60, w + 120, foot + 60); const under: Spot[] = [];
-    for (let x = -60; x <= w + 60; x++) { const y = back(x), low = belly(x); if (y === null || low === null) continue; if (under.length === 0) g.moveTo(x, y); else g.lineTo(x, y); under.push({ x, y: low }); }
+    g.beginPath(); g.rect(-60, -60, w + 120, foot + 60); const under: Spot[] = []; let had = 0;
+    for (let x = -60; x <= w + 60; x++) { const y = back(x), low = belly(x); if (y === null || low === null) continue; const last = under.at(-1);
+      if (last === undefined) g.moveTo(x, y); else { /* where a fluke ends her outline goes straight down */ if (Math.abs(y - had) > 4) g.lineTo(x, had); if (Math.abs(low - last.y) > 4) under.push({ x, y: last.y }); g.lineTo(x, y); } had = y; under.push({ x, y: low }); }
     for (const q of under.reverse()) g.lineTo(q.x, q.y); g.closePath();
     for (let x = 0; x <= w; x++) { const q = gap(x); if (q !== null) g.rect(x, q[0], 1, q[1] - q[0]); }
   }
@@ -247,7 +248,7 @@ export class Gates {
       const at = q === own ? END.last : END.first + END.next * Math.floor((i * END.staves) / (all.length - 1)), u = t - at, x = q.mid[0] - last.x, y = q.mid[1] - BLOCK.y, long = Math.hypot(x, y) + 60, gone = drifts(u, 0.3), seen = 1 - ease((u - 0.9) / (END.seen - 0.9)); if (u >= 0 && u - dt < 0 && q !== own) shakes = 0.4; if (seen <= 0) return;
       const spin = Math.sin(q.mid[0] * 12.9 + q.mid[1] * 7.7); s.save(); s.globalAlpha = seen; s.translate(q.mid[0] + ((90 * x) / long) * gone, q.mid[1] + ((120 * y) / long) * gone + 46 * gone * gone); s.rotate(0.12 * spin * gone); s.scale(1 - 0.03 * gone, 1 - 0.03 * gone); s.translate(-q.mid[0], -q.mid[1]);
       s.beginPath(); for (const line of q.lines) { path(s, line); s.closePath(); } s.clip(); lays(torn);
-      for (const it of gates) { if (Math.abs(it.x - q.mid[0]) > 320) continue; const lit = it === last ? t < END.dark : it.lit && u < 0; this.block(s, { ...it, lit }); if (lit && it.open > AJAR) this.glows(s, it); } s.restore();
+      for (const it of gates) { if (Math.abs(it.x - q.mid[0]) > 320) continue; const lit = it === last ? t < END.dark : it.lit && u < 0; /* no stone under it, or that is seen through it as both fade */ if (seen < 1 && !it.out) { s.save(); s.globalCompositeOperation = "destination-out"; s.globalAlpha = 1; s.fillRect(it.x - BLOCK.w / 2, BLOCK.y - BLOCK.h / 2, BLOCK.w, BLOCK.h); s.restore(); } this.block(s, { ...it, lit }); if (lit && it.open > AJAR) this.glows(s, it); } s.restore();
     });
     return shakes;
   }
