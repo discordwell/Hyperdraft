@@ -30,11 +30,15 @@ def _save_team(c):
 rule("Selfless Spirit", acts=(Act("", _save_team, pay=sac_self, stops=TRICK, label="Sacrifice: your team is indestructible"),))
 
 
+PRINCE = ("Scry 2", "Gain 3 life")
+
+
 def _prince(c):
     if c.t() is not None:
         c.later("end", _return, (c.exile(c.t()), c.ctl))
-    elif c.item.tg[0] is None:
-        if c.choose([("mode", "Scry 2"), ("mode", "Gain 3 life")], "Choose one")[1] == "Scry 2":
+    elif c.item.tg[0] is None:      # with nobody there to be sent away the two are asked about here
+        way = PRINCE[c.item.mode - 1] if c.item.mode else c.choose([("mode", w) for w in PRINCE], "Choose one")[1]
+        if way == "Scry 2":
             c.scry(2)
         else:
             c.gain(3)
@@ -47,7 +51,7 @@ def _return(c):
 
 rule("Charming Prince", etb(_prince, aim(
     lambda g, s, src, o: is_creature(o) and o.owner == s and (src is None or o.id != src.id),     # also one they have taken
-    "A creature of yours leaves until the end step", good=True, optional="Scry or life instead")))
+    "A creature of yours goes and comes back, or", good=True, optional=PRINCE)))
 rule("Flickerwisp", etb(lambda c: c.later("end", _return, (c.exile(c.t()), None)),
                         aim(lambda g, s, src, o: src is None or o.id != src.id, "Another target permanent")))
 rule("Blade Splicer", etb(tokens("Phyrexian Golem")), stat=(team(0, 0, "first strike", ok=lambda o: named(o, "Golem")),))

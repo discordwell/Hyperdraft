@@ -32,7 +32,7 @@ def later(ask: str) -> list[str]:
     if not (found := NOW.fullmatch(ask)):
         return []
     name = found[1] or found[2]
-    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "when is {} good", "is {} worth it", "best time to use {}", "save {} or use it now", "hold {} for later")]
+    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "when is {} good", "is {} worth it", "when do i use {}", "best time for {}", "save {} or use it now", "hold {} for later")]
 
 
 def when(said: dict[str, str], *ways: str) -> Iterable[Row]:

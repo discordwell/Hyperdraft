@@ -104,7 +104,9 @@
     "is it good to attack",
     "attack or stay home",
     "should i attack",
-    "attack or keep my only robot at home"
+    "attack or keep my only robot at home",
+    "when is the right time to attack",
+    "should i attack this turn"
    ]
   },
   {
@@ -125,7 +127,9 @@
     "how do i beat a robot with many parts",
     "how do i beat a robot with 28 health",
     "their robot is too strong",
-    "beat a big robot"
+    "beat a big robot",
+    "how do i stop a big robot",
+    "their big robot keeps hitting me"
    ]
   },
   {
