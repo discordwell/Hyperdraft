@@ -36,7 +36,7 @@ import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
 import type { City as Looked, Where } from "../../shared/session/city.ts";
 import { DayOffSign, DayOffThere, DaysOff } from "./dayoff.tsx";
-import { Backdrop, Face } from "./parts.tsx";
+import { Backdrop, Face, useEscape } from "./parts.tsx";
 import type { Pin, Tag } from "./places.ts";
 import { harrow } from "./city.ts";
 import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
@@ -529,6 +529,8 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
   const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
   const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
+  // Esc puts the card back, and the map stays. Regression (2026-12-24, somebody who opened the map over every page): it shut the map.
+  useEscape(true, props.onClose, props.follow === false ? "map" : null);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
