@@ -3103,6 +3103,16 @@ test("in the new look a wound of two figures is written as large as one of one, 
   stage.dispose();
 });
 
+// Beginners caught a ship and let the blow of the next one go by it (asked for so, 2026-12-24).
+test("in the new look a ship she holds hangs loose and swings while a blow gets into her that it could stand before, and is still where it stands before that, and where nothing gets in", async () => {
+  const swings = async (blow: number, rib: number | null): Promise<number> => {
+    rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm:4", "palm:4"], foes: [{ kind: "picket", acts: [] }, { kind: "picket", acts: blow > 0 ? [{ t: "shot", rib: 2, n: blow }] : [] }], on: { a0: "f1", a1: "f1" }, turn: 2 }), at = stage as unknown as { p(id: string): Spot }; if (rib !== null) { s.foes[0]!.rib = rib; Object.assign(s.foes[0] as object, { stands: true }); }
+    await lies(stage, s); let t = 1000; const xs: number[] = []; for (let i = 0; i < 200; i++) { frame?.((t += 40)); if (i > 40) xs.push(at.p("f1").x); } stage.dispose(); return Math.max(...xs) - Math.min(...xs);
+  };
+  const [still, loose, stands, elsewhere] = [await swings(0, null), await swings(9, null), await swings(9, 2), await swings(9, 0)];
+  expect(still).toBeLessThan(2); expect(loose).toBeGreaterThan(25); expect(stands).toBeLessThan(2); expect(elsewhere, "before a bay that nothing strikes").toBeGreaterThan(25);
+});
+
 // "Hammers rain, edges stab" (asked for so, 2026-12-23): many small blows are one sign at the ship and one number at each bay, and fall one after the other while one blow would.
 test("in the new look a ship that strikes many bays says so once, each bay says what comes to it once, and all of it falls in the time of one blow", async () => {
   const shot = (rib: number, n: number, blunt = true): Act => ({ t: "shot", rib, n, blunt }), one = [{ kind: "wrecker", hull: 90, acts: [shot(3, 4)] }], many = [{ kind: "wrecker", hull: 90, acts: [shot(3, 4), shot(0, 4), shot(4, 4), shot(1, 4)] }], blood = 50;
