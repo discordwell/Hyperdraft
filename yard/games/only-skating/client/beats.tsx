@@ -335,7 +335,8 @@ function ofHit(uid: number, cue: EventCue): boolean {
  * What a boss's place does as one of its things moves, by its fight and the thing ("" for the row's own): steel, in time
  * with what is seen (skin/cast.ts `strongbox`).
  */
-const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sounds: readonly SoundAsk[]; readonly ms: number }>>>> = {
+type BossMove = { readonly sounds: readonly SoundAsk[]; readonly ms: number };
+const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /** By its own count, `SpotMoved`'s `n`. */ ((n: number) => BossMove)>>>> = {
   "a1-boss": {
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
@@ -348,6 +349,12 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
     sand1: { sounds: [{ sound: "mark.sanded", rate: 0.8 }, { sound: "case.floor", rate: 0.6, after: 520 }], ms: 900 },
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
+  // The wall goes past her, lower with every step, and all the way back as she comes up; and his cart, whose sand is on her
+  // as his blow lands: heavier the deeper she is.
+  "a3-deep": {
+    "": (n) => (n === 0 ? { sounds: [{ sound: "case.floor", rate: 1.1, gain: -4 }], ms: 420 } : { sounds: [{ sound: "case.floor", rate: Math.max(0.42, 0.95 - 0.13 * n), gain: Math.min(2, n - 3) }, { sound: "mark.sanded", rate: Math.max(0.45, 0.8 - 0.08 * n), gain: -6, after: 160 }], ms: 520 }),
+    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
+  },
 };
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, at: At): readonly Beat[] {
@@ -358,7 +365,10 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
     return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
   }
   const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
-  if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
+  if (own !== undefined) {
+    const { sounds, ms } = typeof own === "function" ? own(e.n) : own;
+    return [...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
+  }
   return [{ beat: "sound", ...PLACE }, hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }
 /** One of Old No's signs whips down at her from where it stands: it is on a pole, and goes nowhere. What it does to her follows. */
