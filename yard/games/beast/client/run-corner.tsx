@@ -33,7 +33,9 @@ const MAP_TIP = { title: "The map", line: "Every room on this floor, and the way
 /** UNDO on a page between fights, hidden under what is open over it. It stands out of the corner's own box, so its coming moves nothing. */
 function StopUndo(props: { readonly model: Model; readonly style: CSSProperties }) {
   const { shell } = props.model;
-  if (!undoStands(props.model) || pageObs(props.model)?.screen.view === "encounter") return null;
+  const at = pageObs(props.model)?.screen.view;
+  // On a run's last page only where it leads back, as the shell's own stands there (its app/App.tsx).
+  if (!undoStands(props.model) || at === "encounter" || (at === "over" && shell.undoDepth === 0)) return null;
   return <UndoButton style={{ ...props.style, position: "absolute", letterSpacing: 0, ...(shell.drawer === null ? {} : { visibility: "hidden" }) }} />;
 }
 

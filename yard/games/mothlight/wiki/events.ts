@@ -52,11 +52,13 @@ export const eventKinds: readonly EventKind[] = [
   { id: "wreck", name: "At a wreck", stop: "wreck", pic: "glyph:relic" },
 ];
 
+/** The place itself, as it is met (client/skin/stills.ts draws each). */
+const seen = (id: string) => `panel/dark-${id}`;
 export const events: readonly EventEntry[] = [
   ...choices.map((c): EventEntry => ({
-    id: c.id, name: c.name, kind: "dark", act: c.act, ...(c.act > 1 ? { waits: { act: c.act } } : {}), says: { text: c.line }, ways: c.answers.map(wayOf), note: "You can always sail on.",
+    id: c.id, name: c.name, kind: "dark", act: c.act, pic: seen(c.id), ...(c.act > 1 ? { waits: { act: c.act } } : {}), says: { text: c.line }, ways: c.answers.map(wayOf), note: "You can always sail on.",
   })),
-  { id: wreck.id, name: wreck.name, kind: "wreck", says: { text: wreck.line }, ways: wreck.answers.map(wayOf), note: "You see both relics before you choose." },
+  { id: wreck.id, name: wreck.name, kind: "wreck", pic: seen(wreck.id), says: { text: wreck.line }, ways: wreck.answers.map(wayOf), note: "You see both relics before you choose." },
 ];
 
 const WORD = { fight: T.fight, hard: T.hardFight, cove: T.cove, shop: T.shop, wreck: T.wreck, dark: T.dark } as const;
