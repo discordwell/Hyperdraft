@@ -3,6 +3,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish, Kin } from "./board.ts";
+import { slotsBox } from "./ink/skin-arms.ts";
 import type { Measure } from "./measure.ts";
 import { along, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
@@ -19,6 +20,8 @@ const CORNERS: readonly Corner[] = [1.6, 2.3].flatMap((reach) => [true, false].f
 export const FIRST_CORNER = CORNERS[0]!;
 /** The mark's letters. */
 export const markSize = (m: Measure): number => letter(m, 16, 11.5);
+/** How tall the row is of what its guests give it, which hangs under a creature's numbers (lent.tsx). */
+export const lentTall = (size: number): number => Math.round(size * 1.6);
 
 /** The mark at a corner of the numbers `p` (water.tsx `corner` puts it there). */
 export function markAt(p: Box, c: Corner, size: number): Box {
@@ -35,6 +38,50 @@ export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): numbe
   const px = letter(m, 20, 13);
   const half = (plateWide(px, x.plate, x.then) + ("doubt" in x && x.doubt ? 3 + px * 0.8 : 0)) / 2 + 6;
   return Math.max(0, half - (at.x - m.left) * m.k) - Math.max(0, at.x * m.k + half - m.W * m.k);
+}
+
+/** Whether a phone, which has no room for both, writes only what the turn makes of one of hers. */
+export const saysOnlyThen = (m: Measure, f: Pick<Fish, "then" | "order">): boolean => m.phone && f.then !== null && (f.order.kind === "e" || f.order.kind === "w");
+
+/** Where the price of the ink stands under the places in her arms (ink.tsx `InkPrice`), in screen pixels. */
+function priceAt(b: Board, m: Measure): Box {
+  const [box, size] = [slotsBox(Math.max(1, b.maren.arms), m), Math.round(letter(m, 24, 15))];
+  const t = (box.b - 4) * m.k;
+  const mid = ((box.l + box.r) / 2) * m.k;
+  return { l: mid - size * 4, r: mid + size * 4, t, b: t + size * 1.42 };
+}
+
+/**
+ * Where the numbers of hers stand off their places, in screen pixels: clear of the edges (`stepAside`) and of the price of the
+ * ink; and of two side by side that have no room beside each other, those of the left one step down under the other's.
+ * Played, 2026-12-24: "16/16 → 18/18" lay over the "4/4 → 10/4" of the one beside it.
+ */
+export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<number, { readonly aside: number; readonly under: number }> {
+  const px = letter(m, 20, 13);
+  const high = plateH(m) * m.k;
+  const price = priceAt(b, m);
+  const all = b.fish.flatMap((f) => {
+    const p = pins.get(`plate:${f.fig}`);
+    if (p === undefined || p.fade === 0) return [];
+    const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0) + (f.view.both ? 7 + px * 1.6 : 0);
+    const half = (plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more) / 2;
+    const [x, y] = [p.x * m.k + stepAside(m, p, f), p.y * m.k];
+    // A few pixels: whoever is out at her side stays where it is.
+    const past = x + half + 2 - price.l;
+    const beside = y + high / 2 > price.t && y - high / 2 < price.b;
+    // One that strikes from right by it and can still guard says so in signs, and has the water ahead of it to write them in.
+    const on = f.view.both && beside && x > (price.l + price.r) / 2 ? Math.max(0, price.r + half + 2 - x) : 0;
+    const back = on > 0 ? -on : f.then !== null && past > 0 && past < px && beside ? past : 0;
+    // What its guests give it hangs under its numbers (lent.tsx).
+    return [{ f, half, x: x - back, y, aside: x - back - p.x * m.k, foot: high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1) }];
+  });
+  type One = (typeof all)[number];
+  const over = (a: One, c: One, down = 0): boolean => a !== c && Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.y + down - c.y) < high;
+  return new Map(all.map((a) => {
+    const beside = all.filter((c) => c.x > a.x && over(a, c));
+    const by = Math.max(...beside.map((c) => c.y - a.y + c.foot));
+    return [a.f.id, { aside: a.aside, under: beside.length > 0 && !all.some((c) => over(a, c, by)) ? by : 0 }];
+  }));
 }
 
 /** A creature's numbers as wide as they are written. */

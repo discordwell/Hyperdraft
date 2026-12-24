@@ -117,7 +117,7 @@ describe("the shell's sound on a phone", () => {
         return Object.assign(super.element(files)!, { readyState: 1 });
       }
     }
-    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
+    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, early: false, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
     const p = page(world, own);
     p.press();
     await flush();

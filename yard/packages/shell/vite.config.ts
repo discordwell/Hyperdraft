@@ -23,7 +23,7 @@ import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
-import { yardSmall } from "./node/small.ts";
+import { runShows, yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
 import { workerFiles } from "./node/worker-files.ts";
 import { kbIn, weighsFirstPage } from "./node/weigh.ts";
@@ -116,7 +116,7 @@ const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? f
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname), () => runShows(manifest, copies)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

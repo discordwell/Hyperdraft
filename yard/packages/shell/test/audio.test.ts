@@ -62,7 +62,7 @@ describe("the shell's sound", () => {
     const p = page();
     p.store.newRun("regular");
     await p.run(p.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
-    expect(p.world.contexts).toBe(0);
+    // What it will come out of is made ready before that press, and sleeps (GameAudio.early).
     expect(p.world.started).toEqual([]);
     const log = p.player.probe().log;
     expect(log.length).toBeGreaterThan(0);

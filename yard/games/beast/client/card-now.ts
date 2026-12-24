@@ -2,7 +2,7 @@
 // (engine.tsx). Apart from the table (table.tsx), so that what plays without a page, the workers of "Why did I lose?"
 // (lookback.worker.ts), brings no picture and no stage along: their script was 3.6 MB with them (2026-12-24).
 
-import type { CardDef, CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFaceView, ListView, Observation } from "../../../packages/core/src/index.ts";
 import { madeCard } from "../mechanics/cage/made.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { cardWith } from "../mechanics/cage/words.ts";
@@ -12,6 +12,12 @@ import type { BeastObs, CageTurn, EncounterOf } from "./shape.tsx";
 
 /** The encounter the page draws, or null off a fight. */
 export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
+
+/** The cards the fight waits for him to pick among that lie elsewhere than in his hand (core engine/pick.ts), or null: they have a page of their own (pick-page.tsx). */
+export function listAsked(o: BeastObs | null): ListView | null {
+  const pending = encounterOf(o)?.pending ?? null;
+  return pending === null || pending.choice === "scryPlace" ? null : (pending.list ?? null);
+}
 
 /**
  * The cage's view as the page shows it: the turn's while a fight waits on the player, else the observation's own

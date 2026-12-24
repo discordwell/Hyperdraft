@@ -75,6 +75,29 @@ describe("a beaten hunter", () => {
   });
 });
 
+describe("the blow that ends a hunt", () => {
+  // Regression (filmed 2026-12-24): told in no time of its own, it burst on the hunter while the one that struck was half the water away.
+  it("lands with the one that strikes there, as any other does", () => {
+    const strikes = (told: number) => {
+      const m = modelOf(hunted("boss-1", ["rockfish"]));
+      const b = boardOf(m)!;
+      const s = new Scene(b, measureOf(layoutFor(m, DESK)!.stage, false), new Map());
+      s.telling = () => true;
+      s.settle();
+      s.set({ ...b, playing: true, planning: false });
+      const [who, to] = [b.fish[0]!.fig, b.hunter!.fig], from = s.actor(who)!.x;
+      s.play({ beat: "own", move: "lunge", who, to, ms: 330 }, 0.33);
+      // The page tells it a frame or two before the water has it there.
+      for (let at = 0; at < 0.28; at += 0.016) s.step(0.016);
+      s.play({ beat: "own", move: "land", who, to, n: 4, ms: 1000 * told }, told);
+      return { from, x: s.actor(who)!.x, hunter: s.actor(to)! };
+    };
+    const [last, any] = [strikes(0), strikes(0.3)];
+    expect(any.x).toBeGreaterThan(any.hunter.x - any.hunter.w);
+    expect(last.x).toBeCloseTo(any.x, 0);
+  });
+});
+
 describe("one that will die", () => {
   it("has its cross where its body has the eye now, and one that will live asks for none", () => {
     const m = modelOf(hunted("boss-1", ["rockfish"]));

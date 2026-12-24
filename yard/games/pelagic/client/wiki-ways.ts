@@ -17,7 +17,7 @@ const FRIEND = { w: 108, h: 72 };
 
 const svg = (body: string, ink: string): string => url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body.replaceAll("currentColor", ink)}</svg>`);
 const sign = (name: GlyphName, ink: string): string => svg(marks[name], ink);
-const friend = (card: string): string => `padding-left: calc(var(--p-friend) + 12px); min-height: calc(var(--p-friend) * ${FRIEND.h / FRIEND.w}); background: ${url(drawing(`crew/${card}`)(FRIEND))} 0 50% / var(--p-friend) auto no-repeat;`;
+const friend = (card: string): string => `padding-left: calc(var(--p-friend) + 12px); min-height: calc(var(--p-friend) * ${FRIEND.h / FRIEND.w}); background: ${url(drawing(`crew/${card}`)(FRIEND))} 0 50% / var(--p-friend) auto no-repeat; align-content: center;`;
 
 /** Before a text: its sign, and whether what follows it as a number comes or goes. A box with no letter in it has no height. */
 const before = (picture: string, number = "\\200B"): string => `::before { content: "${number}"; background-image: ${picture}; }`;
@@ -54,16 +54,18 @@ export const WAYS = `
 .wk { --p-friend: ${FRIEND.w}px; }
 .wk .wk-waysof { gap: 6px; }
 .wk .wk-way { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 66px; padding: 14px 34px 24px 30px; }
-.wk .wk-way > b { order: -1; flex: 1 0 100%; line-height: 1.1; }
-.wk .wk-way > p { box-sizing: border-box; flex: 1 1 240px; margin: 0; line-height: 1.3; }
+/* Its name and its price, and under them what it gives: beside them a friend had four short lines. */
+.wk .wk-way > header { flex: 1 0 100%; justify-content: flex-start; align-items: center; gap: 4px 14px; }
+.wk .wk-way b { line-height: 1.1; }
+.wk .wk-way > p { box-sizing: border-box; flex: 1 0 100%; margin: 0; line-height: 1.3; }
 .wk .wk-asks { float: none; flex: none; margin: 0; padding: 3px 14px 3px 10px; border-radius: 99px; font-size: 19px; }
 .wk .wk-way :is(p, .wk-asks)::before { display: inline-block; padding-left: 1.75em; line-height: 1.45em; vertical-align: baseline; background: left center / 1.45em 1.45em no-repeat; }
 [data-form="phone"].wk-root { --p-friend: 72px; }
 [data-form="phone"].wk-root .wk-one-event { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 18px; }
 [data-form="phone"].wk-root .wk-one-event h1 { font-size: 30px; }
 [data-form="phone"].wk-root .wk-way { min-height: 44px; padding: 11px 22px 16px 20px; gap: 4px 12px; }
-[data-form="phone"].wk-root .wk-way > b { font-size: 18px; }
-[data-form="phone"].wk-root .wk-way > p { flex-basis: 200px; font-size: 16px; line-height: 1.25; }
+[data-form="phone"].wk-root .wk-way b { font-size: 18px; }
+[data-form="phone"].wk-root .wk-way > p { font-size: 16px; line-height: 1.25; }
 [data-form="phone"].wk-root .wk-asks { padding: 1px 11px 1px 8px; font-size: 16px; }
 ${UNKNOWNS.map(rulesOf).join("\n")}
 `;

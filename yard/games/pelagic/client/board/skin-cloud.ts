@@ -322,19 +322,19 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
     }
     for (const [x, y, r] of eyesOf()) {
       // Two lights in it, and the slit her own have.
-      const [ex, ey, q] = [x * o.w, y * o.h, r * o.h];
+      const [ex, ey, q] = [x * o.w, y * o.h, 1.25 * r * o.h];
       g.globalAlpha = alpha * born * (1 - pale);
       g.fillStyle = "#fffbe6";
       g.strokeStyle = "#3f2a63";
       g.lineWidth = 2.2;
       g.beginPath();
-      g.ellipse(ex, ey, q, q * 0.78, 0, 0, TAU);
+      g.ellipse(ex, ey, q, q * 0.92, 0, 0, TAU);
       g.fill();
       g.stroke();
+      g.fillStyle = "#3f2a63";
       g.beginPath();
-      g.moveTo(ex - q * 0.6, ey);
-      g.lineTo(ex + q * 0.6, ey);
-      g.stroke();
+      g.ellipse(ex + q * 0.1, ey, q * 0.56, q * 0.3, 0, 0, TAU);
+      g.fill();
     }
     const near = eyesOf()[0];
     // As light as its eyes were (2026-12-23), the cross of one that sinks was not seen.

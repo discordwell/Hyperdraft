@@ -15,18 +15,19 @@
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { Leads, Stood } from "../../../packages/shell/src/session/stood.ts";
 import { HELD, undoLine, useOwnUndo, useUndoPress } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { VERB } from "./engine.tsx";
+import { VERB, engine } from "./engine.tsx";
 import { route } from "./route.ts";
-import type { ClientKey, GlyphName, Kept, Model } from "./shape.tsx";
-import { pageObs, readKey } from "./shape.tsx";
+import type { ClientKey, GlyphName, Kept, Model, PgObs } from "./shape.tsx";
+import { KEY, pageObs, readKey } from "./shape.tsx";
 import { footTaken } from "./stays.tsx";
 import { layoutOf } from "./table.tsx";
+import { NO_DRAFT, orderOf, toldNow } from "./turn.tsx";
 
 /**
  * What UNDO says of a step it cannot take back (`Local.kept`): the short line on its face and the tooltip's sentence.
@@ -66,6 +67,12 @@ const turnOf = (to: Stood | null): string | null => (to !== null && "turn" in to
 
 /** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
 const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", w: "wait" };
+
+/** The key of the step a press takes back, by the page it was taken on: of a follower's order what that step told it, not all it does now. */
+export function backKey(before: PgObs, key: ActionKey): ActionKey {
+  const k = readKey(key);
+  return k?.t === "order" ? KEY.order(k.follower, toldNow(orderOf(before.turn?.draft ?? NO_DRAFT, k.follower), k.order)) : key;
+}
 
 /**
  * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what
@@ -111,8 +118,9 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const steps = snap.shell.undoDepth;
   const depth = given === null ? steps : steps + 1;
   const session = given === null && steps > 0 ? store.currentSession() : null;
-  const name = session?.undoName() ?? null;
-  const key = session?.undoKey() ?? null;
+  const before = (session?.undoTo() ?? null) as PgObs | null, step = (session?.undoKey() ?? null) as ActionKey | null;
+  const key = before === null || step === null ? null : backKey(before, step);
+  const name = before === null || key === null || key === step ? (session?.undoName() ?? null) : engine.name(before, key);
   const far = snap.shell.free === true;
   const leads = far && given === null ? store.undoLeads() : null;
   const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name, leads?.to);

@@ -5,9 +5,10 @@
 import { join } from "node:path";
 import { expect } from "vitest";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
-import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState } from "../../../../packages/core/src/index.ts";
+import type { Action, DeckEntry, Difficulty, ExampleSetup, GameState, Json, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cardTextAt, cloneState, createLog, legalActions, newRun, observe, seed, startEncounter, topTier } from "../../../../packages/core/src/index.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
+import { sel } from "../../../../packages/shell/src/page.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -18,7 +19,7 @@ import type { TrophyKey } from "../../mechanics/types.ts";
 import { saying } from "../../wiki/pack.ts";
 import { SPENDS } from "../../wiki/questions.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { HP, LOST, WON, bars, block, canHold, canPlay, card as c, cageOf, cells, choose, end, gold, hand, hp, hype, many, now, onto, pile, play, push, seen, take, thing } from "../helpers/proof.ts";
+import { HP, LOST, WON, bars, block, board, canHold, canPlay, card as c, cageOf, cells, choose, end, gold, hand, hp, hype, many, now, onto, pile, play, push, seen, take, thing } from "../helpers/proof.ts";
 
 // ---- a fight ------------------------------------------------------------------------------------------------------------
 
@@ -27,16 +28,18 @@ type Rest = Partial<Pick<ExampleSetup, "hp" | "shuffles" | "mech">> & { readonly
 const fight = (room: string, enemies: readonly string[], deck: readonly DeckEntry[], { relics = [], ...rest }: Rest = {}): ExampleSetup => ({
   case: pieceCaseId({ key: room }), difficulty: "regular", hp: HP, gold: 0, deck, relics: relics.map(trophyId), flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: Object.fromEntries(enemies.map((e, i) => [e, i + 1])), ...rest,
 });
-/** One Hall Moth: it breaks at 8, pushes 4 and hits for 4, then 6. The room's bonus heals 7. */
+/** One D-Class: he breaks at 8, pushes 4 and hits for 4, then 6. The room's bonus heals 7. */
 const TENANT = (deck: readonly DeckEntry[], rest?: Rest): ExampleSetup => fight("tenant", ["Moth"], deck, rest);
-/** Two Night Guards: each breaks at 14 and pushes 5, and neither hits before turn two. */
+/** Two of Site Security: each breaks at 14 and pushes 5, and neither hits before turn two. */
 const GUARDS = (deck: readonly DeckEntry[], rest?: Rest): ExampleSetup => fight("guards", ["G1", "G2"], deck, rest);
-/** Four Lab Specimens: each breaks at 9, pushes 3 and 1 more for each other in the cage, and hits for 3. No more than two run in. */
+/** Four Maz Hatters: each breaks at 9, pushes 3 and 1 more for each other in the cage, and hits for 3. No more than two run in. */
 const LAB = (deck: readonly DeckEntry[], rest?: Rest): ExampleSetup => fight("a2_lab", ["S1", "S2", "S3", "S4"], deck, rest);
-/** Two Office Chairs: each breaks at 8 and pushes 3. */
+/** Two Researchers: each breaks at 8 and pushes 3. */
 const CHAIRS = (deck: readonly DeckEntry[]): ExampleSetup => fight("wheels", ["C1", "C2"], deck);
-/** The Thing in the Wall, which breaks at 36 and pushes 10. */
+/** SCP-650, which breaks at 36 and pushes 10. */
 const WALL = (deck: readonly DeckEntry[], rest?: Rest): ExampleSetup => fight("padded", ["Wall"], deck, rest);
+
+const dares = (at: string, is: Json): MechCheck => ({ check: "observed", id: "dare", at, is });
 
 // ---- a run --------------------------------------------------------------------------------------------------------------
 
@@ -83,7 +86,7 @@ type Page = {
   readonly browser: () => () => Tab;
   readonly shown: (tab: Tab) => string;
 };
-type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly steps?: readonly { readonly kind: string; readonly at: string }[] } };
+type Client = { readonly id: string; readonly ns: string; readonly engine: never; readonly gestures: (l: Legal, obs: unknown) => { readonly kind: string; readonly at?: string; readonly via?: readonly string[] } };
 
 const YARD = join(import.meta.dirname, "../../../..");
 const from = (file: string): string => JSON.stringify(join(YARD, file));
@@ -387,24 +390,61 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- the words ----------------------------------------------------------------------------------------------------------
+  "guard-shuts": {
+    says: "fact",
+    shows: "A Researcher runs in while Site Security is loose. On 6 bars he is in a cell before the turn is over. On none he is out again at 4 of his 8, no health is gone, and no cell stands. In White Coats, with no guard, the same two cards leave him in the cage.",
+    plays: [
+      { setup: fight("chairs", ["C1", "C2", "Guard"], [c("Bars", "put_up_bars"), ...S(2), DUCK, c("Hello1", "hello")]), script: [play("Bars"), ...TWO_ON("C1"), now({ check: "turn", is: 1 }, board("C2", "Guard"), cells(1), bars(0))] },
+      { setup: fight("chairs", ["C1", "C2", "Guard"], [c("Bars", "put_up_bars"), ...S(2), DUCK, c("Hello1", "hello")]), script: [...TWO_ON("C1"), now({ check: "turn", is: 1 }, board("C1", "C2", "Guard"), cells(0), hp(HP), ...thing(0, { fright: 4, inCage: false }))] },
+      { setup: CHAIRS([c("Bars", "put_up_bars"), ...S(2), DUCK, c("Hello1", "hello")]), script: [play("Bars"), ...TWO_ON("C1"), now(cells(0), bars(6), ...thing(0, { inCage: true }))] },
+    ],
+  },
+  "guard-himself": {
+    says: "no",
+    shows: "The first guard runs in, and the second shuts the door on him; then the second runs in with no bars up and is in the cage, and the bars go up after him and hold. With no bars up for the first, the second lets him walk out. Both in with one card, nobody shuts it.",
+    plays: [
+      {
+        setup: GUARDS([c("Bars", "put_up_bars"), ...many(2, "Jump", "jump_scare"), DUCK, c("Still", "hold_still")]),
+        script: [play("Bars"), play("Jump1", "G1"), now(board("G2"), cells(1), bars(0)), play("Jump2", "G2"), now(...thing(0, { inCage: true }), cells(1), bars(0)), play("Still"), now(seen("door.short", 0)), end(), now(WON)],
+      },
+      { setup: GUARDS([c("Bars", "put_up_bars"), ...many(2, "Jump", "jump_scare"), DUCK, c("Still", "hold_still")]), script: [play("Jump1", "G1"), now(board("G1", "G2"), cells(0), ...thing(0, { fright: 7, inCage: false }))] },
+      { setup: GUARDS([...many(2, "Bet", "bet_i_can"), DUCK, c("Bars", "put_up_bars"), c("Still", "hold_still")]), script: [play("Bet1"), play("Bet2"), now(cells(0), ...thing(0, { inCage: true }), ...thing(1, { inCage: true }))] },
+    ],
+  },
+  "guard-dare": {
+    says: "yes",
+    shows: "Last to Leave bets on two, and its bars are up as one guard runs in: the other shuts the door on that one, and the turn's end loses the dare, 7 health. Bet You Can't, with no bars up: the guard walks out, and on turn two the dare is open and no health is gone.",
+    plays: [
+      { setup: GUARDS([c("Dare", "last_to_leave"), c("Jump", "jump_scare"), DUCK, ...S(2)]), script: [play("Dare"), play("Jump", "G1"), now(cells(1)), end(), now({ check: "turn", is: 2 }, hp(HP - 7), dares("open", []))] },
+      { setup: GUARDS([c("Bet", "bet_cant"), DUCK, ...S(3)]), script: [play("Bet", "G1"), now(cells(0), ...thing(0, { inCage: false })), end(), now({ check: "turn", is: 2 }, hp(HP), dares("open.0.bet", 2))] },
+    ],
+  },
+  "chair-breaks-next": {
+    says: "yes",
+    shows: "Bet You Can't's 14 on the front Researcher breaks him with 6 to spare, and those and the Loud break the one behind. On the one behind it breaks the front one the same way. With both in the cage a Hello, Everybody! leaves no extra push on either.",
+    plays: [
+      ...["C1", "C2"].map((on): Play => ({ setup: CHAIRS([c("Bet", "bet_cant"), DUCK, ...S(2), c("Hello1", "hello")]), script: [play("Bet", on), now(...[0, 1].flatMap((n) => thing(n, { fright: 8, panic: 0, inCage: true }))), play("Hello1"), now(...[0, 1].flatMap((n) => thing(n, { fright: 8, panic: 0 })), push(6))] })),
+      // Surprise! has too little to spare for that: the one behind takes 3 and the Loud, and stays out.
+      { setup: CHAIRS([...S(2), DUCK, c("Bars", "put_up_bars"), c("Hello1", "hello")]), script: [...TWO_ON("C1"), now(...thing(0, { panic: 0, inCage: true }), ...thing(1, { fright: 1 + 3 + 1 + 1, inCage: false }))] },
+    ],
+  },
   "hype-spent": {
     says: "fact",
-    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and The Big Reveal, Cool Down and Premiere Night each leave none. With Confetti Cannon each of the three leaves 2. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
+    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and Cool Down and Premiere Night each leave none. With Confetti Cannon each of the two leaves 2. The Big Reveal leaves the 4 until a card is taken, and then 1. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
     plays: (
       [
         ["unboxing", "Big", 4],
         ["crowd_barrier", null, 4],
-        ["big_reveal", null, 0],
         ["cool_down", null, 0],
         ["premiere", "Big", 0],
-        ["big_reveal", null, 2, ["confetti"]],
+        ["big_reveal", null, 4],
         ["cool_down", null, 2, ["confetti"]],
         ["premiere", "Big", 2, ["confetti"]],
       ] as readonly (readonly [KindKey, string | null, number, (readonly TrophyKey[])?])[]
-    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(2)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
+    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(3)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
     run: () => {
       const spend = Object.values(game.content.cards).filter((x) => /spend/i.test(cardTextAt({ game, combat: null }, x, 0)));
-      expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS)].sort());
+      expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS), game.content.cards[kindId("big_reveal")]!.name].sort());
       const others = Object.values(game.content.cards).filter((x) => x.type !== "junk" && !spend.includes(x));
       const left = others.flatMap((x) => {
         const setup = fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), { label: "Card", card: x.id, upgraded: false }, DUCK, ...S(2)]);
@@ -442,7 +482,7 @@ export const PROOFS: Proofs = {
   // ---- between the fights -------------------------------------------------------------------------------------------------
   "tray-press-twice": {
     says: "fact",
-    shows: "Every tray is bought by two presses in the same place, the first of which takes it up; the button that ends his stay takes one. Bought, its trophy and its card are both his.",
+    shows: "Every tray is bought by the button that pays, and the press before it is on the tray itself, which only takes it up; the button that ends his stay takes one press. Bought, its trophy and its card are both his.",
     run: async () => {
       const { client } = await page();
       const shop = onto("shop", (run) => void (run.gold = 200));
@@ -451,11 +491,11 @@ export const PROOFS: Proofs = {
       expect(trays.length).toBeGreaterThan(1);
       for (const l of trays) {
         const how = client.gestures({ key: l.key, action: l.action }, obs);
-        expect([how.kind, how.steps?.map((x) => x.kind)]).toEqual(["steps", ["click", "click"]]);
-        expect(how.steps![0]!.at).toBe(how.steps![1]!.at);
+        expect([how.kind, how.at, how.via]).toEqual(["click", sel.action(l.key), [sel.goods(l.key)]]);
       }
       const leave = legalActions(game, shop).find((l) => l.action.t === "leaveFence")!;
-      expect(client.gestures({ key: leave.key, action: leave.action }, obs).kind).toBe("click");
+      const go = client.gestures({ key: leave.key, action: leave.action }, obs);
+      expect([go.kind, go.via]).toEqual(["click", undefined]);
       const bought = take(shop, (a) => a.t === "buyRelic");
       expect([bought.run.relics.length - shop.run.relics.length, Object.keys(bought.run.deck).length - Object.keys(shop.run.deck).length]).toEqual([1, 1]);
     },

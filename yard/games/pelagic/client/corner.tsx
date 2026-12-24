@@ -37,8 +37,8 @@ const SAY = {
   shut: { title: "Close", line: "Back to the page you were on." },
 } as const;
 
-/** What stands on a sign that would shut what it has opened. `onPaper`: over the wiki, whose paper is as pale as a bubble. */
-const Cross = (props: { readonly size: number; readonly onPaper?: true }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1, ...(props.onPaper === true ? { color: "var(--ink)", textShadow: "0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper)" } : {}) }}>✕</span>;
+/** What stands on a sign that would shut what it has opened. `onPaper`: over the wiki, whose own sheet makes it dark with the paper it brings (skin-wiki.tsx), so that it is pale over the dark that stands there first. */
+const Cross = (props: { readonly size: number; readonly onPaper?: true }) => <span aria-hidden="true" data-cross={props.onPaper === true ? "paper" : ""} className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1 }}>✕</span>;
 
 export function RunCorner({ box, model, send }: ViewProps<Shape>) {
   const store = useStore(), { shell } = useSnap();

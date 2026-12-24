@@ -21,4 +21,12 @@ describe("the wiki's marks", () => {
     const named = [...Object.values(entries.wordSigns!), ...[...events, ...eventKinds, ...stops].flatMap((x) => (x.pic?.startsWith("glyph:") === true ? [x.pic.slice(6)] : []))];
     expect(named.filter((x) => !(x in glyphs))).toEqual([]);
   });
+
+  it("are found by what they look like: every word's sign has two to five words of its own for it", () => {
+    const looks = entries.signLooks!, said = Object.values(looks);
+    expect(Object.values(entries.wordSigns!).filter((x) => !(x in looks))).toEqual([]);
+    expect(Object.keys(looks).filter((x) => !(x in glyphs))).toEqual([]);
+    expect(said.filter((x) => !/^\S+( \S+){1,4}$/.test(x))).toEqual([]);
+    expect(new Set(said).size).toBe(said.length);
+  });
 });

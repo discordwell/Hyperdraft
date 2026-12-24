@@ -26,7 +26,7 @@ it("the jaws go off at the first hit, for as much as is told, and not at the sec
   expect(second).toMatchObject({ told: [], took: 0 });
 });
 
-// The Death-watch's ceiling was counted for the beast and not for her: the card that brings it down said nothing of the 29 (2026-12-23).
+// The Death-watch's ceiling was counted for the beast and not for her: the card that brings it down said nothing of it (2026-12-23).
 it("the ceiling a card brings down is told for her as well", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
   startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a2_deathwatch" as CaseId, soured: false, street: null });
@@ -35,7 +35,7 @@ it("the ceiling a card brings down is told for her as well", () => {
   enc.player.block = 5;
   const told = (): unknown => { const o = engine.observe(start) as Tried; return o.hers![engine.legal(o).find((l) => l.key.startsWith("play:"))!.key]; };
   expect(told()).toEqual({ health: 0, shell: 0 });
-  foes[enc.enemies[0]!.uid]!.n = 7;
+  foes[enc.enemies[0]!.uid]!.n = 3;
   const o = engine.observe(start), r = engine.step(start, engine.legal(o).find((l) => l.key.startsWith("play:"))!.key);
   if (!r.ok) throw new Error("no Cut");
   expect(start.run.hp - r.state.run.hp).toBeGreaterThan(0);

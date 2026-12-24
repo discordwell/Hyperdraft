@@ -8,7 +8,6 @@
 // for beside its markup (art/coming.ts), the part of the script it says is loading, and on a slow line what its sheets lay
 // in it and its stage until that has drawn. A game names only what none of these shows (`GameClient.needs`).
 
-import { LANES } from "../art/ahead.ts";
 import { hasCome, laidInPage, toCome } from "../art/coming.ts";
 import { preloadArt } from "../art/resolve.ts";
 import type { Needs } from "../game.ts";
@@ -109,7 +108,14 @@ export function untilWhole(lacks: () => Lacks, at: { readonly until: () => numbe
   });
 }
 
-/** Fetches what a page needs and is not here, in its order, a few at a time; null where all of it is here. */
+/**
+ * How many of a page's files are asked for at once. The page waits for all of them, so none takes the line from another that
+ * matters more; and on a long line a few small files at a time pay the way there and back over and over (measured by a game,
+ * 2026-12-24: twelve files, 350 ms there and back: 0.5 to 0.9 s sooner by eight than by three).
+ */
+const AT_ONCE = 8;
+
+/** Fetches what a page needs and is not here, in its order, `AT_ONCE` at a time; null where all of it is here. */
 export function fetchNeeded(needs: Needs): Promise<unknown> | null {
   if (needs === null || needs instanceof Promise) return needs;
   const own = needs.filter((n) => n instanceof Promise);
@@ -118,5 +124,5 @@ export function fetchNeeded(needs: Needs): Promise<unknown> | null {
   const lane = async (): Promise<void> => {
     for (let url = urls.shift(); url !== undefined; url = urls.shift()) await preloadArt([url]);
   };
-  return Promise.allSettled([...own, ...Array.from({ length: LANES }, lane)]);
+  return Promise.allSettled([...own, ...Array.from({ length: AT_ONCE }, lane)]);
 }
