@@ -80,13 +80,13 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
   return row === null ? null : { es, s, now: now!, row };
 }
 
-/** Whether a landing leaves nobody: each of them falls to it or is a Bailiff who goes with the debt it pays, and nobody is still to come. */
+/** Whether a landing leaves nobody: each of them falls to it, leaves by what it does at the place or is a Bailiff who goes with the debt it pays, and nobody is still to come. */
 function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   if (landing.endsFight) return true;
-  if (landing.up.length > 0 || es.enc.waves.some((w) => w.came === 0)) return false;
+  if (es.enc.waves.some((w) => w.came === 0)) return false;
   const paid = new Set(settle({ ...featsInput(es, barLanded(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt));
-  const go = new Set((debtOf(es)?.standing ?? []).filter((b) => paid.has(b.debt)).map((b) => b.uid));
-  return es.enc.enemies.every((e) => landing.fells.includes(e.uid as number) || go.has(e.uid as number));
+  const go = new Set([...(landing.trick?.goes ?? []), ...(debtOf(es)?.standing ?? []).filter((b) => paid.has(b.debt)).map((b) => b.uid)]);
+  return landing.up.every((uid) => go.has(uid as number)) && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid as number));
 }
 
 /** The health a landing costs her at the place, or null: nothing where it wins the fight. */

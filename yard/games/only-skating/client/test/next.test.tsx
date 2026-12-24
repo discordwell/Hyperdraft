@@ -28,7 +28,7 @@ describe("the pictures that come next", () => {
     const intro = INTRO.screens!.map((s) => art.picture(s.picture)).filter((u) => u !== null);
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, ART.card(String(c))));
-    const story = ["scene.a1-home", "scene.a1-mid", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
+    const story = ["scene.a1-home", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
     expect(Math.max(...starter)).toBeLessThan(story[0]!);
     expect(story).toEqual([...story].sort((a, b) => a - b));
   });

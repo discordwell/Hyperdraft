@@ -1057,7 +1057,7 @@ function zinePage(w: number, h: number, seed: string, body: string): string {
 }
 
 /**
- * The intro's second picture (the bible's `a1-intro`, its `when`): her shop, the zine held open on a hand-drawn pool
+ * Wheels's shop, the zine held open on a hand-drawn pool
  * with 720 scrawled up its wall. The digits are the story's (VOICE.md: "the digits are painted on the pool's wall").
  */
 function introZine(): string {
