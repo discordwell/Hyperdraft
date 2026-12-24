@@ -68,7 +68,8 @@ export const FIGHT_VERBS = {
   choose: verb<object, Piano>({ aims: "place", run: () => {}, words: () => "Choose an end", worth: () => 2 }),
   up: verb<E & N & { readonly back?: number }, Piano>({ run: (c, p) => c.lift(p.e, p.n, p.back ?? 0), words: (p) => `${His(p.e)} end up ${p.n}${p.back === undefined ? "" : `. If that tips it over, ${He(p.e).toLowerCase()} gets ${p.back} strength back`}`, worth: (p) => p.n * 2 + (p.back ?? 0) * 2, makes: ["tip"] }),
   both: verb<N, Piano>({ run: (c, p) => c.both(p.n), words: (p) => `Both ends up ${p.n}`, worth: (p) => p.n * 4 }),
-  trade: verb<W & N, Piano>({ run: (c, p) => c.trade(p.e, p.n), words: (p) => of(p.e, (e) => `${His(e)} end down ${p.n}. ${His(off(e))} end up as many as ${his(e)} came down`, `It goes down ${p.n}. The other goes up as many as it came down`), worth: (p) => p.n * 2.5, makes: ["tip"] }),
+  /** `ups`: said where the other end comes up by fewer than this one goes down (door.ts `saysNow`). */
+  trade: verb<W & N & { readonly ups?: number }, Piano>({ run: (c, p) => c.trade(p.e, p.n), words: (p) => ((ups) => of(p.e, (e) => `${His(e)} end down ${p.n}. ${His(off(e))} end up ${ups ?? `as many as ${his(e)} came down`}`, `It goes down ${p.n}. The other goes up ${ups ?? "as many as it came down"}`))(p.ups), worth: (p) => p.n * 2.5, makes: ["tip"] }),
   swap: verb<object, Piano>({ run: (c) => c.swap(), words: () => "The two ends change heights", worth: () => 8, makes: ["tip"] }),
   back: verb<object, Piano>({ run: (c) => c.back(), words: () => "Both ends go back to where they hung when this turn began", worth: () => 9, makes: ["tip"] }),
   drop: verb<W, Piano>({ run: (c, p) => c.drop(p.e), words: (p) => of(p.e, (e) => `${His(e)} end drops to 1. ${He(e)} gets 1 strength for each rung it fell`, "It drops to 1. Whoever holds it gets 1 strength for each rung it fell"), worth: () => 6, makes: ["tip"] }),

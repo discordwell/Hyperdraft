@@ -77,24 +77,38 @@ const aimsAt = (f: Fight, uid: string): "foe" | "place" | null => words.aims(fac
 /** Whom a card can be played at: one who lets go stands on it. */
 const targets = (f: Fight, uid: string): Body[] => people(f).filter((w) => w.place >= 0 || faceOf(f, uid).does.every((u) => u.v !== "startle"));
 
-/** Whether a key in the hand does this. */
 /**
- * What a key says when it lifts an end by fewer rungs than are printed on it: the ladder is broken off above it, or the end is tied fast. Null: it does
- * what is printed. Counted for the lifts a key begins with, since what comes before a later one moves the end first. Regression (12-23): a HOIST that
- * said 4 gave 2, and nothing told the stranger why.
+ * What a key says when it moves an end by fewer rungs than are printed on it: the ladder is broken off above it, the end is tied fast, or it hangs too
+ * low to go further down. Null: it does what is printed. Counted for what a key begins with, since that moves the end before what comes later. A key
+ * that asks which end is counted at both, and goes on saying what is printed where they are not alike: which one is meant nobody knows yet.
+ * Regression (12-23): a HOIST that said 4 gave 2, and nothing told the stranger why.
  */
 export function saysNow(f: Fight, uid: string): string | null {
   const { does } = faceOf(f, uid);
   let cut = false;
-  const now = [...does];
-  for (const [i, u] of does.entries()) {
-    if (u.v !== "up") break;
-    const e = u["e"] as End, n = u["n"] as number, goes = f.tied === e ? 0 : Math.max(0, Math.min(n, f.reach[e] - f.h[e]));
-    now[i] = { ...u, n: goes };
-    cut ||= goes < n;
-  }
+  const room = (e: End): number => (f.tied === e ? 0 : Math.max(0, f.reach[e] - f.h[e]));
+  const now = does.flatMap((u, i): typeof does => {
+    // Nothing but these came before it.
+    if (!does.slice(0, i + 1).every((x) => ["choose", "up", "both", "trade"].includes(x.v)) || u.v === "choose") return [u];
+    const n = u["n"] as number;
+    if (u.v === "up") {
+      const goes = Math.min(n, room(u["e"] as End));
+      cut ||= goes < n;
+      return [{ ...u, n: goes }];
+    }
+    if (u.v === "both") {
+      const goes = ENDS.map((e) => Math.min(n, room(e))) as [number, number];
+      cut ||= goes[0] < n || goes[1] < n;
+      return goes[0] === goes[1] ? [{ ...u, n: goes[0] }] : ENDS.map((e) => ({ v: "up", e, n: goes[e] }));
+    }
+    const [one, two] = (u["e"] === "chosen" ? ENDS : [u["e"] as End]).map((e) => ((down) => ({ down, ups: Math.min(down, room(other(e))) }))(f.tied === null ? Math.min(n, Math.max(0, f.h[e] - f.floor[e] - 1)) : n));
+    if (two !== undefined && (one!.down !== two.down || one!.ups !== two.ups)) return [u];
+    cut ||= one!.down < n || one!.ups < n;
+    return [{ ...u, n: one!.down, ...(one!.ups < one!.down ? { ups: one!.ups } : {}) }];
+  });
   return cut ? words.words(now) : null;
 }
+/** Whether a key in the hand does this. */
 export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));
 /** Why a card would do nothing now, at an end where it asks for one; null where it does something. */
 export function idle(f: Fight, uid: string, chosen: End | null = null): string | null {
@@ -115,6 +129,7 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
       mount: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
       still: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
       up: () => tied(e) ?? (faceOf(f, uid).does.every((x) => x.v === "up" && f.h[x["e"] as End] >= f.reach[x["e"] as End]) ? "That end is as high as it goes." : null),
+      both: () => (ENDS.every((x) => f.tied === x || f.h[x] >= f.reach[x]) ? "Both ends are as high as they go." : null),
       swap: () => either,
       counter: () => tied(e),
       drop: () => tied(e) ?? (lowest(e) ? "That end is as low as it goes." : null),
