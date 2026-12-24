@@ -3106,6 +3106,23 @@ test("in the new look what a hold falls to next turn stands after an arrow behin
   }
 });
 
+// Reported 2026-12-24: which wreck would not be paid was not to be seen, held or stowed.
+test("in the new look the wreck that somebody aboard keeps has a sign of theirs, held and stowed, and a smaller one that is caught takes it over", async () => {
+  const at = (people: readonly string[], more: Readonly<Record<string, string>> = {}): State => board({ hand: ["palm:9", "palm:9", "palm:9"], foes: [{ kind: "greaser", hull: 3, pull: 1, acts: [] }, { kind: "picket", hull: 90, acts: [] }], things: [{ kind: "wreck", n: 40, of: "boom", in: "a1" }, { kind: "wreck", n: 30, of: "pike", in: "a2" }], on: more, cubicles: [0, 1, 2], turn: 2, people });
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const theirs = async (s: State): Promise<readonly (string | undefined)[]> => {
+      rests = painted = whole = true; const stage = up(w, h, phone), its = stage as unknown as { icons: readonly { readonly id: string; readonly says: string }[] }; await lies(stage, s);
+      const ids = new Set(its.icons.filter((q) => /^Samira Haddad keeps it if the fight ends with this turn\.$/.test(q.says)).map((q) => q.id)); stage.dispose(); return [...ids].map((id) => s.things.find((x) => x.id === id)?.of ?? s.foes.find((x) => x.id === id)?.kind);
+    };
+    const s = at(["fatoumata"]), pike = s.things.find((x) => x.of === "pike")!.id;
+    expect(await theirs(s), `${w}: held`).toEqual(["pike"]);
+    expect(await theirs(step(K, s, `stow:${pike}:1`).state), `${w}: stowed`).toEqual(["pike"]);
+    expect(await theirs(at([])), `${w}: without her`).toEqual([]);
+    // The greaser breaks as this turn ends, and its wreck is the smallest then: it is no wreck yet, and the sign stands where it is counted.
+    expect(await theirs(at(["fatoumata"], { a0: "f1" })), `${w}: a smaller one`).toEqual([undefined]);
+  }
+});
+
 test("in the new look a hand that has to wait has a dot for the turn, and words only where it is pointed at", async () => {
   rests = painted = whole = true; const stage = up(), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[]; hot: string | null }, s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", hull: 90, acts: [] }], turn: 2 }); Object.assign(s.arms[0]!, { waits: "grab:a0:f1" });
   await lies(stage, s); expect(written.filter((q) => /next turn/i.test(q.s))).toEqual([]); const q = its.icons.find((i) => i.id === "a0")!; expect(q.says).toBe("Holds it next turn.");
@@ -3249,7 +3266,7 @@ test("in the new look what drifts, comes loose or is not paid for says it by an 
   } finally { rests = painted = whole = false; }
   expect(words).toEqual([]);
   expect(says["drifts"]!.some((q) => q.startsWith("Drifts off"))).toBe(true);
-  expect(says["not paid"]).toContain("Pays nothing if the fight ends with this turn.");
+  expect(says["not paid"]).toContain("Samira Haddad keeps it if the fight ends with this turn.");
   expect(says["loose"]).toContain("Comes loose as this turn ends.");
 });
 

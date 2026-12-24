@@ -3,6 +3,7 @@
 
 import type { FightAct, FightDoor, FightResult } from "../rules/fight-door.ts";
 import { fill } from "../rules/fill.ts";
+import type { KeptWreck } from "../rules/types.ts";
 import type { FightBook, Known } from "./engine.ts";
 import { can, Fight, forecast, guess, heldBy, keys, know, racksIn, seats, start, step } from "./engine.ts";
 import { value } from "./players.ts";
@@ -45,16 +46,18 @@ function pays(s: State, x: Thing): number {
 const many = <T>(x: T, times: number): T[] => Array.from({ length: times }, () => x);
 
 export function resultOf(k: Known, s: State): FightResult {
-  const wrecks: { foe: string; parts: readonly string[]; at?: number }[] = [], racks = racksIn(s);
+  const wrecks: { foe: string; parts: readonly string[]; at?: number }[] = [], kept: KeptWreck[] = [], racks = racksIn(s), where = (id: string): { at?: number } => (racks.has(id) ? { at: racks.get(id) as number } : {});
   let containers = 0;
   for (const x of s.things) {
     const times = pays(s, x);
+    const by = x.memo["whose"];
+    if (x.kind === "wreck" && x.of !== null && typeof by === "string" && (x.home !== null || isHeld(s, x.id))) kept.push({ foe: x.of, by, ...where(x.id) });
     if (times <= 0) continue;
     if (x.kind === "crate") containers += times * Math.max(1, x.bag.filter((b) => b === "crate").length);
     if (x.kind !== "wreck" || x.of === null) continue;
-    for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [], ...(racks.has(x.id) ? { at: racks.get(x.id) as number } : {}) }, times));
+    for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [], ...where(x.id) }, times));
   }
-  return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n), cost: s.cost ?? {} };
+  return { blood: s.blood, containers, wrecks, kept, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n), cost: s.cost ?? {} };
 }
 
 export function door(book: FightBook): Door {
@@ -79,6 +82,7 @@ export function door(book: FightBook): Door {
     noted: (s, a, since) => ({ from: since?.from ?? s, acts: [...(since?.acts ?? []), named(k, s, a.key)] }),
     without: (since, hand) => without(k, since, hand),
     forecast: (s) => forecast(k, s).state,
+    won: (s) => s.over === null && (s.comes ?? []).length === 0 && s.foes.every((f) => k.foes.get(f.kind)?.meek === true) && forecast(k, s).state.over === "won",
     over: (s) => s.over,
     health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + fullHull(k.foes.get(x.kind)!, s.hulls ?? 1) + (x.blood ?? 0), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },
     value: (s) => value(k, s),

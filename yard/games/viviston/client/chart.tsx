@@ -28,6 +28,7 @@ import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
+import { Wreck } from "./fight/wreck.tsx";
 import { CALLED, CALLS, badgeSize, berth, charted, cityAt, cityRects, covers, drawnIn, endLetters, endWide, faceWide, fromAfar, groundOf, herLong, isLight, layout, markOf, type Lying, nameAt, type Rect, type Signed, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
@@ -388,6 +389,15 @@ export function Locked({ id, size, whole }: { readonly id: string; readonly size
   );
 }
 
+/** The only wreck there would be, and the face of whoever aboard keeps it: nothing is offered then (reported 2026-12-24: a prison ship alone paid nothing, and one of its parts was offered still). */
+function OnlyOne({ foe, by, w }: { readonly foe: string; readonly by: string; readonly w: number }) {
+  return <span className="pl-kept" {...useTip({ title: nameOf(by), line: `${linesOf(by).asks ?? ""} ${CHART.only}` })}><Wreck id={foe} n={1} w={w} /><Face id={by} size={Math.round(w * 0.36)} /></span>;
+}
+/** Whoever aboard keeps the smallest wreck, after the words that leave it out. */
+function AllBut({ by, size }: { readonly by: string; readonly size: number }) {
+  return <span className="pl-but" {...useTip({ title: nameOf(by), line: linesOf(by).asks ?? "" })}>{CHART.but} <Face id={by} size={size} /></span>;
+}
+
 /** She has gone to a stop in this act, beyond the one where she came in. */
 const hasGone = (obs: Observation): boolean => obs.chart.stops.some((s) => s.been && s.kind !== "gate");
 
@@ -453,16 +463,19 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
           <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}{((asks) => asks !== null && <Asks id={f.id} asks={asks} size={phone ? 14 : 20} />)(asksOf(f.id))}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
           {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
           {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
-          {pays !== null && (
+          {phone && pays?.kept?.all === true && <OnlyOne foe={stop.foes[0]!.id} by={pays.kept.by} w={92} />}
+          {pays !== null && pays.kept?.all !== true && (
             <section className="pl-may">
-              <h3>{CHART.carries}</h3>
+              <h3>{CHART.carries}{phone && pays.kept !== null && <>, all <AllBut by={pays.kept.by} size={20} /></>}</h3>
               <div className="hf-row" style={{ maxWidth: cols * (stamp + 8) }}>{parts.map((id) => { const card = { id, level: 0, way: null } as const; return <Tile key={id} card={card} send={send}><Carried id={id} w={stamp} h={few ? 86 : phone ? 28 : 44} size={few ? 15 : phone ? 10 : tight ? 12 : 13} /></Tile>; })}</div>
             </section>
           )}
           {pays !== null && !phone && (
-            <section className="pl-pays" data-locked={locked !== null}>
-              <h3>{CHART.each}</h3>
-              <p>{CHART.gives(pays).map((line) => <Fragment key={line}>{line} <br /></Fragment>)}</p>
+            <section className="pl-pays" data-locked={locked !== null} {...(pays.kept?.all === true ? { "data-kept": "" } : {})}>
+              {pays.kept?.all === true ? <OnlyOne foe={stop.foes[0]!.id} by={pays.kept.by} w={tight ? 104 : 130} /> : <>
+                <h3>{CHART.each}{pays.kept !== null && <> <AllBut by={pays.kept.by} size={26} /></>}</h3>
+                <p>{CHART.gives(pays).map((line) => <Fragment key={line}>{line} <br /></Fragment>)}</p>
+              </>}
               {pays.arm && <p><b>{CHART.arm}</b></p>}
               {held?.is === "person" && <Locked id={held.id} size={tight ? 44 : 64} whole />}
               {held?.is === "stranger" && <p><b>{CHART.person}</b></p>}

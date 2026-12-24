@@ -298,6 +298,7 @@ export const rules: Rules = {
   goesOn: (kind) => /even caught|caught or not/i.test(KINDS[kind]?.text ?? ""),
   front: (f, rib) => ask(f).front(rib),
   keeps: (f) => ask(f).keeps(),
+  kept: (f) => new Map(f.things.flatMap((x) => { const by = x.memo?.["whose"]; return typeof by === "string" && x.memo?.["pays"] === 0 ? [[x.id, by] as const] : []; })),
   paid(f) {
     let it = payment.get(f);
     if (it === undefined) {
@@ -443,6 +444,7 @@ export const rules: Rules = {
   relights: book.numbers.relights,
   dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), free: (f) => free(state(f)), seats: (f, id) => seated(f, id), bays: (f, hand) => ask(f).bays(hand), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
+  takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
     if (end === "lost") return "lost";
