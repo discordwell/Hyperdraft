@@ -32,7 +32,7 @@ import { comesHidden, fixedByNow, GOLDER, listens, plainCounts, wouldFix } from 
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
-import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
+import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitHits, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
@@ -283,7 +283,7 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, { deals }: Landi
   const name = capitalize(foeName(es, foe));
   if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
   const left = standsAt(es, s, foe.uid, deals);
-  const back = spitsBack(es, foe.uid, foe.hp - left);
+  const back = spitHits(es, foe.uid, foe.hp - left);
   return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), ...(isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? [`${name} stops at ${left}, and nothing carries on past her.`] : stands !== null ? [`${name} stands at ${stands}.`] : []), ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 

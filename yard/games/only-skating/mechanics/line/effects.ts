@@ -60,7 +60,7 @@ export type At = {
   /** Block gained (`blockGained`). */
   readonly gained: number;
   readonly foe: EnemyUid | null;
-  /** Who stood there as her landing came down (`fell`): one the fall lets in is none of "the others" (2026-12-24: Dominoes felled him as he stepped in, and LAND had said what he would do to her). */
+  /** Who stood there beside the one who falls, as her landing came down (`fell`): neither he, up again, nor one the fall lets in is one of "the others" (2026-12-24: Dominoes felled him as he stepped in, and LAND had said what he would do to her). */
   readonly others: ReadonlySet<number> | null;
   /** The foe the card was aimed at as it was played. */
   readonly aim: EnemyUid | null;

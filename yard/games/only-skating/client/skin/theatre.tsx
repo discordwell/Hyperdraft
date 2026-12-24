@@ -23,6 +23,8 @@ import { buildAt, paintedFor } from './materials.ts';
 import { lampAt } from './lamp.ts';
 import { bodied, comes, manned } from './figures.ts';
 import { outlineOf } from './outline.ts';
+import { DARK } from '../boss-comes.ts';
+import { dustUnder, type Shaken } from './dust.ts';
 
 export { step, type Step };
 
@@ -43,8 +45,8 @@ function fightCast(key: string, mode: Step, rank: number) {
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
   if (!heroGodsOf(key)) {
     const muzzle = rig.root.getObjectByName('muzzle'), way = wayOf(key);
-    const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
-    return { ...whole, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, whole.animate) : {}) };
+    const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : 'shakes' in rig ? shaken(rig.animate, rig.shakes, root) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
+    return { ...whole, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, key, root, whole.animate) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -104,6 +106,19 @@ function sinking(rig: ReturnType<typeof makeCast>, stands: Cast['animate']): Pic
         part.scale.lerpVectors(from[i]!.size, to[i]!.size, k);
       });
     },
+  };
+}
+
+/** One who waits in the dark (boss-comes.ts) shakes dust loose as the blow falls that lights him. */
+function shaken(animate: Cast['animate'], from: readonly Shaken[], root: Object3D): Cast['animate'] {
+  const dust = dustUnder(root, true);
+  let dark = false;
+  return (time, attack, hit, act, told) => {
+    const was = dark;
+    dark = told?.mood?.[DARK] === 1;
+    if (was && !dark && time > 0) for (const { at, up, size } of from) dust.comes(time, at, size, up);
+    dust.draw(time, 0);
+    return animate(time, attack, hit, act, told);
   };
 }
 
