@@ -4,6 +4,7 @@ import { CARDS, PARTS, plain } from './cards.mjs'
 import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, onwards, parries, parry, reach, say, smallOf, struck, sleeps, sunk, under, wake, watches, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
+import { rule } from './ends/index.mjs'
 
 export const sid = (p) => `s${p.id}`
 /** Whoever she has taken is hers when the fight is won (../../run/table.mjs, TAKEN): their kinds, in the order they were taken. What blows up in the taking is nobody's, and he keeps no such list. */
@@ -107,12 +108,15 @@ function tube(s) {
 export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, fuel: p.fuel, rests: !!p.rests, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
 
 // ---------------------------------------------------------------- where it can be sent
+const LEVEL = () => 0
+/** So many spaces more the rule of an end makes of a flight's way from one place to another. */
+const climb = (s) => rule(s).climbs?.(s) ?? LEVEL
 /** Every place it can be sent to: cell number to how far. Flights go over everything, the others only where a way is free, through each other. Into rubble and out of it is two spaces. */
 export function ways(s, p, g = grid(s)) {
   if (p.held || p.card === 'claw') return new Map()
   const K = CARDS[p.card], to = new Map(p.on === null || p.on === 'here' || p.gone ? [] : [[p.y * W + p.x, 0]]), { go } = p, rough = (n) => (s.rubble.length && s.rubble.includes(n) ? 1 : 0) // whoever is with a foe can be told to stay where it is
   const from = p.y * W + p.x, out = rough(from)
-  if (K.fly) { for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j, n = y * W + x, far = Math.abs(i) + Math.abs(j) + out + rough(n); if ((i || j) && far <= go && IN(x, y) && room(g[n])) to.set(n, far) } return to }
+  if (K.fly) { const climbs = climb(s); for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j, n = y * W + x, far = Math.abs(i) + Math.abs(j) + out + rough(n) + climbs(p.x, p.y, x, y); if ((i || j) && far <= go && IN(x, y) && room(g[n])) to.set(n, far) } return to }
   const seen = new Map([[from, 0]]), line = Array.from({ length: go + 1 }, () => []); line[0].push(from)
   for (let k = 0; k < go; k++) for (const c of line[k]) if (seen.get(c) === k) { const x = c % W, y = (c - x) / W, slow = rough(c); for (const [dx, dy] of D) { const a = x + dx, b = y + dy, n = b * W + a, v = g[n]; if (!IN(a, b) || !(room(v) || (v >= 40 && v < 55))) continue; const far = k + (slow || rough(n) ? 2 : 1); if (far > go || seen.get(n) <= far) continue; seen.set(n, far); line[far].push(n); if (room(v)) to.set(n, far) } }
   return to
@@ -143,7 +147,7 @@ const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
 /** The bays it can come aboard by. */
 export function homes(s, p, to) {
   const K = CARDS[p.card]; if (K.stays) return []
-  return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) + (inRubble(s, p.x, p.y) ? 1 : 0) <= p.go : to.has(y * W + x)) }))
+  return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) + (inRubble(s, p.x, p.y) ? 1 : 0) + climb(s)(p.x, p.y, x, y) <= p.go : to.has(y * W + x)) }))
 }
 /** Beside which part of the great ship h the place x, y lies: a bay 0 to 5, 'bow', 'stern', or null. */
 export function partOf(h, x, y) { const [t, o] = rel(h, x, y); return Math.abs(o) === 2 && Math.abs(t) <= 3 ? (o < 0 ? 0 : 3) + bayAt(t) : Math.abs(o) <= 1 && Math.abs(t) === 4 ? (t > 0 ? 'bow' : 'stern') : null }
