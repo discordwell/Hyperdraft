@@ -95,18 +95,22 @@ describe("a story's page painted whole", () => {
     for (const key of Object.keys(DRAWN_ON)) expect(wholeOf(key, all, PLATE), key).toMatch(/^<rect width="1672" height="941" fill="#[0-9a-f]{6}"\/><image /);
   });
 
-  // Regression (filmed, 2026-12-24): with the painting on its way, the boss stood in its bars on that flat colour.
+  // Regression (filmed, 2026-12-24): with the painting on its way, the boss stood in its bars on that flat colour, and
+  // SCP-3125 on his lens.
   it("shows what the game draws on a painting only where that painting is", () => {
+    let lenses = 0;
     for (const [key, on] of Object.entries(DRAWN_ON)) {
-      const drawn = on!.drawn(), page = wholeOf(key, { [under(key)]: "/painting.webp" }, PLATE)!;
-      if (drawn === "") continue;
-      const [, mask, painting] = /<mask id="([^"]+)"[^>]*><use href="#([^"]+)"\/><\/mask>/.exec(page)!;
-      expect(page.endsWith(`<g mask="url(#${mask})">${drawn}</g>`), key).toBe(true);
-      expect(page, key).toMatch(new RegExp(`<image [^>]*href="/painting.webp"[^>]*id="${painting}"`));
-      // Held without its painting, there is nothing for it to be seen on.
-      const held = holding(page);
-      expect([held.waits, held.svg.includes(`id="${painting}"`)], key).toEqual([["/painting.webp"], false]);
+      const wholes = { [under(key)]: "/painting.webp" }, page = wholeOf(key, wholes, PLATE)!, framed = key === DAY_ONE ? "" : drawn(artWith(wholes), key);
+      // The mask is filled by the painting alone, which is not in the drawing until its file is here.
+      expect(page, key).toMatch(/<mask id="painting-there"[^>]*><use href="#painting"[^>]*\/><\/mask>/);
+      expect(holding(page), key).toEqual({ svg: expect.not.stringContaining('id="painting"'), waits: ["/painting.webp"] });
+      const strips = on!.drawn();
+      if (strips !== "") expect(page.endsWith(`<g mask="url(#painting-there)">${strips}</g>`), key).toBe(true);
+      const lens = framed.split('<g data-smudge="smudge-lens"');
+      if (lens.length > 1) expect(lens[0]!.endsWith('<g mask="url(#painting-there)">'), key).toBe(true);
+      lenses += lens.length - 1;
     }
+    expect(lenses).toBeGreaterThan(0);
   });
 
   it("leaves no old Beast on any page once all of them are there", () => {

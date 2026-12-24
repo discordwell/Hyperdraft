@@ -50,7 +50,7 @@ import { greyManShutIn } from "./skin/shut_in.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
 import type { Wholes } from "./whole.ts";
-import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
+import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
 import type { Round } from "./skin/cast-drawn.ts";
@@ -826,9 +826,9 @@ const viewOf = (key: string, size: Size): View => {
 };
 
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
-const framed = (key: string, page: string): Drawn => (size) => {
+const framed = (key: string, page: string, onIt: (drawn: string) => string = (drawn) => drawn): Drawn => (size) => {
   const view = viewOf(key, size);
-  return svg(size, carriedOn(page, PLATE, view, size) + onHisLens(sceneOf(key), view, LENS_LEFT[key]), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
+  return svg(size, carriedOn(page, PLATE, view, size) + onIt(onHisLens(sceneOf(key), view, LENS_LEFT[key])), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
 };
 
 /**
@@ -841,7 +841,7 @@ const framed = (key: string, page: string): Drawn => (size) => {
  */
 function panel(key: string, wholes: Wholes): Drawn {
   const page = wholeOf(key, wholes, PLATE);
-  if (page !== null) return framed(key, page);
+  if (page !== null) return framed(key, page, withPainting);
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
   if (key === ART.together) return together;

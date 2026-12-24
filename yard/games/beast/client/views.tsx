@@ -1961,7 +1961,7 @@ function RestedOver(props: Dressed) {
         )}
         {/* The way on, drawn as a control: the whole page takes the press, and this says so. Regression (T7 r10 p1,
             looker-first-timer 15, 2026-12-15): "YOU SLEPT. GO ON." stood with no control drawn, waiting for a click. */}
-        <span data-go-on="" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
+        <span data-go-on="" data-outline="here" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
           {RESTED_WORDS.go}
         </span>
       </TipButton>
