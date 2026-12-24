@@ -283,7 +283,7 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Wheels", pic: "char/mentor/idle" },
-    examples: ["why did my line do nothing", "a name, a number, a word", "skeleton with a spear", "how do I stop wiping out", "720", "what do I owe"],
+    examples: ["why did my line do nothing", "when should I land", "skeleton with a spear", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
     how: { pic: "char/player/idle" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
@@ -307,8 +307,6 @@ export const entries: OwnEntries = {
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
   pairsBy: PAIRS,
-  without: { "u:undercity": "it is told as a stop" },
-  questionsOn: { "u:undercity": "s:undercity" },
   asks: {
     "t:block": ["armour", "armor", "shield", "defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["retain", "keep a card"], "t:rest": ["campfire", "heal"], "t:hard-fight": ["elite"], "t:stash": ["treasure", "chest", "event"], "t:energy": ["mana"], "t:bar": ["multiplier", "combo"], "t:style": ["power"], "t:land": ["attack", "hit"], "t:ride": ["end turn", "wait"],
     "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],
