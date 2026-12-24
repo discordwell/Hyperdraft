@@ -485,9 +485,10 @@ export class Lamp {
 
   destroy(): void {
     this.picture.stop();
+    // Before the sprites go: one that is destroyed has no texture any more.
+    this.bright.texture.destroy(true);
     this.back.destroy({ children: true });
     this.front.destroy({ children: true });
-    this.bright.texture.destroy(true);
     this.hands?.destroy(true);
   }
 }
