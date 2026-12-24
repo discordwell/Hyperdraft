@@ -54,7 +54,7 @@ HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True, tries=60
 GUIDE = replace(HARD, foe=True)  # what a guest is advised by
 
 JUDGE = learned()
-BEGINS = 20.0  # what a robot to begin with in the opening hand is worth, in points of 100
+BEGINS = 30.0  # what a robot to begin with is worth, in points of 100: without one 15 of 100 are won, with one 43
 LOST = -300.0  # a turn after which what stands there already wins for the other side
 
 # ---------------------------------------------------------------- one attack
