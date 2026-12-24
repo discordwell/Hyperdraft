@@ -718,8 +718,8 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   return { title: "Changes nothing", line: "No card to its right is one it changes, so what it gives goes to waste." };
 }
 
-/** The glyph a road's number is drawn with: a Cairn, a drystone wall, a tier, a card laid. */
-export const SCALE_GLYPH: Readonly<Record<Scale["op"], GlyphName>> = { hitStanding: "cairn", foldMend: "wall", edgeTier: "tier", countLaid: "card" };
+/** The glyph a road's number is drawn with: a Cairn, raised walls (a wall alone is a wall's health; as asked, 2026-12-23), a tier, a card laid. */
+export const SCALE_GLYPH: Readonly<Record<Scale["op"], GlyphName>> = { hitStanding: "cairn", foldMend: "fold", edgeTier: "tier", countLaid: "card" };
 
 /**
  * A count a road reads in the Work as laid (`CourseTurn.scales`), as a chip: its glyph and its count, its words a
