@@ -279,13 +279,15 @@ export const movesSays = (m: NonNullable<PlayPreview["moves"]>): TipWords => ({ 
  * moved into this fight, whole, from its first frame on (You Won a House!; as asked, 2026-12-24). What another card held
  * says over that head is drawn after it, in its place.
  */
-export function Houses(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly stage: Rect; readonly u: number }) {
-  const { stage, u } = props, moves = props.preview?.moves;
+export function Houses(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+  const { cage, stage, u } = props, moves = props.preview?.moves;
+  const row = Math.min(cage.y - 4 * u, ...props.things.filter((t) => t.x.inCage).map((t) => t.head.y));
   return props.things.flatMap((t) => {
     const goes = moves?.uid === t.x.uid ? moves : null, came = t.x.marks.find((m) => m.id === "moved");
     if (goes === null && came === undefined) return [];
-    // In the cage the next moves stand in a row over the bars, so it hangs at the thing's own head; over the tag that says when one runs in, where it wears that.
-    const over = tagAt(t, stage, u), at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 24 * u, y: t.box.y - 12 * u, w: 48 * u, h: 34 * u } : dueOf(t.x) === null ? over : { ...over, y: over.y - 36 * u };
+    // In the cage the next moves stand in a row over the bars, so it hangs over that row: at the thing's head it lay on what the
+    // door pays (regression, seen on a still 2026-12-24). Over the tag that says when one runs in, where it wears that.
+    const over = tagAt(t, stage, u), at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 24 * u, y: row - 72 * u, w: 48 * u, h: 34 * u } : dueOf(t.x) === null ? over : { ...over, y: over.y - 36 * u };
     return [
       <Said key={t.x.uid} tip={goes === null ? tipOf(t.x.name, { title: came!.name, line: came!.tip }) : movesSays(goes)} attrs={goes === null ? { "data-moved-in": String(t.x.uid) } : { "data-moves-out": String(t.x.uid), "data-preview": "" }} at={at} style={{ display: "flex", justifyContent: "center" }}>
         <Tag faint={goes !== null} u={u}><Glyph name="house" size={22 * u} />{goes?.caged === true && <Glyph name="runs" size={18 * u} />}</Tag>
@@ -1039,7 +1041,7 @@ export function Signs(props: SignsProps) {
         const cards = t.x.foe?.ask === "scp_106" ? [] : (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
         return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
       })}
-      <Houses things={props.things} preview={props.preview} stage={props.stage} u={u} />
+      <Houses things={props.things} preview={props.preview} cage={props.cage} stage={props.stage} u={u} />
       {loose.map((t) => {
         const cap = does.find((s) => s.kind === "caps" && "thing" in s.on && s.on.thing === t.x.uid)?.n;
         return cap === undefined ? null : (

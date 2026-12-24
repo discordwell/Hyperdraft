@@ -229,6 +229,13 @@ describe("You Won a House!", () => {
       expect(line.inCage).toBe(caged);
       expect(tags(page(s, form), "data-moved-in")).toEqual([[String(line.uid), false]]);
       expect(plateMarks(line).map((m) => m.id)).not.toContain("moved");
+      // Regression (seen on a still, 2026-12-24): over one in the cage it lay on what the door pays.
+      const box = (attr: string): { readonly top: number; readonly h: number } => {
+        const style = new RegExp(` ${attr}="[^"]*"[^>]* style="([^"]*)"`).exec(page(s, form))![1]!, px = (k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[0-9.]+)px`).exec(style)?.[1] ?? Number.NaN);
+        return { top: px("top"), h: px("height") };
+      };
+      const sign = box("data-moved-in");
+      if (caged) expect(sign.top + sign.h).toBeLessThan(box("data-cage-pays").top);
     }
     expect(tags(page(run("moths"), form), "data-moved-in")).toEqual([]);
   });
