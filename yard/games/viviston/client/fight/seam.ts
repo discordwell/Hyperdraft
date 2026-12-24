@@ -160,6 +160,8 @@ export interface Rules {
   bays?(f: Fight, hand: string): readonly number[];
   /** The cubicle of everything that stands in her, by its number. */
   racks?(f: Fight): ReadonlyMap<string, number>;
+  /** The cubicles in which nothing stands, without those of what is only out of them, while there are others (asked for so, 2026-12-24). */
+  free?(f: Fight): readonly number[];
   /** Whether a light goes out in the city if the turn ends as things are. */
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */

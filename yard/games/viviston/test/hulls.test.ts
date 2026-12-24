@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import type { Hull } from "../client/fight/hulls-types.ts";
 import { stand, Strikes } from "../client/fight/strikes.ts";
-import { fitsIn, slidOver, turnedBy } from "../look/hull.ts";
+import { fitsIn, leftOf, slidOver, turnedBy } from "../look/hull.ts";
 import { SLAPS } from "../look/moves.ts";
 import { hangsAt, shipOf } from "../look/ships.ts";
 import { createHulls, inOrder } from "../ship-painted/hulls.ts";
@@ -39,6 +39,11 @@ test("a ship is smaller where the next one stands close, and never for the way i
 });
 
 // One movement lands in every bay it strikes, in turn, as the blood falls (asked for so, 2026-12-23).
+// What was left of a Raider was a picture of a whole one with its plates burst in the middle: in her hand and in her hold it looked like a sound ship (found on 2026-12-24).
+test("what she keeps of the ships she meets the most is a part torn off them, and never as long as the ship", () => {
+  for (const kind of ["picket", "ram", "lighter"]) for (const n of [0, 1, 2]) { const s = shipOf(kind, n)!; expect(typeof s.left, kind).toBe("object"); expect(leftOf(s).w / s.w, kind).toBeLessThan(0.7); }
+});
+
 test("a ship that strikes several bays is told of each of them, and that it reached them one after the other", () => {
   const strikes = new Strikes(), bays = [900, 780, 660].map((x) => ({ x, y: 400 })), LEAD = 0.75, APART = 0.105, at = (t: number) => strikes.doing("f1", t)!.rows.map((row) => row.t >= 0);
   strikes.add({ id: "f1", weapon: "ram", to: bays[0]!, bow: { x: -100, y: 0 }, size: 1, fixed: false, way: SLAPS }, 10, LEAD); bays.slice(1).forEach((to, i) => strikes.goesOn("f1", to, 10, LEAD + APART * (i + 1)));
