@@ -251,7 +251,10 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   arms: {
     // It is the number she weighs a striker by, and it stands in no strike that shows until one is sent.
-    now: (at) => `Each of those is a light strike of ${owedStrike(at)}.`,
+    now: (at) => {
+      const a = shownAction(at.es, at.e);
+      return a === null || strikesIn(a) ? `Each of those is a light strike of ${owedStrike(at)}.` : "None of those this turn.";
+    },
     owes: (at) => owedStrike(at),
     heeds: ({ es }) => es.enc.turn > 1,
     // How many arms are down: none while she gives orders, and with the forecast's turn ended as many as she has told to strike.
