@@ -6,7 +6,8 @@
 /**
  * Sizes in design px: the row, which ends left of his feet, how much wider CONTINUE is than each beside it, the room
  * between, the word's line, and the lines under them, whose size keeps what Hard does within HARD's own width in three
- * lines at the most (as asked, 2026-12-24: under TUTORIAL it read as said of that).
+ * lines at the most (as asked, 2026-12-24: under TUTORIAL it read as said of that). On CONTINUE's still the disc lies at the
+ * lower left, off his eyes and mouth (as asked, 2026-12-24): he fills that one.
  */
 const DESK = { row: 906, wider: 1.32, gap: 14, word: 46, px: 30, says: 16 } as const;
 export const PHONE = { wider: 1.25, gap: 10, word: 26, px: 18, says: 12 } as const;
@@ -24,6 +25,7 @@ button.beast-way { position: relative; display: block; width: 100%; min-height: 
 .beast-way-still > img { filter: brightness(0.66) saturate(0.85); transition: filter 140ms ease-out; }
 .beast-way-disc { position: absolute; inset: 0; display: none; place-items: center; }
 .beast-way-disc > svg { width: auto; height: 54%; }
+[data-of="continue"] .beast-way-disc { place-items: end start; inset: 4% 3%; }
 .beast-way-word { display: flex; align-items: center; gap: 0.4em; height: ${DESK.word}px; padding: 0 14px; white-space: nowrap; font-size: ${DESK.px}px; }
 .beast-way-word > svg { width: 0.5em; height: 0.6em; flex: none; }
 .beast-way-asks { position: absolute; left: 0; right: 0; bottom: ${DESK.word}px; min-height: calc(100% - ${DESK.word}px); z-index: 1; display: grid; align-content: center; padding: 6px 12px; box-sizing: border-box; background: var(--btn); box-shadow: 0 0 0 3px var(--focus); color: var(--on-btn); font: 500 17px/1.28 var(--font-body); text-wrap: balance; }

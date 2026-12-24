@@ -20,7 +20,7 @@ export type { LitKind, LitThing, Stands } from "./lit-thing.ts";
 
 const ANCHOR = "[data-tip], [data-card-uid], [data-thing], [data-term]";
 /** What is no thing of the page: what stands over all of it, what is on its way, and what an explanation says. */
-const NOT = '[inert], [data-region="corner"], [data-region="wiki"], [data-region="guide"], [data-tip-open], [data-fx], [data-drag-ghost], [data-drag-back], [data-flies]';
+const NOT = '[inert], [data-region="corner"], [data-region="wiki"], [data-region="guide"], [data-tip-open], [data-fx], [data-drag-ghost], [data-drag-back]';
 
 type Raw = { readonly el: Element; readonly to: string; readonly r: DOMRect; readonly title: string; readonly says: string; readonly card: { readonly face: CardFace; readonly el: Element } | null; readonly drawn: readonly Element[] };
 
