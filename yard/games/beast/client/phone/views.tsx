@@ -51,7 +51,7 @@ import { InHerHands, stacked, studyPlace } from "../study.tsx";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
-import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, AheadItem, OwedItem, aheadNow, Plain, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
+import { usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, deckGroups, AheadItem, OwedItem, aheadNow, Plain, PlainButton, skipIsAll, Price, Reading, Wall, choiceParts, finishWords, leaveTip, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, useStudyAll, PAGE_WORK, workOf, studyHead, studyLeft, studyParts, useHeadTip, HeadGone, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
@@ -66,6 +66,7 @@ import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
 import { heldWords, trophyThing } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
+import { MAIN_KEY } from "../keys.ts";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as views.tsx `viewsOf` hands them. */
@@ -172,7 +173,7 @@ function PhonePage(props: Dressed & { readonly region: string; readonly children
 }
 
 /** The plain ways on (SKIP, LEAVE, BACK), each at its place in the column's foot. */
-function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly next?: CSSProperties }) {
+function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly next?: CSSProperties; readonly main?: boolean }) {
   return (
     <>
       {props.legal.map((l, i) => {
@@ -180,7 +181,7 @@ function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]
         if (r === null) return null;
         return (
           <div key={l.key} data-way="" style={{ ...box(r), display: "flex" }}>
-            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} {...(props.next === undefined ? {} : { next: props.next })} />
+            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} {...(props.next === undefined ? {} : { next: props.next })} main={props.main === true} />
           </div>
         );
       })}
@@ -262,7 +263,7 @@ function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; rea
 function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: string; /** The machine sells here: no price of it shakes (vending.tsx). */ readonly noSale?: boolean; readonly lacks?: string | null; readonly control: string; readonly moveOn?: string; readonly children: ReactNode; readonly onPressed?: () => void }) {
   return (
     <span {...(props.noSale === true ? { "data-no-sale": "" } : {})} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "stretch" }}>
-      <ActionButton actionKey={props.k} short={props.lacks} {...(props.reason === undefined ? {} : { reason: props.reason })} control={props.control} {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.onPressed === undefined ? {} : { onPressed: props.onPressed })} style={{ flex: 1, minHeight: TAP, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 15 }}>
+      <ActionButton actionKey={props.k} short={props.lacks} attrs={MAIN_KEY} {...(props.reason === undefined ? {} : { reason: props.reason })} control={props.control} {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.onPressed === undefined ? {} : { onPressed: props.onPressed })} style={{ flex: 1, minHeight: TAP, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 15 }}>
         {props.children}
       </ActionButton>
     </span>
@@ -389,7 +390,7 @@ export function PhoneReward(props: Dressed) {
         const r = rectOf(l, `bonus ${i + (taken === null ? 1 : 2)}`);
         return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
       })}
-      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} />
+      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} next={NEXT_PHONE} main={skipIsAll(parts)} />
       {shown !== null && (
         <PhoneSheet
           room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
@@ -552,7 +553,7 @@ export function PhoneShop(props: Dressed) {
           </Machine>
         </div>
         <PhoneHeading glyph="shop" words={SHOP_HEADING} r={rectOf(l, "heading")!} />
-        <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
+        <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} main />
         {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
       </div>
       {opened && <TakeOutDeck o={o} parts={parts} top={PHONE.bar} send={props.send} onTaken={setGone} />}

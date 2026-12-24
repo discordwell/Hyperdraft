@@ -24,6 +24,7 @@ import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
 import { NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
+import { MAIN_FACE } from "./keys.ts";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
 export type TrayThing =
@@ -133,7 +134,7 @@ export const SHORT: CSSProperties = { filter: "grayscale(0.85) brightness(0.55)"
 /** What the tag of a tray taken up becomes: the button that buys it. The whole tray is that button, so this is its look. */
 function Buy(props: { readonly t: Tray }) {
   return (
-    <span data-buy="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", border: `3px solid ${PALETTE.pink}`, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
+    <span data-buy="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", ...MAIN_FACE, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
       BUY <Price n={props.t.price} full={props.t.full} />
     </span>
   );

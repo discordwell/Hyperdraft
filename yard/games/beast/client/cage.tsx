@@ -61,6 +61,7 @@ import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, stat
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
+import { MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { useAwaited } from "./quiet.ts";
 import type { Awaited } from "./quiet.ts";
 import { barsDrawn, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
@@ -1206,7 +1207,7 @@ export const WALK_AWAY_WORDS = "WALK AWAY";
 
 const { labelH: LABEL_H, gap: GAP } = ENDS;
 
-const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
+const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", ...MAIN_FACE, fontSize: "var(--fs-lg)", flex: "none" };
 
 /**
  * When an end of the turn the player pressed was last taken, on the clock a press's `timeStamp` reads
@@ -1320,11 +1321,11 @@ function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer
   const gate = useEndGate();
   const goes = useTip({ ...ENTER_TIP, key: GO_IN_KEY }), leaves = useTip({ title: props.press.name, line: "", key: PRESS_KEY });
   const h = Math.min(72, Math.floor((b.h - GAP) / 2));
-  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 14, fontSize: "var(--fs-lg)" };
+  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", fontSize: "var(--fs-lg)" };
   const icon = Math.min(34, h - 16);
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP, zIndex: "var(--z-live)" }}>
-      <ActionButton actionKey={props.disabled ? null : props.enter.key} moveOn="go-in" control={CONTROL.goIn} tip={goes} style={face}>
+      <ActionButton actionKey={props.disabled ? null : props.enter.key} moveOn="go-in" control={CONTROL.goIn} tip={goes} attrs={MAIN_KEY} style={face}>
         <Glyph name="gate" size={icon} />
         <span className="display">{GO_IN_WORDS}</span>
       </ActionButton>
@@ -1434,9 +1435,9 @@ function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h:
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", textTransform: "none" }}>
         <Glyph name="hold" size={icon} />
-        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 3px" }}>
+        <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
           {HOLD_WORDS}
         </span>
       </ActionButton>

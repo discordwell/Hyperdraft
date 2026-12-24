@@ -106,6 +106,7 @@ import { ScriptOver, inCut, GateSays } from "../script-stage.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
 import { deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
+import { MAIN_KEY } from "../keys.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -456,7 +457,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         <>
           <ChoicePrompt choice={b.choice} spot={l.choice} giving={b.cage?.giving} oneRow />
           {b.done !== null && (
-            <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" style={{ ...box(l.done), fontSize: 18 }}>
+            <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...box(l.done), fontSize: 18 }}>
               DONE
             </ActionButton>
           )}
@@ -571,7 +572,7 @@ function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: Ti
   const opens = (props.n !== undefined && props.n > 0) || (props.pile === "discard" && (out.length > 0 || used > 0));
   const tip = useSaid(props.pile === "discard" ? discardWords(out, used, opens, words, props.usedWords) : { title: words.title, line: `${words.line}${opens ? ` ${PILE_OPENS}` : ""}` });
   return (
-    <button type="button" {...tip} {...(opens ? OPENS_ONLY : {})} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={props.n === undefined ? words.title : `${words.title}: ${props.n}`} onClick={() => opens && props.open()} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minHeight: TAP, minWidth: props.pile === "discard" ? 58 : TAP + 8, padding: "0 4px", border: "none", fontSize: 15, position: "relative", ...props.style }}>
+    <button type="button" {...tip} {...(opens ? OPENS_ONLY : {})} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={props.n === undefined ? words.title : `${words.title}: ${props.n}`} onClick={() => opens && props.open()} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minHeight: TAP, minWidth: props.pile === "discard" ? 58 : TAP + 8, padding: "0 4px", ...(opens ? {} : { border: "none", background: "transparent" }), fontSize: 15, position: "relative", ...props.style }}>
       <Glyph name={props.pile} size={20} />
       {props.n === undefined ? null : <span data-value-of={VALUE[props.pile]}>{props.n}</span>}
       {props.pile === "discard" && out.length > 0 && (
@@ -1231,6 +1232,8 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
   const face = END_FACE[o.payload];
   const waits = useAwaited(props.waits ?? null);
   const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: props.atDoor || waits ? "" : endLine(o, undefined, props.noHold) });
+  // At the open door it is going in that carries on (cage.tsx `DoorChoices`), and on every other turn its end.
+  const main = props.atDoor === true ? o.payload === "enter" : o.payload === "press";
   const tall = props.r.h >= 80;
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the
   // disc the price ran out of the button (2026-12-22).
@@ -1252,7 +1255,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
     </>
   );
   return (
-    <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
+    <ActionButton actionKey={o.key} moveOn={face.moveOn} control={face.control} tip={tip} {...(main ? { attrs: MAIN_KEY } : {})} style={{ ...box(props.r), display: "flex", flexDirection: tall || under ? "column" : "row", alignItems: "center", justifyContent: "center", gap: under ? 2 : tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
       {under ? <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{named}</span> : named}
       {under && (sinks === null ? marks : <span style={{ display: "flex", alignItems: "center", gap: 5, maxWidth: "100%" }}>{marks}{sinks}</span>)}
     </ActionButton>

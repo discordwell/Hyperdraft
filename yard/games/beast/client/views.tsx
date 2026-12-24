@@ -111,6 +111,7 @@ import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SAID_TAB, TAP } from "./phone/rect.tsx";
 import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
+import { MAIN_KEY } from "./keys.ts";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -296,17 +297,17 @@ const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic
  * The actions a page draws no part of its own for, each a button with its name: the plain controls that move on (skip,
  * leave, done), under what a page offers. `back`: Ruth's page goes back to the Rest room's choice while no card is made
  * better (core `StudyView.back`), so its finish says BACK and moves nothing on. `offered`: how many trophies the page
- * offers, which its leave names. They glide when a new window size moves them by a step (the shell's `data-glide`,
+ * offers, which its leave names. `main`: nothing else on the page goes on, so this has the white face (keys.ts). They glide when a new window size moves them by a step (the shell's `data-glide`,
  * ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where the Shop's
  * deck row took one card more or fewer moved LEAVE 141 to 169 px in one frame.
  */
-export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly next?: CSSProperties }) {
+export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly next?: CSSProperties; readonly main?: boolean }) {
   if (props.legal.length === 0) return null;
   const many = (props.offered ?? 0) > 1;
   return (
     <div className="row" data-glide="" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
       {props.legal.map((l) => (
-        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} {...(props.next === undefined ? {} : { next: props.next })} />
+        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} {...(props.next === undefined ? {} : { next: props.next })} main={props.main === true} />
       ))}
     </div>
   );
@@ -316,18 +317,21 @@ export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly
 export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "" });
 
 /** One of them. `next`: how it looks over a won fight's picture, where it has the arrow and the bar of every video's way on (end-screen.tsx). */
-export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords>; readonly next?: CSSProperties }) {
+export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords>; readonly next?: CSSProperties; readonly main?: boolean }) {
   const l = props.l;
   const leave = useTip(leaveTip(props.many));
   const rest = useTip(props.finish?.tip ?? { title: "", line: "" });
   const tip = l.action.t === "leaveRelic" ? leave : props.finish !== null ? rest : undefined;
   return (
-    <ActionButton actionKey={l.key} moveOn={props.back ? undefined : MOVE_ON[l.action.t]} {...(tip === undefined ? {} : { tip })} {...(props.next === undefined ? {} : { style: props.next })}>
+    <ActionButton actionKey={l.key} moveOn={props.back ? undefined : MOVE_ON[l.action.t]} {...(props.main === true ? { attrs: MAIN_KEY } : {})} {...(tip === undefined ? {} : { tip })} {...(props.next === undefined ? {} : { style: props.next })}>
       <span data-action-label={l.key}>{props.back ? "BACK" : (props.finish?.label ?? nameOf(l.key, props.many))}</span>
       {props.next !== undefined && <NextMark size={20} />}
     </ActionButton>
   );
 }
+
+/** Whether a reward has nothing left to take, so that its SKIP is what carries the game on. */
+export const skipIsAll = (parts: ReturnType<typeof rewardParts>): boolean => parts.cards.length + parts.trophies.length + parts.bonus.length === 0;
 
 /** The legal actions not among `drawn`, in their order. */
 const leftOver = (legal: readonly Legal<Shape>[], drawn: readonly (ActionKey | null)[]): Legal<Shape>[] => legal.filter((l) => !drawn.includes(l.key));
@@ -930,7 +934,7 @@ function Reward(props: Dressed) {
             </div>
           )}
           <div style={{ position: "absolute", right: PAD, bottom: PAD }}>
-            <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} />
+            <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} main={skipIsAll(parts)} />
           </div>
           {over && parts.cards.length > 0 && <DeckStep by={1} />}
         </>
@@ -1048,7 +1052,7 @@ function Shop(props: Dressed) {
               </Machine>
               <div className="row" style={{ gap: 24, height: FOOT_H, alignItems: "center", justifyContent: "center", flex: "none" }}>
                 <Heading glyph="shop" words={SHOP_HEADING} />
-                <Plain legal={parts.plain} />
+                <Plain legal={parts.plain} main />
               </div>
             </div>
             {opened && <TakeOutDeck o={o} parts={parts} top={0} radius={props.dress?.frame.radius ?? 0} send={props.send} onTaken={setGone} />}
@@ -1894,7 +1898,7 @@ function RestedOver(props: Dressed) {
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. */}
-      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", textTransform: "none" }}>
+      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen", ...MAIN_KEY }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", textTransform: "none" }}>
         <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
           <Glyph name={words.glyph} size={64} />
           <span>+{heal}</span>

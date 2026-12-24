@@ -16,6 +16,7 @@ import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
+import { KEY_CSS } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import type { BeastFace } from "./table.tsx";
 
@@ -66,8 +67,8 @@ export const gloss: Skin = {
     focus: PALETTE.chalkBright,
     // The Site's highlighter: the rooms he can enter next on the plan ("Open now").
     hot: { fill: PALETTE.lemon, text: PALETTE.ink },
-    // A button is the Site's teal gloss with paper words, flat (L61: panels stay flat).
-    button: { fill: PALETTE.teal, text: PALETTE.paper, frame: PALETTE.ink },
+    // A button is a key of his camera: white on its dark glass, in a white frame (keys.ts).
+    button: { fill: PALETTE.glass, text: PALETTE.paper, frame: PALETTE.paper },
     tip: { fill: PALETTE.paper, text: PALETTE.ink },
     chip: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink },
     // A plate is flat paper with the ink line (packet section 8); his health green, a thing's slate blue, a boss's
@@ -110,7 +111,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }",
+  sheet: `${KEY_CSS}@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */

@@ -43,6 +43,10 @@ export const PALETTE = {
   sage: "#88BA96",
   hedge: "#2C7052",
   teal: "#1E786E",
+  /** What his camera lays under its keys (keys.ts). */
+  glass: "#04080E",
+  /** His health in the battery, on that dark. */
+  greenLight: "#57C98C",
   night: "#222870",
   nightLight: "#3A4AA0",
   dusk: "#684CB0",
