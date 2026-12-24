@@ -1356,10 +1356,10 @@ export class Stage {
   }
   /** The arm of a hand, as it was drawn last, from its fingers down. */
   private armOf(a: Hand): readonly Spot[] { return [this.p(a.id), ...[0, 24, 48, 72, 96, 120, 150].flatMap((q) => this.arms.along?.(a.id, q * this.z) ?? [])]; }
-  /** What the numbers on the hands of a ship keep off: those of the ships, the names, the hands that rest and what drifts. An arm that passes another ship on its way does not put its number on that ship's. */
-  private besideHands(on: string): Mark[] {
+  /** What the number of a hand that holds something keeps off: those of the ships and of their blows, the names, the hands that rest, and the number of what drifts or is held: on a phone the 7 of one with a wreck lay under the 10 of a blow (reported 2026-12-24). An arm that passes another ship on its way does not put its number on that ship's. */
+  private besideHands(): Mark[] {
     const { foes, arms, things } = this.asSeen;
-    return [...foes.flatMap((f) => (this.felled.has(f.id) ? [] : this.numbers(f, true))), /* what stands on their rings, as it was drawn last */ ...this.iconsWere.flatMap((q) => (foes.some((f) => f.id === q.id) ? this.boards(q) : [])), ...this.callMarks(), ...arms.flatMap((q) => (q.on === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : [])), ...things.flatMap((q) => (q.home === null && !this.drags(q.id) && q.id !== on ? [{ ...this.p(q.id), r: 14 * this.z }] : []))];
+    return [...foes.flatMap((f) => (this.felled.has(f.id) ? [] : this.numbers(f, true))), /* what stands on their rings, as it was drawn last */ ...this.iconsWere.flatMap((q) => (foes.some((f) => f.id === q.id) ? this.boards(q) : [])), ...this.callMarks(), ...arms.flatMap((q) => (q.on === null && !this.drags(q.id) ? [{ ...this.p(q.id), r: 14 * this.z }] : [])), ...things.flatMap((q) => (this.drags(q.id) ? [] : (this.tallies.get(q.id) ?? [])))];
   }
   private readonly numbersOn = new Wrists();
   /** The ship that is asked about: the pointer, or what is in the air, stays on it or on a hand there. */
@@ -1373,16 +1373,16 @@ export class Stage {
   /** Whether this hand is seen where it takes hold next turn. */
   private waitsAt(v: Fight, a: Hand): boolean { return this.trial && holdsNext(v, a); }
   private onWrist(a: Hand): Spot | null {
-    const v = this.asSeen; if (!this.trial) return null; const on = handOf(v, a.id)?.on ?? a.on; if (on === null || isWound(on) || (this.grasped(on) === undefined && handsOn(v, on).length < 2)) return this.drags(a.id) ? null : (this.arms.heel?.(a.id) ?? null);
+    const v = this.asSeen; if (!this.trial) return null; const on = handOf(v, a.id)?.on ?? a.on; if (on === null || isWound(on)) return this.drags(a.id) ? null : (this.arms.heel?.(a.id) ?? null);
     if (this.wrists.at !== this.now) {
-      const of = new Map<string, Spot>(), untold = new Set<string>(), held = v.arms.filter((q) => q.on !== null && !isWound(q.on) && !this.drags(q.id) && /* the chain of the Capstan, or a container, has them where they are drawn, if it is one hand (asked for so, 2026-12-24) */ (this.grasped(q.on) !== undefined || handsOn(v, q.on).length > 1)), put: Mark[] = [];
+      const of = new Map<string, Spot>(), untold = new Set<string>(), held = v.arms.filter((q) => q.on !== null && !isWound(q.on) && !this.drags(q.id)), put: Mark[] = [];
       // And off a blow that is told at that bay, sign and number: in tow by her tail the 5 of a hand lay on the 7 of the blow, and they read as one (asked for so, 2026-12-24).
       const told = [...this.columns].flatMap(([id, { px }]) => { const q = this.incoming.get(id); return q === undefined ? [] : [-MARKED - 0.3, -0.5 * MARKED, 0, 0.4].map((x) => ({ x: q.x + x * px, y: q.y, r: 0.6 * px })); });
       const { power } = this.o.rules, one = this.figure(1), ons = new Set(held.map((q) => q.on as string)); this.numbersOn.forgets(ons);
       for (const on of ons) {
         const hands = held.filter((q) => q.on === on).toSorted((p, q) => Number(q.id === this.hot) - Number(p.id === this.hot)), asked = this.about_.on === on && this.now - this.about_.since > ASKS;
         const all = hands.map((q): Asks => { const px = this.figure(this.palm(q.id)); return { id: q.id, wide: 0.28 * px * `${power(v, q)}`.length + 1, high: 0.4 * px, places: this.placesOf(q), arm: this.armOf(q) }; }), who = `${v.turn} ${hands.map((q) => `${q.id}:${power(v, q)}`).toSorted().join(" ")}`;
-        const nth = this.numbersOn.told({ on, who, all, ship: foeOf(v, on) !== undefined, there: hands.every((q) => this.come(q.id) >= 1 && this.arms.along?.(q.id, 0) !== null), asked, busy: this.grab !== null }, { read: [...this.besideHands(on), ...told, ...put], gap: 0.3 * one, clear: 0.15 * one }, this.now);
+        const nth = this.numbersOn.told({ on, who, all, ship: foeOf(v, on) !== undefined, there: hands.every((q) => this.come(q.id) >= 1 && this.arms.along?.(q.id, 0) !== null), asked, busy: this.grab !== null }, { read: [...this.besideHands(), ...told, ...put], gap: 0.3 * one, clear: 0.15 * one }, this.now);
         for (const q of all) {
           /* the only one, and the one that is pointed at, are written whatever lies there */ if (!nth.has(q.id) && all.length > 1 && !(asked && q.id === this.hot)) untold.add(q.id);
           const p = this.numbersOn.spot(q, nth.get(q.id), this.now, this.o.calm); of.set(q.id, p); if (!untold.has(q.id)) put.push({ ...p, r: Math.max(q.wide, q.high) });
@@ -3349,7 +3349,10 @@ export class Stage {
     g.save(); g.globalAlpha = alpha; this.fruits.draw(g, q, p, z, this.now, this.hot === q.id || this.onto === q.id, this.o.calm); g.restore();
     t.save(); t.globalAlpha = Math.max(0.5, alpha); write(t, q.n, p.x, p.y, (left === 0 ? 34 : 26) * z); if (left > 0) { const px = this.iconPx(); turns(t, left, p.x - (0.42 + 0.2 * (left - 1)) * px, p.y + r + 11 * z, px, C.bone); } t.restore();
   }
+  /** Where the number of what lies there or is held was written last. */
+  private readonly tallies = new Map<string, readonly Mark[]>();
   private thing(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, q: Thing, end: Fight | null, alpha: number): void {
+    this.tallies.delete(q.id);
     if (isFruit(q)) return this.fruit(g, t, q, alpha);
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null && q.id !== this.gripped, flies = this.flights.has(q.id), drifts = !held && !flies && q.left !== null && (q.land === undefined || q.land === null);
     const home = this.homing(q.id);
@@ -3404,7 +3407,7 @@ export class Stage {
     if (held && !flies && q.kind === "crate" && !this.trial) { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; this.bends.edge(t, q.id, p.x + j.x, p.y + j.y, this.crate(q.id), this.deep(q.id), this.crushed(q.id) !== null); t.stroke(); }
     /* over a cubicle a finger leaves room for the one number that changes: that of the hand (asked for so, 2026-12-23) */ const bare = this.finger && this.drags(q.id) && this.aimed?.startsWith("stow:") === true;
     const its = bare ? (this.load = p) : this.drags(q.id) && (this.phone || this.finger) ? (this.load = this.apart(p, this.figures(v).flatMap((m) => [m, { ...m, x: m.x - 34 * z }]))) : p;
-    const lifted = its === p ? this.hung(v, q.id) : null, /* nothing stands beside it: its number is on it, clear of her fingers, and with that what is left of it (asked for so, 2026-12-23) */ aside = lifted === null ? 0 : -lifted.way * 0.2 * lifted.wide - (left === q.n ? 0 : (left > 0 ? 26 : 15) * z); if (!bare) write(t, q.n - this.givers.owed(q.id), its.x + j.x + aside, its.y, 34 * z);
+    const lifted = its === p ? this.hung(v, q.id) : null, /* nothing stands beside it: its number is on it, clear of her fingers, and with that what is left of it (asked for so, 2026-12-23) */ aside = lifted === null ? 0 : -lifted.way * 0.2 * lifted.wide - (left === q.n ? 0 : (left > 0 ? 26 : 15) * z); if (!bare) { const n = q.n - this.givers.owed(q.id), many = `${n}`.length + (left === q.n ? 0 : 2); write(t, n, its.x + j.x + aside, its.y, 34 * z); this.tallies.set(q.id, Array.from({ length: many }, (_, i) => ({ x: its.x + aside + (i - (`${n}`.length - 1) / 2) * 19 * z, y: its.y, r: 13 * z }))); }
     const was = this.rest === null || end === null || typeof q.land === "number" ? left : (thingOf(this.rest.state, q.id)?.n ?? 0);
     if (left !== q.n && !bare) this.then(t, left > 0 ? `→${left}` : "✕", was, left, true, its.x + aside + (lifted === null ? 22 : 13) * z, its.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
     if (typeof q.land === "string") {

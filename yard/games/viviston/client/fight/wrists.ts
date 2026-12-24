@@ -14,9 +14,9 @@ export type Among = { readonly read: readonly Mark[]; readonly gap: number; read
 
 const beside = (p: Spot, a: Spot, b: Spot): number => { const x = b.x - a.x, y = b.y - a.y, q = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(p.x - a.x - q * x, p.y - a.y - q * y); };
 const toArm = (p: Spot, arm: readonly Spot[]): number => arm.reduce((least, b, i) => Math.min(least, beside(p, arm[i - 1] ?? b, b)), Infinity);
-/** Whether a number here lies on none of what is read, nor on the arm of another. */
+/** Whether a number here lies on none of what is read nor on the arm of another, and is nearer to its own arm than to that. */
 const free = (a: Asks, p: Spot, all: readonly Asks[], { read, clear }: Among): boolean =>
-  read.every((q) => Math.hypot(Math.max(0, Math.abs(q.x - p.x) - a.wide), Math.max(0, Math.abs(q.y - p.y) - a.high)) >= q.r) && all.every((b) => b === a || toArm(p, b.arm) > a.wide + clear);
+  read.every((q) => Math.hypot(Math.max(0, Math.abs(q.x - p.x) - a.wide), Math.max(0, Math.abs(q.y - p.y) - a.high)) >= q.r) && all.every((b) => { if (b === a) return true; const far = toArm(p, b.arm); return far > a.wide + clear && far > toArm(p, a.arm) + clear; });
 /** Whether two numbers stand apart. */
 const apart = (a: Asks, p: Spot, b: Asks, q: Spot, gap: number): boolean => Math.abs(p.x - q.x) >= a.wide + b.wide + gap || Math.abs(p.y - q.y) >= a.high + b.high + gap / 2;
 
@@ -82,15 +82,15 @@ export class Wrists {
     if (was.open !== null && (was.who === who || busy)) { if (!was.open) return NONE; const it = stays(was.nth); keep(it); return it.nth; }
     /* on a great one it lies on the hull, wherever that is */ const still = there && all.every((q) => { const p = was.last.at.get(q.id); return p !== undefined && Math.hypot(palm(q).x - p.x, palm(q).y - p.y) <= SWAYS * 2 * q.high * (now - was.last.now); });
     const rests = still && was.rests?.who === who ? was.rests : { who, since: now };
-    if (now - rests.since > SETTLES) { const nth = wrists(all, among, was.nth); keep({ who, open: nth !== null, nth: nth ?? NONE, asked: NONE, rests: null, lain: null }); return nth ?? NONE; }
+    if (now - rests.since > SETTLES) { const room = wrists(all, among, was.nth), /* there is room for all: then each that stands well stays where it is */ nth = room !== null && all.every((q) => was.nth.has(q.id)) && stays(was.nth).nth === was.nth ? was.nth : room; keep({ who, open: nth !== null, nth: nth ?? NONE, asked: NONE, rests: null, lain: null }); return nth ?? NONE; }
     // Until then as they stood: those of a ship that had none stay away.
     if (was.open === false) { keep({ rests }); return NONE; }
     const it = was.nth.size > 0 ? stays(was.nth) : { nth: wrists(all, among) ?? NONE, lain: null }; keep({ ...it, rests }); return it.nth;
   }
-  /** Where a number stands that has this place: it steps aside along its arm, and does not jump. Without a place it is at the wrist. */
+  /** Where a number stands that has this place: it steps aside along its arm, and does not jump. One that has lost its place goes out where it stood; one that never had any is at the wrist. */
   spot(a: Asks, to: number | undefined, now: number, calm: boolean): Spot {
-    if (to === undefined) { this.steps.delete(a.id); return a.places[0]!; }
-    const had = this.steps.get(a.id), it = had?.to === to ? had : { from: calm ? to : (had?.to ?? to), to, since: now }; this.steps.set(a.id, it);
+    const had = this.steps.get(a.id); if (to === undefined) return a.places[had?.to ?? 0]!;
+    const it = had?.to === to ? had : { from: calm ? to : (had?.to ?? to), to, since: now }; this.steps.set(a.id, it);
     const p = a.places[it.from]!, q = a.places[to]!, t = Math.min(1, (now - it.since) / STEPS), k = t * t * (3 - 2 * t); return { x: p.x + k * (q.x - p.x), y: p.y + k * (q.y - p.y) };
   }
 }
