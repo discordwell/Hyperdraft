@@ -28,7 +28,7 @@ test("what falls off her end lights a square for each weight, and he keeps what 
 
 test("full, it goes down with all of them, who are home, and is back with others on the lid when the turn is over", () => {
   const f = lifted([["sitter", 7, 100], ["aunt", 5, 100], ["night", 4, 100]]);
-  f.who[0]!.weight = 6;
+  f.who[0]!.weight = TRIPS[0]!.takes - 2;
   const g = act(f, "lift:1=5");
   expect([ids(g), g.lift, door.over(g)]).toEqual([["night"], { gone: 1, here: false, since: g.turn }, null]);
   const back = ended(g);
@@ -42,7 +42,7 @@ test("whoever goes home by himself is missing in it, and another like him gets o
 });
 
 test("after its last trip nobody stays", () => {
-  const f = lifted([["sitter", 7, 100], ["sitter", 6, 100], ["night", 4, 128]], 1);
+  const f = lifted([["sitter", 7, 100], ["sitter", 6, 100], ["night", 4, 128]], TRIPS.length - 1);
   f.who[0]!.weight = f.who[1]!.weight = 5;
   expect(door.over(act(f, "lift:1=5"))).toBe("won");
 });
@@ -57,6 +57,6 @@ test("whoever comes with it can't fill it as they come; one more gets out every 
   const begun = (foeHits: number): Fight => door.start({ seed: 1, act: 1, rank: "boss", group: "lift", foes: GROUPS["lift"]!.foes, deck: [], artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits } as never });
   const after = (foeHits: number, turns: number): number => people(Array.from({ length: turns }).reduce<Fight>((f) => ended(f), begun(foeHits))).length;
   expect([after(1, RISES.hard - 1), after(1, RISES.hard), after(0.75, RISES.hard), after(0.75, RISES.regular), after(1, 14)]).toEqual([2, 3, 2, 3, MOST]);
-  const weigh: Record<string, number> = { sitter: 3, boy: 2, aunt: 2 };
+  const weigh: Record<string, number> = { sitter: 3, boy: 2, aunt: 2, widow: 3, keeper: 3 };
   for (const { takes, lets } of TRIPS) expect(takes).toBeGreaterThan(lets.reduce((n, id) => n + weigh[id]!, 0));
 });

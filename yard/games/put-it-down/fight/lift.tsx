@@ -11,7 +11,7 @@ import { IDLE, cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
 import { type Fit, TAP } from "../client/phone.ts";
 import { type Cage, type Ev, type Fight, type Lift, START, comesOut, lit, people, risesOf, signOf, stopAt } from "./beam.ts";
-import { CAGE, KINDS, TRIPS } from "./foes.ts";
+import { CAGE, KINDS, TRIPS, everySo } from "./foes.ts";
 import { setsDown } from "./times.ts";
 import { CABIN, type Lay, LEGS, cabinIn, cabinOf, hisIn, isStuck } from "./moves.ts";
 
@@ -110,7 +110,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   const ends = isStuck(f) && setsDown(ev) !== null;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
-  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${staysDown(more)}${more > 1 ? `: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}` : ""}. Every ${risesOf(f)} turns one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
+  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${staysDown(more)}${more > 1 ? `: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}` : ""}. ${everySo(risesOf(f))} one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
   const away = useTip({ title: "The lift is away", line: `It is back when this turn ends, with others in it. ${staysDown(more)}.` }, { page: "e:lift" });
   return (
     <>
@@ -198,7 +198,7 @@ const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number
 export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly end: Fight; readonly fit: Fit }) {
   const cage = f.cage!, { w } = cabinIn(l), now = stopAt(cage), then = stopAt(cage, 1), all = CAGE.squares, on = Math.min(all, cage.lit), soon = Math.min(all, end.cage!.lit), next = comesOut(f)!;
   const row = Math.ceil(all / Math.ceil(all / 12)), size = Math.min(15, Math.floor((w - 24) / row) - 4), left = all - on;
-  const tip = useTip({ title: KINDS["cage"]!.name, line: `It hangs ${now} ${now === 1 ? "rung" : "rungs"} down, and her end goes down no further than that. When it is level again it was the lift that took it up: she carries nothing for it, and each rung lights a square. Then the cage hangs ${then} down. ${left === 1 ? "1 more, and the piano goes in" : `${left} more, and the piano goes in`}. Nothing else wins here. Every ${risesOf(f)} turns one more of them gets out, and at once when nobody is left up here. Next comes ${((name) => `${name.charAt(0).toLowerCase()}${name.slice(1)}`)(KINDS[next.id]!.name)}, ${next.in === 1 ? "when this turn ends" : `in ${next.in} turns`}.` }, { page: "e:cage" });
+  const tip = useTip({ title: KINDS["cage"]!.name, line: `It hangs ${now} ${now === 1 ? "rung" : "rungs"} down, and her end goes down no further than that. When it is level again it was the lift that took it up: she carries nothing for it, and each rung lights a square. Then the cage hangs ${then} down. ${left === 1 ? "1 more, and the piano goes in" : `${left} more, and the piano goes in`}. Nothing else wins here. ${everySo(risesOf(f))} one more of them gets out, and at once when nobody is left up here. Next comes ${((name) => `${name.charAt(0).toLowerCase()}${name.slice(1)}`)(KINDS[next.id]!.name)}, ${next.in === 1 ? "when this turn ends" : `in ${next.in} turns`}.` }, { page: "e:cage" });
   /** As the fight begins its squares light up one after the other, as those of the other way do. */
   const opens = f.turn === 1 && on === 0;
   return (

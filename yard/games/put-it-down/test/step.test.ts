@@ -86,9 +86,9 @@ describe("who is still in the cage", () => {
     expect(people(g).map((w) => [w.id, w.place])).toEqual([[CAGE.then[0], 8]]);
     // Who stood beside it gets on when the others have gone.
     const h = act(act(caged([["sitter", 7, 4], ["widow", -1, 400]]), "lift:1=5"), "end");
-    expect(people(h).map((w) => [w.id, w.place >= 0])).toEqual([["widow", true]]);
+    expect(people(h).filter((w) => w.place >= 0).map((w) => w.id)).toEqual(["widow"]);
   });
-  test("they want it less on Regular", () => expect([1, 0.75].map((x) => wants(begun(x))["sitter"])).toEqual([210, 158]));
+  test("they want it less on Regular", () => expect([1, 0.75].map((x) => wants(begun(x))["sitter"])).toEqual([368, 276]));
 });
 
 describe("which of the two ways", () => {

@@ -119,7 +119,7 @@ export function Front(props: {
   readonly stands?: ReactNode;
   /** What is on the board under its name, laid out by itself: the name stands at the board's top then. */ readonly plates?: ReactNode;
   /** So much of the picture's foot goes under the board, and so much more is seen of its top: on a phone, where whoever stands on the piano had no head. */ readonly sinks?: number;
-  /** On a phone the board stands at the picture's left (`CHEEK`), and the picture is seen from the page's top to the keys. */ readonly beside?: true;
+  /** The first page. On a phone its board stands at the picture's left (`CHEEK`), and the picture is seen from the page's top to the keys. On a desk what it says takes a line each: in two they did not fit, and all of it shrank as the page's script came (a marker, 12-24). */ readonly beside?: true;
   /** What stands in the picture. */ readonly children?: ReactNode;
 }) {
   const { w, h } = props.size;
@@ -134,7 +134,7 @@ export function Front(props: {
     for (let zoom = 0.95; el.offsetHeight * Number(el.style.zoom) > has && zoom > 0.6; zoom -= 0.05) el.style.zoom = String(zoom);
   });
   const phone = useForm() === "phone";
-  const { keys: deep, board } = cutOf(h, phone, props.keys), cheek = phone && props.beside === true ? Math.round(w * CHEEK) : 0;
+  const { keys: deep, board } = cutOf(h, phone, props.keys), cheek = phone && props.beside === true ? Math.max(262, Math.round(w * CHEEK)) : 0;
   const spans = items.map((x) => x?.span ?? 1);
   const wide = spans.reduce((a, b) => a + b, 0);
   const cards = props.keys === "cards" || props.keys === "won";
@@ -148,7 +148,7 @@ export function Front(props: {
   /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */
   const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
   const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
-  const name = cheek > 0 ? Math.round(cheek / 6.1) : phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * (props.keys === "won" ? 0.066 : 0.086)));
+  const name = cheek > 0 ? Math.round(cheek / 7.4) : phone ? (cards ? 24 : props.keys === "trades" || props.keys === "found" ? 28 : 34) : Math.min(78, Math.round(h * (props.keys === "won" ? 0.066 : 0.086)));
   const cut = cheek > 0 ? { w: w - cheek, h: h - bar - deep } : pictureOf(props.size, phone, bar, props.keys), seen = { ...cut, h: cut.h + (props.sinks ?? 0) }, found = phone && props.keys === "found";
   return (
     <>
@@ -158,7 +158,7 @@ export function Front(props: {
       <div className={props.scene === undefined ? undefined : "pid-bed-rises"} style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 10, textAlign: "center", ...(props.plates === undefined ? {} : { justifyContent: "flex-start", paddingTop: 16 }), ...(phone && cards ? { alignItems: "flex-start", paddingLeft: 14, gap: 1, ...(props.stands === undefined ? { alignItems: "center", paddingLeft: 0 } : {}) } : {}), ...(cheek > 0 ? { right: undefined, width: cheek, height: h - bar - deep, padding: "10px 14px", gap: 9, borderTop: "none", borderRight: "3px solid #4a4852", background: `linear-gradient(90deg, ${INK.lacquer} 0, #221f29 55%, ${INK.lacquer} 93%, #34323c 100%)` } : {}) }}>
         <div ref={said} style={{ display: "flex", flexDirection: "column", alignItems: "inherit", gap: "inherit", flex: "none" }}>
         <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
-        {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : 900, fontSize: cheek > 0 ? 16 : phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
+        {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : props.beside === true ? 1140 : 900, fontSize: cheek > 0 ? 15 : phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
         </div>
         {props.plates}
       </div>

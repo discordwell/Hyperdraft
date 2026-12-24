@@ -78,16 +78,19 @@ export type Trip = { readonly takes: number; readonly lets: readonly string[]; r
  * carries them, or throws what there is at once with something heavy behind it.
  */
 export const TRIPS: readonly Trip[] = [
-  { takes: 8, lets: ["sitter", "boy"], then: ["widow", "boy"] },
-  { takes: 8, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
+  { takes: 9, lets: ["sitter", "boy"], then: ["widow", "boy"] },
+  { takes: 10, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
+  { takes: 10, lets: ["widow", "keeper", "boy"], then: ["aunt", "sitter"] },
 ];
 /**
  * Mind the Step, the lift's other way: its brake has failed, and the cage hangs under her end, so many rungs down (`stops`, one after the other and then again
  * from the first). Her end goes down no further, and is taken up again by the lift, a square for each rung; with `squares` of them it is won. `then`: who is still in it, and gets out one after the other.
  * `want`: how many times what is written on them they want it, as `wants` in door.ts says it of the floors.
  */
-export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 18, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 2 } as const;
-/** After so many turns each time one more gets out: on Hard, and on Regular. */
-export const RISES = { hard: 2, regular: 3 } as const;
+export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 24, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 3.5 } as const;
+/** After so many turns each time one more gets out: on Hard, and on Regular. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
+export const RISES = { hard: 1, regular: 2 } as const;
+/** And that in words. */
+export const everySo = (turns: number): string => (turns === 1 ? "Every turn" : `Every ${turns} turns`);
 /** So many of them it lets out at most. */
 export const MOST = 5;

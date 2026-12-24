@@ -250,10 +250,11 @@ function fills(f: Fight): number {
 const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 9 * f.cage!.lit - people(f).reduce((n, w) => n + 5 + w.want * 0.12, 0));
 
 /**
- * How many times what is written on them they want it on this floor: five times as much on the twelfth as on the first. The lift's people are their own measure.
- * Set so that on Hard a player who thinks each turn through wins none of 60 whole runs with the first ten, 58 of 100 with keys taken by chance and 92 with the keys he picks (12-24).
+ * How many times what is written on them they want it on this floor: seven times as much on the twelfth as on the first, and most of that
+ * from the seventh on (a stranger with a deck of one kind lost nothing any more from the ninth). The lift's people are their own measure.
+ * Set so that on Hard a player who thinks each turn through wins 88 of 100 whole runs with the keys he picks, 30 with keys taken by chance and none with the first ten (60 each, 12-24).
  */
-export const wants = (floor: number): number => 1 + 0.36 * Math.min(11, floor);
+export const wants = (floor: number): number => ((f) => 1 + 0.26 * f + 0.09 * Math.max(0, f - 5) ** 2)(Math.min(11, floor));
 export const door: FightDoor<Fight> = {
   start({ seed, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
