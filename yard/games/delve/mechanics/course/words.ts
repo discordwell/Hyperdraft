@@ -362,7 +362,8 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   if (wall.bites !== undefined) out.push(wall.bites.status === "blinded" ? `Blinds attackers${n(wall.bites.stacks) === 1 ? "" : ` ${timesWord(n(wall.bites.stacks))}`}` : `A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
   if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, you" : "You"} gain that Guard too`);
   if (spike) return out;
-  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up again");
+  // 21 letters with its stop, one line on a phone's card: a letter more and Turf Wall has no room for its picture (2026-12-24).
+  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up");
   else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Broken, it stands up again unless a card is laid over it");
   return out;
 }
