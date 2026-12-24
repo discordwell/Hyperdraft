@@ -11,7 +11,7 @@ const ICE = { size: 96, thin: 1, apart: 0.56, thrown: 4, space: [4, 4], gone: [0
 /** The plate he pushes, seen from the front: two pieces that hold together. Each point: along the wall, down, and whether a crack or nothing runs from there to the next (gap.js, lies). */
 const PLATE = [[[-44, -76], [4, -92], [10, -22, 1], [-10, 40, 1], [-6, 118], [-40, 106], [-50, 20]], [[4, -92], [38, -78], [50, -10], [44, 66], [28, 122], [-6, 118, 1], [-10, 40, 1], [10, -22]]]
 const HIS = { along: -306, before: 96 } // where he lies: along the wall from the gap, and before it
-const EACH = 15, FIRST = 1.2, GOES = 3.6, PUSH = 130 // seconds from one push to the next; how long nothing moves before it, for the picture that stood here before the game did is of that; how long the plate goes; how far, and there it meets the wall
+const EACH = 15, FIRST = 1.5, GOES = 3.6, PUSH = 130 // seconds from one push to the next; how long nothing moves before it, for the picture that stood here before the game did is of that; how long the plate goes; how far, and there it meets the wall
 const BITS = 11, CHIPS = 26, SMALL = 32, FILE = [[-107, -100], [-150, -84], [-191, -69]] // crumbs in the gap; how many more the blow breaks off; how long a freighter is; where they are: ahead of her middle and to her side, in her wake, and on a phone beside the words, not under them, and none cut by the foot of the picture
 
 /** her, him: both great ships; ship: poses them. */
