@@ -820,9 +820,10 @@ export class Stage {
   private besideFile(f: Foe): number | null { return this.trial && inFile(f) && !moved(f) && !this.drags(f.id) ? Math.max(this.halfOf(f) + 30 * this.z, 0.97 * this.radius(f.id)) : null; }
   /** How far to the left of this ship what is said of it begins, or null. Where nothing is said on its ring it is nearer: it was as near to the ship beside it. */
   private leftOf(f: Foe): number | null {
-    const file = this.besideFile(f), stone = (this.hulls?.frame?.(f.kind)?.left ?? 0) * this.radius(f.id) / this.z; if (file !== null) return file / this.z;
+    const file = this.besideFile(f), stone = this.hulls?.frame?.(f.kind) ?? null; if (file !== null) return file / this.z;
     const out = this.inRow(f) ? this.roomy() : /* over a rib it has the room for that on trial, and its hull is free of it (asked for so, 2026-12-23) */ this.trial && moved(f) && !DRAWN.has(f.kind) && !this.drags(f.id) ? 132 : null, v = this.view as Fight;
-    return out === null ? null : Math.max(stone + 30, this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0) + (f.kind === "glasshouse" ? /* it is broader than the others up there, and nothing is to lie on its panes (asked for so, 2026-12-24) */ 182 : 0);
+    const r = this.radius(f.id) / this.z, /* beside other ships there is no room for all of it */ clear = stone === null ? 0 : Math.max(stone.left * r + 30, v.foes.filter((q) => this.inRow(q)).length > 1 || stone.over === 0 ? 0 : stone.over * r + 112);
+    return out === null ? null : Math.max(clear, this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0) + (f.kind === "glasshouse" ? /* it is broader than the others up there, and nothing is to lie on its panes (asked for so, 2026-12-24) */ 182 : 0);
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
   private free(f: Foe, foes: readonly Foe[]): number {
