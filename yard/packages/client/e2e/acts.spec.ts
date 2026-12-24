@@ -9,6 +9,8 @@
 //             won one, the page it ends on, and the run begun from there (the next witness's), played on for some actions
 // YARD_FROM   the action of the act to begin at (0). YARD_MINUTES: how long it may play (12); it says where to go on
 // YARD_SIZE   1728x934. YARD_TOUCH=1: by a finger.
+// YARD_FIDGET a number: before about every third move he does something else, as people do (fidget.ts says what), and the
+//             number settles what, so that a fault comes again
 //
 // A line for each action goes to test-results/acts/<run>-act<n>-<size>.txt as it is pressed, so a run that is cut off has
 // said what it saw. A fault is written there and the play goes on past it, with the state it stood in and a picture
@@ -19,7 +21,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { GameState } from "@yard/core";
 import { SAVE_KEY } from "../src/shared/session/keys.ts";
-import { byFinger, press, waitIdle } from "./drive.ts";
+import { byFinger, perform, press, twice, waitIdle } from "./drive.ts";
+import { Fidgets, pressSoon } from "./fidget.ts";
 import { hooks, screenKind } from "./helpers.ts";
 import { ByKeys, legOf, nameOf, parseRun, playOn, runOf } from "./legs.ts";
 import { check, followOn, freshPage, playOne, soundProblems } from "./play.ts";
@@ -28,6 +31,7 @@ const RUN = process.env["YARD_RUN"];
 const ACT = Number(process.env["YARD_ACT"] ?? 1);
 const FROM = Number(process.env["YARD_FROM"] ?? 0);
 const MINUTES = Number(process.env["YARD_MINUTES"] ?? 12);
+const FIDGET = process.env["YARD_FIDGET"] ? new Fidgets(Number(process.env["YARD_FIDGET"])) : null;
 const TOUCH = process.env["YARD_TOUCH"] === "1";
 const [WIDTH, HEIGHT] = (process.env["YARD_SIZE"] ?? "1728x934").split("x").map(Number) as [number, number];
 /** Actions played in the run that begins from the last page. */
@@ -42,7 +46,7 @@ test("one act of a run, every action clicked", async ({ page }) => {
   test.skip(RUN === undefined, "asked for by name: YARD_RUN and YARD_ACT");
   test.setTimeout((MINUTES + 5) * 60_000);
   const leg = legOf(runOf(parseRun(RUN!)), ACT);
-  const book = new Book(page, `${nameOf(leg.run).replaceAll(":", "-")}-act${ACT}-${WIDTH}x${HEIGHT}${TOUCH ? "-finger" : ""}`);
+  const book = new Book(page, `${nameOf(leg.run).replaceAll(":", "-")}-act${ACT}-${WIDTH}x${HEIGHT}${TOUCH ? "-finger" : ""}${FIDGET === null ? "" : `-fidget${FIDGET.seed}`}`);
   const copy = new ByKeys(leg.state, leg.keys);
   while (copy.at < FROM) copy.apply(copy.next().action);
   book.say(`${nameOf(leg.run)}, Act ${ACT}, ${leg.keys.length} actions from ${copy.at}: the run is ${leg.run.result} in ${leg.run.last.case} on day ${leg.run.last.day}`);
@@ -58,7 +62,7 @@ test("one act of a run, every action clicked", async ({ page }) => {
   while (!copy.done() && Date.now() < until) await book.play(copy, errors);
   if (!copy.done()) book.say(`STOPPED after ${MINUTES} minutes: go on with YARD_FROM=${copy.at}`);
   else if (leg.ends) await afterTheRun(page, book, errors, leg.run.result === "won");
-  book.say(`${copy.done() ? "PLAYED" : "CUT"} ${copy.at} of ${leg.keys.length} actions, ${book.faults.length} faults`);
+  book.say(`${copy.done() ? "PLAYED" : "CUT"} ${copy.at} of ${leg.keys.length} actions, ${FIDGET === null ? "" : `${book.did.length} fidgets, `}${book.faults.length} faults`);
   expect(book.faults).toEqual([]);
 });
 
@@ -107,6 +111,8 @@ class Book {
   private last = Date.now();
   /** Errors the page had already told of: each is told once. */
   private told = 0;
+  /** What he did between the moves, the last of it with each fault. */
+  readonly did: string[] = [];
   constructor(page: Page, name: string) {
     this.page = page;
     this.name = name;
@@ -129,27 +135,86 @@ class Book {
   async fault(at: string, what: string, state?: GameState): Promise<void> {
     this.faults.push(`${at}: ${what}`);
     const n = this.faults.length;
-    this.say(`FAULT ${n} ${at}\n${what}`);
+    this.say(`FAULT ${n} ${at}${this.did.length === 0 ? "" : `; before it he ${this.did.at(-1)}`}\n${what}`);
     if (state !== undefined) writeFileSync(`${OUT}${this.name}-fault${n}.json`, JSON.stringify(state));
     await this.page.screenshot({ path: `${OUT}${this.name}-fault${n}.png` }).catch(() => undefined);
   }
 
+  /** What he does between two moves, and whether the page says and shows after it what the copy does; what is left to do with the move itself. */
+  private async fidget(copy: ByKeys, errors: string[]): Promise<"twice" | "hasty" | null> {
+    const plan = FIDGET?.plan(copy) ?? null;
+    if (plan === null) return null;
+    const { state, at } = copy;
+    let doing = "";
+    try {
+      const did = await FIDGET!.before(this.page, copy, plan, (name) => (doing = name));
+      if (did === null || typeof did === "string") return did;
+      if (did.anew) this.told = 0;
+      this.did.push(did.did);
+      this.say(`  ~ ${did.did}`);
+    } catch (e) {
+      await this.fault(`before ${at}, ${doing}`, `FIDGET: ${said(e)}`, state);
+      if (copy.at !== at) copy.standAt(at, state);
+      await this.standAt(copy);
+      return null;
+    }
+    // What he took back is made again from there.
+    if (!(await this.reads(copy, errors, `before ${at}, after he ${this.did.at(-1)}`, state))) await this.standAt(copy);
+    return null;
+  }
+
+  /** The next action, and the one after it pressed while the first still moves: the page takes it, or it only hurried what moved. */
+  private async hasty(copy: ByKeys): Promise<string> {
+    const one = copy.next();
+    await perform(this.page, one.key, one.action);
+    copy.apply(one.action);
+    const { state, at } = copy;
+    if (copy.done() || copy.obs().screen.view !== "encounter") {
+      await waitIdle(this.page);
+      await followOn(this.page, copy, (kind) => this.picture(kind));
+      return `${one.key}`;
+    }
+    const two = copy.next();
+    const pressed = await pressSoon(this.page, two.key, two.action);
+    await waitIdle(this.page);
+    const there = JSON.stringify(await hooks(this.page, (y) => y.observation()));
+    let took = false;
+    if (there !== JSON.stringify(copy.obs())) {
+      copy.apply(two.action);
+      took = there === JSON.stringify(copy.obs());
+      if (!took) copy.standAt(at, state);
+    }
+    this.did.push(`pressed ${two.key} while ${one.key} still moved`);
+    this.say(`  ~ pressed ${two.key} while ${one.key} still moved: ${!pressed ? "nothing to press yet" : took ? "taken" : "it only hurried"}`);
+    await followOn(this.page, copy, (kind) => this.picture(kind));
+    return took ? `${one.key} ${two.key}` : one.key;
+  }
+
   /** One action. Where the page does not take it, that is a fault, and the page is opened again on what follows it. */
   async play(copy: ByKeys, errors: string[]): Promise<void> {
+    const withIt = await this.fidget(copy, errors);
     const o = copy.obs();
     const { state, at } = copy;
     const where = `${at} Act ${o.run.act} day ${o.run.day} ${o.screen.view}${o.screen.view === "encounter" ? ` ${o.screen.case.id} turn ${o.screen.turn}` : ""} hp ${o.run.hp}`;
     const key = copy.next().key;
     await this.picture(await screenKind(this.page));
+    let pressed = key;
     try {
-      await playOne(this.page, copy, (kind) => this.picture(kind));
+      if (withIt === "twice") {
+        twice(this.page, true);
+        this.did.push(`pressed ${key} twice`);
+        this.say(`  ~ pressed ${key} twice`);
+      }
+      if (withIt === "hasty") pressed = await this.hasty(copy);
+      else await playOne(this.page, copy, (kind) => this.picture(kind));
     } catch (e) {
       await this.fault(`${where} ${key}`, `NOT TAKEN: ${said(e)}`, state);
       if (copy.state === state) copy.apply(copy.next().action);
       await this.standAt(copy);
     }
-    this.say(`${where} ${key}`);
-    await this.reads(copy, errors, `${where} after ${key}`, state);
+    twice(this.page, false);
+    this.say(`${where} ${pressed}`);
+    await this.reads(copy, errors, `${where} after ${pressed}`, state);
   }
 
   /** Opens the page where the copy stands, after a gesture it did not take. */
@@ -159,14 +224,16 @@ class Book {
   }
 
   /** The page against the copy; what differs is a fault, and what the page had said before is not said again. */
-  async reads(copy: ByKeys, errors: string[], at: string, before?: GameState): Promise<void> {
+  async reads(copy: ByKeys, errors: string[], at: string, before?: GameState): Promise<boolean> {
     try {
       await check(this.page, copy, errors, at, true, this.told);
+      return true;
     } catch (e) {
       await this.fault(at, said(e), before ?? copy.state);
       errors.length = 0;
       soundProblems.length = 0;
       this.told = (await hooks(this.page, (y) => y.errors())).length;
+      return false;
     }
   }
 }

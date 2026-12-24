@@ -180,7 +180,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
 
   log.open("encounterStart", def.name);
   // Rule 95: the opening line, if any, is said first.
-  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening });
+  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening, ...(enc.player.energy === 0 ? {} : { energy: enc.player.energy }), ...(enc.player.drunk === 0 ? {} : { drunk: enc.player.drunk }) });
   const dealt = def.enemies.flatMap((slot, i) => (slot.dealt === true ? [i] : []));
   const places = shuffled(run.seed, rngKeys.places(key), dealt);
   def.enemies.forEach((at, seat) => {
@@ -590,7 +590,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   else handOn(es, uid, heir);
   if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.noRelic = true;
   if (how === "killed" && !staysDown(es, gone!)) {
-    es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
+    es.log.emit({ e: "defeated", enemy: uid, how, ...layDown(es, gone!) });
     return;
   }
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" || how === "taken" ? { left: true as const } : {}) });
