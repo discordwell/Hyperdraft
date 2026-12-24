@@ -774,6 +774,8 @@ export type FoeState = {
   asleep?: { readonly heals: number; readonly turns: number; readonly woken: number; readonly heard?: number };
   /** It has fallen over, and gets up in its next turn. */
   down?: true;
+  /** Down: the two blocks its feet come down on in the turn after it has got up, for `n` each. */
+  feet?: readonly [number, number];
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };
