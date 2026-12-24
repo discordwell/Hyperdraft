@@ -30,7 +30,7 @@ import client from "../index.tsx";
 import { behindCount, lastCaseOf } from "../behind.ts";
 import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
 import { bossOf } from "../boss-says.ts";
-import { GATE_ACT, SitePlan, layerOf, mapGlyphs, planOf, queueOf } from "../grid.tsx";
+import { GATE_ACT, SitePlan, layerOf, mapGlyphs, opened, planOf, queueOf } from "../grid.tsx";
 import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
 import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
@@ -97,7 +97,8 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
     expect(layer.map).toBeDefined();
     type Plan = { readonly at: unknown; readonly paths: readonly unknown[]; readonly kinds: unknown; readonly stops: readonly { readonly id: unknown; readonly kind: unknown; readonly row?: unknown; readonly col?: unknown; readonly been?: unknown }[] };
     const shape = (m: Plan) => ({ at: m.at, paths: m.paths, kinds: m.kinds, stops: m.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, been: s.been })) });
-    expect(shape(layer.map!)).toEqual(shape(map));
+    // But an Unknown he has seen into is drawn as what it is (next-door.test.tsx).
+    expect(shape(layer.map!)).toEqual(shape(opened(map)));
   });
 
   it("has the map's button pressed on the map itself, where it opens nothing, and free on the page he goes to", () => {

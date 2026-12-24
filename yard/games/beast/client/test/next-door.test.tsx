@@ -15,7 +15,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { ONE_HAND } from "../../content/fights.ts";
+import { ONE_HAND, pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { ASLEEP_SAYS } from "../../mechanics/cage/hard-rooms.ts";
 import { ASLEEP_WORD, unknownSays } from "../grid.tsx";
@@ -48,7 +48,7 @@ function page(s: GameState, w: number, h: number): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s as Shape["state"]);
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
@@ -119,6 +119,8 @@ describe("an Unknown, from the room before it", () => {
       for (const difficulty of ["regular", "hard"] as const)
         for (const n of [1, 2, 3]) {
           const s = encounterState(game, { caseId: id as CaseId, difficulty, soured: false, deck: [], relics: [], flags: [], hp: 40 }, n);
+          // Not the run's first fight, which opens the lockers after it.
+          s.run.closed.push(pieceCaseId({ key: "lockers" }));
           const room = observe(game, s).screen as unknown as { readonly mech?: unknown };
           expect(JSON.stringify(room), id).toMatch(/"asleep":\[\d/);
           const end = legalActions(game, s).find((l) => l.key === "endTurn:press")!, r = step(game, s, end.action, { events: false });

@@ -1683,6 +1683,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
         </ActionButton>
       </EndsAsSaid>
       <EndUnder o={o} waits={waits}>
+        {o.oneHand !== undefined && <RoomUnder o={o} then={props.then} />}
         <Claimed claims={endClaims(o)}>
           <CostUnder o={o} hp={props.hp} then={props.then} />
         </Claimed>

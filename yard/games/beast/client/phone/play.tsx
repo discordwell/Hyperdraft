@@ -80,7 +80,7 @@ import type { Drawn, Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, drawnIn, listedWords, signAt } from "./parts.tsx";
 import type { HeldRead, ReadRow } from "./press.ts";
 import { alongRow, holdReads, opensPage } from "./press.ts";
-import { TEXT_LEAST, BAR_H, TAP, lineH } from "./rect.tsx";
+import { TEXT_LEAST, BAR_H, TAP, lineH, textW } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
@@ -97,7 +97,7 @@ import { ChainedBody, Chains, cageBow, chainedBox, chainedNow, chainedSays } fro
 import { ThrownLock } from "../thrown.tsx";
 import type { Tally } from "../pay.tsx";
 import { CageSlips, CountPay, bonusWon, payRows } from "../pay.tsx";
-import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
+import { HomeSign, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
 import type { Room } from "../aim.ts";
 import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
