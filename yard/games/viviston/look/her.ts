@@ -327,7 +327,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** The number of a wound stands on it, and nothing of that is wider than the foot of the rib: beside it stand pieces (asked for so, 2026-12-23). */
   const bleeds = (rib: number): Place => { const { x, y, wide, high } = F.wounds[rib]!; return F.bays === undefined ? { x, y, r: 30 } : { x, y: y + BLEEDS, r: 30, half: [wide / 2, high / 2] }; };
   /** What is held before this rib hangs there: before the open bay beside it. */
-  const front = (rib: number): Place | undefined => (F.bays === undefined ? undefined : { ...frontOf(F.bays, rib), r: 30 });
+  /** and as wide as its bay */ const front = (rib: number): Place | undefined => { const high = F.bays?.at[rib]?.storeys[1]; return F.bays === undefined || high === undefined ? undefined : { ...frontOf(F.bays, rib), r: 30, half: [high.wide / 2, high.high / 2] }; };
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
   /** `arm:2/5`: where the third of five arms leaves her over her back, and `under:2/5` where it does so under her. */

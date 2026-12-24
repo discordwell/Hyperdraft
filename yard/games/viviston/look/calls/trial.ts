@@ -1,4 +1,4 @@
-// A Hand on Trial: the wall of the Court with its door and its three cells, and in the middle one, in a light from above, stands her strongest hand, by itself. When it serves, the cell is shut on it. On the page after the appeal it is let out, and the light goes over to the door; or its cell is half shut already, as the two beside it are.
+// A Hand on Trial: the wall of the Court with its door and its three cells, and in the middle one, in a light from above, stands her strongest hand, by itself. When it serves, the cell is shut on it. On the page after the appeal it is let out, and all three cells are shut with a light in them: one of three is hers; or its cell is half shut already, as the two beside it are.
 import type { Spot } from '../../client/fight/arms-types.ts';
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
@@ -15,14 +15,16 @@ function leaves(g: G, [x, y, w, h]: Hole, shut: number, leaf: (side: 0 | 1, left
   const c = (WALL.corner * w) / 219, go = (1 - shut) * (w / 2);
   g.save(); g.beginPath(); for (const [px, py] of [[x, y + h], [x, y + c], [x + c, y], [x + w - c, y], [x + w, y + c], [x + w, y + h]] as const) g.lineTo(px, py); g.clip(); inside?.(); leaf(0, x - go); leaf(1, x + w / 2 + go); g.restore();
 }
-const cellShut = (g: G, art: Art, cell: Hole, shut: number): void => { const half = LEAVES.w / 2, [, y, w, h] = cell; leaves(g, cell, shut, (side, left) => g.drawImage(art(LEAVES.picture), side * half, 0, half, LEAVES.h, left, y, w / 2 + 0.5, h)); };
+const cellShut = (g: G, art: Art, cell: Hole, shut: number, inside?: () => void): void => { const half = LEAVES.w / 2, [, y, w, h] = cell; leaves(g, cell, shut, (side, left) => g.drawImage(art(LEAVES.picture), side * half, 0, half, LEAVES.h, left, y, w / 2 + 0.5, h), inside); };
+/** How far the leaves are shut over what the Court gives: the light in there is seen between them. */
+const GAP = 0.92;
 
-/** `hand`: where hers is as the page opens, and whether it is let out then. `into` and `knocks`: the answer that shuts it in there, and the one that goes to the door. `most`: how far its cell is shut before she answers. */
+/** `hand`: where hers is as the page opens, and whether it is let out then. `into` and `knocks`: the answer that shuts it in there, and the one that goes to the door, or opens the cells once it is out. `most`: how far its cell is shut before she answers. */
 function court({ out = false, into = null, knocks = null, most = 0 }: { readonly out?: boolean; readonly into?: string | null; readonly knocks?: string | null; readonly most?: number }): Call {
-  const [, cell] = WALL.cells;
+  const [first, cell, third] = WALL.cells, all: Hole = [first[0], third[1], third[0] + third[2] - first[0], third[3]];
   const lay = (form: 'desk' | 'phone'): Lay => {
     const { mid: [mx, my], unit } = MID[form], k = WALL.k * unit, seat = ([x, y, w, h]: Hole): readonly [number, number, number, number, number] => [mx + (x - WALL.w / 2) * k, my + (y - WALL.h / 2) * k, w * k, h * k, 0];
-    return { ...MID[form], ...(form === 'desk' ? { her: lies } : {}), answers: { ...(into === null ? {} : { [into]: { at: FIRST[form], thing: seat(cell) } }), ...(knocks === null ? {} : { [knocks]: { at: into === null ? FIRST[form] : SECOND[form], thing: seat(WALL.door) } }) } };
+    return { ...MID[form], ...(form === 'desk' ? { her: lies } : {}), answers: { ...(into === null ? {} : { [into]: { at: FIRST[form], thing: seat(cell) } }), ...(knocks === null ? {} : { [knocks]: { at: into === null ? FIRST[form] : SECOND[form], thing: seat(out ? all : WALL.door) } }) } };
   };
   return {
     pictures: () => [WALL.picture, LEAVES.picture], desk: lay('desk'), phone: lay('phone'),
@@ -30,7 +32,7 @@ function court({ out = false, into = null, knocks = null, most = 0 }: { readonly
       const k = WALL.k * unit, q = comes(0, AT.there, t), at: Spot = { x: mid.x, y: mid.y - 90 * (1 - q) * unit }, on = placed(at, 0, k, [WALL.w / 2, WALL.h / 2]), done = moved?.done ?? 0;
       const [nx, ny, nw, nh] = cell, [dx, dy, dw, dh] = WALL.door, there = on(nx + nw / 2, ny + nh * 0.74), door = on(dx + dw / 2, dy + dh * 0.7);
       const free = out ? soft(AT.there + 100, 1160, t) : 0, shut = moved?.id === into && done > 0 ? mix(most, 1, soft(0, 300, done)) : most * soft(AT.there, 1100, t), open = moved?.id === knocks && done > 0 ? soft(0, 260, done) : 0;
-      const deeds: Record<string, Deed> = {}; if (into !== null) deeds[into] = { takes: 'hand', to: there, by: 0, ms: 260, rests: 620 }; if (knocks !== null) deeds[knocks] = { takes: 'hand', to: door, ms: 620, rests: 460 };
+      const deeds: Record<string, Deed> = {}; if (into !== null) deeds[into] = { takes: 'hand', to: there, by: 0, ms: 260, rests: 620 }; if (knocks !== null) deeds[knocks] = { takes: 'hand', to: out ? there : door, ms: 620, rests: 460 };
       const hands: readonly Doing[] = free === 1 ? [] : [{ near: there.x - 60 * unit, does: (own, rest) => { const go = (out ? 1 : soft(AT.there - 420, AT.there + 200, t)) * (1 - free); return { ...own, size: own.size * mix(1, 1.5, go), palm: bowed(rest.palm, there, go, 40 * unit), lit: go > 0.02 ? 1 : 0, tremble: 0.12 * go }; } }];
       const shaft = (g: G, [x, y, w, h]: Hole, lit: number): void => {
         const top = on(x + w * 0.38, y - 40), foot = on(x, y + h), tone = g.createLinearGradient(0, top.y, 0, foot.y); tone.addColorStop(0, `rgba(255,244,214,${(0.75 * lit).toFixed(3)})`); tone.addColorStop(1, `rgba(255,238,200,${(0.34 * lit).toFixed(3)})`);
@@ -43,10 +45,12 @@ function court({ out = false, into = null, knocks = null, most = 0 }: { readonly
         behind(g, art, near) {
           inWall(g, mix(0.12, 0.9, soft(0, AT.there, t)) * (1 + 0.18 * Math.max(...Object.keys(deeds).map(near))), () => {
             g.drawImage(art(WALL.picture), 0, 0, WALL.w, WALL.h); if (most > 0) for (const other of [WALL.cells[0], WALL.cells[2]]) cellShut(g, art, other, 1);
-            if (open > 0) leaves(g, WALL.door, 1 - open, (side, left) => g.drawImage(art(WALL.picture), dx + (side * dw) / 2, dy, dw / 2, dh, left, dy, dw / 2, dh), () => { g.fillStyle = '#ffe9bd'; g.fillRect(dx, dy, dw, dh); });
+            // Three cells, and light in each: the leaves have gone to over it, and open when she comes for one.
+            if (free === 1) for (const one of WALL.cells) cellShut(g, art, one, GAP * soft(1160, 1500, t) * (1 - open), () => { g.globalAlpha *= soft(1160, 1400, t); g.fillStyle = '#ffe9bd'; const [x, y, w, h] = one; g.fillRect(x, y, w, h); });
+            if (open > 0 && !out) leaves(g, WALL.door, 1 - open, (side, left) => g.drawImage(art(WALL.picture), dx + (side * dw) / 2, dy, dw / 2, dh, left, dy, dw / 2, dh), () => { g.fillStyle = '#ffe9bd'; g.fillRect(dx, dy, dw, dh); });
           });
-          // The light falls on whom they speak of: on the hand, or on the door once that has been let go.
-          if (free < 1) shaft(g, cell, 0.5 * q * (1 - free)); if (free > 0) shaft(g, WALL.door, 0.5 * free);
+          // The light falls on whom they speak of.
+          if (free < 1) shaft(g, cell, 0.5 * q * (1 - free));
         },
         // The leaves of its cell go to in front of it.
         draw(g, art) { if (shut > 0) inWall(g, 0.95, () => cellShut(g, art, cell, shut)); },

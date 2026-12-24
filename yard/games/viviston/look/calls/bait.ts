@@ -1,16 +1,24 @@
-// Bait: four stacks of cargo side by side, a little too neat, and nobody near them. She pulls out one after the other; what is out lies close to her back, and the row over it gets shorter. The one that blows up looks like the others.
+// Bait: four stacks of cargo side by side, a little too neat, and nobody near them: two of plain containers, one of a cold store with a drop on it and one of weapons. She pulls out one after the other; what is out lies close to her back, and the row over it gets shorter. The one that blows up looks like the others.
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
+import { ICONS } from '../icons.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { type Call, type Deed, type G, hung, type Lay } from './call.ts';
 
-/** Two containers wide and three high, in the pixels of the widest page; from one stack to the next; and so far a stack is pulled down to her. */
-const STACK = { wide: 92, high: 40, across: 2, up: 3, next: 214, down: 158 } as const, ALL = 4, WIDE = STACK.wide * STACK.across, TALL = STACK.high * STACK.up;
-/** Which colour each container of a stack has: no two stacks are the same, and none is odd. */
-const colour = (stack: number, i: number): string => `box-${(stack * 5 + i * 2 + (i >> 1)) % 6}`;
+/** Two containers, one on the other, for two is what she gets; in the pixels of the widest page; from one stack to the next; and so far a stack is pulled down to her. */
+const STACK = { wide: 158, high: 69, up: 2, next: 208, down: 162 } as const, WIDE = STACK.wide, TALL = STACK.high * STACK.up;
+/** The stacks in the order she pulls them out: how their two containers are painted, and what stands on them for what is in them: blood, weapons; a missile lies on its side. */
+const STACKS = [{ painted: [0, 2], mark: null, turned: false }, { painted: [4, 4], mark: ICONS.bleeds[0][0], turned: false }, { painted: [1, 1], mark: ICONS.missile[0][0], turned: true }, { painted: [3, 5], mark: null, turned: false }] as const, ALL = STACKS.length;
 const xOf = (stack: number): number => (stack - (ALL - 1) / 2) * STACK.next;
-const drawn = (g: G, art: (name: string) => CanvasImageSource, stack: number): void => { for (let i = 0; i < STACK.across * STACK.up; i++) g.drawImage(art(colour(stack, i)), (i % STACK.across) * STACK.wide - WIDE / 2, Math.floor(i / STACK.across) * STACK.high - TALL / 2, STACK.wide - 1.5, STACK.high - 1); };
+function drawn(g: G, art: (name: string) => CanvasImageSource, stack: number): void {
+  const { painted, mark, turned } = STACKS[stack]!; g.fillStyle = '#0d0310'; g.fillRect(2 - WIDE / 2, 2 - TALL / 2, WIDE - 4, TALL - 4);
+  painted.forEach((colour, i) => {
+    const top = i * STACK.high - TALL / 2; g.drawImage(art(`box-${colour}`), -WIDE / 2, top, STACK.wide, STACK.high - 1); if (mark === null) return;
+    // In white paint, on the ribs of its side.
+    const high = 0.62 * STACK.high, one = high / 24; g.save(); g.translate(0, top + STACK.high / 2); if (turned) g.rotate(-Math.PI / 2); g.scale(one, one); g.translate(-12, -12); g.globalAlpha *= 0.86; g.fillStyle = '#f3ece2'; g.fill(new Path2D(mark)); g.restore();
+  });
+}
 const PICTURES = [0, 1, 2, 3, 4, 5].map((n) => `box-${n}`), ANSWERS = { desk: [[96, 252, 400], [96, 356, 400]], phone: [[16, 126, 200], [16, 184, 200]] } as const, MID = { desk: { mid: [1118, 176], unit: 1 }, phone: { mid: [574, 86], unit: 0.44 } } as const;
 
 /** The page on which so many stacks are out already. `pull` and `takes`: its answers, by their ids. */
@@ -59,7 +67,7 @@ export const baitBlast: Call = {
         const burst = art('burst'), wide = 520 * mix(0.3, 1.25, open) * unit, high = (wide * burst.height) / burst.width;
         for (let i = 0; i < 18; i++) {
           const way = 2 * Math.PI * (i / 18 + 0.04 * some(i)), far = (60 + 330 * some(i + 40)) * open + 10 * Math.sin(now * 0.3 + i), at = { x: mid.x + Math.cos(way) * far * 1.25 * unit, y: mid.y + Math.sin(way) * far * 0.5 * unit };
-          g.filter = `brightness(${mix(1.5, 0.5 + 0.35 * some(i + 9), fades).toFixed(2)})`; hung(g, at, way + (1.2 + some(i + 3)) * open + 0.05 * now * (some(i + 7) - 0.5), unit, [0, 0], () => g.drawImage(art(`box-${i % 6}`), -STACK.wide / 2, -STACK.high / 2, STACK.wide, STACK.high));
+          g.filter = `brightness(${mix(1.5, 0.5 + 0.35 * some(i + 9), fades).toFixed(2)})`; hung(g, at, way + (1.2 + some(i + 3)) * open + 0.05 * now * (some(i + 7) - 0.5), unit, [0, 0], () => g.drawImage(art(`box-${i % 6}`), -46, -20, 92, 40));
         }
         g.filter = 'none'; g.globalAlpha = 1 - 0.82 * fades; g.globalCompositeOperation = 'lighter'; g.drawImage(burst, mid.x - wide / 2, mid.y - high / 2, wide, high); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       },
