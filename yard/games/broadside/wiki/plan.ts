@@ -16,6 +16,8 @@ import { NEAREST, road } from "../play/run/road.mjs";
 import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LEANS, LUCK, QUIET, RARE, REFUSED, REGULAR, SIGNALS, START, WRECK, YARD, told, type CardGift } from "../play/run/table.mjs";
 
 const { ROAD } = fight;
+/** Every card she can come by: those that are offered, and those that only a captain who has one leaves. */
+export const MET: typeof ROAD.cards = { ...ROAD.cards, ...ROAD.theirs };
 const many = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const tally = (xs: readonly string[]): Map<string, number> => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
@@ -28,10 +30,10 @@ export const STOP_NAMES: Readonly<Record<StopId, string>> = { fight: "Short figh
 // ---- cards and parts ----------------------------------------------------------------------------------------------------
 
 const JAMMED = "jammed";
-const face = (id: string) => ({ text: WORDS.cards[id]!.text, figures: { Orders: String(WORDS.cards[id]!.cost), Kind: ROAD.trades[ROAD.cards[run.plain(id)]?.[0] ?? -1] ?? "None" } });
+const face = (id: string) => ({ text: WORDS.cards[id]!.text, figures: { Orders: String(WORDS.cards[id]!.cost), Kind: ROAD.trades[MET[run.plain(id)]?.[0] ?? -1] ?? "None" } });
 /** The page opens on the first rare card: a ship that goes out of her and sends torpedoes of its own, and not "Again", which reads like a button. (The lead, 2026-12-23.) */
 const OPENS = "destroyer";
-const CARDS: readonly Thing[] = Object.entries(ROAD.cards).sort(([a], [b]) => Number(b === OPENS) - Number(a === OPENS)).map(([id, [, how]]) => ({ id: cardId(id), kind: "card", name: WORDS.cards[id]!.name, rarity: RARE[how], forms: [id, ...(run.REFITTED[id] === undefined ? [] : [run.REFITTED[id]!])].map(face) }));
+const CARDS: readonly Thing[] = Object.entries(MET).sort(([a], [b]) => Number(b === OPENS) - Number(a === OPENS)).map(([id, [, how]]) => ({ id: cardId(id), kind: "card", name: WORDS.cards[id]!.name, rarity: RARE[how], forms: [id, ...(run.REFITTED[id] === undefined ? [] : [run.REFITTED[id]!])].map(face) }));
 const JAM: Thing = { id: cardId(JAMMED), kind: "card", name: WORDS.cards[JAMMED]!.name, forms: [face(JAMMED)], from: `The fight that brings you down to ${HULL.regular * HOLD.at} hull or less puts ${HOLD.brings === 1 ? "one" : `${HOLD.brings} of them`} in your deck. So do ${Object.values(SIGNALS).filter((s) => Object.values(s.choices).some(([, costs]) => costs.jammed !== undefined)).length} of the signals.` };
 const PARTS: readonly Thing[] = Object.entries(run.PARTS).map(([id, size]) => ({ id: partId(id), kind: "part", name: WORDS.parts[id]!.name, rarity: size, forms: [{ text: WORDS.parts[id]!.text }] }));
 
@@ -112,11 +114,11 @@ function fightsOf(act: number): readonly Who[] {
 /** The cards of a captain's deck, each once and as it is unrefitted, by how rare they are: the rarest first. */
 function ranks(id: string): readonly (readonly string[])[] {
   const own = [...new Set(run.captain(id).deck.map((c) => run.plain(c)))];
-  return Object.keys(NEAREST).reverse().map((r) => own.filter((c) => ROAD.cards[c]?.[1] === r)).filter((of) => of.length > 0);
+  return Object.keys(NEAREST).reverse().map((r) => own.filter((c) => MET[c]?.[1] === r)).filter((of) => of.length > 0);
 }
-const kindsOf = (id: string): readonly number[] => [...new Set(run.captain(id).deck.flatMap((c) => ROAD.cards[run.plain(c)]?.[0] ?? []))];
+const kindsOf = (id: string): readonly number[] => [...new Set(run.captain(id).deck.flatMap((c) => MET[run.plain(c)]?.[0] ?? []))];
 const deckPools = (id: string): readonly (readonly [string, Pool])[] => [
-  [`deck-${id}`, { holds: ranks(id).flat().map((c) => ({ id: cardId(c), weight: CAPTAIN.odds[ROAD.cards[c]![1]] })) }],
+  [`deck-${id}`, { holds: ranks(id).flat().map((c) => ({ id: cardId(c), weight: CAPTAIN.odds[MET[c]![1]] })) }],
   ...ranks(id).map((of, i) => [`deck-${id}-${i}`, pool(of.map(cardId))] as const),
   [`kinds-${id}`, inTime(kindsOf(id).flatMap(ofKind), cardId)],
 ];
