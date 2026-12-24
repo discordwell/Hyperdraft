@@ -16,9 +16,11 @@ import { Cell } from "./cell.tsx";
 import { Group } from "./front.tsx";
 
 function UnknownCell(props: { readonly unknown: Unknown }) {
-  const { id, name } = props.unknown;
+  const { id, name, ways } = props.unknown;
   const page = THING.rule(id);
-  const tip = useTip({ title: name, line: waysSaid(props.unknown) }, { page, acts: true });
+  // The names stand under the line, not in it: in a line "Eat a few" would be marked as the rule Eat.
+  const names = <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>{ways.map((w) => <div key={w.name}>{w.name}</div>)}</div>;
+  const tip = useTip({ title: name, line: waysSaid(props.unknown), extra: { key: id, node: names } }, { page, acts: true });
   return <Cell kind="unknown" name={name} page={page} tip={tip}><span data-lore-scene="" aria-hidden="true"><Art artKey={ART.met(id)} w={198} h={122} /></span></Cell>;
 }
 

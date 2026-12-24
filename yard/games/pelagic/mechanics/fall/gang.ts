@@ -352,8 +352,8 @@ type WayGives =
   | { readonly what: "practise" }
   | { readonly what: "health"; readonly n: number }
   | { readonly what: "catch"; readonly n: number }
-  /** Who comes for the last fight: `n` bodies of it. */
-  | { readonly what: "friend"; readonly card: string; readonly n: number; readonly power: number; readonly toughness: number };
+  /** Who comes for the last fight. */
+  | { readonly what: "friend"; readonly card: string; readonly bodies: number; readonly power: number; readonly toughness: number };
 /** What a way costs and what it gives at the stop she stands at, each a thing and its number, for a page that draws them. */
 export type WayView = {
   readonly pays: WayPays;
@@ -406,7 +406,7 @@ function givesRule(game: Game, g: WayGain): WayRule["gives"] {
 function friendOf(game: Game, piece: KitPiece): WayGives {
   const card = idOf(piece), friend = cardOf(game, card);
   const body = friend === null ? null : faceAt(friend, 0).body;
-  return body == null ? { what: "nothing" } : { what: "friend", card, n: KIT_BODIES[piece], power: body.power, toughness: body.toughness };
+  return body == null ? { what: "nothing" } : { what: "friend", card, bodies: KIT_BODIES[piece], power: body.power, toughness: body.toughness };
 }
 
 function givesOf(game: Game, run: RunState, stop: string, g: WayGain): WayView["gives"] {

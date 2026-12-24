@@ -31,10 +31,10 @@ export const mayLack = (u: Unknown): boolean => u.ways.some((w) => w.sign !== nu
 /** What comes of it whichever way she takes, or null. */
 export const bringsSaid = ({ brings }: Unknown): string | null => (brings === null ? null : `Whichever way you take: ${brings.gives}`);
 
-/** Its ways by name: "Two ways: Cut them free / Take what's in it". */
+/** "Two ways:", for their names to follow. */
 export function waysSaid({ ways }: Unknown): string {
   const n = numberWord(ways.length);
-  return `${n[0]!.toUpperCase()}${n.slice(1)} ways: ${ways.map((w) => w.name).join(" / ")}`;
+  return `${n[0]!.toUpperCase()}${n.slice(1)} ways:`;
 }
 
 const lineOf = (w: WayTold): string => `${w.name}: ${waySaid(w.price, w.gives)}`;
@@ -43,6 +43,6 @@ const lineOf = (w: WayTold): string => `${w.name}: ${waySaid(w.price, w.gives)}`
 export const UNKNOWN_PAGES: readonly OwnPage[] = UNKNOWNS.map((u) => ({
   id: u.id,
   title: u.name,
-  text: [`An Unknown of Act ${u.act}. ${waysSaid(u)}`, ...u.ways.map(lineOf), bringsSaid(u), mayLack(u) ? UNPAID : null].filter((x) => x !== null).join("\n"),
+  text: [`An Unknown of Act ${u.act}. ${waysSaid(u)} ${u.ways.map((w) => w.name).join(" / ")}`, ...u.ways.map(lineOf), bringsSaid(u), mayLack(u) ? UNPAID : null].filter((x) => x !== null).join("\n"),
   asks: [],
 }));

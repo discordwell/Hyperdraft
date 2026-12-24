@@ -30,7 +30,7 @@ export function WaySign(props: { readonly sign: WayView | WayRule; readonly phon
       case "practise": return <Glyph name="practise" size={size} />;
       case "keepsake": return <Art artKey={ART.relic(gives.relic)} w={high} h={high} fit="contain" />;
       case "some-keepsake": return <Glyph name="keepsake" size={size} />;
-      case "friend": return <><Art artKey={ART.crew(gives.card)} w={high * 1.5} h={high} fit="contain" /><span>{gives.n > 1 ? `${gives.n} × ` : ""}{gives.power}/{gives.toughness}</span><span style={{ fontSize: "0.8em", whiteSpace: "nowrap" }}>{WAY_WORDS.atTheLast}</span></>;
+      case "friend": return <><Art artKey={ART.crew(gives.card)} w={high * 1.5} h={high} fit="contain" /><span style={{ whiteSpace: "nowrap" }}>{gives.bodies > 1 ? `${gives.bodies} × ` : ""}{gives.power}/{gives.toughness}</span><span style={{ fontSize: "0.8em", whiteSpace: "nowrap" }}>{WAY_WORDS.atTheLast}</span></>;
       case "cards": return gives.cards.map((c) => <Figure key={c} card={c} w={high * 1.35} h={high} />);
       case "pick": return <><Glyph name={gives.colour} size={size} /><span>{WAY_WORDS.oneMore[gives.kind]}</span></>;
     }
