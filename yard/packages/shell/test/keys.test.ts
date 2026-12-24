@@ -109,6 +109,41 @@ describe("a key under a layer that takes the page", () => {
   });
 });
 
+describe("the corner's two keys", () => {
+  const Deck = tiny.views.drawers["deck"]!;
+  const mapped = { ...withIntro, views: { ...withIntro.views, drawers: { deck: Deck, map: Deck } } };
+  const drawer = (t: ReturnType<typeof played>) => t.store.getSnapshot().shell.drawer;
+
+  it("open the map and the deck over the page, each puts its own away, and one opens in the other's place", () => {
+    const t = played(mapped), r = rev(t), seen: (string | null)[] = [];
+    for (const k of ["m", "m", "D", "m", "d", "d"]) {
+      const e = press(k);
+      expect([routeKey(t.store, e), e.prevented], k).toEqual([true, true]);
+      seen.push(drawer(t));
+    }
+    expect(seen).toEqual(["map", null, "deck", "map", "deck", null]);
+    expect(rev(t), "they change nothing").toBe(r);
+  });
+
+  it("do nothing under what takes the page, with Ctrl or Cmd, for a drawer the game has not, and for the map on its own page", () => {
+    const quiet = (t: ReturnType<typeof played>, ks: readonly KeyPress[]) => {
+      const was = drawer(t);
+      for (const k of ks) expect(routeKey(t.store, k), k.key).toBe(false);
+      expect(drawer(t)).toBe(was);
+    };
+    const t = played(mapped);
+    quiet(t, [press("d", { ctrl: true }), press("m", { meta: true })]);
+    t.store.openIntro();
+    quiet(t, [press("m"), press("d")]);
+    quiet(played({ ...mapped, views: { ...mapped.views, over: () => ({ name: "act-card", view: () => null }) } }), [press("m"), press("d")]);
+    quiet(played(), [press("m")]);
+    const onMap = played({ ...mapped, views: { ...mapped.views, route: () => ({ view: "run" as const }) } });
+    quiet(onMap, [press("m")]);
+    expect(routeKey(onMap.store, press("d"))).toBe(true);
+    expect(drawer(onMap)).toBe("deck");
+  });
+});
+
 describe("Space on a card of the hand", () => {
   /** As much of an element as the router asks: the selectors it, or what stands round it, answers to, and those of what it holds. */
   class El {
