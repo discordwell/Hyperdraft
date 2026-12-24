@@ -26,20 +26,20 @@ const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.ar
 const kinds = (s: State): string[] => s.foes.map((f) => f.kind), named = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
 
 it("the three that took most come one after the other, the worst last, each with that blood on its hull and a harder blow; broken they give half of it back, and it breaks with the last", () => {
-  let s = meet({ greaser: 3, seenAndNotHeard: 34, picket: 14, kettle: 21 });
-  expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["kettle", 1, 21], ["seenAndNotHeard", 2, 34]]]);
+  let s = meet({ greaser: 3, seenAndNotHeard: 34, picket: 14, cutter: 21 });
+  expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["cutter", 1, 21], ["seenAndNotHeard", 2, 34]]]);
   expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14]);
   // While hands hold it, nobody comes; when they do not, one comes, and each strikes harder than it once did.
   expect(end(holds(s, "f1")).comes?.map((x) => x.in)).toEqual([1, 2]);
-  const two = end(s), first = named(two, "kettle"); expect([kinds(two), two.comes?.map((x) => x.in)]).toEqual([["appeal", "picket", "kettle"], [1]]);
+  const two = end(s), first = named(two, "cutter"); expect([kinds(two), two.comes?.map((x) => x.in)]).toEqual([["appeal", "picket", "cutter"], [1]]);
   const plain = { ...two, foes: two.foes.map((f) => (f.id === first.id ? { ...f, memo: { blood: 21 } } : f)) };
-  const most = (x: State): number => Math.max(...named(end(end(x)), "kettle").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(two) - most(plain)).toBe(KINDS["appeal"]!.n["harder"]);
+  const most = (x: State): number => Math.max(...named(end(end(x)), "cutter").acts.map((a) => (a.t === "shot" ? (a.n ?? 0) : 0))); expect(most(two) - most(plain)).toBe(KINDS["appeal"]!.n["harder"]);
   // Whoever is out can be caught only while Appeal is.
   const p = named(s, "picket").id, its = (x: State) => new Fight(K, x).caught(x.foes.find((f) => f.id === p)!);
   expect([its(holds(s, p)), its(holds(s, p, "f1"))]).toEqual([false, true]);
   s = end(holds(s, p));
-  expect([s.blood, kinds(s), named(s, "appeal").hull]).toEqual([20 + 7, ["appeal", "kettle"], 2]);
-  s = end(holds(s, named(s, "kettle").id));
+  expect([s.blood, kinds(s), named(s, "appeal").hull]).toEqual([20 + 7, ["appeal", "cutter"], 2]);
+  s = end(holds(s, named(s, "cutter").id));
   expect([kinds(s), named(s, "appeal").hull]).toEqual([["appeal", "seenAndNotHeard"], 1]);
   s = end(holds(s, named(s, "seenAndNotHeard").id));
   expect([s.over, s.blood]).toEqual(["won", 20 + 7 + 11 + 17]);
@@ -58,16 +58,16 @@ it("a run saved before it was remembered what a ship cost finds three of those s
 it("no ship from the end of an act comes back, nor one that stands beside it", () => {
   const ends = Object.values(book.groups).flatMap((g) => (g.rank === "boss" ? g.foes : []));
   expect(ends.filter((id) => book.foes[id]?.back !== undefined)).toEqual([]);
-  expect(comesBack(book, { ...begin(3), cost: { ...Object.fromEntries(ends.map((id) => [id, 90])), kettle: 4 } }, group).map((x) => x.kind)).toContain("kettle");
+  expect(comesBack(book, { ...begin(3), cost: { ...Object.fromEntries(ends.map((id) => [id, 90])), cutter: 4 } }, group).map((x) => x.kind)).toContain("cutter");
 });
 
 // The page of this fight stood still from its first picture on, for the wall asked for a third left of its first one (2026-12-24).
 it("its wall is drawn in every picture, from whole to the last slab, whichever ship breaks", async () => {
   const drawn: string[] = [], g: CanvasRenderingContext2D = new Proxy({} as CanvasRenderingContext2D, { set: () => true, get: (_, k) => (k === "canvas" ? { width: 1728, height: 934 } : k === "getTransform" ? () => ({ a: 1 }) : k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : () => { drawn.push(String(k)); }) });
   vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => g }) });
-  for (const order of [["picket", "kettle", "seenAndNotHeard"], ["seenAndNotHeard", "picket", "kettle"]]) {
+  for (const order of [["picket", "cutter", "seenAndNotHeard"], ["seenAndNotHeard", "picket", "cutter"]]) {
     const wall = new Niches(); await Promise.resolve();
-    let s = meet({ seenAndNotHeard: 34, picket: 14, kettle: 21 }), now = 0; const shakes: number[] = [];
+    let s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }), now = 0; const shakes: number[] = [];
     const draws = (): void => { for (let i = 0; i < 70; i++) { now += 0.1; shakes.push(wall.draw(g, s as unknown as Seen, { w: 1728, bar: 55, k: 1 }, now, 0.1, false, false, !s.foes.some((f) => f.kind === "appeal"))); wall.leaves(g, { w: 1728, bar: 55, k: 1 }, 1); } };
     draws();
     for (const kind of order) { s = { ...s, comes: (s.comes ?? []).filter((x) => x.kind !== kind), foes: s.foes.filter((f) => f.kind !== kind && ((s.comes ?? []).some((x) => x.kind !== kind) || s.foes.some((q) => q.kind !== kind && q.kind !== "appeal") || f.kind !== "appeal")) }; draws(); }
@@ -76,4 +76,8 @@ it("its wall is drawn in every picture, from whole to the last slab, whichever s
   }
   expect(drawn).toContain("drawImage");
   vi.unstubAllGlobals();
+});
+
+it("a ship whose blow doubles until it is caught does not come back where nothing can be caught at first", () => {
+  expect(comesBack(book, { ...begin(3), cost: { kettle: 90, picket: 14, cutter: 21, greaser: 3 } }, group).map((x) => x.kind)).toEqual(["greaser", "picket", "cutter"]);
 });

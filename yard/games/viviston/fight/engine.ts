@@ -1228,7 +1228,7 @@ export class Fight implements C {
       if (hs[0]) for (const m of this.crew) say(m.d, hs[0]);
       return out;
     };
-    const way: { to: string; m: number; /** What came at it. */ whole: number; took: boolean; /** What was thrown is so much harder than at the ship before. */ up: number }[] = [], pierces = hs.flatMap((a) => this.defs(a).map((d) => d.on.pierces?.(this, a, d.n, id))).find((p) => p !== undefined);
+    const way: { to: string; m: number; /** What came at it. */ whole: number; took: boolean; /** What was thrown is so much harder than at the ship before. */ up: number }[] = [], pierces = hs.some((a) => this.defs(a).some((d) => d.on.pierces?.(this, a, d.n, id) === true));
     let left = n, gathered = 0, up = 0;
     let did = 0;
     let next: string | null = at;
@@ -1240,10 +1240,10 @@ export class Fight implements C {
       const took = f !== undefined && m >= has && m > 0 && hs.some((a) => this.defs(a).some((d) => d.on.gathers?.(this, a, d.n, id, f)));
       way.push({ to: here, m, whole: left, took, up });
       did += m;
-      const more = took ? this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces !== undefined ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
+      const more = took ? this.kind(f as Foe).wreck : 0, rest = left - m + more, on = rest > 0 || pierces ? ask<string>("fliesOn", way.map((w) => w.to))[0]?.r : undefined;
       next = on !== undefined && this.foe(on) !== undefined ? on : null;
-      up = pierces !== undefined && next !== null ? more + pierces : 0;
-      left = pierces !== undefined && next !== null ? left + up : rest;
+      up = pierces && next !== null ? more : 0;
+      left = pierces && next !== null ? left + up : rest;
       gathered += more;
     }
     let back: Arm | null = null;
@@ -1281,8 +1281,8 @@ export class Fight implements C {
     }
     way.forEach((w, i) => {
       if (w.up > 0) this.ev.push({ t: "grow", id, n: w.up });
-      if (i > 0) this.ev.push({ t: "throw", id, to: w.to, n: w.m });
       const f = this.foe(w.to);
+      if (i > 0 && (f || w.to.charCodeAt(0) === 119)) this.ev.push({ t: "throw", id, to: w.to, n: w.m });
       if (!f) return w.to.charCodeAt(0) === 119 ? this.close(ribOf(w.to), w.m) : undefined;
       const old = s.things.length;
       const wide = this.wide(f) * times;
@@ -1292,6 +1292,7 @@ export class Fight implements C {
         if (y) this.vanish(y);
       }
     });
+    if (back && x) this.ev.push({ t: "back", id, arm: back.id, /* so many ships it flies over once more */ n: new Set(way.map((w) => w.to)).size < way.length ? 1 : way.length });
     if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0, hands: hs.length });
     done({ to: at, did, left, hit: way.map((w) => w.to) });
   }

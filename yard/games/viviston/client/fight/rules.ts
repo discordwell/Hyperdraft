@@ -9,11 +9,12 @@ import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
-import { type Arm, type Did, GUARDED, NEVER, repays, type State } from "../../fight/types.ts";
+import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn } from "../../fight/words.ts";
 import type { Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
+import { plusOf } from "../../rules/plus.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
 import { OWED } from "./ink.ts";
@@ -81,6 +82,8 @@ function flings(f: Fight, id: string): boolean {
   const throws = (s: Fight): boolean => may(s).some((key) => key.startsWith(`throw:${id}:`)), next = rules.ends(f).state;
   return f.over === null && next.over === null && !throws(f) && throws(next);
 }
+/** What a hand or a card is called, with its sign when it was made better (`rules/plus.ts`). */
+const partName = (a: Pick<Card, "card" | "way">): string => `${tongue.name(a.card)}${plusOf(a)}`;
 const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
 /** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
@@ -89,7 +92,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = may(f).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
   const said = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
-  const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (card: string): string => { const name = tongue.name(card); return /^The /.test(name) ? name : `The ${name}`; };
+  const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (a: Card): string => { const name = partName(a); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
   /** The hands that can do what this one cannot: take hold of the thing, or do anything at all. */
   const anything = who === to || a === undefined, able = (...verbs: readonly string[]): readonly string[] => [...new Set(can.flatMap(([verb = "", by = "", on]) => ((verbs.includes(verb) || (anything && verb === "strike")) && (anything || on === to) && by !== who && by !== to ? [by] : [])))];
@@ -97,13 +100,13 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const empty = able("grab"), others = [...new Set([...empty, ...able("move")])];
   // Two turns were planned on a throw of Cold Hands (2026-12-22).
   const load = a === undefined ? who : a.on, never = foe === undefined || load === null || isWound(load) || (foe.id === load) ? null : e.neverThrown(load);
-  if (never !== null) return no(never.who === null ? `${called(never.hand.card)} can't throw what it holds.` : `${tongue.name(never.who)} never lets that hand let go.`);
+  if (never !== null) return no(never.who === null ? `${called(never.hand)} can't throw what it holds.` : `${tongue.name(never.who)} never lets that hand let go.`);
   if (a !== undefined) {
     const else_ = (why: string): Refusal => no(others.length > 0 ? `${why} Use another hand.` : can.some(([verb]) => verb !== "end" && verb !== "drop") ? why : `${why} End the turn.`, others);
     if (a.waits !== null) return else_("It does that next turn.");
     if (a.stuck !== null) return stuck(a.stuck, "it");
     // By name: of two that lie over each other it must be plain which is meant (asked for so by the lead, 2026-12-22).
-    const it = called(a.card);
+    const it = called(a);
     if (a.limp) return else_(`${it} is limp until the turn ends.`);
     if ((a.out ?? 0) > 0) return else_(`${it} is ${outFor(a as unknown as Hand)}.`);
     if (a.acted && a.on === null) return else_(`${it} has had its act this turn.`);
@@ -114,7 +117,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
       // Until it has acted it can go over to something else.
       if (a.acted) return else_(`${it} has had its act this turn.`);
       // Which hand holds what: "It holds something already." was read three times (asked for so by the lead, 2026-12-22).
-      const load = a.on, held = e.foe(load)?.kind ?? e.hand(load)?.card, name = held === undefined ? "" : tongue.name(held), holds = `${it} holds ${held !== undefined ? (/^The /.test(name) || foeOf(f, a.on) !== undefined ? name : `the ${name}`) : isWound(a.on) ? "a wound" : ({ crate: "a container", wreck: "a wreck", shell: "a missile" } as Readonly<Record<string, string>>)[e.thing(a.on)?.kind ?? ""] ?? "something"} already.`;
+      const load = a.on, foe_ = e.foe(load), hand_ = e.hand(load), name = foe_ !== undefined ? tongue.name(foe_.kind) : hand_ !== undefined ? partName(hand_) : "", holds = `${it} holds ${name !== "" ? (/^The /.test(name) || foeOf(f, a.on) !== undefined ? name : `the ${name}`) : isWound(a.on) ? "a wound" : ({ crate: "a container", wreck: "a wreck", shell: "a missile" } as Readonly<Record<string, string>>)[e.thing(a.on)?.kind ?? ""] ?? "something"} already.`;
       if (!may(f).includes(`drop:${who}`)) return others.length > 0 ? no(`${holds} Use ${empty.length > 0 ? "an empty" : "another"} hand.`, empty.length > 0 ? empty : others) : no(rules.arm(f, a as unknown as Hand)?.text ?? "This hand is full until it slips.");
       // It could let go for this, and then it would not get it: what it holds is what keeps this one in reach.
       if (foe !== undefined) {
@@ -157,7 +160,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     const shot = to[0] === "x" ? /^x(.+)\.(\d+)$/.exec(to) : null, at = shot === null ? Number(to[1]) : (foeOf(f, shot[1])?.acts[Number(shot[2])]?.rib ?? null);
     if (at !== null && (e.thing(who) ?? flies)?.rib === at) return no("It stands here already.");
     const off = at === null ? null : e.keepsOff(who, at), hand = off === null ? undefined : e.hand(off), place = hand === undefined ? undefined : s.places[hand.at];
-    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${tongue.name(place ?? hand.card)} holds stands before no bay.`);
+    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${place === undefined ? partName(hand) : tongue.name(place)} holds stands before no bay.`);
     return no("It can't stand before a bay.");
   }
   return null;
@@ -204,7 +207,7 @@ function adds(f: Fight, hand: Hand): number {
   return n;
 }
 /** A hand by name in the middle of a sentence. */
-const named = (a: Hand): string => { const name = tongue.name(a.card); return /^The /.test(name) ? name : `the ${name}`; };
+const named = (a: Hand): string => { const name = partName(a as unknown as Arm); return /^The /.test(name) ? name : `the ${name}`; };
 export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   can: (f, key) => can(door.known, state(f), key),
@@ -253,7 +256,8 @@ export const rules: Rules = {
   pays(f, id) { const s = state(f), it = door.result({ ...s, things: s.things.filter((x) => x.id === id) }); return it.containers + it.wrecks.length; },
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
-  name: (a) => tongue.name(a.card),
+  name: (a) => partName(a as unknown as Arm),
+  plus: (a) => plusOf(a as unknown as Arm),
   fresh: (a) => faceOf(a)?.grip ?? 3,
   places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
@@ -266,7 +270,8 @@ export const rules: Rules = {
   },
   slot: (a) => { const { card, way } = a as unknown as Arm; return `part/${card}${way === null ? "" : way === "metal" ? "-metal" : "-own"}`; },
   took(f, by) {
-    const id = by[0] === "q" ? by.slice(1) : by.startsWith("place") ? state(f).places[Number(by.slice(5))] : (handOf(f, by)?.card ?? foeOf(f, by)?.kind);
+    const a = handOf(f, by); if (a !== undefined) return partName(a as unknown as Arm);
+    const id = by[0] === "q" ? by.slice(1) : by.startsWith("place") ? state(f).places[Number(by.slice(5))] : foeOf(f, by)?.kind;
     return id === undefined ? "" : tongue.name(id);
   },
   who: (kind) => tongue.name(kind),
@@ -336,9 +341,9 @@ export const rules: Rules = {
       return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will, full].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();
-    for (const c of lie) names.set(tongue.name(c.card), (names.get(tongue.name(c.card)) ?? 0) + 1);
+    for (const c of lie) names.set(partName(c), (names.get(partName(c)) ?? 0) + 1);
     // "3 or 4 new hands next turn": two testers asked why "or" (2026-12-22).
-    const e = new Engine(door.known, state(f)), wide = [...new Set([...state(f).deck, ...state(f).gone].filter((c) => e.def(c).places > 1).map((c) => tongue.name(c.card)))].sort(), [least, most] = id === "d" ? (rules.next(f)?.hands ?? [0, 0]) : [0, 0];
+    const e = new Engine(door.known, state(f)), wide = [...new Set([...state(f).deck, ...state(f).gone].filter((c) => e.def(c).places > 1).map(partName))].sort(), [least, most] = id === "d" ? (rules.next(f)?.hands ?? [0, 0]) : [0, 0];
     const why = least === most || wide.length === 0 ? "" : `. ${wide.length > 1 ? `${wide.slice(0, -1).join(", ")} and ${wide.at(-1)} take two places each` : `${wide[0]} takes two places`}, so fewer hands may come.`;
     return { title: id === "d" ? `${lie.length} still to come` : `${lie.length} spent`, words: `${[...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(", ")}${why}` };
   },
