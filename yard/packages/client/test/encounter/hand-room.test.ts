@@ -167,7 +167,7 @@ describe("the hand's room", () => {
             if ([...p.of(after).keys()].some((id, j) => id !== uid(j))) problems.push(`${at}: the row's order changed`);
             // It is there to be seen, whatever the pointer rests on, in a window with room for a hand.
             if (w >= 1280) for (let j = had; j < has; j++) if (open(d, j) < 20) problems.push(`${at}: new card ${j + 1} shows ${open(d, j)} px`);
-            for (const b of d.boxes) if (b.x < after.layout.hand.x - 0.5 || b.x + b.w > after.layout.hand.x + after.layout.hand.w + 0.5) problems.push(`${at}: a card leaves the row`);
+            for (const b of d.boxes) if (b.x < after.layout.hand.x - 0.5 || b.x + b.w > after.layout.clip.x - 5) problems.push(`${at}: a card leaves the row`);
             // A hand's tremor leaves it up; let go, the row is the layout's.
             p.move(true, { x: x + 4, y });
             p.move(true, { x: x - 4, y });
@@ -176,6 +176,39 @@ describe("the hand's room", () => {
             expect([...p.of(after).values()], at).toEqual(after.layout.handCards);
           }
     expect(problems.slice(0, 20)).toEqual([]);
+  });
+
+  // Regression (measured, 2026-12-24): cards drawn while the pointer rested on the last one lay as strips beside it. The
+  // one under the pointer cannot leave it, so what lies right of the pointer is all there is.
+  it("gives what comes in beside the last card all the room there is right of the pointer, alike, and the cards before it no less", () => {
+    const problems: string[] = [];
+    for (const [w, h] of WINDOWS)
+      for (const [had, has] of [
+        [3, 6],
+        [4, 7],
+        [5, 8],
+        [7, 9],
+        [9, 10],
+      ] as const)
+        for (const share of [0.1, 0.5, 0.8]) {
+          const [before, after] = [model(w, h, upTo(had)), model(w, h, upTo(has))];
+          const p = new HandPlaces();
+          const r = p.of(before).get(uid(had - 1))!;
+          const x = r.x + share * r.w;
+          p.move(true, { x, y: r.y + 100 });
+          const d = drawn(p, after);
+          const at = `${w}x${h}, ${had} to ${has} cards, at ${share}`;
+          // In a window of 1024 there may be none, and the row gives way.
+          if (w < 1280 && p.pointed() !== uid(had - 1)) continue;
+          const wide = (from: number, to: number) => d.boxes.slice(from, to).map((b) => b.w);
+          const [old, come] = [wide(0, had - 1), wide(had, has)];
+          for (const [name, all] of [["before it", old], ["that came in", come]] as const) if (Math.max(...all) - Math.min(...all) > 1) problems.push(`${at}: the cards ${name} are not alike: ${all}`);
+          const even = after.layout.handCards[0]!.w;
+          const room = (after.layout.clip.x - 6 - x - 8) / (has - had);
+          if (come[0]! < Math.min(room - 7, even - 1)) problems.push(`${at}: ${Math.round(come[0]!)} px each, with room for ${Math.round(room)}`);
+          if (old[0]! < even - 1) problems.push(`${at}: ${Math.round(old[0]!)} px for the cards before it, ${Math.round(even)} in an even row`);
+        }
+    expect(problems).toEqual([]);
   });
 
   // Regression (filmed, 2026-12-23): three cards drawn with the pointer on the last one lay as slivers beside it until the

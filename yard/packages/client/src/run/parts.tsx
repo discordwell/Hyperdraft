@@ -288,6 +288,5 @@ export function faceScaleAt(w: number, narrow: number, wide: number): number {
 export const FACE_RAMP_FROM = 1180;
 export const FACE_RAMP_TO = 1280;
 
-/** The card reward's offers, and Study's cards: their scale below and above the ramp. */
+/** The card reward's offers: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
-export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;

@@ -35,7 +35,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
+import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
@@ -377,29 +377,30 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const pick = snap.removal?.pick ?? null;
   const picked = deck.find((c) => c.uid === pick) ?? null;
   const phone = useFrameNow()?.form === "phone";
+  const face = listFace(phone);
   const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
   const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
     <>
       <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
-      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1430, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+      <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog remove-dialog" style={{ left: "50%", top: "50%", width: phone ? 820 : 1430, maxWidth: "calc(100% - 16px)", height: phone ? 720 : 860, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+        <div className="row remove-head" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
           <Price price={props.price} short={0} />
         </div>
         <CardRoom cards={cards} act={act} held={picked === null ? null : cards.find((c) => c.now.uid === picked.uid)?.id}>
-          <div className="remove-grid" style={{ ["--face-k" as string]: phone ? 1 : LIST_K }}>
+          <div className="remove-grid" style={{ ["--face-k" as string]: face.k }}>
             {cards.map(({ id, now: c, n }) => (
               <div key={id} data-listed={id} style={{ position: "relative" }}>
                 <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${cardName(c)}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
-                  <ScaledCard face={c} act={act} tips={false} textFloor={phone ? phoneTextFloor(1) : undefined} />
+                  <ScaledCard face={c} act={act} tips={false} textFloor={face.floor} />
                 </button>
                 <Many n={n} />
               </div>
             ))}
           </div>
         </CardRoom>
-        <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
+        <div className="row remove-foot" style={{ alignItems: "center", flexWrap: "nowrap" }}>
           <span className="serif" style={{ flex: 1 }}>
             {picked === null ? "" : !can(picked) ? staysLine(picked) : `${cardName(picked)} leaves your deck.`}
           </span>

@@ -23,6 +23,8 @@ const STRIP = 16;
 const WITHIN = 8;
 /** What stands between two cards where a row has less room than its cards were laid for. */
 const APART = 4;
+/** What stands between the case file and a row that needs all the room there is. */
+const BRIM = 6;
 /** The narrowest a card is drawn beside the one the pointer rests on. */
 const LEAST = 12;
 
@@ -74,9 +76,10 @@ const inBox = (r: Rect, p: Point): boolean => p.x >= r.x && p.x <= r.x + r.w && 
  * The places of a hand that grew, whose cards are all narrower for it (`spots`, as its layout has them): the card at `i`
  * is under the pointer, which rests at `x`, and once it stands up, `wide`, every other one lies open beside it. It goes
  * from where the layout has it only as far as that asks. The row keeps its two ends: on the side with less room all are
- * narrower alike, on the other they have what is left over, so the pointer finds a card wherever it goes from there.
+ * narrower alike, on the other they have what is left over, so the pointer finds a card wherever it goes from there. Those
+ * after it that have no whole place go on past the row's end up to `brim`.
  */
-export function laidAround(spots: readonly Rect[], i: number, x: number, wide: number): readonly Rect[] {
+export function laidAround(spots: readonly Rect[], i: number, x: number, wide: number, brim: number): readonly Rect[] {
   const own = spots[i]!;
   const half = (wide - own.w) / 2;
   const big = clamp(own.x - half, x + WITHIN - wide, x - WITHIN);
@@ -90,10 +93,11 @@ export function laidAround(spots: readonly Rect[], i: number, x: number, wide: n
   };
   const [before, after] = [spots.slice(0, i), spots.slice(i + 1)];
   const moved = big + half - own.x;
+  const end = (after.at(-1)?.x ?? 0) + (after.at(-1)?.w ?? 0) + half;
   return [
     ...beside(before, -half, (before[0]?.x ?? 0) - half, (before.at(-1)?.x ?? 0) + (before.at(-1)?.w ?? 0) - half + moved, place - big),
     { ...own, x: place },
-    ...beside(after, half, (after[0]?.x ?? 0) + half + moved, (after.at(-1)?.x ?? 0) + (after.at(-1)?.w ?? 0) + half, place + own.w - big - wide),
+    ...beside(after, half, (after[0]?.x ?? 0) + half + moved, Math.max(end, Math.min(brim, end + moved)), place + own.w - big - wide),
   ];
 }
 
@@ -113,6 +117,8 @@ export class HandPlaces {
   private wide = 0;
   private top = 0;
   private room: Room = { left: 0, right: 0 };
+  /** How far the cards after the one the pointer rests on may go where they came in beside it: up to the case file. */
+  private brim = 0;
   /** In a hand that grew under the pointer, the card its places were laid around; null where they were not. */
   private around: number | null = null;
   private slid = 0;
@@ -200,6 +206,7 @@ export class HandPlaces {
     this.wide = m.layout.raisedW;
     this.top = m.layout.raisedTop;
     this.room = { left: m.layout.hand.x, right: m.layout.hand.x + m.layout.hand.w };
+    this.brim = m.layout.clip.x - BRIM;
     this.laid = now;
     const same = this.row.uids.length === now.uids.length && now.uids.every((uid, i) => uid === this.row.uids[i]);
     if (!this.over || m.layout.phone === true || this.pointer === null || this.up === null) this.lay(null, 0);
@@ -228,7 +235,7 @@ export class HandPlaces {
     const i = uid === null ? -1 : laid.uids.indexOf(uid);
     const own = laid.spots[i];
     const inPlace = own === undefined || (x >= own.x + WITHIN && x <= own.x + own.w - WITHIN);
-    const spots = inPlace ? laid.spots : laidAround(laid.spots, i, x, this.wide);
+    const spots = inPlace ? laid.spots : laidAround(laid.spots, i, x, this.wide, this.brim);
     // A pointer past the end of a row that got shorter leaves the cards between no room: then the layout's own.
     const home = inPlace || spots.some((s) => s.w < LEAST);
     this.around = home ? null : uid;
@@ -267,7 +274,7 @@ export class HandPlaces {
     const at = row.uids.indexOf(up as number);
     const spots = row.uids.map((_, i) => this.place(i));
     if (at < 0) return new Map(row.uids.map((uid, i) => [uid as CardUid, spots[i]!]));
-    const aside = goAside(spots, at, this.wide, this.room);
+    const aside = goAside(spots, at, this.wide, this.around === null ? this.room : { ...this.room, right: Math.max(this.room.right, this.brim) });
     // Where its place had to go from under the pointer, the card stays under it.
     const x = this.pointer === null || up !== this.up || this.on !== null || (this.chosen?.uid === up && this.around === null) ? aside.x : clamp(aside.x, this.pointer.x + WITHIN - aside.w, this.pointer.x - WITHIN);
     return new Map(row.uids.map((uid, i) => [uid as CardUid, i === at ? { x, y: this.top, w: aside.w, h: RAISED_K * spots[i]!.h } : { ...spots[i]!, x: spots[i]!.x + aside.by[i]! }]));

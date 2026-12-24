@@ -20,6 +20,9 @@ export const CARD_CSS = `
   padding: 0 6px; background: var(--band); color: var(--on-band); border: none; border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   min-height: 0; min-width: 0; font-size: var(--fs-xs);
 }
+/* On a card too narrow for its name to lie level (Card.tsx TURNED), they stand one under another. */
+.enc-band[data-turned] { padding: 0; justify-content: center; }
+.enc-band[data-turned] > span { flex-wrap: wrap; justify-content: center; }
 /* A symbol the open step takes (encounter/serves.ts). */
 .sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
 .enc-paired {
