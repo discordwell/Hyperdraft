@@ -420,7 +420,7 @@ const meansWide = (m: Means | null, slides: Slides | null): number => signWide(m
 /** From whoever fell to the seat he gets on at: along the floor under the piano, and up at the other end. */
 function Rounds(props: { readonly l: Lay; readonly now: Fight; /** Where they are seen to stand. */ readonly soon: Fight; readonly end: Fight }) {
   const { l, now, soon, end } = props, goes = now.stay.across === 0 ? [] : people(now).flatMap((w) => { const to = end.who.find((x) => x.uid === w.uid)?.place ?? -1; return w.fell === true && w.hung !== true && w.place < 0 && w.plan?.do === "on" && w.plan.end !== w.side && to >= 0 ? [{ w, to }] : []; });
-  return goes.length === 0 ? null : <svg data-rounds={goes.map(({ w, to }) => `${w.uid}>${to}`).join(" ")} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 3 }}>{goes.map(({ w, to }, i) => ((from, seat, s) => {
+  return goes.length === 0 ? null : <svg data-rounds={goes.map(({ w, to }) => `${w.uid}>${to}`).join(" ")} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>{goes.map(({ w, to }, i) => ((from, seat, s) => {
     const y = l.floor - 12 - 9 * i, x = seat.x + s * 10 * i, d = `M${from.x + s * BODY * 0.36} ${y}H${x - s * 14}Q${x} ${y} ${x} ${y - 14}V${seat.y + 8}`, tip = `M${x - 15} ${seat.y + 14}L${x} ${seat.y - 6}L${x + 15} ${seat.y + 14}Z`;
     return <g key={w.uid} strokeLinecap="round" strokeLinejoin="round"><path d={d} fill="none" stroke={INK.lacquer} strokeWidth={9} /><path d={d} fill="none" stroke="var(--focus)" strokeWidth={5} strokeDasharray="13 9" /><path d={tip} fill="var(--focus)" stroke={INK.lacquer} strokeWidth={3} /></g>;
   })(spotOf(l, soon, soon.who.find((x) => x.uid === w.uid && x.place < 0) ?? w), onLid(l, now.h, to), w.side === 0 ? 1 : -1))}</svg>;
@@ -643,6 +643,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Seats l={l} h={lain(now)} marks={props.seats ?? null} held={seatsHeld(f)} best={(p) => timesFrom(now, p) > 1} q={q} />
       {ev !== null && was?.who.filter((w) => w.inside !== undefined && f.who.every((x) => x.uid !== w.uid || x.inside === undefined)).map((w) => <Shuts key={w.uid} spot={spotOf(l, { ...was, h: now.h }, w)} />)}
+      {then !== null && f.lesson !== true && <Rounds l={l} now={now} soon={soon} end={end} />}
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} takes={marks === e ? rungs : null} />)}
       <Behind f={now} goes={goers.filter((w) => w.side === 0 && !isThing(w)).length} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
@@ -673,7 +674,6 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       ))(saidAt(poseOf(l, drawnNow, f.who.find((w) => w.uid === uid)!)), slope(now) > 0))}
       {/* In the lift whoever is taller stands behind. */}
       {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} pose={airs(poseOf(l, drawnNow, w), jumps(w))} left={leaves(w)} means={meansIn(w)} worn={before?.get(w.uid) ?? null} told={told(w)} bid={props.bids?.has(w.uid) === true} ropes={kindOf(w).way === "rope" && w.place >= 0 && Math.abs(slope(now)) > CLINGS && now.who.some((x) => x.uid === w.uid && x.place === w.place) ? (slope(now) > 0 ? 1 : -1) : 0} slides={((s) => (then === null || s === null ? null : { ...s, now: Math.abs(slope(now)) }))(slidesAt(f, w))} two={two.has(w.uid)} shy={phone !== undefined && ((x) => x - BODY / 2 < phone.free[0] || x + BODY / 2 > phone.free[1])(poseOf(l, drawnNow, w).x)} later={laterOf(w) ?? null} how={fit.k === 1 ? (sumOf(w) ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} />)}
-      {then !== null && f.lesson !== true && <Rounds l={l} now={now} soon={soon} end={end} />}
       {ENDS.map((e) => (e === 0 ? now.just.full0 : now.just.full1) > 0 && <Free key={e} l={l} e={e} h={now.h} fit={fit} />)}
       {f.lift !== null && <Doors under={phone?.bar ?? 0} l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
       {props.maybe?.map((x) => <Pale key={`maybe-${x.place}`} w={x} pose={poseOf(l, drawnNow, x)} />)}
