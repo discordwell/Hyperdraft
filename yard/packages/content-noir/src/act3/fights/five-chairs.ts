@@ -68,7 +68,7 @@ const people: readonly EnemyDef[] = [
 export const fiveChairs: Fight = {
   kase: {
     id: CASE, name: "Five Chairs", act: 3, tier: "normal", street: false,
-    mech: says("One of these is Ashworth. Every turn the next man gets up. Any card you spend lifts a towel.", "Any card lifts a towel", { pic: "pole" }, { rule: { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips", friends: FRIENDS } }),
+    mech: says("One of these is Ashworth. Every turn the next man gets up. Any card you spend on a towel lifts it.", "A card on a towel lifts it", { pic: "pole" }, { rule: { id: "chairs", under: Object.fromEntries(CHAIRS.map((c) => [c.def.id, c.who])), dozes: dozes.id, rises: RISES, he: HIM, find: TRAY, judge: AMORY, silences: "lips", friends: FRIENDS } }),
     place: { plate: "bg/case/five_chairs", mirror: false, ways: [] },
     opening: null,
     people: [],
