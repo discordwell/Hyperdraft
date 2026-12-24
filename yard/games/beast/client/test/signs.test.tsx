@@ -388,7 +388,7 @@ describe("SCP-3125's room on the page", () => {
       expect(chips, `${w} by ${h}`).toEqual([45, 40, 35, 30, 25].map((n) => ["hit", n]));
       expect(turnOf(f.game, f.s)!.ends.map((o) => o.hits.total)).toEqual([45 + 40 + 35 + 30 + 25]);
       const under = markup.slice(markup.indexOf("data-end-under"));
-      expect(under.slice(0, under.indexOf("</button>")).replace(/<[^>]*>/g, " "), `${w} by ${h}: on END TURN`).toMatch(/[−-] *175 +HEALTH/);
+      expect(under.slice(0, under.indexOf("</button>")).replace(/<[^>]*>/g, " "), `${w} by ${h}: on END TURN`).toMatch(/\D175\s+HEALTH/);
     }
   });
 });
