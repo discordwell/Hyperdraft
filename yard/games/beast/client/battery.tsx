@@ -113,7 +113,7 @@ export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect
         name="You"
         rect={rect}
         u={u}
-        emptyRow={false}
+        tall
         style={{ ...ON_GLASS, ...lowPlate(plate.hp, plate.maxHp), boxSizing: "border-box", alignItems: "center", padding: `2px 0 2px ${sign + 5}px` }}
       />
       <span aria-hidden="true" style={{ position: "absolute", left: rect.x + 2, top: rect.y + rect.h / 2 - sign / 2, color: PALETTE.greenLight, zIndex: "var(--z-live)", pointerEvents: "none", lineHeight: 0 }}>

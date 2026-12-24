@@ -233,6 +233,20 @@ describe("an intent's chips", () => {
     expect(away()).toEqual([false]);
   });
 
+  // Regression (the truth test's long run, 2026-12-24): on Dips on the Trolley the coin at the heart said −21, the points
+  // that were not blocked, and $42 went.
+  it("says the money that goes in place of health as the purse then loses it, and what is left of it once the purse is empty", () => {
+    const two = end(noir, firstTurnState(noir, "dips_on_the_trolley_act1"));
+    for (const gold of [200, 5]) {
+      const s = structuredClone(two);
+      s.run.gold = gold;
+      const heart = heartOf(endTurnPlan(noir, s, "")!, encOf(s), String)!, after = end(noir, s);
+      expect([heart.gold, heart.loss]).toEqual([gold - after.run.gold, s.run.hp - after.run.hp]);
+      expect(heart.gold).toBeGreaterThan(0);
+      expect(heart.tip.line).not.toContain("Block");
+    }
+  });
+
   it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
     const rats = e.enemies.filter((x) => x.name === "Sewer Rat");

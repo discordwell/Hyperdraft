@@ -1,4 +1,4 @@
-// What a player's own hand is heard by, all of it by a real mouse at 1728 by 934: the title, how hard, START, the story's
+// What a player's own hand is heard by, all of it by a real mouse at 1728 by 934: the title, REGULAR, the story's
 // pictures, a stop of the slope, a hunt's first turn, END TURN; then the turn that wins a hunt, its reward and the slope
 // again; and with --more a fish sent to its places, the shop, a rest, a cache and the rules. It prints each thing touched
 // with every sound asked for till the next, in ms from the click, and counts a fault where one press asked for two
@@ -132,10 +132,8 @@ await page.waitForTimeout(1500);
 
 async function run(): Promise<void> {
   // ---- from the title to the first END TURN ----------------------------------------------------------------------------
-  await click("NEW RUN", control("new-run"), 700);
-  await over("HARD", '[data-setting="difficulty-hard"]');
-  await over("REGULAR", '[data-setting="difficulty-regular"]');
-  await click("START", control("start"), 1500);
+  await over("HARD", control("new-hard"));
+  await click("REGULAR", control("new-regular"), 1500);
   for (const n of [1, 2, 3]) await click(`CONTINUE, picture ${n}`, control("intro-continue"), 1300);
   await see("slope");
   await click("THE GANG", control("deck"), 700);

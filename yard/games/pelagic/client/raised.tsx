@@ -21,7 +21,7 @@ const OVER_ROW = 6;
 
 /**
  * While a card is up, the box that explains it lies on no card of the row, however tall it is: it stands on the row's upper
- * edge beside the one that is up. The lead, 2026-12-23: The Shoal Turns' lay over three neighbours, prices and names too.
+ * edge beside the one that is up. The lead, 2026-12-23: The Shoal Turns lay over three neighbours, prices and names too.
  * Between the row and the water's numbers there is not always room for it, so those give way: it goes to the side where it
  * hides the least of them (Tip.tsx `placeSparing`, which weighs Maren's group first, for she is the first in the water).
  */
@@ -41,15 +41,8 @@ function useNumbersGiveWay(): void {
   }, []);
 }
 
-/**
- * The marked words of a card in the row take no pointer: they are drawn anew as the card comes up, and the browser then
- * tells of no leaving one that is gone, so the box of a card left long ago opened over the next (2026-12-23, seen by
- * explains.browser.ts). Those of the card that is up answer in their place.
- */
-const ROW_WORDS = "[data-hand-card] [data-aside] [data-keyword] { pointer-events: none; }";
 /** What stands on the page as long as the hand does. The grains' run is here and not with the card that comes up: keyframes that come or go have all that moves on the page styled anew. */
-export const ROW_SHEET = `${ROW_WORDS}
-@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`;
+export const ROW_SHEET = `@keyframes pg-grain { 0%, 22% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--gx), var(--gy)); } }`;
 
 /** `rect`: where it stands on the page; `row`: where the hand does. Drawn with a key of its card, in the yard's own box for it. */
 function Raised(props: { readonly card: OneCard; readonly on: CardState; readonly rect: Rect; readonly row: Rect; readonly backdrop: string; readonly pace: number }) {

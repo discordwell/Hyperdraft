@@ -5,25 +5,26 @@
 // `me`: who does it. `it`: whom the event is about, or the foe on the other side of a blow or a mark. `aim`: the first
 // thing she named, `aims` all of them, `picked` how many.
 
-import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
-import { cardId, createCard, gainPlace, healPlayer } from "../../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
+import { cardId, createCard, gainPlace, healPlayer, loseHp } from "../../../../../packages/core/src/index.ts";
+import { ARM } from "../../../content/keys.ts";
 import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
-import { setsForth } from "../block.ts";
+import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
-import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
-import { floorNow } from "../own.ts";
+import type { Aim, Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
+import { floorNow, hushes } from "../own.ts";
 import { castTrick } from "../play.ts";
-import { DID, LAST, SANK } from "../ledger.ts";
+import { DID, LAST, SANK, countTurn } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
-import { costOf, dearest, dearestNow, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
+import { comesFromHome, costOf, dearest, dearestNow, draw, handOf, homeOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
-import { SHUT, gain, lay, unlay } from "./ground.ts";
+import { DRY, SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
@@ -31,7 +32,7 @@ import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
 
 // ---- what a line hands a verb -------------------------------------------------------------------------------------------
 
-type Any = Body | CardRef | "kins" | "foes" | "followers" | null | undefined;
+type Any = Aim | "kins" | "foes" | "followers" | null | undefined;
 const mine = (x: Any): Follower | null => (isFollower(x) ? x : null);
 const foe = (x: Any): EnemyState | null => (isFoe(x) ? x : null);
 /** The card a thing is: its own number, or that of the card a follower came from. */
@@ -47,7 +48,9 @@ const me = (c: Ctx): Follower | null => mine(c.me as Any);
 const target = (x: Any): Hit | null => (x === "kins" || x === "foes" ? x : isFoe(x) ? (x.uid as EnemyUid) : null);
 /** The followers she named that still stand. */
 const named = (c: Ctx): readonly Follower[] => c.aims.filter((x): x is Follower => isFollower(x) && stands(c.s, x));
-const cards = (c: Ctx): readonly number[] => c.aims.flatMap((x) => (isFollower(x) || isFoe(x) ? [] : [x.uid]));
+const cards = (c: Ctx): readonly number[] => c.aims.flatMap((x) => (isFollower(x) || isFoe(x) || "place" in x ? [] : [x.uid]));
+/** The places she named. */
+const places = (c: Ctx): readonly number[] => c.aims.flatMap((x) => ("place" in x ? [x.place] : []));
 
 /** A follower's cost, a card's cost. */
 const cost = (c: Ctx, x: Any): number => {
@@ -82,7 +85,10 @@ export const NAMES: Readonly<Record<string, Name>> = {
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
+  lastsunk: count((c) => c.s.ledger.last.sunk),
   lastbled: now((c) => c.s.ledger.last.bled),
+  /** What the hunter lost last turn. */
+  lasthunterbled: now((c) => c.s.ledger.last.hunterbled),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
   // As the line starts.
   sources: count((c) => sourcesOf(c.s)),
@@ -98,6 +104,8 @@ export const NAMES: Readonly<Record<string, Name>> = {
   /** Whether this card is one of those she inks with this turn. */
   myink: now((c) => c.s.flags[`${INKED}${cardIn(c.me as Any)}`] === 1),
   // As they stand.
+  /** Her places that a sign closes, those that have hung since the fight before too. */
+  closed: now((c) => c.s.signs?.at.length ?? 0),
   food: now((c) => c.s.fall),
   num: now((c) => (c.me !== null && "num" in c.me ? c.me.num : 0)),
   burnednow: now((c) => c.burnt),
@@ -117,6 +125,10 @@ export const NAMES: Readonly<Record<string, Name>> = {
   }),
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
+  /** The health Maren has lost and not had back. */
+  lacks: now((c) => c.es.run.maxHp - c.es.run.hp),
+  /** The hunter's hardest strike of this round; 0 where it shows none. */
+  hardest: now((c) => hardestStrike(c.es, c.s)?.amount ?? 0),
   /** 1 while the hunter has half its health or less, 0 before. */
   hunterhalf: count((c) => {
     const hunter = hunterOf(c.es);
@@ -132,7 +144,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   // Of the event, and of what she named.
   me: now((c) => c.me), it: now((c) => c.it), sub: now((c) => c.sub ?? c.it), foe: now((c) => c.foe),
   host: now((c) => (me(c) === null ? null : hostOf(c.s, me(c)!))),
-  aim: now((c) => c.aim), picked: now((c) => c.picked), n: now((c) => c.n), took: now(tookOf), blocked: now((c) => c.blocked), raked: now((c) => c.raked),
+  aim: now((c) => c.aim), picked: now((c) => c.picked), n: now((c) => c.n), took: now(tookOf), blocked: now((c) => c.blocked), unguarded: now((c) => !c.blocked), raked: now((c) => c.raked),
 };
 /** Of a blow of `n` that met this follower, what its toughness took (rules 5): the figure the page shows over it. */
 function tookOf(c: Ctx): number {
@@ -202,6 +214,22 @@ const becomes = (c: Ctx, f: Follower, other: Partial<Follower>): void => {
   Object.assign(f, other);
   tell(c.es, c.s, FALL_EV.becomes, 0, { who: { f: f.id }, cause: c.cause, was });
 };
+
+const heals = (c: Ctx, n: number): void => {
+  const healed = healPlayer(c.es.run, n);
+  if (healed <= 0) return;
+  c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
+  tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
+};
+/** Who waits: no order, and not tired, for that one has Acted. */
+const waiting = (c: Ctx): readonly Follower[] => c.s.followers.filter((f) => !f.tapped && leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
+/** Whether Maren has the health to give an arm. */
+export const armSpared = (es: EncSim): boolean => es.run.hp > ARM.health;
+/** The flag of the fight that counts the arms she has given and not had back. */
+export const ARMS = "arms";
+
+/** It strikes the foe that struck: nothing steps between, and a kin does not strike back. */
+const answers = (c: Ctx, f: Follower, foe: EnemyState, together = 1): number => strikeNow(c.es, c.s, f, c.cause, { together, ...(isKin(c.es, foe) ? { at: foe.uid, unhurt: true } : { clear: true }) });
 
 export const VERBS: Readonly<Record<string, Verb>> = {
   max: v("a b", 2, (_, a, b) => Math.max(Number(a), Number(b))),
@@ -403,9 +431,15 @@ export const VERBS: Readonly<Record<string, Verb>> = {
       if (grows && hurts) grow(c.es, c.s, f, 1, c.cause);
     }
   }),
-  answer: v("b foe", 2, (c, b, x) => {
-    if (!isFollower(b) || !isFoe(x)) return;
-    strikeNow(c.es, c.s, b, c.cause, isKin(c.es, x) ? { at: x.uid, unhurt: true } : { clear: true });
+  answer: v("b foe", 2, (c, b, x) => void (isFollower(b) && isFoe(x) && answers(c, b, x))),
+  waiters: v("foe", 1, (c, x) => {
+    if (!isFoe(x)) return;
+    const waits = waiting(c);
+    for (const f of waits) setsForth(c.s, f);
+    for (const f of waits) if (x.hp > 0) answers(c, f, x, waits.length);
+  }),
+  growwaiters: v("n", 1, (c, n) => {
+    for (const f of waiting(c)) grow(c.es, c.s, f, whole(n), c.cause);
   }),
   fight: v("b kin", 2, (c, b, x) => {
     if (!isFollower(b)) return;
@@ -417,6 +451,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     given(c, "strikes", whole(n), b);
   }),
   double: v("b", 1, (c, b) => void (isFollower(b) && double(c.es, c.s, b, c.cause))),
+  trade: v("b all", 1, (c, b, all) => void (isFollower(b) && stands(c.s, b) && tradeTeeth(c.es, c.s, topOf(c.s, b), c.cause, Boolean(all)))),
   pump: v("b power toughness", 3, (c, b, p, t) => void (isFollower(b) && pump(c.es, c.s, b, Number(p), Number(t), c.cause))),
   pumpall: v("power toughness", 2, (c, p, t) => {
     c.s.floorPump = { power: c.s.floorPump.power + Number(p), toughness: c.s.floorPump.toughness + Number(t) };
@@ -499,6 +534,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   growall: v("n", 1, (c, n) => {
     for (const f of [...c.s.followers]) if (f !== c.me && f !== c.it) grow(c.es, c.s, f, whole(n), c.cause);
+  }),
+  growhosts: v("n", 1, (c, n) => {
+    for (const f of me(c) === null ? [] : [...servedBy(c.es, c.s, me(c)!)]) grow(c.es, c.s, f, whole(n), c.cause);
   }),
   ungrow: v("b", 1, (c, b) => void (isFollower(b) && shrink(c.s, topOf(c.s, b)))),
   ungrow_all: v("", 0, (c) => c.s.followers.reduce((n, f) => n + shrink(c.s, f), 0)),
@@ -608,6 +646,13 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     c.s.lays += whole(n);
     given(c, "lays", whole(n));
   }),
+  /** The hunter's own rule does not count for `n` rounds, this one first. */
+  hush: v("n", 1, (c, n) => hushes(c.es, c.s, whole(n), c.cause)),
+  /** Her sources and her stones give nothing in one turn more, from her next on. */
+  dry: v("", 0, (c) => {
+    c.s.flags[DRY] = (c.s.flags[DRY] ?? 0) + 1;
+    given(c, "dry", 1);
+  }),
   eatsources: v("n each", 2, (c, n, each) => {
     const f = me(c);
     const k = sinkSources(c, n);
@@ -641,19 +686,49 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const by = Math.min(whole(n), whole(most) - (c.s.flags["healed"] ?? 0));
     if (by <= 0) return;
     c.s.flags["healed"] = (c.s.flags["healed"] ?? 0) + by;
-    const healed = healPlayer(c.es.run, by);
-    if (healed <= 0) return;
-    c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
-    tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
+    heals(c, by);
+  }),
+  // An arm of hers for her health. With no more than it costs she keeps it, so a trick that happens twice cannot be the end of her.
+  arm: v("tier", 0, (c, tier = 0) => {
+    if (!armSpared(c.es)) return;
+    loseHp(c.es, { unit: "player" }, ARM.health);
+    c.s.touched = true;
+    countTurn(c.s.ledger, "bled", ARM.health);
+    c.s.flags[ARMS] = (c.s.flags[ARMS] ?? 0) + 1;
+    tell(c.es, c.s, FALL_EV.gives, ARM.health, { cause: c.cause });
+    const { power, toughness } = wordsOf(c.es.game, ARM.key, whole(tier)).face!.body!;
+    join(c.es, c.s, { key: ARM.key, tier: whole(tier), power, toughness }, { cause: c.cause });
+  }),
+  // As often as she gave one and no oftener, however many like it stand there.
+  armback: v("", 0, (c) => {
+    if ((c.s.flags[ARMS] ?? 0) <= 0) return;
+    c.s.flags[ARMS]! -= 1;
+    heals(c, ARM.health);
+  }),
+  // She hangs a sign on each place she named that has none yet. Returns how many: one that happens twice finds them hung.
+  shut: v("", 0, (c) => {
+    const { signs = { at: [], old: 0, left: fallTuning(c.es.game).floor } } = c.s;
+    const now = places(c).filter((p) => !signs.at.includes(p));
+    if (now.length === 0) return 0;
+    c.s.signs = { ...signs, at: [...signs.at, ...now], left: floorNow(c.es, c.s) - now.length };
+    for (const p of now) tell(c.es, c.s, FALL_EV.signs, p, { cause: c.cause });
+    return now.length;
+  }),
+  // A card she left at home comes to her hand.
+  fetch: v("x", 1, (c, x) => {
+    const uid = cardIn(x);
+    if (uid === null || !homeOf(c.es, c.s).includes(uid)) return;
+    comesFromHome(c.es, c.s, uid, "hand", c.cause);
+    tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, cause: c.cause });
   }),
   // The dearest followers left at home come to the fight: so many to her hand, and the next to her spent pile.
   fromhome: v("hand spent", 2, (c, hand, spent) => {
-    const home = fallRunOf(c.es.run).home.filter((u) => kindOf(c.es, u) === "follower");
+    const home = homeOf(c.es, c.s).filter((u) => kindOf(c.es, u) === "follower");
     for (let i = 0; i < whole(hand) + whole(spent); i++) {
       const uid = dearest(c.es, home);
       if (uid === null) return;
       home.splice(home.indexOf(uid), 1);
-      moveCard(c.es, c.s, uid, i < whole(hand) ? "hand" : "spent", c.cause);
+      comesFromHome(c.es, c.s, uid, i < whole(hand) ? "hand" : "spent", c.cause);
     }
   }),
   growguards: v("n", 1, (c, n) => {

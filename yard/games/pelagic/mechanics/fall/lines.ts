@@ -25,9 +25,13 @@ export type LineWhere = "floor" | "keep" | "spent" | "anywhere";
 
 /** A card that lies in a pile or the hand, as a line holds it. */
 export type CardRef = { readonly uid: number };
+/** A place of her floor, by its number. */
+export type PlaceRef = { readonly place: number };
 /** Who a line can be about: one of hers, a foe, a trick in an arm, a card. */
 export type Body = Follower | EnemyState;
 export type Bearer = Follower | Kept | CardRef;
+/** What she can name as she lets a card go. */
+export type Aim = Body | CardRef | PlaceRef;
 
 /** What a line's names and verbs are read against: its bearer, and the event it hears. */
 export class Ctx {
@@ -41,8 +45,8 @@ export class Ctx {
   /** Whom a blow or a mark happened to, where `it` is the other side. */
   sub: Body | null = null;
   foe: EnemyState | null = null;
-  aim: Body | CardRef | null = null;
-  aims: readonly (Body | CardRef)[] = [];
+  aim: Aim | null = null;
+  aims: readonly Aim[] = [];
   picked = 0;
   n = 0;
   blocked = false;
@@ -364,7 +368,7 @@ export function exprOf(text: string): Fn {
 
 const WHENS: ReadonlySet<string> = new Set<LineWhen>([
   "joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "plays", "trick", "lays", "vents", "drops", "draws", "ink", "starts", "ends", "bleeds",
-  "hostleaves", "noroom", "grows", "survives", "sourcesinks", "massstrike", "guards", "cast", "act", "laid", "fight", "won",
+  "hostleaves", "noroom", "grows", "survives", "sourcesinks", "massstrike", "guards", "reached", "cast", "act", "laid", "fight", "won",
 ]);
 const HEAD = /^(\w+)(?: (me|other|yours|any|kin|fry|host))?(?: if (.+?))?(?: (once|oncefight|each))?$/;
 

@@ -88,3 +88,27 @@ describe("UNDO on Hard, on a page a step leaves", () => {
     expect(stands(false)).toEqual([false, true, true]);
   });
 });
+
+// Regression (2026-12-24, a game's lead): with all of a stop taken back on Hard the button went, and its list with it, the
+// one way a pointer or a finger has forward again.
+describe("UNDO on Hard, with everything taken back", () => {
+  it("stands and opens its list while something lies ahead, and goes once a step leads elsewhere", () => {
+    const { store } = testStore({ game: { ...tiny, engine: { ...tiny.engine, undoable: () => true } } });
+    store.newRun("hard", { seed: 1, mode: "fixture" });
+    const [first, other] = store.getSnapshot().legal.filter((l) => l.key.startsWith("play:"));
+    expect(store.press(first!.key)).toBeNull();
+    store.settleNow();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    const { undoDepth, aheadDepth } = store.getSnapshot().shell;
+    expect([undoDepth, aheadDepth]).toEqual([0, 1]);
+    expect(undoStands(store.getSnapshot())).toBe(true);
+    expect(live(undoTag(store)), "a press on it opens the list").toBe(true);
+    expect(store.openWay(null)).toBe(true);
+    store.closeWay();
+    // Another card in its place: nothing lies ahead any more, and one step lies behind.
+    expect(store.press(other!.key)).toBeNull();
+    store.settleNow();
+    expect(store.getSnapshot().shell.aheadDepth).toBe(0);
+    expect(undoStands(store.getSnapshot())).toBe(true);
+  });
+});

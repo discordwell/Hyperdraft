@@ -50,7 +50,10 @@ export type Place = {
    * card that is not the plain one (a card laid on a car instead of played).
    */
   readonly exact?: boolean;
-  /** How far past its edge, in design px, it still takes a card let go on the open table: a slip off it is no play elsewhere. Absent: hardly at all. */
+  /**
+   * How far past its edge, in design px, it still takes a card, its own word on it: a slip off it is no play elsewhere, and the
+   * ground a game keeps free beside it stays free. Absent: a near miss, half the card (drag.ts `reachOf`), where the open table is no place for the card.
+   */
   readonly near?: number;
   /** Where what the play does there is said, while an aimed card is up and the place chosen with no drag (`HandCard.aims`): its arrow's point stands under it. Absent: in the middle of the place. */
   readonly told?: Rect;
@@ -241,8 +244,9 @@ const SEAM = 4;
 /**
  * Where a dragged card is, by the point of the page its middle is at (drag.ts `DragState`; an arrow's, by its own point):
  * over one of its places, the last given first; else over the one at the height of the finger it hangs clear of (`low`); over
- * the hand (null); just past a place (`reach`, `Place.near`), the nearest; over the open table (`TABLE`); or over nothing
- * (null). Only a place that takes the card reaches past its edge, and only where the open table is none for it itself.
+ * the hand (null); just past a place (`reach`), the nearest, and one that is shut last of two as near; over the open table
+ * (`TABLE`); or over nothing (null). A place that says itself how far it reaches past its edge (`Place.near`) keeps to that; of
+ * the others only one that takes the card does, and only where the open table is none for it itself.
  */
 export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number, low: number | null = null, reach = SEAM): string | null {
   const own = spots.filter((s) => s.name !== TABLE);
@@ -252,8 +256,9 @@ export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: nu
     }
   }
   if (holds(hand, x, y)) return null;
-  const further = (s: Spot): number => Math.max(s.near ?? 0, own.length < spots.length || s.does.t === "shut" ? 0 : reach);
-  const close = own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y))[0];
+  const shut = (s: Spot): boolean => s.does.t === "shut";
+  const further = (s: Spot): number => s.near ?? (own.length < spots.length || shut(s) ? 0 : reach);
+  const close = own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y) || Number(shut(a)) - Number(shut(b)))[0];
   if (close !== undefined) return close.id;
   const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
   return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;

@@ -8,6 +8,7 @@ import type { Cause, Colour, Face, FallState, Foe, Follower, KeywordName, Kept, 
 import { PLAIN_WORDS, foeOf, keepsakeWords, wordsOf, youngOf } from "./data.ts";
 import type { Bearer, Body, Words } from "./lines.ts";
 import { Ctx } from "./lines.ts";
+import { ownHarder } from "./own.ts";
 import { fallTuning } from "./tuning.ts";
 
 export const isFollower = (x: unknown): x is Follower => typeof x === "object" && x !== null && "guests" in x;
@@ -57,6 +58,11 @@ const NO_CAUSE: Cause = { by: "rule", key: "static" };
 /** A static's value as a number: `now` 1 and `fight` 2 for the one that says from when. */
 const toNumber = (x: unknown): number => (typeof x === "number" ? x : x === true ? 1 : x === "now" ? 1 : x === "fight" ? 2 : 0);
 
+/** A static of a card of hers on no floor, which reads nobody's body; 0 without. */
+export function cardsOwn(es: EncSim, s: FallState, uid: number, name: string): number {
+  const inst = es.run.deck[uid as CardUid];
+  return inst === undefined ? 0 : valueOf(es, s, wordsOf(es.game, inst.card, inst.tier), name, null);
+}
 /** A static of one body alone, its guests left out; 0 without. */
 export const ownStatic = (es: EncSim, s: FallState, f: Follower, name: string): number => valueOf(es, s, wordsNow(es, f), name, f);
 
@@ -77,12 +83,33 @@ export function foodToGrow(es: EncSim, s: FallState, key: string, tier: number):
   return w.face === null ? 0 : Math.ceil(youngNeeds(es, s, w.face) / Math.max(1, valueOf(es, s, w, "self_eat", null)));
 }
 
-/** A static of this creature by name, its guests' counted; 0 where none has it. */
+/** A static of this creature by name, its guests' counted, and of one that is for a host those of the guests that serve it from another's back; 0 where none has it. */
 export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): number {
   const top = topOf(s, f);
   let n = ownStatic(es, s, top, name);
   for (const g of top.guests) n = Math.max(n, ownStatic(es, s, g, name));
+  if (name.startsWith(FOR_HOST)) for (const g of lentTo(es, s, top)) n = Math.max(n, ownStatic(es, s, g, name));
   return n;
+}
+/** How the statics begin that a guest has for its host. */
+const FOR_HOST = "host_";
+
+/**
+ * Whether the guests aboard this host do for all her followers what they do for it: a Manta's own, and, with a practised one
+ * on her floor, everybody's. Their bodies stay their host's.
+ */
+export const shares = (es: EncSim, s: FallState, host: Follower): boolean => staticOf(es, s, host, "shares") > 0 || floorStatic(es, s, "shares") >= 2;
+/** Whom a guest does its work for: its host, or all her followers. Nobody while it stands by itself. */
+export function servedBy(es: EncSim, s: FallState, guest: Follower): readonly Follower[] {
+  const host = hostOf(s, guest);
+  return host === null ? [] : shares(es, s, host) ? s.followers : [host];
+}
+/** The guests on others' backs that do their work for this one too. */
+export function lentTo(es: EncSim, s: FallState, f: Follower): readonly Follower[] {
+  const top = topOf(s, f);
+  const out: Follower[] = [];
+  for (const h of s.followers) if (h !== top && h.guests.length > 0 && shares(es, s, h)) out.push(...h.guests);
+  return out;
 }
 /** Whether it never eats: a ghost of the ink, and one whose card says so. */
 export const eatsNothing = (es: EncSim, s: FallState, f: Follower): boolean => f.key === "ghost" || staticOf(es, s, f, "noeat") > 0;
@@ -175,17 +202,20 @@ function wordsSize(es: EncSim, s: FallState, f: Follower): number {
   return (st["size"] === undefined ? 0 : ownStatic(es, s, f, "size")) + (st["keywords"] === undefined ? 0 : EACH_KEYWORD * borrowed(es, s, f).size);
 }
 
+/** What one of hers adds to the power and the toughness of each creature on her floor, itself among them (The Loneliest Whale, practised). Of two the bigger counts. */
+const allSize = (es: EncSim, s: FallState): number => floorStatic(es, s, "all_size");
+
 export function powerOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
   let n = Math.max(0, top.power - (top.holes ?? 0) + top.growth + top.pump.power + wordsSize(es, s, top));
   for (const g of top.guests) n += Math.max(0, g.power + g.growth + g.pump.power + wordsSize(es, s, g));
-  n = Math.max(0, n + s.floorPump.power);
+  n = Math.max(0, n + s.floorPump.power + allSize(es, s));
   return top.slimed === true ? Math.ceil(n / 2) : n;
 }
 /** Its whole toughness now, damage not taken off. */
 export function toughnessOf(es: EncSim, s: FallState, f: Follower): number {
   const top = topOf(s, f);
-  let n = top.toughness - (top.holes ?? 0) + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness;
+  let n = top.toughness - (top.holes ?? 0) + top.growth + top.pump.toughness + wordsSize(es, s, top) + s.floorPump.toughness + allSize(es, s);
   if (top.guests.length > 0) {
     for (const g of top.guests) n += g.toughness + g.growth + g.pump.toughness + wordsSize(es, s, g);
     n += keepsakeStatic(es, s, "host_tough");
@@ -264,6 +294,7 @@ export function gulpOf(es: EncSim, s: FallState, f: Follower): number {
   };
   read(top);
   for (const g of top.guests) read(g);
+  for (const g of lentTo(es, s, top)) more += ownStatic(es, s, g, "host_gulp");
   n = Math.max(n + more, keepsakeStatic(es, s, "all_gulp"), bigGets(es, s, top, "big_gulp"));
   return n > 0 ? n + keepsakeStatic(es, s, "gulp_more") : 0;
 }
@@ -313,18 +344,22 @@ export const foeRead = (s: FallState, uid: EnemyUid): Readonly<Foe> => s.foes[St
 /** What the module keeps of a foe, to write. */
 export const foeMark = (s: FallState, uid: EnemyUid): Foe => (s.foes[String(uid)] ??= { ...UNMARKED });
 
-/** Its power now: printed, and what it has grown. */
-export const kinPower = (es: EncSim, s: FallState, e: EnemyState): number => (foeOf(es.game, e.enemy)?.power ?? 0) + foeRead(s, e.uid).growth;
+/** Its power now: printed, what it has grown, and what has fallen of the bodies it is one of. One that strikes nobody has none. */
+export function kinPower(es: EncSim, s: FallState, e: EnemyState): number {
+  const { growth, part } = foeRead(s, e.uid);
+  const printed = foeOf(es.game, e.enemy)?.power ?? 0;
+  return printed + growth + (part === true && printed > 0 ? ownHarder(es, s) : 0);
+}
 export const kinSize = (es: EncSim, s: FallState, e: EnemyState): number => kinPower(es, s, e) + e.hp;
 /** The kin standing, biggest first; of two the same, the leftmost. */
 export function kinBySize(es: EncSim, s: FallState): readonly EnemyState[] {
   const kin = kinOf(es);
   return kin.length < 2 ? kin : [...kin].sort((a, b) => kinSize(es, s, b) - kinSize(es, s, a));
 }
-/** Whether a kin may block a strike now: untapped, not Dazzled, and it has not blocked this turn. */
+/** Whether a kin may block a strike now: untapped, not Dazzled, it has not blocked this turn, and it is no part of the hunter. */
 export function canBlock(s: FallState, e: EnemyState): boolean {
   const m = foeRead(s, e.uid);
-  return e.hp > 0 && !m.tapped && !m.blocked && m.dazzled === 0;
+  return e.hp > 0 && m.part !== true && !m.tapped && !m.blocked && m.dazzled === 0;
 }
 
 // ---- the rest ----------------------------------------------------------------------------------------------------------

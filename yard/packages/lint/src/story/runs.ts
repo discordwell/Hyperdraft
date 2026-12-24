@@ -34,6 +34,13 @@ export function everyRun(story: Story, test: (s: Scene) => boolean, where: (s: S
   return [...groups.values()].some((members) => members.every(test));
 }
 
+/** The story as the runs dealt this boss see it: none of the others his act could have dealt, and no scene of theirs. What is told of one boss is owed to these runs alone. */
+export function asDealt(story: Story, boss: Story["spine"]["bosses"][number]): Story {
+  const others = story.spine.bosses.filter((b) => b.act === boss.act && b.scene !== boss.scene);
+  const theirs = (s: Scene): boolean => s.act === boss.act && others.some((b) => s.key === b.scene || s.boss === b.scene);
+  return others.length === 0 ? story : { ...story, scenes: story.scenes.filter((s) => !theirs(s)), spine: { ...story.spine, bosses: story.spine.bosses.filter((b) => !others.includes(b)) } };
+}
+
 /** A small seeded generator (mulberry32), so a sampled run is the same on every machine. */
 export function rng(seed: number): () => number {
   let a = seed >>> 0;
