@@ -295,7 +295,7 @@ Files: `run/Seam.tsx`, `ActCard.tsx`, `Reward.tsx`.
 
 **14. Small letters.** Nothing under 15 px: the map's tags are 12.5, the heads in the settings 12.6, the run bar 14. The credits show titles, not file names. The district's bust is squashed to an oval. Two bare dots stand in the study.
 
-**15. A first note (`run/hub/Margin.tsx`, `note-place.ts`).** It waits until what it names has stood in one place for 160, a second at most: the map grows for 300, and a note put there meanwhile hopped across it. Then the strip is stuck down from end to end in 160, and its line drawn in 180. It lies on no face, Augie's among them (only the stage draws him: `stage/reach.ts` `face`), and its line keeps 6 px from what it passes.
+**15. A first note (`run/hub/Margin.tsx`, `note-place.ts`).** It waits until what it names has stood in one place for 160, a second at most: the map grows for 300, and a note put there meanwhile hopped across it. Then the strip is stuck down from end to end in 160, and its line drawn in 180. It lies on no face, Augie's among them (only the stage draws him: `stage/reach.ts` `face`), and its line keeps 6 px from what it passes and ends on the thing itself: on a pin or its tag, never in the empty corner between them (`placeNote`, `parts`).
 
 ## Left out
 
