@@ -580,8 +580,10 @@ def draw(w: World, seat: int, n: int = 1) -> None:
             tell(w, "drew", seat=seat)
 
 
-def heal(w: World, seat: int, n: int) -> None:
+def heal(w: World, seat: int, n: int, by: Optional[Piece] = None) -> None:
     s = w.seats[seat]
+    if by and s.hp < HEALTH:
+        note(w, "reaches", id=by.id, seat=seat, good=True)
     s.hp = min(HEALTH, s.hp + n)
     note(w, "heal", seat=seat, n=n)
 
@@ -883,13 +885,15 @@ def _leave(w: World, p: Piece) -> None:
         w.grid[1 - p.owner if p.card.mob else p.owner][p.sq] = None
 
 
-def hurt(w: World, seat: int, n: int, *, straight: bool = False) -> None:
-    """Damage to the player. Armor takes its share unless it is ``straight``."""
-    if not straight:
+def hurt(w: World, seat: int, n: int, by: Optional[Piece] = None) -> None:
+    """Damage to the player. Armor takes its share of a blow, and none of what somebody (``by``) does to them from where it stands."""
+    if by is None:
         n -= armor(w, seat)
     if n <= 0 or w.over is not None:
         return
     s = w.seats[seat]
+    if by:
+        note(w, "reaches", id=by.id, seat=seat)
     s.hp -= n
     note(w, "player", seat=seat, n=n, left=max(0, s.hp))
     count(w, "damage", n)

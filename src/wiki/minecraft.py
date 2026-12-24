@@ -173,7 +173,7 @@ MANUAL = (
         ("Why can't I put this mob there?", "Folk need a lit lane, monsters a dark one. By day only the cave is dark, and at night everything is, except where a torch shines.",
          "why cant i play this monster", "why cant i put it there", "cant put my zombie in the forest", "cant put my villager in the cave",
          "monster does not go into the lane", "wont let me place it",
-         "cant put my skeleton on the grass", "cant put my monster outside", "my monster wont go anywhere by day", "folk in the cave", "why can i only put him in the cave", "can monsters go into the forest", "monsters in the forest by day"),
+         "cant put my skeleton on the grass", "cant put my monster outside", "my monster wont go anywhere by day", "folk in the cave", "why can i only put him in the cave", "can monsters go into the forest", "monsters in the forest by day", "why cant i put my mob in the middle", "why cant i put my mob in a lane"),
         ("Why can't I put a monster into their base?", "It must be night, and the square empty and dark. A torch lights its own square and those beside it.",
          "cant put a monster in their base", "how do i get into their base", "monster in the enemy base"),
         ("Can they come into my base at night?", "Yes, monsters can come onto every empty square of it that is dark. Light it, or put something on it.",
