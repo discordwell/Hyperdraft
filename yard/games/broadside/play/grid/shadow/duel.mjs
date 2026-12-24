@@ -162,7 +162,7 @@ function pushed(s, way, bow, had) {
 export function cone(s, at, mine = false) {
   if (gripped(at)) { const [dx, dy] = at.drawn ?? [0, 0], then = { ...(mine ? s : s.him), ...at, x: at.x + dx, y: at.y + dy, dash: 0, mass: s.mass }, cells = footprint(s, then, !mine, 0); return [{ by: 0, cells, sweeps: cells }] } // held: it lies where it lies, or where a refitted Grapple draws it, unless it breaks the Grapple (also)
   const own = mine ? s : s.him, waits = gripped(own) /* a swing half done waits as long as a Grapple holds it, and comes in the first turn in which it is free */, h = bounded(!!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, at), can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [(waits ? s.helm.in === 1 : s.helm.in > 1) ? s.helm.by : 0] : s.orders <= 0 ? [0] : any(h)) : h.helm && !sealed(s) ? [waits && swings(h, h.helm.by) ? h.helm.by : 0] : (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : any(h).filter((by) => (!by || swings(own, by)) /* what he could not order this turn does not come in the next */ && !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass, bound: lasting(h, s.turn + 1) }
-  return ways(s, can, mine).map(({ by, ...more }) => ({ by, ...more, cells: footprint(s, then, !mine, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
+  return ways(s, can, mine).map(({ by, ...more }) => ({ by, ...more, cells: footprint(s, then, !mine, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) })).map((w) => (rule(s).pulls ? { ...w, sweeps: overs(w.sweeps, w.cells) } : w))
 }
 /** What a great ship does with each of these swings of its own when the rule of an end can drag it: with none of its own it goes ahead, or swings as the other one does. `drag` marks those. Of hers that is known, for it is open; of his every swing he can have ordered. */
 const ways = (s, can, mine) => {
@@ -172,12 +172,14 @@ const ways = (s, can, mine) => {
 }
 /** What the rule of an end leaves this great ship once this turn is over, where `at` says it: an arm that breaks off now is gone in the turn after (ends/rake.mjs). */
 const bounded = (h, at) => (at.bound === undefined ? h : { ...h, bound: at.bound })
+/** What it comes to lie on as the rule of an end moves it, beside what it passes over by itself. */
+export const overs = (sweeps, cells) => [...new Map([...sweeps, ...cells].map((c) => [String(c), c])).values()]
 const passes = (swept) => { const out = []; for (let n = 0; n < swept.length; n++) if (swept[n]) out.push([n % W, Math.floor(n / W)]); return out }
 const any = (h) => [-1, 0, 1].filter((by) => !by || swings(h, by))
 /** The cells of a great ship when a turn has ended in which it made a swing, or `go` spaces, and the rule of an end has moved it. Reckoned and not looked up on the board: two turns on she may lie outside the window, and the window follows her there. */
 const footprint = (s, p, his, by, go = pace(p)) => {
   [by, go] = barred(p.mass, p, by, bound(p, go))
-  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }, to = rule(s).pulls?.(s, q, his); if (to) { q.x += to[0]; q.y += to[1] }
+  const [dx, dy] = D[p.face], q = by ? { ...p, face: (p.face + by + 4) % 4 } : { ...p, x: p.x + dx * go, y: p.y + dy * go }, to = rule(s).pulls?.(s, q, his, p); if (to) { q.x += to[0]; q.y += to[1] }
   return [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [-1, 0, 1].map((o) => cell(q, t, o)))
 }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
