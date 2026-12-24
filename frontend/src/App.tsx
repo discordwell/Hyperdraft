@@ -14,7 +14,7 @@ import { bring, bringGames, broughtOf } from './table/ahead';
 import { table } from './table/api';
 import { dressed } from './table/dress';
 import { groundHere } from './table/ground';
-import { isNewest, needs, useTurningLinks } from './turning';
+import { ahead, isNewest, needs, useTurningLinks } from './turning';
 import { loadEntries } from './wiki/load';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
@@ -52,6 +52,9 @@ needs(/^\/play\/([^/]+)\/?$/, async (id) => {
   const game = broughtOf(id);
   await Promise.all([import('./table/Match'), game ? dressed(game) : table.look(id, -1).then(bring).then((page) => dressed(page.game))]);
 });
+
+// Who comes to a wiki by its address: the wiki, the game and the frame are fetched side by side, not one after the other.
+if (/\/wiki\/?$/.test(location.pathname)) void ahead(location.pathname);
 
 /** Every link and every Play turns the page; the parts all the games share are fetched when the shelf has nothing else to do. */
 function Turns() {
