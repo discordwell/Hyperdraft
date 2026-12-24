@@ -746,11 +746,11 @@ describe('a match in the page', () => {
     });
     afterEach(() => { vi.restoreAllMocks(); });
 
-    it('comes up itself out of the hand, at once and only once, and what is printed on it is not said again', async () => {
+    it('comes up itself out of the hand, only once, and what is printed on it is not said again', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt');
       over(bolt, 40, 200);
-      expect(read()?.dataset.way).toBe('hand');
+      await waitFor(() => expect(read()?.dataset.way).toBe('hand'));
       expect(read()?.querySelectorAll('.t-read-face')).toHaveLength(1);
       expect(read()?.querySelector('.t-read-name')).toBeNull();
       expect(read()).toHaveTextContent('Burns.');
@@ -758,6 +758,25 @@ describe('a match in the page', () => {
       over(document.querySelector('.t-board')!, 300, 20);
       expect(read()).toBeNull();
       expect(bolt.dataset.read).toBeUndefined();
+    });
+
+    // Of 60 cards that the mouse was sent to in Kindling's hand, 44 opened a neighbour: the first one touched opened over the others (2026-12-24).
+    it('no card of the hand opens on the way over it, and the one that is open stays until the mouse rests on another', async () => {
+      await sit();
+      const [bolt, rock] = ['Bolt', 'Rock'].map((n) => screen.getByLabelText(n)), rest = () => act(() => new Promise((done) => { setTimeout(done, 130); }));
+      const open = () => [bolt, rock].filter((c) => c.dataset.read !== undefined).map((c) => c.getAttribute('aria-label')).join();
+      over(bolt, 40, 200);
+      expect(open()).toBe('');
+      over(rock, 140, 200);
+      expect(open()).toBe('');
+      await rest();
+      expect(open()).toBe('Rock');
+      over(bolt, 60, 200);
+      expect(open()).toBe('Rock'); // nor does the hand close up in between
+      await rest();
+      expect(open()).toBe('Bolt');
+      over(document.querySelector('.t-board')!, 300, 20);
+      expect(open()).toBe('');
     });
 
     it('of a thing on the table its words are told beside it, and no second picture', async () => {
@@ -769,10 +788,24 @@ describe('a match in the page', () => {
       expect(read()).toHaveTextContent('Burns.');
     });
 
+    // It lay over the middle of the table through the whole of their turn (2026-12-24).
+    it('closes when their turn begins, and opens again when the mouse goes on', async () => {
+      await sit();
+      const imp = screen.getByLabelText('Imp');
+      over(imp, 520, 120);
+      await waitFor(() => expect(read()).not.toBeNull());
+      moved = page([], { turn: 'foe', moves: [], last: 1 });
+      fireEvent.click(screen.getByText('End turn'));
+      await waitFor(() => expect(read()).toBeNull());
+      over(imp, 530, 130);
+      await waitFor(() => expect(read()).not.toBeNull());
+    });
+
     it('is taken up from there, and hardly moved it goes back', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt'), top = document.querySelector('.t-board')!;
       over(bolt, 40, 200);
+      await waitFor(() => expect(read()).not.toBeNull());
       under(top); // large, it stands over the table
       point('pointerdown', bolt, 40, 60);
       expect(read()).not.toBeNull();

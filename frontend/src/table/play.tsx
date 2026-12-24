@@ -427,6 +427,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (spent) setPromised(null);
   }, [spent]);
 
+  // What the mouse happens to lie on does not cover their turn: it closes as that begins, and later once they have done two things
+  // since it was opened. It opens again when the mouse goes on.
+  const lain = useRef<Look | null>(null), watched = useRef(false), shown = table.step?.n;
+  useEffect(() => {
+    const now = live.current.looking, long = now !== null && lain.current === now;
+    lain.current = table.watching ? now : null;
+    if (table.watching && now && !now.pinned && (long || !watched.current)) setLooking(null);
+    watched.current = table.watching;
+  }, [table.watching, shown]);
+
   // What a blow takes is seen when it lands.
   const { step: stepNow, beat: beatNow } = table, drawn = useRef<Drawn | null>(null);
   const lands = useMemo(() => landingOf({ game, table, el }, drawn.current, { step: stepNow, beat: beatNow, board }), [stepNow, beatNow, board]); // eslint-disable-line react-hooks/exhaustive-deps
