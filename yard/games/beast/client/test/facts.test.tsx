@@ -397,8 +397,7 @@ describe("the facts", () => {
       if (turn.cage.hype !== null) want.push(VALUE.hype);
       if (turn.cage.noise !== null) want.push(VALUE.noise);
       for (const x of turn.cage.things) {
-        want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
-        if (!x.inCage) want.push(VALUE.frightLeft(thingFigure(x.uid)));
+        want.push(...[VALUE.fright, VALUE.nerve, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
       }
       for (const end of turn.ends) want.push(VALUE.costs(end.payload), VALUE.lets(end.payload));
       turn.dare.open.forEach((_, i) => want.push(VALUE.dareBet(i), VALUE.dareForfeit(i), VALUE.darePays(i)));
@@ -413,7 +412,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|next-hand|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(costs|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|next-hand|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|choice-left|cage-panic|next-draw|plays-left)|(fright|nerve|push|out):e\d+|(costs|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
     }
   });
 
@@ -426,7 +425,7 @@ describe("the facts", () => {
     const pressed = o.turn!.ends.find((e) => e.payload === "press")!;
     expect([t[VALUE.costs("hold")], t[VALUE.costs("press")], t[VALUE.lets("press")]]).toEqual([hold.takes + hold.hits.afterBlock, pressed.hits.afterBlock, pressed.out.length]);
     const moth = c.things.find((x) => x.inCage)!;
-    expect([t[VALUE.fright(thingFigure(moth.uid))], t[VALUE.panic(thingFigure(moth.uid))], t[VALUE.thingPush(thingFigure(moth.uid))]]).toEqual([moth.fright, moth.panic, moth.push]);
+    expect([t[VALUE.fright(thingFigure(moth.uid))], t[VALUE.thingPush(thingFigure(moth.uid))]]).toEqual([moth.fright, moth.push]);
     const dare = facts.truth(obsOf("dare"));
     expect([dare[VALUE.dareBet(0)], dare[VALUE.dareForfeit(0)]].every((n) => typeof n === "number" && n > 0)).toBe(true);
     expect([facts.truth(obsOf("hype-noise"))[VALUE.hype], facts.truth(obsOf("hype-noise"))[VALUE.noise]]).toEqual([cageOf("hype-noise").hype, cageOf("hype-noise").noise]);

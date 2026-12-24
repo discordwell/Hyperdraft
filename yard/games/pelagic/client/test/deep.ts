@@ -1,3 +1,3 @@
-import { DEEP } from "../later.tsx";
+import { PICTURES } from "../later.tsx";
 
-await DEEP.want();
+await PICTURES.want();

@@ -111,7 +111,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   const rest = ({ at, lane, end }) => { const [x, z] = place(at, lane), [a, b] = flow(at, lane), turn = Math.atan2(b, a) + Math.PI; return end ? [x - 50, z + BESIDE, turn + 0.4] : [x, z, turn] }
   /** Everybody who waits, each where he is, or one of them on his way: { of, x, z, turn, size }. shown: how much of the others there is. */
   function waits(one = null, shown = 1) {
-    for (const [of, h] of fleet) h.stand(who.filter((q) => kind(q) === of && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last, end } = q, k = (last ? LAST : small) * (phone ? 1.2 : 1); if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, end ? 0.7 : 1, one.k) }; const [x, z, turn] = rest(q); return { x, z, turn, size: k, plain: plain * shown } }))
+    for (const [of, h] of fleet) h.stand(who.filter((q) => kind(q) === of && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last, end } = q, k = last ? LAST * (phone ? 1.2 : 1) : small /* no larger on a phone, though it is small there: two of them one after the other are two ships, with the way between them (the lead, 2026-12-23) */; if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, end ? 0.7 : 1, one.k) }; const [x, z, turn] = rest(q); return { x, z, turn, size: k, plain: plain * shown } }))
   }
   /** An eye that was told from her, in the world. */
   const from = (q, { x, z, turn }) => { const c = Math.cos(turn), n = Math.sin(turn); return { ...q, at: { x: x + q.ahead * c - q.abeam * n, z: z + q.ahead * n + q.abeam * c }, side: q.side - turn } }
@@ -140,7 +140,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   let play = null // something of the page that goes by the clock of the space: { seconds, each, end, t0 }
   const rests = () => !stale && !moves()
   const self = {
-    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z], 0, map) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small * (phone ? 1.2 : 1), z = place(1, 0); return px([z[0] + x, z[1]], 0, map)[0] - px([z[0] - x, z[1]], 0, map)[0] }, get gone() { return gone }, get still() { return rests() && !play },
+    fit, px: (at, lane, x = 0) => { const [a, z] = place(at, lane); return px([a + x, z], 0, map) }, /** How long a captain's ship is on the page. */ get him() { const x = HALF * small, z = place(1, 0); return px([z[0] + x, z[1]], 0, map)[0] - px([z[0] - x, z[1]], 0, map)[0] }, get gone() { return gone }, get still() { return rests() && !play },
     /** A picture for a card is taken meanwhile: everybody who is put away for the chart is there again as long as that takes. */
     apart(f) { for (const o of away) o.visible = true; try { return f() } finally { for (const o of away) o.visible = false; stale = true } },
     /** The course between two stops on the page, in pixels. bow: only from there on, for she lies over the beginning of it. */

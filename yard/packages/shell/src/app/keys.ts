@@ -8,6 +8,7 @@ import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
+import { pageHeld } from "./held.ts";
 import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
@@ -69,7 +70,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   if (typing(e.target)) return false;
   const now = store.getSnapshot();
   if (e.key === " ") {
-    if (now.shell.busy) store.skip();
+    if (now.shell.busy && !pageHeld()) store.skip();
     else if (!spendsOnSpace(e)) return false;
     e.preventDefault();
     return true;
@@ -80,10 +81,19 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   }
   // §6.10: during a replay the player did not start, keys only skip.
   if (store.interceptsInput()) return false;
-  if (pageTakenBy(store) !== null) return false;
+  const taken = pageTakenBy(store);
+  // A drawer's own key opens it and shuts it again; it is no key of the page under it.
+  const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
+  if (drawer !== null && (taken === null || taken === `drawer:${drawer}`)) {
+    store.openDrawer(drawer);
+    e.preventDefault();
+    return true;
+  }
+  if (taken !== null) return false;
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
-  if (drags.get() !== null) return false;
+  // One taken up by a click is up as one the keys took up is.
+  if (drags.get() !== null && drags.get()!.carried !== true) return false;
   if (e.ctrlKey || e.metaKey) {
     if (!undoes(e)) return false;
     store.undo();

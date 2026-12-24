@@ -8,10 +8,13 @@ export const FALL_TUNING: FallTuning = {
   floor: 6,
   // Six on turn one, that turn's draw in it; eight kept as a turn ends, seven from Act 3.
   hand: { limit: 8, late: 7, lateAct: 3, opening: 6 },
-  // Two a turn after it, and two or three sources among the first six.
-  draw: { perTurn: 2, sources: [2, 3] },
+  // Three a turn after it, so that turns 3 to 5 hold a choice and not one card and its cost (2026-12-23); and two or three
+  // sources among the first six.
+  draw: { perTurn: 3, sources: [2, 3] },
   // Six, and seven from the twelfth card on.
   sources: { few: 6, more: 7, from: 12 },
+  // Two on turn 1, so that her first two turns hold a choice and not one source and the cheapest fish (2026-12-23).
+  lays: { first: 2, later: 1 },
   eat: 2,
   deathMost: 3,
   vent: 3,
@@ -25,7 +28,9 @@ export const FALL_TUNING: FallTuning = {
   // She owns every card she takes and chooses which go down (client/deck.tsx); so a pass pays and the shop sells practice.
   collection: true,
   pass: { heal: 4, catch: 15 },
-  offers: { of: 3, again: 50, bristlemouth: 6 },
+  // `other`: the half of a pair a run is without. At 12 a hard fight shows it one time in three, a shop two in five, a page one in ten.
+  offers: { of: 3, again: 50, bristlemouth: 6, other: 12 },
+  pairs: [],
   practice: { price: 75, more: 25 },
   catch: { normal: 15, elite: 30, boss: 100 },
   deedPays: 10,

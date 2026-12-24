@@ -15,7 +15,8 @@
 // - Held: a finger's always is; a mouse's by a right click on its anchor, the keys' by Shift+F10. Held, it stays as the
 //   pointer leaves, the pointer can go into it, and a word inside it opens its own beside it, three at most
 //   (`Tips.chain`). A click inside opens a page of the wiki: the word's, or that of what it explains.
-// - The next press outside the chain, Escape, the wiki opening and a card lifted close it, and the press does nothing else.
+// - The next press outside the chain, Escape, the wiki opening and a card lifted close it, and the press does nothing else
+//   (but where the words say so, `TipWords.through`: the office's papers).
 //   The owner, 2026-12-19: "hold that description static (until you click somewhere outside of it)".
 
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
@@ -46,6 +47,11 @@ export type TipWords = {
   readonly page?: string | null | undefined;
   /** The card it explains: its words' meanings stand under the line and, held, its upgrade (TipLayer.tsx `CardPart`). */
   readonly card?: CardFaceView | undefined;
+  /**
+   * For a card that lies beside others to be compared: until it is held only these of its words are said, a term's id each
+   * (wiki/pages.ts `newOn`); null: nothing is, and the pointer opens nothing.
+   */
+  readonly only?: readonly string[] | null | undefined;
   /** The terms a card's marks stand for now (it misses, it is Paired), explained before those of its text. */
   readonly marks?: readonly string[] | undefined;
   /**
@@ -53,6 +59,11 @@ export type TipWords = {
    * its witness line, Sal's card, the handbill); 300 when absent.
    */
   readonly width?: number;
+  /**
+   * Held, the press that closes it goes on to what it lands on: the office's papers, where no press costs him anything.
+   * Absent, that press does nothing else.
+   */
+  readonly through?: boolean;
   /**
    * Opens below its anchor when there is room, for an anchor whose neighbour above is the choice beside it: HARD's tip
    * above it covered REGULAR at 1024, where a pointer resting from the title's NEW RUN opened it (the 4d look).
@@ -119,8 +130,9 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
-/** A card of the hand answers the pointer by standing up, so its words come later: he reads the card first. */
-export const TIP_HAND_MS = 400;
+/** A card of the hand answers the pointer by standing up, so its words come later: he reads the card first, as he does an offered one; and on END TURN he is on his way to press. */
+export const TIP_LATER_MS = 400;
+const LATER = "[data-hand-uid], [data-offer], [data-region=end-turn]";
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -431,6 +443,7 @@ export class Tips {
   show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement, by?: InputKind): void {
     // A held explanation stays: a focus or a hover elsewhere opens nothing in its place.
     if (!pinned && this.open?.pinned === true && this.open.id !== id) return;
+    if (!pinned && words.only === null) return;
     this.clearPin();
     const was = this.open?.id === id ? this.open : null;
     // A card held is a look at its upgrade. A thing opened large with no title (a card in the door) is looked at by its
@@ -456,8 +469,9 @@ export class Tips {
    * A press while an explanation is held. On the chain it is the chain's (a word, its close mark, its way to the wiki, a
    * scroll). Anywhere else it closes the chain, and it is swallowed: it presses nothing under it, not even its click.
    * Regression (DESIGN 1.1; this Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went through, so
-   * closing a status chip's words pressed END TURN beneath them. Two go on: a finger's tap on another anchor that only
-   * explains opens that one's (reading the statuses of a row is a tap each), and a right click holds what it lands on.
+   * closing a status chip's words pressed END TURN beneath them. Three go on: a finger's tap on another anchor that only
+   * explains opens that one's (reading the statuses of a row is a tap each), a right click holds what it lands on, and a
+   * press off a paper of the office is that of what it lands on (`TipWords.through`).
    */
   private pressWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
@@ -469,7 +483,7 @@ export class Tips {
     if (mouse && button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
-    if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
+    if (!again && (open?.words.through === true || (!mouse && anchor !== null && !actsOf(anchor)))) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
@@ -717,7 +731,7 @@ export class Tips {
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
         show();
-      }, h.el.closest?.("[data-hand-uid]") == null ? TIP_HOVER_MS : TIP_HAND_MS);
+      }, h.el.closest?.(LATER) == null ? TIP_HOVER_MS : TIP_LATER_MS);
   }
   /** While `anchors` (a selector) is set, nothing in them opens by hovering, and what one of them has open closes: a deed is played there, and he looks at it. */
   hush(anchors: string | null): void {
@@ -725,7 +739,9 @@ export class Tips {
     if (this.open !== null && !this.open.pinned && this.quiet(this.open.from ?? this.open.el)) this.clear();
   }
   private quiet(el: HTMLElement): boolean {
-    return this.hushed !== null && el.closest?.(this.hushed) != null;
+    // A list's cards are read at once, and the one pointed at stands large beside it where there is room (run/CardRoom.tsx):
+    // its explanation would lie over its neighbours. A word on it still says what it means, and a hold or a right press the whole.
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);

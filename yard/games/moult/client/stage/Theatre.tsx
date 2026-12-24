@@ -11,12 +11,12 @@ import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
 import { fieldOf } from "../book/Leaf.tsx";
-import { BORDER, LEAF, onLeaf, sidesOf } from "../book/on.ts";
+import { BORDER, LEAF, sidesOf } from "../book/on.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { JARS } from "./bestiary.ts";
-import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, would } from "./castnow.ts";
+import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf, emptyOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
@@ -36,10 +36,10 @@ const IDLE_MS = 32;
 const LAID_MS = 2500;
 
 /** The plate laid over the page: its path under the figures' feet, its foot past the page's. */
-export function groundAt(pic: string, w: number, feet: number): Ground & { /** How far under the feet it ends. */ readonly under: number } {
+export function groundAt(pic: string, w: number, feet: number): Ground {
   const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
   const high = (w * def.h) / def.w;
-  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: sidesOf(w), under: onLeaf(w).painted };
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: sidesOf(w) };
 }
 
 const RULED = 34 + BORDER;
@@ -99,6 +99,7 @@ function Stage(props: StageProps) {
       if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       company.would = would.get() ?? 0;
+      company.wakes = wakes.get();
       const on = groundAt(p.scene.backdrop, w, feet);
       company.top = on.top;
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving && replay.progress() === null ? 0 : now);
@@ -152,7 +153,10 @@ function Stage(props: StageProps) {
     const unsubscribe = replay.subscribe((d) => {
       // Said too where the player has gone on before it played: it holds nothing up.
       if (d.beats.some((b) => b.beat === "card" && b.to === "hand")) quiet.falls(false);
-      for (const b of d.beats) if (b.beat === "own" && b.move.startsWith("did:")) did.tell(b.who, b.move.slice(4), d.replay, clock.now());
+      for (const b of d.beats) if (b.beat === "own" && b.move.startsWith("did:")) {
+        const [, ev, words] = /^did:([^:]*):(.*)$/s.exec(b.move)!;
+        did.tell(b.who, ev!, b.n, words!, d.replay, clock.now());
+      }
       if (d.snap) company.snap();
       else if (d.beats.length > 0) {
         const { t, dur } = time.of(d);
@@ -168,14 +172,13 @@ function Stage(props: StageProps) {
       }
       end.ask();
     });
-    const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask());
+    const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask()), slept = wakes.subscribe(() => end.ask());
     update.current = () => {
       const p = (placed.current = latest.current);
       company.still = levelOf(p.motion()) === "off";
       company.gilt = fieldOf(p.scene.backdrop) === "gold";
       const on = groundAt(p.scene.backdrop, p.scene.rect.w, 0);
       company.sides = on.sides;
-      company.under = on.under;
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
@@ -232,6 +235,7 @@ function Stage(props: StageProps) {
       unsubscribe();
       unaimed();
       unshown();
+      slept();
       dry.set(false);
       meant.set(STAND);
       replay.setReach(null);

@@ -201,7 +201,7 @@ Stage 1 of that plan is on this branch (the black line, the intro, the call, `IN
 | K9 (black every run, the intro by version) | Changed: black stays every run with no words; the intro is shown in full once a profile at `INTRO_VERSION` 3, so a profile that saw version 2 sees the new panels once. |
 | K10 (words set on pictures) | Extended by W11 to every painted string; panel 2's band goes, panel 4 sets the note's foot. |
 | K11 (the wiki's tag) | Stands. |
-| A8 (the ten paintings) | Changed by W13: `panel.intro.desk` keeps its painting and sets no words; `panel.intro.stove` sets the foot large; `panel.a1.book` is repainted with the room dark. |
+| A8 (the ten paintings) | Changed by W13: `panel.intro.desk` keeps its painting and says what Ida asks him to read, all but the witness (2026-12-23: a player found it blank; it set no words before); `panel.intro.stove` sets the foot large; `panel.a1.book` is repainted with the room dark. |
 | N1, N2, S3 | Stand. S3's shelf line is not a census row; WORDS binds it, and with one game on the shelf the door opens the game (`db00090ed`). |
 | S4 (the documents and the search) | Changed: its `carbon` search must list no player-facing string, only picture briefs and records. |
 | R1 (the seams' panels) | Changed: the seams' words are `seams.words.json`'s; its per-panel limit goes (WORDS rule 6); the totals become the seams' screen budget. |

@@ -41,7 +41,7 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h, inset), { size } = box;
       for (const foes of [[1], [1, 2], [1, 2, 3]]) {
         const l = phoneFight(box, foes);
-        const pressed = { energy: l.energy, boat: l.boat, turns: l.turns, undo: l.undo, lantern: l.lantern, end: l.end };
+        const pressed = { energy: l.energy, boat: l.boat, turns: l.turns, book: l.book, undo: l.undo, lantern: l.lantern, end: l.end };
         for (const [name, r] of [...Object.entries(pressed), ...l.columns.map((c) => [c.id, c.r] as const)]) {
           expect.soft(Math.min(r.w, r.h) * box.scale, name).toBeGreaterThanOrEqual(43.9);
           expect.soft(r.x >= 0 && r.y >= 0 && r.x + r.w <= size.w && r.y + r.h <= size.h, `${name} in the window`).toBe(true);

@@ -49,7 +49,7 @@ export const mrsToth: Fight = {
   case: {
     id: CASE, name: "Mrs. Toth's Furniture", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Each cousin carries a thing out a turn. What's still inside when you close is your pay.", "Next out: radio", {
+    mech: says("Each cousin carries a thing out a turn. What's still inside when you close is your pay.", "Next out: radio", { pic: "mover" }, {
       gold: { price: PRICE },
       rule: { id: "the_movers", movers: NOWAK, things: THINGS.map(({ name, says: is, worth }) => ({ name, says: is, worth })) },
     }),

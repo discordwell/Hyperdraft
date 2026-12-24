@@ -328,6 +328,8 @@ export type ShownIntent = {
   hesitate: boolean;
   /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
   unseen?: true;
+  /** A swap made it a blow in the middle of your turn: he showed none as the turn began (engine/intents.ts `aboutToSwing`). */
+  turned?: true;
 };
 
 export type EnemyState = {
@@ -361,6 +363,8 @@ export type EnemyState = {
   exposedFresh: boolean;
   /** How many times it has been beaten and got up again (EnemyDef.getsUp); absent, never. */
   falls?: number;
+  /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
+  nextStopped?: true;
 };
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
@@ -525,8 +529,8 @@ export type TurnState = {
   margin?: readonly Sym[];
   /**
    * Ask T3-played-out (Tuning.playedStaysOut): the cards whose play has finished this turn, which a shuffle leaves in the
-   * discard pile until the turn ends. A deal whose cards are free (content `DealRules` playsFree) keeps it too, and none of
-   * these is played again. Absent while neither does.
+   * discard pile until the turn ends. A deal whose cards are free (content `DealRules` playsFree) keeps it too, and so does
+   * a card played once a turn (Keyword `onceATurn`); none of these is played again. Absent while none does.
    */
   out?: CardUid[];
   /** Cards a module uses up as their play finishes, whatever their face says (zones.ts `useUpAsPlayed`). Absent while none is. */
@@ -790,7 +794,7 @@ export type RewardRoll =
    */
   | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey; /** They all come at this tier, whatever their own roll says. */ readonly tier?: number }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
-  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
+  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[]; /** The money each costs. */ readonly costs?: number }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** A piece for a kit that is full (rule 191): which one stays behind is picked on the study screen. */
@@ -848,9 +852,9 @@ export type Screen =
   /**
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full, or "leavePiece": which of the full kit's pieces and the new one (`piece`) stays behind.
-   * `then`: work a case paid, not a day off; done, the case's other choices come.
+   * `then`: work a case paid, not a day off; done, the case's other choices come. `costs`: the money each pick costs.
    */
-  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly costs?: number; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];
