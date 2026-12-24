@@ -12,6 +12,7 @@ import { toolOf } from './grips.ts';
 import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
 import { theArms, theCovers, theShips, theWhale } from './late.ts';
 import { chip, SHEET, splinter, STONE } from './splinter.ts';
+import { allHere } from '../client/settled.ts';
 import { wanted } from './wanted.ts';
 
 export const whale: HerBody = {
@@ -56,7 +57,7 @@ function armsIn(host: HTMLElement): Required<Arms> {
   let shields: Covers | null = null, asked = false;
   const cover = async (): Promise<void> => {
     if (asked) return; asked = true;
-    try { const { takeCovers } = await theCovers(); if (gone) return; shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); if (last !== null) shields.draw(last[3] ?? [], last[1], last[2]); } catch (e) { console.warn('no shield can be drawn here', e); }
+    try { const { coversOpen, takeCovers } = await theCovers(); if (!coversOpen()) await allHere(); if (gone) return; shields = takeCovers(host, 'hff-arms'); /* before what was laid over the arms since */ front.after(host.lastElementChild!); if (size !== null) shields.size(...size); if (last !== null) shields.draw(last[3] ?? [], last[1], last[2]); } catch (e) { console.warn('no shield can be drawn here', e); }
   };
   void theArms().then(async (m) => { it = await m.armsOn(behind, front); if (gone) return it.dispose(); if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); front.dataset['arms'] = 'there'; }, (e: unknown) => console.warn('her arms did not come', e));
   return {
@@ -80,7 +81,7 @@ export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.w
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
   /* it is told whose ships these are, and that is known with the first picture */ let told = (): void => undefined; const first = new Promise<void>((done) => (told = done));
-  void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
+  void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); }).finally(() => { over.dataset['ships'] = 'there'; });
   const now = (): Hulls => it ?? hulls;
   return {
     // Until they are there nothing is seen in their places: not for a moment those of the old look.

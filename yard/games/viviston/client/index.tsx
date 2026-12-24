@@ -5,7 +5,7 @@ import type { Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
 import { BEHIND, bookComes, rest, restComes, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
-import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
+import { awaited } from "../../../packages/shell/src/art/coming.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
@@ -54,6 +54,7 @@ import { Title } from "./title.tsx";
 import { hear, lies as learns } from "./lesson/when.ts";
 import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
+import { settled } from "./settled.ts";
 import { stoodOf } from "./way-words.ts";
 import { STOP_GLYPHS, WAY_CSS, WAY_SIZE } from "./way.ts";
 import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
@@ -79,7 +80,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
   void begin(["chart.1.opens"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(() => quiet()).then(bookComes).then(({ readAhead }) => spare(readAhead())); void begin(["title"]); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void restComes().then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); void begin(["title"]); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here (`needs.ts`). */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
