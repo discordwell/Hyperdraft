@@ -160,7 +160,7 @@ export class Berths {
     else {
       for (const d of DEPTHS) for (const who of SIDES) for (const id of rows[d][who]) {
         const was = id === shown ? undefined : this.stood.get(`${id} ${d}`), b = { id, who, depth: d, x: 0, y: 0, ...sized(board.cards[id], who, was?.k ?? 1, m) };
-        if (was) out.set(id, { ...b, x: was.x, y: m.band[d] + was.y });
+        if (was) out.set(id, { ...b, x: clamp(was.x, b.long / 2, m.W - b.long / 2), y: m.band[d] + was.y }); // one that is found may be longer than its shape was
         else news.push(b);
       }
       for (const b of news) out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, board, m, rows, out));
@@ -188,8 +188,9 @@ export class Berths {
     for (const k of [...new Set([k0, k0 * 0.9, k0 * 0.8, 0.7])]) {
       if (k > k0 || (k < 0.6 && k < k0)) continue;
       const it: Berth = { ...b, ...sized(card, who, k, m), x: 0, y: m.band[d] }, me = lain(it, m, board.light), half = it.long / 2, span = Math.max(0, to - from - it.long);
+      const first = who === 'you' || span ? from + half : Math.max(m.left + half, to - half); // theirs lie from the right edge on, however little is left for them
       for (let i = -1; i <= STEPS; i++) {
-        const at = i < 0 ? clamp(x, from + half, Math.max(from + half, to - half)) : from + half + (span * i) / STEPS;
+        const at = i < 0 ? clamp(x, first, first + span) : first + (span * i) / STEPS;
         for (const up of d === 0 ? [0] : d === LOWEST ? [0, -0.16, -0.32] : [0, -0.16, 0.16, -0.27, 0.27]) {
           const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * 0.22 + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
           if (cost < least) [best, least] = [{ ...it, x: at, y: it.y + off }, cost];
@@ -256,7 +257,7 @@ export class Berths {
     };
     settle(right, 'up');
     settle(left, 'down');
-    row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
+    row.forEach((b, i) => { b.x = Math.max(lo(b), Math.min(hi(b), (right[i] + left[i]) / 2)); }); // in files a longer one lies behind the last, and ends where that does
     // Neighbours lie a little higher and lower, so that a fleet is seen and not one long hull.
     if (files === 1 && d) row.forEach((b, i) => { if ([i, i + 1].some((n) => n > 0 && n < row.length && row[n].x - row[n - 1].x < half(n) * k * 1.3)) b.y = ((i % 2) - (d === LOWEST ? 1 : 0.5)) * 0.32 * m.pitch; });
     return row.map((b) => ({ id: b.id, who, depth: d, ...sized(b.card, who, k, m), x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) }));

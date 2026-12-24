@@ -14,6 +14,7 @@ import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
 import { sharesOf } from '../losses';
 import { bend, calm, glide, line, run, type Way } from './way';
+import { LIST, fire, firesOf, harmOf, type Harm } from './wounds';
 
 /** The seconds a torpedo has to get there: what the beat has that tells of it, so that the number changes as it hits. */
 const there = (ms: number, most = 0.9) => clamp(ms / 1000, 0.24, most);
@@ -133,6 +134,8 @@ interface Body {
   byBow: boolean;
   /** A mine went in so many seconds ago: her chain runs out, and she swings on it. Null: she lies still. */
   moors: number | null;
+  /** A Flagship shows on herself how she stands. */
+  harm: Harm;
 }
 
 /** What comes of a shot when it gets there. */
@@ -224,7 +227,7 @@ const lastOf = (o: Torpedo) => o.glides === null && o.dur * (1 - o.t) < LAST_S;
 
 /** What a torpedo has left in the water: it goes out in `l`. */
 interface Trail { a: XY; b: XY; c: XY; t: number; l: number }
-interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: number; m: number; c: string; hot?: boolean }
+interface Speck { x: number; y: number; vx: number; vy: number; s: number; l: number; m: number; c: string; hot?: boolean; /** A bubble one sees as such. */ bead?: boolean }
 interface Ring { o: XY; id: string; t: number; far: number; dur: number; cone: boolean; to?: string; blow?: Blow }
 /** From where the chain in a mine's painting ends to where it is made fast. */
 interface Chain { top: XY; bend: XY; foot: XY }
@@ -282,6 +285,7 @@ export class Stage {
   private leaks: Speck[] = [];
   private motes: { x: number; y: number; s: number; p: number; v: number }[] = [];
   private dresses = new Dresses();
+  private nexts: number | null = null;
   private gloom: HTMLCanvasElement | null = null;
   private torpedo: HTMLImageElement | null = null;
   private foam: ReturnType<typeof foamStrip> | null = null;
@@ -421,6 +425,7 @@ export class Stage {
 
   stop(): void {
     cancelAnimationFrame(this.frame);
+    if (this.nexts !== null) clearTimeout(this.nexts);
   }
 
   // ------------------------------------------------------------------------------------------------ what React says
@@ -466,6 +471,10 @@ export class Stage {
       });
     }
     for (const [id, pose] of view.poses) this.body(id, pose);
+    this.nexts ??= window.setTimeout(() => { // a Flagship as she will look when she has lost more: painted before it comes to that
+      this.nexts = null;
+      for (const b of this.bodies.values()) if (b.card.flagship && b.harm < 2) this.dresses.get(b.hull, b.long * this.scale, (b.harm + 1) as Harm);
+    }, 1800);
     for (const [id, b] of this.bodies) {
       if (!view.poses.has(id) && b.sinking === null && !(b.ghost && view.held?.id === id && view.held.launches)) this.bodies.delete(id);
     }
@@ -530,7 +539,7 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, goal: null, opens: null, took: 0, byBow: false, moors: null,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, goal: null, opens: null, took: 0, byBow: false, moors: null, harm: 0,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
       const by = this.bears === null ? undefined : this.bodies.get(this.bears);
@@ -541,7 +550,7 @@ export class Stage {
     if (b.ghost) this.launched(b, at.y);
     else if (b.goal && b.goal.depth !== berth.depth && b.born === 1) b.vents = 0.55 * (berth.depth > b.goal.depth ? 1 : -1);
     if (b.away && !this.torpedoes.some((o) => o.from === id)) b.away = false;
-    Object.assign(b, { who: berth.who, hull, card: berth.card, ghost: false });
+    Object.assign(b, { who: berth.who, hull, card: berth.card, ghost: false, harm: harmOf(berth.card) });
     if (berth.seen === 'shade') b.known = true; // one that is found comes out of the shape it was taken for
     else if (berth.seen === 'dark' && b.veil > 0.98) b.known = false;
     return b;
@@ -1021,8 +1030,7 @@ export class Stage {
   private high = (b: Body): number => (b.long * b.hull.h) / b.hull.w;
   /** Which line of the painting lies on its y: the waterline when it is up, the middle of the hull when it is down. */
   private anchor(b: Body): number {
-    const m = this.view!.m;
-    return mix(b.hull.line, b.hull.mid, smooth(m.water + 14, m.band[1] - m.pitch * 0.15, b.y));
+    return mix(b.hull.mid, b.hull.line, this.up(b));
   }
 
   private bob = (b: Body): number => (this.still || b.sinking !== null ? 0 : Math.sin(this.T * 0.9 + b.seed) * (b.y > this.view!.m.water + 30 ? 2.4 : 1.6));
@@ -1031,11 +1039,19 @@ export class Stage {
     return { x: b.x + (b.shake > 0 ? Math.sin(this.T * 60) * b.shake * 7 : 0), y: b.y + this.bob(b) + (b.hull.mid - this.anchor(b)) * this.high(b) };
   }
 
+  /** How far she hangs by the bow. */
+  private list = (b: Body): number => (b.harm > 1 ? LIST : 0);
+  /** 1 when it is up, 0 when it is down. */
+  private up(b: Body): number {
+    const m = this.view!.m;
+    return 1 - smooth(m.water + 14, m.band[1] - m.pitch * 0.15, b.y);
+  }
+
   private bow(id: string): XY | null {
     const b = this.bodies.get(id);
     if (!b) return null;
     const c = this.centre(b);
-    return { x: c.x + (b.who === 'you' ? 1 : -1) * b.long * 0.47, y: c.y + this.high(b) * 0.03 };
+    return { x: c.x + (b.who === 'you' ? 1 : -1) * b.long * 0.47, y: c.y + this.high(b) * 0.03 + this.list(b) * b.long * 0.47 };
   }
 
   /** Where a torpedo that comes from there strikes it. */
@@ -1149,7 +1165,7 @@ export class Stage {
         b.falls = false;
         this.launched(b, at.y);
       }
-      b.turn = mix(b.turn, want + b.reel + (b.sinking === null ? clamp(b.vy * 0.0011, -0.3, 0.3) * dir : 0), 1 - Math.exp(-dt * (b.reel ? 16 : 7)));
+      b.turn = mix(b.turn, want + b.reel + this.list(b) * dir + (b.sinking === null ? clamp(b.vy * 0.0011, -0.3, 0.3) * dir : 0), 1 - Math.exp(-dt * (b.reel ? 16 : 7)));
       b.reel = Math.abs(b.reel) < 0.004 ? 0 : b.reel * Math.exp(-dt * 6);
       b.near = this.still ? 0 : clamp(b.near + (this.over === b.id && b.sinking === null ? 1 : -1) * dt * 8, 0, 1);
       if (b.waits > 0) b.waits -= dt;
@@ -1367,10 +1383,16 @@ export class Stage {
     b.vents = down ? Math.max(0, b.vents - dt) : Math.min(0, b.vents + dt);
   }
 
-  /** With half its hull gone a boat leaks: a thread of air, thicker the worse it is. */
+  /** With half its hull gone a boat leaks: a thread of air, thicker the worse it is; a Flagship out of her holes, and in the end a stream. */
   private leak(b: Body, dt: number): void {
-    const { hull, left } = b.card;
-    if (!hull || typeof left !== 'number' || left > hull / 2 || b.sinking !== null || b.ghost || b.veil > 0 || this.still) return;
+    if (b.harm && this.up(b) < 0.5) {
+      if (this.still || Math.random() > dt * (b.harm > 1 ? 34 : 8)) return;
+      const z = this.view!.m.phone ? 0.6 : 1, c = this.centre(b), dir = b.who === 'you' ? 1 : -1, holes = firesOf(b.hull, b.harm), o = holes[Math.random() < 0.7 ? 0 : holes.length - 1];
+      this.leaks.push({ x: c.x + (o.x + (Math.random() - 0.5) * o.r) * dir * b.long, y: c.y + (o.y + this.list(b) * o.x) * b.long, vx: (Math.random() - 0.5) * 12, vy: (-40 - Math.random() * 44) * z, s: (1 + Math.random() ** 2 * (b.harm > 1 ? 4.6 : 2.6)) * z, l: 1.2 + Math.random() * 1.5, m: 3, c: '#dff0e6', bead: true });
+      return;
+    }
+    const { hull, left, flagship } = b.card;
+    if (flagship || !hull || typeof left !== 'number' || left > hull / 2 || b.sinking !== null || b.ghost || b.veil > 0 || this.still) return;
     if (Math.random() > dt * (2.5 + 9 * (1 - (2 * left) / hull))) return;
     const z = this.view!.m.phone ? 0.6 : 1;
     const c = this.centre(b);
@@ -1428,7 +1450,7 @@ export class Stage {
   /** The two halves, torn along the same line, with the fire going out where they were one. */
   private wreck(g: CanvasRenderingContext2D, b: Body, view: View): void {
     const { m } = view;
-    const dress = this.dresses.get(b.hull, b.long * this.scale);
+    const dress = this.dresses.get(b.hull, b.long * this.scale, b.harm);
     if (!dress) return;
     const high = this.high(b);
     const dir = b.who === 'you' ? 1 : -1;
@@ -1557,7 +1579,7 @@ export class Stage {
       } else this.boat(g, b, lightOf(b), view);
     }
     if (this.pall) this.dark(g, m, this.pall);
-    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale, b.harm))))) {
       delete this.live.dataset.arriving; // the page may be turned to it
       if (this.still || !document.querySelector('.t-covered')) {
         this.afloat = true;
@@ -1566,8 +1588,13 @@ export class Stage {
       }
     }
     this.waves(g, m);
+    const bead = bubble();
     for (const p of this.leaks) {
-      g.globalAlpha = Math.min(1, p.l) * 0.6;
+      g.globalAlpha = Math.min(1, p.l) * (p.bead ? 0.85 : 0.6);
+      if (p.bead && p.s > 1.4) {
+        g.drawImage(bead, p.x - p.s * 1.3, p.y - p.s * 1.3, p.s * 2.6, p.s * 2.6);
+        continue;
+      }
       g.fillStyle = p.c;
       g.beginPath();
       g.arc(p.x, p.y, p.s, 0, 7);
@@ -1594,7 +1621,6 @@ export class Stage {
         else this.fish(g, o.p, (m.phone ? 84 : 150) * o.size, o.tube ? { out: Math.hypot(o.p.x - o.tube.x, o.p.y - o.tube.y), bow: this.bow(o.from) ?? o.tube } : null);
       }
     }
-    const bead = bubble();
     for (const s of this.specks) {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
@@ -1726,7 +1752,7 @@ export class Stage {
   private boat(g: CanvasRenderingContext2D, b: Body, light: number, view: View): void {
     const pose = view.poses.get(b.id);
     const px = b.long * this.scale;
-    const dress = this.dresses.get(b.hull, px);
+    const dress = this.dresses.get(b.hull, px, b.harm);
     if (!this.afloat) return;
     const high = this.high(b);
     const an = this.anchor(b);
@@ -1776,6 +1802,7 @@ export class Stage {
         const h = (w * dress.shade.height) / dress.shade.width;
         g.globalAlpha = a * 0.94;
         g.drawImage(dress.shade, -w / 2, -an * high - b.long * SOFT, w, h);
+        g.drawImage(dress.rim, -w / 2, -an * high - b.long * SOFT, w, h);
       } else if (!b.known && this.gloom) {
         g.save();
         g.scale(1, 0.34);
@@ -1826,7 +1853,41 @@ export class Stage {
         g.fillRect(far - R, mid - R, 2 * R, 2 * R);
       }
     }
+    if (b.harm) this.burns(g, b, mid, alpha);
     g.restore();
+  }
+
+  /** The fire in a Flagship's holes, drawn where she is drawn, her bow to the right: up over the deck while she is up, and small within
+   * her when she is down. Of a shadow no more is seen than that it glows. Going under, she smokes. */
+  private burns(g: CanvasRenderingContext2D, b: Body, mid: number, alpha: number): void {
+    const { glow, flames, puff } = fire(), up = this.up(b), dir = b.who === 'you' ? 1 : -1, T = this.still ? 0.4 : this.T;
+    firesOf(b.hull, b.harm).forEach((o, i) => {
+      const r = o.r * b.long, seen = alpha * (1 - 0.45 * b.veil), t = T + i * 1.7 + b.seed;
+      g.save();
+      g.translate(o.x * b.long, mid + o.y * b.long);
+      g.rotate(-b.turn * dir); // it burns straight up, however she lies
+      if (b.harm > 1 && up > 0 && !this.still && !i) {
+        const high = Math.min(b.long * 0.8, this.view!.m.water * 0.95), n = 16, q0 = (T * 0.16 * n) % 1, first = Math.floor(T * 0.16 * n);
+        for (let k = n - 1; k >= 0; k--) {
+          const q = (k + q0) / n, by = Math.sin((first - k) * 2.4), w = b.long * (0.08 + 0.24 * q);
+          g.globalAlpha = seen * up * 0.7 * Math.min(1, q * 6) * (1 - q) ** 1.2;
+          g.drawImage(puff, -b.long * 0.36 * q ** 1.4 + by * w * 0.16 - w / 2, -r * 0.8 - high * q - w / 2, w, w);
+        }
+      }
+      if (up > 0.05 && b.veil < 1) { // dabs that rise, the hottest lowest and in front
+        const n = 13, tall = r * 3 * up, q0 = (t * 1.35 * n) % 1, first = Math.floor(t * 1.35 * n);
+        for (let k = n - 1; k >= 0; k--) {
+          const q = (k + q0) / n, by = Math.sin((first - k) * 2.4), w = r * mix(1.5, 0.5, q);
+          g.globalAlpha = alpha * (1 - b.veil) * up * Math.min(1, q * 8) * (1 - q) ** 0.7;
+          g.drawImage(flames[q < 0.24 ? 0 : q < 0.58 ? 1 : 2], by * r * 0.42 * (1 - 0.7 * q) - r * 0.5 * q * q - w / 2, r * 0.3 - tall * q - w * 0.8, w, w * 1.6);
+        }
+      }
+      g.globalCompositeOperation = 'screen';
+      const R = r * (2.3 + 0.16 * Math.sin(t * 9) + 0.12 * Math.sin(t * 15.3));
+      g.globalAlpha = seen * (0.66 + 0.1 * Math.sin(t * 11.7) + 0.08 * Math.sin(t * 4.3));
+      g.drawImage(glow, -R, -R, 2 * R, 2 * R);
+      g.restore();
+    });
   }
 
   private waves(g: CanvasRenderingContext2D, m: Metrics): void {

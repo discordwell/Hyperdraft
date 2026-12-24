@@ -45,7 +45,7 @@ export interface Dress {
   dark: HTMLCanvasElement;
   shade: HTMLCanvasElement;
   /** A thin light round that shadow, as large as it: where two lie on each other one sees which is which. */
-  rim: HTMLCanvasElement;
+  readonly rim: HTMLCanvasElement;
 }
 
 export const canvas = (w: number, h: number): HTMLCanvasElement => {
@@ -73,12 +73,16 @@ export function picture(url: string): Promise<HTMLImageElement | null> {
 /** How far the shadow of a hull reaches beyond it, as a share of its length: the canvas of the shade is that much larger. */
 export const SOFT = 0.06;
 /** The light round a dark shape, from above: its colour high up and low down, and how wide it is for a shape so many pixels long. */
-export const RIM = { high: 'rgba(158,214,208,.8)', low: 'rgba(96,150,160,.42)', wide: (w: number): number => Math.max(1.3, w * 0.0042) };
+export const RIM = { high: 'rgba(164,220,212,.74)', low: 'rgba(96,150,160,.12)', wide: (w: number): number => Math.max(1.1, w * 0.0034) };
 
 /** The edge of what `draw` draws, and nothing of what is within it. */
 function rimOf(w: number, h: number, draw: (g: CanvasRenderingContext2D, dx: number, dy: number) => void): HTMLCanvasElement {
-  const c = canvas(w, h), g = c.getContext('2d')!, wide = RIM.wide(w), light = g.createLinearGradient(0, 0, 0, h);
-  for (let i = 0; i < 12; i++) draw(g, Math.cos((i / 6) * Math.PI) * wide, Math.sin((i / 6) * Math.PI) * wide);
+  const c = canvas(w, h), g = c.getContext('2d')!, light = g.createLinearGradient(0, 0, 0, h);
+  for (const [wide, a] of [[RIM.wide(w) * 2.6, 0.09], [RIM.wide(w), 0.5]]) for (let i = 0; i < 12; i++) { // soft outward
+    g.globalAlpha = a;
+    draw(g, Math.cos((i / 6) * Math.PI) * wide, Math.sin((i / 6) * Math.PI) * wide);
+  }
+  g.globalAlpha = 1;
   light.addColorStop(0.1, RIM.high);
   light.addColorStop(0.9, RIM.low);
   g.globalCompositeOperation = 'source-in';
@@ -124,7 +128,8 @@ function dressed(picture: HTMLImageElement, hull: Hull, px: number, harm: Harm):
     s.shadowBlur = blur;
     s.drawImage(img, room - off, room, w, h);
   }
-  return { lit, dark, shade, rim: rimOf(shade.width, shade.height, (g, dx, dy) => g.drawImage(img, room + dx, room + dy, w, h)) };
+  let rim: HTMLCanvasElement | undefined; // only theirs need it, and only in the dark
+  return { lit, dark, shade, get rim() { return rim ??= rimOf(shade.width, shade.height, (g, dx, dy) => g.drawImage(img, room + dx, room + dy, w, h)); } };
 }
 
 let fetched = false;
@@ -146,17 +151,21 @@ export function fetchHulls(): void {
 export class Dresses {
   private made = new Map<string, Map<number, Dress | null>>();
 
-  /** `harm`: with the holes in it that she has by now; until that is painted she is seen without. */
+  /** `harm`: with the holes in it that she has by now; until that is painted she is seen as she was. */
   get(hull: Hull, px: number, harm: Harm = 0): Dress | null {
-    const size = Math.ceil(px / 48) * 48, key = `${hull.art}${harm || ''}`;
-    const has = this.made.get(key) ?? new Map<number, Dress | null>();
-    this.made.set(key, has);
-    let best = 0; // the smallest that is large enough, or else the largest
-    for (const [of, dress] of has) if (dress && (best < size ? of > best : of >= size && of < best)) best = of;
-    if ((best < size || best > size * 1.7) && !has.has(size)) {
-      has.set(size, null);
-      void picture(hullUrl(hull)).then((img) => img && has.set(size, dressed(img, hull, size, harm)));
+    const size = Math.ceil(px / 48) * 48;
+    for (let h: number = harm; h >= 0; h--) {
+      const key = `${hull.art}${h || ''}`, has = this.made.get(key) ?? new Map<number, Dress | null>();
+      this.made.set(key, has);
+      let best = 0; // the smallest that is large enough, or else the largest
+      for (const [of, dress] of has) if (dress && (best < size ? of > best : of >= size && of < best)) best = of;
+      if (h === harm && (best < size || best > size * 1.7) && !has.has(size)) {
+        has.set(size, null);
+        void picture(hullUrl(hull)).then((img) => img && has.set(size, dressed(img, hull, size, harm)));
+      }
+      const dress = has.get(best);
+      if (dress) return dress;
     }
-    return has.get(best) ?? (harm ? this.get(hull, px) : null);
+    return null;
   }
 }
