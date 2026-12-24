@@ -147,6 +147,8 @@ export default defineGame<Shape>({
   glyphs,
   audio: SOUND,
   hooks: null,
+  // Its save says it too, so that the title that stands before the script has the same line under Continue, and its buttons stay where they are.
+  goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).

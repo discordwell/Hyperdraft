@@ -310,6 +310,15 @@ export const BOSSES = {
     asks: "It has only so many rams. Which one do you hold?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],
   },
+  // Its hull is its blow: one number, seen from the first turn on (asked for so, 2026-12-24).
+  sentence: {
+    name: "Sentence", act: 3, frees: null,
+    looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over us and comes one step nearer each turn.",
+    does: "It does nothing for seven turns. On the eighth it falls on us with all the hull it has left, and breaks. As its hull goes down, blocks come loose that we can throw back.",
+    half: "Half of its blocks are gone.",
+    asks: "How much can you do in seven turns that nobody disturbs?",
+    parts: ["churchOrgan", "paperweight", "dinnerGong"],
+  },
   // Every case is heard again (asked for so, 2026-12-23).
   appeal: {
     name: "Appeal", act: 3, frees: null,

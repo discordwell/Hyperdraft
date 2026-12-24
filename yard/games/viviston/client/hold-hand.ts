@@ -12,6 +12,8 @@ export type Painted = {
   /** Where its arm ends in it, half as wide as `half`; and where its fingers and its thumb come together. */
   readonly wrist: Spot;
   readonly half: number;
+  /** Its forearm is painted before something broader, as Clot's disc or the mouth of Overdrive's bell: that is not drawn in and not cut with it. */
+  readonly set?: boolean;
   readonly pinch: Spot;
   /** Its arm comes from above. */
   readonly down?: true;
