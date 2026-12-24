@@ -101,6 +101,8 @@
 /* Who is in the picture, and what they do there (Home.tsx, life.ts). */
 .cats-home .cats-plain { display: none; }
 .cats-house { position: absolute; left: 0; top: 0; }
+.cats-lives { z-index: var(--over, var(--z)); } /* `--over`: while it is on its way (runs.ts) */
+.cats-basketed { z-index: 27; }
 .cats-house[data-who=foe] { overflow: hidden; pointer-events: none; }
 .cats-pressed { position: absolute; border-radius: 40%; pointer-events: auto; cursor: pointer; }
 .cats-says { position: absolute; left: 0; translate: -50% -100%; white-space: nowrap; pointer-events: none; font: italic 800 25px/1 var(--t-display); color: #fff; -webkit-text-stroke: .2em #2a2236; paint-order: stroke fill; animation: cats-says 1.25s both; }
