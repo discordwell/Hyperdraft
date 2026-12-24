@@ -14,13 +14,23 @@ import { TipButton } from "../ui/Button.tsx";
 import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
-const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes up to a minute." } as const;
+export const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes up to a minute." } as const;
 /** What the button says. A page whose row of keys keeps its place once it is pressed says it there again. */
 export const ASKS = "WHY DID I LOSE?";
 /** What the two buttons say where a game gives no words of its own for them. */
 const LABELS = { ask: ASKS, show: "SHOW ME" } as const;
 const SHOW = { title: "Show me", line: "See that turn as you played it, then the other way." } as const;
-const FAILED = "That did not work this time. You can ask again.";
+export const FAILED = "That did not work this time. You can ask again.";
+
+/** The sign that it is still looking, and at what. */
+export const Looking = ({ children, style }: { readonly children: string; readonly style?: CSSProperties }) => (
+  <p data-why-lost="thinking" style={style}>
+    <i aria-hidden="true" />
+    {children}
+  </p>
+);
+/** What it says meanwhile: before its first line, and after. */
+export const LOOKING = { first: "Looking at your last fight", more: "Still looking" } as const;
 
 /** `style`: where the page has the button stand; `box`: where its lines do, once it is pressed, where that is another place. `onShow`: what a place that lies over the page does first, as the wiki shuts. `labels`: the two buttons' words as the page's other buttons are written, shown as they are given. */
 export function WhyLost(props: { readonly labels?: { readonly ask: string; readonly show: string } | undefined; readonly style?: CSSProperties | undefined; readonly box?: CSSProperties | undefined; readonly onShow?: (() => void) | undefined }) {
@@ -44,12 +54,7 @@ export function WhyLost(props: { readonly labels?: { readonly ask: string; reado
           <p key={line}>{line}</p>
         ))}
       </div>
-      {thinking !== null && (
-        <p data-why-lost="thinking">
-          <i aria-hidden="true" />
-          {told === null ? "Looking at your last fight" : "Still looking"}
-        </p>
-      )}
+      {thinking !== null && <Looking>{told === null ? LOOKING.first : LOOKING.more}</Looking>}
       {failed && (
         <TipButton words={ASK} data-control="why-lost" style={tap} onClick={lost.ask}>
           {labels.ask}

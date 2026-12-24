@@ -509,8 +509,10 @@ function signsHold(l: Look): void {
   // Where the place, or a trick at it, has them do otherwise, that is said there.
   if (ride.trick !== undefined || ride.bill.blows.length === 0 || v.spot.trick?.sign.marks.some((x) => ["spares", "nobody", "out", "harder", "takes"].includes(x.does)) === true) return;
   // Who falls in the middle of his blow, or on whom she lands in it (Kick Out), is told of by that end.
-  const mid = does(l.g, l.s, ride.key).evs.some((x) => x.at === "foes" && x.e.e === "mech" && x.e.by === LINE && x.e.ev === LINE_EV.landed);
-  const signs = mid ? [] : shownBy(o).filter((h) => !h.waits && ride.took.find((t) => t.uid === h.uid)?.falls !== true);
+  const evs = does(l.g, l.s, ride.key).evs, mid = evs.some((x) => x.at === "foes" && x.e.e === "mech" && x.e.by === LINE && x.e.ev === LINE_EV.landed);
+  // Where it is her last, the step ends with her: whether one who had not had his act yet falls in it, and lets the next lot in on her, is not in it.
+  const last = evs.some((x) => x.e.e === "hp" && x.e.unit.unit === "player" && x.e.after <= 0), acted = new Set(evs.map((x) => x.act));
+  const signs = mid ? [] : shownBy(o).filter((h) => !h.waits && ride.took.find((t) => t.uid === h.uid)?.falls !== true && (!last || acted.has(h.uid)));
   for (const uid of new Set(signs.map((h) => h.uid))) {
     const says = sum(signs.filter((h) => h.uid === uid).map((h) => h.n * h.times));
     const f = view.enemies.find((x) => x.uid === uid)!, tip = intentOf(f, view)?.chips.map((c) => c.tip).join(" ") ?? "";

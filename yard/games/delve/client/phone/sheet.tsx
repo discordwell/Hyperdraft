@@ -10,6 +10,7 @@ import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card } from "../card.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
@@ -17,8 +18,8 @@ import { levelName } from "../../mechanics/course/words.ts";
 import { markedNew } from "../listed.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
-import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
+import { SHEET_RULES_PX, noteHolds, phoneCardSheet, sheetHolds, sheetTitles } from "./fight.tsx";
+import { RULES_LEAST, TAP } from "./rect.tsx";
 
 /**
  * The room a card's sheet stands in on this page: the fight's `phone.sheet` (over the stage, the course and the hand
@@ -86,7 +87,7 @@ export function PhoneSheet(props: SheetProps) {
   const shown = up && props.raised !== null ? props.raised : props.faced;
   const tier = up && props.raised !== null ? props.raised.tier : props.tier;
   const { line } = shown.said;
-  const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
+  const more = useTextFactor() - 1, px = sheetHolds(s.words, name, line, more) ?? RULES_LEAST, titles = sheetTitles(px);
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -107,13 +108,13 @@ export function PhoneSheet(props: SheetProps) {
       <div data-sheet-face="" data-tip-clear="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
         <Card face={props.faced.face} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
       </div>
-      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} px={noteHolds(s.note, props.note.title, props.note.line) ?? RULES_LEAST} style={rel(s.note)} />}
+      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} px={noteHolds(s.note, props.note.title, props.note.line, more) ?? RULES_LEAST} style={rel(s.note)} />}
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", color: "var(--paper)" }}>
-        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} px={SHEET_RULES_PX} />}
-        <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
+        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} px={Math.max(SHEET_RULES_PX, px)} />}
+        <div className="display" style={{ fontSize: titles.title, lineHeight: 1.2 }}>
           {shown.said.title}
         </div>
-        <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{`Level ${tier}`}</div>
+        <div style={{ fontSize: titles.tier, opacity: 0.8, margin: "2px 0 4px" }}>{`Level ${tier}`}</div>
         {/* Its terms marked, as the desk's tooltip marks them (2026-12-21: they were plain, and a finger had no way to one). */}
         <div data-sheet-line="" style={{ fontSize: px, lineHeight: 1.32 }}>
           <Words text={line} />
@@ -139,7 +140,7 @@ export function PhoneSheet(props: SheetProps) {
 function SheetNoteWords(props: { readonly note: SheetNote; readonly px: number; readonly style?: CSSProperties }) {
   return (
     <div data-sheet-note="" style={{ ...props.style, overflowY: "auto", color: "var(--paper)", ...(props.style === undefined ? { marginBottom: 6 } : {}) }}>
-      <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
+      <div className="display" style={{ fontSize: sheetTitles(props.px).title, lineHeight: 1.2 }}>
         {props.note.title}
       </div>
       <div style={{ fontSize: props.px, lineHeight: 1.32 }}><Words text={props.note.line} /></div>
