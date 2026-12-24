@@ -24,7 +24,7 @@ import type { ExplainAt } from "../../ui/explain.ts";
 import { ExplainContext } from "../../ui/explain.ts";
 import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
-import { litNow } from "../Framed.tsx";
+import { litNow, onLit } from "../Framed.tsx";
 import { isLooking } from "../glance.ts";
 import { standsAt } from "../lit.ts";
 import { pagesNow, reachedNow, subscribePages } from "../pages.ts";
@@ -60,12 +60,18 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
 const TALL = 1.4;
 /** From this width on a card says its kind: on a phone's smallest its picture is a strip, and the kind's word lay over the name. */
 const KIND_FROM = 110;
+/**
+ * The least a card's name goes down to, px, by how wide the card stands: as its words, less on a small one, and on the
+ * smallest, which is a phone's, as on every small card there. Regression (2026-12-24, one game's lead): it was told nothing,
+ * and on the small cards of a desk the names went down to 9 px.
+ */
+const nameLeast = (w: number): number => (w >= 160 ? 15 : w >= 136 ? 13 : 11);
 
 /** The card of the game's pages: its own, where its dress has one. */
 const cardBy = ({ Card: Own = Card }: WikiFrame): ComponentType<CardLook> => (props) => {
   const faces = facesOf(useStore(), props.id), face = faces[Math.min(props.tier, faces.length - 1)];
   // Its words lead to their pages by the frame's own listener, and open no explanation of the page's.
-  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
+  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} nameLeast={nameLeast(props.w)} wordsFirst kindWord={props.w >= KIND_FROM} />;
 };
 
 /** A foe as it stands: on the floor of its box, and as large as the box lets it be. */
@@ -130,6 +136,16 @@ const signOf = (m: Meant): TurnSign => ({
 /** The button that asks why the last fight was lost, on that fight's page: what it shows is on the stage, so the wiki shuts first. */
 const WhyButton = () => <WhyLost onShow={() => wiki.close()} />;
 
+/**
+ * The plan lies on the wiki's own ground, so it is read in the wiki's own letters: each of its colours
+ * (packages/wiki/src/plan/look.ts) with the wiki's for the same. A game that dresses it for the wiki by itself has the last
+ * word: `:root.pl-in` in its plan's `css`. Regression (2026-12-24, one game's lead): it took the ground alone, and a plan
+ * with pale letters had them on pale paper.
+ */
+const PLAN_INKS = { paper: "leaf", panel: "raise", ink: "ink", soft: "ink-2", line: "line", hard: "bad", bar: "hot" } as const;
+/** `ink`: what the wiki's own `--w-<name>` is where the plan stands. */
+export const planSheet = (ink: (name: string) => string): string => `:root { ${Object.entries(PLAN_INKS).map(([of, by]) => `--pl-${of}: ${ink(by)};`).join(" ")} }`;
+
 /** The page a run is planned on, a page of its own beside this one (packages/wiki/src/plan/). */
 const Plan = () => (
   <div className="wk-planned">
@@ -137,8 +153,12 @@ const Plan = () => (
       data-wiki-page="plan"
       title="Plan a run"
       src="plan.html?in"
-      // It lies on the wiki's own ground.
-      onLoad={(e) => e.currentTarget.contentDocument?.body.style.setProperty("--pl-paper", getComputedStyle(e.currentTarget).getPropertyValue("--w-leaf"))}
+      onLoad={(e) => {
+        const at = getComputedStyle(e.currentTarget), doc = e.currentTarget.contentDocument, sheet = doc?.createElement("style");
+        if (sheet === undefined) return;
+        sheet.textContent = planSheet((name) => at.getPropertyValue(`--w-${name}`));
+        doc!.head.append(sheet);
+      }}
     />
   </div>
 );
@@ -172,8 +192,9 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const seen = (obs === null ? null : chassisOf(game, obs)) as Seen | null;
   const { view, turn, case: at } = seen?.screen ?? {};
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
-  // What was lit as it opened stands for as long as it is open; the entries may have come after it.
-  const things = useMemo(() => litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
+  // Read before anybody knew what has an entry, it may be, and more may come to the page while the wiki stands over it.
+  const read = useSyncExternalStore(onLit, litNow, litNow);
+  const things = useMemo(() => read.map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w, read]);
   const lit = useMemo(
     (): LitPage => ({
       things,

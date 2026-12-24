@@ -28,10 +28,14 @@ const NOT = '[inert], [data-region="corner"], [data-region="wiki"], [data-region
 
 type Raw = { readonly el: Element; readonly to: string; readonly who: string | null; readonly r: DOMRect; readonly title: string; readonly says: string; readonly card: { readonly face: Pick<CardFace, "title" | "upgraded" | "tier">; readonly el: Element } | null; readonly drawn: readonly Element[] };
 
+/** What of the page is hit at a point. Under the wiki the page is asked alone: what lies over it there is the wiki's. */
+const hitOn = (page: Element, x: number, y: number): Element | null =>
+  page.hasAttribute("data-away") ? (page.ownerDocument.elementsFromPoint(x, y).find((el) => page.contains(el)) ?? null) : page.ownerDocument.elementFromPoint(x, y);
+
 /** Whether some of it can be seen: one of five points of it is hit, on it, in it, or on the button it stands in. */
-function seen(el: Element, r: DOMRect, doc: Document): boolean {
+function seen(el: Element, r: DOMRect, page: Element): boolean {
   for (const [x, y] of [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.25, 0.75], [0.75, 0.75]] as const) {
-    const hit = doc.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+    const hit = hitOn(page, r.left + r.width * x, r.top + r.height * y);
     if (hit !== null && (hit === el || el.contains(hit) || (hit.contains(el) && hit.matches(`${ANCHOR}, button`)))) return true;
   }
   return false;
@@ -58,12 +62,12 @@ const whoseIs = (el: Element): string | null => {
 /** The stop of the run's map it is, or stands on. */
 const stopOf = (el: Element): string | null => el.closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null;
 
-/** What one reads on it as it stands there: the words that are drawn, each part's apart from the next one's. */
-function readOn(el: Element): string {
+/** What one reads on it as it stands there: the words that are drawn, each part's apart from the next one's. `scale`: how large the page is drawn. */
+function readOn(el: Element, scale: number): string {
   const words: string[] = [], walk = (at: Element): void =>
     at.childNodes.forEach((n) => {
       if (n.nodeType === 1) walk(n as Element);
-      else if (n.nodeType === 3 && at.getBoundingClientRect().width >= 2) words.push(n.textContent ?? "");
+      else if (n.nodeType === 3 && at.getBoundingClientRect().width >= 2 * scale) words.push(n.textContent ?? "");
     });
   walk(el);
   return words.join(" ").replace(/\s+/g, " ").trim();
@@ -76,6 +80,8 @@ const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.heigh
 const FACE = 0.75;
 /** The least a foe's figure measures, in the page's px; under it, it is its sign or its name. */
 const FIGURE = { desk: { w: 90, h: 70 }, phone: { w: 44, h: 56 } } as const;
+/** What is smaller either way, in the page's px, is not drawn to be seen. */
+const DRAWN = 8;
 /** Up to this height a thing is a sign: it stands crisp and says no name, for it is small and its neighbours are near. */
 const SIGN_H = 60;
 /** How far one part of a thing may stand under the other, in the page's px; a plate that names whose it is, further: a figure can stand high over its own. */
@@ -102,11 +108,23 @@ export function cardsIn(obs: unknown): ReadonlyMap<string, CardAt> {
  * (`[data-region="app"]`). `cards`: what the numbers on it stand for (`cardsIn`).
  */
 export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyMap<string, CardAt> = new Map()): readonly LitThing[] {
-  const doc = root.ownerDocument;
-  if (typeof doc.elementFromPoint !== "function") return [];
-  const scale = root.getBoundingClientRect().width / (root.offsetWidth || 1);
+  if (typeof root.ownerDocument.elementFromPoint !== "function") return [];
+  const page = root.querySelector<HTMLElement>('[data-region="under"]') ?? root;
+  // Under the wiki it is inert and takes no hit: it is let take them for as long as it is read.
+  const inert = page.hasAttribute("inert");
+  if (inert) page.removeAttribute("inert");
+  try {
+    return thingsOn(page, form, cards);
+  } finally {
+    if (inert) page.setAttribute("inert", "");
+  }
+}
+
+/** Those of `page`: all of the page but its corner, at home or stepped back (StepBack.tsx), however small it is drawn there. */
+function thingsOn(page: HTMLElement, form: Form, cards: ReadonlyMap<string, CardAt>): readonly LitThing[] {
+  const scale = page.getBoundingClientRect().width / (page.offsetWidth || 1);
   const plated = `[${ATTR.plateOf}]`;
-  const plates = [...root.querySelectorAll(plated)].filter((el) => el.closest(NOT) === null).map((el) => ({ el, who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
+  const plates = [...page.querySelectorAll(plated)].filter((el) => el.closest(NOT) === null).map((el) => ({ el, who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
   // Regression (2026-12-24, a phone, where the plates stand in a row of their own): the sign on one foe's plate was taken for a
   // part of the figure over it, another foe of the same kind.
   /** Whose a small sign is that does not say so: the plate's it lies on. */
@@ -117,11 +135,11 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
   const raws: Raw[] = [];
   /** The cards of a row that are held up now, by the button in the row: what is held up is the card. */
   const up = new Map<Element, Element>();
-  for (const face of root.querySelectorAll("[data-peek][data-peek-of]")) {
-    const own = root.querySelector(`[data-hand-card="${face.getAttribute("data-peek-of")}"]`);
+  for (const face of page.querySelectorAll("[data-peek][data-peek-of]")) {
+    const own = page.querySelector(`[data-hand-card="${face.getAttribute("data-peek-of")}"]`);
     if (own !== null && face.closest(NOT) === null) up.set(own, face);
   }
-  for (const el of root.querySelectorAll(ANCHOR)) {
+  for (const el of page.querySelectorAll(ANCHOR)) {
     if (el.closest(NOT) !== null || el.closest("[data-peek]") !== null) continue;
     // A word on a card or in a thing is read there, and a card in its button is that button's.
     const round = el.parentElement?.closest("[data-thing], [data-card-uid]") ?? null;
@@ -130,9 +148,9 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
     const held = up.get(el.closest("[data-hand-card]") ?? el) ?? null;
     // Regression (2026-12-24, a phone's hand): a ticket holds the face of its card undrawn, for its explanation to read, and
     // the whole hand was dark. What is on the page there is the ticket.
-    const own = faced !== null && faced.el.getBoundingClientRect().width >= 8 ? faced.el : el;
+    const own = faced !== null && faced.el.getBoundingClientRect().width >= DRAWN * scale ? faced.el : el;
     const r = (held ?? own).getBoundingClientRect();
-    if (r.width < 8 || r.height < 8 || !seen(held ?? own, r, doc)) continue;
+    if (r.width < DRAWN * scale || r.height < DRAWN * scale || !seen(held ?? own, r, page)) continue;
     const title = el.getAttribute("data-tip") ?? faced?.face.title ?? "";
     const leads = pageOfOpen({ el: el as HTMLElement, words: { title, line: "" } });
     const numbered = leads === null ? cards.get(el.getAttribute(ATTR.cardUid) ?? "") : undefined;
@@ -160,7 +178,7 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
     else own.parts.push(raw);
   }
   /** What no explanation may cover (ui/Tip.tsx `data-tip-clear`) is no place for a name either. */
-  const clear = [...root.querySelectorAll("[data-tip-clear]")].filter((el) => el.closest(NOT) === null).map((el) => ({ el, r: el.getBoundingClientRect() }));
+  const clear = [...page.querySelectorAll("[data-tip-clear]")].filter((el) => el.closest(NOT) === null).map((el) => ({ el, r: el.getBoundingClientRect() }));
   // A plate may say nothing of itself; it is still whose figure stands over it.
   const under = (r: DOMRect): string | null =>
     plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR.plate * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
@@ -180,13 +198,32 @@ export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyM
       title: says.title || (card?.face.title ?? ""),
       says: says.says,
       // A foe's plate that says the name itself says it for the figure too.
-      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who).map((p) => p.el)])].map(readOn).join(" ").slice(0, 300),
+      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who).map((p) => p.el)])].map((el) => readOn(el, scale)).join(" ").slice(0, 300),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
       ...(main.el.closest(`[${ATTR.intentOf}]`) === null || main.to.startsWith("e:") ? {} : { meant: true }),
     };
   });
+}
+
+/**
+ * What was read before (`was`), with what has come to the page since (`now`). Each thing keeps its number, for by that it is
+ * pointed at, and one that is gone from the page stands nowhere (`standsAt`). One that has got more to it, a figure to its
+ * plate, is read anew in its place. `was` itself where nothing came.
+ */
+export function moreLit(was: readonly LitThing[], now: readonly LitThing[]): readonly LitThing[] {
+  const left = new Set(now);
+  let more = false;
+  const all = was.map((t) => {
+    const own = new Set(t.parts.flat()), same = [...left].find((n) => n.to === t.to && n.parts.some((part) => part.some((el) => own.has(el))));
+    if (same === undefined) return t;
+    left.delete(same);
+    if (same.parts.every((part) => part.every((el) => own.has(el)))) return t;
+    more = true;
+    return same;
+  });
+  return more || left.size > 0 ? [...all, ...left] : was;
 }
 
 /** A plate is so wide of the whole at the least, and begins so far down at the soonest. */
