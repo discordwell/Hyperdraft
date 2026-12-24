@@ -37,7 +37,7 @@ import { fallingAt, lastPieces, lyingAs, overAt, stillAt, type Her, type Last } 
 import { SUNK, drawLies, type Lies } from "./rock.ts";
 import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, underfoot, SHADE, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
-import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
+import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, shines, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { paintGround } from "./ground.ts";
 import { groundBy, groundKey, groundLater } from "./grounds.ts";
 import type { Lamps } from "./land.ts";
@@ -878,6 +878,10 @@ export class FightStage {
     const order = [...director.rigs.values()].filter(r => now < (this.lasts.get(r.who)?.t0 ?? (r.who === stays?.who ? stays.still : Infinity)) && !this.boss.down(r.who)), rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : samples.get(r)!.behind > 0 || (!reduced && this.boss.is(r.who) && this.boss.isBehind(now)) ? -1 : 0;
     const last = [...order].sort((a, b) => rank(a)-rank(b));
     if (stays !== null && now >= stays.still) drawLies((image, x, y, wide, high, alpha) => down(image, x*unit, y*unit, wide*unit, high*unit, alpha), stays.lies, { x: 0, y: 0 });
+    for (const rig of last) if (rig.kind === "fighter") {
+      const s = samples.get(rig)!;
+      shines(stamp, plain(rig.art), s.x, s.y, rig.height*s.size, unit, s.alpha*(1-(this.foes.fell(rig.who, now) ?? 0)));
+    }
     const by = new Map(last.map(rig => [rig.who, drawn(rig)]));
     const figures = order.map(r => by.get(r.who)!);
     if (!reduced && hero !== undefined) {

@@ -906,7 +906,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // names nothing met after Act 1.
   { id: "cage.count", text: "Some things hit harder with each move they make, even one a prize takes. Others count only what their own words say." },
   { id: "cage.hype", text: "Hype stays from turn to turn, and falls only when a card spends it. Only the cards and trophies that name it use it." },
-  { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
+  { id: "cage.winds", text: "A thing that winds up holds that hit back for a turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look." },
@@ -1974,6 +1974,8 @@ export function enemyOpText(ev: string, n: number): string {
       return `winds up, and hits for ${n} next turn`;
     case "windsLong":
       return `winds up, and hits for ${n} the turn after next`;
+    case "throws":
+      return n === 0 ? "throws no lock this turn" : `throws a lock at you for ${n}`;
     case "lays":
       return "lays an egg, with half of itself in it";
     case "hatches":
