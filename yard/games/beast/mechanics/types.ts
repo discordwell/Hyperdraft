@@ -1032,6 +1032,7 @@ export const OUT_KINDS = [
   "stepsOut",
   "letOut",
   "walksOut",
+  "wearsDoor",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
@@ -1096,6 +1097,9 @@ export const ACT_KINDS = [
   "brings",
   "overIt",
   "strips",
+  // SCP-2303, at a card he keeps (2026-12-24).
+  "blanks",
+  "fetches",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

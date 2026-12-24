@@ -146,10 +146,10 @@ export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null):
   locked: (c?.things ?? []).some((x) => x.foe?.chains !== undefined),
 });
 
-/** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
-export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => ((x.foe?.ask !== "white" && x.foe?.ask !== "kennel_dog") || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
+/** The day a thing waits for by its own rule (mechanics/cage/foes/squonk.ts, white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
+export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (!["squonk", "white", "kennel_dog"].includes(x.foe?.ask ?? "") || x.foe?.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
-export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
+export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : (x.foe?.ask === "squonk" || x.foe?.ask === "white") && !x.inCage ? "lost" : null);
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), that the Doorman who let it in hits this turn, or that it waits behind another (SCP-3125's spiders, with what each would hit for now). Null for none of them. */
 /** `asked`: it waits because he aimed a card at it, and what its next explosion then is (mechanics/cage/foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts). */
@@ -866,6 +866,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   follows: "runs",
   shutsDoor: "shut",
   walksOut: "burst",
+  wearsDoor: "burst",
   noBars: "noBars",
   stepsOut: "burst",
   letOut: "burst",
@@ -926,6 +927,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   brings: "runs",
   overIt: "lost",
   strips: "noBars",
+  blanks: "scare",
+  fetches: "scare",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

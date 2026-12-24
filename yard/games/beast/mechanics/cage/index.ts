@@ -356,11 +356,13 @@ const payRate = (es: EncSim, card: CardUid): number | null => faceNow(es, card)?
  */
 export function asksAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): { readonly of: number; readonly price: number; readonly not: "kept" | "dear" | null } | null {
   const rate = payRate(es, card);
-  const th = rate === null ? undefined : wouldLand(es, s, card, enemy)[0];
+  const on = rate === null ? [] : wouldLand(es, s, card, enemy);
+  const th = on.find((x) => x.uid === (enemy as number)) ?? on[0];
   if (rate === null || th === undefined) return null;
   const { port } = dryPort(es);
   if (keptOut(s, port, th)) return { of: th.uid, price: walkPrice(th.left, rate), not: "kept" };
-  const price = walkPrice(th.left - frightOfAim(es, s, card, th), rate);
+  // Each it lands on is paid (SCP-3579): the price is for all of them.
+  const price = on.reduce((n, x) => n + (keptOut(s, port, x) ? 0 : walkPrice(x.left - frightOfAim(es, s, card, x), rate)), 0);
   return { of: th.uid, price, not: price > port.purse() ? "dear" : null };
 }
 

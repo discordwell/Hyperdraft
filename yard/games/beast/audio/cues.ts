@@ -278,7 +278,7 @@ export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: 
  */
 export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
-  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "door.held",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
@@ -306,6 +306,10 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // The small fry's rules, each in its own voice (fry.ts; 2026-12-24).
   pops: "fry.scream", eatsBar: "fry.shutters", sorry: "fry.plush", topples: "fry.pins", eatsMoney: "fry.jar", coughsUp: "coins.in",
   politely: "fry.coo", explodes: "fry.whoomp", shoots: "fry.wasps", brings: "fry.gulls", overIt: "fry.cat", strips: "fry.driver",
+  // Blank paper held up to SCP-2303 (scps.ts).
+  blanks: "scps.ink",
+  // SCP-3097 is off after what he threw, and back (2026-12-24).
+  fetches: "thing.runs",
 };
 
 /**

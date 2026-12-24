@@ -153,6 +153,11 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   shoots: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 40, 130, 600, 740), across: 0.055 * trip(t, 40, 200, 560, 760) }) },
   // SCP-1661 is down over the bars as they go up, two turns of the pliers, and off with half of them in a neat bundle (fodder/scrap.ts).
   strips: { ms: 1100, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 50, 560, 1100), up: -0.24 * trip(t, 40, L - 50, 480, 900), attack: 0.94 * trip(t, 90, L, 460, 560), own: trip(t, L + 40, 460, 960, 1090) }) },
+  // SCP-2303 shrinks from the blank side of his cards along the wall, as low as it gets, and is back.
+  blanks: { ms: 760, aim: "none", at: (t) => ({ across: 0.34 * trip(t, 60, L, 460, 760), tall: 1 - 0.34 * trip(t, 40, L, 460, 740), wide: 1 + 0.22 * trip(t, 40, L, 460, 740) }) },
+  // SCP-3097 is off after what he threw, over whoever it hit, and back; and SCP-7566 stands your cage's door beside its own, is the taller for a moment, and goes in yours.
+  fetches: { ms: 940, aim: "on", at: (t, to) => ({ across: short(to, 0.5, -0.9) * trip(t, 0, L, 420, 900), up: leap(t, 20, L, 0.16) + leap(t, 440, 700, 0.12) + leap(t, 700, 900, 0.07), tip: 0.12 * swell(t, 40, L, 420) - 0.1 * swell(t, 440, 620, 880), attack: 0.6 * trip(t, 80, L, 380, 620) }) },
+  wearsDoor: { ms: 900, aim: "none", at: (t) => ({ across: 0.16 * trip(t, 0, 160, 300, 460), tip: 0.09 * swell(t, 0, 140, 300) - 0.09 * swell(t, 280, 420, 600), wide: 1 - 0.3 * swell(t, 240, 400, 620), up: leap(t, 560, 880, 0.1) }) },
   // SCP-2317 comes up as a chain goes; it lies on the bars and takes what it breaks; and with too few of them it is out over him to the shoulders.
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
   leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
@@ -297,6 +302,12 @@ const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
 /** A stance each kind of body has its own of. */
 const ofItsBody = (): FoePose => ({});
 
+/** So many sizes bigger than it came, and it pops up to it. */
+const grown = (n: number) => (t: number): FoePose => {
+  const by = 0.055 * n * (ease(t, 0, 260) + 0.35 * swell(t, 160, 300, 520));
+  return { tall: 1 + by, wide: 1 + by };
+};
+
 /**
  * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
  * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
@@ -330,6 +341,8 @@ export const STANCES = {
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The last Foxhound of a pack sits with its head up while it waits for tomorrow (2026-12-22): units3.ts has its body.
   listens: ofItsBody,
+  // SCP-9192 is water, from the card that breaks it until the one it runs in with (2026-12-24; mechanics/cage/foes/squonk.ts).
+  puddle: ofItsBody,
   // SCP-939 with a Loud card held (2026-12-24): a paw up and both ears on him; with one played, down in front with its jaw open, for that is a
   // turn it bites in; and in the cage it lies with its ears out over the top (its body is scp_939.ts's).
   hears: ofItsBody,
@@ -450,6 +463,10 @@ export const STANCES = {
   counts_two: ofItsBody,
   // A Field Medic whose hook is in somebody in the cage (storm_arm.ts), and a Hammer Down while no bar of yours will stand (gate_guard.ts): units3.ts.
   has_line: ofItsBody, shoulders: ofItsBody,
+  // SCP-1568 with a claw between the bars, on whoever it will take back as the turn ends; SCP-7566 with your cage's door beside its own, while it would
+  // leave in it; and SCP-3097 a size bigger for each throw it has brought back (2026-12-24; mechanics/cage/foes/crab.ts, squid.ts, corgi.ts).
+  claw_in: ofItsBody, measures: ofItsBody,
+  grown_1: grown(1), grown_2: grown(2), grown_3: grown(3), grown_4: grown(4),
   // A Fire Eater who has burned his one cell (masked.ts): the dial on his bottle says so (act2.ts).
   spent_gas: ofItsBody,
 
@@ -488,7 +505,7 @@ export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "no_tag" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting|fed)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "no_tag" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);

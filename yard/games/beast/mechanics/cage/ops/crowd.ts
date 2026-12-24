@@ -268,6 +268,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     // Out first: the one coming in may be kept waiting by the one it changes places with.
     case "swap":
     case "swapNear": {
+      // A card that lands on several (SCP-3579) changes places with the first of them alone, the one he aimed at.
+      if (aim !== undefined && (s.lands?.on[0] ?? aim.uid) !== aim.uid) return;
       const out = aim === undefined ? null : swapOf(s, port, aim);
       if (out === null) return port.emit("crowd:noSwap", 0);
       release(w, out, ev === "swap" ? undefined : n);

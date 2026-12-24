@@ -104,7 +104,7 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { SmallFry } from "./fry-signs.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
+import { BlankSheet, CellFlame, CellOpens, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, whoMinds, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
 import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
@@ -833,7 +833,7 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
 /**
  * Why a hand card cannot be played now, in a player's words: a junk card never can; a card that is aimed has nothing loose
  * to aim at; A Hundred Days and Last One In with no thing to take say the pack's own reason (T3-noise-count (3)), and so
- * does a second aimed card in a row before Dr. Gears; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
+ * does a second aimed card in a row before SCP-9404; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
  * can't be played", though it only lacked a loose thing that turn.
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
@@ -884,18 +884,21 @@ export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !==
 
 /**
  * Which cards of the hand could do nothing now, or once the card held is played, by the rule of somebody in the room: they
- * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). The Hammer Down lets no
- * bar go up beside anything in the cage (mechanics/cage/foes/gate_guard.ts); Dr. Gears, loose, has no two cards
- * in a row aimed (head.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
+ * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). SCP-1175 lets no
+ * bar go up beside anything in the cage (mechanics/cage/foes/goat.ts); SCP-9404, loose, has no two cards
+ * in a row aimed (hider.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
  * whether it is one he aims. The answer is for a card and whether it is aimed.
  */
 export function palesIn(o: BeastObs, cage: CageView | null, pv: PlayPreview | null, held: { readonly uid: number; readonly aimed: boolean } | null): (h: HandCard, aimed: boolean) => boolean {
   const things = cage?.things ?? [];
   const inside = (x: CageThing): boolean => pv?.things[String(x.uid)]?.inCage ?? x.inCage;
-  const noBars = things.some((x) => x.foe?.ask === "gate_guard") && things.some(inside);
-  const noAim = held?.aimed === true && pv !== null && things.some((x) => x.foe?.ask === "head" && !inside(x));
+  const noBars = things.some((x) => x.foe?.ask === "goat" || x.foe?.ask === "gate_guard") && things.some(inside);
+  const noAim = held?.aimed === true && pv !== null && things.some((x) => (x.foe?.ask === "hider" || x.foe?.ask === "head") && !inside(x));
   return (h, aimed) => (noBars && onlyBars(o, h)) || (noAim && aimed && h.uid !== held.uid);
 }
+
+/** Who plays his loudest card back as the turn ends, by name (signs.tsx `TypedKey`). */
+const playsBack = (o: Observation, foe: number): string => cageOf(o as BeastObs)?.things.find((x) => x.uid === foe)?.name ?? "It";
 
 /** A hand card that cannot be played: faded, with why behind its hover. */
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly g: Game; readonly raise: Raised | null; readonly children: ReactNode }) {
@@ -1343,7 +1346,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         }
         tag={
           <>
-            {cage !== null && burns.map(({ s, faint }) => ("cell" in s.on && s.on.cell === i ? <CellFlame key={`burns-${s.foe}`} cell={b} faint={faint} still={motionOff(props.m)} /> : null))}
+            {cage !== null && burns.map(({ s, faint }) => ("cell" in s.on && s.on.cell === i ? opening(s.foe, b, faint) : null))}
             {pays !== undefined && (tally === null ? <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} /> : <CountPay tally={tally} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />)}
             {door !== null && (tally === null || tally.counted >= tally.prices.length) && cage?.offer?.on === i && <OfferFan offer={cage.offer} preview={null} boxOf={() => b} />}
           </>
@@ -1351,12 +1354,17 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
       />
     );
   });
-  // The cell this very turn's end shuts, and he burns open at once: it is the open cage still.
+  // What stands on a cell that is opened again: the Fire Eater's flame, or the padlock hanging open.
+  const opening = (foe: number, at: Rect, faint: boolean): ReactNode => {
+    const by = cage?.things.find((x) => x.uid === foe);
+    return by?.foe?.ask === "masked" ? <CellFlame key={`burns-${foe}`} cell={at} faint={faint} still={motionOff(props.m)} /> : <CellOpens key={`burns-${foe}`} who={by?.name ?? "somebody"} cell={at} faint={faint} />;
+  };
+  // The cell this very turn's end shuts, and that is opened at once: it is the open cage still.
   const next = cage === null || door !== null ? undefined : burns.find(({ s }) => "cell" in s.on && s.on.cell === groups.length);
   return (
     <>
       {cells}
-      {next !== undefined && <CellFlame cell={l.cage} faint still={motionOff(props.m)} />}
+      {next !== undefined && opening(next.s.foe, l.cage, true)}
     </>
   );
 }
@@ -1730,7 +1738,7 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
                 {bared.current?.uid === c.uid ? <BarOff w={OUT_CARD.w} h={OUT_CARD.h} after={0} rate={bared.current.rate} flies={c.uid}>{lies(c)}</BarOff> : lies(c)}
               </span>
             </RaisedFace>
-            {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} size={26} style={{ left: (OUT_CARD.w - 26) / 2, top: OUT_CARD.h - 31 }} />}
+            {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} who={props.o === null ? "It" : playsBack(props.o, props.types.foe)} size={26} style={{ left: (OUT_CARD.w - 26) / 2, top: OUT_CARD.h - 31 }} />}
             {backOf(c)?.better === true && <StripEnd h={15} on style={{ position: "absolute", left: 1, top: -7 }} />}
           </span>
         ))
@@ -2024,7 +2032,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     if (own !== undefined) return nowTurn?.previews[own.key]?.things[String(uid)] ?? null;
     return card === null ? null : unpointed(playsOf(m.legal, card), uid, (k) => nowTurn?.previews[k] ?? null);
   };
-  // The card a Sound Man would type as the turn ends: with the card held played, or as the turn stands (signs.tsx).
+  // The card somebody would play back as the turn ends: with the card held played, or as the turn stands (signs.tsx).
   const heldPlays = preview !== null ? [preview] : card === null ? [] : playsOf(m.legal, card).map((k) => nowTurn?.previews[k.key] ?? null);
   // More in the cage than its bars hold, with the card held played: seen while it is still in his hand (the coordinator,
   // 2026-12-22). Held over no thing yet, the cage strains where one of the card's plays is too many.
@@ -2465,8 +2473,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const playable = choice === null ? h.playable : chosen !== null;
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
-            // What Law's Left Hand cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
-            const cut = cutOf(ends, h.uid);
+            // What it costs him, and what it gives SCP-2303, if it is still here as the turn ends (signs.tsx `CutStamp`, `BlankSheet`), and what it is costing him now.
+            const cut = cutOf(ends, h.uid), blank = cutOf(ends, h.uid, "blanks");
             // SCP-1471's last step: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
             const blow = blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
@@ -2580,11 +2588,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={cardLabel(h)} />}
-                  {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={covered ? 28 : 44} style={{ left: covered ? 0 : 6, top: covered ? size.h * 0.5 : size.h * 0.51 - 46 }} />}
+                  {types?.card === h.uid && <TypedKey n={types.n} times={types.times} who={playsBack(o, types.foe)} size={covered ? 28 : 44} style={{ left: covered ? 0 : 6, top: covered ? size.h * 0.5 : size.h * 0.51 - 46 }} />}
                   {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={seen} size={28} />}
                   {wasCut !== undefined ? (
                     <CutStamp key="was" n={wasCut.n} w={seen} h={size.h} spine={covered} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
-                  ) : (cut !== null || spared || blow !== null) && <CutStamp n={cut?.n ?? blow ?? 0} w={seen} h={size.h} spine={covered} brings={blow !== null} />}
+                  ) : (cut !== null || spared || blow !== null) && <CutStamp n={cut?.n ?? blow ?? 0} who={whoMinds(cage, "price")} beside={blank !== null} w={seen} h={size.h} spine={covered} brings={blow !== null} />}
+                  {blank !== null && wasCut === undefined && <BlankSheet n={blank.n ?? 0} who={whoMinds(cage, "blank")} w={seen} h={size.h} spine={covered} beside={cut !== null || spared || blow !== null} />}
                   {input === "keys" && i < HAND_KEYS.length && <KeyOf n={HAND_KEYS[i]!} at={seen / 2} />}
                 </div>
               </div>

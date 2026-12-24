@@ -17,7 +17,7 @@ describe("the Field Medic", () => {
     const f = foeFight(["storm_arm", monitor, clerk], [], { bars: 15 });
     expect(viewOf(f).door.press).toBe("shut");
     const turn = asShown(f);
-    expect([pulls(f, turn.signs), turn.said]).toEqual([[["pulled", 0, 2]], ["Field Medic pulls Law's Left Hand back out of the cage."]]);
+    expect([pulls(f, turn.signs), turn.said]).toEqual([[["pulled", 0, 2]], ["Field Medic takes Law's Left Hand back out of the cage."]]);
     expect(cells(turn.after)).toEqual([["beast_monitor"]]);
     expect(lineOf(turn.after, 2)).toMatchObject({ panic: 0, out: 0, fright: Math.floor(lineOf(f, 2).nerve / 2) });
   });
