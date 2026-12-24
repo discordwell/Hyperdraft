@@ -4,19 +4,19 @@
 
 import { beforeEach, expect, it, vi } from "vitest";
 
-let slow = true, story = true;
+let slow = true, free = true;
 vi.mock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => slow }));
 const WHOLE = { passenger: { files: ["/assets/passenger-1.webm", "/assets/passenger-1.m4a"] } }, LEAN = { passenger: { files: ["/assets/passenger-2.webm"] } };
 
 /** A page opened on this line: which copy is heard on each page in turn, and which is fetched beside it. */
 async function visit(pages: readonly ("title" | "fight" | "reward" | "run")[], lean: object = LEAN): Promise<readonly string[]> {
   vi.resetModules();
-  const { tuneOf } = await import("../tune.ts"), t = tuneOf(WHOLE, lean as typeof LEAN, () => story);
+  const { tuneOf } = await import("../tune.ts"), t = tuneOf(WHOLE, lean as typeof LEAN, () => free);
   const copy = (id: string | null): string => { const bed = t.beds[id ?? ""]; return bed === undefined ? "none" : "files" in bed ? "whole" : "lean"; };
   return pages.map((p) => [copy(t.plays(p, p === "reward" || p === "run")), ...t.fetches(p).map((id) => `then the ${copy(id)}`)].join(", "));
 }
 beforeEach(() => {
-  slow = story = true;
+  slow = free = true;
   const kept = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
 });
@@ -27,19 +27,20 @@ it("on a slow line the lean copy plays through the first fight, the whole one co
 });
 
 // Regression (the same line): the third picture came five seconds after its press, and then blurred, for the tune came beside
-// it; and played by the browser out of its file, the tune waited behind the bodies of the fight too, and began with her second card.
-it("the lean copy is asked for as the last of the story's pictures is here, and waits for nothing else", async () => {
+// it. Asked for right after that picture it held up her body, and with it her first fight; played by the browser out of its
+// file it waited behind every body of the fight, and began with her second card.
+it("the lean copy is asked for once what she waits for herself is here, and waits for nothing else", async () => {
   vi.resetModules();
-  story = false;
+  free = false;
   const asked = vi.fn(async () => new Response(new Uint8Array(4))), read = { duration: 52.4 }, played: unknown[] = [];
   vi.stubGlobal("fetch", asked);
-  const { tuneOf } = await import("../tune.ts"), bed = tuneOf(WHOLE, LEAN, () => story).beds["passenger.lean"]!;
+  const { tuneOf } = await import("../tune.ts"), bed = tuneOf(WHOLE, LEAN, () => free).beds["passenger.lean"]!;
   if (!("draw" in bed)) throw new Error("it is a file");
   const node = { buffer: null as unknown, connect: () => {}, start: () => void played.push(node.buffer) };
   const drawn = bed.draw({ createBufferSource: () => node, decodeAudioData: async () => read, destination: null } as unknown as BaseAudioContext);
   await new Promise((r) => setTimeout(r, 250));
   expect(asked).not.toHaveBeenCalled();
-  story = true;
+  free = true;
   await drawn;
   expect(asked.mock.calls).toEqual([["/assets/passenger-2.webm"]]);
   expect(played).toEqual([read]);

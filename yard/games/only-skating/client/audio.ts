@@ -13,7 +13,7 @@ import { MIX } from "../audio/mix.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
-import { storyHere } from "./first.ts";
+import { waitedForHere } from "./first.ts";
 import { goesAt, rodeThere } from "./heard.ts";
 import { onSmall, thingAt } from "./life.ts";
 import type { Seen, SmallThing } from "./life.ts";
@@ -24,7 +24,7 @@ import { askedOf, pressAnswered } from "./touches.ts";
 import { tuneOf } from "./tune.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
-const tune = tuneOf(shared.beds, bedsOf(import.meta.glob<string>("../audio/lean/*.{webm,m4a}", { eager: true, query: "?url", import: "default" })), storyHere);
+const tune = tuneOf(shared.beds, bedsOf(import.meta.glob<string>("../audio/lean/*.{webm,m4a}", { eager: true, query: "?url", import: "default" })), waitedForHere);
 
 /** A choice or a play taken back, on the page it was made on; another page one goes back to stands there without a sound (the shell's audio/install.ts). */
 const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
