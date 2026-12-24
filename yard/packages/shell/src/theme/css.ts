@@ -172,6 +172,9 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 :where(:focus-visible) { outline: none; }
 :where(:root[data-input="keys"] :focus-visible), :where(input, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 :where(:root[data-input="keys"]) button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
+button[data-outline="round"] { border-radius: 50%; }
+:where(:root[data-input="keys"]) button:focus-visible:has([data-outline="here"]) { outline: none; box-shadow: none; }
+:where(:root[data-input="keys"]) button:focus-visible [data-outline="here"] { outline: 3px solid var(--focus); outline-offset: 3px; }
 /* A control pressed goes down under the finger on that frame and comes back up in its own time, or stays down until what it began is seen (ui/pressed.ts \`data-down\`); one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
 :where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
 :where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):is(:active, [data-down]) { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
