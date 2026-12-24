@@ -30,8 +30,6 @@ type ByItself = {
   readonly looks?: number;
   /** How far his front is turned to the side he goes off to, degrees: little for one whose file is guessed work from the side on. */
   readonly away?: number;
-  /** What hangs on him made larger than its file has it, by its joint's name: it is told from the far side of the stage. */
-  readonly grown?: Readonly<Record<string, number>>;
   /** He watches her and does her tricks after her, badly (the shell's cinema/figure/copies.ts). */
   readonly copies?: true;
   /** The move of his own he comes in by where he strikes nobody as he comes (the shell's cinema/figure), out of the dark of the place in place of a walk from the edge, and how long it takes him, ms at Normal. */
@@ -68,7 +66,7 @@ export const BODIES = {
   // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
-  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, grown: { "hang-sign": 2.2 }, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.03, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
   // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
   attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", top: 1.09, strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
   // Two boards on a hinge, a hand to each: open and shut on her, flat down on her, or out of the way of a bow.

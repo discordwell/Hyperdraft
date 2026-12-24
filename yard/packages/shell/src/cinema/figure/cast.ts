@@ -68,8 +68,6 @@ export type Stands = {
   readonly without?: readonly string[] | undefined;
   /** How far out the rear rings of one on many feet stand, as a share of what its file has (crawl.ts): it has eaten. */
   readonly swells?: number | undefined;
-  /** What hangs on it made larger than its file has it, by its joint's name: a small thing that has to be told from the far side of the stage. */
-  readonly grown?: Readonly<Record<string, number>> | undefined;
 };
 
 /** How a body strikes, by a word of its game's or by the stage's (`Swing`). */
@@ -248,7 +246,6 @@ export function stand(figure: Figure, as: Stands): Cast {
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
   if (figure.crawl !== null) return crawler(figure, as, { n, own, size, front: as.turn + ASIDE[n % ASIDE.length]! });
   const behind: Behind = { value: 1 }, model = copyOf(figure, as, behind);
-  for (const [joint, by] of Object.entries(as.grown ?? {})) model.getObjectByName(joint)?.scale.multiplyScalar(by);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
   const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();
   root.add(over);
