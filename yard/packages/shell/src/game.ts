@@ -464,6 +464,21 @@ export type Views<G extends GameShape> = {
   /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
   readonly wide?: readonly string[];
   /**
+   * Those of them that take the whole page, as the act's map does: on a desk a strip of the page stays in sight round them.
+   * By their names, each stands in the shell's frame, and its room is ui/Drawer.tsx `fullDrawer`; where a game says the
+   * place (design px), a drawing stands there alone, with nothing of the shell's round it. Null where it does not take the
+   * page (`box.form`: a map that does so only on a phone): it is a drawer like the others there.
+   * (`length` tells it from a list of names, which has a `map` of its own: the `box` of a drawer called so had no type.)
+   */
+  readonly full?: readonly string[] | (Readonly<Record<string, (box: DesignBox) => Rect | null>> & { readonly length?: never });
+  /**
+   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
+   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
+   */
+  readonly corner?: View<G>;
+  /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).
    */
@@ -479,9 +494,9 @@ export type Views<G extends GameShape> = {
    * look at the fourth game, 2026-12-21: its last boss lost a fifth of his health behind the card before him.)
    * `says`: what a screen reader hears while it stands there, in place of the step's own lines, which it hears once the
    * panel is gone. (A player's run of the same game, 2026-12-22: every line of a scene was read out before its first
-   * page was shown.)
+   * page was shown.) `bar`: it leaves the run bar's place in sight, and the corner (`corner`) stays live over it.
    */
-  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[] } | null;
+  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[]; readonly bar?: true } | null;
   /**
    * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen (`Waiting`). Absent:
    * it never does.
@@ -736,6 +751,9 @@ export type Beat =
    * whom it struck and comes to a stop behind them.
    * `flies`: how long what a shot sends off is on its way, in ms at Normal: it leaves that much before its first blow lands, and
    * the attack takes that much longer; a stage that draws shots (cinema/scene.tsx `Shots`) shows it going. Absent: it lands as it leaves.
+   * `sends`: what goes over to the one it strikes from a sweep, which is struck from where it stands: a word of the game's own
+   * for the stage that draws it (cinema/scene.tsx `Shots`). It leaves as the swing comes round, lands with the blow, and
+   * takes no time of its own.
    * `raises`: it draws back on its own spot this long before it sets out, ms at Normal, and the attack takes that much
    * longer. `overlaps`: nothing after its last blow waits for it to be home, nor for the last of that blow: whoever comes next draws back while it goes.
    * `holds`: after its last blow it stands where it struck, this long at the most (ms), for an attack of its own that is
@@ -745,7 +763,7 @@ export type Beat =
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
    * and let go (`Told.struck` `pulled`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -790,9 +808,15 @@ export type Beat =
    * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
    * the move is aimed at, where no attack follows it. `quick`: it holds up nothing after it (a small thing that goes off
    * by itself, many times a turn). `stays`: once done it stays so, through a skip too, until another move or a hit: whoever
-   * goes down in it for good is never seen up again.
+   * goes down in it for good is never seen up again. `lies`: at its end the figure lies on the ground for good.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true; readonly lies?: true }
+  /**
+   * A thing of the place takes a figure off its balance, with no blow and no number: it reels. `lies`: it goes over where it
+   * stands, lies so long and gets up by itself, ms at Normal. Nothing waits for it, and with motion off it is not shown.
+   * `after`: how far into its cue it begins.
+   */
+  | { readonly beat: "trips"; readonly who: FigureId; readonly after?: number; readonly lies?: number }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /**
@@ -950,6 +974,8 @@ export type StageFigure = {
    * figures show it: a shell shut, a crust worn down. The shell's stage reads none of them.
    */
   readonly mood?: Readonly<Record<string, number>>;
+  /** The address of a picture it has up for all to see, for a stage of the game's own (`Theatre`) whose figures have a place for one: the frame in its hand. The shell's stage reads none of it. */
+  readonly shows?: string;
 };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
@@ -1008,7 +1034,17 @@ export type StageScene = {
    * had laid under it (`Travelled`). Absent: it stands where it is.
    */
   readonly travels?: { readonly foot: number; readonly after: number };
+  /**
+   * The ground they stand on, on a stage drawn in 3D: how far down the stage the floor is, and what stands raised on it,
+   * from where to where and how far down its top is, in stage px. Whoever goes down lies on what he stood on, all of him,
+   * a little further up it than those who stand; and whoever ends the fight (Beat "attack" `past`) comes to rest on the
+   * floor. Absent: a fall is left to the figure, and they come to rest as low as the one they struck last stood.
+   */
+  readonly ground?: Ground;
 };
+
+/** A stage's ground, in stage px from its left and its top (`StageScene.ground`). */
+export type Ground = { readonly floor: number; readonly raised: readonly { readonly from: number; readonly to: number; readonly top: number }[] };
 
 /** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
 export type Shot = { readonly part: Rect; readonly who: readonly FigureId[] };
@@ -1118,7 +1154,7 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** How far one is drawn from his place now, in design px to the right (stage/director.ts `strays`): his numbers stand on his body, not on his place. */ strays?(who: FigureId): number };
 
 /** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
 export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };
