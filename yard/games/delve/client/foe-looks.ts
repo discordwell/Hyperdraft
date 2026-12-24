@@ -185,6 +185,10 @@ export const ROW_LANDS = "row-lands";
  * down once more. And the course closes up over it, as her next turn starts: that beat's `who` is Wren, whose course it is.
  */
 export const RUNS_OUT = "runs-out", FALLS_IN = "falls-in", FALLS_AGAIN = "falls-again", CLOSES_UP = "closes-up";
+/** The floor opens under a foe and he drops through it, as he stands (See You Downstairs, 2026-12-24); and in the next fight he drops in from over it. The ways out and in of a "defeat" and an "arrive". */
+export const GOES_DOWN = "goes-down", DROPS_IN = "drops-in";
+/** How long (ms) he hangs over the hole before he falls (`FALLS_FOR`); how long he falls into the next fight, and stands there bent from it. */
+export const HANGS = 150, DROPS = { falls: 300, bends: 260 } as const;
 /** A cart of hers is off her boot, on to the block `n` (Runaway Cart, 2026-12-24): the course shows it there from then on. Its beat's `who` is Wren, whose it is. */
 export const CART_ROLLS = "cart-rolls";
 /** How long (ms) he is on his way down, from when he drops to when he lands. */

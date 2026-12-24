@@ -152,7 +152,7 @@ function object(name: ObjectName, place: Place, metal: string, scale = 1) {
     }
     case "forge": return forge(scale);
     case "ore": return courseStone({ place, face: place === "hall" ? "roots-metal" : "bluesilver", frozen: false });
-    case "wall": case "wall-flat": case "turf": case "turf-flat": case "hurdle": case "stands": case "lamp": case "light-room": case "lode": case "fault": case "spike": case "temper":
+    case "wall": case "wall-flat": case "turf": case "turf-flat": case "hurdle": case "stands": case "cart": case "lamp": case "light-room": case "lode": case "fault": case "spike": case "temper":
       return construction(name,place);
     default: return implement(name,metal);
   }

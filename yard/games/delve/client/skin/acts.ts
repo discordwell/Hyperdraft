@@ -199,7 +199,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_bridge: ["match", "block", in_("match"), null, { of: "burns" }],
   delve_runaway: ["kick", "block", null, null, { of: "roll", item: in_("cart", 1.35), over: true }, dust],
   delve_bone: ["toss", "here", in_("bone", 1.1), null, { of: "toss", item: in_("bone", 1.1) }],
-  delve_downstairs: ["pry", "foe", in_("bar", 1.5), null, crack, dust],
+  delve_downstairs: ["floor", "foe", in_("lamp", 1.2), null, dust],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],
@@ -249,8 +249,8 @@ export function moveOf(card: string, digs = false, sets = false): Move {
   if (move === undefined) {
     const own = (sets ? SETS[card] : undefined) ?? ACTS[card] ?? ACTS["delve_pick"]!;
     const [motion, stand, lead = null, off = null, ...pieces] = digs ? digging(own) : own;
-    // What drives is the hammer, what lands is the edge it is set to.
-    const end = motion === "tap" ? 10 : (lead === null ? 2 : (LENGTH[lead.kind] ?? 9)*(lead.size ?? 1));
+    // What drives is the hammer, what lands is the edge it is set to; and whom the floor opens under, she is not beside.
+    const end = motion === "tap" ? 10 : motion === "floor" ? 22 : (lead === null ? 2 : (LENGTH[lead.kind] ?? 9)*(lead.size ?? 1));
     move = { motion, stand, lead, off, pieces, back: BACK[motion] ?? 0, length: end, bare: motion === "look" };
     made.set(key, move);
   }

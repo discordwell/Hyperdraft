@@ -364,6 +364,17 @@ export const MOTIONS = {
     [.86, { look: 20, gx: 8, gy: 27.5, y: 3 }],
     [1, { yaw: 40, look: 50, lean: 6, nod: 0, y: 1, hx: 9, hy: 13, hz: -5, gx: -6, gy: 13, gz: 0, fx: 1, bx: -1 }, out],
   ] },
+  /** Her heel on the floor, once and hard; then over the edge with her lamp, and a small wave down (See You Downstairs, 2026-12-24; its picture: she "leans over with her lamp to look after it"). */
+  floor: { keys: [
+    [0, { yaw: 50, look: 62, lean: 4, y: 0, hx: 8, hy: 16, hz: -6, gx: -4, gy: 14, gz: 0 }],
+    [.24, { yaw: 60, look: 64, lean: -12, x: -1, y: 1, fx: 8, fy: 14, ft: -14, bx: -3, hx: 4, hy: 20, gx: -9, gy: 21, gz: 4 }, out],
+    [.36, { fy: 15, lean: -13 }],
+    [.5, { yaw: 64, look: 70, lean: 14, nod: 10, x: 2, y: -2, fx: 9, fy: 0, ft: 0, bx: -5, bt: 10, hx: 8, hy: 17, gx: -8, gy: 15 }, fall],
+    [.64, { yaw: 66, look: 70, lean: 30, nod: 24, x: 1, y: -3, hx: 18, hy: 22, hz: -6, gx: -4, gy: 22, gz: -4, bx: -7, bt: 26 }, both],
+    [.74, { gx: 6, gy: 32, gz: -9 }, out],
+    [.81, { gx: 9, gz: -4 }], [.88, { gx: 5, gz: -10 }],
+    [1, { yaw: 40, look: 50, lean: 4, nod: 0, x: 0, y: 0, hx: 9, hy: 14, hz: -5, gx: -6, gy: 13, gz: 0, fx: 1, bx: -1, bt: 0 }, out],
+  ] },
   /** Her tool arm up and bent, "the grease rubbed in" at the elbow (2026-12-24, as asked), and her fist up over it. */
   rub: { keys: [
     [0, { yaw: 0, look: 14, lean: 4, nod: 8, y: -1, hx: 11, hy: 18, hz: -6, ta: 20, gx: 1, gy: 12, gz: -9, haft: 0 }],

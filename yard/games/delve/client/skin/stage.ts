@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { CLOSES_UP, FALLS_AGAIN, FALLS_IN, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FALLS_FOR, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, RUNS_OUT, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { DROPS_IN, GOES_DOWN, HANGS, CLOSES_UP, FALLS_AGAIN, FALLS_IN, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FALLS_FOR, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, RUNS_OUT, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
@@ -398,6 +398,8 @@ export class FightStage {
       if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS)) actor.wins();
       if (b.beat === "own" && (b.move === RUNS_OUT || b.move === FALLS_IN || b.move === FALLS_AGAIN)) this.fallsIn(b.who, b.move, b.n ?? 0, t, dur);
       if (b.beat === "own" && b.move === CLOSES_UP) this.gap.shuts(t);
+      if (b.beat === "defeat" && b.by?.pose === GOES_DOWN) this.goesDown(b.who, t);
+      if (b.beat === "arrive" && b.by?.pose === DROPS_IN) this.gap.comesDown(b.who, t);
       if (b.beat === "turn" && b.who !== HERO) this.gap.opens(t);
       const hangs = hangsFor(b);
       if (hangs !== null) actor.said(t, t+hangs);
@@ -574,6 +576,13 @@ export class FightStage {
       this.gap.drops(rig.who, t);
       this.actor.blowsOut(t+FALLS_FOR);
     }
+  }
+  /** The floor opens under `who` where he stands (See You Downstairs). */
+  private goesDown(who: string, t: number) {
+    const rig = this.driver.director.rigs.get(who);
+    if (rig === undefined) return;
+    this.gap.trap(rig.who, this.placeOf(rig), rig.height*figureAspect(rig.art)*.9, t);
+    this.down.set(rig.who, { t0: t+HANGS, ms: FALLS_FOR });
   }
   /** `who` digs himself in at his own place, once he is home from his blow, or comes up where his act has him now. */
   private digs(who: string, rises: boolean, t: number, ms: number) {
@@ -836,6 +845,7 @@ export class FightStage {
     if (his !== undefined && !this.boss.down(his.who)) this.boss.behind(view, bossAt, his.feetY, his.height);
     if (!reduced) this.boss.fallen(round, stands, false);
     this.gap.prune(now, who => director.rigs.has(who));
+    for (const rig of director.rigs.values()) this.gap.standsAt(rig.who, rig.slot.final());
     if (!reduced) this.gap.draw(view);
     if (lively) drawPieces(view, actor, "back");
     if (!reduced) this.reels(now);
@@ -862,7 +872,7 @@ export class FightStage {
     const drawn = (rig: Rig): StageProbe["figures"][number] => {
       const s = samples.get(rig)!;
       const rise = (s.body?.rise ?? 0)*rig.height;
-      const pose = this.risingPose(rig.who, now) ?? (rig.kind === "down" ? "defeat" : s.pose);
+      const pose = this.risingPose(rig.who, now) ?? (this.gap.has(rig.who) ? rig.rest : null) ?? (rig.kind === "down" ? "defeat" : s.pose);
       const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now) + Math.round((passing.steps.get(rig.who) ?? 0)*NEARER*rig.height/unit)*unit;
       // One that lies fallen is out of the light the others stand in.
       const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*UNLIT) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);

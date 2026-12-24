@@ -1577,4 +1577,17 @@ export const TAKES: Readonly<Record<string, Take>> = {
     },
     narrow: { eye: { at: [-18,16,-80], to: [-5,24,0], high: 94 } },
   },
+  // From over the hole: her lamp down it, and four stone fingers at the far edge, the last of which lets go.
+  delve_downstairs: {
+    eye: { at: [-26,66,-54], to: [6,9,4], high: 62 }, bare: true,
+    scene: s => {
+      for (let i = -5; i <= 6; i++) for (let k = -4; k <= 5; k++) { const hole = i >= 0 && i <= 1 && k >= -1 && k <= 0; if (!hole) { s.earth(noise(i+9, k+9)%3 ? I.slate : I.granite, [i*18-4,-5,k*18+8], [17,10,17], "rock", noise(i+9, k+9)%3-2); s.earth(I.slateDeep, [i*18-4,-22,k*18+8], [18,24,18], "rock", -3); } }
+      s.box(I.coal, [5,-34,-1], [60,2,60], "rock", -5);
+      // Four stone fingers, each as long as her arm, and the last of them lets go.
+      for (let i = 0; i < 4; i++) { const x = 19.4-i*8.8, z = -20-(i === 3 ? -4 : 0); s.box(I.stone, [x,2.4-(i === 3 ? 1 : 0),z], [7.6,6,12], "rock", 2); s.box(I.stone, [x,-6,-14.4+(i === 3 ? 3 : 0)], [7.6,15,6], "rock", 0); s.box(I.turf, [x,6,z-3], [5,1.6,5], "leaf", 1); }
+      s.her({ yaw: 6, look: 2, lean: 0, nod: 30, fx: 0, bx: 0, hx: 10, hy: 18, hz: -13, gx: -7, gy: 12, gz: -4 }, {}, { at: [3,0,26] });
+      s.thing({ kind: "lamp", size: 1.3 }, [13,18,11], [0,1,0], [0,0,-1]); s.lamp([10,-6,-2], 40, 7); s.lamp([13,14,4], 26, 4);
+    },
+    narrow: { eye: { at: [-26,66,-54], to: [6,7,3], high: 62 } },
+  },
 };

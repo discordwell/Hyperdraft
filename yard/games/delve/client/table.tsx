@@ -2650,6 +2650,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (has("carryStatus")) return "fault";
   if (readsLights(data)) return "light-room";
   if (has("light")) return "lamp";
+  if (has("roll")) return "cart";
   return data.kind === "spike" ? "spike" : "stands";
 }
 
