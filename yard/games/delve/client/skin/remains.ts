@@ -1,5 +1,5 @@
 // What lies there of one whose fall leaves a picture of its own (the Great Tor comes apart, the Badger is under his own
-// earth, the Adder's neck lies round before its head, the Mason lies among his stones, the King is on his knee without his crown, in the ruin of his house, or
+// earth, the Adder's neck lies round before its head, the Mason lies among his stones, the toad is an empty skin, the King is on his knee without his crown, in the ruin of his house, or
 // in his shirt among his gold):
 // for the room it was felled in (rock.ts) and the pictures of a run (cut.ts). Any other lies as it fell.
 
@@ -10,6 +10,7 @@ import { undone } from "./king-gold.ts";
 import { wreck } from "./king-house.ts";
 import { kneeling } from "./king.ts";
 import { felled } from "./mason.ts";
+import { emptied } from "./toad-falls.ts";
 import { APART, remains } from "./tor.ts";
 import type { Raster } from "./voxels.ts";
 
@@ -24,6 +25,7 @@ const LEFT: Readonly<Record<string, (k: number, edge: Edge) => Left>> = {
   "enemy/delve_adder": (k, { at, free }) => adderLies(JSON.stringify([k, at, free])),
   "enemy/delve_badger": (k) => whole(grave(String(k))),
   "enemy/delve_maren": (k) => whole(felled(String(k))),
+  "enemy/delve_toad": (k) => whole(emptied(String(k))),
   "enemy/delve_stowe": (k) => whole(kneeling(String(k))),
   "enemy/delve_kinghouse": (k) => whole(wreck(String(k))),
   "enemy/delve_kinggold": (k) => whole(undone(String(k))),
