@@ -176,10 +176,10 @@ describe("Back-to-Front Earmuffs", () => {
     }
   });
 
-  // Encore's better face and Down the Chute are as loud as a count of theirs makes them (2026-12-22): loud cards both.
+  // Encore's better face is as loud as a count of its own makes it (2026-12-22): a loud card. Down the Chute is Loud 3.
   it("a card made loud by its own count is quiet, and makes no noise when it is played", () => {
     expect(words(dealt, "encore", 1)).toBe("Draw a card. Quiet.");
-    for (const tier of [0, 1]) expect(words(dealt, "jumble_sale", tier)).toMatch(/ Draw as many(, \+1)?\. Quiet\.$/);
+    for (const tier of [0, 1]) expect(words(dealt, "jumble_sale", tier)).toMatch(/ draw as many(, \+1)?\. Quiet\.$/);
     const own = runOf("back-to-front-earmuffs", ["encore"]);
     const encore = deckOf(own.state, "encore")[0]!;
     own.state.run.deck[encore] = { ...own.state.run.deck[encore]!, tier: 1 };

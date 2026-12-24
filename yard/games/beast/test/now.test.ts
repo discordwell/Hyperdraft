@@ -36,15 +36,15 @@ function face(s: GameState, k: KindKey): string {
 }
 
 describe("the number a count makes now is on the card's face", () => {
-  it("Thumbnail Face says the Block its Hype gives now, and playing it gives that", () => {
-    const s = opening("eyes_alone", ["thumbnail"], (_es, c) => void (c.hype = 6));
-    expect(face(s, "thumbnail")).toContain("Gain 1 Block for each Hype (6 now).");
-    const after = play(s, inHand(s, "thumbnail")[0]!, thingAt(s, 0) as EnemyUid).state;
-    expect(read(after).enc.player.block).toBe(6);
+  it("Go Viral says the Hype it gives now, and playing it gives that", () => {
+    const s = opening("eyes_alone", ["go_viral"], (_es, c) => void (c.hype = 6));
+    expect(face(s, "go_viral")).toContain("Double your Hype (6 now).");
+    const after = play(s, inHand(s, "go_viral")[0]!).state;
+    expect((read(after).enc.mech![CAGE] as unknown as CageState).hype).toBe(12);
   });
 
   it("a count of none says 0 where nothing else is printed, and nothing beside a floor", () => {
-    expect(face(opening("eyes_alone", ["thumbnail"]), "thumbnail")).toContain("Gain 1 Block for each Hype (0 now).");
+    expect(face(opening("eyes_alone", ["go_viral"]), "go_viral")).toContain("Double your Hype (0 now).");
     expect(face(opening("eyes_alone", ["unboxing"]), "unboxing")).not.toContain("now)");
     expect(face(opening("eyes_alone", ["unboxing"], (_es, c) => void (c.hype = 2)), "unboxing")).toMatch(/for each Hype \(\d+ now\)\./);
   });
@@ -128,7 +128,7 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
 
 describe("every card's number is what playing it gives", () => {
   const said = new Set<string>();
-  for (const trophies of [[], ["second_camera", "clearance"], ["confetti"], ["clicker"]] as readonly (readonly TrophyKey[])[])
+  for (const trophies of [[], ["second_camera", "must_go"], ["confetti"], ["clicker"]] as readonly (readonly TrophyKey[])[])
     for (const k of KIND_KEYS)
       for (const tier of [0, 1]) {
         const s = rich([k, tier], trophies);
