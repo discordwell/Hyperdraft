@@ -47,6 +47,14 @@ export function stepOutMs(w: Weight, px: number): number {
   return px <= 0 ? 0 : Math.round(STEP_OUT[w].base + px / STEP_OUT[w].pace);
 }
 
+/**
+ * The way home of one on wheels (game.ts Beat "attack" `rides`), by shares of its time: it kicks off whom it struck and is
+ * down on the ground by `down`, rolls along that until `pops`, and is up on its place again at the end of it. `kicks`: whoever
+ * it kicked off gives so much of his height, `by` that many ms, and is upright again `up` ms after it, at Normal, bent as far
+ * as `bend` of a blow bends him. `stays`: how long after it is home its body is told of it still, ms.
+ */
+export const RIDES_HOME = { down: 0.225, pops: 0.75, kicks: { far: 0.1, by: 120, up: 400, bend: 0.3 }, stays: 160 } as const;
+
 /** The hit pause a blow's attacker gives, against `hitStop`. */
 const PAUSE_K: Readonly<Record<Weight, number>> = { small: 0.8, medium: 1, heavy: 1.2, boss: 1.25 };
 

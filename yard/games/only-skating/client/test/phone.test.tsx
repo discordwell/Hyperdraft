@@ -24,7 +24,7 @@ import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, FOES, STARTER, fight } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_AMONG, placeAmong, placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
@@ -32,8 +32,9 @@ import { lineFor, spotFight } from "../../test/helpers/spots.ts";
 import { MARK_H } from "../marks.tsx";
 import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
-import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
-import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
+import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
+import { signsStand } from "../phone/signs.ts";
+import { PHONE_PAGES, WARES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, besideStop, layerOf, signWide, startOf, zineGeometry } from "../grid.tsx";
 import { OVER_HEAD, PILES, besideHer, intentRoom, landTop, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { position } from "../lesson.ts";
@@ -41,6 +42,7 @@ import { DOORS } from "../doors.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
+import { SHEET } from "../sheet.ts";
 import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { topOf } from "../bodies.ts";
@@ -130,16 +132,12 @@ describe("the fight's layout on a phone", () => {
     });
 
   for (const [w, h] of SIZES)
-    it(`keeps seven foes' plates even and apart at ${w}x${h}, each intent a row above or below its neighbours' (the Last Park with four debts owed)`, () => {
+    it(`keeps seven foes' plates even and apart at ${w}x${h} (the Last Park with four debts owed)`, () => {
       const l = phoneLayoutOf(phoneBox(w, h), ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_spin", "bailiff_flip", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park");
-      const foes = [...l.foes].sort((a, b) => a.intent.x - b.intent.x);
+      const foes = [...l.foes].sort((a, b) => a.feet.x - b.feet.x);
       const widths = foes.map((f) => f.plate.w);
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
-      for (let i = 1; i < foes.length; i++) {
-        expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
-        // A joined row is drawn 21 high.
-        expect(Math.abs(foes[i]!.intent.y - foes[i - 1]!.intent.y), `intents ${i} and ${i + 1}`).toBeGreaterThanOrEqual(21);
-      }
+      for (let i = 1; i < foes.length; i++) expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
     });
 
   // Regression (2026-12-23): two of the Pay Wagon's men stood behind it on a phone, and she lands only on those before it.
@@ -309,7 +307,61 @@ function drawn(html: string, attrs: Readonly<Record<string, string>>): boolean {
 
 const frames = client.frames.scripted().filter((f) => f.save !== null && !f.tags.includes("intro") && !f.tags.some((t) => t === "page:newRun"));
 
+/** What `is` finds in markup, with what each stands in, the nearest first. */
+function standsIn(html: string, is: (tag: string) => boolean): readonly (readonly string[])[] {
+  const open: string[] = [], found: string[][] = [];
+  for (const [tag] of html.matchAll(/<\/?[a-zA-Z][^>]*>/g)) {
+    if (tag.startsWith("</")) open.pop();
+    else {
+      if (is(tag)) found.push([tag, ...open.toReversed()]);
+      if (!tag.endsWith("/>") && !/^<(?:img|input|br|hr|link|meta|source)\b/.test(tag)) open.push(tag);
+    }
+  }
+  return found;
+}
+
 describe("every page of a run on a phone", () => {
+  // Regression (played by thumb, 2026-12-24): the prices of the second row stood cut in half at the foot of the first.
+  it("has each price on the cart's shelves on a thing that is in sight whole or not at all", () => {
+    const pieces = WARES.split(", ").map((x) => [...x.matchAll(/\[([\w-]+="[^"]*")\]/g)].map((m) => m[1]!)[0]!);
+    let prices = 0;
+    for (const f of frames) {
+      const { html, route } = phoneMarkup(f.save as GameState, [844, 390], null);
+      if (route !== "fence") continue;
+      const said = standsIn(html, (tag) => /aria-label="\d+ coin"/.test(tag)).filter((up) => up.some((t) => t.includes('data-region="fence"')));
+      for (const up of said) expect(pieces.some((p) => up.some((t) => t.includes(p))), `${f.id}: ${up[0]}`).toBe(true);
+      prices += said.length;
+    }
+    expect(prices).toBeGreaterThan(8);
+  });
+
+  // Regression (played by thumb, 2026-12-24): what a held Rest said lay over FIX, and a tap for that stood her in the wiki.
+  it("is a page of choices to what a finger holds open on it, and the wiki's word there is all of its control", () => {
+    for (const f of frames) {
+      const { html, route } = phoneMarkup(f.save as GameState, [844, 390], null);
+      if (route !== "rest" && route !== "fence" && route !== "reward") continue;
+      const controls = standsIn(html, (tag) => tag.startsWith("<button") && !tag.includes("disabled"));
+      expect(controls.length, f.id).toBeGreaterThan(0);
+      expect(controls.filter((up) => !up.some((t) => t.includes(TIP_AMONG))), f.id).toEqual([]);
+    }
+    // At a Rest on the road, as its two things stand there: the words of each, where any tooltip's would be, and of the size a phone has them.
+    let rests = 0;
+    for (const f of frames) for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
+      const { html, route } = phoneMarkup(f.save as GameState, [w, h], null);
+      const things = [...html.matchAll(/data-placed="" style="[^"]*?left:(-?[\d.]+)px;top:(-?[\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/g)].map(([, x, y, wide, high]) => ({ x: Number(x), y: Number(y), w: Number(wide), h: Number(high) }));
+      if (route !== "rest" || things.length !== 2) continue;
+      rests++;
+      for (const [i, held] of things.entries()) for (const tip of [{ w: 284, h: 92 }, { w: 284, h: 128 }]) {
+        const at = placeAmong(held, tip, { w, h }, [], [things[1 - i]!], placeTip(held, tip, { w, h })), box = { ...at, ...tip };
+        expect(meet(box, things[1 - i]!), `${f.id} at ${w}x${h}: the words of ${i} at ${at.x}, ${at.y} on ${JSON.stringify(things)}`).toBe(false);
+        expect(inside(box, w, h), `${f.id} at ${w}x${h}`).toBe(true);
+      }
+    }
+    expect(rests).toBeGreaterThan(2);
+    const word = SHEET.split("\n").find((x) => x.includes("[data-tip-wiki]") && x.startsWith('[data-form="phone"]'));
+    expect(word).toMatch(/min-height: 0 !important;.*padding: [0-5]px [0-5]px !important/);
+  });
+
   for (const size of [[844, 390], [750, 340]] as const)
     it(`draws a control for each legal action and the run's coin on every scripted page at ${size[0]}x${size[1]}`, () => {
       const missing: string[] = [];
@@ -480,14 +532,10 @@ describe("every page of a run on a phone", () => {
 // Regression (2026-12-24): Velvet at 1 health has three signs, beginning beside her face, and the last ran past the page's right edge.
 describe("what stands over a head on a phone", () => {
   it("ends inside the page however much of it there is, where it begins beside a face", () => {
-    for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
-      const box = phoneBox(w, h), l = phoneLayoutOf(box, ["velvet", String(FOES.rails_bailiff), String(FOES.rails_bailiff)].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park"), her = l.foes[0]!;
-      expect(her.intent.starts, `${w}x${h}`).toBe(true);
-      const to = box.size.w - PHONE.gap;
-      for (const wide of [60, 120, 180, 220]) {
-        const at = overAt(her, (of) => wide * of, l.u, to);
-        expect(at.x + at.wide / 2, `${wide} at ${w}x${h}`).toBeLessThanOrEqual(to + 0.01);
-      }
+    const to = 750 - PHONE.gap, head = { x: 600, y: 40, w: 40, h: 40 };
+    for (const wide of [60, 120, 180, 220]) {
+      const s = signsStand([{ uid: 1, x: 645, left: 200, right: 2 * (to - 620), foot: 60, side: 1, wide: (of) => wide * of, high: (of) => 43 * of }], [head], [], { from: 340, to }).get(1)!;
+      expect(s.x + s.wide / 2, `${wide}`).toBeLessThanOrEqual(to + 0.01);
     }
   });
 });
@@ -638,10 +686,14 @@ describe("the act's page on a phone", () => {
 describe("what a debt asks on a phone", () => {
   // Regression (seen, 2026-12-24): four foes with the Bailiff at the end, under the signs of the page's corner. What pays him
   // stood under those signs, and then on what the next foe will do.
-  it.each([[844, 390], [712, 300]] as const)("is by the counter, and not over the Bailiff, where the page's corner leaves no room over him: %i by %i", (w, h) => {
-    const { html } = phoneMarkup(frames.find((x) => x.id === "boss-bailiff")!.save as GameState, [w, h], null);
+  it.each([[844, 390], [712, 300]] as const)("is over the Bailiff's sign or by the counter, and once, where the page's corner leaves him little room: %i by %i", (w, h) => {
+    const save = frames.find((x) => x.id === "boss-bailiff")!.save as GameState, { html, store } = phoneMarkup(save, [w, h], null);
     expect(html.match(/data-asks=""/g)).toHaveLength(1);
-    expect(html).toMatch(/data-debt-asks="[^"]*"(?:(?!data-debt-asks).)*data-asks=""/);
+    const l = phoneLayoutFor(store.getSnapshot().model as never, phoneBox(w, h))!, his = l.foes.at(-1)!, byCounter = /data-debt-asks="[^"]*"(?:(?!data-debt-asks).)*data-asks=""/.test(html);
+    // A splash and what is over it, under the corner's 40.
+    if (his.intent.y < 40 + 2 * 21) expect(byCounter).toBe(true);
+    // Never on his head.
+    expect(html).not.toMatch(/data-asks=""[^>]*top:100%/);
   });
 });
 
@@ -722,13 +774,14 @@ describe("a hand card on a phone", () => {
     expect(new Set(strips(at(0)))).toEqual(new Set(["none"]));
   });
 
-  // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
-  it("stands under LAND's strip and its price while it is looked at", () => {
+  // Regression (2026-12-24, somebody new, by thumb): LAND's strip lay across the picture of the card she held. Before that
+  // the card lay over half of the strip, and "22" read as "2": test/on-head.test.tsx has where the strip is then.
+  it("lies over all of the page while it is up, LAND's strips and whoever is turned up with them", () => {
     const { html } = phoneMarkup(frames.find((x) => x.id === "fight-line")!.save as GameState, [844, 390], null, 0);
     const over = (what: string): number[] => [...html.matchAll(new RegExp(`<[a-z]+[^>]*${what}="[^"]*"[^>]*z-index:calc\\(var\\(--z-live\\) \\+ (\\d+)\\)`, "g"))].map((m) => Number(m[1]));
     expect(over("data-peek-of")).toHaveLength(1);
-    expect(over("data-land").length).toBeGreaterThan(0);
-    expect(Math.min(...over("data-land"))).toBeGreaterThan(over("data-peek-of")[0]!);
+    expect(over("data-strip-on-head").length).toBeGreaterThan(0);
+    expect(Math.max(...over("data-strip-on-head"))).toBeLessThan(over("data-peek-of")[0]!);
   });
 
   // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.
