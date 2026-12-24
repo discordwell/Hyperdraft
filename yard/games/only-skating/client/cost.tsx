@@ -120,12 +120,16 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
 
 /** Its four slightly crooked corners, and the same one rim wider. */
 const CROOKED = "polygon(0 6%,97% 0,100% 93%,3% 100%)";
+const DEED = { rim: 1.5, gap: 5, side: (h: number): number => (h < 40 ? 7 : 9), type: 30 / 42 } as const;
+/** How wide that stands, `h` px high, with so many signs and letters in it. */
+export const deedWide = (h: number, signs: number, letters: number): number =>
+  2 * (DEED.rim + DEED.side(h)) + signs * h * DEED.type + letters * h * 0.32 + DEED.gap * Math.max(0, signs + (letters > 0 ? 1 : 0) - 1);
 /** What else somebody does, or has done to her: its sign and its number in bone on ink, 42 px high, or 34. `gods`: it is the dark gods'. `on`: another ground than ink, `rim`: another edge and writing than bone. */
 export function Deed(props: { readonly children: ReactNode; readonly h?: number; readonly gods?: boolean; readonly on?: string; readonly rim?: string; readonly would?: boolean; readonly style?: CSSProperties; readonly attrs?: object }) {
   const h = props.h ?? 42, rim = props.rim ?? (props.gods === true ? COSTS.gods : COSTS.bone);
   return (
-    <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(1.5), background: rim, clipPath: CROOKED, ...props.style }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: u(5), boxSizing: "border-box", height: u(h), padding: `0 ${u(h < 40 ? 7 : 9)}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u((h * 30) / 42), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
+    <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(DEED.rim), background: rim, clipPath: CROOKED, ...props.style }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: u(DEED.gap), boxSizing: "border-box", height: u(h), padding: `0 ${u(DEED.side(h))}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u(h * DEED.type), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
     </span>
   );
 }

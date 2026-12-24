@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { DragBack, DragState } from "../../../../packages/shell/src/ui/drag.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { drags, drawnAt, heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
 import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { nameOf } from "../pages/entry.tsx";
@@ -15,7 +15,7 @@ import { Entry, EntrySlip } from "./Entry.tsx";
 import type { EntrySpot, Form, Measure } from "./lay.ts";
 import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
-/** Over a foe it is its cost and its name alone and hangs above the pointer, so that he, what he is about to do and what it would do to him can be read. */
+/** Over a foe it is its cost and its name alone and hangs above its middle, which says whom it is on, so that he, what he is about to do and what it would do to him can be read. */
 export const OVER_A_FOE = { w: 168, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
 const FINGER = 22, TOP = 8;
@@ -34,7 +34,7 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** What s
   const spot = props.spots[props.cards.indexOf(card)]!, says = { title: nameOf(card.face), text: card.face.text }, face = { ...card.face, uid: -1 };
   // As large as it was raised in the row.
   const laid = spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, props.measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, props.measure);
-  const small = held.over !== null && held.over !== TABLE, r = small ? { x: held.x - OVER_A_FOE.w / 2, y: held.y - OVER_A_FOE.above - OVER_A_FOE.h, w: OVER_A_FOE.w, h: OVER_A_FOE.h } : placeOf(held, laid, spot, props.phone);
+  const small = held.over !== null && held.over !== TABLE, r = small ? heldAt(drawnAt(held, OVER_A_FOE)) : placeOf(held, laid, props.phone);
   return (
     <>
       {hides}
@@ -55,9 +55,9 @@ function HeldJar(props: { readonly card: HandCard; readonly picture: string; rea
     const from = { x: back.x + back.w / 2, y: back.y + back.h / 2 }, to = back.home;
     return <div key={back.id} data-slip="home" aria-hidden="true" style={{ ...AIR, left: from.x - size / 2, top: from.y - size / 2, animation: `yard-home ${back.ms}ms cubic-bezier(.3, .1, .2, 1) both`, ...({ "--home-x": `${to.x + to.w / 2 - from.x}px`, "--home-y": `${to.y + to.h / 2 - from.y}px`, "--home-size": Math.min(1, to.w / size), "--home-begins": back.begins } as CSSProperties) }}>{drawn}</div>;
   }
-  const over = held.over !== null && held.over !== TABLE, y = phone ? held.y - FINGER - size : held.y - size / 2;
+  const over = held.over !== null && held.over !== TABLE, mid = phone ? { x: held.x, y: held.y - FINGER - size / 2 } : middleOf(heldAt(held)), y = mid.y - size / 2;
   return (
-    <div data-peek="" data-peek-of={card.uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(over ? UNDER : {}), left: held.x - size / 2, top: Math.max(TOP, y), width: size, height: size }}>
+    <div data-peek="" data-peek-of={card.uid} data-slip="dragged" aria-hidden="true" style={{ ...AIR, ...(over ? UNDER : {}), left: mid.x - size / 2, top: Math.max(TOP, y), width: size, height: size }}>
       {drawn}
       {!over && (
         <span style={{ position: "absolute", ...(phone ? { bottom: 0 } : { top: 0 }), right: size + 8, width: "max-content", maxWidth: 236, boxSizing: "border-box", padding: "5px 10px 6px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", fontSize: phone ? 16 : 18, lineHeight: 1.22 }}>
@@ -73,14 +73,6 @@ const AIR: CSSProperties = { position: "absolute", zIndex: "var(--z-flight)", po
 /** Whatever is said of the play over him lies on it. */
 const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };
 
-/** So far from its place in the row it hangs by its middle. */
-const EVENS = 110;
-/**
- * It is taken by any part of it, and as it leaves the row its middle comes to the pointer, which is what the foe under it is told by: held by a
- * corner it lay over one foe and went to the next (the owner of another game, 2026-12-24: the thing's own middle decides, never the spot it was taken at).
- */
-function placeOf(held: DragState, laid: { readonly w: number; readonly h: number }, spot: EntrySpot, finger: boolean): Rect {
-  if (finger) return { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h };
-  const far = Math.min(1, Math.hypot(held.x - spot.x - held.grab.x, held.y - spot.y - held.grab.y) / EVENS), by = (part: number): number => part + (0.5 - part) * far;
-  return { x: held.x - by(held.grab.x / held.w) * laid.w, y: held.y - by(held.grab.y / held.h) * laid.h, w: laid.w, h: laid.h };
-}
+/** About the middle of the entry it was lifted as, which says what it is on; a finger's hangs over the finger. */
+const placeOf = (held: DragState, laid: { readonly w: number; readonly h: number }, finger: boolean): Rect =>
+  finger ? { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h } : heldAt(drawnAt(held, laid));

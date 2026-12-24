@@ -20,6 +20,8 @@ const PULL = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://w
 /** Bare letters that answer a hand by their light, and the one bone plate of a page. */
 const BARE = "background: none; border: none; border-radius: 4px; padding: 0 4px; margin-inline: -4px; letter-spacing: 0.05em; color: var(--game-bone-dim); opacity: 0.86";
 const PLATE = "background: var(--paper); border: none; border-radius: 6px; color: var(--on-paper); letter-spacing: 0.04em; opacity: 1";
+/** A way to a run that is not the lit one: a plate's outline. */
+const OUTLINE = "border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; opacity: 1";
 
 /** A stroke of the can, pulled under a word and clear of its letters. */
 const STROKE = `content: ""; position: absolute; inset: auto var(--stroke-sides, 26px) var(--stroke, 3px); height: var(--stroke-high, 13px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
@@ -40,7 +42,7 @@ ${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important
 ${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${WAYS} { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; width: 636px; margin-top: 58px; }
 ${WAYS}:has([data-control="continue"]) { margin-top: 20px; }
-${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; opacity: 1; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
+${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; ${OUTLINE}; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
 ${WAYS} [data-lit] { ${PLATE}; box-shadow: none; }
 ${WAYS} [data-control="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
 ${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
@@ -194,6 +196,25 @@ ${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-bo
 /* The map ends on the kerb, which is read under it as on every page. */
 [data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
+/** A run's last page (end.tsx): the ways to the next run stand on the kerb, plates of one size as on the title, the one just played lit; what a board changes of it is said under its name. */
+const ENDS = '[data-region="ends-foot"] [data-row="ways"]', PLATES = `${ENDS} > [data-move-on="new-run"]`;
+const ending = `
+${ENDS} { --stroke-sides: 22px; display: flex; align-items: center; gap: 16px; }
+${ENDS} button { flex: none; box-sizing: border-box; }
+${PLATES} { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 200px; height: 74px; margin: 0; padding: 0 18px; ${OUTLINE}; font-size: ${gothic(50)}; line-height: 0.9; white-space: nowrap; }
+${ENDS} [data-control="again"] { ${PLATE}; box-shadow: none; }
+${PLATES}:has(> small) { font-size: ${gothic(42)}; }
+${PLATES}:focus-visible::after { ${STROKE} }
+@media (hover: hover) { ${PLATES}:hover::after { ${STROKE} } }
+${ENDS} small { font: 500 15px/1 var(--font-body); letter-spacing: normal; text-transform: none; }
+${ENDS} [data-control="to-title"] { ${BARE}; margin-left: 10px; font-size: ${gothic(30)}; }
+[data-form="phone"] ${ENDS} { --stroke: 1px; --stroke-sides: 12px; --stroke-high: 8px; gap: 8px; }
+[data-form="phone"] ${PLATES} { min-width: 104px; height: 44px; padding: 0 10px; font-size: ${gothic(30)}; }
+[data-form="phone"] ${PLATES}:has(> small) { font-size: ${gothic(24)}; }
+[data-form="phone"] ${ENDS} small { font-size: 11px; }
+[data-form="phone"] ${ENDS} [data-control="to-title"] { min-height: 44px; margin-left: 2px; font-size: ${gothic(20)}; }
+`;
+
 /** The way on between fights (way-on.tsx), which is the whole of the tail, and what else can be pressed there, on strips of paper over it. */
 const ON = '[data-region="tail"] > :where(:not([data-tail-over]))', OVER = '[data-region="over-tail"] > button';
 /**
@@ -299,4 +320,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, drawers, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");
