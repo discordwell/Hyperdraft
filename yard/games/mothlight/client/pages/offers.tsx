@@ -202,19 +202,18 @@ let poured: Model["paid"] = null;
 
 /** What the fight just won paid, before anything is chosen: gold, and the health won back. */
 function Paid({ model }: { readonly model: Model }) {
-  const { paid } = model, ref = useRef<HTMLDivElement>(null);
+  const { paid } = model, ref = useRef<HTMLDivElement>(null), due = useRef(paid !== poured && model.shell.back !== true);
   useLayoutEffect(() => {
-    // Once for a fight: the next choice of the same reward stands on a page of its own.
-    if (paid === null || paid === poured) return;
+    if (paid === null || !due.current) return;
     poured = paid;
-    if (model.shell.back === true) return;
     const { gold, hp } = pageObs(model)!.run;
     for (const [value, of, now, n] of [["gold", "gold", gold, paid.gold], [valueField.hp(HERO), "health", model.view?.hp ?? hp, paid.health]] as const) {
       const row = ref.current?.querySelector<HTMLElement>(`[data-pours="${of}"]`);
       if (row != null) pour(row, value, { of, was: now - n, n }, paceOf(model), 420);
     }
   }, [paid]);
-  if (paid === null) return null;
+  // Paid once: a page gone back to, or drawn anew, stands as it was left, with all of it in the boat.
+  if (paid === null || !due.current) return null;
   return (
     <div ref={ref} className="stand" data-region="paid">
       <div className="paid">
