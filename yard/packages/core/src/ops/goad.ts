@@ -6,7 +6,7 @@
 // Text: every enemy about to do something else attacks you instead, if it can
 
 import type { OpModule } from "../rules.ts";
-import { aboutToAttack, nextBlow } from "../engine/intents.ts";
+import { aboutToAttack, intentHidden, nextBlow } from "../engine/intents.ts";
 import { touchable } from "../engine/lookup.ts";
 import { showMove } from "./changeIntent.ts";
 
@@ -16,7 +16,7 @@ export const goad: OpModule<"goad"> = {
     for (const e of touchable(es)) {
       if (e.intent === null || e.intent.hesitate || e.justIn || aboutToAttack(es, e)) continue;
       const blow = nextBlow(es, e);
-      if (blow === null || !showMove(es, e.uid, blow)) continue;
+      if (blow === null || !showMove(es, e.uid, blow, intentHidden(es, e.uid) ? {} : { goaded: true })) continue;
       e.intent.turned = true;
       swung += 1;
     }

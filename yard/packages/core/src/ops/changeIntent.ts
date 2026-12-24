@@ -23,13 +23,13 @@ export function hesitate(es: EncSim, uid: EnemyUid): boolean {
  * The enemy shows another of its moves in place of the one it shows, and makes that one at its turn; its pattern cursor is
  * untouched, and a turn lost to a Hesitate stays lost. A verb a module calls for a foe whose rule changes its mind in the
  * middle of a turn (beast and delve, 2026-12-22; its `FoeRules.move` answers for the turns to come). False when it has no
- * move to show or shows that one.
+ * move to show or shows that one. `how`: what the event says of it.
  */
-export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): boolean {
+export function showMove(es: EncSim, uid: EnemyUid, action: ActionId, how: { readonly goaded?: true } = {}): boolean {
   const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
   if (intent === null || intent === undefined || intent.action === action) return false;
   intent.action = action;
-  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate });
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate, ...how });
   return true;
 }
 

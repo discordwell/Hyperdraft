@@ -116,7 +116,7 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
 export function provoked(session: Session | null, options: readonly PlayOption[]): Set<number> {
   const out = new Set<number>();
   const only = options.length === 1 && options[0]!.target === null ? options[0]! : null;
-  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "intent" && e.actor !== null && !e.hesitate) out.add(e.actor);
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "intent" && e.goaded === true) out.add(e.actor!);
   return out;
 }
 
