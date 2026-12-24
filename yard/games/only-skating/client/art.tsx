@@ -138,6 +138,8 @@ function figureUrl(key: string, pose: string): string | null {
   return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`person/${id}`] ?? null) : null);
 }
 
+/** Which of a story picture a window shows that cannot show all of it, in shares of what it leaves out. */
+export const SCENE_MIDDLE = [0.5, 0.1] as const;
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 
 export const art: ArtTable = {
@@ -151,7 +153,7 @@ export const art: ArtTable = {
     return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
   // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
-  middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
+  middle: (key) => (key.startsWith("scene/") ? SCENE_MIDDLE : null),
 };
 
 /**
@@ -181,6 +183,8 @@ export const stage: StageTable = {
   looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BUILT.has(key) ? { enters: "stands" as const } : BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
+  // The run's last page has the fight's stage: who won stands there, or who felled her (stood.ts).
+  pages: ["fight", "ending"],
   pool: "rings",
 };
 
