@@ -488,62 +488,95 @@ export function phoneEndingLayout(size: Size, need: { readonly bar: BarNeeds; re
   return { size, parts, caughtScrolls };
 }
 
-/** The cover's title on a phone (cover.tsx's h1), its line and its hook; the play disc's size. */
+/** The title's name on a phone (cover.tsx's h1), and how far under the box's top it stands. */
 export const TITLE_PX = 30;
-export const COVER_DISC = 64;
-export const COVER_BUTTON = { w: 136, h: TAP } as const;
-/** Where the run he left stands, under the disc and the buttons. */
-export const STANDS_PX = 13;
+export const TITLE_TOP = 10;
+/** His line's size, his hook's, and those of the lines under the ways to begin. */
+export const TITLE_LINES = { line: 16, hook: 13, small: 12 } as const;
+/** A quiet key of the title: its word's size, and the room at its sides. */
+const TITLE_KEY = { px: 16, side: 8, gap: 6 } as const;
+/** Under the shell's own two at the top right (ui/RunBar.tsx `PageRules`). */
+const KEYS_Y = 12 + TAP + TITLE_KEY.gap;
+/** The ways to begin (title-ways-css.ts): the widest row of three, and with CONTINUE before them; a still's word with its frame; the room over them for his arrow, and under them for what Hard does. */
+const TITLE_WAYS = { row: 610, saved: 660, wider: 1.4, gap: 10, word: 30, joke: 22, under: 36 } as const;
+/** The least height of a still beside which his last runs keep their room. */
+const STILL_LEAST = 74;
+
+/** A quiet key's width by its word. */
+export const titleKeyW = (word: string): number => Math.ceil(textW(word, TITLE_KEY.px, "display")) + 2 * TITLE_KEY.side + 4;
 
 /**
- * The title (cover.tsx `Cover`): his video's cover card at the left, over the picture of him: the title, the line, the
- * hook, his wins in a row with the marks of his last runs (`ran`), the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
- * two to a row beside the disc, three to a row where the box is too short for the card at two. Where a run waits, a line
- * under them says where it stands (`stands`): the disc's column is too narrow for it. Where that line or a save that was not
- * loaded (`refusedChars`) is on the card too, the shortest phone has no room for both, and his runs give theirs (`ran` false).
+ * The title (cover.tsx `Cover`): over the picture of him, his name, his line, the hook and his wins in a row with the marks
+ * of his last runs (`ran`) at the top left; what is no way to play in quiet keys at the right, under the shell's own two;
+ * and along the foot the ways to begin, as large as the room under the words lets them be, with what Hard does under its
+ * own, and where a run that waits stands under CONTINUE. Where they would come out small, his runs give their room.
+ * `rowW`: the ways' width, and `most` where it stops.
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly title: string; readonly hookChars: number; readonly refusedChars?: number; readonly stands?: boolean }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
-  const room = size.h - 2 * FOOT;
-  const refused = need.refusedChars ?? 0;
-  const shape = (cols: number, ran = need.ran) => {
-    const cardW = Math.min(size.w - 2 * SIDE, Math.max(COVER_DISC + cols * COVER_BUTTON.w + cols * GAP + 6 + 2 * 16, Math.round(size.w * 0.56)));
-    const inner = cardW - 2 * 16;
-    // The title on one line, as the desk's cover sets it: as large as TITLE_PX, smaller where its letters need it.
-    const titlePx = Math.min(TITLE_PX, Math.floor(inner / Math.max(1, textW(need.title, 1, "display"))));
-    const hookH = need.hookChars === 0 ? 0 : linesOf(need.hookChars, 13, inner) * lineH(13);
-    const rows = Math.ceil(need.buttons / cols);
-    const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);
-    const refusedH = refused === 0 ? 0 : 6 + linesOf(refused, 12, inner) * lineH(12);
-    const standsH = need.stands === true ? 6 + lineH(STANDS_PX) : 0;
-    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + (ran ? TAP + 6 : 0) + playH + standsH + 12 + refusedH;
-    return { cols, cardW, inner, titlePx, hookH, playH, h, ran };
-  };
-  const tries = [shape(2), shape(3), ...(refused === 0 && need.stands !== true ? [] : [shape(2, false), shape(3, false)])];
-  const t = tries.find((x) => x.h <= room) ?? tries.at(-1)!;
-  const card: Rect = { x: SIDE, y: Math.max(FOOT, size.h - FOOT - t.h), w: t.cardW, h: Math.min(t.h, room) };
-  const parts: Part[] = [part("him", "picture", { x: 0, y: 0, w: size.w, h: size.h }, { layer: -1 }), part("card", "area", card)];
-  let y = card.y + 12;
-  parts.push(part("title", "words", { x: card.x + 16, y, w: t.inner, h: lineH(t.titlePx) }, { in: "card", px: t.titlePx }));
-  y += lineH(t.titlePx) + 4;
-  parts.push(part("line", "words", { x: card.x + 16, y, w: t.inner, h: lineH(14) }, { in: "card", px: 14 }));
-  y += lineH(14) + 6;
-  if (t.hookH > 0) {
-    parts.push(part("hook", "words", { x: card.x + 16, y, w: t.inner, h: t.hookH }, { in: "card", px: 13 }));
-    y += t.hookH + 10;
+export function phoneTitleLayout(
+  size: Size,
+  need: { readonly keys: readonly string[]; readonly ran: boolean; readonly title: string; readonly hook: string; readonly saved: boolean; readonly refused?: string | null; readonly notice?: string | null },
+): Page & { readonly titlePx: number; readonly wordsW: number; readonly keysW: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean } {
+  const { small, hook, line } = TITLE_LINES, W = TITLE_WAYS;
+  const x = SIDE, wordsW = Math.round(size.w * 0.44);
+  const titlePx = Math.min(TITLE_PX, Math.floor(wordsW / Math.max(1, textW(need.title, 1, "display"))));
+  const notice = need.notice == null ? 0 : wrap(need.notice, small, size.w - 2 * SIDE).lines * Math.ceil(small * 1.25);
+  const foot = FOOT + notice;
+  const row = size.h - foot - W.under;
+  const lines = [
+    { name: "title", px: titlePx, h: Math.ceil(titlePx * 0.94) + 6 },
+    { name: "line", px: line, h: line + 6 },
+    { name: "hook", px: hook, h: wrap(need.hook, hook, wordsW).lines * Math.ceil(hook * 1.3) + 2 },
+    ...(need.refused == null ? [] : [{ name: "refused", px: small, h: wrap(need.refused, small, wordsW).lines * lineH(small) + 2 }]),
+  ];
+  const wordsH = lines.reduce((sum, l) => sum + l.h, 0);
+  /** What is left for a still. */
+  const still = (ran: boolean): number => row - W.word - W.joke - (TITLE_TOP + wordsH + (ran ? TAP : 0));
+  const ran = need.ran && still(true) >= STILL_LEAST;
+  // The largest of the row: one of three, or CONTINUE before three smaller ones. A still is twice as wide as it is high.
+  const across = need.saved ? (2 * (W.wider + 3)) / W.wider : 6;
+  const rowW = Math.floor(still(ran) * across) + (need.saved ? 3 : 2) * W.gap;
+  const most = Math.min(size.w - 2 * SIDE, need.saved ? W.saved : W.row);
+  const parts: Part[] = [part("him", "picture", { x: 0, y: 0, w: size.w, h: size.h }, { layer: -1 })];
+  let y = TITLE_TOP;
+  for (const l of lines) {
+    parts.push(part(l.name, "words", { x, y, w: wordsW, h: l.h }, { px: l.px }));
+    y += l.h;
   }
-  if (t.ran) {
-    // His wins in a row, and the marks of his last runs, each a finger wide.
+  if (ran) {
     const marks = 4 * TAP;
-    parts.push(part("wins in a row", "words", { x: card.x + 16, y, w: t.inner - marks - 8, h: TAP }, { in: "card", px: 13 }));
-    for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: card.x + 16 + t.inner - marks + k * TAP, y, w: TAP, h: TAP }, { in: "card" }));
-    y += TAP + 6;
+    parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook }));
+    for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: x + wordsW - marks + k * TAP, y, w: TAP, h: TAP }));
   }
-  parts.push(part("disc", "control", { x: card.x + 16, y, w: COVER_DISC, h: COVER_DISC }, { in: "card" }));
-  const bx = card.x + 16 + COVER_DISC + GAP + 6;
-  const bw = Math.floor((card.x + card.w - 16 - bx - (t.cols - 1) * GAP) / t.cols);
-  for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: bx + (k % t.cols) * (bw + GAP), y: y + Math.floor(k / t.cols) * (TAP + GAP), w: bw, h: TAP }, { in: "card", px: 13 }));
-  if (need.stands === true) parts.push(part("where his run stands", "words", { x: card.x + 16, y: y + t.playH + 6, w: t.inner, h: lineH(STANDS_PX) }, { in: "card", px: STANDS_PX }));
-  return { size, parts, titlePx: t.titlePx, cols: t.cols, ran: t.ran };
+  // The quiet keys, against the right edge, over as many lines as they take.
+  const keysW = size.w - SIDE - (x + wordsW + 12);
+  const rows: { word: string; w: number }[][] = [[]];
+  for (const word of need.keys) {
+    const w = titleKeyW(word), on = rows.at(-1)!;
+    if (on.length > 0 && on.reduce((sum, k) => sum + k.w + TITLE_KEY.gap, 0) + w > keysW) rows.push([{ word, w }]);
+    else on.push({ word, w });
+  }
+  rows.forEach((on, i) => {
+    let right = size.w - SIDE;
+    for (const { word, w } of [...on].reverse()) {
+      right -= w;
+      parts.push(part(word, "control", { x: right, y: KEYS_Y + i * (TAP + TITLE_KEY.gap), w, h: TAP }, { px: TITLE_KEY.px }));
+      right -= TITLE_KEY.gap;
+    }
+  });
+  const w = Math.min(rowW, most), one = (w - (need.saved ? 3 : 2) * W.gap) / (need.saved ? W.wider + 3 : 3);
+  let at = x;
+  for (const way of need.saved ? ["CONTINUE", "REGULAR", "HARD", "TUTORIAL"] : ["REGULAR", "HARD", "TUTORIAL"]) {
+    const ww = way === "CONTINUE" ? one * W.wider : one, h = ww / 2 + W.word;
+    parts.push(part(way, "control", { x: at, y: row - h, w: ww, h }, { px: 18 }));
+    if (way === "HARD") {
+      const says = Math.min(ww * 2.15, 2 * (size.w - (at + ww / 2)));
+      parts.push(part("what Hard does", "words", { x: at + ww / 2 - says / 2, y: row + 5, w: says, h: W.under - 6 }, { px: small }));
+    }
+    at += ww + W.gap;
+  }
+  if (need.saved) parts.push(part("where his run stands", "words", { x, y: row + 5, w: one * W.wider, h: W.under - 6 }, { px: small }));
+  if (notice > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice, w: size.w - 2 * SIDE, h: notice }, { px: small }));
+  return { size, parts, titlePx, wordsW, keysW, rowW, most, foot: foot + W.under, ran };
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------

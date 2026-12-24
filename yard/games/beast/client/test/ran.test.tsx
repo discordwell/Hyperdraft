@@ -124,7 +124,7 @@ describe("the ending's last page", () => {
       expect(won).not.toBeNull();
       expect(Number(won![1]) + Number(won![2]) + 2 * Number(won![3])).toBeLessThanOrEqual(px("deals", "top"));
       const ways = between(m, 'data-region="ending-ways"', 'data-region="deals"');
-      for (const at of ["to-title", "choose-run", "again"]) {
+      for (const at of ["to-title", "again"]) {
         expect(ways, at).toContain(`data-control="${at}"`);
         expect(m.split(`data-control="${at}"`).length - 1, at).toBe(1);
       }
@@ -141,7 +141,7 @@ describe("the ending's last page", () => {
 });
 
 describe("the cover", () => {
-  it("says his wins in a row and marks his last runs by New Run, and nothing to a browser that never finished one", () => {
+  it("says his wins in a row and marks his last runs by his ways to begin, and nothing to a browser that never finished one", () => {
     for (const size of [DESK, PHONE]) {
       const m = draw(page(past("WWWWWLWWW")).store, size);
       expect(m).toContain("3 in a row on Hard. Best 5.");

@@ -395,50 +395,41 @@ function controls(html: string): { readonly name: string; readonly tip: string }
 
 const CREDITS = [{ title: "Story", lines: [{ line: "A line of credit.", page: null }] }] as const;
 
-/** The control that starts the video has the play triangle alone on its disc. */
-function expectPlay(html: string, control: "new-run" | "continue") {
-  const button = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find((b) => b.includes(`data-control="${control}"`));
-  expect(button).toContain(markup(play));
-  expect(button).toContain("<polygon");
-  expect(button).not.toContain("<rect");
-  const stands = /<small data-region="goes-on"[^>]*>(.*?)<\/small>/;
-  expect(textOf(button!.replace(stands, ""))).toBe(control === "new-run" ? "NEW RUN" : "CONTINUE");
-  if (control === "continue") expect(stands.exec(button!)?.[1]).toMatch(/^\d+ rooms? into act one, \d+ health$/);
-}
+/** One of the title's videos, whole. */
+const video = (html: string, control: string): string => new RegExp(`<button\\b[^>]*data-control="${control}"[^>]*>[\\s\\S]*?</button>`).exec(html)![0];
 
 describe("the cover", () => {
-  it.each([false, true])("anchors one chalk arrow outside NEW RUN with a saved run = %s", async (saved) => {
+  // As asked, 2026-12-24: three things to start, one press each, and CONTINUE before them over a run that waits.
+  it.each([false, true])("stands one chalk arrow outside every button, at the way to begin that is lit, with a saved run = %s", async (saved) => {
     const store = titleStore(await clientWith(CREDITS), saved);
     const joke = markup(<SubscribeJoke beside={saved} />);
     expect(textOf(joke)).toBe("Like & subscribe");
     expect(tokens(JOKE)).toEqual(["Like", "subscribe"]);
     for (const p of PRESSABLE) expect(joke).not.toMatch(p);
-    expect(joke).not.toMatch(/<style/i);
     expect(joke).toContain('data-dress="item"');
     expect(joke).toContain('aria-hidden="true"');
-    expect(joke).toContain("position:absolute");
-    expect(joke).toContain("pointer-events:none");
     expect(joke).toContain(`color:${INKS.chalk}`);
-    // At the button's right edge the arrow points left. Below the disc it points up at the label.
-    expect(joke).toContain(saved ? "left:calc(100% + 6px);top:50%" : "left:10%;top:calc(100% + 6px)");
-    expect(joke).toContain(saved ? "M9 10L2 15L6 23" : "M5 6L15 2L18 12");
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
       expect(textOf(html).split(JOKE)).toHaveLength(2);
-      const button = html.match(/<button\b[^>]*data-control="new-run"[^>]*>[\s\S]*?<\/button>/)![0];
-      expect(textOf(button)).toBe("NEW RUN");
-      if (saved) expect(button).not.toContain("data-disc-face");
-      expect(html).toContain(`<div style="position:relative;display:grid">${button}${joke}</div>`);
+      expect(html).toContain(joke);
+      expect(html.replace(/<button\b[\s\S]*?<\/button>/g, "")).toContain(joke);
+      expect(html).toContain(`data-lit="${saved ? "continue" : "tutorial"}"`);
     }
   });
-  it("starts a run from the play disc, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
+  it("begins or teaches by one press, keeps SETTINGS, and anchors a tooltip on every control at every size of the grid", async () => {
     const store = titleStore(await clientWith(CREDITS));
     for (const [w, h] of SIZE_GRID) {
       const html = cover(store, w, h);
-      expect(controls(html).map((c) => c.name)).toEqual(["new-run", "settings", "credits"]);
+      expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "tutorial", "settings", "credits"]);
       for (const c of controls(html)) expect(`${c.name}: ${c.tip}`).not.toBe(`${c.name}: `);
-      // The disc's face is the play control's own drawing, inside it, with NEW RUN in words beside it.
-      expectPlay(html, "new-run");
+      // Each is a video: a still of its own, his play disc's drawing on it, its word in the loud face.
+      for (const [control, word] of [["new-regular", "Regular"], ["new-hard", "Hard"], ["tutorial", "Tutorial"]] as const) {
+        const v = video(html, control);
+        expect(v).toContain(markup(play));
+        expect(v).toMatch(/data-art="title\/\w+"/);
+        expect(textOf(v)).toBe(word);
+      }
     }
   });
   // Regression (Chromium, 2026-12-21): the title's last N ran off its paper. It goes over as many lines as it needs; its
@@ -465,27 +456,24 @@ describe("the cover", () => {
     expect(textOf(html)).toContain(client.words.title);
   });
   // Regression (the looker-screen, T7 r1 p1, 2026-12-11): with a run saved, the big disc said NEW RUN and CONTINUE was
-  // the small button, so the plain press threw the run away for a new-run page.
-  it("takes up a saved run from the play disc, and keeps NEW RUN a plain button", async () => {
+  // the small button, so the plain press threw the run away for a new one.
+  it("takes up a saved run from the first and lit of its videos, and says where it stands", async () => {
     const store = titleStore(await clientWith(CREDITS), true);
     expect(store.getSnapshot().shell.save.kind).toBe("ok");
     const html = cover(store);
-    expect(controls(html)).toEqual([
-      { name: "continue", tip: "Continue" },
-      { name: "new-run", tip: COVER_TIPS.newRun.title },
-      { name: "settings", tip: COVER_TIPS.settings.title },
-      { name: "credits", tip: COVER_TIPS.credits.title },
-    ]);
-    expectPlay(html, "continue");
+    expect(controls(html).map((c) => c.name)).toEqual(["continue", "new-regular", "new-hard", "tutorial", "settings", "credits"]);
+    expect(html).toContain('data-lit="continue"');
+    expect(textOf(video(html, "continue"))).toBe("Continue");
+    expect(/<small data-region="goes-on"[^>]*>(.*?)<\/small>/.exec(html)?.[1]).toMatch(/^\d+ rooms? into act one, \d+ health$/);
   });
   // Regression (2026-12-22): over a run that was won the big disc said CONTINUE, and all it did was play the ending again.
-  it("starts the next run from the play disc over one that is won, and opens its ending from a plain button", async () => {
+  it("lights a way to begin over a run that is won, and opens its ending from a quiet key", async () => {
     const html = cover(titleStore(await clientWith(CREDITS), "won"));
-    expect(controls(html).map((c) => c.name)).toEqual(["new-run", "continue", "settings", "credits"]);
-    expectPlay(html, "new-run");
-    const ending = html.match(/<button\b[^>]*data-control="continue"[^>]*>[\s\S]*?<\/button>/)![0];
+    expect(controls(html).map((c) => c.name)).toEqual(["new-regular", "new-hard", "tutorial", "continue", "settings", "credits"]);
+    expect(html).not.toContain('data-lit="continue"');
+    const ending = video(html, "continue");
     expect(textOf(ending)).toBe("SEE THE ENDING");
-    expect(ending).not.toContain("data-disc-face");
+    expect(ending).not.toContain("beast-way");
   });
   // Regression (T7 r10, dress): the shell's title reaches the credits (B5.26-licence), and round 1's cover, drawn in its
   // place, did not, so a player on the cover reached them only through the settings.
