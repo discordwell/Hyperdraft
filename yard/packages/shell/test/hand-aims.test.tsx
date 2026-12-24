@@ -4,12 +4,15 @@
 //
 // Regression (a player's film, 2026-12-24): the card held over a foe was stood beside it, over no number, and so leapt from
 // one side of the page to the other as the pointer went from foe to foe.
+//
+// The arrow is a plain one (the owner, 2026-12-24, of a rope: "the leash look is a bit too annoying"): its point is where the
+// pointer is, and it takes hold of nothing.
 
 import { createElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
-import { bowOf } from "../src/ui/AimLayer.tsx";
+import { arrowOf, besideArrow } from "../src/ui/AimLayer.tsx";
 import { FINGER_UP, drags } from "../src/ui/drag.ts";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import { layHand } from "../src/ui/hand/lay.ts";
@@ -55,7 +58,7 @@ async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly 
 /** Across the page at the height of both foes, in steps of 20 px, there and back. */
 const ACROSS = [...Array.from({ length: 34 }, (_, i) => 20 + 20 * i), ...Array.from({ length: 34 }, (_, i) => 680 - 20 * i)];
 
-it("stands still while it is dragged over two foes, and its arrow takes hold of each", async () => {
+it("stands still while it is dragged over two foes, and its arrow says over which it is", async () => {
   const card = await takenUp();
   const steps = [];
   for (const x of ACROSS) steps.push(await card.to(x, 300));
@@ -99,19 +102,46 @@ it("is aimed by a finger that stands under what it is for, or on it", async () =
   await card.letGo(340, 440);
 });
 
-it("throws its arrow up out of the card and over, turns it smoothly as the pointer goes, and stops it beside a thing", () => {
-  const from = { x: 400, y: 600 };
+/** The numbers of a path, as points. */
+const pointsOf = (d: string): readonly { readonly x: number; readonly y: number }[] => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+const FROM = { x: 400, y: 600 };
+
+it("has its point where the pointer is, over a foe and over the ground alike", async () => {
+  const card = await takenUp();
+  for (const [x, y] of [[140, 300], [340, 300], [500, 380], [612, 90]] as const) {
+    await card.to(x, y);
+    const [edge] = card.page.of("path").filter((p) => p["data-edge"] !== undefined);
+    const near = Math.min(...pointsOf(String(edge!["d"])).map((p) => Math.hypot(p.x - x, p.y - y)));
+    expect([x, y, near < 0.02]).toEqual([x, y, true]);
+  }
+  await card.letGo(340, 300);
+});
+
+it("goes up out of its card and then over, across no other card of the hand, and turns smoothly as the pointer goes", () => {
   // Across the page over the card's edge, high and low: a step of 5 px turns the head by a few degrees, never over.
   for (const y of [60, 300, 500, 556]) {
-    const turns = Array.from({ length: 161 }, (_, i) => bowOf(from, { x: 5 * i, y }).turn);
-    turns.slice(1).forEach((t, i) => expect(Math.abs(Math.atan2(Math.sin(t - turns[i]!), Math.cos(t - turns[i]!)))).toBeLessThan(0.25));
+    const all = Array.from({ length: 161 }, (_, i) => arrowOf(FROM, { x: 5 * i, y }));
+    all.slice(1).forEach(({ turn: t }, i) => expect(Math.abs(Math.atan2(Math.sin(t - all[i]!.turn), Math.cos(t - all[i]!.turn)))).toBeLessThan(0.25));
+    for (const { shape } of all) expect(Math.max(...pointsOf(shape).map((p) => p.y))).toBeLessThan(FROM.y + 3);
+    // One bend: along its line it never turns back. (One 44 px high is too short to tell.)
+    if (y < 550) for (const [i, { shape }] of all.entries()) {
+      const round = pointsOf(shape), line = round.slice(0, 40).map((p, k) => ({ x: (p.x + round.at(-1 - k)!.x) / 2, y: (p.y + round.at(-1 - k)!.y) / 2 })), ways = line.slice(1).map((p, k) => Math.atan2(p.y - line[k]!.y, p.x - line[k]!.x));
+      const bends = ways.slice(1).map((w, k) => Math.sin(w - ways[k]!)).filter((b) => Math.abs(b) > 0.01);
+      expect([5 * i, y, new Set(bends.map(Math.sign)).size <= 1]).toEqual([5 * i, y, true]);
+    }
   }
-  // A head 14 px round stands beside it whichever way it comes, 5 px off.
-  const thing = { x: 360, y: 200, w: 80, h: 40 };
-  for (let x = 0; x <= 800; x += 50) {
-    const { head, turn } = bowOf({ x, y: 600 }, thing);
-    const [cx, cy] = [head.x - 14 * Math.cos(turn), head.y - 14 * Math.sin(turn)];
-    const off = Math.max(thing.x - cx, cx - thing.x - thing.w, thing.y - cy, cy - thing.y - thing.h);
-    expect([x, Math.round(off * 10) / 10]).toEqual([x, 19]);
-  }
+});
+
+it("keeps what is said of the blow beside its point, clear of its line and head and on the page", () => {
+  const wide = 1600, bad: string[] = [];
+  for (const small of [false, true])
+    for (const size of [{ w: 65, h: 36 }, { w: 124, h: 36 }])
+      for (const from of [{ x: 200, y: 700 }, { x: 800, y: 700 }, { x: 1400, y: 700 }])
+        for (let x = 10; x < wide; x += 30)
+          for (let y = 52; y < 640; y += 30) {
+            const at = besideArrow({ x, y }, size, wide), r = { x0: at.x - size.w / 2, x1: at.x + size.w / 2, y0: at.y - size.h / 2, y1: at.y + size.h / 2 };
+            if (r.x0 < 0 || r.x1 > wide || r.y0 < 0) bad.push(`off the page at ${x},${y}`);
+            if (pointsOf(arrowOf(from, { x, y }, small).edge).some((p) => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1)) bad.push(`${size.w} wide, from ${from.x} to ${x},${y}${small ? ", small" : ""}`);
+          }
+  expect({ bad: bad.length, some: bad.slice(0, 12) }).toEqual({ bad: 0, some: [] });
 });

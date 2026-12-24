@@ -30,7 +30,6 @@ import { mapIsPage } from "./chart.tsx";
 import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
-import { ROPED_HEARD } from "./rope.ts";
 import type { Model } from "./shape.tsx";
 import { CONTROL, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { presentedHand } from "./table.tsx";
@@ -107,7 +106,6 @@ const MOVED: Readonly<Record<string, Ask>> = {
   [OWED_HEARD]: ask("hand.mark"),
   [PULLED_HEARD]: ask("lever.drop"),
   [TAGGED_HEARD]: ask("hand.tags"),
-  [ROPED_HEARD]: ask("hand.latch", { rate: 1.35, gain: -9 }),
   ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
     const [lands, moo] = aboardHeard(key);
     return [[lands, ask("train.couple", { rate: 0.86, gain: -3 })], [moo, ask("cow.moo", { rate: 0.6 + 0.11 / RIDER_TALL[key], gain: 3, after: 90 })]];

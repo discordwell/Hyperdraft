@@ -27,7 +27,7 @@ export type DragState = {
   readonly uid: number;
   /** The zone it was picked up from (page.ts `data-card-zone`). */
   readonly from: string;
-  /** The pointer, in design pixels; the head of the arrow over it, where a finger aims (`FINGER_UP`). */
+  /** The pointer, in design pixels; the point of the arrow over it, where a finger aims (`FINGER_UP`). */
   readonly x: number;
   readonly y: number;
   /** Where on the card it was grabbed, so the card does not jump to the pointer. */
@@ -58,7 +58,7 @@ const THRESHOLD = 6;
  * raised over its row stands over the table, where a click on its head that slipped 8 px played it.
  */
 export const CLICK = { ms: 200, near: 24 } as const;
-/** How far over a finger that aims a card its arrow's head stands, in design px: what it is aimed at is seen, not the finger on it. */
+/** How far over a finger that aims a card its arrow's point stands, in design px: what it is aimed at is seen, not the finger on it. */
 export const FINGER_UP = 56;
 /** The mouse's other button, among `buttons`. */
 const RIGHT = 2;
