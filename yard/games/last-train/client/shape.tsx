@@ -230,6 +230,8 @@ export type LtView = {
   readonly riding: Riding;
   /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go. */
   readonly thrown: { readonly foe: number | null; readonly up: boolean } | null;
+  /** The furnace that has burst in this fight: its pot is `cracked` from then on, and not yet while it is only about to go. */
+  readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -491,6 +493,8 @@ export const ART = {
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
   /** The Company Town once its front house has gone: the same machine in the same place, with the two it has left. */
   townLeft: "enemy/company_town_two",
+  /** Old Bessemer once he has burst: the same machine in the same place, his pot cracked and its hoop gone. */
+  cracked: "enemy/bessemer_two",
 } as const;
 
 /** Card zones (`data-zone` on a pile's element, `data-card-zone` on a card drawn in it). */
