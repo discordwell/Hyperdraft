@@ -14,7 +14,7 @@ const BEARER = enemyId("pallbearer");
 
 /** What he hits for, and what each man beaten in the room adds. */
 const HITS = { base: 10, per: 6 };
-const HITS_ON_HARD = { base: 22, per: 8 };
+const HITS_ON_HARD = { base: 22, per: 12 };
 const beaten = { of: { count: "beaten" } } as const;
 /** On Hard the register is the way round it: a son it sends home is no man beaten. */
 const putDown = { of: { count: "beaten", only: "down" } } as const;
