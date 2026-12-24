@@ -213,9 +213,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (isHouse(f.art)) return heaved;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id), gear.strideOf(f.art) !== null);
     // One that casts as it comes has its arm out, and the scenery draws that.
-    if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...(copies.lays && copies.of === f.id ? { pose: "cast" } : {}) };
+    const armless = copies.of === f.id && copies.lays(stage) ? { pose: "cast" } : {};
+    if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...armless };
     if (own === null) return null;
-    const rides = drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage);
+    const rides = { ...drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
     return travel.dying ? { ...c, dx: c.dx - travel.ahead * scaleNow() } : c;
   };
@@ -414,7 +415,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         return true;
       }
       case "recalls":
-        copies.falling(t);
+        copies.falling(t, b.ms === undefined ? 1 : Math.min(1, dur / b.ms));
         return true;
       case "hollow":
         ride.kick(who, place(who) ?? 0, 9);

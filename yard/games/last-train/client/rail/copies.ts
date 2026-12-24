@@ -108,12 +108,14 @@ export class Copies {
   /** The arm goes over these, each from when until when. */
   private aims: { readonly n: number; readonly at: number; readonly ms: number }[] = [];
   private falls: number | null = null;
+  private fallsBy = 1;
   /** The scene has nobody who casts any more: what is still running back is the last of it. */
   private over = false;
   private thrown: Thrown[] = [];
-  /** Where the arm is held as the Works comes, null once it stands there; and where it was as it stopped, and when. */
+  /** Where the arm is held as the Works comes, null once all her wagons are laid; and when it began to fold in then. */
   private held: Point | null = null;
-  private let: { readonly at: number; readonly from: Point } | null = null;
+  private let: number | null = null;
+  private wide = 0;
   /** What it pours meanwhile, while it is over one that is not all there yet. */
   private stream: { readonly x: number; readonly top: number; readonly foot: number; readonly wide: number } | null = null;
 
@@ -164,9 +166,9 @@ export class Copies {
     return this.who;
   }
 
-  /** Whether its arm is out behind it as it comes. */
-  get lays(): boolean {
-    return this.held !== null;
+  /** Whether its arm is out behind it as it comes, or on its way in after that. */
+  lays(t: number): boolean {
+    return this.held !== null || (this.let !== null && t < this.let + FOLDS_MS);
   }
 
   /** The arm goes out over wagon `n` at `t` and casts what stands above it there, in `ms`. */
@@ -235,19 +237,20 @@ export class Copies {
     this.thrown = [];
   }
 
-  /** The Works goes: what it has cast runs back into it, wagon by wagon from the back. */
-  falling(t: number): void {
+  /** The Works goes: what it has cast runs back into it, wagon by wagon from the back; `pace` ms of the stage's time to one at Normal. */
+  falling(t: number, pace = 1): void {
     if (this.falls !== null) return;
     this.falls = t;
+    this.fallsBy = pace;
     this.aims = [];
     if (!Number.isFinite(t)) return;
     for (let n = this.cars; n >= 1; n--) {
-      const from = this.runsDown(n) + MELTS.hot + 0.4 * MELTS.down, to = from + RUNS_MS;
+      const from = this.runsDown(n) + (MELTS.hot + 0.4 * MELTS.down) * pace, to = from + RUNS_MS * pace;
       const mouth = (): Point | null => (this.feet === null ? null : { x: this.feet.x + 0.42 * this.feet.w, y: this.feet.y - 0.16 * this.feet.h });
       this.marks.add(from, to, (pen, now) => {
         const [w, b] = [this.wagons.get(n), mouth()];
         if (w?.x == null || b === null) return;
-        const u = smooth(over(now, from, RUNS_MS));
+        const u = smooth(over(now, from, to - from));
         const [x, y] = [w.x + (b.x - w.x) * u, w.y - 0.05 * w.w + (b.y - w.y + 0.05 * w.w) * u];
         const r = 0.06 * w.w, tail = Math.min(w.x - x, 9 * r);
         pen.at(x, y).poly([0, -0.8 * r, tail, 0, 0, 0.8 * r], DRAW.lamp, 0.25 * r).dot(0, 0, r, DRAW.lamp, 0.3 * r).dot(-0.1 * r, 0, 0.55 * r, DRAW.white);
@@ -260,7 +263,7 @@ export class Copies {
   }
   /** When wagon `n` begins to run down as the Works goes. */
   private runsDown(n: number): number {
-    return this.falls! + RECALLS.first + (this.cars - n) * Math.min(RECALLS.each, RECALLS.all / Math.max(1, this.cars - 1));
+    return this.falls! + (RECALLS.first + (this.cars - n) * Math.min(RECALLS.each, RECALLS.all / Math.max(1, this.cars - 1))) * this.fallsBy;
   }
 
   /** The stage has the replay skipped: all of it is as it ends. */
@@ -305,9 +308,10 @@ export class Copies {
   private tip(t: number): Point | null {
     const { pin, feet } = this;
     if (this.held !== null) return this.held;
-    if (pin !== null && feet !== null && this.let !== null && t < this.let.at + FOLDS_MS) {
-      const u = smooth(over(t, this.let.at, FOLDS_MS)), { from } = this.let;
-      return { x: from.x + (pin.x + 0.2 * feet.w - from.x) * u, y: from.y + (pin.y - 0.1 * feet.h - from.y) * u };
+    if (pin !== null && feet !== null && this.let !== null && t < this.let + FOLDS_MS) {
+      // From where it was held behind the Works, wherever that is by now.
+      const u = smooth(over(t, this.let, FOLDS_MS)), from = { x: (LAYS.behind - PIN[0]) * feet.w, y: PIN[1] * feet.h - LAYS.over * this.wide };
+      return { x: pin.x + from.x + (0.2 * feet.w - from.x) * u, y: pin.y + from.y + (-0.1 * feet.h - from.y) * u };
     }
     const last = this.aims.at(-1);
     if (pin === null || feet === null || last === undefined || t < this.aims[0]!.at || t >= last.at + last.ms + FOLDS_MS) return null;
@@ -367,7 +371,7 @@ export class Copies {
     this.reach(t);
     this.throws(t);
     this.marks.draw(t, g.moving);
-    const last = this.falls === null || this.cars === 0 ? t : this.runsDown(1) + MELTS.hot + MELTS.down + RUNS_MS + 200;
+    const last = this.falls === null || this.cars === 0 ? t : this.runsDown(1) + (MELTS.hot + MELTS.down + RUNS_MS + 200) * this.fallsBy;
     if (this.over && this.falls !== null && (!g.moving || t >= last)) this.clear();
   }
 
@@ -375,7 +379,7 @@ export class Copies {
   private holds(g: Going, t: number, works: Standing | null, wide: number): void {
     const more = works !== null && g.moving && [...this.wagons].some(([n, w]) => n <= this.cars && w.laid === null);
     if (!more) {
-      if (this.held !== null) this.let = { at: t, from: this.held };
+      if (this.held !== null) this.let = t;
       this.held = this.stream = null;
       return;
     }
@@ -388,6 +392,7 @@ export class Copies {
         const beat = Math.floor(now / 45);
         for (let i = 0; i < 4; i++) pen.at(s.x + (i - 1.5) * 0.08 * s.wide, foot - (0.02 + 0.05 * ((beat + i) % 3)) * s.wide, beat + i).poly(scrap(beat + i, 0.02 * s.wide), i % 2 === 0 ? DRAW.lamp : DRAW.white, 0.008 * s.wide);
       });
+    this.wide = wide;
     const at = (this.held = { x: works.x + LAYS.behind * works.w, y: works.y - LAYS.over * wide });
     const under = [...this.wagons.values()].some((w) => w.x !== null && w.laid === null && Math.abs(at.x - w.x) <= 0.5 * w.w);
     this.stream = under ? { x: at.x, top: at.y, foot: works.y, wide } : null;
@@ -405,9 +410,9 @@ export class Copies {
       }
     }
     const { born = null, gave = null } = c ?? {};
-    const goes = c?.goes ?? (this.falls === null ? null : this.runsDown(n));
+    const goes = c?.goes ?? (this.falls === null ? null : this.runsDown(n)), by = this.falls === null ? 1 : this.fallsBy;
     const up = c === undefined ? 0 : !g.moving ? 1 : born === null ? 0 : out(over(t, born.at + CAST.there * born.ms, (CAST.stands - CAST.there) * born.ms));
-    const down = goes === null ? 0 : over(t, goes + MELTS.hot, MELTS.down);
+    const down = goes === null ? 0 : over(t, goes + MELTS.hot * by, MELTS.down * by);
     const bare = up <= 0 || c === undefined;
     const art = bare ? (car !== null && car.art === ART.flat ? ART.flat : ART.empty) : c!.art;
     const look = this.look(art);
@@ -423,7 +428,7 @@ export class Copies {
     const cools = !g.moving ? 0 : bare ? (w.laid === null ? 1 : 1 - over(t, w.laid, CAST.cools)) : born === null ? 0 : 1 - over(t, born.at + CAST.stands * born.ms, CAST.cools);
     // It heats up to throw its share, and is dull again as that lands.
     const glows = gave === null ? 0 : t < gave.at + GIVES.leaves * gave.pace ? over(t, gave.at, GIVES.leaves * gave.pace) : 1 - over(t, gave.at + GIVES.leaves * gave.pace, (GIVES.lands - GIVES.leaves) * gave.pace);
-    w.hot.alpha = goes !== null ? over(t, goes, MELTS.hot) : Math.max(cools, glows);
+    w.hot.alpha = goes !== null ? over(t, goes, MELTS.hot * by) : Math.max(cools, glows);
     w.hot.visible = w.hot.alpha > 0;
     w.root.position.set(w.x!, w.y);
     this.shade.ellipse(w.x!, w.y, 0.5 * w.w, 0.045 * w.w).fill({ color: INK.plumDeep, alpha: 0.5 });

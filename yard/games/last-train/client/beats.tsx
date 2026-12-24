@@ -1022,9 +1022,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says. The Copy
     // Works has all it cast run back into it meanwhile (rail/copies.ts), and casts itself with that as it goes (rail/falls.ts).
     case "words": {
-      const who = FIG.foe(e.enemy), casts = goesUnder(String(foeAt(e.enemy, at)?.enemy));
-      const back: readonly Beat[] = !casts || at.level === "off" ? [] : [{ beat: "scenery", cue: "recalls", who }, ...[0, 1, 2].map((i) => heard("fire.burst", { after: 120 + 330 * i, rate: 1.3 - 0.12 * i, gain: -8 + i })), heard("fire.catch", { after: 1250, rate: 0.7 })];
-      return [{ beat: "pose", who, pose: "hit" }, ...back, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
+      const who = FIG.foe(e.enemy), casts = goesUnder(String(foeAt(e.enemy, at)?.enemy)), ms = 1200 + 260 * e.text.split(" ").length;
+      const back: readonly Beat[] = !casts || at.level === "off" ? [] : [{ beat: "scenery", cue: "recalls", who, ms }, ...[0, 1, 2].map((i) => heard("fire.burst", { after: 120 + 330 * i, rate: 1.3 - 0.12 * i, gain: -8 + i })), heard("fire.catch", { after: 1250, rate: 0.7 })];
+      return [{ beat: "pose", who, pose: "hit" }, ...back, { beat: "hold", ms }];
     }
     case "soak":
       return toldWith(e, within.at(-1)) ? [] : soakBeats(e, within.at(-1), at);
