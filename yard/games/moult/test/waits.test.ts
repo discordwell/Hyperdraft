@@ -44,8 +44,8 @@ it("no foe's blow takes health while it can wait", () => {
 it("nor the Death-watch's ceiling, which is due as the next turn ends", () => {
   let state = putOff(met("a2_deathwatch", "tomorrow"));
   enc(state).player.energy = 9;
-  Object.values((fight(state) as unknown as { beasts: { foes: Record<number, { n: number }> } }).beasts.foes)[0]!.n = 7;
+  Object.values((fight(state) as unknown as { beasts: { foes: Record<number, { n: number }> } }).beasts.foes)[0]!.n = 3;
   state = act(state, "play");
   expect(state.run.hp).toBe(200);
-  expect(fight(state).owed).toBe(29 - 12);
+  expect(fight(state).owed).toBe(19 - 12);
 });
