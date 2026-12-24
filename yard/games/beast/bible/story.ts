@@ -407,6 +407,11 @@ const act2: Scene[] = [
       say("keeper", "Anyone who has been near an anomaly is held for observation. It's your book, O-5."),
     ],
   },
+  {
+    // The same in a run that ended on SCP-1471 (2026-12-24), which says nothing: it stands behind him in every picture he takes.
+    key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
+    lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "Is it still in your pictures?"), host("No. You are!")],
+  },
 
   // Act 2's pool. No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
   // any row past its own.
