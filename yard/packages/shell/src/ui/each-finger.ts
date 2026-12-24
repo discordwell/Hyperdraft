@@ -8,23 +8,34 @@
 // late before another finger's press is heard. It is a click like any other from there on (click.ts `clickFor`). A finger that
 // moves, one that is held, and one whose press the page kept from what it lay on, tap nothing. One finger alone is the
 // browser's.
+//
+// A tap is over with its click, which is its finger's by the number it names, or by its place: WebKit's names another pointer
+// than the finger was, and calls it a mouse. And it is over once the browser has had its time to make one and made none.
+// Regression (a game by finger in WebKit, 2026-12-24): each tap was pressed a second time at the next touch elsewhere, on what
+// stood in its place by then. Ten seconds after a tap on the lever that ended a run, a tap on a button of the ending began a
+// new run as well.
 
-import { clickFor } from "./click.ts";
+import { clickFor, isMade } from "./click.ts";
 import { TIP_SLOP, isTap } from "./hold.ts";
 
-/** How far apart two taps are for two fingers' at least: nearer, they are one finger's quick two (again.ts). */
+/** How far apart two taps are for two fingers' at least: nearer, they are one finger's quick two (again.ts), or a tap and its click. */
 const APART = 24;
+/** How long, in ms, a browser takes to make a tap's click on a page that has nothing else to do, and longer than that. */
+const CLICK_MS = 150;
 
 /** What a finger comes down on, that takes its tap. */
 const CONTROL = 'button, a[href], [role="button"], [data-action-key], [data-card-uid]';
 const controlOf = (el: unknown): Element | null => (el instanceof Element ? el.closest(CONTROL) : null);
+/** What tells a control from the others, however often it is drawn anew. */
+const NAMES = ["data-control", "data-action-key", "data-card-uid"];
+const isSame = (a: Element, b: Element | null): boolean => b !== null && NAMES.some((n) => a.getAttribute(n) !== null) && NAMES.every((n) => a.getAttribute(n) === b.getAttribute(n));
 
 type Place = { readonly clientX: number; readonly clientY: number };
 type Finger = Place & { readonly id: number; readonly down: PointerEvent; readonly on: Element | null; /** Another lay on the glass with it. */ both: boolean; moved: boolean };
 
-/** The page's part of it. `next`: once a release has done all it does; `soon`: once a click has been answered and drawn. */
-export type FingerWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void; readonly soon: (then: () => void) => void };
-const BROWSER: FingerWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), soon: queueMicrotask };
+/** The page's part of it. `next`: once a release has done all it does; `over`: once a browser has made a tap's click, if it makes one; `soon`: once a click has been answered and drawn. */
+export type FingerWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void; readonly over: (then: () => void) => void; readonly soon: (then: () => void) => void };
+const BROWSER: FingerWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0), over: (then) => void setTimeout(then, CLICK_MS), soon: (then) => queueMicrotask(then) };
 
 const far = (a: Place, b: Place): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
@@ -39,15 +50,24 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
   /** Taps given their click here, of which the browser may make one yet; `press`: how many presses there had been. */
   let given: { readonly of: Finger; readonly press: number }[] = [];
   let presses = 0;
-  const ours = new WeakSet<Event>();
+  /** Once the browser has had its time to make a tap's click: a busy page gives it that when it has done what it does. */
+  const late = (then: () => void): void => world.next(() => world.over(then));
+  const done = (f: Finger): void => void (waiting = waiting.filter((w) => w !== f));
 
-  /** `f`'s click, on what it came down on, or else on what stands there now. */
+  /** What a tap is on: the control it came down on, or that one drawn anew; where it came down on none, what stands there now. */
+  const onOf = (f: Finger): Element | null => {
+    if (f.on?.isConnected === true) return f.on;
+    const there = world.under(f.clientX, f.clientY);
+    return f.on === null || isSame(f.on, controlOf(there)) ? there : null;
+  };
   const give = (f: Finger): void => {
-    waiting = waiting.filter((w) => w !== f);
-    given = [...given.slice(-7), { of: f, press: presses }];
-    const on = f.on?.isConnected === true ? f.on : world.under(f.clientX, f.clientY);
+    done(f);
+    const on = onOf(f);
     if (on === null) return;
-    clickFor(on, f, (click) => ours.add(click));
+    const gift = { of: f, press: presses };
+    given.push(gift);
+    clickFor(on, f);
+    late(() => void (given = given.filter((g) => g !== gift)));
     // What it has brought under another finger is what that one taps: it came down where nothing took a tap, to read it.
     world.soon(() => {
       for (const o of down.values()) if (o.on === null && !o.moved && controlOf(world.under(o.clientX, o.clientY)) !== null) acts();
@@ -59,8 +79,11 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
     const f: Finger = { id: e.pointerId, clientX: e.clientX, clientY: e.clientY, down: e, on: controlOf(e.target), both: down.size > 0, moved: false };
     for (const o of down.values()) o.both = true;
     down.set(f.id, f);
-    for (const w of waiting) if (far(w, f) > APART) give(w);
+    // A browser may give a finger the number of one that has left the glass: from here on that is this one's.
+    given = given.filter((g) => g.of.id !== f.id);
+    const taps = waiting;
     waiting = [];
+    for (const w of taps) if (far(w, f) > APART) give(w);
   };
   const moves = (e: PointerEvent): void => {
     const f = down.get(e.pointerId);
@@ -73,20 +96,23 @@ export function tapEach(acts: () => void, win: Window = window, world: FingerWor
     if (f === undefined || f.moved || f.down.defaultPrevented || !isTap(f.down, e)) return;
     waiting.push(f);
     if (f.both) world.next(() => waiting.includes(f) && give(f));
+    else late(() => done(f));
   };
   const lost = (e: PointerEvent): void => void down.delete(e.pointerId);
-  /** Whether a click is `f`'s: by the finger it names, or where it names none by its place. */
-  const isOf = (e: MouseEvent, f: Finger): boolean => ((e as Partial<PointerEvent>).pointerId ?? 0) > 0 ? (e as PointerEvent).pointerId === f.id : far(e, f) <= TIP_SLOP;
+  /** The tap a click of the browser's is of: by the finger it names, or where it names none the nearest. */
+  const tapOf = (e: MouseEvent): Finger | undefined => {
+    const { pointerId = 0, pointerType } = e as Partial<PointerEvent>;
+    const names = pointerType === "touch" && pointerId > 0;
+    const taps = [...waiting, ...given.filter((g) => names || g.press === presses).map((g) => g.of)];
+    return taps.filter((f) => (names ? f.id === pointerId : far(e, f) <= APART)).sort((a, b) => far(e, a) - far(e, b))[0];
+  };
   const clicked = (e: MouseEvent): void => {
-    if (ours.has(e)) return;
-    const late = given.find((g) => isOf(e, g.of) && (((e as Partial<PointerEvent>).pointerId ?? 0) > 0 || g.press === presses));
-    if (late !== undefined) {
-      given = given.filter((g) => g !== late);
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      return;
-    }
-    waiting = waiting.filter((w) => !isOf(e, w));
+    const tap = isMade(e) ? undefined : tapOf(e);
+    if (tap === undefined) return;
+    if (waiting.includes(tap)) return done(tap);
+    given = given.filter((g) => g.of !== tap);
+    e.preventDefault();
+    e.stopImmediatePropagation();
   };
   const how = { capture: true };
   const hears = [["pointerdown", comes], ["pointermove", moves], ["pointerup", lifts], ["pointercancel", lost], ["click", clicked]] as const;
