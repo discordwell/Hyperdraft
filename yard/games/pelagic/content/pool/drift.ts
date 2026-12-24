@@ -236,12 +236,12 @@ export const DRIFT: Cards = {
     name: "Gobble", rarity: "uncommon", step: 3, builds: ["gulp"],
     cost: cost(2, "drift"),
     plain: {
-      text: "A follower gulps the whole fall.",
+      text: "A follower gulps all the food.",
       rule: ["cast: gulp(aim,all)"],
       ask: one("mine"),
     },
     practised: {
-      text: "A follower gulps the whole fall, then strikes now.",
+      text: "A follower gulps all the food, then strikes now.",
       rule: ["cast: gulp(aim,all); strike(aim)"],
       ask: one("mine"),
     },
@@ -411,11 +411,11 @@ export const DRIFT: Cards = {
     name: "Enough for All", rarity: "rare", step: 5, builds: ["gulp", "shoal"],
     cost: cost(2, "drift", "drift"),
     plain: {
-      text: "Each follower gulps the whole fall, as if the others had not.",
+      text: "Each follower gulps all the food, as if the others had not.",
       rule: ["cast: feast(0)"],
     },
     practised: {
-      text: "Each follower gulps the whole fall, as if the others had not. The food stays.",
+      text: "Each follower gulps all the food, as if the others had not. The food stays.",
       rule: ["cast: feast(1)"],
     },
   }),

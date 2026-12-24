@@ -133,9 +133,9 @@ export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWor
  * When a foe shows an Eat, and what comes of one with the food gone (the owner, 2026-12-22: "explain how the mechanic
  * where the enemy decides when it's going to try to eat works so I even know how food dropping would work").
  */
-export const eatShown = (who: "A foe" | "It"): string => `${who} shows an Eat only if there is food in the fall as your turn starts.`;
+export const eatShown = (who: "A foe" | "It"): string => `${who} shows an Eat only if there is food on the sand as your turn starts.`;
 export const EAT_ELSE = "With no food there, a kin shows the move after its Eat, and the hunter shows its turn without one.";
-export const EAT_GONE = "If the fall is empty when a foe goes to Eat, it eats nothing, and does nothing in its place.";
+export const EAT_GONE = "If no food is left when a foe goes to Eat, it eats nothing, and does nothing in its place.";
 
 // ---- the rules --------------------------------------------------------------------------------------------------------------
 
@@ -196,20 +196,20 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("creature", "A creature is anything with power and toughness. Yours are followers, the hunt's are kin. Foes are the kin and the hunter."),
     rule("body", "A creature's body is its power and its toughness, printed as 2/3: 2 power and 3 toughness. Power is what it deals, and damage takes toughness."),
     rule("floor", `Your followers stand on your floor, which has ${numberWord(t.floor)} places, and at most ${numberWord(t.floor)} kin stand before it.`),
-    rule("fall", "The fall is the heap of food both sides eat from."),
+    rule("fall", "Food lies in one heap on the sand, and both sides eat from it."),
     rule("join", "A follower joins when it comes on to your floor, from anywhere, in any way. Where several join, each is answered and makes room before the next one joins."),
-    rule("sink", `What has no toughness left sinks. It leaves food in the fall for its printed toughness, ${numberWord(t.deathMost)} at most, and a follower's card goes to your spent pile.`),
+    rule("sink", `What has no toughness left sinks. It leaves food for its printed toughness, ${numberWord(t.deathMost)} at most, and a follower's card goes to your spent pile.`),
     rule("leave", "A follower leaves your floor when it sinks, when it goes back to your hand, or when it leaves and joins again. One that leaves and joins again as your turn ends still does what you told it to."),
     rule("grow", "A follower that grows N has +N/+N until it leaves your floor."),
     rule("size", "Biggest and smallest go by power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last."),
     rule("spent", "Your spent pile holds the tricks you have played, the followers that sank and the cards you gave up. When your deck is empty it is shuffled and becomes your deck, but what you played this turn stays in it until your next turn."),
     rule("fry", "A fry is a 1/1 with no words. A pup is a plain creature of the size its card says. Neither has a card, so off the floor it is gone."),
     // Food.
-    rule("drop", "To drop N food is to put N food into the fall now."),
+    rule("drop", "To drop N food is to put N food on the sand now."),
     rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tired. Eaters eat in the order you told them to.`),
     rule("fed", "Each food a follower eats makes it grow 1."),
     rule("gulp", "A follower that gulps N eats up to N food at once, and does not tire by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts. What a guest gives its host comes on top."),
-    rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
+    rule("vent", `To Vent N is to burn up to N of the food on the sand. The hunter takes ${t.vent} for each. With no food there it is no Vent.`),
     // A round.
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
     rule("wears", "As your turn starts, the damage on every creature wears off, and your followers are rested again. The hunter's wounds stay."),

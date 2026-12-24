@@ -345,7 +345,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.pump:
       return `${who === "" ? "each of your followers" : who} has ${n >= 0 ? "+" : ""}${n} power this turn${now === null ? "" : `, ${now}`}`;
     case FALL_EV.drop:
-      return `${n} food into the fall`;
+      return `${n} food drops on to the sand`;
     case FALL_EV.vent:
       return `${n} food burns`;
     case FALL_EV.hit:

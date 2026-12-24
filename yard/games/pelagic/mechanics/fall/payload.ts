@@ -104,7 +104,7 @@ function problemOf(es: EncSim, payload: string): string | null {
   for (const o of p.orders) {
     const why = orderProblem(es, s, o, shown);
     if (why !== null) return why;
-    if (o.kind === "e" && s.fall <= 0) return "The fall is empty: there is nothing to eat.";
+    if (o.kind === "e" && s.fall <= 0) return "There is no food to eat.";
   }
   if (p.spend.length === 0) return null;
   if (new Set(p.spend).size !== p.spend.length) return "A card is named twice to give up.";
