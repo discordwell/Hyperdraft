@@ -289,7 +289,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-review": {
     says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
-    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
+    rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each pays you ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
     more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, and leaves you one card.`,
     name: "A good review",
     thing: "stars",
@@ -395,8 +395,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-bids": {
     says: "Your first landing: the one you don't land on pays his bid and leaves.",
-    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
-    more: "One pays 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
+    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays you what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
+    more: "One pays you 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
     passes: "He bids nothing, and if you land on him first nobody pays.",
     name: "Sold",
     thing: "paddle",
@@ -419,7 +419,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     stands: ({ now }, uid) => {
       const pay = BIDS[now.on.indexOf(uid)];
       if (pay === undefined) return [];
-      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays it, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
+      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays you that, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
     },
   },
   "a3-early": {
@@ -444,6 +444,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const n = tricksOf(s).filter((c) => c.put.spin > 0).length * dues(isHard(es));
       return { n, noHit: true, says: n === 0 ? "" : `Who steps in has come about the spins you land: you lose ${n} health.` };
     },
+    stills: ["bailiff_grind", "bailiff_hands", "bailiff_flip", "bailiff_spin"],
     turnStarts: (at) => {
       // Who has had his due this turn.
       at.now.on = [];

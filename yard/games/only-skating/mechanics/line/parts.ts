@@ -267,7 +267,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   strongbox: {
     now: { of: (h, p) => p.strongbox * Math.max(0, Math.floor((h.coin - p.strongboxOver) / p.strongboxPer)), mark: "land", says: (n) => `With the coin you'd have left, every landing deals ${n} more.` },
     least: 25,
-    says: (p) => `The landing that wins a fight pays ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
+    says: (p) => `The landing that wins a fight pays you ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
     did: plus,
     // Forty past what does nothing, on the mean of a run that shops, and the coin at what the player's policy gives for it.
     worth: (w, p) => w.landings * p.strongbox * Math.floor(40 / p.strongboxPer) * w.foe + 0.1 * p.strongboxPays,
@@ -541,8 +541,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
-    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid ${n} coin.` },
-    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid you ${n} coin.` },
+    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],

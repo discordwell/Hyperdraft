@@ -265,7 +265,7 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Flat Bar** | boss | Whatever a card costs, you pay 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | any boss | The three Ollies go away by being played, and a fight opens cheap. |  |
-| **The Strongbox** | boss | The landing that wins a fight pays 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. Every fight won is 15 coin nearer; at 300 it is 75 a landing. |  |
+| **The Strongbox** | boss | The landing that wins a fight pays you 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. Every fight won is 15 coin nearer; at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | The Teeming, Grown's own, and dealt anywhere from Act 2 on | Every fight she can turn a card she took into three free plays, and never has it again: a card taken for this, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | When a line rides on a second time, every foe loses its turn, and nobody closes in. | the Provost's own | A free turn for whoever has paid for one: the first ride costs what it costs, the second nothing. |  |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
@@ -319,7 +319,7 @@ A part that only does something beside something else you have is not offered to
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 60, and 10 more for each time it could have won the whole fight. | the shop's list | Showing off is the wage. |  |
+| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays you 60, and 10 more for each time it could have won the whole fight. | the shop's list | Showing off is the wage. |  |
 | **Unbending Plate** | rare | Start each fight with 10 Block. Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, begun before the first turn. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |

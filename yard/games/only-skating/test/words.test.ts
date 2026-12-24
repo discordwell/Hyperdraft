@@ -457,3 +457,28 @@ describe("LN637: the blessings' names and words", () => {
     }
   });
 });
+
+// ---- a sum of coin says who pays it ---------------------------------------------------------------------------------------
+
+/**
+ * Regression (2026-12-24): the Dumpster Key said "you can throw one of yours away for 30 coin", and two people who had never
+ * seen it each believed that they would be paid 30.
+ */
+describe("a sum of coin in the game's words", () => {
+  const ways = /\b(?:pay|pays|paying|costs?|takes?|lose|get|gain|leaves|you have|you hold|for you|there are|comes down with)\b/i;
+  const sums = (text: string): string[] => sentences(`${text.replace(/\.$/, "")}.`).filter((x) => /\d+ (?:more )?coin/.test(x));
+  it("says whether she pays it or gets it, on every part, every card and in every place's rule", async () => {
+    const g = await pack(), { spotKeys, spotSays } = await import("../mechanics/line/spots.ts");
+    const said = [
+      ...PART_KEYS.map((k) => [k, partWords(k, lineTuning(g))] as const),
+      ...allWords(g).map((c) => [c.name, c.text] as const),
+      ...spotKeys().flatMap((k) => [false, true].flatMap((hard) => { const x = spotSays(k, hard); return x === null ? [] : [[k, x.says] as const, [k, x.rule] as const]; })),
+    ].flatMap(([who, text]) => sums(text).map((x) => [who, x] as const));
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter(([, x]) => !ways.test(x))).toEqual([]);
+    expect(ways.test("When you skip a card, you can throw one of yours away for 30 coin.")).toBe(false);
+  });
+  it("the Dumpster Key says that she pays", async () => {
+    expect(partWords("dumpster_key", lineTuning(await pack()))).toBe("When you skip a card, you can pay 30 coin to throw one of yours away.");
+  });
+});
