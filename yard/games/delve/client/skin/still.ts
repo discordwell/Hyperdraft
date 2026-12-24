@@ -25,6 +25,7 @@ const JOBS: Readonly<Record<string, Job>> = {
   delve_foot: "cairn", delve_hurdle: "guard", delve_standing: "guard", delve_gatepost: "guard",
   delve_topple: "hit", delve_landslide: "hit", delve_cavein: "hit",
   delve_salt: "help", delve_hush: "help",
+  delve_grease: "dig",
   delve_lastjob: "crack",
 };
 

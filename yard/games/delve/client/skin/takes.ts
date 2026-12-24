@@ -119,6 +119,9 @@ function cracked(s: Scene, at: V3, up: V3, size = 1) {
   }, at, up, [-1,0,0], size);
 }
 
+/** A length of an arm, bare or in its sleeve, from one place to another. */
+const limb = (s: Scene, ink: string, a: V3, b: V3, w: number, grain: "hide" | "weave" = "hide", light = 0) => s.box(ink, [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2], [w,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),w], grain, light, [b[0]-a[0],b[1]-a[1],b[2]-a[2]], [0,0,-1]);
+
 export const TAKES: Readonly<Record<string, Take>> = {
   // Over her shoulder: her cap and her pack before us, the pick up, and the rock with its ore ahead.
   delve_pick: {
@@ -1474,5 +1477,23 @@ export const TAKES: Readonly<Record<string, Take>> = {
       s.her({ yaw: 64, look: 40, lean: 16, nod: -8, fx: 3, bx: -8, hx: 17.4, hy: 21.5, hz: -2, gx: -4, gy: 12, gz: -5 }, {}, { at: [-18.4,0,-6] });
     },
     narrow: { eye: { at: [2,10,-78], to: [6,20,0], high: 58 } },
+  },
+  // Near, from below: her sleeve rolled up, the grease on her bare elbow, and the tin it came out of. As asked, 2026-12-24: the raised arm
+  // is hers at a glance, its sleeve seen from the shoulder to the bend.
+  delve_grease: {
+    eye: { at: [15,6,-56], to: [14.5,18,0], high: 31 },
+    scene: s => {
+      s.her({ yaw: 6, look: 30, nod: 14, lean: 0, hx: 11, hy: 15.6, hz: -5, gx: 8, gy: 8, gz: -9 }, {}, { at: [-1,0,2] });
+      // Her sleeve from her shoulder to where it is rolled up, her bare elbow bent, and her fist up over it.
+      limb(s, I.coat, [6,18,-3], [14.6,14.8,-7], 5.4, "weave", 1); limb(s, I.ash, [13.6,15.2,-6.6], [15.8,14.4,-7.2], 6.4, "weave", 1);
+      limb(s, I.skin, [15,14.6,-7], [21.4,12.6,-8], 4.8); limb(s, I.skin, [19.6,11.4,-8], [22.4,24.4,-8], 4.8); limb(s, I.ash, [22,22.6,-8], [22.4,24.2,-8], 5.8, "weave", 1); limb(s, I.furDeep, [22.4,24,-8], [23.4,29,-8], 6.2, "hide", 1);
+      // The grease on the elbow, and on the thumb that rubs it in.
+      s.box(I.flame, [20.4,11.4,-10.6], [6.4,3.8,1.8], "glass"); s.box(I.flame, [22.6,11.6,-8], [2.2,4.4,5], "glass"); s.box(I.lamp, [21,12.6,-11.4], [2.6,1.8,1], "glass"); s.box(I.flame, [22,8.6,-9.6], [1.8,2.6,1.8], "glass");
+      limb(s, I.coat, [3,9.6,-9], [10,7.6,-12], 4.4, "weave", -1); limb(s, I.ash, [9.4,7.8,-12], [11,7.4,-12.6], 5, "weave"); s.box(I.furDeep, [13.8,7.8,-13], [5.2,4.8,4.8], "hide", 1); s.box(I.flame, [16.6,9.6,-13.6], [2.4,2.8,2.6], "glass", 1);
+      s.box(I.stone, [31,-3.4,-13], [21,8,14], "rock", -1);
+      s.built(m => { m.add(I.wine, -6,0,-6, 12,5.4,12, "steel", 1); m.add(I.rime, -6.3,4.4,-6.3, 12.6,1,12.6, "steel"); m.add(I.flame, -5.4,5,-5.4, 10.8,2.4,10.8, "glass"); m.add(I.lamp, -3,7.4,-3, 5,2,4, "glass"); m.add(I.wine, 6.6,3,-5, 1.4,12,10, "steel", 2); m.add(I.wine, -6.4,1.4,-3, 1,2,4, "steel", -3); }, [31,.6,-14], [.04,1,0]);
+      s.thing({ kind: "pick", size: 1.4 }, [-13,12,-3], [-.2,1,0], [-1,0,0]);
+    },
+    narrow: { eye: { at: [16,6,-56], to: [15.5,17,0], high: 33 } },
   },
 };
