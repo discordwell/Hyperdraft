@@ -72,6 +72,8 @@ export class Calling {
     if (goes) {
       const all = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height }), g = all.getContext('2d') as CanvasRenderingContext2D; for (const c of this.host.querySelectorAll('canvas')) if (c.width > 0) g.drawImage(c, 0, 0, all.width, all.height);
       all.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; under().front.append(all); fades(all); fades(this.back);
+      // Her arms stand behind her, outside the host: without this her hands hung there alone while the page went.
+      const deep = this.arms.feet?.() ?? null; if (deep !== null && deep.width > 0) { const arms = deep.cloneNode() as HTMLCanvasElement; arms.getContext('2d')!.drawImage(deep, 0, 0); deep.before(arms); fades(arms); }
     } else this.back.remove();
     this.arms.dispose(); this.canvas.remove();
   }
