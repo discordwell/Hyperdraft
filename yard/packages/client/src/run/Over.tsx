@@ -71,7 +71,7 @@ export function Over() {
   const store = useStore();
   const snap = useSnap();
   const frame = useFrameNow();
-  const hard = useTip({ page: "t:hard", title: "Hard", line: hardDoes(store.pageGame.content) });
+  const hard = useTip({ page: "t:hard", title: "Hard", line: hardDoes(store.pageGame.content), large: true, width: 400 });
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   // A page opened again on a lost run is the page it was lost on.
