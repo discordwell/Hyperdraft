@@ -290,6 +290,19 @@ export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean 
 /** Where the Queen changes her game, as a sentence says it (foe-words/bets.ts `changesAt`), and what the mark there on her bar is called while a bet of hers on damage stands. */
 const TWO_THIRDS = "two thirds of her health";
 export const HER_CHANGE = `At ${TWO_THIRDS}`;
+/**
+ * Where she changes her game and what she bets on from there, on every bet of hers on damage and on her plate.
+ *
+ * Regression (a stranger's look, 2026-12-24): what the train dealt after her move met her new bet and took her past the
+ * place at once. That bet stands until she has paid it, and her box went on to say what she would do "once she is down to" it.
+ */
+const herPlace = ({ turns, missed }: Bet): string =>
+  turns === null ? `Once she is down to ${TWO_THIRDS}, she bets on your Block instead.` : turns === 0 ? `At ${TWO_THIRDS} she bets on your Block, so this is her last bet on your damage.` : `${turns} more damage brings her to ${TWO_THIRDS}, and she bets ${missed} on your Block instead.`;
+/**
+ * What a foe that bets does turn by turn, on its plate. Regression (a stranger's look, 2026-12-24): she has one move in her
+ * order, so her plate said that she does the same every turn, under the mark that says where she changes.
+ */
+const herGame = (bet: Bet): string => (bet.on === "block" ? "Each turn she bets on your Block." : `Each turn she bets on your damage. ${herPlace(bet)}`);
 /** What a foe does once it is down to a part of its health: where on its bar that is, its sign, its number where it has one (the health of what is thrown), and its words. */
 export type BarMark = { readonly hp: number; readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string };
 /** The same of this foe, `bet` the bet of hers that stands; null for one that does nothing then, or has. */
@@ -550,7 +563,7 @@ function betChips(p: PartView, i: IntentView, { stands, next }: HerBet, act: Foe
       : { ask: `have ${n} Block as your turn ends, and ${pays("health")}`, less: "Have less", unless: `have less than ${n} Block as your turn ends` };
   // The card held would change her game, and she counts that bet as this turn ends.
   const off = bet.on !== stands.on ? `This turn brings her to ${TWO_THIRDS}, so her bet of ${stands.n} is off.\n` : "";
-  const turns = bet.on === "block" ? "" : bet.turns === null ? `\nOnce she is down to ${TWO_THIRDS}, she bets on your Block instead.` : `\n${bet.turns} more damage brings her to ${TWO_THIRDS}, and she bets ${bet.missed} on your Block instead.`;
+  const turns = bet.on === "block" ? "" : `\n${herPlace(bet)}`;
   return [
     { glyph: BET_SIGNS[bet.on], n: count, of: n, times: 1, tip: `${off}${i.name}: ${says.ask}.\n${says.less}, and she hits you for ${lands}, and ${then(false)}.${turns}` },
     ...(count >= n ? [] : [{ glyph: "hit", n: lands, times: 1, tip: `${i.name}: ${lands} damage, if you ${says.unless}.` }]),
@@ -660,7 +673,7 @@ const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.
 
 /**
  * A foe's plate: its numbers, and what they say: its health, now and after the turn, and the order its moves come in, as
- * its page says it (`foeOrder`). What its next move does is each of its signs' own to say. The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
+ * its page says it (`foeOrder`), or what a foe that bets does (`herGame`). What its next move does is each of its signs' own to say. The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
  * train's view).
  */
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null, holds: Holds | null = HANGMANS, bets: readonly Bet[] = []): PlateModel {
@@ -680,7 +693,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const stands = bets.find((b) => b.foe === uid);
   const shown = intentOf(means, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null, stands === undefined ? null : { stands, next: turn?.bets.find((b) => b.foe === uid) });
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${left === null ? foeAfterLine(turn, uid) : left === e.hp ? "." : `, and ${left} as this turn ends.`}\n${house ? houseCalls(e.justIn) : foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}${left === null ? foeAfterLine(turn, uid) : left === e.hp ? "." : `, and ${left} as this turn ends.`}\n${house ? houseCalls(e.justIn) : stands !== undefined ? herGame(stands) : foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /** The carriage a foe's hook takes as the turn goes, and whether it gained Block in the last pass; undefined for a foe that takes none. */

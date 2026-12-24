@@ -138,7 +138,8 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
-  newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,
+  // Told after a bet she has just paid too, so it says of no bet that it is off.
+  newGame: (ev) => `She changes the game, and bets ${ev.n} on your Block instead.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

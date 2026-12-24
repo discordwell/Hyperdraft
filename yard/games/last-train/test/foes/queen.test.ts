@@ -169,7 +169,7 @@ describe("her second game, at two thirds of her health", () => {
 
   it("does not take a bet off that is met: she pays that as she moves, and then starts it", () => {
     const s = play(down(THERE + BUTT, BET - BUTT, { hand: ["headbutt"] }));
-    expect([her(s).hp, bet(s)]).toMatchObject([THERE, { on: "damage", n: BET, count: BET }]);
+    expect([her(s).hp, bet(s)]).toMatchObject([THERE, { on: "damage", n: BET, count: BET, met: { on: "block", n: SECOND }, turns: 0 }]);
     const { hits, state } = end(s);
     expect([hits, her(state).hp, bet(state)]).toMatchObject([[], THERE - BET, { on: "block", n: SECOND, chips: 1 }]);
   });
