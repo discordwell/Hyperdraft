@@ -43,7 +43,7 @@ export const ICONS = {
   idle: { name: 'Nothing to do', says: 'This ship can do nothing to that one.' },
   rock: { name: 'Rubble', says: 'Blocks of rock and ice. No shot and no torpedo goes through it.' },
   ices: { name: 'Ice', says: 'Plates of ice he pushes in between the two great ships when this turn ends. None comes where a great ship has gone.' },
-  arm: { name: 'Arm', says: 'Small ships of hers under an arm are crushed as he goes. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
+  arm: { name: 'Arm', says: 'As he goes, an arm crushes small ships of hers and takes 2 hull of her, once a turn. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
   winds: { name: 'Draws the cable in', says: 'Whenever a turn ends, the cable draws both ships one space nearer to each other, until they lie side by side.' },
   halves: { name: 'Breaks in two', says: 'At so much hull he breaks in two, and the blow that does it ends there. Both halves go on fighting.' },
   half: { name: 'His back', says: 'So much hull has the half that broke off. The match is won when both halves are gone.' },
