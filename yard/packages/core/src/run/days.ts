@@ -6,10 +6,13 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { deckCards, dropFromRun, leadDef } from "../engine/lookup.ts";
-import { runCondition, setFlag } from "./flags.ts";
+import type { Condition } from "../ops.ts";
+import type { Sym } from "../symbols.ts";
+import { caseDef, deckCards, dropFromRun, leadDef } from "../engine/lookup.ts";
+import { hasFlag, runCondition, setFlag } from "./flags.ts";
 import {
   actDef,
+  caseHint,
   caseIsPlayable,
   firstEliteBy,
   followLead,
@@ -59,6 +62,30 @@ export function bossCase(game: Game, run: RunState): CaseId {
   const read = topUp.length === 0 ? run : { ...run, kit: [...(run.kit ?? []), ...topUp] };
   const variant = boss.variants.find((v) => v.when.every((c) => runCondition(game, read, c)));
   return variant === undefined ? boss.fallback : variant.case;
+}
+
+/**
+ * The symbol the boss's case asks for most (rule 113), where whatever the run may still do leaves him the same one: null
+ * while a form he may yet be fought in asks for another. A flag once set stays set, and who was dealt is dealt; a piece
+ * of the kit can still be found or put back.
+ */
+export function bossHint(game: Game, run: RunState): Sym | null {
+  const settled = (c: Condition): boolean | null => (c.cond === "boss" ? runCondition(game, run, c) : c.cond === "flag" && hasFlag(run, c.flag) ? c.set : null);
+  const boss = actDef(game, run).boss;
+  const open: CaseId[] = [];
+  for (const { when, case: kase } of boss.variants) {
+    if (when.some((c) => settled(c) === false)) continue;
+    open.push(kase);
+    // The first that holds is his, so none after one that holds for good.
+    if (when.every((c) => settled(c) === true)) return oneHint(game, open);
+  }
+  return oneHint(game, [...open, boss.fallback]);
+}
+
+/** The hint all of these cases share, or null. */
+export function oneHint(game: Game, cases: readonly CaseId[]): Sym | null {
+  const [first, ...more] = new Set(cases.map((c) => caseHint(caseDef(game.content, c))));
+  return more.length > 0 ? null : (first ?? null);
 }
 
 /**

@@ -51,6 +51,15 @@ describe("what a player types", () => {
     expect(entryFaults({ ...wiki, same: { "Mana cost": "energy" } }).filter((f) => f.startsWith("same"))).toHaveLength(1);
   });
 
+  // Regression (2026-12-24): "goon turn 3" found nothing at all, for no page of a foe has the words "turn" and "3".
+  it("finds whoever is named whole, whatever else is written beside it", () => {
+    expect([first("old pincer turn 3"), first("kettle or wall")]).toEqual(["e:crab", "c:kettle"]);
+  });
+
+  it("answers which cards give a thing with the word for it", () => {
+    for (const q of ["which cards make block", "what gives block"]) expect([q, shown(q)!.groups[0]?.hits[0]?.doc.to]).toEqual([q, "t:block"]);
+  });
+
   it("finds a card by the number on it", () => {
     expect(first("12 block")).toBe("c:high_wall");
   });

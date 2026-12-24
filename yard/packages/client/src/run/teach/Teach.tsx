@@ -129,10 +129,13 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   // After the last position the way out is the one button.
   const end = over && said.at + 1 === said.of;
   const text = right === null ? lesson.asks : right ? lesson.answer : lesson.wrong;
+  // On a phone the card he has picked up stands where the words do, with its PLAY and SPEND beside it, and lies over them.
+  // Regression (a new player's phone, 2026-12-24): the words lay over PLAY, and nothing in sight played the card.
+  const raised = m.layout.phone === true && !over && snap.selected !== null;
   return (
     <>
       {over && (snap.obs?.screen.view === "encounter" ? <Rests /> : <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />)}
-      <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, zIndex: "var(--z-preview)" }}>
+      <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, zIndex: raised ? "calc(var(--z-preview) - 1)" : "var(--z-preview)" }}>
         <aside className="teach-note paper" role="note" aria-live="polite" data-lesson={said.at + 1} data-right={right === null ? undefined : String(right)}>
           <div className="teach-kicker">
             <span>

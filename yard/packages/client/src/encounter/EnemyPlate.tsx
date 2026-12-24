@@ -38,7 +38,7 @@ import { whoComes } from "./WayChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
-import { Along, along } from "./Along.tsx";
+import { along } from "./Along.tsx";
 import { BlockShield, HpBar, HpNumbers, Lock, StatusRow, bare, lockOf } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
@@ -111,7 +111,6 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
-      <Along uids={pv.enemies.map((e) => e.uid)} lying={props.m.lying.map((d) => d.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
         <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} plan={props.plan} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
@@ -182,7 +181,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const off = props.off.has(uid);
   // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
   const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
-  const ends = kept && !off && cut === undefined ? props.plan?.plan.foes[uid as EnemyUid]?.hp : undefined;
+  // So does whoever is hurt as it ends, by a step you fill or by the room. Regression (a first half hour, 2026-12-24): with the wheel about to
+  // fill, your own bar showed the 18 it would cost you and nobody else's did, and what it does to one who is Exposed was a guess.
+  const ends = off || cut !== undefined ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
   const to = cut ?? (ends !== undefined && ends < e.hp ? ends : undefined);
   const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;

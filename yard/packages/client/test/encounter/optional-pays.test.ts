@@ -38,6 +38,14 @@ describe("an optional step's pay, of each kind", () => {
     expect(tile.tip.line).not.toMatch(/never needs/i);
   });
 
+  // Regression (a first half hour, 2026-12-24): the wheel asked 3, was filled, and stood there asking 4 without a word.
+  it("says of the wheel in Taken for a Ride that it comes back asking 1 more, by its pencil and in its words", () => {
+    const { tile } = optionalOf("taken_for_a_ride");
+    expect(tile.reward.map((r) => [r.sym, r.n])).toContainEqual(["rewrite", "+1"]);
+    expect(tile.tip.line).toMatch(/Then it comes back, asking 1 more\.$/);
+    expect(optionalOf("rosa_hears_things").tile.tip.line).not.toMatch(/comes back/);
+  });
+
   it("draws the hot tip with no elite left as its gold: the coin and +15", () => {
     const tip: PartView = { part: "tip", gold: 15 };
     expect(rewardMarks([tip])).toEqual([{ sym: "coin", n: "+15" }]);

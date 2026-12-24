@@ -14,7 +14,7 @@ import type { AnyEntry, Ask, Entries, HintAt, SectionId, Turn } from "./entries.
 import { SECTION_OF, allEntries, bare, hintsOf } from "./entries.ts";
 
 /** Words that carry nothing of what is asked. */
-const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show mean means meaning meant".split(" "));
+const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show mean means meaning meant make makes give gives gain gains".split(" "));
 
 /** That something does not happen: told apart from its opposite, and said in many ways. */
 const NOT = new Set("not no nothing never none cant cannot wont dont doesnt didnt isnt arent wasnt couldnt wouldnt shouldnt havent hasnt aint unable".split(" "));
@@ -291,7 +291,7 @@ const LEAST = { asked: 0.3, named: 0.4 } as const, LONG_IS = 0.6, NOT_WHO = 0.6;
 export function find(index: Index, line: string): Found | null {
   const words = sought(line);
   if (words.length === 0) return null;
-  const asked = ASKS.test(line.trim()) || tokens(line).length >= 4, kind = kindOf(line), who = kind === "who";
+  const all = tokens(line), asked = ASKS.test(line.trim()) || all.length >= 4, kind = kindOf(line), who = kind === "who";
   const low = line.trim().toLowerCase(), whole = plain(line);
   const looks = words.map((w) => typed(index, w)), tells = looks.reduce((n, t) => n + t.tells, 0);
   const hits: Hit[] = [];
@@ -301,7 +301,9 @@ export function find(index: Index, line: string): Found | null {
     if (sum === 0) continue;
     const base = Math.max(sum / tells, ...doc.ways.map((w) => IS.asks * answers(index, looks, kind, w)));
     const name = doc.name.toLowerCase(), isName = plain(name) === whole, isAsked = (doc.entry?.it.asks ?? []).some((a) => plain(a) === whole);
-    if (base < (asked ? LEAST.asked : LEAST.named)) continue;
+    // Whoever writes a whole name means it, whatever stands beside it: "goon turn 3".
+    const written = doc.entry !== null && tokens(name).every((t) => all.includes(t));
+    if (base < (asked ? LEAST.asked : LEAST.named) && !written) continue;
     // A hint's head is a sentence and no name: a word that stands in it names nothing.
     const named = isName ? NAMED.name : isAsked ? NAMED.asked : doc.entry === null ? 0 : name.startsWith(low) ? NAMED.begins : name.includes(low) ? NAMED.has : 0;
     const said = low.length > 5 && doc.fields.some((f) => f.text.includes(low)) ? NAMED.says : 0;

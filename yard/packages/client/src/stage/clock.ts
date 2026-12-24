@@ -2,7 +2,8 @@
 //
 // While a replay runs it is the replay's own clock divided by the
 // speed factor, so Fast halves every move and a skip's 4 times speed carries
-// the stage with it; between replays it follows the client's clock, as fast. No motion
+// the stage with it; between replays it follows the client's clock, as fast. Under a drawer it stands still with the
+// replay (timeline.ts `waits`). No motion
 // reads performance.now(), so a frozen clock freezes the stage for a
 // screenshot (SPEC §14.2 `clock`).
 
@@ -40,7 +41,7 @@ export class StageClock {
         this.base = this.st - p;
       }
       this.st = Math.max(this.st, this.base + p);
-    } else this.st += Math.max(0, now - this.lastNow) / this.factor();
+    } else if (!this.timeline.waits()) this.st += Math.max(0, now - this.lastNow) / this.factor();
     this.lastNow = now;
     return this.st;
   }

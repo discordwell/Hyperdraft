@@ -18,6 +18,10 @@
 // for the mouse to go away and come to it, however long that is, and for the hand to be dealt. Regression (a player's
 // first half hour, 2026-12-23): the mark that turns the opening's pictures lay where END TURN stands. Clicking them on
 // at about one a second, his first turn on Hard was over before he had seen the room.
+//
+// A thing offered face down is the one press that is kept: where his hand has gone to it since the page came, and it lay
+// there, he meant it, and it is taken as soon as it has turned over. Regression (a run on film, 2026-12-24): a card of
+// the folder pressed in its first half second did nothing and said nothing.
 
 import { Settling } from "../../../../shell/src/ui/settle.ts";
 import { paced, pageHeld } from "../app/pace.ts";
@@ -30,6 +34,8 @@ export const STILL_MS = 2000;
 export const STILL_PX = 40;
 /** How long a choice has stood in one place before it takes a press, in ms: sooner, he pressed what he had seen there before. */
 export const STAND_MS = 250;
+/** How long a thing that lies face down has lain in one place before a press on it is meant for it, in ms. */
+export const LIES_MS = 100;
 /** How far a choice slides, in window px, and is still where he saw it: a card that lifts under the pointer. */
 const SLIDE_PX = 12;
 /** How long the choices are watched after something that can move them, and after one has moved. */
@@ -38,7 +44,7 @@ const WATCH_MS = 1000;
 export type Point = { readonly x: number; readonly y: number };
 type Hand = Point & { readonly finger: boolean };
 
-const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-off]";
+const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-off], [data-beside]";
 /** The controls that cannot be taken back: an action, or another run begun. */
 const SPENDS = '[data-action-key], [data-look-key], [data-control="again"], [data-control="witness"]';
 /** The pictures: each is a page, and a press anywhere on it goes on. */
@@ -54,6 +60,9 @@ const DEALING = "[data-dealing]";
 /** How much of its light a control has while it takes no press yet, and how it comes to the rest: late, so that what looks lit is. */
 const DIM = 0.55;
 const LIGHTS = "cubic-bezier(0.8, 0, 0.9, 0.5)";
+/** What lies face down in an offer and turns over, and the movement that shows its face (run/TurnUp.tsx, run/style.ts). */
+const TURNS = ".turn-face";
+const TURNS_UP = "turns-up";
 const MOVERS = ["load", "animationstart", "transitionrun", "scroll", "pointerdown"] as const;
 
 /** The control or picture a press on `target` goes to, if the rule is for it. */
@@ -67,6 +76,9 @@ function pressedOf(target: EventTarget | null): Element | null {
 const forGood = (el: Element): boolean => el.matches(SPENDS) && el.closest(FIGHT) === null;
 /** The page `el` shows: a button drawn again for another answer is another button. */
 const shows = (el: Element | null): string => (el === null ? "" : NAMES.map((n) => el.getAttribute(n) ?? "").join("|"));
+
+/** Whether its face is still to come. */
+const faceDown = (el: Element): boolean => (el.querySelector(TURNS)?.getAnimations() ?? []).some((a) => (a as CSSAnimation).animationName === TURNS_UP && a.playState !== "finished");
 
 const endsTurn = (el: Element): boolean => el.matches(ENDS_TURN);
 
@@ -87,6 +99,8 @@ export class Aim {
   private rests: Hand | null = null;
   /** When he last pressed where nothing took it yet. */
   private vain = -Infinity;
+  /** All of the page, as it last came. */
+  private page: Element | null = null;
   /** What took the last press: its click goes there and nowhere else. */
   private taken: Element | null = null;
   private showed = "";
@@ -102,6 +116,7 @@ export class Aim {
   /** A page has come in place of another: `root`, all of it. */
   turned(root: Element): void {
     this.rests = this.here;
+    this.page = root;
     this.arrives(root);
   }
 
@@ -123,12 +138,12 @@ export class Aim {
     return true;
   }
 
-  /** Whether a choice stands where it has stood long enough to be seen there. */
-  private stands(el: Element, at: number): boolean {
+  /** Whether a choice stands where it has stood long enough to be seen there, or for `ms`. */
+  private stands(el: Element, at: number, ms = STAND_MS): boolean {
     const was = this.place.get(el);
     if (was === undefined) return true;
     const r = el.getBoundingClientRect();
-    return at - was.at >= STAND_MS && Math.hypot(was.x - r.left, was.y - r.top) <= SLIDE_PX;
+    return at - was.at >= ms && Math.hypot(was.x - r.left, was.y - r.top) <= SLIDE_PX;
   }
 
   /** Whether `el` takes a press at `at`, made at `p` (absent: anywhere on it). */
@@ -139,6 +154,11 @@ export class Aim {
     if (!forGood(el)) return true;
     const still = this.last !== null && !this.left && (p === null ? nearBox(box, this.last) : near(this.last, p));
     return this.stands(el, at) && (!still || this.rested(el, at));
+  }
+
+  /** Whether a press at `p` is the second of a double click, the first of which has just brought this page. */
+  private again(at: number, p: Point): boolean {
+    return this.page !== null && this.last !== null && !this.left && near(this.last, p) && !this.quick.settled(this.page, at);
   }
 
   /** Whether what stands at `box` came up under his hand, which has not moved since (`p`: where he presses it). */
@@ -163,10 +183,32 @@ export class Aim {
     return ms;
   }
 
+  /** Whether a press at `p` on a thing offered that lies face down is meant for it: it lies there, and his hand has gone to it since the page came. */
+  private meant(el: Element, at: number, p: Point): boolean {
+    return faceDown(el) && forGood(el) && this.place.has(el) && this.stands(el, at, LIES_MS) && !this.under(el.getBoundingClientRect(), p) && (this.last === null || this.left || !near(this.last, p));
+  }
+
+  /** The thing face down that took the last press, until it is taken or he presses another. */
+  private kept: Element | null = null;
+
+  /** Takes what is kept as soon as it has turned over and stands; what has gone from the page by then, or shows another thing, is not taken. */
+  private takesKept(el: Element, shown: string): void {
+    const look = (at: number): void => {
+      if (this.kept !== el) return;
+      const there = el.isConnected && el.closest("[inert]") === null && shows(el) === shown;
+      if (there && (faceDown(el) || !this.stands(el, at))) return void requestAnimationFrame(look);
+      this.kept = null;
+      if (there) (el as HTMLElement).click();
+    };
+    requestAnimationFrame(look);
+  }
+
   /** A press at `at` on `target`: whether it goes there. */
   press(target: EventTarget | null, at: number, p: Point, finger = false): boolean {
     const el = pressedOf(target);
-    const goes = el === null || this.ready(el, at, p);
+    this.kept = el !== null && this.meant(el, at, p) ? el : null;
+    if (el === null && this.again(at, p)) return false;
+    const goes = el === null || this.kept !== null || this.ready(el, at, p);
     this.taken = goes ? el : null;
     this.showed = shows(this.taken);
     if (goes) {
@@ -174,6 +216,7 @@ export class Aim {
       if (el !== null) this.rests = null;
       this.went(p, finger);
       this.keepLights(at);
+      if (this.kept !== null) this.lit.get(this.kept)?.finish();
     } else {
       this.vain = at;
       this.lights(el, at);
@@ -193,6 +236,10 @@ export class Aim {
   click(target: EventTarget | null, at: number): boolean {
     const el = pressedOf(target);
     if (el === null) return true;
+    if (el === this.kept) {
+      this.takesKept(el, this.showed);
+      return false;
+    }
     if (forGood(el)) return el === this.taken && shows(el) === this.showed;
     return el === this.taken || this.quick.settled(el, at);
   }

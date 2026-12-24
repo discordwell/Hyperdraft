@@ -265,13 +265,13 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // Debtors, then he fights whatever the player does, and the loft charges interest after a five-turn countdown.
   it("the Ragman: 220 HP; one round behind his Debtors (Call a Debtor, Hooked Pole 13, Collect 5 for each Debtor, Call Another Debtor), then Hooked Pole, Hooked Pole, Two Hooks, repeating; the loft counts down 5 turns, then he gains 2 Grit every turn", () => {
     const { log } = watch(begin(THE_LEDGER_CAGE, { hp: 200 }), 7);
-    // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow; the
+    // With both Debtors standing Call in a Debt brings no one and says nothing of it (2026-12-24), but its Grit still lands, so the hits after it grow; the
     // debts are never read here, and from his fifth action he fights all the same.
     expect(log.map((l) => l.intents)).toEqual([
       ["Shove 4", "Call a Debtor: 1 Debtor arrives"],
       ["Shove 4", "Hooked Pole 13", "Shove 4"],
       ["Shove 4", "Collect 5x2", "Shove 4"],
-      ["Shove 4", "Call Another Debtor: no Debtors arrive and gains 2 Grit", "Shove 4"],
+      ["Shove 4", "Call Another Debtor: gains 2 Grit", "Shove 4"],
       ["Shove 4", "Hooked Pole 15", "Shove 4"],
       ["Shove 4", "Hooked Pole 15", "Shove 4"],
       ["Shove 4", "Two Hooks: 13 damage twice and gains 2 Grit", "Shove 4"],
@@ -311,6 +311,21 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(enc(s).enemies.filter((e) => e.enemy === DEBTOR)).toHaveLength(2);
   });
 
+  // Regression: read out within the first two turns, the debts sent the Debtors home and he called one more.
+  it.each([1, 2])("the debts read out on turn %i, he calls nobody any more: the call he shows is struck out, and nobody comes", (turn) => {
+    let s = start(g, { case: "t_debts", deck: [...Array<string>(5 * (turn - 1)).fill("duck"), "t_lips", ...Array<string>(20).fill("duck")], hp: 200 });
+    for (let t = 1; t < turn; t++) s = endTurn(s);
+    const shown = () => enc(s).enemies.find((e) => e.enemy === RAGMAN)!.intent!.action;
+    const next = step(g, s, spendAction([cardUid(5 * (turn - 1) + 1)]));
+    if (!next.ok) throw new Error("refused");
+    s = next.state;
+    expect(shown()).not.toBe("open_the_ledger");
+    for (let t = 0; t < 6; t++) {
+      expect(enc(s).enemies.map((e) => e.enemy)).toEqual([RAGMAN]);
+      s = endTurn(s);
+    }
+  });
+
   it("Debtor: 8 HP, always shoves for 4", () => {
     const { log } = watch(begin("t_debtor"), 3);
     expect(first(log)).toEqual(["Shove 4", "Shove 4", "Shove 4"]);
@@ -326,8 +341,8 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     let o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    // A Call in a Debt that brings no one still gains him 2 Grit, so it is not an action that does nothing (rule 155).
-    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 4", null], ["Call Another Debtor: no Debtors arrive and gains 2 Grit", null], ["Shove 4", null]]);
+    // A Call in a Debt that brings no one tells only what it does (2026-12-24), and still gains him 2 Grit, so it is not an action that does nothing (rule 155).
+    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 4", null], ["Call Another Debtor: gains 2 Grit", null], ["Shove 4", null]]);
     s = endTurn(s, [16]);
     const ragman = enc(s).enemies;
     // Turn 4's Call in a Debt was swapped as it acted: he counts it twice, 7 twice, and gains 2 Grit.

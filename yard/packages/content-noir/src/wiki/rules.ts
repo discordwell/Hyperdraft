@@ -53,7 +53,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
   27: "A card you let go on a step puts its symbols there. All your other spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
   28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens.",
-  29: "**Bad hand:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any of this turn's symbols or wilds, you get 1 wild, placed on the case, whatever the optional step took. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
+  29: "**Bad hand:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any symbol they showed, or for a Hunch's wilds, you get 1 wild, placed on the case, whatever the optional step took and whatever a Fill put there this turn.",
 
   // The case
   30: "Every case has steps, in beats that open one after another (rule 183).",
@@ -70,7 +70,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
   42: "The case goes first, and the optional step takes what the case has no use for. Put the optional step first, and it takes as many of this turn's symbols and wilds as it can, leaving the case the most it can use. One that changes the fight itself, such as Hold the lamp, takes none unless you put it first.",
-  43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96).",
+  43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96). What you have that happens whenever a step fills happens for this one too.",
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
   181: "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
@@ -100,7 +100,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   177: "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before, and first acts in that turn's enemy turn. A wave due on an earlier wave's turn comes the turn after.",
   178: "A wave due on \"turn N or N+1\" comes in on either at even odds, by a coin tossed as the intents of turn N−1 are shown.",
   179: "**The tell:** during the turn before a wave comes in on its turn, the screen shows who comes, fixed when the tell first shows; how many, after rule 55's cap where it can still cut them; and where from.",
-  180: "The room is cleared whenever no enemy is on the board in a case with enemies. Then the first wave still to come, in the case's order, comes in at once.",
+  180: "The room is cleared whenever no enemy is on the board in a case with enemies. Then the first wave still to come, in the case's order, comes in at once. While beaten people lie there who will get up, a wave with a turn of its own waits for that turn.",
   184: "**Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander. Nothing targets, hits or counts one. A person may leave the picture as a step fills.",
   // Traits (story v2 BUILD R6, rule 192 there; story v3 section 5's words; Her Mark stage 4, wave b, 2026-12-10): the next
   // free number as it landed, after the hot tip (187).
@@ -114,7 +114,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   68: "An effect does its parts one at a time, in the order written. A part on several targets works on the targets on the board as that part starts, one at a time from left to right.",
   69: "After each hit, the game checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, then whether the room is cleared (rule 180).",
   70: "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it, but the rest of the damage of a card that targeted it hits the leftmost enemy instead. \"The target\" still means the enemy that died.",
-  71: "A card that targets an enemy can be played only while an enemy is on the board. A card without a target can always be played.",
+  71: "A card that targets an enemy can be played only while an enemy is on the board, unless it also gives you something (Block, a card, energy, Grit): then it can be played with nobody there, for that alone. A card without a target can always be played.",
   72: "**Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts). Yours lasts through turn 1 (rule 13).",
   73: "**Grit** adds 1 damage per stack to each hit of its owner's attacks, and lasts until the case ends.",
   74: "**Exposed:** its owner takes 50% more attack damage.",
@@ -153,7 +153,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   92: "A wild shares a symbol with every card; a card with no symbols shares none.",
   93: "A card stays Paired until it leaves your hand. Playing or spending its neighbour does not change that.",
   94: "\"Paired:\" text on a card applies only while that card is Paired.",
-  157: "A card that \"becomes Paired\" as you draw it is the drawn card only, not the card to its left that it pairs with, so Matchbook gives Block once per draw.",
+  157: "A card you draw that pairs with the one to its left counts as one card that \"becomes Paired\", so Matchbook gives its Block once. A card in your hand that something makes Paired, or that comes back to it Paired, counts too.",
   163: "A spent card counts as Paired if it was Paired when it left your hand.",
 
   // Encounters and the run
@@ -195,7 +195,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   195: "**Somebody at the door:** on each morning from the act's second on that no caller comes, somebody stands at the office door with one thing to sell. Buying takes no day, and he is gone when the day is.",
   116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
-  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays money but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
+  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that still pays its money and its relic but gives you 3 cards to choose from instead of 5, and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
@@ -209,7 +209,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new on every visit.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics you do not own, other than boss relics; one boss relic from under the counter; and one card removal, never of your last Attack card. Its stock is new after a visit where you bought something, and with each new act.",
   127: "Cards cost $50, $75 or $150 by rarity, relics $150, $250 or $300 (a shop-only relic $150), the boss relic $350, and a removal $75 plus $25 for each removal already bought this run.",
   128: "You start each run with $99.",
 
@@ -239,7 +239,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
   148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step asking for 1 more symbol (the earliest on a tie; a two-way step counts by its symbols), on top of any Hard changes.",
   149: "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",
-  150: "Your **profile** records how many runs you have finished and how far each got. It chooses only the Room 9 scene, Act 1's cold-open variant (one you have not seen first) and Strand's warning. It never changes what a seed deals; a seeded replay names the variant it plays.",
+  150: "Your **profile** records how many runs you have finished and how far each got. It chooses only the Room 9 scene, Act 1's cold-open variant (one you have not seen first) and Strand's warning. The cases you met last time are kept back, so the same seed can open on others; your cards and the odds never change by it. A seeded replay names the variant it plays.",
   161: "Without a profile, Act 1's cold-open variant is chosen by the run's seed.",
 };
 
