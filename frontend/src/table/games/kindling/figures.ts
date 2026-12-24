@@ -11,7 +11,7 @@ interface Measure {
   /** Its face, in shares of the figure: across, down, and how wide by its height. */
   face?: number[];
   looks?: string;
-  /** One of the vast: from where to where it reaches, in hundredths of its width, from its crown down (`scripts/kindling/edges.py`). */
+  /** From where to where it reaches, in hundredths of its width, from its crown down (`scripts/kindling/edges.py`). */
   edge?: number[][];
 }
 
@@ -25,12 +25,13 @@ export const smoke = (form: string) => files[`./figures/${form}.ghost.webp`];
 /** Turned round, when it does not look the way its side does. */
 export const turned = (form: string, faces: 1 | -1) => (measure(form).looks === 'left' ? 1 : measure(form).looks === 'right' ? -1 : 0) === faces;
 
-/** The outline of one of the vast as a path to clip by, its figure being so `tall`; below it, all goes on as its foot does. */
-export function outline(form: string, mirror: boolean, tall: (share: number) => string): string | undefined {
-  const rows = measure(form).edge;
+/** The outline of a figure that is so `tall` as a path to clip by; below it, all goes on as its foot does. Of the shadow it casts: `cast`, `tall` as that is. */
+export function outline(form: string, mirror: boolean, tall: (share: number) => string, cast = false): string | undefined {
+  const m = measure(form), rows = m.edge, s = (cast && m.shadow) || { x: 0, y: 0, w: 1, h: 1 };
   if (!rows) return undefined;
-  const from = rows.map(([l, r]) => (mirror ? [100 - r, 100 - l] : [l, r]));
-  const side = (x: 0 | 1) => from.flatMap((row, i) => [`${row[x]}% ${tall(i / rows.length)}`, `${row[x]}% ${i + 1 < rows.length ? tall((i + 1) / rows.length) : '100%'}`]);
+  const from = rows.map((row) => row.map((x) => +(s.x * 100 + x * s.w).toFixed(1))).map(([l, r]) => (mirror ? [100 - r, 100 - l] : [l, r]));
+  const down = (i: number) => (i < rows.length ? tall(s.y + (s.h * i) / rows.length) : '100%');
+  const side = (x: 0 | 1) => from.flatMap((row, i) => [`${row[x]}% ${down(i)}`, `${row[x]}% ${down(i + 1)}`]);
   return `polygon(${[...side(0), ...side(1).reverse()].join(', ')})`;
 }
 

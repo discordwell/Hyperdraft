@@ -54,24 +54,22 @@ it('the tap that opened it presses nothing in it; the next one does', () => {
   expect(back).toHaveBeenCalledOnce();
 });
 
-it('a finger that touches one looks at it first, unless the game says that all of it is seen', () => {
+it('a word that a finger touches does what it says; a card, and what is left to chance, is looked at first', () => {
   const press = (name: string) => { fireEvent.pointerDown(screen.getByText(name), { pointerType: 'touch' }); fireEvent.click(screen.getByText(name), { detail: 1, clientX: 90 }); };
-  const make = vi.fn(), ways = [0, 1].map((n) => ({ id: `w${n}`, kind: 'play', label: `Way ${n}`, source: 'tip', targets: [], modes: [n], placement: null, x: null, why_not: null })) as unknown as Move[];
-  const game = { Face: () => null };
+  const make = vi.fn(), way = (n: number, chance: boolean) => ({ id: `w${n}`, kind: 'play', label: `Way ${n}`, source: 'tip', targets: [], modes: [n], placement: null, x: null, why_not: null, chance }) as unknown as Move;
+  const ways = [way(0, false), way(1, false), way(2, true)], game = { Face: () => null };
   shows([], [], { make, game: game as unknown as Play['game'] }, undefined, ways);
   press('Way 1');
-  expect(make).not.toHaveBeenCalled();
+  expect(make.mock.calls).toEqual([[ways[1]]]);
+  press('Way 2');
+  expect(make).toHaveBeenCalledOnce();
   expect(screen.getByText('Tap again')).toBeTruthy();
   cleanup();
-  shows([], [], { make, game: { ...game, atOnce: (_m: Move, _b: unknown, touch: boolean) => touch } as unknown as Play['game'] }, undefined, ways);
-  press('Way 1');
-  expect(make).toHaveBeenCalledWith(ways[1]);
-  cleanup();
-  shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // cards too, and with a mouse
+  shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // a game that shows all of it says so: cards too, and with a mouse
   const goose = document.querySelector('[data-move=goose]')!;
   fireEvent.pointerDown(goose, { pointerType: 'mouse' });
   fireEvent.click(goose, { detail: 1, clientX: 90 });
-  expect(make).toHaveBeenCalledWith(moves[1]);
+  expect(make).toHaveBeenLastCalledWith(moves[1]);
 });
 
 // "Choose two" of five cards: a click on one, a click on another, "End turn", and nothing had been taken. What the second click does came up only after the first (2026-12-24).

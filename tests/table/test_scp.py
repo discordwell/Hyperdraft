@@ -187,3 +187,45 @@ def test_the_board_sends_the_other_reading_only_with_cards_of_the_other_side():
         assert any("across" in c for c in known if c["side"] != seat)
         for c in known:
             assert c.get("across", "") == (across(c["text"], SEATS.index(c["side"])) if c["side"] != seat else "")
+
+
+# The Midnight Directive gave them seven actions, and their dots said "0 left" (2026-12-24).
+@pytest.mark.parametrize("late, side", [(3, GUARDS), (-1, GUARDS), (-9, GUARDS), (0, GUARDS), (-2, THIEVES), (0, THIEVES)])
+def test_the_board_says_how_many_actions_the_next_turn_begins_with(late, side):
+    s = site()
+    if side == GUARDS:
+        pass_turn(s)
+    s.flags[C.LATE[side]] = late
+    told = seen(s, SEATS[1 - side])
+    assert told["you"]["actions_next"] == 0 < told["you"]["actions"], "their turn is on"
+    assert f"{told['foe']['actions_next']} actions next turn" in GAME.tell(told)
+    pass_turn(s)
+    assert s.acts == told["foe"]["actions_next"]
+
+
+def test_a_card_that_gives_actions_next_turn_is_on_the_board_at_once():
+    s = site()
+    s.cards = (*s.cards, next(c for c in C.BOOK.values() if c.name == "The Midnight Directive"))
+    directive = len(s.cards) - 1
+    s.hand[GUARDS].append(directive)
+    s.money[GUARDS] = 20
+    s.do(next(m for m in s.moves() if m[:2] == ("play", directive)))
+    pass_turn(s)
+    assert seen(s, "thieves")["foe"]["actions_next"] == C.ACTIONS[GUARDS] + 3
+
+
+@pytest.mark.parametrize("seat", SEATS)
+def test_when_the_match_is_over_nothing_is_hidden_any_more(seat):
+    """The doors, what lay behind the curtains and the other hand: they turn over as in the other games (2026-12-24)."""
+    s = site()
+    laid(s, hold(s, GUARDS, lambda card: card.kind == ORDER), 2, 1, hold(s, GUARDS, is_door("wall")))
+    pass_turn(s)
+    laid(s, hold(s, GUARDS, lambda card: card.kind == MONSTER), 3, 0)
+    s.finish(GUARDS, "burned out")
+    before, game = seen(s, seat), Game(s)
+    end = GAME.at_end(game, seat)
+    assert before["foe"]["hand_size"] > len(before["foe"]["hand"])
+    assert not any(card.get("hidden") for card in end["cards"].values())
+    assert len(end["foe"]["hand"]) == end["foe"]["hand_size"] == before["foe"]["hand_size"]
+    assert [bool(c["card"]) for c in end["cells"]] == [bool(c["card"]) for c in before["cells"]]
+    assert seen(s, seat) == before, "the match itself is as it was"

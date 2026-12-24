@@ -141,7 +141,8 @@ export function fatesOf(before: Board, after: Board, dies: Dies = diesByDefault)
   return fates;
 }
 
-function listAt(board: Board | null, path: string): unknown[] {
+/** The list at a path, as the board has it. One that is alone there is a list of one. */
+export function listAt(board: Board | null, path: string): unknown[] {
   let here: unknown = board;
   for (const key of path.split('.')) here = typeof here === 'object' && here !== null ? (here as Record<string, unknown>)[key] : undefined;
   return Array.isArray(here) ? here : typeof here === 'string' ? [here] : [];
