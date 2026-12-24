@@ -39,10 +39,12 @@ const NO_SHIP: ReadonlySet<string> = new Set(["station", "cable"]);
 /** The address of its picture; null for what is no ship. */
 export const craftOf = (id: string): string | null => painted(`foe/${id}`) ?? (NO_SHIP.has(id) ? null : painted(`foe/${standIn(id)}`));
 
+/** By so many degrees it is turned on a page. */
+export const turnedBy = (id: string): number => (endless(id) ? 0 : -13);
 export function Craft({ id, w, n = 0, dead = false, own = false, afar = false }: { readonly id: string; readonly w: number; /** Which of its fight it is: the corvettes beside one another are not the same. */ readonly n?: number; /** Nothing on it is lit any more. */ readonly dead?: boolean; /** Nobody stands in for it: without a picture of its own it is the dark shape of its people. So it is with whoever ends an act, for another ship there would be another end (asked for so, 2026-12-23). */ readonly own?: boolean; /** It lies on the map. */ readonly afar?: boolean }) {
   // On trial a ship is the very one that is met then (asked for so, 2026-12-23).
   const corvette = smallShip(id, n, own, afar);
-  if (corvette !== null) return <span className="pl-craft" data-ship={id} data-endless={endless(id) || undefined} data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7, rotate: endless(id) ? "none" : "-13deg", background: corvette.map((x) => `url("${x}") center / contain no-repeat`).join() }} />;
+  if (corvette !== null) return <span className="pl-craft" data-ship={id} data-endless={endless(id) || undefined} data-dead={dead || undefined} style={{ display: "inline-block", width: w, height: w * 0.7, rotate: `${turnedBy(id)}deg`, background: corvette.map((x) => `url("${x}") center / contain no-repeat`).join() }} />;
   const url = own ? painted(`foe/${id}`) : craftOf(id);
   if (url !== null) return <img className="pl-craft" data-dead={dead || undefined} src={url} alt="" style={{ width: w, height: w * 0.7, objectFit: "contain" }} />;
   const people = peopleOf(id) ?? "melk";

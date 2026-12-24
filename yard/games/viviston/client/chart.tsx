@@ -19,7 +19,7 @@ import type { Cost } from "../fight/cost.ts";
 import { repays } from "../fight/types.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { BackFace } from "./back.tsx";
-import { Craft } from "./craft.tsx";
+import { Craft, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
@@ -34,6 +34,7 @@ import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
+import { lightAtStop } from "../look/city/before.ts";
 import { CityOnMap } from "../look/city/map.tsx";
 import { Icon } from "../look/icon.tsx";
 import { theShips } from "../look/late.ts";
@@ -318,7 +319,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
-        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined ? null : spot(end.id)} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {

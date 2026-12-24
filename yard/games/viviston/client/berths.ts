@@ -57,8 +57,10 @@ export function cityAt(act: number | undefined, { w, h }: Size, l: Layout): City
   if (act === 2) return l.phone ? { near: "far", x: w - 66, y: h - 66, w: 120, number: { x: w - 66, y: h - 14 } } : { near: "middle", x: w - 204, y: h - 159, w: 360, number: { x: w - 204, y: h - 34 } };
   return l.phone ? { near: "far", x: w - 118, y: h - 53, w: 89, number: { x: w - 118, y: h - 16 } } : { near: "far", x: w - 120, y: h - 187, w: 197, number: { x: w - 120, y: h - 109 } };
 }
+/** So far before the city on her side, in its own widths, whoever lies before it reaches (`look/city/before.ts`). */
+export const AHEAD = 0.14;
 /** What of it nothing is to lie over: its number, and the city itself while it does not stand behind all the rest. */
-export const cityRects = (act: number | undefined, size: Size, l: Layout): readonly Rect[] => { const { near, x, y, w, number } = cityAt(act, size, l); return [...(near === "near" ? [] : [{ x, y, w: w / 2, h: w * 0.287 }]), { ...number, w: l.phone ? 26 : 42, h: l.phone ? 9 : 15 }]; };
+export const cityRects = (act: number | undefined, size: Size, l: Layout): readonly Rect[] => { const { near, x, y, w, number } = cityAt(act, size, l); return [...(near === "near" ? [] : [{ x: x - w * AHEAD * 0.5, y, w: w * (0.5 + AHEAD * 0.5), h: w * 0.287 }]), { ...number, w: l.phone ? 26 : 42, h: l.phone ? 9 : 15 }]; };
 /** The sign of what a ship at a stop asks for: how large its letters are, half its width and height, and how far under the stop it stands. */
 const SIGN = { desk: { px: 18, w: 25, h: 11, off: 5 }, phone: { px: 13, w: 18, h: 8, off: 2 } } as const;
 export type Signed = Rect & { readonly icon: NonNullable<ReturnType<typeof asksOf>>["icon"]; readonly n: number; readonly px: number };
@@ -115,7 +117,7 @@ export function charted(act: number, stops: readonly SeenStop[], size: Size, l: 
     not: [...[...signs.values()].map(({ x, y, w, h }) => ({ x0: x - w, x1: x + w, y0: y - h, y1: y + h })), ...[...faces.values()].map(({ x, y }) => ({ x0: x - wide, x1: x + wide, y0: y - wide, y1: y + wide })), ...city.map(({ x, y, w, h }) => ({ x0: x - w - 12, x1: x + w + 12, y0: y - h - 8, y1: y + h + 8 })), ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
   });
   // No moon stands among the ships or behind the city, and none behind Undo or in the bearing circle.
-  const drawn = [...(l.phone ? [] : city.flatMap(({ x, y, w, h }) => [-0.7, 0, 0.7].flatMap((a) => [-0.6, 0, 0.6].map((b) => ({ x: x + a * w, y: y + b * h }))))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...faces.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
+  const drawn = [...(l.phone ? [] : city.flatMap(({ x, y, w, h }) => [-1, -0.5, 0, 0.5, 1].flatMap((a) => [-0.6, 0, 0.6].map((b) => ({ x: x + a * w, y: y + b * h }))))), ...[16, 40, 64].map((x) => ({ x, y: size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: size.w * 0.07 + x * size.h, y: size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...faces.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
   return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, faces, signs, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
 }
 

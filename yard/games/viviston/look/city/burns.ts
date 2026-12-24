@@ -1,8 +1,8 @@
 // The moment a light of Viviston goes out, or comes on again. One clock for every picture of the city on the page and for the number beside it, so all of them show the same light at the same time; it goes on from one page to the next. The number changes when the light has gone, not before (asked for so, 2026-12-24).
 import { pace, quick, sails, strokes } from '../../client/move/pace.ts';
 
-/** ms as drawn. So long a light takes to go, and has gone, for the number, so long after it began. */
-const LONG = { out: 560, on: 1700 } as const, GONE = 400;
+/** ms as drawn. So long a light takes to go, and has gone, for the number, so long after it began: the stroke, the dark and the number are one moment, on the map and in the bar (asked for so, 2026-12-24). What is left of its time it glows after. */
+const LONG = { out: 560, on: 1700 } as const, GONE = 170;
 /** One that comes was carried there: it flies over from her for this share of its time, and then the quarter catches. It is what the whole run was for, each container one light, and is as much to be seen as the going out (asked for so, 2026-12-24). */
 const FLIES = 0.5, CAME = LONG.on * FLIES;
 /** When the last one has caught, all that is lit swells once, so long and from so long after it came. */
@@ -25,8 +25,8 @@ function plan(goes: readonly number[], on: number, from = 0): Plan {
   const gone = goes.at(-1), comes = row(on, 'on', Math.max(from, gone === undefined ? 0 : gone + GONE + 160)), last = comes.at(-1);
   return { goes, comes, ends: last === undefined ? (gone === undefined ? 0 : gone + LONG.out) : last + CAME + HAILS.after + HAILS.long };
 }
-/** Where she lies: one after another, at once. */
-const lying = (out: number, on: number): Plan => plan(row(out, 'out', FLASH), on);
+/** Where she lies: one after another. Somebody hums before each, and is cut off as it is dark (`CUT` in client/sound/page.ts). */
+const HUMS = 390, lying = (out: number, on: number): Plan => plan(row(out, 'out', HUMS), on);
 /** Of the lights there were, `out` go in so many days and `on` come on again where she arrives. */
 export const between = (was: number, is: number, days: number): { readonly out: number; readonly on: number } => { const out = Math.max(0, was - is, Math.min(was, days)); return { out, on: Math.max(0, is - (was - out)) }; };
 /** The lights of a journey of so many days, from `was` to `is`. One goes as she passes the stroke of its day, so that a long way is no wait at its end; what comes on again waits until she is there (asked for so, 2026-12-24). `stays`: how long after she has sailed the page stays so that all of it is seen; and when each is dark or lit; ms as drawn, from the moment she sets out. */
@@ -46,7 +46,7 @@ const says = (n: number): void => { if (said === n) return; const from = said; s
 /** The number is seen to change, wherever it stands. */
 function swells(up: boolean): void {
   const color = up ? '#ffe2a8' : '#ff9384';
-  document.querySelectorAll('.hf-bar [data-value-of="lights"] > .hf-turns, .lk-viviston-left').forEach((el) => el.animate([{ scale: '1' }, { scale: '1.16', color, offset: 0.3 }, { scale: '1', color, offset: 0.7 }, { scale: '1' }], { duration: 520, easing: 'ease-out' }));
+  document.querySelectorAll('.hf-bar [data-value-of="lights"] > .hf-turns, .lk-viviston-left').forEach((el) => el.animate([{ scale: '1' }, { scale: '1.16', color, offset: 0.3 }, { scale: '1', color, offset: 0.7 }, { scale: '1' }], { duration: 400, easing: 'ease-out' }));
 }
 function walk(): void {
   const t = now();
@@ -100,8 +100,8 @@ export const burns = {
 };
 if (typeof window !== 'undefined') for (const what of ['pointerdown', 'keydown'] as const) window.addEventListener(what, () => burns.press(), true);
 
-/** The lamp of a light that goes, by how far on it is: it flares up so that the eye goes there, falters three times and is an ember before it is dark. Over 1 it is larger. One that comes flares up as it lands. */
-const GOES = [[0, 1], [0.06, 2.2], [0.13, 1.7], [0.18, 0.25], [0.23, 1.15], [0.33, 0.95], [0.38, 0.12], [0.44, 0.85], [0.5, 0.65], [0.55, 0.1], [0.6, 0.4], [0.68, 0.18], [1, 0]] as const;
+/** The lamp of a light that goes, by how far on it is: it flares up so that the eye goes there, is dark at `GONE`, and falters twice more as an ember. Over 1 it is larger. One that comes flares up as it lands. */
+const GOES = [[0, 1], [0.05, 2.2], [0.13, 1.7], [0.21, 0.9], [0.3, 0.08], [0.4, 0.4], [0.48, 0.07], [0.57, 0.22], [0.67, 0.05], [1, 0]] as const;
 const COMES = [[0, 0], [FLIES, 0], [FLIES + 0.035, 3.4], [FLIES + 0.13, 2.2], [0.85, 1.2], [1, 1]] as const;
 export function lampAt({ on, t }: Turning): number {
   const way = on ? COMES : GOES, i = way.findIndex(([at]) => at >= t); if (i <= 0) return way[0][1];
@@ -111,5 +111,5 @@ export function lampAt({ on, t }: Turning): number {
 export const hitAt = ({ on, t }: Turning): number => (on ? 0 : Math.max(0, 1 - t / 0.42) ** 1.4);
 /** One of its windows, `k` from 0, the farthest from the lamp, to 1, beside it: they go dark from the outside in, and come on from the lamp out. */
 export function windowAt({ on, t }: Turning, k: number): number {
-  const at = on ? FLIES + 0.03 + 0.38 * (1 - k) : 0.08 + 0.46 * k, q = Math.min(1, Math.max(0, (t - at) / 0.09)); return on ? q : 1 - q;
+  const at = on ? FLIES + 0.03 + 0.38 * (1 - k) : 0.02 + 0.2 * k, q = Math.min(1, Math.max(0, (t - at) / 0.09)); return on ? q : 1 - q;
 }

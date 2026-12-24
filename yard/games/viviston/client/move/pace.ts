@@ -39,11 +39,10 @@ const DAY = 960, MORE = 380, WAY = 2300;
 export const sails = (days: number): number => (days <= 0 ? 0 : Math.min(DAY + MORE * (days - 1), WAY));
 /** And so long she lies there before the page goes on. */
 export const ARRIVED = 120;
-/** How far along her way she is, 0 to 1, after so much of its time: she comes to rest where she goes. */
-const RESTS = 1.6;
-export const along = (t: number): number => 1 - (1 - t) ** RESTS;
+/** How far along her way she is, 0 to 1, after so much of its time: she is heavy, sets out slowly and comes to rest where she goes. */
+export const along = (t: number): number => t * t * (3 - 2 * t);
 /** When she passes the stroke of each of so many days: it lies in the middle of its day. ms as drawn, from the moment she sets out. */
-export const strokes = (days: number): readonly number[] => Array.from({ length: days }, (_, i) => sails(days) * (1 - (1 - (i + 0.5) / days) ** (1 / RESTS)));
+export const strokes = (days: number): readonly number[] => Array.from({ length: days }, (_, i) => sails(days) * (0.5 - Math.sin(Math.asin(1 - (2 * i + 1) / days) / 3)));
 
 /** How long each thing is on its way, and how long after it the next of its kind leaves, ms as drawn. However many come, the last leaves within `most`. */
 export const FLIGHT = { part: { ms: 560, apart: 60, most: 240 }, person: { ms: 1500, apart: 0, most: 0 }, blood: { ms: 460, apart: 34, most: 300 }, box: { ms: 440, apart: 105, most: 520 } } as const;
