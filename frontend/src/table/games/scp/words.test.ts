@@ -115,7 +115,7 @@ it('hangs a small curtain where the thieves have looked, and none for the guards
   };
   const [looked] = told('thieves');
   expect(looked.beat).toMatchObject({ kind: 'look', card: 'k7', place: 'cell/1', says: 'Behind the curtain of cell 1: The Concrete Saint, a monster' });
-  expect([looked.board.cells[0].card, looked.board.cells[0].heat]).toEqual(['k7', 1]);
+  expect(looked.board.cells[0].card).toBe('in/1'); // the one in its cell stays shut until then
   expect(told('guards').map((x) => x.beat.kind)).not.toContain('look');
 });
 

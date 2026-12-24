@@ -257,6 +257,34 @@ def test_a_match_without_its_position_goes_on_where_its_cards_lie_as_they_lay(ga
     assert [s.label for s in store.load(match.id, tmp_path)[0].steps] == told, "a page that is open has counted its steps"
 
 
+@pytest.mark.parametrize("position", [True, False])
+@pytest.mark.parametrize("before", [True, False])
+def test_a_match_that_is_over_is_the_same_whether_its_hidden_cards_were_turned_over_or_not(before, position, tmp_path, monkeypatch):
+    """A trap that lay open at the end was a card that lies elsewhere, and the match was refused after the next update (2026-12-24).
+    ``before``: it was kept when its game turned nothing over yet."""
+    rules = type(table_game("hearthstone"))
+
+    def opened(self, game, seat):
+        board = self.board(game, seat)
+        return {**board, "opened": sorted(board["cards"])[:2]}
+    if not before:
+        monkeypatch.setattr(rules, "at_end", opened)
+    if not position:
+        monkeypatch.setattr(store, "FREE_LEAST", 1 << 62)
+    match = begin("hearthstone", 12)
+    walk(match, random.Random(4), 8)
+    match.concede()
+    store.save(match, tmp_path)
+    monkeypatch.setattr(rules, "at_end", opened)
+    if position:
+        monkeypatch.setattr(Match, "replay", lambda *_a, **_k: (_ for _ in ()).throw(Stale("the rules have changed")))
+    else:
+        path = tmp_path / f"{match.id}.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "mark": "of other rules"}))
+    kept, _ = store.load(match.id, tmp_path)
+    assert kept.ended == match.ended and len(kept.steps) >= len(match.steps)
+
+
 @pytest.mark.parametrize("game", KEPT)
 def test_a_position_reads_the_same_however_a_class_orders_its_fields(game):
     """A compiled class has its fields in another order than the same class in plain Python (2026-12-24)."""
