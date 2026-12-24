@@ -978,6 +978,14 @@ export function mapPlace(box: DesignBox): Rect {
 }
 
 /**
+ * The act's map as it is called up over a page. While the stop she stands at asks something of her she can go nowhere yet,
+ * and the run's own map names no stop as the next (core `mapView`); here those its ways lead to are the next ones all the
+ * same, for they are what her choice is weighed against. Regression (a player's look, 2026-12-24): over a stop with a
+ * choice, a wreck and a pick-up no way ahead was lit, and over a fight, a reward and the shop they were.
+ */
+const calledUp = (o: Observation, map: NonNullable<ReturnType<typeof mapOf>>): MapFacts => (map.next.length > 0 ? map : { ...map, next: oneOn(o).map((s) => s.id) });
+
+/**
  * The act's chart over any page of a run, to be read and left: the sheet of the chart's own page, with where she is, the
  * ways that are open and whoever waits at the end, and the way she plans as she marked it there. Nothing on it is pressed.
  */
@@ -991,7 +999,7 @@ export function MapOver(props: Props) {
   const owes = map.owes ?? [];
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
-      <Sheet {...sheetOf(m, o, map, NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
     </div>
   );
 }
