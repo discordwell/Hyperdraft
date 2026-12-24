@@ -84,10 +84,10 @@ describe("the hunts", () => {
     }
   });
 
-  it("Regular is easier, most of all in a hard fight of Act 1: less health and every strike smaller, down to 1, and nothing else changed", () => {
+  it("Regular is easier, most of all in a hard fight of Act 1 and a plain one of Act 2: less health and every strike smaller, down to 1, and nothing else changed", () => {
     for (const f of FIGHTS) {
       const e = hunterIn(f.key);
-      const less = f.act === 1 && f.tier === "elite" ? 2 : 1;
+      const less = (f.act === 1 && f.tier === "elite") || (f.act === 2 && f.tier === "normal") ? 2 : 1;
       expect(e.hp).toBeLessThan(e.hardBaseHp!);
       for (const a of e.pattern.actions) {
         const [soft, hard] = [strikes(a.effect), strikes(a.hardEffect ?? [])];

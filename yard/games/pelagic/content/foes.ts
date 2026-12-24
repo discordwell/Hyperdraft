@@ -1,8 +1,8 @@
 // The hunts' foes: a hunter for each fight and the kinds of kin, as data the fall reads (`mech.fall`, types.ts
 // `FallFoe`) and as core's actions. The rules: docs/yard/pelagic/anew/rules.md 2, 5 and 9.
 //
-// The numbers here are Hard's. On Regular a hunter has 0.85 of the health and each of its strikes is 1 less (`EASIER`); a
-// kin is a creature, and its body is the same on both.
+// The numbers here are Hard's. On Regular a hunter has 0.85 of the health and each of its strikes is 1 less (`EASIER`), and
+// less again where the hunts step up (`STEPS_UP`); a kin is a creature, and its body is the same on both.
 //
 // A hunter's turn is its place in `turns`: turn 1 it circles, from turn 2 it hunts, and the turn after the last of them it
 // frenzies, `frenzy` round and round, every strike `grows` more each turn. So the turn its frenzy begins is written once,
@@ -446,13 +446,14 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
 export type Easier = { readonly health: number; readonly strike: number };
 export const EASIER = { health: 85, strike: 1 } as const satisfies Easier;
 /**
- * The hard hunts of Act 1, where a newcomer meets three strikes a turn for the first time. With what the others give, each
- * took 33 of a beginner's 88 health, an ordinary hunt 7, and eight of twenty runs on Regular ended in one (2026-12-24).
+ * The hunts where a newcomer meets more strikes a turn than ever before: the hard ones of Act 1 and the plain ones of Act 2.
+ * With what the others give, a hard one of Act 1 took 33 of a beginner's 88 health and a plain one 7; with this 18. After
+ * that a plain one of Act 2 took 18, three times as much as one of Act 1 (twenty runs on Regular each, 2026-12-24).
  */
-export const FIRST_HARD = { health: 75, strike: 2 } as const satisfies Easier;
+export const STEPS_UP = { health: 75, strike: 2 } as const satisfies Easier;
 export const easierOf = (key: FightKey): Easier => {
   const { act, tier } = FIGHTS.find((f) => f.key === key)!;
-  return act === 1 && tier === "elite" ? FIRST_HARD : EASIER;
+  return (act === 1 && tier === "elite") || (act === 2 && tier === "normal") ? STEPS_UP : EASIER;
 };
 
 const opOf = (m: Move, less: number): Op =>

@@ -311,13 +311,13 @@ function mealLines(key: FightKey): string[] {
 }
 
 /** How hard a strike is that a rule adds, with what the hunter Grew on turn 1. */
-const owed = (each: number, start: number, hard: boolean): number => eased(each, hard ? 0 : EASIER.strike) + start;
+const owed = (key: FightKey, each: number, start: number, hard: boolean): number => eased(each, hard ? 0 : easierOf(key).strike) + start;
 /** At which difficulty a page tells its numbers: the one she plays, or both where no run stands behind the page. */
 type At = "regular" | "hard" | "both";
 /** What more there is to say of a hunter's own rule than its plate has room for. */
-function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
+function ownMore(key: FightKey, own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
   const start = grownFirst(first);
-  const light = (each: number): string => `a light strike for ${owed(each, start, at === "hard")}${at === "both" ? `, or for ${owed(each, start, true)} on Hard,` : ""}`;
+  const light = (each: number): string => `a light strike for ${owed(key, each, start, at === "hard")}${at === "both" ? `, or for ${owed(key, each, start, true)} on Hard,` : ""}`;
   if (own.word === "steals")
     return [
       "He takes it as his turn begins, before he strikes: the one that costs most as it stands in your hand. Of two that cost the same he takes the one you have held longer. A card that costs nothing goes last, and so does a source. With an empty hand he takes nothing.",
@@ -374,18 +374,18 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
 /** Of one that takes only so much in a turn. */
 const jetMore = (who: "it" | "he"): string => `Tricks, Vents and Sting count as strikes do. What is more than ${who} takes is lost, and a strike that comes after finds nothing.`;
 /** A mark on a hunter's health as it is on Regular. */
-const onRegularHealth = (hard: number): number => Math.round((hard * EASIER.health) / 100);
+const onRegularHealth = (key: FightKey) => (hard: number): number => Math.round((hard * easierOf(key).health) / 100);
 /** Its own rule; of a boss also how that turns the hunt, and the body one rises in. */
-const healthAt = (at: At) => (at === "hard" ? (hard: number): number => hard : onRegularHealth);
+const healthAt = (key: FightKey, at: At) => (at === "hard" ? (hard: number): number => hard : onRegularHealth(key));
 function ruleLines(key: FightKey, at: At): string[] {
   const { own, second, turns } = huntOf(key);
-  const health = healthAt(at);
+  const health = healthAt(key, at);
   const later = laterSaid(own!, health);
   return [
     own!.says,
     ...(later === null ? [] : [later]),
     ...(at === "both" && (own!.word === "mouth" || own!.word === "blood") ? [`On Hard that is at ${own!.at} health.`] : []),
-    ...ownMore(own!, turns[0], turns.some((t) => t.some((m) => m.does === "tail")), at),
+    ...ownMore(key, own!, turns[0], turns.some((t) => t.some((m) => m.does === "tail")), at),
     ...(second === undefined ? [] : [`He rises with ${health(second.health)} health${at === "both" ? `, ${second.health} on Hard,` : ""} and ${second.each} more for each he ate.`]),
   ];
 }
@@ -474,8 +474,9 @@ export const ruleSaid = (id: string): string | null => {
 
 /** What a boss's own rule turns its fight into, at one difficulty; null for a foe whose rule never does. */
 export function laterOf(id: string, hard: boolean): string | null {
-  const own = FIGHTS.flatMap((f) => (idOf(hunterOf(f.key)) === id ? [huntOf(f.key).own] : []))[0];
-  return own === undefined ? null : laterSaid(own, healthAt(hard ? "hard" : "regular"));
+  const f = FIGHTS.find((x) => idOf(hunterOf(x.key)) === id);
+  const own = f && huntOf(f.key).own;
+  return f === undefined || own === undefined ? null : laterSaid(own, healthAt(f.key, hard ? "hard" : "regular"));
 }
 
 /** How hard each strike is that a hunter's own rule adds to its turns; null for a rule that adds none. */
@@ -483,7 +484,7 @@ export function owedBy(id: string, hard: boolean): number | null {
   const f = FIGHTS.find((x) => idOf(hunterOf(x.key)) === id);
   if (f === undefined) return null;
   const { own, turns } = huntOf(f.key);
-  return own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? owed(own.each, grownFirst(turns[0]), hard) : null;
+  return own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? owed(f.key, own.each, grownFirst(turns[0]), hard) : null;
 }
 
 /** What a kin does in one turn. `strikes`: how hard, before what it has grown. */

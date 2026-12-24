@@ -200,7 +200,7 @@ export type Board = {
   readonly next: readonly Lane[];
   /** What all the hunt's strikes of a turn come to, by the turn, from this one to the first of its frenzy; nothing where it strikes in the dark. */
   readonly hard: ReadonlyMap<number, number>;
-  /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
+  /** `simmers`: of the food there now, what her stove burns as her turn ends. */
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** What each pays of a cost, and what is left of the last that did (Paid in Fish). */ readonly pays: FallView["foodPays"]; /** How many the key in the hand pays, or null where there is none to ask. */ readonly paid: number | null; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };

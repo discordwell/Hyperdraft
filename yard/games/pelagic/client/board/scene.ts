@@ -193,7 +193,7 @@ export type RunNow = Moving & {
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
-export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
+export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her stove burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** A mote of what happens. */
@@ -679,7 +679,7 @@ export class Scene {
     this.simmer();
   }
 
-  /** Her Kettle burns the food that fell this turn, and it is seen which that is: the newest, where it was not seen to fall. */
+  /** Her stove burns the food that fell this turn, and it is seen which that is: the newest, where it was not seen to fall. */
   private simmer(): void {
     const loose = this.loose();
     const more = this.board.food.simmers - loose.filter((p) => p.hot).length;
@@ -3262,7 +3262,7 @@ export class Scene {
 
   /** `n` food is burned, that which lies deepest first: where each lay. Of what is still on its way down with a body, where it would lie. */
   burns(n: number): readonly Pt[] {
-    // Her cards burn what lay there before what fell this turn; as her turn ends her Kettle burns just that.
+    // Her cards burn what lay there before what fell this turn; as her turn ends her stove burns just that.
     const last = this.board.food.simmers === 0 ? -1 : 1;
     const all = this.loose().sort((a, z) => last * (Number(a.hot) - Number(z.hot)) || z.y - a.y).slice(0, n);
     for (const p of all) p.gone = true;

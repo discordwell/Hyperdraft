@@ -80,7 +80,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- fire ------------------------------------------------------------------------------------------------------
 
-  kettle: keepsake("Kettle", "common", "As your turn ends, Vent the food that fell this turn.", "ends: vent(fell)"),
+  kettle: keepsake("Ship's Stove", "common", "As your turn ends, Vent the food that fell this turn.", "ends: vent(fell)"),
   "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
   pumice: keepsake("Pumice", "uncommon", "When a kin sinks, Vent 1. When you Vent, each kin takes 1 for every two food, at least 1.", "sinks kin: vent(1)", "vents: hit(kins,max(1,n//2))"),
   "ash-tray": keepsake("Dish of Crumbs", "uncommon", "If there is no food as your turn starts, drop 2.", "starts if food==0: drop(2)"),

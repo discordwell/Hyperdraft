@@ -537,7 +537,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // This fight: as your turn starts, drop 2 food for each health Maren lost last turn.
     practised: [
       [{ hand: ["chum+"] }, (w) => w.cast("chum+").end(), { hurt: 4, food: 8 }],
-      // Beside Kettle, who burns what fell this turn as it ends: 3 damage for each.
+      // Beside the Ship's Stove, which burns what fell this turn as it ends: 3 damage for each.
       [{ hand: ["chum+"], keepsakes: ["kettle"] }, (w) => w.cast("chum+").end().end(), { hurt: 12, dealt: 3 * 8, food: 16 }],
     ],
   },

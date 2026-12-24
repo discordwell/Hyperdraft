@@ -387,7 +387,7 @@ export type FallView = {
   readonly armsOff: number;
   /** Food her side dropped this turn. */
   readonly putDown: number;
-  /** Food in the fall that a keepsake of hers will Vent as her turn ends (Kettle). */
+  /** Food in the fall that a keepsake of hers will Vent as her turn ends (Ship's Stove). */
   readonly simmers: number;
   /** Strikes at Maren that will miss. */
   readonly misses: number;
@@ -969,7 +969,7 @@ function lootOf(es: EncSim, uid: number): LootView | null {
   return card === null ? null : { card: uid, kind: card.key, name: cardNamed(es, uid), tier: card.tier };
 }
 
-/** Kettle Vents the food that fell this turn: what fell since is burnt before what lay there. */
+/** The Ship's Stove Vents the food that fell this turn: what fell since is burnt before what lay there. */
 const simmers = (es: EncSim, s: FallState): number => (keepsakesHeld(es.game, es.run).some(({ keepsake }) => keepsake.rule.some((line) => line.includes("vent(fell)"))) ? Math.min(s.ledger.turn.fell, s.fall) : 0);
 
 export function fallObserve(es: EncSim, s: FallState): Json {
