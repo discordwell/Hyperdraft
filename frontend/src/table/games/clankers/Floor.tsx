@@ -36,7 +36,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   const { table, hold, aim, asked } = play;
   const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
   const beat = struck?.blow ? struck.beat : null;
-  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), style = acts ? strikesAs(beat!, board) : undefined;
+  const acts = beat?.source === id, isHit = !!beat?.targets?.includes(id), fires = beat?.fires?.filter((f) => f.id === id), style = acts ? strikesAs(beat!, board) : undefined;
   const fig = useRef<HTMLSpanElement>(null), u = (hall.phone ? 0.5 : 1) * hall.s, over = beat?.kind === 'blow' ? OVER_ALL : OVER_FIGURES, under = useRef<{ all: (Animation | undefined)[]; lead: number } | null>(null);
   // It goes at the other one in the manner of its weapon, or gives way under the blow.
   useLayoutEffect(() => {
@@ -63,9 +63,10 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
       if (on) return;
       const its = clockOf(sets.takes), ends = Math.max(sets.takes, 430);
       under.current = { all: out(strike(styleOf(board, id), { ...its, ends }, { way: looks, ...goes, u, lead: sets.lead }), ends + sets.lead, sets.wait, sets.lead), lead: sets.wait + sets.lead };
-    } else if (beat.thrown === id) moves(el, strike('gun', clock, { way: looks, go: 0, goY: 0, u: u * 0.6, grown: grownFor(hall, robot!, spot) }), { duration: clock.ends });
+    } else if (fires?.length) moves(el, strike(fires.some((f) => f.lob) ? 'lob' : 'gun', clock, { way: looks, go: 0, goY: 0, u: u * (beat.wave?.full ? 1 : 0.6), grown: grownFor(hall, robot!, spot) }), { duration: clock.ends });
+    else if (beat.thrown === id) moves(el, strike('gun', clock, { way: looks, go: 0, goY: 0, u: u * 0.6, grown: grownFor(hall, robot!, spot) }), { duration: clock.ends });
     else if (isHit) {
-      moves(el, recoil(clock, { way: looks === -1 ? 1 : -1, u, force: beat.hit ?? 0, go: goes?.go, grown: goes?.grown }), { duration: clock.ends });
+      moves(el, recoil(clock, { way: looks === -1 ? 1 : -1, u, force: beat.hits?.[beat.targets!.indexOf(id)] ?? beat.hit ?? 0, go: goes?.go, grown: goes?.grown }), { duration: clock.ends });
       if (goes) moves(el, inFront(Math.round(spot.y), OVER_FIGURES - 12), { duration: clock.ends });
     }
     // Once for each beat.
@@ -200,7 +201,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
   const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
   const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
-  const worn = wornOf(left), row = loss ? blow!.volley ?? blow!.answers?.find((a) => a.side === who) : undefined;
+  const worn = wornOf(left), row = loss ? blow!.volley ?? (blow!.fires && blow!.wave) ?? blow!.answers?.find((a) => a.side === who) : undefined;
   return (
     <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} data-worn={worn || undefined} label={`${card.name}, workshop ${side.workshop}`}
       style={{ left: (mid - box / 2) * s, top: (foot - high) * s, width: box * s, height: (high + deep) * s, '--row': 300 } as CSSProperties}>

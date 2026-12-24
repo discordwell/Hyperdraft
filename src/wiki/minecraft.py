@@ -70,7 +70,7 @@ MANUAL = (
         ("Can I mine and strike in one turn?", "One of the two, unless you carry an Iron Pickaxe. Your mobs do their own thing besides.",
          "dig and attack", "mine and strike in the same turn"),
         ("Why can I act only once?", "You yourself do one thing a turn: mine one lane, or strike once. Your mobs each do one thing too.",
-         "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more"),
+         "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more", "how many things can i do in one turn"),
         ("Why was I hit though I have walls?", "Where you mined or struck you stand until your next turn. With no guard of yours in that lane they can hit you there, past your walls.",
          "i got hit and i have walls", "they hit me past my walls", "why am i standing in the lane", "how do i get home"),
         ("How do I go to another lane?", "Pick your own figure up and put it down there: on the ground, and you mine; on something of theirs, and you strike it. You do it once a turn, and "
@@ -127,7 +127,7 @@ MANUAL = (
          "Where nobody guards, walls take the hits before you do.",
          "guard my base", "defend my lane", "protect myself from mobs"),
         ("Where did my mob go?", "It was struck down, or what it struck hit back, or a card took it. A Creeper blows itself up as it strikes.",
-         "my mob disappeared", "my monster is gone after it attacked", "my creeper is gone", "it exploded"),
+         "my mob disappeared", "my monster is gone after it attacked", "my creeper is gone", "it exploded", "creeper attacked once and now hes gone"),
     ), "test_mobs_as_the_wiki_tells_it"),
     ("strikes", "Strikes", (
         "While an enemy mob guards the lane, a strike must be aimed at a guard. If none does, you choose: a mob there, the torch, their "
@@ -211,7 +211,7 @@ MANUAL = (
          "can i use the pickaxe and the sword together", "sword and armor together"),
         ("How do I make a torch, a wall or a sword?", "They stand beside your hand in every turn, with their price over them. Drag a torch or a wall to where it should stand. The sword you wear at once.",
          "the three pictures at the bottom left", "how do i build a wall", "how do i make a torch", "how do i craft", "how do i use a sword", "make a sword",
-         "what can i craft", "put down a wall"),
+         "what can i craft", "put down a wall", "cant make the sword but i have 7 wood", "what does a sword cost"),
         ("How do I hit harder myself?", "Wear a weapon. Your bare hand deals {FIST}, an Iron Sword {SWORD_HITS}, and some cards bring better ones.",
          "my own strike is weak", "do more damage myself", "stronger weapon", "get a better sword", "how much damage do i do"),
         ("Where did my sword go?", "A new weapon takes the place of the old one, and when you wake in your Bed all your gear is gone.",
@@ -233,7 +233,7 @@ MANUAL = (
          "what does the bed do"),
         ("How do I break their Bed?", "Strike down the hills: it stands on the back square there, behind any guard and whatever is built in front. Or put a monster beside it at night.",
          "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed",
-         "why wont my archer shoot their bed", "my mob does not hit the bed"),
+         "why wont my archer shoot their bed", "my mob does not hit the bed", "how do i break the bed", "how do i destroy the bed"),
         ("How do I heal?", "Only through cards that say so. And the Bed gives you all your health again, once.",
          "get health back", "how to heal", "heal myself"),
         ("How do I win?", "Strike until they have no health left. The first time they wake up in their Bed with {HEALTH} health again, unless you have broken it. The next "
@@ -250,7 +250,7 @@ MANUAL = (
          "draw more cards", "no cards left in my hand", "how to get more cards"),
         ("Why can't I play this card?", "What is grey in its price you do not have yet: touch the card, and the lane that gives it lights up. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
          "cards you can play now have a gold edge.",
-         "cant play a card", "my card is grey", "card does not work", "not enough materials"),
+         "cant play a card", "my card is grey", "card does not work", "not enough materials", "have 3 wood and it still wont let me play the big bull", "i have enough wood and it wont let me play it"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("signs", "The signs", (
         "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",

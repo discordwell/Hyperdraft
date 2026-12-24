@@ -42,7 +42,7 @@ rule("Scavenging Ooze", acts=(Act("{G}", _ooze, specs=(Spec(lambda g, s, src, o:
                                                             label="Exile a card from a graveyard"),), label="Exile a card",
                                        stops="stack blocks end"),))
 rule("Strangleroot Geist")
-rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard", optional=True)))
+rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard")))
 rule("Thrashing Brontodon", acts=(Act("{1}", lambda c: c.destroy(c.t()), pay=sac_self, stops="stack blocks end", specs=(aim(
     lambda g, s, src, o: "Artifact" in o.card.types or "Enchantment" in o.card.types, "Target artifact or enchantment"),),
     label="Sacrifice: destroy an artifact or enchantment"),))
