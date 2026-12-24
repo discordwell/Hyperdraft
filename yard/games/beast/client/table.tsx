@@ -20,6 +20,7 @@ import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
@@ -184,6 +185,8 @@ export const overCage = (lamps: HisLamps | null): { readonly striker: number; re
   const stays = lamps === "sunk" || lamps === "out";
   return { striker: stays ? 1 : 4, dark: lamps === "lays" ? 4 : 1 };
 };
+/** What has a thing's sign go with it as it steps out to hit him (page.ts `stepsWith`). Not in the Grey Man's Wipe It Clean: it lands in the dark, and nobody sees him come or go (as asked, 2026-12-23). */
+export const signGoes = (m: Pick<Model, "obs" | "shown" | "view" | "told">, figure: FigureId): Readonly<Record<string, string>> => (hisLamps(m) === "out" ? {} : { [ATTR.stepsWith]: figure });
 /** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
 export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
 

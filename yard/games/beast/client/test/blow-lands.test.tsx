@@ -19,7 +19,7 @@ import { InFront } from "../fight.tsx";
 import client from "../index.tsx";
 import { OfferFan } from "../offer.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { encounterOf, endPaid, overCage } from "../table.tsx";
+import { encounterOf, endPaid, overCage, signGoes } from "../table.tsx";
 
 /** A fight on the first seed whose first turn, ended as it is dealt, costs him health; and the page over it. */
 function costly(form: "desk" | "phone", w: number, h: number) {
@@ -75,4 +75,9 @@ it("has whoever strikes in front of the price tag and the door cards, and the Gr
   // Where his dark stays for a turn, what he reads stays lit.
   for (const lamps of ["sunk", "out"] as const) expect(Math.max(front(lamps), overCage(lamps).dark)).toBeLessThan(2);
   for (const lamps of ["lays", "sunk", "out"] as const) expect(overCage(lamps).dark).toBeGreaterThanOrEqual(front(lamps));
+});
+
+it("leaves the Grey Man's sign where it was while his strongest blow lands in the dark, and takes it along in his others", () => {
+  const at = (told: object) => signGoes({ obs: null, shown: null, view: null, told: { ran: [], burst: false, ...told } } as unknown as Model, "e1");
+  expect([at({ wipes: true }), at({ lays: true }), at({})]).toEqual([{}, { "data-steps-with": "e1" }, { "data-steps-with": "e1" }]);
 });
