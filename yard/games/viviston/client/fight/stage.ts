@@ -3425,6 +3425,7 @@ export class Stage {
     const mine = /* on trial nothing glows round her */ away || (this.trial) ? null : this.aura.drawn(bow, stern, this.now);
     this.swaps(v); const drawn = list.filter((a) => this.come(a.id) > 0).map(reach); this.drawn.clear(); for (const q of drawn) this.drawn.set(q.id, q);
     this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now - this.lag, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
+    /* the wrists asked for earlier in this picture were those of the last one (2026-12-24: the numbers stood on her back as the Harrow opened its mouth) */ this.wrists = { at: NaN, of: new Map() };
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
       const m = a.waits == null || this.waitsAt(v, a) ? null : moveOf(a.waits), to = m === null ? null : this.spot(m), p = this.p(a.id);

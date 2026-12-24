@@ -1230,6 +1230,20 @@ test("the ring says what the hands on a ship come to next turn with one that wai
   }
 });
 
+// As the Harrow opened its mouth, 6, 4 and 3 stood on her back for a picture: each was where its wrist had been in the picture before (2026-12-24).
+test("the number of a hand on a ship stands at its wrist as it is drawn now, however far the hand has gone since the last picture", async () => {
+  rests = painted = whole = true; heel = (id) => { const r = reached.find((q) => q.id === id); return r === undefined ? null : { x: r.palm.x - 10, y: r.palm.y + 40 }; };
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const stage = up(w, h, phone, false), seam = stage as unknown as { pos: Map<string, { x: number; y: number }> }; await lies(stage, board({ hand: ["palm:17", "palm:23"], foes: [{ kind: "usualChannels", hull: 50, acts: [] }], on: { a0: "f1", a1: "f1" }, turn: 2 })); let now = 9000; frame?.(now);
+    for (const down of [0.12, -0.12]) for (const [id, n] of [["a0", "17"], ["a1", "23"]] as const) {
+      const from = reached.find((q) => q.id === id)!.palm.y; seam.pos.get(id)!.y += down * h; frame?.((now += 16)); const at = heel(id)!, q = written.find((x) => x.s === n)!;
+      expect(Math.abs(reached.find((x) => x.id === id)!.palm.y - from), "it has gone far").toBeGreaterThan(0.06 * h); expect(Math.hypot(q.x + q.w / 2 - at.x, q.y + q.h / 2 - at.y), `${w}: ${id}`).toBeLessThan(0.02 * h);
+      for (let i = 0; i < 60; i++) frame?.((now += 16));
+    }
+    stage.dispose();
+  }
+});
+
 test("where no free hand can do anything the hands that hold loosen, all of them and in the same way; else only the one under the pointer does", async () => {
   rests = whole = true; off = shape;
   const loosens = async (o: Parameters<typeof board>[0], at: ((s: Pulls) => Spot) | null, change: (s: State) => void = () => undefined): Promise<ReadonlySet<string>> => {
