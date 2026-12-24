@@ -18,13 +18,15 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
+import { FALLS_AGAIN, FALLS_IN, FELLED, ROLLS_INTO, RUNS_OUT, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
 import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, HERO_OUT, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { intoFirstFight } from "./first-fight.tsx";
+
+const GAP_MOVES: readonly string[] = [RUNS_OUT, FALLS_IN, FALLS_AGAIN];
 
 const STATUSES = statusTableOf(game);
 
@@ -259,14 +261,18 @@ describe("delve's cue table", () => {
   });
 
   // Regression, 2026-12-24: over a burnt bridge each foe ran at her and stood beside her for the rest of the fight, since no blow of his ever landed to send him home.
+  // Since his fall is drawn, one who goes on his feet strikes at nobody: he runs out over it and goes down, once for each blow. A boss's still ends on her.
   it("ends each blow that falls into a burnt block's gap, with no number on her", () => {
-    const f = foeFight([{ key: "tender2" }, { key: "crawler" }], [null, null, null, "bridge"], { meadow: true });
+    const f = foeFight([{ key: "tender2" }, { key: "crawler" }, { key: "badger" }], [null, null, null, "bridge"], { meadow: true });
     const o = observe(game, f.s), r = step(game, f.s, { t: "endTurn", payload: f.payload });
     if (!r.ok) throw new Error("the row was refused");
     const after = observe(game, r.state);
     const laid = layOut({ inner: playerView(f.s), row: [], fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
     const attacks = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.at.includes(HERO)), hits = laid.flatMap((c) => beatsOf(c, "hit")).filter((b) => b.who === HERO);
-    expect(attacks.map((b) => b.who)).toEqual(f.foes.map(foeFigure));
+    const fell = laid.flatMap((c) => (eventOf(c) as { ev?: string } | null)?.ev === "bridged" ? [(eventOf(c) as { about: { foe: number } }).about.foe] : []), boss = f.foes[2]!, walk = f.foes.slice(0, 2);
+    expect(walk.map((uid) => laid.flatMap((c) => beatsOf(c, "own")).filter((b) => b.who === foeFigure(uid) && GAP_MOVES.includes(b.move)).map((b) => b.move)))
+      .toEqual(walk.map((uid) => [RUNS_OUT, ...fell.filter((x) => x === uid).map((_, i) => (i === 0 ? FALLS_IN : FALLS_AGAIN))]));
+    expect(attacks.map((b) => b.who)).toEqual([foeFigure(boss)]);
     expect(hits.map((b) => [b.amount, b.blocked])).toEqual(Array.from({ length: attacks.reduce((n, b) => n + b.hits, 0) }, () => [0, false]));
   });
 

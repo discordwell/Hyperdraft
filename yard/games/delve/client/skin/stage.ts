@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { CLOSES_UP, FALLS_AGAIN, FALLS_IN, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FALLS_FOR, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, RUNS_OUT, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
@@ -18,6 +18,7 @@ import { EAR, aliveIn, seedOf, twitch } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, plain, tallOf } from "./cast.ts";
+import { Gap } from "./gap.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, TUNNEL, WOKEN, fallsBy, passes, takesBlow, type Blow } from "./foes.ts";
 import { Boss, both, burst, clamp, type Hall, type Stands } from "./boss.ts";
 import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type HoleLook } from "./hole.ts";
@@ -174,6 +175,8 @@ export class FightStage {
   private readonly below = new Map<string, number>();
   /** What foes do as they fall: each is drawn so from its fall on, and no more as it stood. */
   private readonly lasts = new Map<string, Last>();
+  /** The block her match has burnt out of the course, and who falls into it. */
+  private readonly gap = new Gap();
   /** What felled foes had on their backs, on its way to her. */
   private spilt: Spilt[] = [];
   /** The Thaw's breath, on its way to each block it freezes. */
@@ -241,6 +244,10 @@ export class FightStage {
       cell: unit*this.scale(height),
       spots: spotsOf(this.scene),
       ...(ore === undefined ? {} : { holds: standing(ore).near }),
+      burns: x => {
+        const wide = this.gapWide(), first = Math.min(...[...rigs.values()].filter(r => r !== hero && r.leaveAt === null && r.kind === "fighter").map(r => r.slot.final()-r.height*figureAspect(r.art)*.42));
+        return Math.max((hero?.slot.final() ?? 0)+height*.48+wide*.5, Math.min(first-wide*.55, x));
+      },
       foe: id => {
         const r = rigs.get(id);
         return r === undefined || r.leaveAt !== null ? null : standing(r);
@@ -249,6 +256,8 @@ export class FightStage {
       foes: () => [...rigs.values()].filter(r => r !== hero && r.leaveAt === null && r.kind === "fighter" && !r.art.endsWith("+hangs")).map(standing),
     };
   }
+  /** How wide the gap of a burnt block is on the stage: as wide as the block, and no less than one who falls in it. */
+  private gapWide(): number { return Math.max(treadOf(this.scene).w*1.1, (this.hero()?.height ?? 300)*.56); }
   /** Her model's cells, in the stage's own. */
   private scale(height: number): number { return Math.max(1, Math.round(height/unitOf(this.scene.rect)))/figure("hero").h; }
 
@@ -314,6 +323,7 @@ export class FightStage {
     this.waking.clear();
     this.coming = null;
     this.lasts.clear();
+    this.gap.clear();
     this.stays = null;
     this.down.clear();
     this.spilt = [];
@@ -384,6 +394,9 @@ export class FightStage {
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
       // One that strikes back as it falls comes to her there, beside it (2026-12-23: she walked home under it, and its last number hung over the stage).
       if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS)) actor.wins();
+      if (b.beat === "own" && (b.move === RUNS_OUT || b.move === FALLS_IN || b.move === FALLS_AGAIN)) this.fallsIn(b.who, b.move, b.n ?? 0, t, dur);
+      if (b.beat === "own" && b.move === CLOSES_UP) this.gap.shuts(t);
+      if (b.beat === "turn" && b.who !== HERO) this.gap.opens(t);
       const hangs = hangsFor(b);
       if (hangs !== null) actor.said(t, t+hangs);
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
@@ -419,6 +432,7 @@ export class FightStage {
         this.foes.begin(rig.who, own ?? blowsOf(rig.art), landsOf(b.who), t);
         if (b.hits > 0) actor.clearWay(t);
       }
+      else if (this.gap.has(rig.who)) continue;
       else if ([...this.lasts.values()].some(l => l.onto?.who === rig.who && Math.abs(t-l.lands) < STRUCK)) this.foes.takes(rig.who, REELS.blow, t, REELS.ms);
       else this.foes.struck(rig.who, t, b.beat === "hit" ? takesBlow(blowsOf(rig.art)[0], b.amount, b.blocked) : null);
     }
@@ -443,6 +457,7 @@ export class FightStage {
       if (b.beat !== "pose" || plan === null) continue;
       this.fallen = null;
       actor.begin(b.pose, plan, t, struck ? t+dur : null, landsOf(HERO));
+      if (plan.burns === true) this.gap.lights(plan.spot ?? 0, actor.played.at(-1)!.mark, this.gapWide(), actor.played.at(-1)!.contacts[0]!);
       acts = true;
     }
     const out = hero !== undefined && actor.busy(t);
@@ -547,6 +562,17 @@ export class FightStage {
     return new Map([...[...this.down].flatMap(([who, d]) => gone(who, d.t0, d.ms)), ...[...this.lasts].flatMap(([who, l]) => gone(who, l.t0, MARKS))]);
   }
 
+  /** `who` runs out over the gap in `ms`, or falls into it; she blows out her match as the first of them does. */
+  private fallsIn(who: string, move: string, n: number, t: number, ms: number) {
+    const rig = this.driver.director.rigs.get(who);
+    if (rig === undefined) return;
+    if (move === RUNS_OUT) this.gap.runs(rig.who, n, rig.slot.final(), t, ms);
+    else if (move === FALLS_AGAIN) this.gap.again(rig.who, t, ms);
+    else {
+      this.gap.drops(rig.who, t);
+      this.actor.blowsOut(t+FALLS_FOR);
+    }
+  }
   /** `who` digs himself in at his own place, once he is home from his blow, or comes up where his act has him now. */
   private digs(who: string, rises: boolean, t: number, ms: number) {
     const rig = this.driver.director.rigs.get(who);
@@ -629,6 +655,7 @@ export class FightStage {
   private meets(who: string, amount: number, by: "guard" | "walls" | null, way: 1 | -1, t: number) {
     const rig = this.driver.director.rigs.get(who);
     if (rig === undefined) return;
+    if (this.gap.isIn(rig.who, t)) return;
     const x = rig.who === HERO && this.actor.busy(t) ? this.actor.x(t) : rig.slot.final()+this.foes.off(rig.who, t).x;
     this.contacts.push({
       x: x-way*rig.height*figureAspect(rig.art)*.3, y: rig.feetY-rig.height*.56, floor: rig.feetY, way: by !== null ? (way === 1 ? -1 : 1) : way,
@@ -648,12 +675,18 @@ export class FightStage {
 
   /** The blow that lands at `t` throws `who` off its feet, and it lies still `ms` after; `ends`: the last of the fight, whom it throws to where the page after it has him. */
   private fells(who: string, t: number, ms: number, ends: boolean) {
-    const rig = this.driver.director.rigs.get(who);
+    const rig = this.driver.director.rigs.get(who), hole = rig === undefined ? null : this.gap.off(rig.who, t, rig.height);
     if (rig === undefined || this.boss.is(who)) return;
+    if (hole !== null && !ends) {
+      this.gap.keeps(rig.who);
+      this.down.set(rig.who, { t0: t, ms: ms*GOES_WITH });
+      return;
+    }
+    this.gap.frees(rig.who);
     const back = { x: rig.height*(rig.looks.defeat === "stays" ? FALLS.lies : FALLS.back), y: 0 }, way = ends ? this.lands(rig, null) : null;
     if (way !== null) this.stays = { who, still: t+ms, lies: way.lies, size: way.size };
     const thrown = way ?? back;
-    this.foes.falls(rig.who, fallsBy(blowsOf(rig.art)[0]), t, ms, thrown);
+    this.foes.falls(rig.who, fallsBy(blowsOf(rig.art)[0]), t, ms, hole === null ? thrown : { ...thrown, out: { from: hole.x, up: rig.height*.55 } });
     this.down.set(rig.who, { t0: t+ms*FALLS.down, ms: ms*GOES_WITH });
     this.thuds.push({ x: rig.slot.final()+thrown.x, y: rig.feetY+thrown.y, tall: rig.height, wide: rig.height*figureAspect(rig.art), t0: t+ms*FALLS.down });
   }
@@ -672,7 +705,7 @@ export class FightStage {
     if (way !== null) this.stays = { who, still: stillAt({ lands }), lies: way.lies, size: way.size };
     else if (begun !== undefined && this.stays?.who === who) this.stays = { ...this.stays, still: stillAt({ lands }) };
     if (begun !== undefined) this.lasts.set(who, { ...begun, lands });
-    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { ...(way === null ? {} : { stays: way }), move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, ...(under === undefined ? {} : { onto: this.breast(under, t) }) });
+    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { ...(way === null ? {} : { stays: way }), move, art: rig.art, height: rig.height, x: rig.slot.at(t)+(this.gap.off(rig.who, t, rig.height) ?? this.foes.off(rig.who, t)).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, ...(under === undefined ? {} : { onto: this.breast(under, t) }) });
     if (down && rig !== undefined) director.defeat(rig.who, "fall", t);
   }
   /** A foe that another comes down on, as tall as it is and on what it stands on. */
@@ -720,7 +753,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || (this.stays !== null && t < this.stays.still) || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
+    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.gap.moving(t) || this.foes.moving() || (this.stays !== null && t < this.stays.still) || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** How large a figure is drawn now, of the size the page has for it: it comes to a new one in a few steps. */
   private sizeOf(rig: Rig, now: number): number {
@@ -800,6 +833,8 @@ export class FightStage {
     const stands: Stands = (art, height, pose, body, x, y, light, ground) => void this.blow(stamp, art, { height, under: 0 }, pose, body, x, y, unit, lit ? "flash" : light, 1, ground, false, his === undefined ? null : this.crackedNow(his.who, now));
     if (his !== undefined && !this.boss.down(his.who)) this.boss.behind(view, bossAt, his.feetY, his.height);
     if (!reduced) this.boss.fallen(round, stands, false);
+    this.gap.prune(now, who => director.rigs.has(who));
+    if (!reduced) this.gap.draw(view);
     if (lively) drawPieces(view, actor, "back");
     if (!reduced) this.reels(now);
     this.running = this.running.filter(o => now < o.t1);
@@ -808,7 +843,8 @@ export class FightStage {
     const stays = reduced ? null : this.stays, down: Stamp = under === null ? stamp : (...drawn) => (stamp(...drawn), under(...drawn));
     const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
-      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
+      const over = reduced ? null : this.gap.off(rig.who, now, rig.height);
+      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = over === null ? this.foes.off(rig.who, now) : { x: over.x, y: -over.up }, ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
       // One of a boss's comes in by a way of its own (a Miner out of its door in the wall), not in from the side.
       const way = reduced ? null : this.boss.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now));
       const down = reduced ? null : this.climbing(rig, now), high = up+(down?.up ?? 0);
@@ -848,9 +884,9 @@ export class FightStage {
         if (body !== REST) return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box: standWren(stamp, body, actor.hands(now), x, y-rise, view, light, s.alpha, s.ground) };
       }
       const fell = reduced ? null : this.foes.fell(rig.who, now);
-      const blow = reduced || rig === hero || (pose === "defeat" && fell === null) ? null
-        : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
-      const dug = reduced ? null : this.dugIn(rig, now);
+      const gone = (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)), sunk = reduced ? 0 : this.gap.under(rig.who, now);
+      const blow = reduced || rig === hero || (pose === "defeat" && fell === null) ? null : this.gap.body(rig.who, now, gone) ?? this.foes.body(rig.who, now, gone);
+      const dug = reduced ? null : sunk > 0 ? { man: sunk, heap: 0 } : this.dugIn(rig, now);
       if (this.boss.is(rig.who) && dug === null) {
         const own = this.boss.draws({ hall: round, over: reduced ? null : over, home: rig.slot.final()+this.boss.off(now), y: rig.feetY, height: rig.height, light, alpha: s.alpha, edge, tilt: blow?.tilt ?? 0, still: reduced });
         if (own !== null) return { id: rig.who, pose, x: rig.slot.final(), y: rig.feetY, skew: 0, rotation: 0, rise: 0, flash: s.flash, alpha: s.alpha, box: own };
@@ -909,6 +945,7 @@ export class FightStage {
       if (lively) drawPieces(view, actor, "front");
       contact(stamp, figures, acting ? director.fx.filter(f => f.kind !== "throw") : director.fx, now);
       if (lively) drawPieces(view, actor, "over");
+      this.gap.dust(view);
       this.contacts = this.contacts.filter(o => now < o.t0+CONTACT.ms);
       for (const o of this.contacts) contactOn(view, o);
       this.thuds = this.thuds.filter(o => now < o.t0+THUD);

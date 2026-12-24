@@ -258,7 +258,7 @@ export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blo
 const AFTER = 360, CALL = 680;
 
 type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown, and how far down the stage. It lies there until it is gone. */ readonly thrown?: Thrown; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
-export type Thrown = { readonly x: number; readonly y: number };
+export type Thrown = { readonly x: number; readonly y: number; /** It is thrown up out of the ground, so far from its own place and so high. */ readonly out?: { readonly from: number; readonly up: number } };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
 type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start, or from so much of the act on (`after`): it comes up out of the ground. */ readonly there?: true; readonly after?: number; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
@@ -290,7 +290,8 @@ export class Foes {
     const a = this.acts.get(who);
     if (a?.thrown !== undefined) {
       const u = Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down);
-      return { x: a.thrown.x*out(u), y: a.thrown.y*u };
+      const { x, y, out: hole } = a.thrown;
+      return hole === undefined ? { x: x*out(u), y: y*u } : { x: hole.from+(x-hole.from)*u, y: y*u-Math.sin(Math.PI*u)*hole.up };
     }
     if (a?.from !== undefined) {
       const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));

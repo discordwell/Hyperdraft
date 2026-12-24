@@ -7,7 +7,9 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Plan, Spot } from "../plan.ts";
+import { INK as I } from "../skin.tsx";
 import { moveOf, type Move } from "./acts.ts";
+import type { Item } from "./held.ts";
 import { MOTIONS, poseAt, type Motion } from "./motions.ts";
 import { REST, between, headOf, type Body, type Hands } from "./wren.ts";
 
@@ -25,6 +27,8 @@ export type Ground = {
   readonly cell: number;
   /** The middle of each block of the course, across the stage. */
   readonly spots: readonly number[];
+  /** Where a block at `x` burns out: there, but always between her and the first of the foes. Absent: there. */
+  burns?(x: number): number;
   /** The near side of who has the ore of this fight in it, where one has: she digs it there, and there is none at her row's end. */
   readonly holds?: number;
   /** Where a foe stands, where its near side is and how tall it is, or null once it has gone. */
@@ -81,6 +85,9 @@ const SETTLE = 130;
 const UP = 260;
 /** A yawn of hers in one takes this long. */
 const YAWN = 520;
+/** What burns in her hand is blown out in this long, and smokes so long after. */
+const PUFF = 420, SMOKES = 1500;
+const burning = (item: Item, ink: string | null): Item => (ink === null ? item : { ...item, ink });
 /** A stride covers up to this many of her cells, and takes no less than this long. */
 const STRIDE = { far: 24, least: 60 } as const;
 /** Her way on and home: cells a ms. */
@@ -114,7 +121,7 @@ export class Actor {
   private count = 0;
   private won = false;
   /** How she stands in her place while the foes act, where a card of her row has her stand so (`Motion.stays`), and since when she has given it up; and when a blow last did nothing to her in it. */
-  private pose: { readonly move: Move; over: number | null; yawned: number } | null = null;
+  private pose: { readonly move: Move; over: number | null; yawned: number; /** What burns in her hand is blown out. */ out: number } | null = null;
   /** Until when a number stands on the stage. */
   private numbers = -Infinity;
   ground: Ground;
@@ -147,6 +154,11 @@ export class Actor {
     }
     const x = spot === null || m.stand === "here" ? undefined : g.spots[Math.floor(spot)];
     if (x === undefined) return { goal: this.x(now), mark: this.x(now)+16*c };
+    // The block that is to burn is before her, all of it.
+    if (m.pieces.some(p => p.of === "burns")) {
+      const mark = g.burns?.(x) ?? x;
+      return { goal: Math.max(17*c, mark-m.back*c), mark };
+    }
     // She stands on the block, a little back from its middle and never off the stage, and what she makes rises before her.
     const goal = Math.max(17*c, (x+(g.spots[Math.ceil(spot!)] ?? x))/2-Math.min(8, m.back)*c);
     return { goal, mark: goal+m.back*c };
@@ -168,7 +180,7 @@ export class Actor {
     const first = plan.on[0] ?? null;
     const { goal, mark } = this.place(name, plan.spot, plan.digs > 0, later, first, t);
     const from = this.x(t), was = this.body(t);
-    if ((MOTIONS[move.motion] as Motion).stays !== undefined) this.pose = { move, over: null, yawned: -Infinity };
+    if ((MOTIONS[move.motion] as Motion).stays !== undefined) this.pose = { move, over: null, yawned: -Infinity, out: Infinity };
     const contact = blow ?? t+plan.lead;
     const near = Math.abs(goal-from) < 2*c;
     const starts = t+(contact-t)*(plan.by?.ms ?? 0)/Math.max(1, plan.lead), early = (MOTIONS[move.motion] as Motion).there;
@@ -251,16 +263,23 @@ export class Actor {
   straightens(t: number) { if (this.poses(t)) this.pose!.over = t; }
   /** What she has built takes a blow whole: her head goes back and her eyes shut, and she is as she was. */
   yawns(t: number) { if (this.poses(t)) this.pose!.yawned = t; }
+  /** She blows out what burns in her hand. */
+  blowsOut(t: number) { if (this.poses(t)) this.pose!.out = Math.min(this.pose!.out, t); }
   /** How she stands in her place: at rest, or as a card has her. */
   stance(t: number): Body {
     if (this.pose === null) return REST;
-    const { move, over, yawned } = this.pose, m: Motion = MOTIONS[move.motion], up = over === null ? 0 : (t-over)/UP, u = (t-yawned)/YAWN;
+    const { move, over, yawned, out } = this.pose, m: Motion = MOTIONS[move.motion], up = over === null ? 0 : (t-over)/UP, u = (t-yawned)/YAWN, puff = (t-out)/PUFF;
     if (up >= 1) return REST;
-    const so = poseAt(m, m.stays!);
+    const still = poseAt(m, m.stays!), so = puff <= 0 || puff >= 1 ? still : between(still, { ...still, lean: still.lean+9, nod: still.nod+15, look: still.look-12, hx: still.hx-2 }, both(clamp(puff < .5 ? puff/.25 : (1-puff)/.5)));
     return between(u > 0 && u < 1 ? between(so, { ...so, nod: so.nod-34, look: so.look-24, shut: 1 }, both(clamp(u < .7 ? u/.3 : (1-u)/.3))) : so, REST, both(clamp(up)));
   }
   private idle(t: number): Hands {
-    return this.pose === null || t >= (this.pose.over ?? Infinity)+UP*.6 ? IDLE_HANDS : { lead: this.pose.move.lead, off: this.pose.move.off };
+    return this.pose === null || t >= (this.pose.over ?? Infinity)+UP*.6 ? IDLE_HANDS : this.kept(this.pose.move, this.pose.out, t);
+  }
+
+  /** What a card leaves in her hands as she stands so: her lit match, the pick she leans on, and nothing of the ore she has put back. */
+  private kept({ motion, lead, off }: Move, out: number, t: number): Hands {
+    return { lead: motion === "match" ? burning(lead!, t < out+PUFF*.3 ? I.flame : t < out+SMOKES ? I.mist : null) : motion === "thumb" ? null : lead, off };
   }
 
   /** The replay is over: she goes home, whatever was still to come. */
@@ -300,7 +319,7 @@ export class Actor {
   /** Whether anything of hers may still move at `t`. */
   moving(t: number): boolean {
     const r = this.last();
-    return this.busy(t) || t < (this.pose?.over ?? -Infinity)+UP || t < (this.pose?.yawned ?? -Infinity)+YAWN || (r !== undefined && t < goneAt(r)) || this.played.some(p => p.plan.thing !== undefined && t < goneAt(p));
+    return this.busy(t) || t < (this.pose?.over ?? -Infinity)+UP || t < (this.pose?.yawned ?? -Infinity)+YAWN || (this.pose !== null && t >= this.pose.out && t < this.pose.out+SMOKES) || (r !== undefined && t < goneAt(r)) || this.played.some(p => p.plan.thing !== undefined && t < goneAt(p));
   }
 
   /** Where her feet are across the stage. */
@@ -378,6 +397,7 @@ export class Actor {
     if (by !== undefined && t < r.starts-40) return { lead, off: moveOf(by.card).off };
     // What she puts back in the rock is of its metal.
     if (motion === "thumb") return { lead: a.at < .5 ? { ...lead!, ink: r.plan.metal ?? lead!.ink! } : null, off };
+    if (motion === "match") return { lead: burning(lead!, a.at < .18 ? null : I.flame), off };
     const gone = motion === "throw" ? (a.at > .36 && a.at < .5) || a.at === .5 && (a.blows.next === 0 || a.blows.next > .86) || a.at > .5
       : motion === "plant" || motion === "stack" ? a.at >= .5
       : motion === "build" ? a.at > .9

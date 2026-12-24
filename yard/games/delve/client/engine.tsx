@@ -751,7 +751,7 @@ export const engine: Engine<Shape> = {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, rolled: _rolled, moves: _moves, loud: _loud, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, rolled: _rolled, closed: _closed, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
     }
     // A move lost is none: nobody makes it.
@@ -771,6 +771,8 @@ export const engine: Engine<Shape> = {
     if (e.e === "mech" && e.by === COURSE && (e.ev === "rolled" || e.ev === "rolledOff") && e.about?.card !== undefined) {
       return { ...v, rolled: { turn: turnIn(v), to: { ...(v.rolled?.turn === turnIn(v) ? v.rolled.to : {}), [e.about.card]: e.ev === "rolled" ? (e.about.block ?? null) : null } } };
     }
+    // Told as the first thing of her next turn, on the page of the last.
+    if (e.e === "mech" && e.by === COURSE && e.ev === "gone") return { ...v, closed: turnIn(v) - 1 };
     const mends = wallMendedBy(e as GameEvent);
     if (mends !== null) {
       const by = v.health?.turn === turnIn(v) ? v.health.by : {}, was = by[mends.uid];

@@ -486,6 +486,8 @@ export type DelveView = {
   readonly downed?: { readonly turn: number; readonly uids: readonly number[] };
   /** Where each thing that rolls has rolled to in the last turn any did, by uid (2026-12-24, Runaway Cart): its block, or null off the end. Absent: none has. */
   readonly rolled?: { readonly turn: number; readonly to: { readonly [uid: number]: number | null } };
+  /** The turn whose burnt blocks are gone, the course closed up over them (Burn That Bridge, 2026-12-24): the page that shows it is still that turn's. Absent: none has burnt. */
+  readonly closed?: number;
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
   /** The move each foe was left with as the last turn ended, by its uid, so that beats.tsx can name the one it makes. No page shows it: it may be one that cannot be read. Absent: no turn has ended since the save was opened. */

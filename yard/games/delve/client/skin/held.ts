@@ -73,6 +73,9 @@ function thing(m: Model, kind: Thing, ink?: string) {
     case "match":
       b(I.oak,0,-3,0, 1.4,13,1.4, "grain", 1);
       b(I.coal,-.4,10,-.4, 2.2,2.4,2.2, "rock", -2);
+      // Lit, it burns in its ink; put out, it smokes in it.
+      if (ink === I.mist) { b(I.mist,0,14,0, 1.4,3,1.4, "bed", 2); b(I.mist,-1.6,18,0, 1.6,3,1.4, "bed", 2); b(I.mist,.4,22,0, 1.4,2,1.4, "bed", 1); }
+      else if (ink !== undefined) { b(I.amber,-1.8,11.4,-1.6, 5,4,4.6, "glass", 1); b(ink,-1,13,-2.4, 3.4,6,3.6, "glass", 2); b(I.lamp,-.2,12.6,-2.8, 1.8,3.4,2, "glass", 2); }
       return;
     case "bone":
       b(I.rime,-1.4,-8,-1.4, 3,17,3, "hide", 1);

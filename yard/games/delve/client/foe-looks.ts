@@ -174,6 +174,14 @@ export const FELLED = "felled";
 export const WREN_FALLS = "wren-falls";
 /** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
 export const ROW_LANDS = "row-lands";
+/**
+ * A foe whose every blow of this turn falls into the gap of a burnt block (Burn That Bridge, 2026-12-24): he runs out over
+ * that block (the beat's `n`) at her and stands there on nothing; he goes down; he is up in it again, for his next blow, and
+ * down once more. And the course closes up over it, as her next turn starts: that beat's `who` is Wren, whose course it is.
+ */
+export const RUNS_OUT = "runs-out", FALLS_IN = "falls-in", FALLS_AGAIN = "falls-again", CLOSES_UP = "closes-up";
+/** How long (ms) he is on his way down, from when he drops to when he lands. */
+export const FALLS_FOR = 170;
 /** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */
 export const JOB_DONE = "job-done";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */

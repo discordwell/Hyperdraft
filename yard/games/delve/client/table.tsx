@@ -106,11 +106,19 @@ export function wallsThrew(m: Pick<Model, "obs" | "shown" | "view">): Readonly<R
 /** How many blocks each thing that rolls has gone in the page's own turn, as far as its replay has come, and whether it is off the end. */
 export function rolledBy(m: Pick<Model, "obs" | "shown" | "view">): DoneTo["rolls"] {
   const o = pageObs(m), rolled = m.view?.rolled, course = courseOf(o);
-  if (rolled === undefined || course === null || rolled.turn !== encounterOf(o?.inner ?? null)?.turn) return new Map();
-  return new Map(Object.entries(rolled.to).flatMap(([key, to]) => {
+  if (course === null) return new Map();
+  const by = new Map(rolled === undefined || rolled.turn !== encounterOf(o?.inner ?? null)?.turn ? [] : Object.entries(rolled.to).flatMap(([key, to]) => {
     const uid = Number(key), at = course.blocks.find((b) => b.stands?.uid === uid)?.at ?? (m.view?.row.length ? m.view.row : (o?.row ?? [])).find((l) => l.uid === uid)?.at;
     return at === undefined ? [] : [[uid, { by: (to ?? course.len) - at, off: to === null }] as const];
   }));
+  // The course has closed up over what burnt: all that stands right of it is a block nearer.
+  if (burntBlocks(m).closed) for (const x of o?.turn?.burns?.moves ?? []) by.set(x.uid, { by: (by.get(x.uid)?.by ?? 0) + x.to - x.at, off: false });
+  return by;
+}
+/** The blocks the page's own Work burns (Burn That Bridge, 2026-12-24), and whether, as far as its replay has come, the course has closed up over them. */
+export function burntBlocks(m: Pick<Model, "obs" | "shown" | "view">): { readonly at: readonly number[]; readonly closed: boolean } {
+  const o = pageObs(m), at = o?.turn?.burns?.gaps ?? [];
+  return { at, closed: at.length > 0 && m.view?.closed === encounterOf(o?.inner ?? null)?.turn };
 }
 /** The course as the page's own turn has it, its seam as far down, and each wall's health as far up or down, as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {

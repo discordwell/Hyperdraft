@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, CLOSES_UP, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -240,6 +240,11 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROUNDS]: () => [ask("move.drag", { gain: -5, rate: 0.85 })],
   // It leans at them, grinding, and goes over: under the heaviest blows, for it strikes nobody.
   [JOB_DONE]: () => [ask("move.drag", { rate: 1.2, gain: -5 }), ask("course.toppled", { after: LEANS, gain: -2.5 })],
+  // Four steps on stone and then none (2026-12-24, Burn That Bridge); he lands a long way down.
+  [RUNS_OUT]: () => [0, 70, 140, 210].map((after) => ask("walk.step", { after, rate: 1.15, gain: -1 })),
+  [FALLS_IN]: () => [ask("swing.throw", { rate: 0.6, gain: -6 }), ask("foe.fall", { after: FALLS_FOR, rate: 0.75, gain: -4 })],
+  [FALLS_AGAIN]: (ms) => [ask("swing.throw", { after: ms - FALLS_FOR, rate: 0.6, gain: -6 }), ask("foe.fall", { after: ms, rate: 0.75, gain: -4 })],
+  [CLOSES_UP]: (ms) => [ask("move.drag", { rate: 0.9, gain: -5 }), ask("course.toppled", { after: ms - 60, gain: -6 })],
   [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
@@ -383,6 +388,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     }
     // Her two pats on the thing that stands (One Last Job), and the grease rubbed in before she sets out (Elbow Grease), each as it is seen.
     if (plan?.thing !== undefined) out.push(...PATS.map((share, n) => ask("pat.stone", { after: Math.round(plan.lead * share), rate: 1 + 0.07 * n })));
+    // Her match struck, and the block as it takes (Burn That Bridge).
+    if (plan?.burns === true) out.push(ask("swing.light", { after: Math.round(plan.lead * 0.5), rate: 1.7, gain: -3 }), ask("night.burn", { after: plan.lead, rate: 0.9, gain: -1 }));
     if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
     if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));

@@ -37,7 +37,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { CLOSES_UP, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -114,6 +114,13 @@ const HOLD = {
   /** The Great Digger is home from its blow and has dug itself in; it is up through the block, and stands there (2026-12-22). */
   under: 940,
   comesUp: 640,
+  /**
+   * A foe runs out over the gap of a burnt block and stands there on nothing (2026-12-24, Burn That Bridge); he is up in it
+   * again for his next blow, and down; and the course closes up over it.
+   */
+  runsOut: 540,
+  fallsAgain: 440,
+  closesUp: 300,
   /** The Badger digs himself in; and is up, before the next card (2026-12-24). */
   beds: 820,
   wakes: 300,
@@ -521,6 +528,14 @@ function bitten(cue: EventCue, at: At): readonly Beat[] {
 /** Whom a foe she threw a bone hits in her place, hit for hit (2026-12-24, Throw It a Bone). Empty for one who hits her. */
 const turnedOnto = (evs: readonly DelveEvent[], uid: number): readonly number[] =>
   evs.flatMap((e, i) => (e.e !== "mech" || !isMech(e, COURSE, "turnsOn") || (e.about?.foe as unknown as number) !== uid ? [] : evs.slice(i + 1).flatMap((h) => (h.e === "hit" && h.target.unit === "enemy" ? [h.target.uid as unknown as number] : [])).slice(0, 1)));
+/**
+ * The blows of `uid` that fall into the gap of a burnt block (2026-12-24, Burn That Bridge), where every one of them does and
+ * he goes to her on his feet: a boss strikes as he does, over it.
+ */
+function fallsAll(evs: readonly DelveEvent[], uid: number, d: EnemyDef | undefined): readonly Of<"mech">[] {
+  const fall = evs.flatMap((e) => (e.e === "mech" && isMech(e, COURSE, "bridged") && (e.about?.foe as unknown as number) === uid ? [e] : []));
+  return evs.some((e) => isHeroHit(e) || isMech(e, COURSE, "behind")) || (d !== undefined && BOSS_MOVES[d.id] !== undefined) ? [] : fall;
+}
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number): readonly Beat[] {
   const who = foeFigure(uid);
   const evs = flat(act);
@@ -529,6 +544,8 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At, struck?: number)
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
   const d = actDef(uid, act, at), first = d?.id === GEODE_ID && oreLeft(at) > 0 ? Math.min(hits, oreLeft(at)) : hits;
   if (hits === 0 && !acts && !(d !== undefined && atRest(d, uid, at))) return [];
+  const into = "level" in at && at.level === "off" ? undefined : fallsAll(evs, uid, d)[0];
+  if (into?.about?.block !== undefined) return [{ beat: "own", move: RUNS_OUT, who, n: into.about.block, ms: HOLD.runsOut }];
   const blow = { beat: "attack", who, at: onto.length > 0 ? [...new Set(onto)].map(foeFigure) : hits > 0 ? [HERO] : [], hits: first, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
   const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
   if (move === undefined) return [blow];
@@ -939,6 +956,8 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   };
   const off = "level" in at && at.level === "off";
   const strikesNow = (): Beat => {
+    const next = list[i + 1];
+    if (!off && next !== undefined && !isBlock(next) && next.e === "mech" && isMech(next, COURSE, "bridged") && next.about?.block !== undefined && bossOf(sign.foe, at) === null) return { beat: "own", move: RUNS_OUT, who: foeFigure(sign.foe), n: next.about.block, ms: HOLD.runsOut };
     const hits = hitsNext(), d = standing(sign.foe, at);
     return { beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) };
   };
@@ -1008,9 +1027,16 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       if (hit >= 0 && cameUp(said[hit + 1]) !== "holds" && said.slice(0, hit).every((x) => x.e !== "mech" || ofWall(x))) return [];
       return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
     }
-    // A foe's hit that falls into a burnt block's gap (2026-12-24, Burn That Bridge) is the end of his blow: he has run at her, and goes back.
-    case "bridged":
-      return [{ beat: "hit", who: HERO, amount: 0, blocked: false, by: null, light: true }];
+    // A foe's hit falls into a burnt block's gap (2026-12-24, Burn That Bridge), and he with it. A boss has struck over it, and
+    // one who snaps back at her has her beside him: that is the end of their blow.
+    case "bridged": {
+      const act = cue.within.at(-1), foe = e.about?.foe as unknown as number, prev = before(cue)[0], came = prev?.e === "mech" ? signIn(prev) : null;
+      const nth = "level" in at && at.level === "off" ? -1 : act?.block === "enemyAct" ? fallsAll(flat(act), foe, actDef(foe, act, at)).indexOf(e) : came?.foe === foe && bossOf(foe, at) === null ? 0 : -1;
+      if (nth < 0) return [{ beat: "hit", who: HERO, amount: 0, blocked: false, by: null, light: true }];
+      return [nth === 0 ? { beat: "own", move: FALLS_IN, who: foeFigure(foe), ms: FALLS_FOR } : { beat: "own", move: FALLS_AGAIN, who: foeFigure(foe), ms: HOLD.fallsAgain }];
+    }
+    case "gone":
+      return "level" in at && at.level === "off" ? [] : [{ beat: "own", move: CLOSES_UP, who: HERO, ms: HOLD.closesUp }];
     case "wallHits": {
       const { foe, block } = e.about ?? {};
       if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];

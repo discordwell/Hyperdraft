@@ -207,16 +207,23 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
   });
 }
 
+const BURNT_CSS = "@keyframes delve-embers{0%,100%{opacity:.55}38%{opacity:1}64%{opacity:.7}}@keyframes delve-gap-shuts{from{transform:none;opacity:1}}";
 /**
  * The blocks a laid card burns, dark at the card's edges, and by each thing that stands right of one the arrow of where it
- * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked).
+ * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked). `now`: only laid yet; the
+ * row acts, and has not come to it; its edges glow, and it is a gap in the row as the foes run at her; and the course has closed up over it.
  */
-export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
-  const { burns, course, phone } = props;
+export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly now: "laid" | "waits" | "burns" | "closed"; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { burns, now, course, phone } = props, rim = phone ? 3 : 7;
   return (
     <>
-      {burns.gaps.map((at) => <span key={`gap-${at}`} data-gap={at} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${phone ? 3 : 7}px ${INK.soot}`, pointerEvents: "none", zIndex: 1 }} />)}
-      {burns.moves.map((x) => <Moves key={`moves-${x.uid}`} {...x} course={course} phone={phone} />)}
+      {now !== "laid" && <style>{BURNT_CSS}</style>}
+      {burns.gaps.map((at) => (
+        <span key={`gap-${at}`} data-gap={at} data-now={now} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${rim}px ${INK.soot}`, pointerEvents: "none", zIndex: 1, ...(now === "closed" ? { opacity: 0, transform: "scaleX(0)", animation: "delve-gap-shuts var(--t-slow) ease-in-out" } : {}) }}>
+          {now === "burns" && <span style={{ position: "absolute", inset: -rim, borderRadius: 4, boxShadow: `inset 0 0 0 ${phone ? 1 : 2}px ${INK.amber}, inset 0 0 ${phone ? 6 : 14}px ${phone ? 1 : 3}px ${INK.amber}`, animation: "delve-embers 700ms ease-in-out infinite" }} />}
+        </span>
+      ))}
+      {now === "laid" && burns.moves.map((x) => <Moves key={`moves-${x.uid}`} {...x} course={course} phone={phone} />)}
     </>
   );
 }
