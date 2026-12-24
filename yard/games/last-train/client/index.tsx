@@ -39,6 +39,7 @@ import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./marks.tsx";
 import { cardSides } from "./sides.ts";
+import { meantBy } from "./table.tsx";
 import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
@@ -85,7 +86,7 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
@@ -101,6 +102,7 @@ export const client: GameClient<Shape> = {
   sort: { observation: (o) => o.inner },
   runSaid,
   goesOn,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // The page of a phone held upright: the engine on the line at dusk.
   cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: RAIL_ROW },
 };

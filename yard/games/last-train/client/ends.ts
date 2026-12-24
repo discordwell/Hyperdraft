@@ -205,6 +205,9 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   const drop = Math.max(0, Math.min(k * (desk ? 34 : 48), choose.y - 3 - foot - lean));
   const y = left ? Math.max(rail + 8, Math.min(mouth - words.h / 2, ticket.y + drop - words.h - 6)) : rail + s * (desk ? 34 : 14);
   const from = back.x + back.w + d * (desk ? 30 : 12);
+  // On a phone it says so in two lines: beside it is still room for his last runs.
+  const whyW = desk ? Math.max(150, d * 250) : 76;
+  const why: Rect = { x: fresh.x - (desk ? d * 24 : 8) - whyW, y: back.y, w: whyW, h: back.h };
   return {
     d,
     t,
@@ -226,10 +229,13 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     /** Whoever beat her, at the tear over the stop it happened at, and its name after it. `on`: on the ticket's edge, else on the land painted on it. */
     beat: { x: torn - k * 8, y: (on ? ticket.y : ticket.y + painted * 0.92) - foe, w: W - edge - torn, foe, px, on },
     /** What the run was to him, under all of it. */
-    ran: { x: from, y: back.y, w: fresh.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
+    ran: { x: from, y: back.y, w: why.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
     choose,
     back,
+    /** Where she asks why she lost; what the game says to it stands over it, under the bar. */
+    why,
+    told: { right: why.x + why.w, foot: why.y - 6, w: desk ? 580 : why.x + why.w - 14, h: why.y - BAR[form] - 12, px: desk ? 18 : 13 },
     fresh,
-    px: desk ? { choose: d * 29, again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: 17, again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
+    px: desk ? { choose: d * 29, why: Math.max(14, d * 25), again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: 17, why: 13, again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
   };
 }

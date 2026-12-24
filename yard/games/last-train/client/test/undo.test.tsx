@@ -159,11 +159,12 @@ describe("UNDO between fights, what Hard keeps", () => {
       let held = 0;
       for (const id of FITTING_KEYS) {
         const s = standing("water", { difficulty, fittings: [id] });
-        const r = client.engine.step({ inner: s, seam: [] } as LtState, "offDuty:rest" as never);
+        const at = { inner: s, seam: [] } as LtState;
+        const r = client.engine.step(at, "offDuty:rest" as never);
         if (!r.ok) continue;
         if (!JSON.stringify(r.log).includes('"cardUpgraded"')) continue;
         held++;
-        expect(client.engine.undoable(r.action, r.log), id).toBe(difficulty === "regular");
+        expect(client.engine.undoable(r.action, r.log, at), id).toBe(difficulty === "regular");
       }
       expect(held).toBeGreaterThan(0);
     }

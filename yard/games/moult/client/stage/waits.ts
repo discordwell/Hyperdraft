@@ -40,7 +40,7 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.tight > 0) out.push(chip("wTight", v.tight, "Too tight", `Each attack costs you ${v.tight} health until you moult.`));
   if (v.eyes > 0) out.push(chip("wEyes", v.eyes, "Put by for the next moult", `Straight after your next moult you gain ${v.eyes} Shell.`));
   if (v.next.happens > 1) out.push(chip("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
-  if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Your next attack hits ${v.next.hits} times.`));
+  if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Each hit of your next attack lands ${v.next.hits === 2 ? "twice" : `${v.next.hits} times`}.`));
   if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
   if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
   if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", "Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.", true));

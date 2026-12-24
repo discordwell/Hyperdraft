@@ -23,8 +23,8 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
-import { LINE_W, PHONE_LINE_W, byHerCards } from "./frame.ts";
-import { useCardTip } from "./meant.ts";
+import { PHONE_LINE_W, byHerCards, cornerRoom } from "./frame.ts";
+import { called, useCardTip } from "./meant.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
 import { Arrow } from "./undo.tsx";
@@ -119,7 +119,7 @@ export function standsIn(kinds: readonly Asks[], room: number, lay: Lay): readon
   const needs = ({ one, lines }: (typeof tries)[number]): readonly number[] =>
     kinds.map(({ card, n }) => {
       const words = Math.max(Math.min(card.text.length, LETTER.together) * 0.51, (card.text.length * LETTER.words) / lines + (lines > 1 ? LETTER.end : 0));
-      return one.w + 2 * lay.beside + Math.ceil(Math.max(DECK_WORDS.kind(card.name, n).length * lay.name * LETTER.name, words * lay.words));
+      return one.w + 2 * lay.beside + Math.ceil(Math.max(DECK_WORDS.kind(called(card), n).length * lay.name * LETTER.name, words * lay.words));
     });
   const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
   const how = tries.find((t) => sum(needs(t)) <= room);
@@ -143,7 +143,7 @@ function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: 
   const tip = useCardTip(card);
   return (
     <span data-one={card.uid} style={{ left: stand.x, width: stand.w, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
-      <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: high, touchAction: phone ? "manipulation" : undefined }}>
+      <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(called(card))} control="stays" style={{ height: high, touchAction: phone ? "manipulation" : undefined }}>
         <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: lay.beside, alignItems: "center", height: "100%", paddingRight: lay.beside, boxSizing: "border-box", textAlign: "left" }}>
           <span data-moves="">
             <span data-hangs="" style={{ display: "block", width: w, height: h }}>
@@ -151,7 +151,7 @@ function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: 
             </span>
           </span>
           <span>
-            <span className="stays-word" style={{ display: "block", fontSize: lay.name, fontWeight: 700 }}>{DECK_WORDS.kind(card.name, n)}</span>
+            <span className="stays-word" style={{ display: "block", fontSize: lay.name, fontWeight: 700 }}>{DECK_WORDS.kind(called(card), n)}</span>
             <span data-words="rules" style={{ fontSize: lay.words, lineHeight: lay.line }}><RulesText text={card.text} size={lay.words} tips={false} /></span>
           </span>
         </span>
@@ -164,7 +164,7 @@ function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: 
 function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high: number; readonly took: ActionKey | undefined; readonly style: CSSProperties }) {
   const { card, lay, high, took, style } = props;
   const store = useStore() as unknown as Store<Shape>;
-  const back = backSays(card.name);
+  const back = backSays(called(card));
   const tip = useTip({ title: back, line: "" });
   const face = (
     <>
@@ -173,7 +173,7 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
         {took !== undefined && <span data-comes-back="" style={{ flex: "none", display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
         <Figure card={card.card} w={Math.round(lay.came * 1.5)} h={lay.came} />
       </span>
-      <span style={{ fontWeight: 700 }}>{card.name}</span>
+      <span style={{ fontWeight: 700 }}>{called(card)}</span>
       <span>{DECK_WORDS.insteadOf}</span>
     </>
   );
@@ -231,14 +231,16 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const all = stands.reduce((n, s) => n + s.w, 0), each = stands[0]?.w ?? 1;
   // Where the row slides, those in sight stand whole in it and nothing is seen of the next.
   const wide = all <= room ? all : Math.floor(room / each) * each;
+  // Her cards are a sign of the corner (corner.tsx).
+  const sign = cornerRoom(phone), cards = { x: w - sign.wide + sign.each / 2, y: sign.top + sign.each / 2 };
   const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
   if (phone) {
     const high = map ? lay.high : row + 3 + PHONE.tap;
-    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, { x: PHONE_LINE_W / 2, y: h - 24 });
+    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, cards);
   }
   const high = h < 860 ? lay.row + 4 : lay.high;
   const from = map ? 0 : x - 60;
-  return at(h - lay.high + 14, { x: from, y: h - high, w: x + lay.ask + wide + 72 - from, h: high }, { x: LINE_W / 2, y: h - 34 });
+  return at(h - lay.high + 14, { x: from, y: h - high, w: x + lay.ask + wide + 72 - from, h: high }, cards);
 }
 
 /** How much of the page's foot the bank takes, hers or the note's (deck.tsx): on a phone the map ends above it. */

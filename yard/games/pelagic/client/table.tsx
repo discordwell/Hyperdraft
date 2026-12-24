@@ -19,6 +19,7 @@ import { figureOf } from "../skin/roster.ts";
 import { LINE_W } from "./frame.ts";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
+import { tallOf } from "./board/size.ts";
 import { restOf } from "./board/stand.ts";
 import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
 import type { FightLayout, Model, PgObs } from "./shape.tsx";
@@ -300,7 +301,7 @@ export function sceneOf(m: Model, box: DesignBox, window?: Rect): StageScene | n
   const o = pageObs(m);
   const board = boardOf(m);
   if (l === null || o === null || board === null) return null;
-  const u = measureOf(l.stage, formOf(box) === "phone");
+  const u = measureOf(l.stage, formOf(box) === "phone", tallOf(board.hunter));
   const rest = restOf(board, u, new Map());
   const art = new Map<string, string>([["hero", ART.hero], ...board.fish.map((f) => [f.fig, f.art] as const), ...board.kin.map((k) => [k.fig, k.art] as const), ...(board.hunter === null ? [] : [[board.hunter.fig, board.hunter.art] as const])]);
   const figures = [...rest.figures].map(([id, p]): StageFigure => ({ id, art: art.get(id) ?? ART.hero, faces: id.startsWith("e") ? "left" : "right", feet: { x: p.x * u.k, y: (p.y + p.h / 2) * u.k }, height: p.h * u.k, weight: id === "hero" ? "medium" : id === board.hunter?.fig ? weightOf(board.hunter.foe.enemy as string) : "small", kind: "fighter", dark: false }));
