@@ -16,7 +16,7 @@ import { Lever, leverStands } from "./lever.tsx";
 import { STILL_CSS } from "./near-css.ts";
 import { leverAt } from "./near.ts";
 import type { Model, Shape } from "./shape.tsx";
-import { pageObs } from "./shape.tsx";
+import { cameBy, pageObs } from "./shape.tsx";
 import { stopOf, wayKey, waysOf } from "./stopnow.ts";
 import { pullsByKey } from "./touch.ts";
 
@@ -115,7 +115,7 @@ export function useWayOn(m: Model, box: DesignBox): { readonly lever: ReactNode;
 function Rising(props: { readonly m: Model; readonly way: WayOn; readonly box: DesignBox; readonly down: boolean; readonly leaves: boolean; readonly onLeaves: (on: boolean) => void }) {
   const { m, box, down, leaves } = props;
   const pace = paceOf(m.shell);
-  const [rises] = useState(() => pace > 0 && m.before !== undefined && !leverStands());
+  const [rises] = useState(() => pace > 0 && cameBy(m) !== undefined && !leverStands());
   const at = leverAt(box);
   const ms = GOES.falls * pace;
   const under = Math.ceil(box.size.h - at.r.y + 12);

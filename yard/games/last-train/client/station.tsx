@@ -58,7 +58,7 @@ export function Station(props: Props) {
   const says = useTip({ title: "Station", line: "Heal here, or upgrade a card." }, { page: "t:water" });
   const fromShed = m.before?.inner.screen.view === "study";
   useLayoutEffect(() => {
-    if (!fromShed) tagged = false;
+    if (!fromShed && m.back !== true) tagged = false;
   }, []);
   if (lt === null || !atStation(lt)) return <TrainBar model={m} send={props.send} />;
   const o = lt.inner;

@@ -1,7 +1,7 @@
 // The ash's examples. Owed, by id:
 // - cinders-in-pan (ash.throw, promise 10: a Highball that activates three carriages drops three Cinders into the ash pan,
 //   and the next hand is five real cards);
-// - pan-shuffled-in (ash.pan's `shuffle`: as the discard pile is shuffled into the draw pile, the pan's Cinders go in with
+// - pan-shuffled-in (ash.shuffle's `shuffle`: as the discard pile is shuffled into the draw pile, the pan's Cinders go in with
 //   it, and the draw may take them);
 // - pan-after-hand (ash.hand: a card that burns a Cinder takes the hand's, and with none there the pan's);
 // - cinder-burns (ash.burn, promise 10: a Cinder in the hand as the turn ends burns away for 2 health);
@@ -81,7 +81,7 @@ const CINDERS_IN_PAN: ModuleExample = {
   ],
 };
 
-// ash.pan's shuffle: the same Highball with the draw pile spent. As turn 3's draw begins the discard pile is shuffled into
+// ash.shuffle's shuffle: the same Highball with the draw pile spent. As turn 3's draw begins the discard pile is shuffled into
 // the draw pile, and the three Cinders go in with it: one is drawn, and two lie among the cards left.
 const PAN_SHUFFLED_IN: ModuleExample = {
   id: "pan-shuffled-in",
@@ -210,7 +210,7 @@ const ASH_APART: ModuleExample = {
   id: "ash-apart",
   title: "The ash never touches the train: Cinders that drop, come back and burn change no carriage, no Heat and no Drag",
   teaches: [],
-  setup: { ...GATE, deck: APART_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "H6", "H7"], ["#14", "#15", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "#16"]] },
+  setup: { ...GATE, deck: APART_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "H6", "H7"], ["#14", "#15", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "#16"]] },
   script: [
     LAY_THREE,
     { act: { do: "play", card: "Shovel", target: null } },

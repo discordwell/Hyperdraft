@@ -158,6 +158,9 @@ export function shownOf(box: Size, low: number): { readonly from: number; readon
 /** What stands in a painting's place until it is here: its small copy, nothing while that is on its way, else its drawing. */
 const standsFor = (key: string, url: string | null): string | null => (url === null ? null : smallAddress(url)) ?? (url !== null && hasSmall(url) ? null : standInUrl(pictures, key, { w: 400, h: 400 }));
 
+/** A staging in which everybody stands where he ends: that of a page UNDO went back to, where the train has come already. */
+export const standsStill = (s: Staging): Staging => ({ ...s, stood: s.stood.map(({ goes: _goes, ...f }) => f) });
+
 /** The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`. It fills its window, and is cut to it. */
 export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;

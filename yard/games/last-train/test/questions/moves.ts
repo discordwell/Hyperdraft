@@ -103,3 +103,5 @@ export const lit = (label: string, flatcar: number, n: number): string => `light
 /** An alight carriage's two activations in one pass. */
 export const twice = (label: string, flatcar: number, took = 0, did: readonly string[] = []): string[] => [0, 1].flatMap((k) => [`firing:${k}@${flatcar - 1}/${label}`, ...did, `fire:${took}@${flatcar - 1}/${label}`]);
 export const burnsUp = (label: string, flatcar: number): string => `burnUp:0@${flatcar - 1}/${label}`;
+/** The card of one that burned up, back in the hand as your turn starts. */
+export const returned = (label: string): string => `returned:0/${label}`;

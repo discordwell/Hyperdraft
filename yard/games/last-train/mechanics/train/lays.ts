@@ -41,16 +41,46 @@ export function liftOf(payload: string): number | null {
 
 // ---- the price -----------------------------------------------------------------------------------------------------
 
-/**
- * What laying this card costs now: the cost printed on it and never under `layFloor` (a Cinder's, too), or nothing while a
- * `freeLays` has a use left. `nth`: how many lays are made before it. What makes a play cheaper is no part of it.
- */
-export const layCost = (ctx: TrainCtx, card: number, nth = 0): number => (nth < usesLeft(ctx, "freeLays") ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));
+/** A card has come back to the hand: until this turn is over it is one that did. */
+export function isBack(ctx: TrainCtx, card: number): void {
+  const { turn } = ctx.s;
+  turn.returned = [...(turn.returned ?? []).filter((c) => c !== card), card];
+}
 
-/** A lay is made: it is one of the turn's, and paid for, with a use of what makes it free gone. */
+/** A card is played: drawn again this turn, it is one that was drawn. */
+export function isPlayed(ctx: TrainCtx, card: number): void {
+  const { turn } = ctx.s;
+  if (turn.returned?.includes(card) === true) turn.returned = turn.returned.filter((c) => c !== card);
+}
+
+/** Whether a card lays for nothing because it came back to the hand this turn (`freeBack`). */
+const backForNothing = (ctx: TrainCtx, card: number): boolean => ctx.s.turn.returned?.includes(card) === true && holdsNow(ctx, "freeBack");
+
+/**
+ * What laying this card costs now: the cost printed on it and never under `layFloor` (a Cinder's, too), or nothing for one
+ * that a `freeBack` lays, or while a `freeLays` has a use left. `nth`: how many lays that take a use of that are made
+ * before it, `gone`: the carriages those took the place of. What makes a play cheaper is no part of it.
+ */
+export const layCost = (ctx: TrainCtx, card: number, nth = 0, gone?: ReadonlySet<number>): number => (backForNothing(ctx, card) || nth < usesLeft(ctx, "freeLays", gone) ? 0 : Math.max(ctx.port.cost(card), ctx.t.layFloor));
+
+/** What making these lays costs, one after the other: one over a loaded carriage takes with it what that carriage laid for nothing. */
+export function laysCost(ctx: TrainCtx, lays: readonly Lay[]): number {
+  const gone = new Set<number>();
+  let nth = 0;
+  let n = 0;
+  for (const { card, flatcar } of lays) {
+    n += layCost(ctx, card, nth, gone);
+    if (!backForNothing(ctx, card)) nth += 1;
+    const on = ctx.s.cars[at(flatcar)];
+    if (on !== undefined) gone.add(on);
+  }
+  return n;
+}
+
+/** A lay is made: it is one of the turn's, and paid for, with a use of what makes it free gone, but where it came back for nothing. */
 export function payLay(ctx: TrainCtx, card: number): Pick<Laid, "paid" | "free"> {
   const paid = layCost(ctx, card);
-  const free = useUp(ctx, "freeLays");
+  const free = backForNothing(ctx, card) ? [] : useUp(ctx, "freeLays");
   if (paid > 0) ctx.port.spendEnergy(paid);
   if (!ctx.s.turn.laid.includes(card)) ctx.s.turn.laid.push(card);
   return { paid, free };
