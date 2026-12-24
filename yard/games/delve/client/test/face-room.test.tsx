@@ -36,7 +36,7 @@ const KEYS = (Object.keys(KINDS) as KindKey[]).filter((k) => cardData(game, kind
 const PRINTED: readonly Said[] = KEYS.flatMap((k) =>
   [1, 2, 3].map((tier) => {
     const def = game.content.cards[kindId(k)]!, data = cardData(game, def.id)!;
-    return { k, tier, wide: cardWidth(def, data, t), title: def.name, rarity: def.rarity, ...faceWords(data, tier, t) };
+    return { k, tier, wide: cardWidth(def, data, t), title: def.name, rarity: def.rarity, ...faceWords(def.name, data, tier, t) };
   }),
 );
 const named = (cards: readonly Said[]): readonly string[] => [...new Set(cards.map((c) => c.k))];

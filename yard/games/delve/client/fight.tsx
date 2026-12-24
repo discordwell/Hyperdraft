@@ -6,7 +6,7 @@
 //
 // The turn (synthesis 2.2, 2.3): drag a hand card onto a block (or press it, then a block) to lay it; drag a laid card
 // along the course to move it, the others making room (rearrange.ts), or off the course to take it back; press a laid
-// card to lift it back; press Work, or W, to fire the row. While a card is held over a place, every number on the page is
+// card to lift it back; press Work, or E, to fire the row. While a card is held over a place, every number on the page is
 // what laying it there would make it (`modelIf`). A block that refuses a card says why. No energy, no timer, no
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
@@ -422,11 +422,6 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: Math.max(18 * u, phone ? 0 : READ) }}>
         <Glyph name={k.glyph} size={Math.max(12, 20 * u)} />
-        {(k.does ?? []).map((g) => (
-          <span key={g} data-does={g} style={{ display: "inline-flex" }}>
-            <Glyph name={g} size={Math.max(12, 20 * u)} />
-          </span>
-        ))}
         {k.n !== null && <span>{k.n}</span>}
       </span>
       {labels && (
@@ -468,7 +463,7 @@ export function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (
   const item = (x: LineSign): LineItem => {
     if ("sign" in x) return (u, px = 0) => tagWidth(x.sign, phone, tagScale(phone, u, px));
     if ("chip" in x) return chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "");
-    return markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "", x.mark.does?.length);
+    return markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "");
   };
   return [...held.shown.map(item), ...(held.folded.length > 0 ? [foldItem(held.folded.length, held.brief === true)] : []), ...(held.after === null ? [] : [afterItem(held.after, phone)])];
 }
@@ -1693,13 +1688,14 @@ export function Fight(props: Props) {
 }
 
 /**
- * W works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used), and never
- * while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
+ * E works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used): the key that
+ * ends the turn in the Beast too. W, its key until 2026-12-24, does the same until the common wiki is in, whose key W is in
+ * every game (ADDENDUM-445). Never while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
  * the first turn the player had not seen, and Undo could not take it back; the shell's own guard is ask T7-intro-keys).
  */
 export const fightKeys: Keys = (e, m, send) => {
   if (m.shell.intro) return false;
-  if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "w") return false;
+  if (e.ctrlKey || e.metaKey || e.altKey || !["e", "w"].includes(e.key.toLowerCase())) return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
   workPressed();
   send({ kind: "act", key: KEY.work });

@@ -214,9 +214,7 @@ describe("Glowworm Jar beside the course wears the lights it is", () => {
 describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   const foe = { uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 0 };
   const said = (place: Place, hat: boolean) => marksOf(foe, place, null, hat).map((m) => m.tip.line).join(" ");
-  it("in the meadow, the caves and the Old Country, each hit deals less, and the meadow's meet Guard", () => {
-    expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets them")]);
-    expect(said("fell", true)).not.toContain("only a wall");
+  it("in the meadow, the caves and the Old Country, each hit deals less", () => {
     for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 off"), said(place, true).includes("3 off")]).toEqual([place, false, true]);
   });
 });

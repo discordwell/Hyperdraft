@@ -124,12 +124,11 @@ describe("a foe whose hits pass walls", () => {
     expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Stand in the Dark", true], ["Great Blow", false]]);
   });
 
-  it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {
+  // 2026-12-24, as asked: Guard meets every hit, so the dark on the meadow takes nothing from this line.
+  it("says that Guard still takes such a hit first, in the meadow's dark and in the light", () => {
     const foe = { uid: 2, name: "Great Digger", front: false, night: false, snaps: 0 };
-    const said = (lit: boolean, hat = false) => marksOf({ ...foe, lit }, "fell", null, hat, { moves: [{ name: "Dig Under", whole: true }], held: false }).find((k) => k.glyph === "reach")!.tip.line;
-    expect(said(false)).toBe("Its Dig Under reaches past your walls, and from the dark past your Guard too.");
-    expect(said(true)).toBe("Its Dig Under reaches past your walls. Your Guard still takes it first.");
-    expect(said(false, true)).toBe(said(true));
+    const said = (lit: boolean) => marksOf({ ...foe, lit }, "fell", null, false, { moves: [{ name: "Dig Under", whole: true }], held: false }).find((k) => k.glyph === "reach")!.tip.line;
+    expect([said(false), said(true)]).toEqual(Array(2).fill("Its Dig Under reaches past your walls. Your Guard still takes it first."));
     expect(marksOf({ ...foe, lit: true }, "fell").some((k) => k.glyph === "reach")).toBe(false);
   });
 });
