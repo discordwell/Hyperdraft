@@ -189,7 +189,9 @@ describe("You Won a House!", () => {
     expect([pv.push, pv.pays.shut]).toEqual([then.push, then.pays.shut]);
   });
 
-  it.each(FORMS)("strikes the room's bonus where the card loses it, on a %s, and not where who moves is none of the room's", (form) => {
+  // On a phone the price has the cage's foot to itself in a room of four (pay.tsx `slipsIn`).
+  it("strikes the room's bonus where the card loses it, and not where who moves is none of the room's", () => {
+    const form = "desk";
     const s = run("moths", [{ enemy: thingId("chair") }]), o = engine.observe(s).turn!, [first] = o.cage.things, along = o.cage.things.at(-1)!;
     expect([o.previews[`play:1:e${first!.uid}`]!.bonus, o.previews[`play:1:e${along.uid}`]!.bonus]).toEqual(["lost", undefined]);
     const struck = (uid: number) => tags(page(s, form, { uid: 1, over: DROP.thing(uid) }), "data-step-then");
@@ -229,13 +231,13 @@ describe("You Won a House!", () => {
       expect(line.inCage).toBe(caged);
       expect(tags(page(s, form), "data-moved-in")).toEqual([[String(line.uid), false]]);
       expect(plateMarks(line).map((m) => m.id)).not.toContain("moved");
-      // Regression (seen on a still, 2026-12-24): over one in the cage it lay on what the door pays.
+      // Regression (seen on a still, 2026-12-24): over one in the cage it lay on what was written there.
       const box = (attr: string): { readonly top: number; readonly h: number } => {
         const style = new RegExp(` ${attr}="[^"]*"[^>]* style="([^"]*)"`).exec(page(s, form))![1]!, px = (k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[0-9.]+)px`).exec(style)?.[1] ?? Number.NaN);
         return { top: px("top"), h: px("height") };
       };
       const sign = box("data-moved-in");
-      if (caged) expect(sign.top + sign.h).toBeLessThan(box("data-cage-pays").top);
+      if (caged && form === "desk") expect(sign.top + sign.h).toBeLessThan(box("data-caged-intents").top);
     }
     expect(tags(page(run("moths"), form), "data-moved-in")).toEqual([]);
   });
