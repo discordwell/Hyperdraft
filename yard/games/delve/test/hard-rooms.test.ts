@@ -189,6 +189,7 @@ describe("the one more foe on Hard", () => {
   // As asked, 2026-12-24: a question from turn three on. Slow rows had met those of the second wave one after another, and quick ones alone.
   it.each([
     ["A Dry Fountain", ["Lamp-eater"]],
+    ["The King's Gate", ["King's Miner", "Horn-blower"]],
   ] as const)("%s on Hard: its second wave, %j, is there all of turn three without a move and acts from turn four; on Regular only the cleared room brings it in", (name, last) => {
     const by = (difficulty: Difficulty) => {
       let s = open(name, difficulty);

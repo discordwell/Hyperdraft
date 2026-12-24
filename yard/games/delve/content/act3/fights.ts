@@ -137,7 +137,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] } }, then: ["hound"], by: 2 },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
   // the Horn-blower.
-  { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
+  // On Hard the second rank is there on turn three, or as the first is down before, and acts from turn four (2026-12-24, as
+  // asked): the Mender of the first may still stand then, and has them to get up as well.
+  { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"], hardBy: LAST },
   // The elites, each with a keeper's thing behind it.
   // The Lamp-thief alone: its sack lights the King's fight.
   // 2026-12-22 (the first turn): he slips in first, and his Snatch comes on turn two. At once it was 36 past every wall on
