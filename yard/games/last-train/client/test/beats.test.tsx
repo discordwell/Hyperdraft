@@ -198,6 +198,8 @@ describe("the cue table on the train's whistle", () => {
       expect(first(laid, posed(FIG.car(n), kind)).b, kind).toMatchObject({ as: "attack" });
       expect(stage.poses(`car_${kind}`), kind).toEqual(["idle", "attack"]);
       expect(paintedAtWork(kind), kind).toBe(true);
+      // It changes from one picture to the other as a thing does: at once, and never swelling into its rest.
+      expect(stage.looks(`car_${kind}`).rigid, kind).toBe(true);
     }
   });
 
