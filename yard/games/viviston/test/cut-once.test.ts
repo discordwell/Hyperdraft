@@ -35,12 +35,12 @@ it("a hand on a high wall has all of its arm before that, and on any other hull 
   const wrist = before(false), arm = before(true); expect(arm.to).toBeCloseTo(wrist.to); expect(wrist.from - wrist.to).toBeLessThan(60); expect(arm.from, "from the line of her back").toBeGreaterThan(470);
 });
 
-// Regression (2026-12-24): what she holds out over her tail leans in over her, and as she rose and sank its arm slid off her and began in the black beside her.
-it("an arm begins on her, however the hand at its end lies beside her tail", async () => {
+// Regression (2026-12-24): what she holds out over her tail leans in over her, and as she rose and sank its arm slid off her stem: it began on her flukes, or in the black beside her.
+it("an arm begins on her, however the hand at its end lies over her tail or beside it", async () => {
   vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), { herBack } = await import("../look/art.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement), was = { ...herBack }; arms.size(844, 390, 1);
-  Object.assign(herBack, { at: (x: number) => (x < 180 ? null : 285), post: () => false });
-  const foot = (sinks: number): number => { arms.draw([{ id: "h0", looks: "plain", metal: false, root: { x: 260, y: 345 }, palm: { x: 163, y: 244 + sinks }, on: null, size: 10, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins: { x: 163, y: 244 + sinks }, whole: { x: 167, y: 241 + sinks }, half: [6, 6], elbow: { x: 145, y: 280 }, shade: { of: canvas() as HTMLCanvasElement, x: 0, mid: 0, half: 1 }, past: false, dim: 0 } }], sinks, true); return arms.ends!("h0")!.foot.x; };
-  for (const sinks of [-6, -3, 0, 3, 6]) expect(foot(sinks), `${sinks} lower`).toBeGreaterThan(200); Object.assign(herBack, was);
+  Object.assign(herBack, { at: (x: number) => (x < 180 ? null : x < 256 ? 270 : 285), from: () => 260, post: () => false });
+  const foot = (x: number, y: number, leans: number): number => { const begins = { x, y }, whole = { x: x + 5 * Math.sin(leans), y: y - 5 * Math.cos(leans) }; arms.draw([{ id: "h0", looks: "plain", metal: false, root: { x: 260, y: 345 }, palm: begins, on: null, size: 10, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole, half: [6, 6], elbow: begins, shade: { of: canvas() as HTMLCanvasElement, x: 0, mid: 0, half: 1 }, past: false, dim: 0 } }], y, true); return arms.ends!("h0")!.foot.x; };
+  for (const sinks of [-6, -3, 0, 3, 6]) for (const [x, leans] of [[163, 0.93], [270, 0.8]] as const) expect(foot(x, 244 + sinks, leans), `at ${x}, ${sinks} lower`).toBeGreaterThan(250); Object.assign(herBack, was);
 });
 
 /** The plain hand. */
