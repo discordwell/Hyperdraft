@@ -1661,6 +1661,8 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) if (v.wounds[r]!.n > 0) test(`w${r}`, /* beside it stand pieces on her strip that are pointed at as well */ (this.grab === null && this.trial ? 28 : 50) * this.z);
     if (v.deck !== undefined) { test("d", 34 * this.z, this.pile(true)); test("o", 34 * this.z, this.pile(false)); }
     for (const id of this.people()) test(id, 34 * this.z, this.o.her.place(`person:${id.slice(1)}`) ?? undefined);
+    // Where nothing else is, a ship is met a little beside its hull too: whoever took one by the fire at its tail had nothing (asked for so, 2026-12-24).
+    if (top === null && this.trial) top = this.hullAt(at, 1.5 * ROOM * this.z, (f) => !but.includes(f.id))?.id ?? null;
     // "Goes out next turn" was pointed at, and nothing answered (2026-12-22).
     if (top === null && this.grab === null && this.watches(v) && Math.abs(at.x - this.window.x) < 90 * this.z && at.y > this.window.y - 50 * this.z && at.y < this.window.y + (this.phone ? 48 * this.z + 30 : 96 * this.z)) return "city";
     return top;
