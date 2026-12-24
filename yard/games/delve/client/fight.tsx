@@ -1664,6 +1664,8 @@ export function Fight(props: Props) {
         const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
+            {/* Up on another's back his body has a place of its own under a finger, over that one's column (2026-12-24, as asked: "pointing at him and at the Shell are two different things, by finger too"). */}
+            {phone !== null && own?.as === "rider" && f.feet.y < l.ground && <PhoneColumn figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} rows={rows} page={foePage(e.enemy)} />}
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (

@@ -10,7 +10,7 @@ import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
 import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
+import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, ridesOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -172,6 +172,8 @@ export class FightStage {
   private readonly sized = new Map<string, { readonly from: number; readonly t0: number }>();
   /** Who has climbed down onto her course, and since when. */
   private readonly below = new Map<string, number>();
+  /** Who sits on another's back, how far over the ground (px), and since when he is on his way down from it. */
+  private readonly perched = new Map<string, { readonly up: number; readonly left: number | null }>();
   /** What foes do as they fall: each is drawn so from its fall on, and no more as it stood. */
   private readonly lasts = new Map<string, Last>();
   /** What felled foes had on their backs, on its way to her. */
@@ -283,6 +285,9 @@ export class FightStage {
     const below = belowOf(scene), climbs = playing && level !== "off" && !snap;
     for (const who of below) if (!this.below.has(who)) this.below.set(who, climbs ? time.now() : -Infinity);
     for (const who of this.below.keys()) if (!below.includes(who as FigureId)) this.below.delete(who);
+    const rides = new Map(ridesOf(scene));
+    for (const [who, up] of rides) this.perched.set(who, { up, left: null });
+    for (const [who, p] of this.perched) if (p.left === null && !rides.has(who as FigureId)) climbs ? this.perched.set(who, { ...p, left: time.now() }) : this.perched.delete(who);
     const boss = bossOf(scene);
     if (boss !== null && boss.is !== this.whose) {
       this.boss = BOSSES[boss.is]();
@@ -715,7 +720,7 @@ export class FightStage {
   /** Whether anything on the stage moves, or may still. */
   moving(): boolean {
     const t = this.driver.time.now();
-    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || (this.stays !== null && t < this.stays.still) || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
+    return (this.flares !== null && t < this.flares+FLARE.ms) || (this.nears !== null && t < this.nears.t+(this.nears.ms+TRICKLE_GOES)*this.nears.pace) || [...this.below.values()].some(t0 => t < t0+CLIMBS) || [...this.perched.values()].some(p => p.left !== null && t < p.left+CLIMBS) || (this.fallen !== null && t < this.fallen.t+this.fallen.ms) || this.driver.director.moving(t) || this.actor.moving(t) || this.foes.moving() || (this.stays !== null && t < this.stays.still) || this.boss.moving(t) || this.ring.size > 0 || this.sized.size > 0 || this.opens.size > 0 || [...this.lasts.values()].some(l => t < overAt(l)) || [...this.spilt, ...this.cold, ...this.running].some(o => t < o.t1) || this.flung.some(o => t < o.gone) || [...this.digging.values()].some(o => t < o.t1+DUST) || (this.hole !== null && t < this.hole.t0+BOARD_FALLS+LOOKS_OUT) || this.reaches.some(o => t < o.lands+ARM_BACK) || this.thuds.some(o => t < o.t0+THUD) || this.dusty() || this.contacts.some(o => t < o.t0+CONTACT.ms) || (this.hurt !== null && t < this.hurt.t+this.hurt.ms) || [...this.rising.values()].some(r => t < r.t1);
   }
   /** How large a figure is drawn now, of the size the page has for it: it comes to a new one in a few steps. */
   private sizeOf(rig: Rig, now: number): number {
@@ -726,8 +731,10 @@ export class FightStage {
     }
     return 1+(s.from/rig.height-1)*(1-Math.ceil(Math.max(0, u)*GIVES_WAY.steps)/GIVES_WAY.steps);
   }
-  /** One on his way down onto her course: how far (px) he still is over where the page has him, and how he goes; null for one who stands. */
+  /** One on his way down onto her course, or off the back of one who has fallen: how far (px) he still is over where the page has him, and how he goes; null for one who stands. */
   private climbing(rig: Rig, now: number): { readonly up: number; readonly body: Blow } | null {
+    const off = this.perched.get(rig.who), v = off === undefined || off.left === null ? 1 : (now-off.left)/CLIMBS;
+    if (v < 1) return { up: off!.up*(1-v*v), body: { ...STILL, tilt: -8 } };
     const u = (now-(this.below.get(rig.who) ?? -Infinity))/CLIMBS;
     return u >= 1 ? null : { up: rig.height*(BELOW*(1-both(clamp(u)))+.05*Math.sin(Math.PI*u)), body: { ...STILL, stride: 24*Math.sin(now/46), tilt: -5 } };
   }

@@ -195,6 +195,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The Den Mother's alone, which no wall meets: a wolf's stands beside his blow (table.tsx `withSnaps`).
   snaps: { as: "tag", glyph: "snap-past", title: "Snaps back", rank: 58, blow: true },
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
+  // The Climber off the Shell-Beast's back (2026-12-24), on the card that fells that: his own rule's sign, for he was not hit first.
+  jumps: { as: "tag", glyph: "must-hit", title: "Jumps at you", rank: 89, blow: true },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
   calls: { as: "tag", glyph: "arrive", title: "Calls", rank: 40 },

@@ -63,7 +63,7 @@ import { DROP, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import { byStruck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
-import { BELOW, DUSK } from "./plan.ts";
+import { BELOW, DUSK, RIDES } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
@@ -898,6 +898,8 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
+  const riders = ridersOn(m, l);
+  if (riders.size > 0) return { ...l, figures: l.figures.map((f) => ((up) => (up === undefined ? f : { ...f, feet: up.feet, intent: { ...f.intent, y: Math.min(f.intent.y, Math.max(INTENT_ROOM - 10, up.feet.y - f.height - 10)) } }))(riders.get(f.id))) };
   // The King's marks stand over his head, which goes up with what he stands on.
   const boss = bossSeen(m, box.form);
   if (boss?.is !== "stowe") return l;
@@ -911,6 +913,19 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 
 /** Who has climbed down onto the course as the page has it now: a Hall Miner on a block (2026-12-23, as asked: "he no longer stands in front: say which it is on his figure"). */
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
+
+/**
+ * Who sits on another's back as the page has it now, and where his feet are there: the Climber on the Shell-Beast, until
+ * that has fallen (2026-12-24, course/foes/rider.ts). What strikes him strikes him there, and he is pointed at there; his
+ * plate keeps its place in the row.
+ */
+function ridersOn(m: Pick<Model, "obs" | "shown" | "view">, l: Pick<FightLayout, "figures">): ReadonlyMap<FigureId, Pick<Placed, "feet">> {
+  const riders = (courseOf(pageObs(m))?.foes ?? []).filter((f) => f.as === "rider"), mount = riders.length === 0 ? undefined : standing(m).find((e) => e.enemy === "delve_shell");
+  const under = mount === undefined ? undefined : l.figures.find((f) => f.id === foeFigure(mount.uid as unknown as number));
+  if (mount === undefined || under === undefined) return new Map();
+  const feet = { x: under.feet.x + Math.round(RIDES.back * under.height * figureAspect(look.figureArt(mount.enemy))), y: under.feet.y - Math.round(RIDES.up * under.height) };
+  return new Map(riders.map((f) => [foeFigure(f.uid), { feet }]));
+}
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
 export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_adder: "adder", delve_badger: "badger", delve_maren: "maren", delve_toad: "toad", delve_geode: "geode", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold" };
@@ -1065,7 +1080,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
     return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
   });
-  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], rides: [...ridersOn(m, l)].map(([who, at]) => [who, l.ground - at.feet.y] as const), hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 

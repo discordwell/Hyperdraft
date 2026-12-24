@@ -51,7 +51,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
       return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
     }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
-    case "climber": return told.reaches ? "grab" : null;
+    // Up on the Shell-Beast's back too: its arm goes up while the Work as laid brings it down on her.
+    case "climber": return told.reaches || said(told.will, "jumps") > said(told.done, "jumps") ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;

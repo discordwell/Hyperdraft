@@ -24,7 +24,9 @@ import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
 import { namesOn, signsAt, signsListed, signsOf, signsOn } from "../signs.tsx";
-import { intentOf } from "../table.tsx";
+import { intentOf, layoutOfModel } from "../table.tsx";
+import { figureBox } from "../fight.tsx";
+import { figureAspect, look } from "../art.tsx";
 
 const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
 
@@ -117,6 +119,49 @@ describe("a move that her row changes", () => {
     const HORN: FoePut = { key: "hornblower" };
     expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
     expect(head(laid([HORN], [null, null, null, null, { kind: "pick", tier: 3 }]))).toEqual([["hit", 12]]);
+  });
+});
+
+// 2026-12-24, as asked of Shell and Climber: "Before the press everything is told: with a row that fells the Shell-Beast her
+// forecast has the jump in it (health and Guard), and it goes away as soon as something of hers hits him earlier in the row. A
+// card in the air shows the same", and "he is hit where he sits ... the two plates stay apart".
+describe("the Climber on the Shell-Beast's back, on the page before Work", () => {
+  const PAIR: readonly FoePut[] = [{ key: "shell", hp: 1, stilled: true }, { key: "climber" }];
+  const pair = (row: Row): DelveState => laid(PAIR, row, { room: "delve_a2_mid_rope" });
+  const JUMPS = 'data-sign="jumps" data-sign-n="14"', loses = (s: DelveState): number => s.inner.run.hp - engine.observe(s).turn!.after.hero.hp;
+
+  it("has his jump on the card that fells the Shell-Beast and in her health, and neither once a card before that hits him", () => {
+    for (const box of ["desk", "phone"] as const) expect([["pick"], ["chisel", "pick"], ["pick", "chisel"]].map((row) => render(pair(row as Row), box).includes(JUMPS)), box).toEqual([true, false, true]);
+    expect([pair(["pick"]), pair(["chisel", "pick"])].map(loses)).toEqual([28, 14]);
+  });
+
+  it("says the same of a card in the air", () => {
+    const f = foeFight(PAIR, ["pick", "chisel"], { hard: true, lit: true, room: "delve_a2_mid_rope" }), [pick, chisel] = f.uids as number[];
+    const over = (s: DelveState, uid: number, at: number): string => render(s, "desk", null, { uid, at });
+    expect(over({ inner: f.s, row: [] }, pick!, 1)).toContain(JUMPS);
+    const r = engine.step({ inner: f.s, row: [] }, KEY.lay(pick!, 1));
+    if (!r.ok) throw new Error(r.reason);
+    expect(over(r.state, chisel!, 0)).not.toContain(JUMPS);
+    expect(over(r.state, chisel!, 2)).toContain(JUMPS);
+  });
+
+  it("sits over the Shell-Beast's back, pointed at in a place of his own, his plate where it was, till that has fallen", () => {
+    for (const [form, size] of [["desk", BOXES.desk], ["phone", { w: 844, h: 390 }], ["phone", { w: 667, h: 331 }]] as const) {
+      const b = boxFor(size, form);
+      if (!b.ok) throw new Error("no box");
+      const at = (s: DelveState) => layoutOfModel({ obs: engine.observe(s), shown: null, view: engine.present(s) }, b.box);
+      const s = pair([]), up = at(s), [, shell, rider] = up.figures as [unknown, (typeof up.figures)[number], (typeof up.figures)[number]], where = `${form} ${size.w}`;
+      const [under, over] = (["delve_shell", "delve_climber"] as const).map((k, i) => figureBox([shell, rider][i]!, figureAspect(look.figureArt(k)))) as [ReturnType<typeof figureBox>, ReturnType<typeof figureBox>];
+      expect(over.y + over.h, where).toBeLessThan(shell.feet.y - shell.height / 2);
+      expect(over.x, where).toBeGreaterThan(under.x);
+      expect(over.x, where).toBeLessThan(under.x + under.w);
+      expect(shell.plate.x + shell.plate.w, where).toBeLessThanOrEqual(rider.plate.x);
+      const plain = at({ ...s, inner: foeFight(PAIR, [], { hard: true, lit: true }).s });
+      expect(up.figures.map((f) => f.plate), where).toEqual(plain.figures.map((f) => f.plate));
+      expect(plain.figures[2]!.feet.y, where).toBe(plain.ground);
+    }
+    const page = render(pair([]), "phone"), climber = foeFight(PAIR, [], { hard: true, lit: true, room: "delve_a2_mid_rope" }).foes[1]!;
+    expect(page.split(`data-column-of="e${climber}"`)).toHaveLength(3);
   });
 });
 

@@ -104,6 +104,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} shuts, with ${n} ore in it.`;
     case "topples":
       return `${foe} goes over onto ${at}${for_}.`;
+    case "jumps":
+      return `${foe} jumps at you${for_}, past your walls${"card" in on ? `, as ${at} fells what it rides` : ""}.`;
     case "calls":
       return "foe" in on && on.foe === s.foe ? `${foe} calls another in.` : `${foe} calls ${at}.`;
     case "raises":

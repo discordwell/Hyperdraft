@@ -84,7 +84,7 @@ export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground ===
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; readonly hour: Hour; /** In the Work that wins the fight: where whoever falls last lies on the page after it, and how tall he stood there (last-fell.tsx). */ readonly lies?: LiesAt };
+export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; /** See `ridesOf`. */ readonly rides: readonly (readonly [FigureId, number])[]; readonly hour: Hour; /** In the Work that wins the fight: where whoever falls last lies on the page after it, and how tall he stood there (last-fell.tsx). */ readonly lies?: LiesAt };
 /** The place of a body on the ground: the middle of it, its foot, and how tall whoever it is stood. */
 export type LiesAt = { readonly x: number; readonly y: number; readonly tall: number };
 export const liesOf = (s: StageScene): LiesAt | null => (s as Partial<CourseScene>).lies ?? null;
@@ -93,6 +93,13 @@ export const hollowOf = (s: StageScene): CourseScene["hollow"] | null => (s as P
 /** Who has climbed down from the stage's floor onto her course: the page has his feet lower by `BELOW` of his height. */
 export const belowOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).climbedDown ?? [];
 export const BELOW = .4;
+/**
+ * Who sits on another foe's back, by how far (px) the page has his feet over the ground for it: the Climber of Shell and
+ * Climber (2026-12-24, as asked: "He is hit where he sits"). So far up that one's height, and so far behind its middle, of
+ * its width: over its back, and clear of its head and of what is said over that.
+ */
+export const ridesOf = (s: StageScene): readonly (readonly [FigureId, number])[] => (s as Partial<CourseScene>).rides ?? [];
+export const RIDES = { up: .72, back: .42 } as const;
 export const toldOf = (s: StageScene): readonly Rect[] => (s as Partial<CourseScene>).told ?? [];
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
 export const hourOf = (s: StageScene): Hour => (s as Partial<CourseScene>).hour ?? DUSK;
