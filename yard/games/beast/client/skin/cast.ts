@@ -10,8 +10,6 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { SCP_939_FIGURE } from './scp_939.ts';
-import { SCP_2006_FIGURE } from './scp_2006.ts';
-import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { doctor } from './doctor.ts';
@@ -58,8 +56,6 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...SCP_939_FIGURE,
-  ...SCP_2006_FIGURE,
-  ...SCP_1471_FIGURE,
   ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,
   // The Mobile Task Forces (2026-12-24).

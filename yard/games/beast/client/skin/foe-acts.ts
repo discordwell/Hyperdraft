@@ -250,11 +250,11 @@ const leapsAt: FoeAct = {
 
 /**
  * SCP-2006 lets the sheet go (2026-12-24): its own face is there and grins at him for as long as `BARES_FOR`, and only then does it throw
- * itself at him; on its way home it pulls the sheet on again (its body is scp_2006.ts's). Regression (filmed, 2026-12-24): the grin
+ * itself at him; on its way home it pulls the sheet on again (its body is big/scp_2006.ts's). Regression (filmed, 2026-12-24): the grin
  * was there for a tenth of a second, in what the stage gives any blow to wind up.
  */
 export const BARES = "bares";
-/** How long before it sets out, in ms at Normal; and how far in its body the grin is, and the jaw wide open (scp_2006.ts). */
+/** How long before it sets out, in ms at Normal; and how far in its body the grin is, and the jaw wide open (big/scp_2006.ts). */
 export const BARES_FOR = 520;
 const GRINS = 0.34;
 const baresAt: FoeAct = {
@@ -364,12 +364,12 @@ export const STANCES = {
   // SCP-2006 before each of its blows: both arms up under the sheet, and shaking (big/scp_2006.ts's; asked for so, 2026-12-24).
   boos: ofItsBody,
   gathers: (t: number): FoePose => ({ up: 0.012 * ease(t, 0, 320), tip: 0.014 * sin(t / 27) * ease(t, 0, 320) }),
-  // SCP-2006 while he holds a card that it has seen before: its arms hang and its lids are half down (scp_2006.ts's; asked for so, 2026-12-24).
+  // SCP-2006 while he holds a card that it has seen before: its arms hang and its lids are half down (big/scp_2006.ts's; asked for so, 2026-12-24).
   seen_it: ofItsBody,
-  // SCP-2006 in the cage: it sits with its knees at its chin, the sheet pulled tight round it (scp_2006.ts's).
+  // SCP-2006 in the cage: it sits with its knees at its chin, the sheet pulled tight round it (big/scp_2006.ts's).
   huddles: ofItsBody,
 
-  // SCP-1471 right behind him, its shoulders and his further apart on a phone: nothing of it moves but its two hands, onto his (scp_1471.ts's).
+  // SCP-1471 right behind him, its shoulders and his further apart on a phone: nothing of it moves but its two hands, onto his (big/scp_1471.ts's).
   lays: ofItsBody, lays_by: ofItsBody,
 
   // SCP-3199 still in its egg (scp_3199.ts's), its next turn's hatching ahead of it.

@@ -615,7 +615,7 @@ export function OutAtTheGate(props: { readonly things: readonly Signed[]; readon
   );
 }
 
-/** The thread on its needle (skin/elites1.ts `raspberry`). */
+/** The thread on its needle (skin/big/scp_1048.ts). */
 const THREAD = "#E63353";
 
 /** SCP-1048 is sewn to each of its loose bears (mechanics/cage/foes/scp_1048.ts), in the cage or out of it (2026-12-23): the thread each lets it out by. */
