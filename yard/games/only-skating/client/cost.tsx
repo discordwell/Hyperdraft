@@ -182,11 +182,11 @@ export function Shield(props: { readonly h: number; readonly says: string; /** B
 }
 
 /** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once. */
-const SIGN: { readonly [K in BillPart["why"]]?: string } = { closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic" };
-export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
+const SIGN: { readonly [K in BillPart["why"]]?: string } = { closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic", energy: "energy" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone", energy: "Energy next turn" };
 /** A part of a bill in words, for whoever hears the page. */
-const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}${p.part.energy === undefined ? "" : `, energy −${p.part.energy}`}`;
-/** A fall that takes no health, only the energy that stands beside it. */
+const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}`;
+/** A fall that takes no health. */
 const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
 
 /** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `attrs`: its own words, where it has them. */
@@ -197,6 +197,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
+  if (why === "energy") return <span {...attrs} style={box}><Glyph name="energy" style={look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
   const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
@@ -215,25 +216,20 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           {says}
         </Splash>
       )}
-      {p.part.energy !== undefined && (
-        <span data-part-energy={p.part.energy} style={{ display: "inline-flex", alignItems: "center" }}>
-          <Glyph name="energy" style={{ width: u(h * 0.6), height: u(h * 0.6) }} />−{p.part.energy}
-        </span>
-      )}
     </span>
   );
 }
 /** How wide it is drawn, in the same px. */
 export const partWide = (p: SeenPart, h: number, all = false): number => {
-  const energy = p.part.energy === undefined ? 0 : h * (0.09 + 0.6 + 0.62);
-  if (all || bare(p)) return h * 0.82 + energy;
+  if (all || bare(p)) return h * 0.82;
   const n = figureOf(p.n).length;
   switch (p.part.why) {
     case "block":
     case "bares": return h * 1.18 * 0.84;
     case "mends": return h * (0.4 + 0.3 * (n + 1));
+    case "energy":
     case "grip": return h * (0.92 + 0.3 * n);
-    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34)) + energy;
+    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34));
   }
 };
 
