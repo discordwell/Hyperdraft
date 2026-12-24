@@ -20,6 +20,7 @@ import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
 import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from "./table.tsx";
+import { enamel } from "./enamel.ts";
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
@@ -345,7 +346,7 @@ export const SEAM_TAKEN_W = 28;
 /** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2"; what one will shake loose into it, in her green: "+4". */
 export const SeamTaken = (props: { readonly n: number }) =>
   props.n === 0 ? null : (
-    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: props.n > 0 ? INK.rose : INK.moss, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel(props.n > 0 ? "rose" : "moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
       {props.n > 0 ? "−" : "+"}
       {Math.abs(props.n)}
     </span>
@@ -359,7 +360,7 @@ export function SignTag(props: { readonly sign: Sign; readonly tip?: TipProps | 
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span style={props.struck === true ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
     </span>

@@ -21,6 +21,7 @@ import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
 import { hillMap, lampIn, wayInto } from "./skin/hillmap.ts";
+import { PAST, doorway } from "./skin/door.ts";
 
 type Point = { readonly x: number; readonly y: number };
 /** The ways open from where she stands, by their stops. */
@@ -211,12 +212,17 @@ export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
 /** The dark of the rock round a sign, so that it reads on any bed. */
 const DARK = `drop-shadow(0 2px 0 ${INK.coal}) drop-shadow(0 0 3px ${INK.coal})`;
 
+/** One cell of the act's rock on a page's room `h` high, in the page's px. */
+export const useHillCell = (h: number, form: Form): number => cellOf(h, usePixels(), CELLS[form]);
+
 /**
- * A stop's sign on the rock. One she can take is a lit board; one ahead is its glyph alone in the dark of its room, one out
+ * A stop's sign on the rock, `size` px large, in cells of `cell` px. One she can take stands in a lit doorway of pit timber
+ * (as asked, 2026-12-23; skin/door.ts); one ahead is its glyph alone in the dark of its room, one out
  * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at.
  */
-export function signLook(state: RoomState, planned: boolean): CSSProperties {
-  const lit = { background: "var(--hot)", border: `3px solid ${INK.amber}`, boxShadow: `0 0 0 2px ${INK.coal}, 0 0 22px 6px ${INK.amber}66` };
+export function signLook(state: RoomState, planned: boolean, size: number, cell: number): CSSProperties {
+  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), out = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
+  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${out.top}px ${out.right}px ${out.bottom}px ${out.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
   const bare = { background: "transparent", border: "3px solid transparent", boxShadow: planned ? "inset 0 0 0 3px var(--hot)" : "none", filter: DARK };
   return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : state === "passed" ? 0.45 : 1 };
 }

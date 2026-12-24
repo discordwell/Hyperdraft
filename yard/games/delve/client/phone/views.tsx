@@ -26,22 +26,23 @@ import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
-import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
+import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
 import { KingSign } from "../king-sign.tsx";
+import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
 import { GOES, Morning, rises } from "../nightfall.tsx";
-import { FireOut, Forged, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
+import { FireOut, Forged, LIST_SAYS, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { changes } from "../found.tsx";
 import { useCutFoot } from "../listed.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { BOARD, stoneOn } from "../blocks.ts";
 import type { Stall } from "../stall.tsx";
-import { Crusher, DARK, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
+import { Caption, Crusher, DARK, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { dearAttrs } from "../no.ts";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
@@ -49,6 +50,7 @@ import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
+import { NO_SLAB } from "../shelves.ts";
 import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
 import { inParting, oreWon } from "../won.tsx";
 import { Leftover, choiceLine } from "../views.tsx";
@@ -94,7 +96,7 @@ function PhonePage(props: Props & { readonly region: string; readonly her?: OnPa
         {props.children}
         {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
       </div>
-      <Frame model={model} send={props.send} size={size} here={props.region === "run"} />
+      <Frame model={model} send={props.send} size={size} />
     </>
   );
 }
@@ -121,7 +123,7 @@ function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readon
   const list = useCutFoot();
   if (props.r === null) return null;
   return (
-    <div ref={list} data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
+    <div ref={list} data-phone-forge="" style={{ ...at(props.r), boxSizing: "border-box", ...NO_SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
       <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} />
     </div>
   );
@@ -140,14 +142,18 @@ function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: De
 }
 const SLAB_STONE: CSSProperties = { borderRadius: "var(--radius-card)", boxShadow: "3px 3px 0 var(--game-ink-slate-light)" };
 
-/** The place's name on its slab over the map; what the digging is for, its words. */
-function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
-  const place = PLACE_NAMES[placeOfAct(props.o.inner.run.act)];
+/** How high the plank with the place's name is: a finger has all of its row. */
+const PLANK_H = 32;
+/** The place's name on its plank over the map; what the digging is for, its words. */
+function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect; readonly rock: Rock }) {
+  const { r, rock } = props, place = PLACE_NAMES[placeOfAct(rock.act)], cell = useHillCell(rock.room.h, "phone");
   const tip = useTip({ title: place, line: RUN_LINE }, { acts: false, focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
-      {place}
-      <DarkHere o={props.o.inner} px={20} />
+    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(r), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2 }}>
+      <Plank act={rock.act} high={PLANK_H} top={r.y + (r.h - PLANK_H) / 2} ground={rock.places.top} cell={cell} style={{ gap: 8, padding: "0 18px" }}>
+        {place}
+        <DarkHere o={props.o.inner} px={20} />
+      </Plank>
     </div>
   );
 }
@@ -184,8 +190,8 @@ export function PhoneRun(props: Props) {
   return (
     <PhonePage {...props} region="run" her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
       <HillPicture {...rock} walk={walk} />
-      <PlaceHead o={o} r={head} />
-      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
+      <PlaceHead o={o} r={head} rock={rock} />
+      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
       {o.king !== undefined && <KingSign comes={o.king} size={props.box.size} phone />}
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
@@ -210,9 +216,9 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
   useOpenedByPress();
   return (
     <div data-region="night-list" style={{ ...at({ ...list, x: list.x + PAST }), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
-      <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
-        {held === null ? LIST_LINE : pickWords(held).title}
-      </h2>
+      <div style={{ ...placed("heading"), display: "flex", alignItems: "center" }}>
+        <PlankSign name="forge" says={LIST_SAYS} />
+      </div>
       <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: phoneBack(held !== null) })} style={{ ...placed("back"), minHeight: TAP }}>
         Back
       </UiButton>
@@ -281,7 +287,7 @@ export function PhoneRest(props: Props) {
           <Morning on={passes} place={place} rooms={roomsOn(under, first)} />
         </>
       ) : (
-        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y, w: done.w }} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} send={props.send} />
+        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y, w: done.w }} px={`${NIGHT_CHOICE.title}px`} send={props.send} />
       )}
     </div>
   );
@@ -299,9 +305,6 @@ export function PhoneRest(props: Props) {
       <PhonePage {...props} region="rest" her={her}>
         <div inert={picks.length > 0} aria-hidden={picks.length > 0 ? true : undefined} style={{ position: "absolute", inset: 0 }}>
           {bunk}
-          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: NIGHT_CHOICE.head.px, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...comes(0) }}>
-            {NIGHT_LINE}
-          </h2>
           {beside}
         </div>
         {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={narrow} send={props.send} />}
@@ -537,9 +540,6 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   );
 }
 
-/** The caption of the two for gold on a phone, the desk's, over the first of them and no wider, since the shelf shows one of the two before the other. */
-export const OWN_CAPTION = "Only at a stall";
-
 /** The card lifted off a strip of the pack at the stall, drawn over the finger. */
 const LIFTED = { w: 88, h: 123 } as const;
 
@@ -589,9 +589,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {l.caption !== null && (
-            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", ...ON_TAG, padding: "0 8px", boxSizing: "border-box" }}>
-              {OWN_CAPTION}
-            </span>
+            <Caption of="own" high={l.caption.h} style={{ position: "absolute", left: l.caption.x - shop.x, top: l.caption.y - shop.y }} />
           )}
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} data-zone="shop" style={placed(wares.first[i]!)}>

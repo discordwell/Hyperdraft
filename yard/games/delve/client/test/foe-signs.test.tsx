@@ -138,7 +138,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
   // Regression (2026-12-23): the block said the Miner's 18 alone, of the 46 that came up there.
   it("has a mark of its own for the Hound that goes in after him, beside his", () => {
     const s = laid([{ key: "household" }, { key: "hound" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = 2; Object.assign(c, { place: "hall" }); } });
-    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,1600}data-sign="bite" data-sign-n="28"/s);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,2400}data-sign="bite" data-sign-n="28"/s);
   });
 
   it("is said on his plate the turn before", () => {

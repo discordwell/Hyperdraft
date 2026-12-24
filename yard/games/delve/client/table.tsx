@@ -6,7 +6,7 @@
 //
 // The page, top to bottom (synthesis 2.1 to 2.3): the stage, Wren on the left and the foes toward the
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
-// along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
+// along the floor from Wren toward the foes, the Work at its far end; the hand under it, and her piles on the belt under that.
 
 import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
 import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
@@ -56,7 +56,7 @@ import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
-import { BELT, LIP, WALL } from "./frame/room.ts";
+import { BELT, LIP, PILES, WALL, pilesEnd } from "./frame/room.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -218,9 +218,9 @@ export const TOLD_CHIP_H = 26 * 0.8 + 14;
 
 /**
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
- * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: an arrival has its name or its count of turns over its chip.
+ * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: which arrivals have a name or a count of turns over their chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: boolean };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[] };
 
 /** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -244,7 +244,6 @@ export function tallOf(enemy: string): number | undefined {
  * a one-foe fight stood half the stage long, larger than the elite beside it, and grew once the elite fell).
  */
 const COMMON_PACK = 3;
-const PILE_W = 78, PILE_H = 30;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
 /**
@@ -339,16 +338,16 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
   const fullCell = Math.round(fullBlock * 1.3);
-  const foot = bandTop - 8, pastWork = workX + workW + 10, pile = (x: number, y: number, w = PILE_W): Rect => ({ x, y, w, h: PILE_H });
+  const foot = bandTop - 8, pastWork = workX + workW + 10;
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
   // no room past Work, and there it stands right under it.
-  const pileX = right - PILE_W, level = pastWork + UNDO_W <= right, past = level && pastWork + UNDO_W + 12 <= pileX, high = marks + fullCell;
-  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.min(Math.round((fullCell - 64) / 2), past ? Infinity : fullCell - 64 - PILE_H - 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
-  const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
-  // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
-  // there, in a row under Work, or over it where UNDO is under it.
-  const third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
-  const piles = past ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
+  const level = pastWork + UNDO_W <= right, high = marks + fullCell;
+  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 } : { x: workX, y: foot - UNDO_LOW - 10 - Math.min(64, high - UNDO_LOW - 10), w: workW, h: Math.min(64, high - UNDO_LOW - 10) };
+  const undo: Rect = level ? { x: pastWork, y: work.y + 10, w: UNDO_W, h: 44 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
+  // The three piles stand on her belt beside the pack, no higher than the cards' feet (as asked, 2026-12-24).
+  const feet = bandTop + HAND_OVER + card.h;
+  const pile = (i: number): Rect => ({ x: W - pilesEnd("desk") + i * PILES.desk.w, y: feet, w: PILES.desk.w, h: H - feet });
+  const piles = { draw: pile(0), discard: pile(1), exhausted: pile(2) };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -425,7 +424,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
     return place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
   });
-  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined?.includes(true) === true && names ? TOLD_LINE_H : 0));
   // The hand has the band's whole width, for a card is as wide as its blocks: it is in front of the ground, so a full one lies
   // over the rock at the right edge too (as asked, 2026-12-23).
   const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - 20, h: card.h };
@@ -844,7 +843,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.some((t) => t.from !== "cleared") };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared") };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);

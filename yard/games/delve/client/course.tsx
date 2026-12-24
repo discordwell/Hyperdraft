@@ -16,6 +16,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Nugget, oreInks } from "./bar.tsx";
 import { Card } from "./card.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -59,6 +60,7 @@ import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx"
 import { SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
+import { enamel } from "./enamel.ts";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -168,7 +170,7 @@ function Block(props: {
   // On a phone the block is a column from its marks to its foot: a tap there lists every chip on it and every mark over
   // it, by name with its words, which take no press of their own; over a laid card, only the marks, under its name.
   const sand = b.sand === undefined || props.covered ? null : b.sand;
-  const rows: readonly Listed[] = !phone ? props.signs : [...props.signs, ...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(sand === null ? [] : [{ glyph: "tier", n: sand, ...sandWords(sand) }]), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
+  const rows: readonly Listed[] = !phone ? props.signs : [...props.signs, ...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(sand === null ? [] : [{ glyph: "tier", n: sand, ...sandWords(sand) }]), ...(seamHere === null ? [] : [{ glyph: "ore", pic: <Nugget metal={course.seam.metal} size={20} />, n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
   // Its page in the wiki: the card that stands on it, else the block's.
   // Where its own line says its frost, no row under it says the same again (2026-12-23).
   const says = b.rime && s === null && words === rest && !props.covered;
@@ -275,7 +277,7 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
 }
 
 /**
- * The seam's ore left, on its face. While a thing built on the last block covers the face, or a card laid there will,
+ * The seam's ore left, on its face: the gem in its metal, as ore has everywhere (as asked, 2026-12-24: "the gem as the one sign for ore, over the seam too, in the metal's colour"). While a thing built on the last block covers the face, or a card laid there will,
  * the chip is dashed and says so: the ore stays under it and nothing digs it (T7 r2 fixer, 2026-12-09, looker-rules 4:
  * a wall laid on the face said the face digs, and once it stood the seam's ore was gone from the screen).
  */
@@ -284,8 +286,8 @@ function SeamChip(props: { readonly course: CourseView; readonly cover?: { reado
   const said = seamSaid(props.course, props.cover ?? null, props.unfired === true, props.floor, props.soft ?? null, props.diggers);
   // With Names on, the chip and its name stand on a plate of the tooltip's inks: "Seam" lay half on the seam block's pale
   // top, white on it at 1.9:1 (G2 r2, looker-screen 8).
-  const plate = useSnap().shell.settings.labels ? { style: NAMED_CHIP } : {};
-  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed={said.dashed} tip={{ title: said.title, line: said.line }} {...plate} />;
+  const plate = useSnap().shell.settings.labels ? NAMED_CHIP : {};
+  return <Chip glyph="ore" n={seam.ore} field={VALUE.seam} dashed={said.dashed} tip={{ title: said.title, line: said.line }} style={{ ...oreInks(seam.metal), ...plate }} />;
 }
 
 /**
@@ -762,16 +764,17 @@ function FaceMark(props: { readonly course: CourseView; readonly dig: FaceDig | 
     const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} unfired={props.unfired} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
     return props.says === undefined || props.says === null ? chip : <span {...saysAttrs(props.says)} style={{ display: "contents" }}>{chip}</span>;
   }
-  return <Chip glyph="ore" n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} />;
+  return <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} style={oreInks(props.course.seam.metal)} />;
 }
 
 /** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
 export function faceMarkListed(course: CourseView, dig: FaceDig | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
+  const pic = <Nugget metal={course.seam.metal} size={20} />;
   if (dig === null) {
     const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, unfired, floor, soft, diggers);
-    return [{ glyph: "seam", n: course.seam.ore, title: seam.title, line: seam.line }];
+    return [{ glyph: "ore", pic, n: course.seam.ore, title: seam.title, line: seam.line }];
   }
-  return [{ glyph: "ore", n: dig.took, ...digSaid(course, dig) }];
+  return [{ glyph: "ore", pic, n: dig.took, ...digSaid(course, dig) }];
 }
 
 /** The dig's chip on the face: what the card there takes. */
@@ -949,7 +952,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
 function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; readonly field: string }) {
   const phone = useForm() === "phone";
   return (
-    <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "0 3px", minHeight: 16, fontSize: phone ? 14 : READ, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", borderRadius: 4, pointerEvents: "none" }}>
+    <span className="display" style={{ position: "absolute", right: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "0 3px", minHeight: 16, fontSize: phone ? 14 : READ, lineHeight: 1, ...enamel("iron"), pointerEvents: "none" }}>
       {props.glyph !== null && <Glyph name={props.glyph} size={12} />}
       <span data-value-of={props.field}>{props.n}</span>
     </span>
@@ -1039,6 +1042,8 @@ export const WORK_LOOK: CSSProperties = {
   justifyContent: "center",
 };
 
+/** How high Work stands at the least for the rivets it is held by: lower, they lay by its letters. */
+const BOLTED = 56;
 /** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
 const WORK_EM = 3.16;
 /**
@@ -1069,7 +1074,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const phone = isPhone(props.l);
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": props.l.work.h < BOLTED ? "" : "bolted" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(waits ? { pointerEvents: "none" } : {}), ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
       <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} />
       <Glyph name="work" size={face.glyph} />
       WORK
@@ -1342,7 +1347,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             ))}
             {/* After the wall's hit, which a card held on a phone's next block would lie over (2026-12-23). */}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
-            {loosed?.at === at && <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} />}
+            {loosed?.at === at && <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} style={oreInks(course.seam.metal)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}

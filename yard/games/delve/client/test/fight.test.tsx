@@ -642,7 +642,7 @@ describe("what waits past the light", () => {
     it(`keeps two with a line over their chips clear of each other and on the page, at ${name}`, () => {
       const kinds = ["delve_climber", "delve_crawler"].map((k) => figureAspect(look.figureArt(k)));
       const h = (box.form === "phone" ? PHONE_TOLD_H : 26 * 0.8) + TOLD_LINE_H;
-      const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: true });
+      const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: [true, true] });
       const [a, b] = l.told.map((f) => f.intent.y).sort((x, y) => x - y);
       expect(b! - a!).toBeGreaterThanOrEqual(h);
       expect(a! - h).toBeGreaterThanOrEqual(0);

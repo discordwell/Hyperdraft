@@ -111,8 +111,8 @@ export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
     yield map && rockAt(map);
     if (map !== null) break;
   }
-  // And the act's map as it would open over this page, a night spent over the map too.
-  const over = route(m).view === "run" ? null : mapOver(m, box);
+  // And the act's map as it would open over this page, unless the page is the map.
+  const { view, part } = route(m), over = view === "run" && part === undefined ? null : mapOver(m, box);
   yield over && { rock: over.rock };
 }
 
