@@ -12,7 +12,7 @@ import type { Hit } from '../../magic/strikes';
 import type { Who } from '../../types';
 import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
-import { STANDS, useComings, walks } from './comings';
+import { STANDS, useClimbs, useComings, walks } from './comings';
 import { blaze, rip } from './fire';
 import { SPELL, PULL, cuts, flings, goesHome, pulls, sewn } from './flights';
 import { runsHome, useReturns } from './returns';
@@ -88,6 +88,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     bits.current = sheet.current && new Bits(sheet.current);
   }, []);
   useComings(own, bits);
+  useClimbs(own, bits);
   useReturns();
 
   const box = (id: string) => {
