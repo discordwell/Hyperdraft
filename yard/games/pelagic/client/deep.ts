@@ -8,5 +8,5 @@ export { Fight, fightKeys } from "./fight.tsx";
 export { cardWindowsLeft, drawing } from "./flat.tsx";
 export { Rehearsed, laysOut } from "./rehearsed.tsx";
 export { Won } from "./reward.tsx";
-export { nextWater, sceneOf } from "./table.tsx";
+export { meantBy, nextWater, sceneOf } from "./table.tsx";
 export { isDrawn } from "../skin/scenes/index.ts";
