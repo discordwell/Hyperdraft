@@ -25,7 +25,7 @@
 import type { Point, Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
 import { clickFor, swallowReleaseClick } from "./click.ts";
-import { cancelDrags, underWay, untilTakenAway } from "./taken-away.ts";
+import { cancelDrags, swallowMenu, underWay, untilTakenAway } from "./taken-away.ts";
 
 export { cancelDrags };
 
@@ -409,8 +409,13 @@ function landing(from: string, home = false, { near, takes }: Pick<Parameters<ty
   };
 }
 
+/** Ends a card's going with the mouse (`carry`). `back`: it flies home from there; `refused`: a press there was on a place that did not take it. */
+export type Carried = (back: boolean, refused?: boolean) => void;
+
 /** How far the mouse goes till a card a click took up has come to it by its middle, in design px. */
 const COMES = 110;
+/** The mouse's other button as it goes down (`PointerEvent.button`). */
+const RIGHT_DOWN = 2;
 
 /**
  * A card taken up by a click goes with the mouse as a dragged one does, with no button held (asked for so of the Beast,
@@ -418,9 +423,10 @@ const COMES = 110;
  * it springs back to its place. The page keeps which card is up, and its own controls take the press that plays it: the
  * card lets every press through. So here it is the pointer that says the place, and as it goes the card comes to it by its
  * own middle: what is drawn, what is lit and what a press plays are one place. `aims`, `over`: as a drag's (`startDrag`).
- * `onLost`: something opened over the page took it away (`cancelDrags`).
+ * `onLost`: it was taken away, by something opened over the page (`cancelDrags`), the mouse's other button, a window that lost
+ * the focus or a hidden page, as one a button holds is (taken-away.ts). Escape puts down what the page has up, and so this.
  */
-export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void } & Pick<Parameters<typeof startDrag>[0], "over" | "aims" | "store">): (back: boolean) => void {
+export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void } & Pick<Parameters<typeof startDrag>[0], "over" | "aims" | "store">): Carried {
   if (typeof window === "undefined") return () => undefined;
   const store = opts.store ?? drags;
   const { x, y, w, h } = opts.card;
@@ -448,14 +454,27 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     land.measure();
     follow();
   });
-  const stop = (back: boolean) => {
+  const other = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || e.button !== RIGHT_DOWN) return;
+    // Nothing under it explains itself by that press.
+    e.stopPropagation();
+    swallowMenu();
+    lost();
+  };
+  const hidden = () => {
+    if (document.visibilityState === "hidden") lost();
+  };
+  const stop: Carried = (back, refused = false) => {
     if (!underWay.delete(lost)) return;
     window.removeEventListener("pointermove", move, { capture: true });
+    window.removeEventListener("pointerdown", other, { capture: true });
     window.removeEventListener("resize", resized);
+    window.removeEventListener("blur", lost);
+    document.removeEventListener("visibilitychange", hidden);
     const s = store.get();
     if (s?.carried !== true || s.uid !== opts.uid) return;
     store.set(null);
-    if (back) store.springBack(s);
+    if (back) store.springBack(s, refused);
   };
   const lost = () => {
     stop(true);
@@ -463,7 +482,10 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
   };
   underWay.add(lost);
   window.addEventListener("pointermove", move, { capture: true });
+  window.addEventListener("pointerdown", other, { capture: true });
   window.addEventListener("resize", resized);
+  window.addEventListener("blur", lost);
+  document.addEventListener("visibilitychange", hidden);
   land.measure();
   follow();
   return stop;
@@ -622,10 +644,13 @@ export function startDrag(opts: {
       return lost();
     }
     stop();
-    const s = store.get();
+    // A press that lifted nothing leaves what goes with the mouse to its click (`carry`).
+    const s = dragging ? store.get() : null;
     const point = designPoint(ev.clientX, ev.clientY);
-    if (dragging) measure();
-    store.set(null);
+    if (dragging) {
+      measure();
+      store.set(null);
+    }
     // The row slid under the finger: its release picks no card up.
     if (!dragging && slidFrom !== null) swallowReleaseClick();
     // A mouse's press for another card than the one it came down on (`pressFor`): the browser would click that one, or none.
@@ -642,9 +667,10 @@ export function startDrag(opts: {
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const lost = () => {
     stop();
+    if (!dragging) return;
     const s = store.get();
     store.set(null);
-    if (!dragging || s === null) return;
+    if (s === null) return;
     store.springBack(s);
     opts.onLost?.();
   };

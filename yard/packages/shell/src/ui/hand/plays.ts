@@ -5,7 +5,8 @@
 // A press on a card never spends it: it picks the card up and shows its places, and a second press puts it back. A card
 // is played by a press on one of its places, or by letting it go there. Let go over the open table it is played where it
 // can only go one way (one foe standing takes an attack let go anywhere); with several places it stays up, its places
-// shown, for a press. Let go over the hand, or over nothing, it goes back.
+// shown, for a press. Let go over the hand, or over nothing, it goes back. One a click of the mouse took up goes with the mouse
+// and is over a place as a dragged one is; the next click lets it go there, or lays it down again (`clickHeld`).
 //
 // While a question is asked of the hand ("discard one"), a press on a card answers it, and so does letting it go over the
 // open table.
@@ -222,6 +223,16 @@ export function dropCard(card: Playable, spots: readonly Spot[], over: string | 
 
 /** Whether a card let go on the open table has to be told where: it stays up, for it has several places and none of them is there. */
 export const asksWhich = (spots: readonly Spot[], over: string | null, then: Then): boolean => then.t === "up" && over !== null && spots.length > 1 && !spots.some((s) => s.id === over);
+
+/**
+ * What a click does with a card that goes with the mouse (drag.ts `carry`), over what a dragged one would be: what letting it go
+ * there does, but that it lies down again where nothing takes it, with several places too. It is up already, and stays so only
+ * for what it marks.
+ */
+export function clickHeld(card: Playable, spots: readonly Spot[], over: string | null, marked: readonly string[]): Then {
+  const then = dropCard(card, spots, over, { up: true, marked });
+  return then.t === "up" && !spots.some((s) => s.id === over) ? BACK : then;
+}
 
 /** What Enter does with the card up: plays it where it has one place or something marked; else null, and its places are next. */
 export function enterCard(card: Playable, spots: readonly Spot[], marked: readonly string[]): Then | null {

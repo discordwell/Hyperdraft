@@ -247,6 +247,15 @@ where the row, the open table and the places stand, and keeps which card is up i
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
+- **A card a click of the mouse takes up goes on with the mouse, no button held** (the owner, 2026-12-24), in every game with
+  this hand and with nothing to switch on. It is over a place as a dragged one is: its place in the row stays open, all its
+  places are marked, and the one under its middle says what would be true there. The next click lets it go: over a place that
+  takes it, it is played. Anywhere else it goes home and nothing is played, and so it does by Escape, the mouse's other button,
+  a window that loses the focus, or something opened over the page. A click on another card of the hand takes that one up in its
+  stead. An aimed card stays where it lies and its arrow goes with the mouse. Under a finger, and picked by a key, a card stays
+  raised in its place, as a card does that a drag leaves up. A place the keys go to ends its going with the mouse.
+- `useHandNow` says `by: "drag"` of it with the same `over` and `key` as of a dragged one, so a page needs no case of its own for
+  it; `carried: true` is there for one that must tell them apart. `drags.get()` holds it too, with `carried: true`.
 - A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,
   raised, where it was taken up, and one arrow goes from its upper edge to the pointer. Let go over a place that takes it, it is
   played there; let go anywhere else, the open table too, nothing is played, though only one foe stands.
@@ -267,8 +276,8 @@ where the row, the open table and the places stand, and keeps which card is up i
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
   it starts and which places take the card, and draws itself as the pointer moves. One that says itself what is under a point
   (`over`) says with `stands` where that is, for a finger's arrow to stay on it.
-  A card that a click picks up and the mouse takes along has it from `carry({ aims: true, ... })`. Where the open table sends a card on to its one foe, `sent` says where
-  on that foe the arrow's point stands.
+  It takes a card along with the mouse by `carry(...)`, with `aims: true` for this. Where the open table sends a card on to its one
+  foe, `sent` says where on that foe the arrow's point stands.
 - What to do next with a card picked up (`[data-where-it-goes]`) is said over the card, and goes aside for the table's `places`.
   Where they leave it no room it stands on them, unless the game shows by itself where the card goes (`hintClear`): there it is not said.
 - The place a game gives for a foe is the box it marks him by, all of it: whatever looks to be his takes the card.

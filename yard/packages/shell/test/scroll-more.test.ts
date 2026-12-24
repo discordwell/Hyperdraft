@@ -166,13 +166,13 @@ describe("the strip under a list where a thing moves", () => {
       createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
         createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref }), createElement(ScrollMore, { list: ref, name: "sale" })));
     const p = await mounted(drawn());
-    const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, (e: unknown) => void> };
+    const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
     Object.assign(el, { clientHeight: 300, scrollTop: 0, scrollHeight: holds });
     await p.after(() => p.draw(drawn()));
     const strip = () => (p.of("div").some((a) => "data-scroll-more" in a) ? "more below" : p.of("div").some((a) => "data-scroll-end" in a) ? "the end" : "none");
     return { strip, tells: async (type: string, now: number) => {
       el.scrollHeight = now;
-      await p.after(() => el.hears.get(type)?.({ type }));
+      await p.after(() => el.hears.get(type)?.forEach((on) => on({ type })));
     } };
   }
   // Regression (a game's shop, 2026-12-24): "More below" stayed on a page with nothing below.
