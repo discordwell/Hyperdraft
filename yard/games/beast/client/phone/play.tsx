@@ -71,7 +71,7 @@ import type { Drawn, Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, drawnIn, listedWords, signAt } from "./parts.tsx";
 import type { HeldRead } from "./press.ts";
 import { holdReads, opensPage } from "./press.ts";
-import { TAP, lineH } from "./rect.tsx";
+import { BAR_H, TAP, lineH } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
@@ -372,7 +372,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
         <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} theatre={b.theatre} cage={b.dealt ? b.cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={b.tally} burns={endingOf("burns", signsThen, signsNow)} />
       </div>
-      {chained !== null && <ChainedBody x={chained} cage={l.cage} stage={l.stage} strains={b.tight} />}
+      {chained !== null && <ChainedBody x={chained} cage={l.cage} top={BAR_H} strains={b.tight} beside={insideOf(l).length > 0} />}
       <div style={{ ...box(l.cage), zIndex: 1, pointerEvents: "none", ...(door === "there" ? { opacity: 0 } : {}) }}>
         {shutting ? (
           <>
@@ -387,7 +387,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       </div>
       {chained !== null && !shutting && door !== "there" && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-          <Chains x={chained} cage={l.cage} stage={l.stage} u={0.8} />
+          <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} />
         </div>
       )}
       {b.theatre && <InFront stage={l.stage} />}
@@ -746,7 +746,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage });
   // What stands in the cage for good is read where it stands, over the cage too.
   const chained = chainedNow(b.m, b.cage), stood = l.phone.cageColumn;
-  const high = chained === null ? 0 : Math.max(0, stood.y - Math.max(l.phone.caption.y + l.phone.caption.h, chainedBox(l.cage, l.stage, chained).y));
+  const high = chained === null ? 0 : Math.max(0, stood.y - Math.max(l.phone.caption.y + l.phone.caption.h, chainedBox(l.cage, BAR_H, chained).y));
   cols.push({ id: "cage", r: { ...stood, y: stood.y - high, h: stood.h + high }, words: free === null ? chained !== null ? chainedSays(chained) : { title: "The cage", line: "A thing runs in the moment it breaks, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays, b.cage.step)), ...rungRows(b.cage), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer.cards)])] : [], page: free !== null ? null : chained === null ? thingPage("The cage") : foePage(b.things.find((e) => (e.uid as unknown as number) === chained.uid)?.enemy as string ?? "") });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
