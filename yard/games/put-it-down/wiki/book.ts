@@ -1,0 +1,212 @@
+// What the frame of the wiki in the game is filled with (packages/shell/src/wiki/frame/), read out of the rules: `wiki/entries.json` beside the page.
+// build.ts writes it. It is no entries.ts by name: that file tells the shell's build to make the entries out of a pack of core's, and this game's rules are its own.
+
+import { type Address, type CardEntry, type Course, type Entries, type EventEntry, type FightEntry, type FoeEntry, type Marked, type RelicEntry, type Row, type Step, type TurnSign, type WordEntry, noEntries } from "../../../packages/wiki/src/entries.ts";
+import { type Named, foeGoal, markerOf, nameGoal, wordGoal } from "../../../packages/wiki/src/made/mark.ts";
+import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
+import { ARTIFACTS } from "../content/artifacts.ts";
+import { EVENTS } from "../content/events.ts";
+import { RESTS, TELLS, TO_AN_ACT, TURN } from "../content/says.ts";
+import { GROUP_NAMES, NAMES, STOPS, WAY, words } from "../content/words.ts";
+import { type Count, type Fight, TIRE, isThing } from "../fight/beam.ts";
+import { type By, CARDS, type Per } from "../fight/cards.ts";
+import { door, makes, wants } from "../fight/door.ts";
+import { GROUPS, KINDS, LATER, everySo, laterOn } from "../fight/foes.ts";
+import { meansOf, willOf } from "../fight/means.ts";
+import { hints } from "./hints.ts";
+import { ASKS, DOES, STEP, ask, slidesOf } from "./pages.ts";
+import { terms } from "./terms.ts";
+
+const TITLE = ask.title;
+
+// ---- words that lead somewhere ---------------------------------------------------------------------------------------
+
+const people = Object.entries(KINDS).filter(([, k]) => k.thing !== true);
+const cards = Object.keys(CARDS), things = Object.keys(ARTIFACTS) as (keyof typeof ARTIFACTS)[];
+const nameOf = (id: string): string => NAMES[id] ?? id;
+const named: readonly Named[] = [...cards.map((id) => ({ to: `c:${id}` as const, id })), ...things.map((id) => ({ to: `r:${id}` as const, id })), ...Object.keys(EVENTS).map((id) => ({ to: `v:${id}` as const, id }))].map(({ to, id }) => ({ to, name: nameOf(id), act: 1 }));
+const foes = new Set(people.map(([, k]) => k.name));
+const marker = markerOf(
+  [...terms.terms.map((t) => wordGoal(`t:${t.id}`, t.forms ?? [t.name], TITLE)), ...named.map((n) => nameGoal(n.to, n.name, TITLE)), ...people.map(([id, k]) => foeGoal(`e:${id}`, k.name, TITLE, foes, 1))],
+  new Map(named.map((n) => [n.name, n])),
+  // A key that is called by one word is not meant where that word opens a sentence: "Shove him into the next one".
+  new Set(named.filter((n) => !n.name.includes(" ")).map((n) => n.to)),
+);
+const { mark } = marker;
+/** The first sentence, and what comes after it. */
+const parted = (line: string): readonly [string, string] => ((at) => (at < 0 ? [line, ""] : [line.slice(0, at + 1), line.slice(at + 2)]))(line.search(/[.?!] /));
+const low = (name: string): string => `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+
+// ---- keys ------------------------------------------------------------------------------------------------------------
+
+const PAYS: Readonly<Record<By, string>> = { his: "His", hers: "Hers", both: "Of both" };
+/** What a key counts, in this fight or in the deck. */
+const counts = (id: string): readonly Count[] => {
+  const of: Readonly<Record<string, Count>> = { fro: "swing", hit: "crate", tune: "music", worn: "rung" };
+  return [...new Set((words.face(id, 0).does as readonly { readonly v: string; readonly per?: Per }[]).flatMap((u) => of[u.v] ?? (u.v === "chorus" && u.per !== undefined && u.per !== "one" && u.per !== "sits" ? u.per : [])))];
+};
+const COUNTED: Readonly<Record<Count, string>> = { swing: "a second throw", crate: "crates", music: "music", rung: "broken rungs" };
+/** The way to win a key belongs to is the build most of that way's keys are of. */
+const buildOf = (way: (typeof hints.ways)[number]): string => {
+  const n = new Map<string, number>();
+  for (const id of way.cards ?? []) n.set(CARDS[id]!.build, (n.get(CARDS[id]!.build) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]![0];
+};
+const ways = hints.ways.map((way) => ({ ...way, group: buildOf(way) }));
+const goesOf = (id: string): readonly Row[] => {
+  const row = (head: string, of: readonly Address[]): readonly Row[] => (of.length === 0 ? [] : [{ head, with: of.slice(0, 5) }]);
+  const others = cards.filter((x) => x !== id).sort((a, b) => Number(CARDS[a]!.rarity === "starter") - Number(CARDS[b]!.rarity === "starter"));
+  return [
+    ...counts(id).flatMap((c) => row(`It pays for ${COUNTED[c]}. These bring them:`, others.filter((x) => makes(x, 0).includes(c)).map((x): Address => `c:${x}`))),
+    ...makes(id, 0).filter((c) => !counts(id).includes(c)).flatMap((c) => row(`It brings ${COUNTED[c]}. These pay for them:`, others.filter((x) => counts(x).includes(c)).map((x): Address => `c:${x}`))),
+    ...row("On the lid it goes well with:", ways.filter((w) => w.group === CARDS[id]!.build).flatMap((w) => (w.relics ?? []).map((r): Address => `r:${r}`))),
+  ].slice(0, 3);
+};
+const keyOf = (id: string): CardEntry => {
+  const c = CARDS[id]!, tiers = [0, ...c.up.map((_, i) => i + 1)].map((level) => ((v) => ({ name: `${v.name}${"+".repeat(level)}`, ...(v.cost === null ? {} : { cost: String(v.cost) }), text: [{ text: mark(v.text, `c:${id}`) }] as const }))(words.card(id, level)));
+  const starts = book.starter.filter((x) => x === id).length, goes = goesOf(id);
+  return {
+    id, name: nameOf(id), kind: c.cost === null ? "" : PAYS[c.by], rarity: c.rarity, ...(c.build === "curse" ? {} : { group: c.build }), tiers: tiers as unknown as CardEntry["tiers"],
+    words: marker.words(...tiers.map((t) => t.text[0].text)), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }),
+  };
+};
+
+// ---- people ----------------------------------------------------------------------------------------------------------
+
+const { regular, hard } = book.numbers.foeHits;
+/** How many turns of a fight are told. */
+const TOLD = 4;
+/** A fight as it goes if nobody is thrown, and the two carry whatever there is. */
+function goes(group: string, times: number): readonly Fight[] {
+  const { rank, foes: who } = GROUPS[group]!, strong = { ...book.numbers.rules, his: 99, hers: 99, foeHits: times };
+  let f = door.start({ seed: 1, act: 1, rank, group, foes: who, deck: [], artifacts: [], health: book.numbers.health, healthMax: book.numbers.health, own: { late: false, floor: 0 }, rules: words.rules({ mends: 0, price: 1, rest: 1, ...strong }, []) });
+  return Array.from({ length: TOLD }, () => ((now) => ((f = door.step(f, { key: "end", kind: "end", moves: false, text: "" }).state), now))(f));
+}
+/** What stands over a head, with what is said to whoever points at it. */
+const signOf = (f: Fight, uid: string): readonly TurnSign[] => ((m) => (m === null ? [] : [{ sign: m.glyph, say: willOf(f, uid), ...(m.more !== undefined ? { n: `${m.more}` } : m.weight > 0 ? { n: `${m.weight}` } : {}) }]))(meansOf(f, uid));
+/** Who came out of the lift since the turn before. */
+const cameOut = (seen: readonly Fight[], i: number): readonly TurnSign[] => {
+  const before = new Set(seen[i - 1]?.who.map((w) => w.uid));
+  const fresh = i === 0 ? [] : seen[i]!.who.filter((w) => !isThing(w) && !before.has(w.uid));
+  return fresh.map((w) => ({ sign: "door", say: `${KINDS[w.id]!.name} gets out of it.` }));
+};
+const sameAs = (a: Course, b: Course): boolean => JSON.stringify(a) === JSON.stringify(b);
+const KIND = { fight: "plain", hard: "hard", boss: "boss" } as const;
+/** From which floor on so many wait behind the doors. */
+const from = (n: number): number => Array.from({ length: TO_AN_ACT }, (_, i) => i).find((i) => laterOn(i) >= n)! + 1;
+const fightOf = (id: string): FightEntry => {
+  const g = GROUPS[id]!, on = [goes(id, regular), goes(id, hard)] as const, later = LATER[id] ?? [];
+  const course = (seen: readonly Fight[], nth: number, foe: string): Course => {
+    const who = seen[0]!.who.filter((w) => !isThing(w))[nth];
+    return { turns: seen.map((f, i) => ({ signs: KINDS[foe]!.way === "lift" ? cameOut(seen, i) : who !== undefined && f.who.some((w) => w.uid === who.uid) ? signOf(f, who.uid) : [] })) };
+  };
+  const bodies = g.foes.filter((foe) => KINDS[foe]!.way !== "lift");
+  let nth = 0;
+  return {
+    id, name: GROUP_NAMES[id]!, act: g.act, kind: g.soft === true ? "first" : KIND[g.rank], 
+    rows: g.foes.map((foe) => {
+      const at = bodies.includes(foe) ? nth++ : 0, [r, h] = on.map((seen) => course(seen, at, foe)) as [Course, Course];
+      return { foe, regular: r, ...(sameAs(r, h) ? {} : { hard: h }) };
+    }),
+    lines: later.length === 0 ? [] : [`Behind the doors: ${mark(later.map((x) => low(KINDS[x]!.name)).join(", then "))}. ${later.map((_, i) => `${["One", "Two", "Three"][i]} from floor ${from(i + 1)} on`).join(", ").replace(/, (one|two|three)/gi, (s) => s.toLowerCase())}.`],
+  };
+};
+const fights = Object.keys(GROUPS).map(fightOf);
+
+/** How much he wants it on the first floor and on the last one before the lift. */
+const wanted = (want: number, times: number): readonly [number, number] => [0, TO_AN_ACT - 2].map((floor) => Math.round(want * times * wants(floor))) as unknown as readonly [number, number];
+const personOf = ([id, k]: (typeof people)[number]): FoeEntry => {
+  const [rule, ...rest] = id === "cage" ? STEP : DOES[k.way], lift = k.way === "lift", [r, h] = [wanted(k.want, regular), wanted(k.want, hard)];
+  const in_ = fights.filter((f) => f.rows.some((x) => x.foe === id)), exact = [...(lift ? [] : [`Weighs ${k.weight}. ${slidesOf(k)}`]), ...rest, ...(lift ? [] : [`Wants it ${r[0]} on the first floor and ${r[1]} on the twelfth, on Hard ${h[0]} and ${h[1]}.`])];
+  return {
+    id, name: k.name, act: 1, role: lift ? "boss" : "plain", health: lift ? { regular: "" } : { regular: `${r[0]} to ${r[1]}`, hard: `${h[0]} to ${h[1]}` },
+    rule, hint: ASKS[id]!, aims: [id], exact: exact.map((l) => mark(l, `e:${id}`)), fights: in_.map((f) => f.id), words: marker.words(rule, ...exact),
+  };
+};
+
+// ---- things on the lid, and who is met on the stairs -----------------------------------------------------------------
+
+/** Whoever on the stairs gives it. */
+const giver = (id: string): readonly Address[] => Object.entries(EVENTS).filter(([, e]) => e.choices.some((c) => (c.gain as readonly { readonly v: string; readonly id?: string }[]).some((u) => u.v === "gain" && u.id === id))).map(([e]): Address => `v:${e}`);
+const thingOf = (id: (typeof things)[number]): RelicEntry => {
+  const text = words.artifactWords(id), by = giver(id), of = ways.filter((w) => w.relics?.includes(id) === true);
+  const goes: readonly Row[] = [...(by.length === 0 ? [] : [{ head: "You get it from:", with: by }]), ...of.map((w): Row => ({ head: `${w.name}: it goes well with these.`, with: (w.cards ?? []).slice(0, 5).map((c): Address => `c:${c}`) }))];
+  return { id, name: nameOf(id), text: mark(text, `r:${id}`), rarity: ARTIFACTS[id].tier, words: marker.words(text), ...(goes.length === 0 ? {} : { goes: goes.slice(0, 3) }) };
+};
+const metOf = ([id, e]: [string, (typeof EVENTS)[string]]): EventEntry => ({
+  id, name: nameOf(id), kind: "stairs", pic: `stop/${id}`, says: { text: e.says }, note: `Or walk on. ${TELLS.walk}`,
+  ways: e.choices.map((c) => ({ name: e.named[c.id]!, asks: mark(words.words(c.price)), gives: mark(words.words(c.gain)) })),
+});
+
+// ---- words -----------------------------------------------------------------------------------------------------------
+
+const AMONG = { piano: "The piano", people: "Who is on it", keys: "Your keys" } as const;
+/** Where a word is listed, the sign the pages draw for it, and the place of those that are needed first. */
+const WORDS: Readonly<Record<string, { readonly group: keyof typeof AMONG; readonly sign?: string; readonly first?: number }>> = {
+  end: { group: "piano" }, slope: { group: "piano", sign: "slope", first: 1 }, rung: { group: "piano", sign: "health", first: 4 }, weight: { group: "piano", sign: "down", first: 3 }, strength: { group: "piano", sign: "energy" }, lid: { group: "piano", sign: "find" },
+  slide: { group: "people", sign: "far", first: 2 }, want: { group: "people", sign: "putdown" }, hit: { group: "people", sign: "hitBy" }, inwards: { group: "people" }, crate: { group: "people", sign: "crate" }, swing: { group: "people", sign: "rock" },
+  tune: { group: "keys", sign: "upgrade" }, music: { group: "keys", sign: "note" }, stays: { group: "keys" },
+};
+const wordOf = (t: (typeof terms.terms)[number]): WordEntry => ({ id: t.id, name: t.name, short: mark(t.short, `t:${t.id}`), exact: t.page.slice(1).map((l) => mark(l, `t:${t.id}`)), ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }), ...WORDS[t.id] });
+
+// ---- how it goes -----------------------------------------------------------------------------------------------------
+
+/** A turn in three signs. What a step opens with is its head. */
+const HEADS = ["Play keys", "Pull one end down", "End the turn"] as const;
+const turn = TURN.map(({ glyph, says }, i): Step => ((head) => ({ head, text: mark(says.startsWith(`${head}. `) ? says.slice(head.length + 2) : says), shows: [`glyph:${glyph}`] }))(HEADS[i]!));
+const step = (head: string, text: string, ...signs: readonly string[]): Step => ({ head, text: mark(text), shows: signs.map((s) => `glyph:${s}`) });
+const often = (Math.round(wants(TO_AN_ACT - 2) * 2) / 2).toLocaleString("en");
+const heavy: readonly Step[] = [
+  step("Their arms tire", `${everySo(TIRE)} the piano weighs 1 more at each end.`, "down"),
+  step("Somebody hears it", `Behind the doors others wait for a place on it: ${from(1) === 2 ? "one" : "more"} from floor ${from(1)} on, two from floor ${from(2)}, three from floor ${from(3)}.`, "door"),
+  step("Further up", `Each floor everybody wants it more: on the twelfth ${often} times as much as on the first.`, "up"),
+  step("Noon", `The morning has ${MORNING / 60} hours, and a turn takes ${TURN_MINUTES} minutes of it. After noon people are home, and each floor has one more of them.`, "gold"),
+];
+/** The lines of how to play that tell of the run, by what they tell of. */
+const run: readonly Step[] = ([["A floor", 0, ["fight"]], ["Rungs and minutes", 4, ["health", "gold"]], ["A new key, and then the lift", 5, ["deck", "boss"]]] as const).map(([head, at, signs]) => step(head, hints.play[at]!, ...signs));
+
+// ---- what one gets wrong ---------------------------------------------------------------------------------------------
+
+/** The two as they were painted, one after the other beside what one gets wrong. */
+const LOOKS = ["0/high", "1/low", "0/shoulder", "1/hip", "0/low", "1/shoulder", "0/hip", "1/rests", "0/glad", "1/glad"] as const;
+
+/** What the signs over a head are called in the page's own table (client/glyphs.tsx, which only the page can read; client/test/book.test.ts holds the two together). */
+const SIGNS: Readonly<Record<string, string>> = {
+  settles: "Settles down", crate: "Crate", runs: "Runs to the other end", jumps: "Jumps", tugs: "Pulls at it", hangs: "Hangs from it", plays: "Plays, and they want it more", tobed: "Goes to the middle, to sleep", sleeps: "Sleeps", geton: "Gets on", uphill: "Goes up it", door: "Behind the door",
+};
+const rest = book.rest.filter((r) => RESTS[r.id] !== undefined).map((r) => mark(`${RESTS[r.id]}: ${words.words(r.does)}`));
+const said = new Map(fights.flatMap((f) => f.rows).flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]).flatMap((c) => c.turns).flatMap((t) => t.signs).map((s) => [s.sign, s.say]));
+
+export const entries: Entries = {
+  ...noEntries({ id: terms.game, title: TITLE }),
+  say: {
+    relic: ask.relic!, upgraded: "Tuned", money: "minutes",
+    acts: [{ name: `Floors 1 to ${TO_AN_ACT}`, ground: "bg/fight/whole" }],
+    rarities: { starter: "The first ten", special: "In your way", plain: "On the way up", event: "From somebody on the stairs" },
+    relicHow: { plain: "At a stop of their own, after a whole floor, and behind an open door.", event: "Only from the one who has it." },
+    helper: { name: "One of the two", pic: "mover/1/glad" },
+  },
+  sections: {
+    how: { name: "How it goes", pic: "glyph:slope", line: "A turn, in three signs." },
+    cards: { name: "Keys", pic: "c:heave" },
+    foes: { name: "People", pic: "e:aunt", line: "Who lives here, and who stands with whom." },
+    relics: { name: "On the lid", short: "Things", pic: "r:oil", line: "What people give you to take up. It helps in every fight, and it weighs on neither end." },
+    events: { name: WAY.name, short: "Stairs", pic: "glyph:map", line: "What lies behind each sign on the way up." },
+    words: { name: "Words", pic: "glyph:word", line: "The ones you need first." },
+    hints: { name: "Ways to win", short: "Ways", pic: "glyph:straps", line: "What a deck can be about." },
+  },
+  how: { line: "A turn, in three signs.", turn, hard: heavy, run },
+  cards: cards.map(keyOf),
+  groups: [{ id: "starter", name: "The first ten", line: "What the two begin with." }, ...ways.map((w) => ({ id: w.group, name: w.name, line: parted(w.lines[0]!)[0] }))],
+  foes: people.map(personOf), fights, aims: Object.fromEntries(people.map(([id, k]) => [id, k.way === "lift" ? k.name : slidesOf(k)])),
+  relics: things.map(thingOf),
+  stops: Object.entries(STOPS).map(([id, s]) => ({ id, name: s.name, line: s.says, pic: `glyph:${id}`, ...(id === "rest" ? { text: rest } : {}) })),
+  eventKinds: [{ id: "stairs", name: "Somebody with an offer", line: "You take one of two, or walk on.", stop: "unknown" }],
+  events: Object.entries(EVENTS).map(metOf),
+  words: terms.terms.map(wordOf), wordGroups: Object.entries(AMONG).map(([id, name]) => ({ id, name })),
+  signs: [...said].map(([sign, line]) => ({ sign, name: SIGNS[sign]!, line, under: "Over a head, for when the turn ends" })),
+  pages: ask.pages.filter((p) => p.kind === "rule" && p.id !== "u:map").map((p) => ({ id: p.id.slice(2), name: p.title, text: p.text.split("\n").map((l): Marked => mark(l)), ...(terms.asks?.[p.id] === undefined ? {} : { asks: terms.asks[p.id]! }) })),
+  asks: Object.entries(hints.helps).map(([id, a]) => ({ id: `helps-${id}`, on: `e:${id}` as const, q: `What helps against ${low(KINDS[id]!.name)}?`, a: mark(a, `e:${id}`) })),
+  plans: ways.map((w) => ({ name: w.name, text: w.lines.map((l) => mark(l)), group: w.group, begins: [...(w.cards ?? []).map((c): Address => `c:${c}`), ...(w.relics ?? []).map((r): Address => `r:${r}`)] })),
+  mistakes: hints.mistakes.map((m, i) => (([head, text]) => ({ head, text: mark(text), pic: `mover/${LOOKS[i % LOOKS.length]}` }))(parted(m))),
+};

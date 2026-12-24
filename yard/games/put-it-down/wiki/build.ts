@@ -1,9 +1,10 @@
-// The wiki as one plain page beside the game: `node games/<id>/wiki/build.ts --out DIR` writes DIR/index.html. The
-// game's build runs it.
+// The wiki beside the game: `node games/put-it-down/wiki/build.ts --out DIR` writes DIR/entries.json, which the wiki in the game is drawn from
+// (book.ts), and DIR/index.html, the same as one plain page. The game's build runs it with its own wiki/ (packages/shell/bin/build.ts `buildOwnWiki`).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AskKind } from "../../../packages/wiki/src/registry.ts";
+import { entries } from "./book.ts";
 import { ask } from "./pages.ts";
 
 const SHELVES: readonly (readonly [AskKind, string])[] = [["rule", "How it goes"], ["term", "Words"], ["card", "Keys"], ["trophy", "On the lid"], ["foe", "People"]];
@@ -23,3 +24,4 @@ const out = process.argv[process.argv.indexOf("--out") + 1];
 if (out === undefined || !process.argv.includes("--out")) throw new Error("say where: --out DIR");
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "index.html"), html);
+writeFileSync(join(out, "entries.json"), `${JSON.stringify(entries)}\n`);
