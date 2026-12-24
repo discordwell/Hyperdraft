@@ -26,8 +26,6 @@ export type HandRules = {
   /** How much larger one looked at is than its place, and how wide it is where its place shows no words. */
   readonly grows: number;
   readonly large: number;
-  /** The row is laid for this many at least, so that it stands the same each turn. */
-  readonly least: number;
   /** Where in its row the hand's middle lies, which is the page's; absent, it is the row's own. */
   readonly middle?: number;
   /** The least of a card in sight there: a hand too full for it, or for its words, takes the whole row. */
@@ -47,9 +45,9 @@ function evenly(k: number, room: number, r: HandRules): { readonly w: number; re
   return step >= r.most + r.gap ? { w: r.most, step: r.most + r.gap, narrow: true } : { w: Math.min(r.most, step + r.lap), step, narrow: true };
 }
 
-/** A hand lying evenly about the page's middle, or about its row's where it needs all of that. */
+/** A hand lying evenly about the page's middle however few it is (the owner's sheet, 2026-12-24: "centred on 864 for any number of cards"), or about its row's where it needs all of that. */
 export function handRowOf(uids: readonly number[], room: number, rules: HandRules): HandRow {
-  const k = Math.max(rules.least, uids.length, 1), page = rules.middle ?? room / 2;
+  const k = Math.max(uids.length, 1), page = rules.middle ?? room / 2;
   const all = evenly(k, room, rules), about = evenly(k, 2 * Math.min(page, room - page), rules);
   const fits = about.narrow ? all.narrow && about.step >= rules.sight : true, { w, step, narrow } = fits ? about : all;
   const x0 = Math.round((fits ? page : room / 2) - (step * (k - 1) + w) / 2);

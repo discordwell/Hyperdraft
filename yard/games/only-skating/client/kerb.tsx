@@ -19,7 +19,6 @@ export const KERB_H = KERB.desk.iron + KERB.desk.stone;
 export const PHONE_KERB_H = KERB.phone.iron + KERB.phone.stone;
 /** The tail over its right end; it stands at the page's margin (margins.ts). */
 export const TAIL = { desk: { w: 184, h: 96 }, phone: { w: 132, h: 54 } } as const;
-const SMALL_TAIL = { desk: { w: 0, h: 58 }, phone: { w: 0, h: PHONE.tap } } as const;
 
 /** How far down a fight's kerb, its iron from `y` on, comes to stand as every other page's does, on a page `H` high. */
 export const kerbFalls = (k: { readonly y: number; readonly iron: number }, H: number, form: keyof typeof KERB): number => Math.max(0, H - KERB[form].stone - k.iron - k.y);
@@ -70,14 +69,11 @@ const SPECKS = `url("data:image/svg+xml,${encodeURIComponent(
 /** A number sprayed on the stone. */
 export const STENCIL: CSSProperties = { fontFamily: "var(--font-display)", color: "var(--game-bone)", lineHeight: 0.8, whiteSpace: "nowrap", letterSpacing: 0, maskImage: SPECKS, textShadow: "0 0 5px color-mix(in srgb, var(--game-bone) 40%, transparent)", padding: "4px 3px", margin: "-4px -3px" };
 
-/**
- * The tail as a page's way on: the one control in it is the whole of the tail (sheet.ts). `small`: all it does is pass by
- * what she could take, and that is the large thing on the page.
- */
-export function Tail(props: { readonly children: ReactNode; readonly small?: true; /** Another height, where the tail is larger. */ readonly at?: CSSProperties }) {
-  const form = useForm(), edge = marginOf(useDesignBox()?.size.w ?? Infinity, form === "phone"), tail = usePiece("tail"), t = props.small === true ? { ...TAIL[form], ...SMALL_TAIL[form] } : TAIL[form];
+/** The tail as a page's way on: the one control in it is the whole of the tail (sheet.ts), of one size with its word in capitals on every page. */
+export function Tail(props: { readonly children: ReactNode; /** Another height, where the tail is larger. */ readonly at?: CSSProperties }) {
+  const form = useForm(), edge = marginOf(useDesignBox()?.size.w ?? Infinity, form === "phone"), tail = usePiece("tail"), t = TAIL[form];
   return (
-    <div data-region="tail" {...(props.small === true ? { "data-small": "" } : {})} style={{ position: "absolute", right: edge, bottom: form === "phone" ? 2 : 6, height: t.h, minWidth: t.w, zIndex: 2, display: "flex", ["--tail" as string]: tail === null ? "none" : `url("${tail}")`, ...props.at }}>
+    <div data-region="tail" style={{ position: "absolute", right: edge, bottom: form === "phone" ? 2 : 6, height: t.h, minWidth: t.w, zIndex: 2, display: "flex", ["--tail" as string]: tail === null ? "none" : `url("${tail}")`, ...props.at }}>
       {props.children}
     </div>
   );

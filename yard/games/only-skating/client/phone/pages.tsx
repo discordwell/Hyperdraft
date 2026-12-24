@@ -50,7 +50,7 @@ import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import type { Owned } from "../her-board.tsx";
 import { BOARD_HIGH } from "../her-board.tsx";
-import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
+import { PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PHONE_KERB_H, Tail } from "../kerb.tsx";
 import { KerbBar } from "../kerb-bar.tsx";
 import { CardBarred } from "../barred.tsx";
@@ -167,8 +167,8 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
-      <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-        <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+      <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+        <Sold style={{ width: props.size.w, height: props.size.h }} />
         {props.price !== undefined && <span style={{ height: 20 }} />}
       </span>
     );

@@ -1239,6 +1239,17 @@ export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: n
 }
 
 /**
+ * Where the words of a term on a card stand so that nothing of the card is covered (`Skin.tips.cardWord`): beside it, on
+ * the side towards the page's middle where that has the room, their foot at `foot` (over the names of the cards beside
+ * it) where they are no taller than that; null where neither side has the room.
+ */
+export function placeOff(card: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, foot: number): { readonly x: number; readonly y: number } | null {
+  const [left, right] = [card.x - GAP - tip.w, card.x + card.w + GAP];
+  const x = (card.x + card.w / 2 > room.w / 2 ? [left, right] : [right, left]).find((at) => at >= GAP && at + tip.w <= room.w - GAP);
+  return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, foot - tip.h)) };
+}
+
+/**
  * The attribute of a part of the page a tooltip would rather not cover (`placeSparing`). Parts that carry one name in it
  * weigh alike (`data-tip-spare="stop"`: the stops of a map); one with no name stands alone.
  */
@@ -1856,7 +1867,9 @@ export function TipLayer() {
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
-        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const read = store?.skin.tips?.cardWord === "beside" && root.el.matches("[data-term]") ? root.el.closest("[data-card]") : null;
+        const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
+        const p = level ?? off ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -1897,7 +1910,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
-          teach={terms !== null && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
+          teach={store?.skin.tips?.sayHold !== false && terms !== null && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />
