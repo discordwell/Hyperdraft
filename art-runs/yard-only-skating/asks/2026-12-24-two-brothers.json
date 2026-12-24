@@ -1,0 +1,253 @@
+{
+ "for": "The Two Brothers, the third boss of Act 2 of Only Skating: seven pictures.",
+ "how": "As in 2026-12-23-bodies.json: `what` is the thing and goes to the hand as it is; `hand` is the picture to send with it, for the way it is painted, the light and the grey ground: trooper-hero.jpg. `shape_at_120px` is what must be told in black and white at 120 pixels high; if the picture does not show it, the picture is wrong. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `beside_trooper` is the height in troopers, and is for the model: every figure fills its own picture. Paint 1 first, then 2 with it; 3, 5 and 6 are made with 1 as `also_send` and 4 with 2, so that each stays the same man and both stay one pair. `movements` are the stage's own names with their lengths today at Normal, in milliseconds; Fast halves them.",
+ "cut_out_says": "Not cut out: the whole figure on the plain grey ground of trooper-hero.jpg, with its soft shadow on the floor, as each job says. So is the seventh, a thing.",
+ "never": "For whoever judges a picture, never for the hand. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no powered fists, no metal limbs, no tubes in the skin. No writing, numbers, badge or emblem. They are men, not green brutes.",
+ "met_says": "Three bosses share Act 2, so a third of the runs that reach its end meet them.",
+ "stands_now": "Two dark figures in the game's own drawing (yard/games/only-skating/client/skin/brothers.ts), on the ground and up in the air, with these colours, and their plank. Where a picture is better than the figure, the picture is right.",
+ "subjects": [
+  {
+   "key": "brother-left-hero",
+   "no": 1,
+   "name": "The Left Brother, whole",
+   "id": "brother",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "A travelling strongman of the last century, as broad as he is high, and one of two brothers of exactly one size and one build. A barrel of a body that goes straight into the head without a neck, short thick legs, arms as thick as the legs and hands like shovels, shut. He wears a strongman's one-piece suit cut off at the shoulders and above the knee, in broad stripes round the body, dark red and dirty white; it has been washed so often that it hangs a little. Over it a wide black leather lifter's belt with two dull buckles, leather bands round both wrists, and low lace-up boots with flat soles. On his head a black bowler hat a size too small, and under it a clean-shaven, heavy, sullen face with full cheeks, a small mouth and thick dark eyebrows drawn together. He stands square on both feet, his chest turned to her, his fists hanging a little away from his sides, and looks at her as at the next piece of work. Materials: worn wool, cracked leather, felt, skin weathered by the road. His colour is the dark red of the stripes, and the light thing on him is the off-white between them. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a round barrel on two short legs with a small round hat on top",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1193,
+    1193
+   ],
+   "beside_trooper": 1.5,
+   "also_send": null,
+   "same_person_as": null,
+   "met": 0.33,
+   "met_in_fights": 0.33,
+   "movements": [
+    {
+     "name": "idle",
+     "ms": 3200,
+     "what": "breathes, a loop; two of them: on the ground, square on both feet with his fists down; and up in the air, crouched with both arms out, his weight going from foot to foot"
+    },
+    {
+     "name": "tip",
+     "ms": 600,
+     "what": "From the first idle to the second and back, as his end of the plank goes up or down"
+    },
+    {
+     "name": "arrive",
+     "ms": 350,
+     "what": "walks in from the right to his end of the plank"
+    },
+    {
+     "name": "attack",
+     "ms": 750,
+     "what": "Swing: steps off his end, goes up to her, both fists together down from over his head, walks back and steps on again"
+    },
+    {
+     "name": "hit",
+     "ms": 300,
+     "what": "takes a blow: thrown back and held"
+    },
+    {
+     "name": "recover",
+     "ms": 400,
+     "what": "back to how he stands now"
+    },
+    {
+     "name": "guard",
+     "ms": 180,
+     "what": "his Block takes it"
+    },
+    {
+     "name": "defeat",
+     "ms": 1200,
+     "what": "off his end, and sits down on the road; he stays there while his brother stands"
+    }
+   ],
+   "fights": [
+    "The Two Brothers (Act 2's last fight, in the runs they are dealt to)"
+   ],
+   "loose": "The bowler; the belt; the two wrist bands.",
+   "note": "Both brothers are one body with two heads and two colours: one model does for both.",
+   "keep_out": "No barbells, no leopard skin, no crown, no chains on them, no tattoos. No armour, no metal limbs, no skulls, no tubes. Two men, not brutes: human ears and teeth, human skin.",
+   "for": "The finished picture of one figure; its sheets and its model are made after it."
+  },
+  {
+   "key": "brother-right-hero",
+   "no": 2,
+   "name": "The Right Brother, whole",
+   "id": "brother_right",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "The other of two travelling strongmen, brothers of exactly one size and one build; his brother is in the picture sent with this. The same body: as broad as he is high, a barrel without a neck, short thick legs, arms as thick as the legs and hands like shovels, shut. The same one-piece suit in broad stripes round the body, the same belt, wrist bands and boots, but the stripes are dark blue and dirty white. He wears no hat: his head is quite bald and shines a little, and a thick dark brown beard, cut straight like a spade, lies on his chest. He stands square on both feet, his chest turned to her, his fists hanging a little away from his sides, and looks at her from under one raised eyebrow. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "the same round barrel on two short legs, a bare round head and a dark spade of a beard",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1193,
+    1193
+   ],
+   "beside_trooper": 1.5,
+   "also_send": "brother-left-hero, as painted",
+   "same_person_as": null,
+   "met": 0.33,
+   "met_in_fights": 0.33,
+   "movements": [
+    {
+     "name": "idle",
+     "ms": 3200,
+     "what": "breathes, a loop; two of them: on the ground, square on both feet with his fists down; and up in the air, crouched with both arms out, his weight going from foot to foot"
+    },
+    {
+     "name": "tip",
+     "ms": 600,
+     "what": "From the first idle to the second and back, as his end of the plank goes up or down"
+    },
+    {
+     "name": "arrive",
+     "ms": 350,
+     "what": "walks in from the right to his end of the plank"
+    },
+    {
+     "name": "attack",
+     "ms": 750,
+     "what": "Swing: steps off his end, goes up to her, both fists together down from over his head, walks back and steps on again"
+    },
+    {
+     "name": "hit",
+     "ms": 300,
+     "what": "takes a blow: thrown back and held"
+    },
+    {
+     "name": "recover",
+     "ms": 400,
+     "what": "back to how he stands now"
+    },
+    {
+     "name": "guard",
+     "ms": 180,
+     "what": "his Block takes it"
+    },
+    {
+     "name": "defeat",
+     "ms": 1200,
+     "what": "off his end, and sits down on the road; he stays there while his brother stands"
+    }
+   ],
+   "fights": [
+    "The Two Brothers"
+   ],
+   "loose": "The belt; the two wrist bands.",
+   "keep_out": "No barbells, no leopard skin, no crown, no chains on them, no tattoos. No armour, no metal limbs, no skulls, no tubes. Two men, not brutes: human ears and teeth, human skin. No hat on this one.",
+   "for": "The finished picture of the second figure."
+  },
+  {
+   "key": "brother-left-up",
+   "no": 3,
+   "name": "The Left Brother, up in the air",
+   "id": "brother",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "The same man as in brother-left-hero, the same clothes and hat, the same light and the same distance from us. He stands on something narrow a man's height up, and it moves. He is crouched, knees apart and bent, his weight low, both arms stretched out to the sides and a little up with the hands open, and keeps his balance. He looks down past his own belly at the ground, and he does not like it. The whole figure, both feet flat and level, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a round barrel in a crouch, both arms out like a rope walker, a small hat",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1193,
+    1193
+   ],
+   "beside_trooper": 1.5,
+   "also_send": "brother-left-hero, as painted",
+   "same_person_as": "brother-left-hero",
+   "keep_out": "No plank, no barrel and no rope under him in the picture. No smile.",
+   "for": "His second way of standing: while his brother has more health left. The game puts the plank under him."
+  },
+  {
+   "key": "brother-right-up",
+   "no": 4,
+   "name": "The Right Brother, up in the air",
+   "id": "brother_right",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "The same man as in brother-right-hero, the same clothes and beard, the same light and the same distance from us. He stands on something narrow a man's height up, and it moves. He is crouched, knees apart and bent, his weight low, both arms stretched out to the sides and a little up with the hands open, and keeps his balance. He looks down past his own belly at the ground, and he does not like it. The whole figure, both feet flat and level, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything. His beard has blown over one shoulder.",
+   "shape_at_120px": "a round barrel in a crouch, both arms out like a rope walker, a bare head",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1193,
+    1193
+   ],
+   "beside_trooper": 1.5,
+   "also_send": "brother-right-hero, as painted",
+   "same_person_as": "brother-right-hero",
+   "keep_out": "No plank, no barrel and no rope under him in the picture. No hat, no smile.",
+   "for": "The same for the right brother."
+  },
+  {
+   "key": "brother-left-blow",
+   "no": 5,
+   "name": "The Left Brother's blow",
+   "id": "brother",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "The same man as in brother-left-hero, the same clothes and hat, the same light and the same distance from us, at the moment his blow lands. He has thrown his whole weight forward to the left, one leg bent deep in front and the other stretched out behind, and brings both fists down together, one beside the other, in front of his knee, as one drives in a tent peg. His hat has come up off his head by a hand's breadth. His eyes are on where he strikes. The whole figure, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "one slanting line from the back foot to two fists at the lower left",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1319,
+    1193
+   ],
+   "beside_trooper": 1.25,
+   "also_send": "brother-left-hero, as painted",
+   "same_person_as": "brother-left-hero",
+   "keep_out": "No hammer, no sparks, no dust cloud, no lines of movement.",
+   "for": "The heaviest moment of his blow; his brother strikes the same way."
+  },
+  {
+   "key": "brother-left-down",
+   "no": 6,
+   "name": "The Left Brother, down",
+   "id": "brother",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "The same man as in brother-left-hero, the same clothes, the same light and the same distance from us. He has lost. He sits on the floor with his legs stretched out before him to the left, boots pointing up, his back round, his chin on his chest and his hands open on the floor beside him, and gets his breath. The hat lies on its crown by his foot. The whole figure, seen from the side and a little from the front, turned to the left, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a round lump sitting on the ground, two boots up in front of it, a small hat beside them",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1319,
+    1193
+   ],
+   "beside_trooper": 0.85,
+   "also_send": "brother-left-hero, as painted",
+   "same_person_as": "brother-left-hero",
+   "keep_out": "No blood, no stars round his head, no closed eyes like a dead man's.",
+   "for": "How he sits when he has lost, while his brother goes on; his brother sits the same way."
+  },
+  {
+   "key": "brothers-plank",
+   "no": 7,
+   "name": "Their plank, with nobody on it",
+   "id": "a2-plank",
+   "who": "They are in Act 2, in the runs they are dealt to, and are its last fight. They stand on the two ends of a plank laid over a barrel. As her turn ends the one with more health left hits her; his end of the plank is down, and the other hangs in the air at his and can't get at her.",
+   "what": "A long heavy scaffold plank laid across the middle of an oil drum that stands upright, so that it makes a see-saw. The plank is as long as three men are high, a hand thick, of old grey wood split at both ends, with an iron band round each end and the paint worn off where feet have stood. It is not level: its left end is on the ground and its right end is up in the air. The drum comes up to a man's thigh; it is dented and rusty, with what was once red paint, and its near side is smooth and dark like a slate, so that a number could be chalked on it. Seen straight from the side, at the height of a man's chest, whole, with space round it, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "one long slanting line across a short upright drum",
+   "where": "On the right half of the stage: the left brother at 60% of its width, the right one at 87%, the road at about 73.6% of its height. Both look left at Scuff, who stands at 16.5%. The barrel is between them. Behind them the old highway at night, and cooking fires as far as there is road.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "size": [
+    1672,
+    941
+   ],
+   "beside_trooper": 0.55,
+   "also_send": null,
+   "keep_out": "No writing and no number on the drum. No playground, no handles, no seats, nobody.",
+   "for": "The finished picture of the thing: the game tips it, so the plank and the drum are two pieces."
+  }
+ ]
+}

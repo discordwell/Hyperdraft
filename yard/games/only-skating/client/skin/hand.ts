@@ -1,7 +1,6 @@
 /**
- * The hand the zine is written in, stroke by stroke: each letter's advance, and its path in a box about 45 tall. The
- * zine's pages are written with it (zine.ts), and so is the DON'T on the gods' gifts (offer.tsx), which is that same
- * page's warning: one hand, wherever somebody warns her.
+ * The hand somebody warns her in, stroke by stroke: each letter's advance, and its path in a box about 45 tall. The
+ * DON'T on the gods' gifts (offer.tsx) is written with it.
  */
 export const HAND: Readonly<Record<string, readonly [number, string]>> = {
   D:[32,'M4 2Q1 19 3 47M0 6C34-14 45 34 2 46'],
