@@ -20,6 +20,7 @@ import { nameAndUnit, unitOf } from "../../content/units.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { FOES } from "../../mechanics/cage/foes/index.ts";
+import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
 import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -44,7 +45,8 @@ const hit = (m: { readonly hit: number; readonly times: number }): number => m.h
 const CLASS = THINGS.moth.moves.map(hit);
 const GUARD = THINGS.guard.moves.map(hit);
 const GREY = THINGS.grey.moves.map(hit);
-const BITE = ACT_ONE_THINGS.scp_939.moves[0]!.hit;
+const BITES = ACT_ONE_THINGS.scp_939.moves.map(hit);
+const BITE = BITES[0]!;
 const LEANS = hit(ACT_ONE_THINGS.tapper.moves[0]!);
 /** Her guard's shots, in order. */
 const NET_GUN = ACT_TWO_THINGS.security.moves.map(hit) as [number, number];
@@ -285,6 +287,11 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "blind-breath": {
+    says: "fact",
+    shows: "Nothing Loud is ever played before SCP-939. Six turns cost no health, the seventh one bite, the eighth two and the ninth three.",
+    plays: [{ setup: fight("boss_939", ["Blind"], quiet(50)), script: [...Array.from({ length: BREATH_FROM - 1 }, () => end()), now(hp(HP)), end(), now(hp(HP - BITES[0]!)), end(), now(hp(HP - BITES[0]! - 2 * BITES[1]!)), end(), now(hp(HP - BITES[0]! - 2 * BITES[1]! - 3 * BITES[2]!))] }],
+  },
   "blind-hushed": {
     says: "no",
     shows: "A Surprise! under Indoor Voice, or after Quiet on Set!, and SCP-939 bites nobody as the turn ends. The same card bare brings one bite, and so it does with Earplugs.",
@@ -406,15 +413,16 @@ export const PROOFS: Proofs = {
   },
   "door-lost": {
     says: "no",
-    shows: "Both his forms shut in and the door open: in at 5 health and down to the first hit, the run is lost. Away from the same door, it is won.",
+    shows: "Both his forms shut in and the door open: in, back at full health, and no card played, the run is lost. Away from the same door, it is won.",
     run: () => {
       const open = press(allIn(press(allIn(room("a3_gate", ["surprise"], 5)))));
       expect(inFight(open).enemies.map((e) => e.enemy as string)).toEqual(["beast_a3_door"]);
       const away = press(open);
       expect(away.screen).toMatchObject({ screen: "over", result: "won" });
-      const inside = take(open, (a) => a.t === "endTurn" && a.payload === "enter");
-      expect(inside.screen.screen).toBe("encounter");
-      expect(press(inside).screen).toMatchObject({ screen: "over", result: "lost" });
+      let inside = take(open, (a) => a.t === "endTurn" && a.payload === "enter");
+      expect(inside.run.hp).toBe(inside.run.maxHp);
+      for (let turn = 0; turn < 8 && inside.screen.screen === "encounter"; turn++) inside = press(inside);
+      expect(inside.screen).toMatchObject({ screen: "over", result: "lost" });
     },
   },
   "spare-bars": {

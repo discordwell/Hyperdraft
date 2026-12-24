@@ -268,6 +268,12 @@ export function overOf(legal: readonly Legal<Shape>[], drag: { readonly uid: num
   return on === undefined ? null : (on.target ?? "room");
 }
 
+/** Whether a card let go on a place is played there: what `startDrag` is told as `takes`. The page's own marks say the same, and the shell draws none by it. */
+export const playsAt = (legal: readonly Legal<Shape>[], card: number, target: string): boolean => {
+  const drop = dropKey(legal, card, target);
+  return drop !== null && "key" in drop;
+};
+
 /** The thing a card aimed goes to from what its arrow is over (`DROP`): let go there, or, taken up by a click (`carried`), pressed there. */
 export function goesFrom(legal: readonly Legal<Shape>[], card: number, over: string, carried: boolean): number | null {
   const drop = carried && over === DROP.stage ? null : dropKey(legal, card, over);
@@ -2102,6 +2108,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       card: designRect(cardOf((uid === pressed ? undefined : cardEls.current.get(uid)) ?? e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
       ...aimsAt(uid),
+      takes: (target) => playsAt(latest.current.legal, uid, target),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";

@@ -7,7 +7,7 @@ import type { CardDef, Observation } from "../../../packages/core/src/index.ts";
 import { tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace, WhyState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { cardData } from "../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { faceTiers } from "../mechanics/course/keepsakes.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -35,7 +35,7 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const t = courseTuning(g);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
   const words = data === null ? null : wordsNow({ name: def.name, data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined, dug: 0 });
-  return { uid: 0, id: def.id, tier, title: def.name, plus: tierMark(g, def, tier).plus, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
+  return { uid: 0, id: def.id, tier, title: def.name, plus: tierMark(g, def, tier).plus, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown, cardWidth(def, data, t)) }) };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */

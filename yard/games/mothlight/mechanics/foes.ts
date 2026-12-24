@@ -1,7 +1,7 @@
 // What a foe does about you: one rule each, with its number on the foe's plate. A move that depends on what you did is
 // always the one shown now, and every number is the one that would land if you ended the turn here.
 
-import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardId, CardUid, CaseDef, Difficulty, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
   actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceNow, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, heldBy, loseHp, playCost, mechState, pluralOf, settle, staticsOf, takeCard, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
@@ -75,7 +75,12 @@ export type Trait =
  * dark, and who comes once those before them have fallen (`then`). A foe that stood alone fell to one long turn before it
  * had moved, whatever its health (three first players of three, 2026-12-22); the bosses that come back did not.
  */
-export type Room = { readonly dark: number; readonly then?: readonly Rise[]; readonly bare?: Bare };
+export type Room = { readonly dark: number; readonly then?: readonly Rise[]; readonly bare?: Bare; /** Who comes on Hard, in place of those. */ readonly onHard?: { readonly then: readonly Rise[]; readonly bare?: Bare } };
+/** A fight's room as a run of this difficulty meets it. */
+export function roomOn(c: CaseDef | undefined, difficulty: Difficulty): Room | undefined {
+  const room = c?.mech?.["foes"] as unknown as Room | undefined;
+  return room?.onHard === undefined || difficulty !== "hard" ? room : { dark: room.dark, ...room.onHard };
+}
 /** What you hold back as the last one falls, for who comes next in an ordinary fight to come without Block: exactly 1 energy where a room names nothing else. */
 export type Bare = { readonly hold: "cards" | "block"; readonly n: number };
 /** "you have 1 energy left then". */
@@ -414,7 +419,7 @@ function heldBack(es: EncSim, s: Fight): boolean {
   return (bare.hold === "block" ? es.enc.player.block : over ? s.left : es.enc.piles.hand.length) >= bare.n;
 }
 
-const roomOf = (es: EncSim): Room | undefined => es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined;
+const roomOf = (es: EncSim): Room | undefined => roomOn(es.game.content.cases[es.enc.caseId], es.run.difficulty);
 /** Whether nothing hurts it for the rest of this turn. */
 export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es, foes) as unknown as Fight).rising.includes(uid);
 /**

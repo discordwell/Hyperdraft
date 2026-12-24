@@ -1,9 +1,9 @@
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13; game.ts `Recorder`): a run played on the shell is
 // recorded action by action through the game's recorder, undos and look-ups included; it goes out in chunks where the
 // game says one closes, at the run's end and on a hidden page, queued while offline (and the game plays the same); a
-// reload carries on the record; a new run over a saved one abandons and keeps it; the browser keeps finished and
-// abandoned runs and the anonymous player id under the game's namespace; Settings' switch off stops the record itself,
-// so nothing of a run played while off is recorded or sent; a fixture records nothing.
+// reload carries on the record; a new run over a saved one abandons it; the browser keeps the anonymous player id under the
+// game's namespace; with Settings' switch off a run is recorded for its own browser alone, and nothing of what was played
+// while off is ever sent; a fixture records nothing.
 
 import { describe, expect, it } from "vitest";
 import type { RecordChunk, RecordLine } from "../src/session/record.ts";
@@ -11,7 +11,7 @@ import { KEY, storageKey } from "../src/game.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore, readSlot } from "../src/session/save.ts";
 import type { Transport } from "../src/session/runlog.ts";
-import { HISTORY_CHARS, OUTBOX_CHARS, RunLogBox } from "../src/session/runlog.ts";
+import { OUTBOX_CHARS, RunLogBox } from "../src/session/runlog.ts";
 import { Session, expectOf } from "../src/session/session.ts";
 import { tipLook } from "../src/app/looks.ts";
 import type { TinyShape } from "./fixture/engine.ts";
@@ -84,10 +84,6 @@ describe("a run played on the shell is recorded", () => {
     // A fight's end closes a chunk (the fixture's `closesChunk`): more than one went.
     expect(n.posted.length).toBeGreaterThan(1);
     expect(sent).toEqual(s.recordLines());
-    // The finished run is kept in the browser, under the game's namespace.
-    expect(b.history()).toHaveLength(1);
-    expect(b.history()[0]).toMatchObject({ result: s.obs().result, difficulty: "regular" });
-    expect(store.getItem(storageKey(tiny.ns, "runs"))).not.toBeNull();
   });
 
   it("names one anonymous player for the game, and keeps every key under the game's namespace, the player id's too", async () => {
@@ -99,11 +95,11 @@ describe("a run played on the shell is recorded", () => {
     start(store, box(store, n), 9);
     const head = s.recordLines()![0]!;
     expect(head.t === "head" && head.playerId).toBe(store.getItem(storageKey(tiny.ns, KEY.player)));
-    expect(store.data.size).toBeGreaterThan(4);
+    expect(store.data.size).toBeGreaterThan(2);
     expect([...store.data.keys()].filter((k) => !k.startsWith("yard.tiny."))).toEqual([]);
   });
 
-  it("a reload carries on the same record, and a new run over a saved one abandons it and keeps it", async () => {
+  it("a reload carries on the same record, and a new run over a saved one abandons it", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n);
@@ -116,10 +112,8 @@ describe("a run played on the shell is recorded", () => {
     play(back, 4, 3);
     expect(acts(back.recordLines()!).length).toBeGreaterThan(acts(s.recordLines()!).length);
     start(store, b, 9);
-    expect(b.history()).toHaveLength(1);
-    expect(b.history()[0]!.result).toBe("abandoned");
     await b.flush();
-    expect(lines(n.posted).filter((l) => l.t === "end")).toHaveLength(1);
+    expect(lines(n.posted).filter((l) => l.t === "end")).toMatchObject([{ summary: { result: "abandoned" } }]);
   });
 
   it("offline, chunks wait in the browser and the game plays the same; online, they go in order; hidden, they beacon", async () => {
@@ -177,25 +171,25 @@ describe("a run played on the shell is recorded", () => {
   });
 
   // Regression (site check, 2026-12-08, "Open"): off kept recording the run in the browser, and switched on again it
-  // sent the part played while off. Off now records nothing; a run is recorded whole from its start, or not past the
-  // moment it was switched off, so no run reaches the server with a hole or without its start (ux look, 2026-12-06,
-  // defect 1).
-  it("a run started with the switch off is never recorded: switched on mid-run, nothing of it is kept or sent", async () => {
+  // sent the part played while off. What is played while off stays in the browser now, whatever the switch says later; a run
+  // is sent whole from its start, or not past the moment it was switched off, so none reaches the server with a hole or
+  // without its start (ux look, 2026-12-06, defect 1).
+  it("a run started with the switch off is recorded for its browser alone: switched on mid-run, nothing of it is queued or sent, and it names no player", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n, false);
     const s = start(store, b);
     play(s, 4, 8);
-    expect(s.recordLines()).toBeNull();
     b.setEnabled(true);
     play(s, 4, 400);
     s.pageHidden();
     await b.flush();
     expect(s.obs().page).toBe("over");
-    expect(s.recordLines()).toBeNull();
+    expect(s.recordLines()!.at(-1)).toMatchObject({ t: "end", summary: { result: s.obs().result } });
+    expect(s.recordLines()![0]).toMatchObject({ t: "head", playerId: "" });
     expect(n.posted).toEqual([]);
     expect(n.beacons).toEqual([]);
-    expect(b.history()).toEqual([]);
+    expect(b.queued()).toEqual([]);
     expect(store.getItem(storageKey(tiny.ns, KEY.player))).toBeNull();
     // The next run, started while on, is recorded whole from its start.
     const next = start(store, b, 9);
@@ -205,7 +199,7 @@ describe("a run played on the shell is recorded", () => {
     expect(lines(n.posted)[0]?.t).toBe("head");
   });
 
-  it("switched off mid-run, the record stops where it stands: on again, or after a reload, nothing played since is sent", async () => {
+  it("switched off mid-run, the rest of the run stays home: on again, or after a reload, nothing played since is sent", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n);
@@ -216,18 +210,19 @@ describe("a run played on the shell is recorded", () => {
     const before = lines(n.posted);
     expect(before[0]?.t).toBe("head");
     b.setEnabled(false);
-    s.stopRecording();
+    s.stayHome();
     expect(s.recording).toBe(false);
-    const saved = readSlot<TinyShape>(store, expectOf(tiny));
-    expect(saved.kind === "ok" && saved.envelope.rec).toBeNull();
     play(s, 4, 6);
     b.setEnabled(true);
     play(s, 4, 6);
     const o = readSlot<TinyShape>(store, expectOf(tiny));
     if (o.kind !== "ok") throw new Error(o.kind);
     const back = Session.resume(tiny, o.envelope, { store, runlog: b });
-    expect(back.recordLines()).toBeNull();
+    expect(back.recording).toBe(false);
     play(back, 4, 400);
+    // The player can keep the whole of it all the same.
+    expect(back.recordLines()!.at(-1)?.t).toBe("end");
+    expect(acts(back.recordLines()!).length).toBeGreaterThan(acts(before).length);
     back.pageHidden();
     start(store, b, 9);
     await b.flush();
@@ -235,10 +230,9 @@ describe("a run played on the shell is recorded", () => {
     const ofRun = n.posted.filter((c) => c.runId === run);
     expect(lines(ofRun)).toEqual(before);
     expect(acts(before).map((a) => a.n)).toEqual(acts(before).map((_, i) => i + 1));
-    expect(b.history().filter((h) => h.runId === run)).toEqual([]);
   });
 
-  it("the switch off records and sends nothing; what was queued while it was on waits, and goes when it is on again", async () => {
+  it("the switch off sends nothing; what was queued while it was on waits, and goes when it is on again", async () => {
     const store = memoryStore();
     const n = net();
     n.online = false;
@@ -256,14 +250,13 @@ describe("a run played on the shell is recorded", () => {
     s.pageHidden();
     expect(n.posted).toEqual([]);
     expect(n.beacons).toEqual([]);
-    expect(b.history()).toHaveLength(1);
     expect(b.queued()).toEqual(queued);
     b.setEnabled(true);
     await b.flush();
     expect(n.posted).toEqual(queued);
   });
 
-  it("the store stops the run's record as Settings switches RECORD RUNS off, and the new-run page tells a new browser once", () => {
+  it("the store keeps the run home as Settings switches RECORD RUNS off, and the new-run page tells a new browser once", () => {
     const store = memoryStore();
     const n = net();
     n.online = false;
@@ -311,8 +304,8 @@ describe("a run played on the shell is recorded", () => {
   });
 });
 
-describe("what the browser keeps stays small, so the save always fits beside it", () => {
-  it("the history keeps the newest runs within its budget, and the outbox the newest chunks within its own", () => {
+describe("what waits to be sent stays small, so the save always fits beside it", () => {
+  it("the outbox keeps the newest chunks within its budget", () => {
     const store = memoryStore();
     const n = net();
     n.online = false;
@@ -322,15 +315,6 @@ describe("what the browser keeps stays small, so the save always fits beside it"
     const all = s.recordLines()!;
     const head = all[0]!;
     const long = [...all, ...Array.from({ length: 300 }, (_, i) => ({ t: "act", n: 1000 + i, key: "x".repeat(200) }) as RecordLine)];
-    const copies = 1 + Math.ceil((HISTORY_CHARS * 2) / JSON.stringify(long).length);
-    for (let i = 0; i < copies; i++) b.keep(long.map((l) => (l.t === "head" ? { ...l, runId: `r-copy-${String(i).padStart(6, "0")}` } : l)));
-    const kept = b.history();
-    expect(kept.length).toBeLessThan(copies);
-    expect(kept.at(-1)?.runId).toBe(`r-copy-${String(copies - 1).padStart(6, "0")}`);
-    const runKey = storageKey(tiny.ns, "run.");
-    const chars = [...store.data].filter(([k]) => k.startsWith(runKey)).reduce((a, [, v]) => a + v.length, 0);
-    expect(chars).toBeLessThanOrEqual(HISTORY_CHARS + JSON.stringify(long).length);
-    expect(store.getItem(`${runKey}r-copy-000000`)).toBeNull();
     for (let i = 0; i < 400; i++) b.send({ runId: head.t === "head" ? head.runId : "r", chunk: 1000 + i, lines: long.slice(0, 20) });
     expect((store.getItem(storageKey(tiny.ns, "outbox")) ?? "").length).toBeLessThanOrEqual(OUTBOX_CHARS + 20_000);
     expect(b.queued().at(-1)?.chunk).toBe(1399);
