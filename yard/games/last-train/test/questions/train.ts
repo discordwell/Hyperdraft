@@ -1027,9 +1027,9 @@ export const PROOFS: Proofs = {
         ],
       },
       {
-        setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(33)]),
+        setup: gang([c("Brace", "brace"), c("Shovel", "coal_shovel"), ...spares(33)]),
         script: [
-          end("{Head}@1,{Shovel}@2,{Spare1}@3"),
+          end("{Brace}@1,{Shovel}@2,{Spare1}@3"),
           ...Array.from({ length: 4 }, () => end()),
           now(dragIs(3), sits(1, "drag"), sits(2, "drag"), sits(3, "drag")),
           end(":hb"),

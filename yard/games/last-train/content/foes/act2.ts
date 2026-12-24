@@ -3,8 +3,8 @@
 // order of its moves. Hits are about the design's, and health too, but for the Town's. They gain more Strength than the design
 // gave them, for behind Block alone a player could sit three of these fights out (test/waiting.test.ts).
 //
-// Until 2026-12-24 they had a quarter more health, the hard ones a third, and hit a tenth less: the fights went on for two
-// to four turns after the last one that cost her any health (players/whole.ts, `quiet`).
+// Until 2026-12-24 nearly all had a quarter more health, the hard ones a third, and hit a tenth less: the fights went on for
+// two to four turns after the last one that cost her any health (players/whole.ts, `quiet`).
 
 import type { FoeRows } from "./rows.ts";
 import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
@@ -16,16 +16,17 @@ export const ACT2_FOES = {
     name: "Model One", role: "regular", hp: 104, data: { at: "alongside" },
     cycle: [move("Break In", "club", [hit(11)], 3)],
   },
-  // grown: 120; 10, 15 and 2 Strength. small: 116; 6, 9 and 1
+  // The worked fight fells it on turn 4 with the Hammer (keys.ts `EXAMPLE`), so it lost a tenth of its health and not a
+  // fifth. grown: 120; 10, 15 and 2 Strength. small: 116; 6, 9 and 1
   rail_gang: {
-    name: "The Rail Gang", role: "regular", hp: 110, data: { at: "ahead" },
+    name: "The Rail Gang", role: "regular", hp: 122, data: { at: "ahead" },
     cycle: [move("Spike the Line", "club", [drag(1), hit(11)]), move("Sledgehammer", "club", [hit(17)], 2)],
   },
   // ---- the plain fights ----
   // grown: 54; 11, 12. small: 39; 8, 7
   committee_man: {
     name: "Committee Man", role: "regular", hp: 62, data: { at: "alongside" },
-    cycle: [move("Move to Strike", "club", [onCar(10, "car:front")], 1), move("Point of Udder", "club", [hit(11)], 1)],
+    cycle: [move("Move to Strike", "club", [onCar(9, "car:front")], 1), move("Point of Udder", "club", [hit(11)], 1)],
   },
   // It hits as its committee man goes for the front carriage, and goes for the third as he hits. grown: 54; 12, 11
   chair: {
@@ -82,7 +83,7 @@ export const ACT2_FOES = {
   // Rolling out it goes through three carriages where nothing meets it (foe-words/hurt.ts `through`). grown: 195; 13, 32, 20
   model_two: {
     name: "Model Two", role: "elite", hp: 184, data: { at: "alongside" },
-    cycle: [move("Warm Up", "club", [block(10), hit(17)], 2), move("Roll Out", "club", [onCar(31, "car:front", true)], 1), move("Flatten", "club", [hit(20)], 1)],
+    cycle: [move("Warm Up", "club", [block(10), hit(17)], 2), move("Roll Out", "club", [onCar(28, "car:front", true)], 1), move("Flatten", "club", [hit(20)], 1)],
   },
   // Two of his three moves are a bill, so a carriage that brings little costs more than it brings, and a train that burned
   // up the turn before is billed for nothing. A bill is one hit, so Block meets the whole of it. grown: 195; 12, 4 a carriage, 9, 14, 24

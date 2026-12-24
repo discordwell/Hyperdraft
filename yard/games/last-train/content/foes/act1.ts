@@ -7,7 +7,7 @@
 // there, slowly, behind a train still small (players, whole runs on Hard). Nearly every move makes its foe stronger, so that
 // sitting a fight out behind Block loses it (test/waiting.test.ts).
 //
-// On 2026-12-24 the hard ones lost a fifth to three tenths of their health and seven of the plain ones' foes a fifth, and most of
+// On 2026-12-24 the hard ones lost a fifth to two fifths of their health and seven of the plain ones' foes a fifth, and most of
 // those hit 1 or 2 harder: a player who covers herself first was asked nothing more by turn 5, and the fight went on for as long
 // again (23 kept trains, players/whole.ts --guards; `quiet` there). Strength that climbs faster changed none of that.
 
@@ -20,8 +20,8 @@ import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
  */
 const hand = (climb: string, end: "front" | "rear") =>
   ({
-    name: "Brand Hand", role: "regular", hp: 23, data: { at: "aboard" },
-    cycle: [move(climb, "fist", [word(`board:${end}`), hit(3)], 1), move("Iron It Out", "flame", [onCar(7, "car:mine")], 1), move("Lend a Hand", "fist", [hit(6)], 1)],
+    name: "Brand Hand", role: "regular", hp: 22, data: { at: "aboard" },
+    cycle: [move(climb, "fist", [word(`board:${end}`), hit(4)], 1), move("Iron It Out", "flame", [onCar(7, "car:mine")], 1), move("Lend a Hand", "fist", [hit(7)], 1)],
   }) as const satisfies FoeRow;
 
 const JUMP = move("Jump the New One", "fist", [word("board:newest"), hit(4)], 1);
@@ -101,12 +101,12 @@ export const ACT1_FOES = {
     cycle: [move("Sit Up Straight", "club", [block(5), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
   },
   // Its big one comes every third turn, to the timetable, and is most of what it does. Until 2026-12-24 only that one made it
-  // stronger, and a train that stood sat the fight out for 15 turns: its first round is as it was, and then it climbs. At 74
-  // health it falls about as the second big one comes, so holding Block for that is worth a card; from 82 on each card held
-  // made the fight a turn longer, and was worth nothing (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22.
+  // stronger, and a train that stood sat the fight out for 15 turns. At this health it falls about as the second big one
+  // comes, so holding Block for that is worth a card; from 82 on each card held made the fight a turn longer, and was worth
+  // nothing (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22.
   milk_train: {
-    name: "The Milk Train", role: "elite", hp: 74, data: { at: "ahead" },
-    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)], 1), move("Skim", "club", [hit(6), block(6)], 1), move("Express Delivery", "water", [hit(20)], 1)],
+    name: "The Milk Train", role: "elite", hp: 66, data: { at: "ahead" },
+    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)], 1), move("Skim", "club", [hit(6), block(4)], 1), move("Express Delivery", "water", [hit(20)], 1)],
   },
   // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card). Drawn at 140.
   hangman: {
