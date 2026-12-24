@@ -105,7 +105,7 @@ export function Homeward({ stood, burst, taken }: { stood: MutableRefObject<Map<
     }
     if (wave && all.length) {
       if (sends) heaves(sends, Math.max(tallest, ...[...stood.current.values()].map((at) => at.h)), side, u, k, Math.max(...order) + 120);
-      runs(box, [...taken].map(([id, at]) => ({ x: middle(id), at })), ground, Math.max(tallest * 1.45, (ground - Math.min(...all.map((at) => at.y))) * 1.2), side, k);
+      runs(box, [...taken].map(([id, at]) => ({ x: middle(id), at })), ground, Math.max(tallest * 1.45, (ground - Math.min(...all.map((at) => at.y))) * 1.04), side, k);
       shakes(street, 0, 1, 12 * u, CRASHES * k);
       cheer(street, CRASHES * k, 2);
       if (stands) for (const way of [-1, 1]) spray(box, 'foam', { x: stands.left + stands.width / 2 - base.left, y: stands.bottom - base.top - 20 * u, dx: way, dy: -0.8, spread: 0.6, n: 8, size: 26 * u, speed: 620 * u, wait: CRASHES * k, ms: 640 });
