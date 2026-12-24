@@ -49,6 +49,7 @@ function startOver(es: EncSim, was: Street): void {
   enc.delayed = [];
   formDrawPile(es);
   Object.assign(enc.piles, { hand: [], discard: [], exhausted: [], habits: [] });
+  delete enc.habitsTwice;
   for (const d of [...lying(es)]) stand(es, d, d.enemy.maxHp);
   for (const f of was.foes) {
     // Somebody taken out of the fight for good was never there.
