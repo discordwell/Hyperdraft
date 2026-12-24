@@ -794,7 +794,8 @@ export class Tips {
   private quiet(el: HTMLElement): boolean {
     // A list's cards are read at once, and the one pointed at stands large beside it where there is room (run/CardRoom.tsx):
     // its explanation would lie over its neighbours. A word on it still says what it means, and a hold or a right press the whole.
-    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card, .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
+    // One of which more is so than stands on it (Card.tsx `more`) says it to the pointer too, in the room beside the list.
+    return (this.hushed !== null && el.closest?.(this.hushed) != null) || (el.matches?.(".enc-card:not([data-says-more]), .pick, .study-card, .ware") === true && el.closest("[data-card-list]") !== null);
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
