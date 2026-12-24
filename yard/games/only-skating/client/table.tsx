@@ -46,6 +46,7 @@ import type { Over } from "./costs.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { NEXT_FOOT, clearOfNext, nextKept } from "./next-in.tsx";
+import { clearOfChalk } from "./chalked.ts";
 import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
@@ -620,11 +621,16 @@ export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox)
 /**
  * Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage, under the foot
  * of the place's sign (`under`, spot-sign.tsx). `high`: on a phone the room over them is free, and something of the place's
- * own stands where they would (Suet's pot).
+ * own stands where they would (Suet's pot). `chalked`: the numbers written on the place, which it lies on none of.
+ * Regression (2026-12-24): on a phone the row's place was on one of them in five fights.
  */
-export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false, under = 0): Rect {
+export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false, under = 0, chalked: readonly Rect[] = []): Rect {
   // On a phone between what else comes there: what is said, the next one in and Skate with her over them, the crowd's sign and her board's under them.
-  if (box.form === "phone") { const r = besideHer(l, box); return { ...r, y: high ? TOP.foot : r.y + PHONE.tap + 2, h: IN_PLAY_H }; }
+  if (box.form === "phone") {
+    const r = besideHer(l, box), y = high ? TOP.foot : r.y + PHONE.tap + 2;
+    const rows = [y, ...chalked.flatMap((c) => [c.y + c.h + 2, c.y - 2 - IN_PLAY_H])].filter((top) => top >= r.y && top + IN_PLAY_H <= l.kerb.y).map((top): Rect => ({ x: r.x, y: Math.round(top), w: Math.min(r.w, clearOfChalk(chalked, r.x, top, top + IN_PLAY_H) - r.x), h: IN_PLAY_H }));
+    return rows.find((x) => x.w >= 0.8 * r.w) ?? rows.reduce((a, b) => (b.w > a.w ? b : a), { ...r, y, w: 0, h: IN_PLAY_H });
+  }
   const said = saidRect(l, box);
   return { ...said, y: Math.max(said.y, under + GAP), h: IN_PLAY_H };
 }

@@ -27,7 +27,7 @@ import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
-import { chalkedAt } from "../spot-board.tsx";
+import { chalkedAt } from "../chalked.ts";
 import { linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";

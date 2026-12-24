@@ -14,7 +14,8 @@ import { beatenOf } from "../diary.ts";
 import { engine } from "../engine.tsx";
 import { upOf } from "../plank.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { chalkedAt, liveThings } from "../spot-board.tsx";
+import { chalkedAt } from "../chalked.ts";
+import { liveThings } from "../spot-board.tsx";
 import { foesLaid, intentOf, layoutFor } from "../table.tsx";
 
 const at = (left: number, right: number): GameState =>

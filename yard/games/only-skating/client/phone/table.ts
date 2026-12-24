@@ -21,6 +21,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { HandRules } from "../hand-row.ts";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
+import { hangOver } from "../chalked.ts";
 import { cornerSizes } from "../margins.ts";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
@@ -198,9 +199,9 @@ export function columnsOf(sides: readonly Beside[], least: number, { from, to, f
  * past the least size stands closer than its rooms. Each foe stands at its party's scale of her (table.tsx `scaleOf`).
  */
 export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => clearLaid(box, foes, place, phonePerchOf(box, foes, place)) ?? clearLaid(box, foes, place, null)!;
-/** The same with its lead on this perch, and nobody's intent under the signs at the page's corner. */
+/** The same with its lead on this perch, and nobody's intent under the signs at the page's corner, nor on a number of the place's own that hangs over him. */
 function clearLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched): FightLayout | null {
-  const { x, foot } = cornerSizes(box.size.w, true), tops = new Map<number, number>();
+  const { x, foot } = cornerSizes(box.size.w, true), hung = hangOver(place, box.size.w), tops = new Map(foes.slice(0, hung.n).map((f) => [f.uid, hung.foot]));
   for (;;) {
     const l = laidOut(box, foes, place, perch, tops), more = l?.foes.filter((f) => !tops.has(f.uid) && f.intent.x + Math.min(OVER_HEAD.half, f.plate.w / 2) > x && f.intent.y - signRoom(unitOf(box), foes.length, false) < foot) ?? [];
     if (more.length === 0) return l;
