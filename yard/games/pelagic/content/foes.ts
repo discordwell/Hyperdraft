@@ -278,8 +278,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-seal": { name: "Hooded Seal", health: 54,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, harder: 2, says: "Each turn it sleeps, it gains 15 health and strikes 2 harder." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
-    awake: [[heavy(16), light(9), light(6)], [light(11), light(8), light(7)], [heavy(17), light(10), light(7)], [light(12), light(9), light(8)]],
-    frenzy: [[light(12), heavy(15), light(7)]], easier: { health: 75, strike: 5 } },
+    awake: [[heavy(13), light(7), light(4)], [light(9), light(6), light(5)], [heavy(14), light(8), light(5)], [light(10), light(7), light(6)]],
+    frenzy: [[light(10), heavy(13), light(5)]], easier: { health: 75, strike: 4 } },
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
@@ -293,8 +293,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
     own: { word: "tires", says: "It strikes weaker each turn, and on turn 5 at full strength again." },
-    turns: [[rest("Circle")], [light(19), light(10), light(4)], [light(14), light(8), light(4)], [light(8), light(5)], [light(23), light(12), light(6)], [light(17), light(9), light(4)], [light(9), light(6)]],
-    frenzy: [[light(23), light(12), light(6)]], easier: { health: 75, strike: 6 } },
+    turns: [[rest("Circle")], [light(17), light(9), light(3)], [light(13), light(7), light(3)], [light(7), light(4)], [light(20), light(11), light(5)], [light(15), light(8), light(3)], [light(8), light(5)]],
+    frenzy: [[light(20), light(11), light(5)]], easier: { health: 75, strike: 5 } },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
   "a2-fangtooth": { name: "Fangtooth", health: 72,
     own: { word: "crowds", says: "Its strikes are 1 stronger for each of your followers." },
@@ -367,8 +367,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Guards you can do without next turn: a thin one that sinks, where a thick one is what any other hunt wants there.
   "a3-first-frozen": { name: "Frozen Squid", health: 84, how: "reach",
     own: { word: "hooks", says: "Whoever guards against it stays tired in your next turn." },
-    turns: [[grow(1)], [heavy(14), light(8)], [heavy(17), light(10), light(7)], [light(12), heavy(14), light(9)], [heavy(18), light(11), light(9)]],
-    frenzy: [[light(13), heavy(17), light(9)]], grows: 2, easier: { health: 85, strike: 4 } },
+    turns: [[grow(1)], [heavy(13), light(11), light(6)], [heavy(17), light(12), light(9)], [light(14), heavy(14), light(11)], [heavy(18), light(13), light(11)]],
+    frenzy: [[light(15), heavy(17), light(11)]], grows: 2, easier: { health: 85, strike: 5 } },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
     own: { word: "smells", says: "Their strikes are 1 stronger for each food on the sand." },
@@ -378,8 +378,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 70,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
-    turns: [[grow(1)], [light(17), light(12)], [heavy(23), light(14), light(8)], [light(19), light(14), light(10)], [heavy(24), light(16), light(10)]],
-    frenzy: [[light(19), light(15), heavy(22)]], grows: 2, easier: { health: 85, strike: 5 } },
+    turns: [[grow(1)], [light(17), light(12), light(7)], [heavy(23), light(16), light(10)], [light(20), light(15), light(11)], [heavy(24), light(18), light(12)]],
+    frenzy: [[light(20), light(17), heavy(23)]], grows: 2, easier: { health: 85, strike: 6 } },
   // The kin first, by guards that bite, tricks and ink: with three of them there a small striker does nothing at all.
   "a3-wavers": { name: "Hairy Crab", health: 86,
     own: { word: "wards", each: 2, kin: kinKey("kin-waver", 3), says: "Each Waver that stands takes 2 off every hit on it." },
@@ -409,9 +409,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
     own: { word: "breath", at: 7, says: "You win once it is out of breath, and a guard that lives through its first strike costs it one." },
-    turns: [[grow(1)], [light(18), light(14)], [heavy(24), light(16)], [light(19), light(14), light(12)], [heavy(25), light(16), light(13)]],
+    turns: [[grow(1)], [light(18), light(16)], [heavy(24), light(19)], [light(19), light(16), light(14)], [heavy(25), light(18), light(15)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(22), light(14), light(13), light(11)], [heavy(25), light(15), light(14), light(12)]], easier: { health: 85, strike: 4 } },
+    frenzy: [[heavy(22), light(16), light(15), light(13)], [heavy(25), light(17), light(16), light(14)]], easier: { health: 85, strike: 5 } },
   // Which body for which arm: the first goes on past a thin one, the second takes her smallest by itself, any will do for
   // the third, and the last eats what it sinks. Three hang from the start: with two, a deck that inked every turn met two
   // strikes for the whole hunt.
