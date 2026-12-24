@@ -424,8 +424,8 @@ export type CourseTurn = {
    * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
    */
   readonly scales: Readonly<Record<number, Scale>>;
-  /** Each empty block whose card would go more often this Work (2026-12-24, Counting Stones): how many times, and the stones that give it, by uid. */
-  readonly named: Readonly<Record<number, { readonly times: number; readonly by: readonly number[] }>>;
+  /** Each empty block whose card would go more often this Work (2026-12-24, Counting Stones): how many times, how many levels higher, and the stones that give it, by uid. */
+  readonly named: Readonly<Record<number, { readonly times: number; readonly up: number; readonly by: readonly number[] }>>;
   /** What the Work as laid does with the cards left in the hand. */
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */

@@ -120,8 +120,12 @@ describe("the cards that go by where they lie, before Work", () => {
   it("the block a Counting Stones names says so while it is empty, and what is laid there goes twice", () => {
     const { s, uid: [brace, down] } = fight(["brace", "digin"], [["counting", 1]]);
     const line = "The card you lay here activates twice this turn, by your Counting Stones.";
-    expect(turn(s).named).toEqual({ 3: { times: 2, by: [expect.any(Number)] } });
+    expect(turn(s).named).toEqual({ 3: { times: 2, up: 0, by: [expect.any(Number)] } });
     expect(render(s)).toContain(line);
+    const raised = fight(["brace"], [[["counting", 2], 1]]);
+    expect(turn(raised.s).named).toEqual({ 3: { times: 2, up: 1, by: [expect.any(Number)] } });
+    expect(render(raised.s)).toContain("The card you lay here activates twice this turn, a level higher, by your Counting Stones+.");
+    expect(turn(act(raised.s, KEY.lay(raised.uid[0]!, 3))).lifts).toEqual([{ by: expect.any(Number), to: raised.uid[0]!, n: 1 }]);
     const beside = act(s, KEY.lay(brace!, 2)), there = act(s, KEY.lay(brace!, 3));
     const guard = (x: DelveState): number => Number(/^Guard (\d+)$/.exec(face(x, brace!).first!)![1]);
     expect([turn(there).named, guard(there), render(there).includes(line)]).toEqual([{}, 2 * guard(beside), false]);

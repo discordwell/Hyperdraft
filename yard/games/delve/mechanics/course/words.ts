@@ -151,8 +151,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "widen": {
       // When the block comes, and that a turn's draw grows with the course (T5 r4 looker-first-timer F9 (a), (b)).
       const [block, card] = [`+${op.n} ${op.n === 1 ? "block" : "blocks"}`, `+${op.n} ${op.n === 1 ? "card" : "cards"}`];
-      if (t.draw !== "over") return say.laying === true ? block : `from next turn, ${block}`;
-      return say.laying === true ? `${block}, ${card} a turn` : `from next turn, ${block} and ${card}`;
+      // A card that brings it as it is laid says the block alone, and its keyword the card (2026-12-24: 22 words were too many for Rocking Stone).
+      return say.laying === true ? block : t.draw === "over" ? `from next turn, ${block} and ${card}` : `from next turn, ${block}`;
     }
     case "muffle":
       return op.at === "next" ? "a dig in the next block is silent" : "digs to its right are silent";

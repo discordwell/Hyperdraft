@@ -159,6 +159,24 @@ const holding = <K extends RowOp>(h: OpHandler<K>): OpHandler<K> => ({ ...h, hol
 /** Whether a card or thing is on a block still: a wall that broke this Work is there no more. */
 const there = (x: Pick<WorkCtx, "c">, s: Slot | null | undefined): s is Slot => s !== null && s !== undefined && (s.built === null || x.c.built.includes(s.built));
 
+/**
+ * What a Counting Stones has the thing or card on its block gain, before anything fires: it is higher each time it goes, the
+ * stone left of it or right (2026-12-24). A stone laid on a foe's stone is spent on that, and gives nothing.
+ */
+export function liftNamed(x: WorkCtx): void {
+  x.slots.forEach((s, b) => {
+    if (!there(x, s) || s.under === true || (s.laid && x.c.stones?.[b] !== undefined)) return;
+    for (const o of s.data.ops) {
+      const up = o.op === "blockTimes" ? stepsAt(o.up, s.tier) : 0;
+      if (o.op !== "blockTimes" || up === 0) continue;
+      const at = x.slots.findIndex((y, i) => there(x, y) && i < o.block && o.block <= i + y.width), to = x.slots[at];
+      if (at === -1 || at === b || (to!.laid && guardsOnly(x, at))) continue;
+      x.w.gain[at]! += up;
+      x.port.lifts?.(s.uid, to!.uid, up);
+    }
+  });
+}
+
 /** Whether a card laid on block `at` gives Guard in place of firing: a Hunker Down lies left of it, whether it has fired yet or not. */
 const guardsOnly = (x: Pick<WorkCtx, "slots">, at: number): boolean => x.slots.some((s, i) => s?.laid === true && s.under !== true && i + s.width <= at && s.data.ops.some((o) => o.op === "hunker"));
 
@@ -272,7 +290,7 @@ export const ROW_OPS: Family<RowOp> = {
   // on one block goes more often in each Work, laid or standing, left or right of the stone. Each stone gives it once a Work,
   // or two of them each on the other's block went on for ever. On that block itself it gives nothing.
   blockTimes: holding(op<"blockTimes">(
-    { block: is.count, times: is.whole },
+    { block: is.count, times: is.whole, up: is.whole },
     (o, x) => {
       const done = COUNTED.get(x.w) ?? new Set<number>();
       const at = x.slots.findIndex((s, i) => there(x, s) && i < o.block && o.block <= i + s.width);
@@ -283,9 +301,9 @@ export const ROW_OPS: Family<RowOp> = {
       else x.w.backs.push({ at, n: times - 1 });
       x.port.emit("counted", times, about(x));
     },
-    (o, s) => `what lies on block ${o.block} activates ${timesWord(s.n(o.times))}${s.each}`,
-    // A place's hit for each time more.
-    (o, _n, thing, r) => (o.block > r.c.len ? 0 : FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1)),
+    (o, s) => `what lies on block ${o.block} activates ${timesWord(s.n(o.times))}${s.each}${s.n(o.up) === 0 ? "" : `, +${s.n(o.up)} ${s.n(o.up) === 1 ? "level" : "levels"}`}`,
+    // A place's hit for each time more, and its tiers each time.
+    (o, _n, thing, r) => (o.block > r.c.len ? 0 : FOE_HP * (r.b.m * (stepsAt(o.times, thing.tier) - 1) + r.b.step * stepsAt(o.up, thing.tier) * stepsAt(o.times, thing.tier))),
   )),
 
   // Rocking Stone (2026-12-24; it hit for each block the course had, wherever it lay): it weighs the row as it goes, a wide card

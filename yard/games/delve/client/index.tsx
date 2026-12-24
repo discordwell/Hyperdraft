@@ -101,6 +101,8 @@ export const words: GameWords = {
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
     // so each face holds its numbers in the words a card holds (`cards.words`).
+    // As laid it says the block alone (course/words.ts `widen`), so the card that comes with it is said here.
+    "+1 block": "For the rest of the fight there is one block more, and you draw one card more each turn.",
     "each turn": "It stays on its block for the rest of the fight and activates every turn.",
     Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each turn after that.",
     "stands up again": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",

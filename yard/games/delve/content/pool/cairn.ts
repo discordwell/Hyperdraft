@@ -52,7 +52,7 @@ export const CAIRN_KINDS = {
   // The payload when the intents are large: Guard M x (1 + rise(c)) (S13).
   behindstones: { name: "Behind the Cairns", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", ops: [{ op: "guardRise", count: "cairn", size: s(1), base: 1 }] } },
   // A Cairn that makes one block the best of the row (2026-12-24; it fired every fourth card laid to its right more).
-  counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "blockTimes", block: 4, times: [2, 2, 3, 4, 5] }] } },
+  counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "blockTimes", block: 4, times: [2, 2, 2, 3, 3], up: [0, 0, 1, 1, 2] }] } },
   // The next card fires a tier higher for each Cairn standing (S11): Capstone's lift for one card, with no block kept.
   // A6 r1 builder (2026-12-21; LN749, census.no-dud): every card to its right also gains a tier this Work, so it does a
   // block's work before the road has a Cairn. Taking no card, the reference with it added fought 1.07 more fights a run,

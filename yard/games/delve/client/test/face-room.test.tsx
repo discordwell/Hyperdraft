@@ -70,8 +70,8 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     expect(small(PRINTED, LISTED)).toEqual([]);
     const at = PRINTED.map((c) => ({ c, at: shared(c, LISTED) }));
     expect(at.filter((x) => x.at.lines < x.c.rest.length).map((x) => x.c.k)).toEqual([]);
-    // The two cards with the most to say have words alone.
-    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c)).toSorted()).toEqual(["foot", "turf"]);
+    // The card with the most to say has words alone.
+    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c)).toSorted()).toEqual(["turf"]);
     // A phone's two large ones, before and after the forge, at each of its sizes.
     for (const s of PHONE_SIZES) expect(PRINTED.filter((c) => shared(c, phoneNightLayout(s, { cards: 1, picked: RAISE }).face).past > 1).map((c) => c.k), `${s.w} by ${s.h}`).toEqual([]);
   });
@@ -177,7 +177,7 @@ describe("the hand at 1728 by 934", () => {
     const none = (n: number) => named(PRINTED.filter((c) => c.wide === 1 && dealt(c, n).high === 0));
     expect([...none(9)].toSorted()).toEqual(["bar", "fold", "foot", "kit", "lode", "turf"]);
     // The first of them at its last level alone: "right hits 12." keeps its number, which takes a line more.
-    expect([...none(12)].toSorted()).toEqual(["fold", "foot", "turf"]);
+    expect([...none(12)].toSorted()).toEqual(["fold", "turf"]);
   });
 
   it("laid, every card keeps it, at every window of the grid", () => {
