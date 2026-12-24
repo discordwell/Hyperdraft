@@ -105,6 +105,11 @@ export const FIGHT_VERBS = {
   slick: verb<object, Piano>({ run: (c) => c.stay("slick", 1), words: () => "From now on nobody can hold on: everybody slides at any slope", worth: () => 8 }),
   worn: verb<N & { readonly each: number }, Piano>({ run: (c, p) => c.stay("straps", p.n, p.each, "rung"), words: (p) => `From now on both carry ${p.n} more, and ${p.each} more ${DECK.rung}`, worth: (p) => (p.n + p.each) * 5, reads: ["rung"] }),
   tune: verb<N & { readonly more: number }, Piano>({ run: (c, p) => c.stay("tune", p.n, p.more, "music"), words: (p) => `From now on there is music when a turn ends: everybody on it wants it ${p.n > 0 ? `${p.n} less, and ` : ""}${p.more} less ${DECK.music}`, worth: (p) => p.n + p.more, makes: ["music"], reads: ["music"] }),
+  heavy: verb<N, Piano>({ run: (c, p) => c.just("heavy", p.n), words: (p) => `This turn a hit counts as many times as the one who hits weighs${p.n > 1 ? ", and once more" : ""}`, worth: (p) => 6 + p.n * 3 }),
+  racket: verb<N, Piano>({ run: (c, p) => c.stay("racket", p.n), words: (p) => `From now on each crate that falls off is music: everybody on the piano wants it ${p.n} less for each time there was music in this fight`, worth: (p) => p.n, makes: ["music"], reads: ["crate", "music"] }),
+  stand: verb<N, Piano>({ run: (c, p) => c.just("floor", p.n), words: (p) => `This turn you can put an end down on the floor. Nobody has to carry anything there, and every slide down to it counts ${p.n === 2 ? "twice" : "three times"}`, worth: (p) => 6 + p.n * 5 }),
+  halves: verb<N, Piano>({ run: (c, p) => c.just("halves", p.n), words: (p) => `Each throw this turn, whoever slides at the gentlest slope that moves him wants it half as much${p.n > 1 ? ", and so does whoever he hits" : ""}`, worth: (p) => 12 + p.n * 4 }),
+  follow: verb<N & { readonly by: "third" | "half" }, Piano>({ run: (c, p) => c.stay(p.by, p.n), words: (p) => `From now on, when somebody goes home, everybody at the same end wants it ${p.by === "half" ? "only half as much" : "a third less"}, behind the doors too`, worth: (p) => (p.by === "half" ? 13 : 9) }),
   draw: verb<N, Piano>({ run: (c, p) => c.draw(p.n), words: (p) => `Draw ${p.n}`, worth: (p) => p.n * 3 }),
 };
 
@@ -178,6 +183,12 @@ export const CARDS: Readonly<Record<string, Key>> = {
   worn: key("uncommon", "low", "his", 1, [{ v: "worn", n: 1, each: 2 }], { cost: 0 }, once),
   guilt: key("common", "low", "hers", 1, [{ v: "chorus", n: 20, per: "rung", each: 60 }], { does: [{ v: "chorus", n: 28, per: "rung", each: 80 }] }),
   second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "more", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "more", n: 1 }, { v: "draw", n: 1 }] }),
+
+  heavier: key("uncommon", "one", "his", 1, [{ v: "heavy", n: 1 }], { does: [{ v: "heavy", n: 2 }] }),
+  racket: key("uncommon", "crates", "his", 1, [{ v: "racket", n: 8 }], { does: [{ v: "racket", n: 12 }] }, once),
+  nosaw: key("rare", "one", "both", 2, [{ v: "stand", n: 2 }], { does: [{ v: "stand", n: 3 }] }),
+  thatlldo: key("rare", "one", "both", 2, [{ v: "halves", n: 1 }], { does: [{ v: "halves", n: 2 }] }),
+  ifhegoes: key("uncommon", "one", "hers", 1, [{ v: "follow", n: 1, by: "third" }], { does: [{ v: "follow", n: 1, by: "half" }] }, once),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };
 

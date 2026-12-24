@@ -92,6 +92,7 @@ const DRAWN_BY: Readonly<Record<keyof typeof FIGHT_VERBS, string>> = {
   more: "again", again: "again", fro: "rock", soap: "far", shut: "shut", door: "round", mount: "mount", sing: "middle", back: "runs", mirror: "swap", rewind: "back",
   inside: "inside", seat: "bestseat", heft: "heft",
   chorus: "note", quiet: "quiet", tune: "notes", draw: "draw",
+  heavy: "heavy", racket: "racket", stand: "stands", halves: "halves", follow: "follows",
 };
 /** A card's: the first thing it does, on the ground of its build. */
 function card(id: string): Drawn {

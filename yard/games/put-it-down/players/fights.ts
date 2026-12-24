@@ -9,7 +9,7 @@ import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
-const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.slid, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.made, f.winded, f.prop, f.lean, f.lift, f.cage, f.lid, f.skate, f.hand, f.waits.length, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.plan, w.inside])]);
+const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.slid, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.made, f.winded, f.prop, f.lean, f.lift, f.cage, f.lid, f.skate, f.hand, f.waits.map((w) => w.want), f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.plan, w.inside])]);
 
 /** Won is won, and the better for every rung that is left, and for a cake that still stands. */
 const won = (g: Fight): number => 1000 + door.health(g).you + (g.lid.includes("cake") ? 2 : 0);
