@@ -17,7 +17,7 @@ const PINNED = 7;
 it("runs his face from where it is pinned to where it is pinned next, along the way between, the chalk right behind it", () => {
   for (let n = 1; n <= 6; n++) {
     const map = planOf(observe(game, newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
-    const sheet = sheetOf(map, deskPlanGeometry(12, { w: 1645, h: 824 }, { side: 56 }), game), lines = corridorsOf(map, sheet);
+    const sheet = sheetOf(map, deskPlanGeometry(12, { w: 1645, h: 824 }, { side: 56 })), lines = corridorsOf(map, sheet);
     const pin = (id: string) => ({ x: sheet.rooms.get(id)!.box.x + PINNED, y: sheet.rooms.get(id)!.box.y + PINNED });
     for (const [a, b] of map.paths) {
       const way: Way = { to: b, line: lines.get(`${a}>${b}`)!, from: pin(a), pinned: pin(b) };

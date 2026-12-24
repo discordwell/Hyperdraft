@@ -115,6 +115,8 @@ export type Foe = {
    * does to the cage, and Fright that is no card's own, is not missed.
    */
   readonly misses?: (x: FoeSelf) => boolean;
+  /** Whether it has seen a card before, by the card's kind: what such a card itself gives it counts half, rounded up, and the hand says both (index.ts `takenBy`, now.ts, words.ts `CageView.seen`). */
+  readonly knows?: (x: FoeSelf, kind: string) => boolean;
   /** How many more of this turn's cards reach it, where its rule counts them: with none left it is `misses`. */
   readonly finds?: (x: FoeSelf) => number;
   /** How much more Fright on it this turn makes its rule change its move; null where none does now. */

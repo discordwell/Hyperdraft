@@ -571,7 +571,6 @@ describe("the pages between fights on a phone", () => {
 describe("the drawers on a phone", () => {
   it("lays every drawer's rows whole, a finger's size, and leaves a strip of the page that shuts it", () => {
     for (const s of SIZES) {
-      keep(phoneDrawerLayout(s, { kind: "map", rows: 12, perRow: Array.from({ length: 12 }, () => 4) }), "the map");
       for (const videos of [0, 1, 12]) keep(phoneDrawerLayout(s, { kind: "videos", videos }), `the videos, ${videos}`);
       for (const caught of [0, 10, 30]) keep(phoneDrawerLayout(s, { kind: "video", acts: 3, caught }), `a past video, ${caught} caught`);
       keep(phoneDrawerLayout(s, { kind: "book", pages: 30 }), "the book");

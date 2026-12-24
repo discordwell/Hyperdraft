@@ -38,6 +38,7 @@ import { scp2317 } from "./scp_2317.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
 import { scp939 } from "./scp_939.ts";
+import { scp2006 } from "./scp_2006.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -103,6 +104,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_1048: scp1048,
   scp_2317: scp2317,
   scp_939: scp939,
+  scp_2006: scp2006,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -275,6 +277,18 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
 export function foeMisses(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
   return a?.foe.misses?.(selfOf(s, a)) === true;
+}
+
+/** Whether a thing has seen a card of this kind before (`Foe.knows`). */
+export function foeKnows(s: CageState, uid: number, kind: string): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.knows?.(selfOf(s, a), kind) === true;
+}
+
+/** What n Fright of a card's own comes to on a thing: half, rounded up, so that none is ever nothing, where the thing has seen the card before. `each`: what lands at once, of a noise that lands more than once. */
+export function takenBy(s: CageState, uid: number, card: Pick<CardInfo, "kind"> | null, n: number, each = n): number {
+  if (n <= 0 || card === null || !foeKnows(s, uid, card.kind)) return n;
+  return n - Math.floor(each / 2) * Math.floor(n / each) - Math.floor((n % each) / 2);
 }
 
 /** What a thing's own rule counts on this turn, for the page: the cards that still reach it (`Foe.finds`), and the Fright it stands at once its move changes (`Foe.brink`), `fright` what it has. Each is left out where its rule counts none. */

@@ -1021,6 +1021,7 @@ export const ACT_KINDS = [
   "leaves",
   "winds",
   "windsLong",
+  "learns",
   "chainOff",
   "leans",
   "breaksIn",

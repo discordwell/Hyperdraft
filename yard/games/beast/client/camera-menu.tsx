@@ -379,7 +379,7 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
 }
 
 /** The dark over the picture, `by` deep. White letters read over a white page at 4.5 to 1 from .6 on. */
-const dark = (by: number): string => `rgb(from ${PALETTE.ink} calc(r * .28) calc(g * .28) calc(b * .28) / ${by})`;
+const dark = (by: number): string => `color-mix(in srgb, ${PALETTE.glass} ${100 * by}%, transparent)`;
 /**
  * All of the picture is dark and a little out of focus, so that nothing on it looks as if it could be pressed and no word of
  * it is read among the menu's: least at its right, most behind the last lines (as asked, 2026-12-23). A phone has the dark
@@ -410,9 +410,9 @@ const CSS = `
 .cam .cam-choices button::before { content: ""; position: absolute; z-index: -1; inset: calc((var(--pitch) - var(--tall)) / 2) 0; border: 2px solid ${PALETTE.paper}; }
 .cam .cam-choices button[aria-checked=true] { color: ${PALETTE.ink}; }
 .cam .cam-choices button[aria-checked=true]::before { background: ${PALETTE.paper}; }
-.cam [data-lit] .cam-choices button::before { border-color: ${PALETTE.ink}; }
+.cam [data-lit] .cam-choices button::before { border-color: ${PALETTE.glass}; }
 .cam [data-lit] .cam-choices button[aria-checked=true] { color: ${PALETTE.paper}; }
-.cam [data-lit] .cam-choices button[aria-checked=true]::before { background: ${PALETTE.ink}; }
+.cam [data-lit] .cam-choices button[aria-checked=true]::before { background: ${PALETTE.glass}; }
 .cam-volume { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: var(--tall); align-content: center; align-items: end; width: var(--bars); height: 100%; cursor: pointer; touch-action: none; }
 .cam-volume i { box-sizing: border-box; margin: 0 5px; border: 2px solid currentColor; pointer-events: none; }
 .cam-volume i[data-on] { background: currentColor; }
@@ -424,7 +424,7 @@ const CSS = `
 .cam-sample { display: grid; justify-items: center; gap: 1px; line-height: 1; }
 .cam-sample small { font-size: 15.5px; line-height: 1; letter-spacing: 0; }
 .cam .cam-says { position: absolute; margin: 0; font-size: 20px; }
-.cam .cam-close { position: absolute; display: grid; place-items: center; line-height: 1; background: ${PALETTE.ink}; border: 3px solid ${PALETTE.paper}; }
+.cam .cam-close { position: absolute; display: grid; place-items: center; line-height: 1; background: ${PALETTE.glass}; border: 3px solid ${PALETTE.paper}; }
 .cam :focus-visible { outline: 3px solid ${PALETTE.chalkBright}; outline-offset: 2px; }
 .cam-volume input:focus-visible { outline: none; }
 .cam[data-phone] h2 { font-size: 20px; }

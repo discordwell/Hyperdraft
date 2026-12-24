@@ -35,7 +35,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import type { CaseDef, CaseId, EnemyDef, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
@@ -44,22 +44,21 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, lastCaseOf, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
+import { bossOf, bossSays, wayIn } from "./boss-says.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE, READ, useRead } from "./skin.tsx";
-import { caseDataOf } from "../mechanics/cage/data.ts";
-import { saysOf } from "../mechanics/cage/foes/index.ts";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
-import { firstSentence } from "./plate-signs.ts";
 import type { Listed } from "./phone/parts.tsx";
 import { listedWords } from "./phone/parts.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -287,19 +286,6 @@ export function BehindItem(props: { readonly o: Observation | null }) {
  */
 export type BossPage = { readonly title: string; readonly figure: string; readonly still: Still };
 
-/**
- * The boss of an act's last fight, `kase` (`planLast`), as his page names him: the thing of it that comes by no flag (a
- * thing let out of a hard room comes by its flag) and is a boss, else the first such thing, by its fixed cast name or its
- * enemy's, and its figure's art key. Null where the act has no last fight.
- */
-export function bossOf(g: Game, kase: CaseDef | undefined): { readonly name: string; readonly figure: string } | null {
-  if (kase === undefined) return null;
-  const slots = caseSlots(kase).filter((slot) => slot.ifFlag === undefined);
-  const slot = slots.find((x) => g.content.enemies[x.enemy]?.role === "boss") ?? slots[0];
-  if (slot === undefined) return null;
-  return { name: slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""), figure: `enemy/${slot.enemy}` };
-}
-
 /** That boss's wiki page (`e:<id>`, wiki.tsx `foePage`), or null where the wiki holds none. */
 export function bossThing(g: Game, kase: CaseDef | undefined): string | null {
   const figure = bossOf(g, kase)?.figure;
@@ -316,25 +302,22 @@ function useBossPage(g: Game, kase: CaseDef | undefined): BossPage | null {
 /**
  * The boss's page as it hangs there: paper a little askew under a drawing pin, the boss's name for a title, and under it the
  * 3D figure the player will meet, the stand-in drawn in code where the page draws no 3D. Pointed at, it says who it is and
- * the first of what his kind does; the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
+ * how he plays (boss-says.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
  * O-5's page and the Grey Man's showed a plain shape with two eyes, long after both were drawn as figures.
  */
-export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet; readonly g: Game; /** The act's last fight. */ readonly kase: CaseDef | undefined }) {
+export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet; readonly g: Game; /** The act's last fight. */ readonly kase: CaseDef | undefined; /** The plan is read whole by one press, and the page tells nothing of itself. */ readonly whole?: boolean }) {
   const { g, kase, sheet } = props;
   const phone = useForm() === "phone";
   const page = useBossPage(g, kase);
-  const enemy = page?.figure.replace(/^enemy\//, "");
-  const trait = enemy === undefined ? undefined : (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits?.[0];
-  const title = `Boss: ${page?.title ?? ""}`, thing = bossThing(g, kase);
-  const fights = trait === undefined ? enemy === undefined ? null : saysOf(enemy, false) : `${trait.name}: ${firstSentence(trait.says)}`;
-  const tip = useTip({ title, line: `The act's last fight.${fights === null ? "" : ` ${fights}`}` }, { focusable: false });
+  const says = bossSays(g, kase) ?? { title: "", line: "" }, thing = bossThing(g, kase);
+  const tip = useTip(says, { focusable: false });
   const last = sheet.rooms.get(props.map.stops.find((s) => s.kind === LAST_STOP)?.id ?? "");
   if (page === null || last === undefined) return null;
   const at = bossPageOf(sheet, last, page.title, phone);
   const { still, figure } = page;
   const picture = still === "waiting" ? null : still === "none" ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.standIn(figure)({ w: at.w - 8, h: at.picture }))}` : still.url;
   return (
-    <div {...tip} {...(thing === null ? {} : { "data-thing": thing })} data-boss-page={page.title} role="img" aria-label={title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
+    <div {...(props.whole === true ? {} : { ...tip, ...(thing === null ? {} : { "data-thing": thing }) })} data-boss-page={page.title} role="img" aria-label={says.title} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, boxSizing: "border-box", background: PALETTE.paper, color: PALETTE.ink, border: `1px solid ${PALETTE.steelDark}`, transform: "rotate(-4deg)", zIndex: 1 }}>
       <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: phone ? 1 : 2, width: phone ? 6 : 9, height: phone ? 6 : 9, marginLeft: phone ? -3 : -5, boxSizing: "border-box", borderRadius: "50%", background: PALETTE.tile, border: `1.5px solid ${PALETTE.ink}` }} />
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 9, textAlign: "center", fontSize: at.px, lineHeight: 1.05, letterSpacing: 0, whiteSpace: "nowrap" }}>
         {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
@@ -660,7 +643,7 @@ export const OUT_OF_REACH = "You can't get there any more.";
 export const CHOOSING_LINE = "You're here: pick what to do here first.";
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; /** What the run's last fight says of itself, title and all (boss-says.ts). */ readonly says?: TipWords | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
@@ -684,7 +667,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // the stop opens its words, whose WIKI opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
   const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? "t:map");
   const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
-  const tip = useSaid({ title: about === "" ? word : `${word}: ${about}`, line });
+  const tip = useSaid(props.says ?? { title: about === "" ? word : `${word}: ${about}`, line });
   const read = useRead();
   const b = props.room.box, u = props.unit;
   const edge = Math.round((props.state === "open" ? 3 : 2) * u);
@@ -797,7 +780,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
   const { map } = props;
   const phone = useForm() === "phone";
   const g = props.game ?? planGame(map);
-  const sheet = sheetOf(map, props.geometry, g), { rooms, unit: u, paper } = sheet;
+  const sheet = sheetOf(map, props.geometry), { rooms, unit: u, paper } = sheet;
   const glyphs = mapGlyphs(g, props.act), last = planLast(map, g, props.act);
   const [course, toggle] = useCourse(map);
   // Under a mouse the ways through a room are lit; a finger's hold has the room's words alone.
@@ -838,7 +821,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
         if (room === undefined) return null;
         const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
         const boss = s.kind === LAST_STOP ? (bossOf(g, last)?.name ?? null) : null;
-        return <RoomOf key={s.id} stop={s} map={map} room={room} unit={u} foot={paper.h} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g, map)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g, map).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        return <RoomOf key={s.id} stop={s} map={map} room={room} unit={u} foot={paper.h} boss={boss} says={s.kind === LAST_STOP && wayIn(g, last) !== null ? bossSays(g, last) : null} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g, map)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g, map).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {/* What the route left behind, by the rooms, never washed with a room walked past (BRIEF 5.27). On a phone it is in each room's words. */}
       {!phone && map.stops.flatMap((s) => {
