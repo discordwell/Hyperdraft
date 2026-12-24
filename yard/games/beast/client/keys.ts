@@ -17,6 +17,16 @@ export const MAIN_FACE: CSSProperties = { background: "var(--paper)", color: "va
 /** The shell's own controls that carry a page on: a story's pictures, the first pages, and what takes the card picked. */
 const SHELLS = ["intro-continue", "scene-continue", "start", "take-out"].map((c) => `button[data-control="${c}"]`);
 
+/**
+ * A drawer is his camera's menu over the picture that stands still, as the settings are (camera-menu.tsx): its glass, its
+ * letters, and of a list the line that is pointed at lit white.
+ */
+export const DRAWER_CSS = `
+.ink[data-region^="drawer-"] { background: color-mix(in srgb, var(--btn) 90%, transparent); border-radius: 0; }
+.ink[data-region^="drawer-"] h2 { font-weight: 700; }
+.ink[data-region="drawer-videos"] button[data-video]:is(:hover, :focus-visible) { background: var(--paper); color: var(--on-paper); }
+`;
+
 /** Over the shell's sheet: every button is a key, but for one with a look of its own in its style. */
 export const KEY_CSS = `
 button { background: ${GLASS}; border-width: var(--stroke); border-radius: 0; }

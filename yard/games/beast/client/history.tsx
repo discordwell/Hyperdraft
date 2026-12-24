@@ -345,7 +345,8 @@ function Press(props: { readonly words: { readonly title: string; readonly line:
   );
 }
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", height: 24, padding: "0 9px", borderRadius: 12, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: "var(--fs-sm)" };
+/** What a video says of itself beside its number: read, so it has no frame. */
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", height: 24, whiteSpace: "nowrap", fontSize: "var(--fs-sm)" };
 
 /** A video's picture: the last of it, his cell with one mark on the wall on a win, his cell locked on a loss (screens.json "Death and victory"). */
 const lastPicture = (v: PastVideo): string => (v.result === "won" ? ART.endCard : ART.lost);

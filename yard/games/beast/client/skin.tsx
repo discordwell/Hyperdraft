@@ -17,7 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
-import { GLASS, KEY_CSS } from "./keys.ts";
+import { DRAWER_CSS, GLASS, KEY_CSS } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import type { BeastFace } from "./table.tsx";
 
@@ -112,7 +112,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${KEY_CSS}${ENAMEL_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
+  sheet: `${KEY_CSS}${DRAWER_CSS}${ENAMEL_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
