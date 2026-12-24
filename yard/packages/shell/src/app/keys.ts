@@ -2,10 +2,11 @@
 // and Command+Z undo), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
-// player acts on the page only once they can see it.
+// player acts on the page only once they can see it. D and M are the corner's (`cornerKey`) wherever its signs are live.
 
 import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
+import { CORNER } from "../ui/corner.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
 import { pageHeld } from "./held.ts";
@@ -62,6 +63,29 @@ export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): bo
   return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
 }
 
+/** The keys of the corner's first two signs (ui/RunBar.tsx `Corner`), by the drawer each opens and shuts. */
+const CORNER_KEYS: Readonly<Record<string, string>> = { d: CORNER.deck, m: CORNER.map };
+
+/**
+ * The drawer a key of the corner opens or shuts now, for a game that has the corner (`Views.corner`), or null: wherever a
+ * press on its sign would, so on every page of a run, over a panel that draws the bar, and from one of the two drawers to
+ * the other. A run on no map has no sign for it and no key.
+ */
+function cornerKey<G extends GameShape>(store: Store<G>, e: KeyPress): string | null {
+  const name = CORNER_KEYS[e.key.toLowerCase()];
+  const { views } = store.game;
+  if (name === undefined || views.corner === undefined || e.ctrlKey || e.metaKey) return null;
+  const { shell, model } = store.getSnapshot();
+  if (shell.screen !== "game" || shell.intro) return null;
+  if (shell.drawer !== null && shell.drawer !== CORNER.deck && shell.drawer !== CORNER.map) return null;
+  const over = views.over(model);
+  if (over !== null && over.bar !== true) return null;
+  const says = views.corner(model);
+  if (says === null || (name === CORNER.map && (says.map === null || says.map.here === true))) return null;
+  // A card in the air is the pointer's.
+  return drags.get() !== null && drags.get()!.carried !== true ? null : name;
+}
+
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
   // The button is not pressed again; the key goes on to the game and the hand, as from anywhere on the page.
@@ -77,6 +101,17 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   }
   if (e.key === "Escape") {
     store.cancel();
+    return true;
+  }
+  const drawer = cornerKey(store, e);
+  if (drawer !== null) {
+    // As a press on the sign does: a replay the player did not start is at its end under what opens over it.
+    if (store.interceptsInput()) {
+      store.skipToEnd();
+      store.goOn();
+    }
+    store.openDrawer(drawer);
+    e.preventDefault();
     return true;
   }
   if (pageTakenBy(store) !== null) return false;

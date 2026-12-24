@@ -27,7 +27,7 @@ import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Trouble } from "../../mechanics/types.ts";
-import { ART } from "../shape.tsx";
+import { ART, CONTROL } from "../shape.tsx";
 import { useUnfolds } from "../going.ts";
 import { INK } from "../skin.tsx";
 import { Filled, aspectDrawn } from "../staged.tsx";
@@ -56,14 +56,16 @@ export type SheetProps = {
   /** Who waits at the end of the line: the picture's key and the name. `hauls`: her back carriage is behind his engine, and Buck in it. */
   readonly boss: { readonly art: string; readonly name: string; readonly hauls: boolean };
   readonly foesOf: (id: string) => Trouble | null;
-  /** `marked`: it is on the way she plans. `leaves`: how many stops of that way going there would close. `taught`: she has marked a stop before. */
-  readonly said: (id: string, state: StopState, plan: { readonly marked: boolean; readonly leaves: number; readonly taught: boolean }) => StopSaid;
+  /** `marked`: it is on the way she plans. `leaves`: how many stops of that way going there would close. `taught`: she has marked a stop before. `look`: the chart is only looked at. */
+  readonly said: (id: string, state: StopState, plan: { readonly marked: boolean; readonly leaves: number; readonly taught: boolean; readonly look?: boolean }) => StopSaid;
   /** The stop she runs to while the step that takes her there plays; null at rest. */
   readonly runTo: string | null;
   /** Whether the page she runs to still waits for its picture: she slows and rolls on until it is here. */
   readonly late?: (() => boolean) | undefined;
   /** What the stop she stands at offers, on a board beside her, and the board's size. */
   readonly board: { readonly node: ReactNode; readonly w: number; readonly h: number } | null;
+  /** It lies over another page to be looked at (chart.tsx `MapOver`): no press goes to a stop or marks one, and each still says what it is. */
+  readonly look?: true;
   /** What she owes, at the sheet's foot under whoever waits, where no stop can be. */
   readonly foot: ReactNode;
 };
@@ -120,10 +122,11 @@ function useRested(): readonly [string | null, (id: string | null, now?: true) =
 
 export function Sheet(props: SheetProps) {
   const { act, map, w, h, phone, runTo } = props;
+  const look = props.look === true;
   const own = steadyWays(map, act);
   const key = chartKey(map, act, own);
   // The key says all that the layout reads of the map.
-  const laid = useMemo(() => layOut(map, act, { w, h }, phone, own), [key, w, h, phone]);
+  const laid = useMemo(() => laidFor(`${key}|${w}|${h}|${phone}`, () => layOut(map, act, { w, h }, phone, own)), [key, w, h, phone]);
   const stood = useMemo(() => standing(map, laid), [map, laid]);
   const marks = useSyncExternalStore(planned.watch, () => planned.of(key), () => planned.of(key));
   const lessons = useTaught();
@@ -133,7 +136,7 @@ export function Sheet(props: SheetProps) {
   const [asked, ask] = useState<string | null>(null);
   const { ms, late } = useRun(runTo !== null, props.late);
   const box = useRef<HTMLDivElement>(null);
-  useArrows(box, map, laid, stood, runTo === null);
+  useArrows(box, map, laid, stood, runTo === null, look ? `drawer:${CONTROL.map}` : null);
 
   const land = landInks(act);
   const { u, at, rim } = laid;
@@ -171,7 +174,7 @@ export function Sheet(props: SheetProps) {
   };
   const saidOf = (id: string): StopSaid => {
     const state = stood.of[id]!;
-    return props.said(id, state, { marked: marked.includes(id), leaves: state === "open" && marked.length > 0 ? marked.filter((x) => !onFrom(stood, id).has(x)).length : 0, taught });
+    return props.said(id, state, { marked: marked.includes(id), leaves: state === "open" && marked.length > 0 ? marked.filter((x) => !onFrom(stood, id).has(x)).length : 0, taught, look });
   };
   const press = (s: MapFacts["stops"][number]): ReactNode => {
     const state = stood.of[s.id]!;
@@ -187,7 +190,8 @@ export function Sheet(props: SheetProps) {
         said={saidOf(s.id)}
         action={runTo === null && state === "open" ? props.open[s.id] : undefined}
         marked={marked.includes(s.id)}
-        mark={runTo === null ? markOrNot : null}
+        mark={runTo === null && !look ? markOrNot : null}
+        look={look}
         over={rest}
       />
     );
@@ -427,11 +431,12 @@ function Stop(props: {
   readonly marked: boolean;
   /** Marks a stop on the way planned or takes it off; null while she runs. */
   readonly mark: ((id: string, finger: boolean) => void) | null;
+  readonly look: boolean;
   readonly over: (id: string | null) => void;
 }) {
   const { id, state, said, over } = props;
   const pressed = props.action !== undefined || (state === "ahead" && props.mark !== null);
-  const tip = useTip(said.tip, { focusable: pressed, page: said.page ?? null });
+  const tip = useTip(said.tip, { focusable: pressed || (props.look && (state === "ahead" || state === "open")), page: said.page ?? null });
   const rests = {
     ...tip,
     onPointerEnter: (e: Parameters<typeof tip.onPointerEnter>[0]) => {
@@ -651,17 +656,17 @@ function useRun(on: boolean, isLate: (() => boolean) | undefined): { readonly ms
 
 const TURNS: Readonly<Record<string, Turn>> = { ArrowLeft: "on", ArrowRight: "back", ArrowUp: "up", ArrowDown: "down" };
 
-/** The arrow keys go from stop to stop as the chart runs (layout.ts `keyTo`), from the page's own ground or a stop; Enter presses the one they stand on. */
-function useArrows(box: { readonly current: HTMLDivElement | null }, map: MapFacts, laid: Laid, stood: Stood, on: boolean): void {
+/** The arrow keys go from stop to stop as the chart runs (layout.ts `keyTo`), from the ground it lies on or a stop; Enter presses the one they stand on. `over`: the layer the chart is, or null where it is the page. */
+function useArrows(box: { readonly current: HTMLDivElement | null }, map: MapFacts, laid: Laid, stood: Stood, on: boolean, over: string | null): void {
   const store = useStore();
   useEffect(() => {
     if (!on) return;
     const press = (e: KeyboardEvent): void => {
       const turn = TURNS[e.key];
       const root = box.current;
-      if (turn === undefined || root === null || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || pageTakenBy(store) !== null) return;
+      if (turn === undefined || root === null || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || pageTakenBy(store) !== over) return;
       const held = document.activeElement;
-      if (held instanceof HTMLElement && held !== document.body && !root.contains(held)) return;
+      if (held instanceof HTMLElement && !held.contains(root) && !root.contains(held)) return;
       const to = keyTo(map, laid, stood, held instanceof HTMLElement ? (held.dataset["stop"] ?? null) : null, turn);
       if (to === null) return;
       e.preventDefault();
@@ -669,10 +674,21 @@ function useArrows(box: { readonly current: HTMLDivElement | null }, map: MapFac
     };
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);
-  }, [store, box, map, laid, stood, on]);
+  }, [store, box, map, laid, stood, on, over]);
 }
 
 // ---- what the page keeps ------------------------------------------------------------------------------------------
+
+/** The charts laid out last, each by what it was laid from: an act's own on its page and over the others, in one window and the one before. */
+const lately = new Map<string, Laid>();
+const LATELY = 4;
+function laidFor(id: string, lay: () => Laid): Laid {
+  const laid = lately.get(id) ?? lay();
+  lately.delete(id);
+  lately.set(id, laid);
+  if (lately.size > LATELY) lately.delete(lately.keys().next().value!);
+  return laid;
+}
 
 const kept = new Map<string, readonly string[]>();
 const watching = new Set<() => void>();
