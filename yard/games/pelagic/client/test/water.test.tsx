@@ -28,6 +28,7 @@ import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
 import { restPins, seenAt } from "../board/pins.ts";
+import { COLOURS, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
@@ -539,6 +540,21 @@ describe("where everyone stands", () => {
         for (const [i, q] of all.slice(1).entries()) expect(q.x - all[i]!.x, `${n} at ${w}x${h}`).toBeGreaterThan(q.w * 0.66);
       }
     }
+  });
+
+  // Regression (a stranger's run, 2026-12-23): over two cards lay five signs in a heap, "two overlap", and which card gave what could not be seen.
+  it("keeps what each card in her arms gives off every other's, whichever of them is asked", () => {
+    const met: string[] = [];
+    for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
+      const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
+      for (const n of [2, 3]) for (const asked of [null, ...Array.from({ length: n }, (_, i) => i)]) {
+        const all = Array.from({ length: n }, (_, i) => signsAt(n, u, i, i === asked ? COLOURS : ["heat"], i === asked)).flat();
+        for (const a of all) if (a.y < a.r) met.push(`${n} at ${w}x${h}: over the top`);
+        // A sign and its number are about four times as wide as half its height; a hair of its round ends may touch.
+        for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) if (Math.abs(a.x - b.x) < 1.7 * (a.r + b.r) && Math.abs(a.y - b.y) < 0.75 * (a.r + b.r)) met.push(`${n} at ${w}x${h}, ${asked === null ? "none" : `card ${asked}`} asked`);
+      }
+    }
+    expect([...new Set(met)]).toEqual([]);
   });
 
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
