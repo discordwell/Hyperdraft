@@ -22,6 +22,7 @@ import { hurriesFall } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { Arrival } from "../rail/arrival.ts";
 import { COMES, FALLS, RUNS, valueAt } from "../rail/falls.ts";
+import type { Going } from "../rail/parts.ts";
 import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
@@ -126,6 +127,20 @@ describe("an act's boss comes", () => {
       expect(off(says), how).toBeLessThan(0.12 * off(0));
       expect(off(first.beside), how).toBe(0);
     }
+  });
+
+  // Regression (films, 2026-12-24): a rider's cloud of dust stood in one place for two seconds, and he came out of it alone.
+  it("with a rider's dust on its way all the while, and in with him", () => {
+    const a = new Arrival({ soot: Texture.WHITE, smoke: [1, 2, 3, 4].map(() => [Texture.WHITE, Texture.WHITE, Texture.WHITE]) } as unknown as SmokeAtlas);
+    a.place("rides", [{ id: "e1", art: ART.foe("devil"), feet: { x: 900, y: 400 }, height: 200, comes: 4000 - SETTLES_MS } as unknown as StageFigure], VIEW, 0, true);
+    /** How far into the page the cloud is. */
+    const cloud = (clock: number): number => {
+      a.draw({ moving: true, clock, act: 3, rail: 330, view: VIEW } as unknown as Going, 500);
+      const seen = a.front.children.filter((p) => p.scale.x !== 0 && p.alpha > 0.3);
+      return Math.min(...seen.map((p) => p.x));
+    };
+    const at = [1000, 1700, 2400, 2800].map(cloud);
+    for (const [i, x] of at.slice(1).entries()) expect(x, `${i}`).toBeLessThan(at[i]! - 20);
   });
 
   // Regression (films, 2026-12-23): the board stood across him for 1.7 s and the hand was dealt only after it.
