@@ -961,11 +961,24 @@
   & .scp-when { font-size: .66em; }
 }
 .scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 21cqw; }
-/* seven and more lie closer: the first of what it does and how much; when, and what else, is on the card taken up */
-.scp-near .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-card-n { font-size: 18cqw; } & .scp-mark { gap: 0; } & :is(.scp-when, .scp-door-price, .scp-use:not(:first-child):has(.scp-when)) { display: none; } }
-.scp-near .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-use:has(> i) { font-size: .8em; } & .scp-mark:has(> .scp-sign:nth-child(3)) { font-size: .68em; } } /* the widest: "or", and a number behind three signs */
-.scp-near .t-hand:has(.t-hand-card:nth-child(n + 10)) .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 15cqw; }
-.scp-near .t-hand:has(.t-hand-card:nth-child(n + 12)) .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 13cqw; }
+/* six and more lie closer: every price and every number still stands there, a sign and its number to a line, what closing takes under the strength
+   (2026-12-24: with seven a door had no price and the Moon no "-1"). `--free`: what the next card leaves of this one; what is wider goes on below. */
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 7)) {
+  --free: 61cqw; --type: 19cqw;
+  &:has(.t-hand-card:nth-child(n + 8)) { --free: 51cqw; --type: 18cqw; }
+  &:has(.t-hand-card:nth-child(n + 9)) { --free: 43cqw; --type: 16cqw; }
+  &:has(.t-hand-card:nth-child(n + 10)) { --free: 37cqw; --type: 14cqw; }
+  &:has(.t-hand-card:nth-child(n + 11)) { --free: 32cqw; --type: 12.5cqw; }
+  &:has(.t-hand-card:nth-child(n + 13)) { --free: 25cqw; --type: 11.5cqw; }
+  & .t-hand-card:not([data-held], [data-raised]) {
+    & .scp-card-art { height: 50cqw; }
+    & .scp-card-foot { inset-block-start: 54cqw; }
+    & .scp-card-n { gap: 1.6cqw; font-size: var(--type); }
+    & :is(.scp-mark, .scp-use) { flex-wrap: wrap; gap: 0 .06em; max-width: var(--free); }
+    & .scp-mark:has(> .scp-door-price) { row-gap: 1.6cqw; }
+    & .scp-door-price { flex-basis: 100%; margin: 0; padding: 0; border: 0; font-size: .92em; }
+  }
+}
 
 /* a crowded crew: every second tag hangs higher, so that all can be read */
 .scp-person[data-up] .scp-tag { bottom: calc(26 * var(--u)); }
