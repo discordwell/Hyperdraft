@@ -67,6 +67,8 @@ const rowAt = (n: number, w: number, { piles, side }: { readonly piles: number; 
 };
 /** The widest a covered key is in a phone's hand. */
 const LOW_W = 88;
+/** How far along a key it was taken, 0 to 1. */
+const share = (at: number, of: number): number => (of === 0 ? 0.5 : Math.min(1, Math.max(0, at / of)));
 /**
  * END TURN is as wide as the longest it says, so that it and UNDO beside it stand still under the hand: at the lift it grew with each count, lay where UNDO had
  * been, and a press meant to take a throw back ended the turn for five rungs (a stranger, 12-24).
@@ -323,7 +325,8 @@ export function FightPage(props: Props) {
         }}
         // Held over the piano it is small, on a phone smaller still, and what comes of it is seen beside it.
         heldOver={() => (on === null ? { w: 96, h: 128 } : { w: 46, h: 62 })}
-        ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
+        // In the air it is small, and where it was taken there the mouse has it; it hangs over a finger, which hides none of it so.
+        ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - 31, y: press.y - 84 - 14, w: 62, h: 84 })}
       />
     </div>
   );
