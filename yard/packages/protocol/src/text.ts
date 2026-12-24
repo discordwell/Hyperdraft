@@ -287,6 +287,7 @@ function sharedReason(whys: readonly (string | null)[]): string | null {
 function marks(h: HandCardView, v: EncounterView): string {
   const out: string[] = [];
   if (h.miss === "misses") out.push("[misses this turn]");
+  if (h.miss === "sweeps") out.push("[misses this turn: hits all enemies instead]");
   if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
   if (h.health !== undefined) out.push(`[you are short of energy: playing it takes ${h.health} health too]`);
   if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);

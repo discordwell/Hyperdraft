@@ -30,7 +30,7 @@ import { closesAfterBlows } from "./enemy-turn.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
-import { playCost, willMiss } from "./drunk.ts";
+import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
@@ -356,7 +356,7 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?
   const { face, ctx, cost } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
-  const again = landsTwice(es, uid) && ctx.misses !== true;
+  const again = landsTwice(es, uid) && !hitsNobody(ctx);
   const effect = mechPlaying(es, uid, cost, playedEffect(es, face));
   runEffect(es, twice || again ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
   // The case waited for a blow that whoever was held still by this card no longer has.
@@ -432,7 +432,8 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
   };
   runCardPlayed(es, uid, next);
-  return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
+  const sweeps = misses ? missSweeps(es) : 0;
+  return { face, cost, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
 }
 
 /**

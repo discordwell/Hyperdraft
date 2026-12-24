@@ -21,11 +21,11 @@ import type { HunchWith } from "./hunch.ts";
 import type { EncounterModel } from "./model.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
 
-/** What a card let go there does: it is put on the case at once because an open choice asks for it (`now`), played, pitched into a slot, there with the optional step first, or given to the man whose move it stops, the one he makes this turn or (`ahead`) the one he shows for the next. */
+/** What a card let go there does: it is put on the case, or given to a man, at once because an open choice asks for it (`now`), played, pitched into a slot, there with the optional step first, or given to the man whose move it stops, the one he makes this turn or (`ahead`) the one he shows for the next. */
 export type Zone = "play" | "spend" | "optional" | "answer" | "ahead" | "now";
 
-/** The answer that puts a card on the case at once, on this step or, with none, where the rules put it. */
-export const nowKey = (uid: number, step: string | null): string => `chooseCard:${uid}${step === null ? "" : `>${step}`}`;
+/** The answer that puts a card on the case at once, on this step or, with none, where the rules put it, or gives it to this man, whom it stops. */
+export const nowKey = (uid: number, step: string | null, man: number | null = null): string => `chooseCard:${uid}${man !== null ? `>@e${man}` : step === null ? "" : `>${step}`}`;
 
 /** Whether a card let go there stops somebody. */
 export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahead" => zone === "answer" || zone === "ahead";
@@ -97,13 +97,14 @@ export function useInHand(m: EncounterModel): { readonly uid: CardUid; readonly 
   return uid === null ? null : { uid, held: carried ?? (over?.uid === uid ? over : null), places: placesOf(store, m, uid) };
 }
 
-/** Where a card an open choice asks for goes on the case at once: a slot over the limit, and each step that takes it, the optional one too. */
+/** Where a card an open choice asks for goes at once: a slot over the limit, each step that takes it, the optional one too, and each man it stops. */
 function* now(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
   const asked = askedOf(m).find((c) => c.card === uid);
   if (asked === undefined) return;
   const s = store.currentSession();
   const fillsOn = (step: StepKey | null): boolean => [...eventsOf(s?.previewPlay(nowKey(uid, step))?.events ?? [])].some(({ e }) => e.e === "stepFilled" && (step === null || e.step === step));
   yield [SLOT, { goes: { zone: "now", target: null }, strong: fillsOn(null) }];
+  for (const man of asked.to ?? []) for (const at of [boxAt(man, false), manAt(man)]) yield [at, { goes: { zone: "now", target: man }, strong: false }];
   for (const step of asked.on) yield [step === m.enc.optional?.key ? OPTIONAL : stepAt(step), { goes: { zone: "now", target: null, step }, strong: fillsOn(step) }];
 }
 
@@ -179,7 +180,7 @@ export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   if (h.zone === null) return spent(rest);
   if (h.zone === "spend") return spent(having(s, staging.spend.includes(h.uid) ? staging : rest, h.uid, h.step ?? null, rest.optionalFirst));
   if (h.zone === "optional") return spent(having(s, rest, h.uid, null, true));
-  const key = h.zone === "now" ? nowKey(h.uid, h.step ?? null) : h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
+  const key = h.zone === "now" ? nowKey(h.uid, h.step ?? null, h.target) : h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
   if (key === undefined) return spent(rest);
   const after = s.planAfter(key, rest.spend, rest.optionalFirst, rest.sent);
   return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over" };

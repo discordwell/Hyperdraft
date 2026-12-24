@@ -205,6 +205,14 @@ export const SYMBOLS = {
     title: "Misses this turn",
     line: "This Attack deals no damage this turn. You can still spend it.",
   },
+  sweep: {
+    family: "drinking",
+    // The miss's own wide swing, over three heads and not beside one (Drunk and Disorderly).
+    svg: `<path d="M2.6 9.4C6 2.4 15.4 1.8 19.4 6.6" ${S} stroke-width="2.6"/><path d="M22.4 9.6 20.8 3.6l-5 3.6Z"/><circle cx="4.6" cy="15" r="2.5"/><circle cx="12" cy="13.2" r="2.7"/><circle cx="19.4" cy="15" r="2.5"/><path d="M.6 22.6c0-2.9 1.6-4.3 4-4.3s4 1.4 4 4.3ZM15.4 22.6c0-2.9 1.6-4.3 4-4.3s4 1.4 4 4.3Z"/><path d="M8.8 22.6c0-3.7 1-5.6 3.2-5.6s3.2 1.9 3.2 5.6Z"/>`,
+    name: "Hits everybody",
+    title: "Hits everybody",
+    line: "This Attack misses this turn, so it hits every enemy instead.",
+  },
   dead: {
     family: "drinking",
     // 2026-12-04 (screen look 1, defect 10): a card with the band of symbols at its foot crossed out. Fresh readers named it
@@ -716,7 +724,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   fist: "t:attack", knife: "t:attack", club: "t:attack", hook: "t:attack", bite: "t:attack", bottle: "t:attack", gun: "t:attack", reach: "t:attack",
   flame: "t:scene", water: "t:scene", earth: "t:scene",
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
-  drunk: "t:drunk", miss: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
+  drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
@@ -744,7 +752,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
   health: ["heart", "loss", "heal", "maxHp", "shield"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
-  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
+  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
   table: ["deck", "discard", "window", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
