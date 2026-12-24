@@ -43,14 +43,16 @@ import { GATE_WORDS, GateCard } from "./gate-page.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
 import { ON_HARD } from "./hard.ts";
 import { NO_HISTORY } from "./history.tsx";
+import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER } from "./shape.tsx";
-import { CHALK } from "./skin.tsx";
+import { CHALK, HOLDS } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
 import { STANDS_PX, phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
+import { MAIN_FACE } from "./keys.ts";
 
 /**
  * Each control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
@@ -75,16 +77,16 @@ const PHONE_DISC = 64;
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.44, most: 760 } as const;
 
-const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" };
+const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS };
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 15, fontSize: "var(--fs-lg)" };
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", ...MAIN_FACE, fontSize: "var(--fs-lg)" };
 
 /** The play disc, the word for what it plays on a chip under it: CONTINUE, or NEW RUN where no run is saved, then START. `under`: a line under the chip. */
 function PlayDisc(props: { readonly words: TipWords; readonly control: string; readonly phone: boolean; readonly onClick: () => void; readonly children: string; readonly under?: ReactNode }) {
   return (
     <TipButton words={props.words} data-control={props.control} data-move-on={props.control} data-wheel="" onClick={props.onClick} style={DISC_BUTTON}>
       <DiscFace size={props.phone ? PHONE_DISC : COVER_DISC} mark="play" />
-      <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 13 } : CHIP}>
+      <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 17 } : CHIP}>
         {props.children}
       </span>
       {props.under}
@@ -104,8 +106,8 @@ export const LETTERS = "#fff5d8";
 const { deep: DARK, light: LAMP } = DEEP_CELLS;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
 export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
-/** The most a letter of the name takes across, of its size, in the widest fallback face. */
-const LETTER = 0.72;
+/** The most words of the name take across, of its size. */
+const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
 /**
  * How far the hall and him in it lie left of the middle, in heights of the window: it keeps its size by that height, so in
  * a window little wider than tall his open hand was cut off by the right edge. Regression (seen at 1024 by 768, 2026-12-23).
@@ -118,7 +120,7 @@ const aside = (h: number): string => `calc(-2 * clamp(0px, ${Math.round(ASIDE.ne
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
 const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
 /** His line across the wall under it, as his hand slopes. */
-const CHALKED = { fontSize: 32, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
+const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 /** The two difficulties side by side, as wide as one another. */
 const ACROSS = (): CSSProperties => ({ flex: "1 1 0", maxWidth: 240 });
 /** The controls stand at the foot of the words' column, and the name at its head. */
@@ -148,7 +150,7 @@ function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; r
   const { w: W, h: H } = props.box.size;
   const foot = Math.round(H * 0.06);
   // Over the contracts the name has one line.
-  const nameSize = offered ? `min(var(--fs-title), ${Math.floor(props.width / (words.title.length * LETTER))}px)` : props.titleSize;
+  const nameSize = offered ? `min(var(--fs-title), ${Math.floor(props.width / across(words.title))}px)` : props.titleSize;
   // A phone's card is as wide as the row at its foot, clear of the ways to the rules at the page's top right, and the
   // lowest phone's is set closer, so that all of it stands there.
   const at: CSSProperties = phone ? { width: Math.max(410, Math.round(W * 0.56)), ...(H < 320 ? { gap: 4, padding: "6px 16px" } : {}) } : offered ? { bottom: foot + CONTRACTS.h + CONTRACTS.gap } : { bottom: foot, minHeight: props.high };
@@ -218,7 +220,7 @@ export function Cover(props: ViewProps<Shape>) {
   // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
   const buttons = (save.kind === "ok" ? 1 : 0) + 1 + (credited ? 1 : 0) + (history.videos.length > 0 ? 1 : 0) + (history.book.length > 0 ? 1 : 0);
   const finished = store.past.last.length > 0;
-  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0, stands: goingOn(save)?.at != null }) : null;
+  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, title: words.title, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0, stands: goingOn(save)?.at != null }) : null;
   const ran = phone?.ran ?? finished;
   const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
   // The disc takes up a run that goes on. Over one that is won it starts the next, and a plain button opens the ending.
@@ -237,13 +239,13 @@ export function Cover(props: ViewProps<Shape>) {
       ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: columnW, gap: 14, color: LETTERS }
       : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
   // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
-  const longest = Math.max(...words.title.split(" ").map((x) => x.length));
+  const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, aroundHim / (longest * LETTER)));
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, aroundHim / longest));
   // As high on the one page as on the other, so the name stands still as NEW RUN is pressed.
   const high = Math.round(titleSize * 1.88) + (finished ? 325 : 290);
   const others: CSSProperties = phone === null ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(150px, auto))", gap: 10 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
-  const other: CSSProperties | undefined = phone === null ? undefined : { minHeight: TAP, padding: "0 6px", fontSize: 13, whiteSpace: "nowrap" };
+  const other: CSSProperties | undefined = phone === null ? undefined : { minHeight: TAP, padding: "0 6px", fontSize: 17, whiteSpace: "nowrap" };
   const ask = () => props.send({ kind: "newRunPage" });
   const newRunButton = saved ? (
     <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={ask} style={other}>
@@ -264,7 +266,7 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
-  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / (GATE_WORDS.title(atGate ?? "queue").length * LETTER))}px)`;
+  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -289,7 +291,7 @@ export function Cover(props: ViewProps<Shape>) {
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>
             {words.title}
           </h1>
-          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: 14 }) }}>
+          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: 18 }) }}>
             {COVER_LINE}
           </p>
           {words.hook !== null && (

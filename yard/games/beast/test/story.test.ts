@@ -191,6 +191,7 @@ describe("a room's lines", () => {
     scp_1048: /\bSCP-1048\b/,
     bear: /\bbears?\b/i,
     scp_939: /\bSCP-939\b/,
+    scp_2006: /\bSCP-2006\b/,
   };
   const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
   const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");
@@ -304,7 +305,7 @@ describe("the plan's rows", () => {
 
   it("says the plan's kinds in plain words of the game's own", () => {
     const key = (story.strings ?? []).filter((s) => s.path.startsWith("plan/key/")).map((s) => s.text);
-    expect(key).toEqual(["Fight", "Hard fight", "Unknown", "Stores", "Rest", "Shop", "Boss"]);
+    expect(key).toEqual(["Fight", "Hard fight", "Unknown", "Lockers", "Rest", "Shop", "Boss"]);
   });
 });
 
@@ -392,9 +393,9 @@ describe("the last boss", () => {
       const named = page.startsWith("scp-") ? `"${page.toUpperCase()}" \\("[^"]+"\\)` : `"[^"]+"`;
       expect([c.path, new RegExp(`^${named} by .+, from the SCP Wiki, page ${page}, licensed under CC BY-SA 3\\.0\\. `).test(c.text), c.story]).toEqual([c.path, true, false]);
     }
-    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-939", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
+    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-939", "scp-2006", "scp-1471", "scp-3199", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     // A4 r3, the act-three author (LN709): Act 3's three elites, and SCP-3125 under There Is No Antimemetics Division too.
-    for (const page of ["scp-079", "scp-035", "scp-682", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
+    for (const page of ["scp-079", "scp-035", "scp-682", "scp-2317", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     expect(credits.find((c) => c.path === "credits/entries/antimemetics-division-hub")?.text).toMatch(/SCP-3125/);
   });
 });

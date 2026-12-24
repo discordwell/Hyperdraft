@@ -9,10 +9,10 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
-import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
-import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
+import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
+import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import { EAR, aliveIn, seedOf, twitch } from "./alive.ts";
 import { STEP } from "./lives.ts";
@@ -25,6 +25,7 @@ import { King } from "./king.ts";
 import { KingGold } from "./king-gold.ts";
 import { KingHouse } from "./king-house.ts";
 import { HOUSE_COMES } from "../house-moves.ts";
+import { Badger } from "./badger-falls.ts";
 import { Mason } from "./mason.ts";
 import { poseAt } from "./motions.ts";
 import { bossComes, endMusic } from "./quiet.ts";
@@ -33,7 +34,10 @@ import { fallingAt, lastPieces, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, underfoot, SHADE, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
 import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
-import { room, unitOf } from "./rooms.ts";
+import { paintGround } from "./ground.ts";
+import { groundBy, groundKey, groundLater } from "./grounds.ts";
+import type { Lamps } from "./land.ts";
+import { unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
 import { SINKS, gutters, stooped } from "./hurt.ts";
 import { LIES, THROUGH, fallenBody, struckBody, throwsHer, wayOf, type Fallen, type Struck } from "./struck.ts";
@@ -41,7 +45,7 @@ import { Model, cached, type Raster } from "./voxels.ts";
 import { REST, wren, type Body, type Hands } from "./wren.ts";
 
 /** Each boss's own things (boss.ts). */
-const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), maren: () => new Mason(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
+const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), badger: () => new Badger(), maren: () => new Mason(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -107,6 +111,13 @@ const FLARE = { reach: 96, most: 10, up: 110, ms: 900 } as const;
 /** The light thins out over so many rows at the foot of the room: the ground goes on under it in a picture of its own. */
 const FOOT = 22;
 const flareAt = (since: number): number => (since < 0 || since >= FLARE.ms ? 0 : since < FLARE.up ? since/FLARE.up : (1-(since-FLARE.up)/(FLARE.ms-FLARE.up))**1.2);
+
+const placeIn = ({ backdrop }: StageScene): Place => (backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell");
+/** What a scene stands before, as grounds.ts knows it; `flare`: how far and how strong its lamps burn, where not as ever. */
+export function behindOf(scene: StageScene, flare: Pick<Lamps, "reach" | "most"> = {}): string {
+  const { w, h } = scene.rect, unit = unitOf(scene.rect);
+  return groundKey("fight", placeIn(scene), Math.ceil(w/unit), Math.ceil(h/unit), yardOf(scene), { burning: 3, ...(holeOf(scene) === null ? {} : { hole: true as const }), ...flare }, hourOf(scene));
+}
 
 /** The last of the earth one throws up digging comes down this long (ms) after he is through. */
 const DUST = 420;
@@ -349,7 +360,7 @@ export class FightStage {
       if (hangs !== null) actor.said(t, t+hangs);
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
-      if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
+      if (b.beat === "own" && (b.move === GOES_UNDER || b.move === DIGS_IN || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
       const act = lastOf(b);
       if (act !== null) this.falls(act.who, act.move, t, act.n === undefined ? t+dur : t+dur+RETURN_MS+act.n, act.n === undefined, act.onto ?? null);
@@ -692,16 +703,16 @@ export class FightStage {
   draw(stamp: Stamp, show: Showing, over: Stamp | null = null): { readonly facts: StageProbe; readonly ids: ReturnType<StageDriver["director"]["present"]> } {
     const { director, time } = this.driver, { actor, scene } = this;
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
-    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene), hour = hourOf(scene);
-    const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}:${hour.gone}:${hour.round}:${"fight" in hour ? hour.fight : ""}`;
-    if (this.background === null || this.behind !== behind || this.background.w !== rw || this.background.h !== rh) {
-      const lamps = { burning: 3, ...(this.hole === null ? {} : { hole: true as const }) };
-      this.background = room(place, rw, rh, yard, lamps, undefined, hour);
+    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), place = placeIn(scene), behind = behindOf(scene);
+    if (this.background === null || this.behind !== behind) {
+      const flares = behindOf(scene, { reach: FLARE.reach, most: FLARE.most });
+      const flare = (paints: () => Raster) => this.flaring ??= picture(paints(), 0, FOOT);
+      this.background = groundBy(behind);
       this.behind = behind;
       this.flaring = null;
-      this.flare = () => this.flaring ??= picture(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }, undefined, hour), 0, FOOT);
-      // Painted while nothing goes on, before the blow that needs it.
-      if (typeof requestIdleCallback === "function") requestIdleCallback(() => void this.flare?.());
+      this.flare = () => flare(() => paintGround(flares));
+      // Painted beside the page, before the blow that needs it.
+      groundLater(flares, (paints) => void (this.behind === behind && flare(paints)));
     }
     stamp(surface(this.background), 0, h-rh*unit, rw*unit, rh*unit);
     // What lives in it, but nothing by a foe, his intent and his plate.
@@ -759,7 +770,7 @@ export class FightStage {
       const pose = this.risingPose(rig.who, now) ?? (rig.kind === "down" ? "defeat" : s.pose);
       const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now) + Math.round((passing.steps.get(rig.who) ?? 0)*NEARER*rig.height/unit)*unit;
       // One that lies fallen is out of the light the others stand in.
-      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);
+      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*UNLIT) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);
       // With the hall's lamps out, and in the doors of its wall, a foe's eyes are what is seen first. She wears a lamp of her own.
       const dim = rig === hero ? 0 : Math.max(dims, Math.round(s.far*8));
       const open = reduced ? null : this.crackedNow(rig.who, now), edge = rig !== hero && rig.kind === "fighter" && pointed() === rig.who ? LIGHT[place] : null;
@@ -782,7 +793,8 @@ export class FightStage {
       const fell = reduced ? null : this.foes.fell(rig.who, now);
       const blow = reduced || rig === hero || (pose === "defeat" && fell === null) ? null
         : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
-      if (this.boss.is(rig.who)) {
+      const dug = reduced ? null : this.dugIn(rig, now);
+      if (this.boss.is(rig.who) && dug === null) {
         const own = this.boss.draws({ hall: round, over: reduced ? null : over, home: rig.slot.final()+this.boss.off(now), y: rig.feetY, height: rig.height, light, alpha: s.alpha, edge, tilt: blow?.tilt ?? 0, still: reduced });
         if (own !== null) return { id: rig.who, pose, x: rig.slot.final(), y: rig.feetY, skew: 0, rotation: 0, rise: 0, flash: s.flash, alpha: s.alpha, box: own };
         const { height, down, under = 0, shade } = this.boss.stands(rig.height*(s.far > 0 ? s.size : 1), x-rig.slot.at(now)-this.boss.off(now), unit, now);
@@ -791,7 +803,7 @@ export class FightStage {
         if (!reduced) this.boss.beside(view, bossAt, rig.feetY, rig.height);
         return { id: rig.who, pose, x, y: y+down, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }
-      const comes = reduced ? null : this.foes.comes(rig.who, now), turned = comes === 1, onto = comes !== null && over !== null ? over : stamp, dug = reduced ? null : this.dugIn(rig, now), size = (part: number) => ({ height: rig.height*s.size, under: part });
+      const comes = reduced ? null : this.foes.comes(rig.who, now), turned = comes === 1, onto = comes !== null && over !== null ? over : stamp, size = (part: number) => ({ height: rig.height*s.size, under: part });
       if (dug !== null) {
         const own = plain(rig.art), home = this.foes.off(rig.who, now);
         const box = this.blow(onto, own, size(dug.man), "idle", blow, x, y-rise, unit, light, s.alpha, s.ground, turned, null, edge);

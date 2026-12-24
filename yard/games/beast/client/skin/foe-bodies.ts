@@ -143,6 +143,16 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), up: leap(t, 0, 200, 0.3 * far), across: 0.13 * far * trip(t, 0, 110, 160, FLINCH), tip: -0.24 * far * swell(t, 0, 70, 200), tall: 1 + 0.2 * swell(t, 0, 60, 170) - 0.2 * swell(t, 180, 215, FLINCH), wide: 1 - 0.1 * swell(t, 0, 60, 170) + 0.12 * swell(t, 180, 215, FLINCH) }),
     shut: waits(0.34, 0.12, 0.04, 0.94, 1.02),
   },
+  // SCP-939, which is all ears (2026-12-24; scp_939.ts has its limbs): behind the door it lies down again and is still.
+  // A blow has it up on its hind legs with both paws on its ears, where it stands: it is the noise that hurts it.
+  // Runs so, upright and blind, on short quick steps.
+  // Goes over the rest in one long bound, as what goes on four feet does.
+  ears: {
+    bursts: (t, of) => { const o = outOf(t, of, 0.3), go = loose(t, of); return { ...o, attack: 0.95 * go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.05 * step(t, 90) * go, tip: 0.05 * sin((t / 90) * PI) * go - 0.08 * b }; },
+    flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 70, 140, FLINCH), tip: -0.11 * far * swell(t, 0, 70, 200) }),
+    shut: (t, late) => ({ ...waits(0, 0.02, 0, 1, 1, 0.02)(t, late), attack: 0 }),
+  },
   // A heap bursts, and gathers up against the bars.
   // A blow splashes it flat and wide, and it runs together again.
   // Pours along the floor, and piles up against the bars.
@@ -194,12 +204,13 @@ export type BodyKind = keyof typeof BODIES;
 const HAS: Readonly<Record<string, BodyKind>> = {
   hall_moth: "wings", big_moth: "wings",
   office_chair: "wheels", third_chair: "wheels",
-  specimen: "paws", lab_rat: "paws", kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws", scp_939: "paws",
+  specimen: "paws", lab_rat: "paws", kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
+  scp_939: "ears",
   rat_swarm: "heap", shoes: "heap", shoes_up: "heap", runner: "heap",
   drain_hands: "arms", storm_arm: "arms",
   crawler: "rug",
   fence_walker: "legs", pole: "legs",
-  scp_173: "stone",
+  scp_173: "stone", scp_1471: "stone",
   office_guard: "person", security: "person", clerk: "person", masked: "person", gate_guard: "person", director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

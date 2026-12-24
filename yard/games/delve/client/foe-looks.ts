@@ -5,7 +5,7 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -14,6 +14,19 @@ export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly 
 const SACK = 6;
 /** How many lumps of ore a Digger's creel shows; past them it is full. */
 const ORE = 6;
+
+/** The most blocks of gas its sack shows. */
+const GAS_MOST = 5;
+/** The blocks the Gas Toad's gas lies over once `done` has happened, from hers to its own. */
+export function gasNow(f: Pick<CourseView["foes"][number], "uid" | "gas">, done: readonly FoeSign[]): readonly number[] {
+  return done.reduce<readonly number[]>((gas, s) => {
+    if (s.foe !== f.uid) return gas;
+    if (s.kind === "sparks" || s.kind === "blows") return [];
+    if (!("block" in s.on)) return gas;
+    const { block } = s.on;
+    return s.kind === "burns" ? gas.filter((b) => b !== block) : s.kind === "spreads" ? [...gas, block].sort((a, b) => a - b) : gas;
+  }, f.gas ?? []);
+}
 
 /** How many steps the Bear gets up by. */
 const HEARS = 3;
@@ -56,6 +69,12 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
       const n = Math.min((f.n ?? 0) + said(told.done, "sticks"), 3), comes = said(told.will, "sticks") > said(told.done, "sticks") && n < 3;
       return n === 0 && !comes ? null : `stuck-${n}${comes ? "-comes" : ""}`;
     }
+    // Asleep in his hole; and up, his hackles higher and his mouth wider open for each time she has woken him.
+    case "badger": {
+      const woke = said(told.done, "wakes"), n = (f.n ?? 0) + woke;
+      if (said(told.done, "beds") > 0 || (f.asleep !== undefined && woke + said(told.done, "up") === 0)) return SLEEPS;
+      return n === 0 ? null : `woken-${n}`;
+    }
     // It gets up as it hears her: a step for each blow past its first.
     case "bear": return told.blows > 1 ? `hears-${Math.min(HEARS, told.blows - 1)}` : null;
     // The Den Mother crouches with her teeth bared while a blow of the row is still to come that she will snap at.
@@ -68,6 +87,11 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "pebble": return f.as === "veined" && (f.n ?? 0) > 0 ? `vein-${f.n}` : null;
     // The ore on its back, a lump each.
     case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
+    // The sack under its chin holds a block of gas for each it lies over: out at once as it goes off, and one more as it breathes.
+    case "toad": {
+      const gas = gasNow(f, told.done).length;
+      return gas === 0 ? null : `gas-${Math.min(GAS_MOST, gas)}`;
+    }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
     case "stowe": {
       const opened = said(told.done, "hands") + said(told.done, "gives") > 0;
@@ -96,6 +120,11 @@ export function menOn(course: Pick<CourseView, "foes">, signs: readonly FoeSign[
 /** A figure's art key with what it does. */
 export const doingArt = (art: string, doing: string | null): string => (doing === null ? art : `${art}+${doing}`);
 
+/** The Badger dug in and asleep, as his art says it (skin/badger.ts). */
+export const SLEEPS = "sleeps";
+/** His own moves: he digs himself in, and lies there; and up out of it, woken. */
+export const DIGS_IN = "digs-in";
+export const WOKEN_UP = "woken-up";
 /** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */

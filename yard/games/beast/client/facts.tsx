@@ -48,6 +48,8 @@ import { INTRO } from "./intro.ts";
 import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
+import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
+import { stepsOf } from "./from-far.ts";
 import { heldNow } from "./table.tsx";
 import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
@@ -78,12 +80,12 @@ type Chip = { readonly glyph: string; readonly n: number | null; readonly times:
 function partChips(p: PartView): Chip[] {
   switch (p.part) {
     case "hit":
-      return [{ glyph: "hit", n: p.perHit, times: p.hits }];
+      return [{ glyph: "hit", n: p.perHit, times: p.flags?.includes(BEHIND) === true ? 1 : p.hits }];
     case "status":
       return [{ glyph: statusGlyph(p.status), n: p.stacks, times: 1 }];
     case "mech":
       if (p.ev === "cut") return [{ glyph: "cut", n: p.n, times: 1 }];
-      if (p.ev === "call") return [{ glyph: "call", n: null, times: 1 }];
+      if (p.ev === "call" || p.ev === "lays" || p.ev === "hatches") return [{ glyph: p.ev, n: null, times: 1 }];
       return [];
     case "mend":
       return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1 }];
@@ -103,6 +105,9 @@ function partChips(p: PartView): Chip[] {
  */
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const own = moveChips(x, turn);
+  // The steps one still has to go stand beside what it hits for (from-far.ts `withSteps`).
+  const steps = own === null || own.unread ? null : stepsOf(turn?.cage.things.find((t) => t.uid === uidOf(x.uid)) ?? null);
+  if (steps !== null) return { unread: false, chips: [...own!.chips, { glyph: "steps", n: steps, times: 1 }] };
   // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
   if (turn?.field?.by !== uidOf(x.uid)) return own;
   return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next ? { glyph: "takes", n: 1, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };
@@ -289,7 +294,7 @@ export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
  * The frames' long fight on the real module: SCP-173 and two hall moths, Regular, with synthesis 11's deck, the starter
- * and four finds (Found You!, Steel Bars, Turn It Up, The Unboxing). It was that document's room, Act 1's boss's, until
+ * and four finds (Found You!, Steel Bars, Trending, Worth the Hype). It was that document's room, Act 1's boss's, until
  * the moths left it (2026-12-22); the frames need two things that run in beside one that does not. They play it by
  * `playBy`, card by card as the pack stands, and hold no card's name or number: a tuned card changes what the frames
  * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
@@ -1187,19 +1192,19 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("dare", play(s, "Last to Leave"));
   });
 
-  // Hype and the turn's Loud (2.9, 3.2, 8.2): Turn It Up's Hype, which the card itself reads, then Hype Man's big Loud on
-  // the speaker, in a deck that holds Air Horn, which reads the noise. The cage shows each count only in a deck with a
+  // Hype and the turn's Loud (2.9, 3.2, 8.2): Trending's Hype, which the card itself reads, then Hype Man's big Loud on
+  // the speaker, in a deck that holds Echo, which reads the noise. The cage shows each count only in a deck with a
   // card that reads it (words.ts `hypeShown`, `noiseUsable`), and Hello, Everybody! is under the big line since T5 r9.
   moment("Hype and the turn's Loud", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn"] }, ["Turn It Up", "Hype Man", "Air Horn"]);
-    const t = play(play(s, "Turn It Up"), "Hype Man");
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn"] }, ["Trending", "Hype Man", "Echo"]);
+    const t = play(play(s, "Trending"), "Hype Man");
     const cage = cageIn(t);
     if (cage?.hype === null || cage?.noise === null || (cage?.noise ?? 0) === 0) throw new Missed("Hype or the turn's Loud is not shown");
     push("hype-noise", t);
   });
 
   // The cage's marks and Starstruck (8.5; ask T4-cage-marks): the coat rack's chair hiding among the coats, a thing
-  // Spooked by Creepy Mask, one holding Prize Nobody Asked For, one Starstruck by Selfie. Each card by its name as the
+  // Jumpy by Creepy Mask, one holding Prize Nobody Asked For, one Starstruck by Selfie. Each card by its name as the
   // pool gives it (ask A3-card-renames: A Prize Nobody Asked For is Prize Nobody Asked For since A3 r1).
   moment("the marks", () => {
     const deck: KindKey[] = ["creepy_mask", "prize", "selfie", "duck", "put_up_bars", "surprise"];
@@ -1208,7 +1213,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
     if (a === undefined) throw new Missed("every thing of the coat rack hides");
-    // The prize first: a thing Spooked hears its noise twice, and the first of the moths in would bring the other.
+    // The prize first: a thing Jumpy hears its noise twice, and the first of the moths in would bring the other.
     s = play(play(play(s, prize!, b!), mask!, a), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));
     if (!["spooked", "prize", "hiding"].every((m) => marks.has(m as "spooked"))) throw new Missed(`the marks shown are ${[...marks].join(", ")}`);

@@ -63,7 +63,7 @@ const client: GameClient<Shape> = {
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
-    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    // What Hard does, from the pack's economy (hard.ts), on the title.
     hard: hardLine(game.content.economy),
   },
   engine: withLesson(withMore(engine)),

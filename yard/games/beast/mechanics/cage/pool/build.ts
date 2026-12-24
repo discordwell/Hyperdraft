@@ -1,12 +1,12 @@
 // The Build: bars kept past a door, then spent (A3 r1 synthesis 5.8; LN256; the run's results/A3/r1/p1/contract.md):
 // P-build's cards, at the shape content/pool/skeleton.ts names, with the synthesis's draft numbers as its fixer amended
-// them (results/A3/r1/p0/fixer.md: F2's floors and Carry the Set, F5's count, F7's Not You). Every number is a draft
+// them (results/A3/r1/p0/fixer.md: F2's floors and Barricade, F5's count, F7's Not You). Every number is a draft
 // number, set high so tuning comes down from strong. The family's words are mechanics/cage/ops/build.ts.
 //
 // The count is "your bars". Every door takes every bar (promise 5), so the count's height comes from the keepers the
-// player arranges (F5): Scaffolding keeps the bars for the fight, Measure Twice for the turn, and Not You and Brace
+// player arranges (F5): Scaffolding keeps the bars for the fight, No Bar Wasted for the turn, and Not You and Brace
 // Yourself keep a short cage's door from taking them all in a burst. Double Up and Deluxe Cage multiply them; Behind the
-// Bars reads them; Rattle the Bars and Carry the Set spend one coin for another. Check the Locks reads the doors shut, and Cage Match
+// Bars reads them; Rattle the Bars and Barricade spend one coin for another. Check the Locks reads the doors shut, and Cage Match
 // makes the push in the cage fight itself.
 //
 // The probe's five (Double Up, Rattle the Bars, Behind the Bars, Check the Locks, Scaffolding) keep their keys and their
@@ -33,7 +33,7 @@ export const BUILD_KINDS = {
   // Synthesis 5.8 (d2 384): rare to uncommon, the Build's keeper for the fight. Its copies stack (B5) in ops/build.ts.
   scaffolding: { name: "Scaffolding", ...route, role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("scaffold"), c("bars", 4)), upgraded: face(0, c("scaffold"), c("bars", 10)) },
   // The keeper for a turn (d2 379; takes d1 Spare Parts 205); its better face keeps half of what the door did need too.
-  measure: { name: "Measure Twice", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareTurn")), upgraded: face(0, c("bars", 5), c("spareHalf", 50)) },
+  measure: { name: "No Bar Wasted", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareTurn")), upgraded: face(0, c("bars", 5), c("spareHalf", 50)) },
   // A held door this turn at a bar's price of 1 (d2 387; takes d1 Lean on It's re-face 197), or 1 for every two.
   brace: { name: "Brace Yourself", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, block(6), c("cheapHold", 1)), upgraded: face(0, block(6), c("halfHold", 2)) },
   // The fixer's F7: the least pusher goes back out at half its nerve, not Cornered and no burst (d2 388). Better, it is out
@@ -41,7 +41,7 @@ export const BUILD_KINDS = {
   // most on a cage that would burst; it was taken once in 110 offers.
   not_you: { name: "Not You", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("releaseOne"), c("bars", 4), c("barsByOut", 1)), upgraded: face(0, c("releaseNear", 1), c("bars", 4), c("barsByOut", 1)) },
   // The fixer's F2: a converter, half his Block into bars (all of it at its better face), the Block spent (cx U38; LN141).
-  carry_set: { name: "Carry the Set", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("bars", 7), c("blockToBars", 50)), upgraded: face(1, c("bars", 7), c("blockToBars", 100)) },
+  carry_set: { name: "Barricade", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("bars", 7), c("blockToBars", 50)), upgraded: face(1, c("bars", 7), c("blockToBars", 100)) },
   // 2026-12-22 (the cards round): two big things in one cage are easier than one. It took every bar down for one thing's
   // Fright, which nobody played: the bars were holding. Its own 6 bars are for the cage with one thing in it or none, where
   // nobody fights: the strongest test player took it once in 87 offers without them. As asked, 2026-12-24: each loses the

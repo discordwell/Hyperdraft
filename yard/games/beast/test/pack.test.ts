@@ -231,7 +231,7 @@ describe("the probe pack", () => {
   it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
     const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
     const opens = (held: readonly TrophyKey[]): string => JSON.stringify(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50 }, 1).screen);
-    // Clicker reads cards the starting deck lacks, so with it a fight opens as with none.
+    // Tally Counter reads cards the starting deck lacks, so with it a fight opens as with none.
     expect(opens(["clicker"])).toBe(opens([]));
     for (const k of LOCKER_SURE) {
       expect(LOCKER_TEN).toContain(k);

@@ -15,6 +15,11 @@ export const CALLED: Readonly<Record<string, string>> = {
   // mechanics/course/foes/gnawer.ts `moveFor`. It has no `puts`: the wiki's check takes the second of the two for a fault.
   gnawer_2: "If something of yours stands on the blocks as your Work ends, instead: ",
   gnawer_3: "Once the dark has drawn in, until a foe is nearer to falling, both: ",
+  // mechanics/course/foes/badger.ts `moveFor`.
+  badger_2: "Once your Work has brought him down to a notch, instead: ",
+  badger_3: "While he is asleep, instead: ",
+  // mechanics/course/foes/toad.ts `moveFor`.
+  toad_4: "While its gas lies over two blocks or more as your turn starts, instead: ",
   delver_3: OLD_SAVE,
   shell_1: OLD_SAVE,
   foreman_1: OLD_SAVE,

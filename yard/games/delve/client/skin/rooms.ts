@@ -34,16 +34,6 @@ export function brink(place: Ground, w: number, h: number, hour?: Hour): Raster 
   return r;
 }
 
-const cut = cached(6, key => {
-  const [place, block, size, hour] = JSON.parse(key) as [Ground, number, Size, Hour?];
-  const r = brink(place, Math.ceil(size.w * BLOCK / block), Math.ceil(size.h * BLOCK / block), hour);
-  return r.svg(size);
-});
-
-export function strata(place: Ground, block: number, hour?: Hour): Drawn {
-  return ({ w, h }) => cut(JSON.stringify([place, block, { w, h }, ...(hour === undefined ? [] : [hour])]));
-}
-
 export function courseStone(b: BlockLook): Raster {
   const r = new Raster(18, 18);
   const seed = b.index ?? 0;

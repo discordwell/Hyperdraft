@@ -34,9 +34,9 @@ async function open(page: Page): Promise<void> {
   await page.addScriptTag({ content: `${code}\nwindow.Presence = Presence;` });
   await page.evaluate(() => {
     const w = window as unknown as Win;
-    const stood = new w.Presence.PartsStood({ scene: null });
+    const e1At = (x: number) => ({ scene: { figures: [{ id: "e1", feet: { x, y: 0 } }] } }), stood = new w.Presence.PartsStood(e1At(1));
     w.move = (to, away) => {
-      stood.getSnapshotBeforeUpdate();
+      stood.getSnapshotBeforeUpdate(e1At(0));
       for (const [id, x] of Object.entries(to)) document.getElementById(id)!.style.left = `${x}px`;
       w.along(away);
     };
