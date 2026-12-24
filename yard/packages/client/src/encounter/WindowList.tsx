@@ -52,7 +52,7 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
       aria-pressed={spends ? lifted : undefined}
       aria-label={spends ? `Lift ${name} from the window` : `${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
       {...(spends ? { "data-spend": uid, onClick: lift } : {})}
-      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${f !== null && plusOf(f) !== "" ? 13 : 4 * u}px 0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: phone ? 1 : 3 * u, height: 28 * u, padding: `0 ${f !== null && plusOf(f) !== "" ? (phone ? 11 : 13) : 4 * u}px 0 ${phone ? 2 : 4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
         {f?.cost ?? "✕"}

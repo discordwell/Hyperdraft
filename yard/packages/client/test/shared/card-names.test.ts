@@ -20,6 +20,7 @@ import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
+import { NameLines } from "../../src/shared/ui/card/Name.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { assets, phoneFrame, render } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
@@ -204,6 +205,11 @@ describe("a card's name in the words of the game", () => {
       return out.flatMap(bareOn).map((x) => `${c.id}: ${x}`);
     });
     expect([...new Set(bare)].slice(0, 40)).toEqual([]);
+  });
+
+  it("may break after a hyphen, and never before its +", () => {
+    const lines = (name: string): string => renderToStaticMarkup(createElement(NameLines, { face: { name, tierMark: { word: null, plus: 1 } } })).replace(/<span style="white-space:nowrap">/g, "[").replace(/<[^>]*>/g, "");
+    expect(["Tip-Off", "Three-Card Monte", "Duck"].map(lines)).toEqual(["Tip-[Off+", "Three-Card [Monte+", "[Duck+"]);
   });
 
   it("has it in what the pointer says of it, once for each upgrade", () => {

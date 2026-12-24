@@ -109,7 +109,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   if (slot.staged)
     return (
       <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: 12, lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
-        <TabName face={raw} size={12} room={`${r.w}`} style={{ display: "block", height: "100%", opacity: 0.7 }} />
+        <TabName face={raw} size={12} room={`${r.w}`} style={{ display: "block", width: "100%", height: "100%", opacity: 0.7 }} />
       </button>
     );
   return (
