@@ -45,7 +45,7 @@ import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
-import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale, look, reachDrawn } from "./art.tsx";
+import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale, look } from "./art.tsx";
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
@@ -584,7 +584,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; /** Lying in the cage: how wide it lies to either side of its place, and how much of its height is not its ears (skin/reach.ts `CAST_LIES`). */ readonly lies?: { readonly reach: number; readonly low: number; readonly whole?: true }; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; /** One of SCP-3199's smallest: many of them in the cage stand in two lines (shares.ts `cagedLines`). */ readonly small?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** Lying in the cage: how wide it lies to either side of its place, and how much of its height is not its ears (skin/reach.ts `CAST_LIES`). */ readonly lies?: { readonly reach: number; readonly low: number; readonly whole?: true }; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; /** One of SCP-3199's smallest: many of them in the cage stand in two lines (shares.ts `cagedLines`). */ readonly small?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -600,7 +600,7 @@ export function weightOf(def: string, g: Game = game): Weight {
  */
 export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
-  const size = { scale: figureScale(key), reach: figureReach(key), right: figureRight(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", drawn: reachDrawn(key), ...(CAST_LIES[key] === undefined ? {} : { lies: CAST_LIES[key] }) };
+  const size = { scale: figureScale(key), reach: figureReach(key), right: figureRight(key), air: figureAir(key), keep: weightOf(enemy, g) !== "medium" || data?.cls === "keter", ...(CAST_LIES[key] === undefined ? {} : { lies: CAST_LIES[key] }) };
   if (data?.aside) return { ...size, place: enemy === "beast_a3_portal" ? "back" : enemy === "beast_a3_terminal" ? "front" : "door" };
   // The Doorman's second form and SCP-3125's part each stand alone, the cells shut before them small at the side (shares.ts).
   return enemy === BOSSES_LATER.enemies.scp3125 || isRisen(enemy) ? { ...size, place: "alone" } : size;

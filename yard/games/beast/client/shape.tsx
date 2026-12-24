@@ -1097,10 +1097,8 @@ export type Look = {
   gate: Drawn;
   /** The star behind what a full cage pays, as it is counted out. */
   star: Drawn;
-  /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */
+  /** A shut cage drawn over a shut figure, at its figure's box. */
   cell: Drawn;
-  /** Whether a figure (`figureArt`'s key) is painted sat in its own cage, so the fight draws no cage over it. */
-  cagePainted(figure: string): boolean;
   /** His chalk tally of `n` days, in fives: a cell's days on his block. */
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */

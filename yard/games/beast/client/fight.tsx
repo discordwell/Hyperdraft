@@ -28,7 +28,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { Card, useCardPicture } from "./pictured.tsx";
+import { Card, SignUntil, useCardPicture } from "./pictured.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -802,8 +802,9 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
   const { face, w, h } = props;
   const art = useCardPicture(face.id ?? null);
   return (
-    <span style={{ display: "grid", placeItems: "center", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 4, border: "2px solid var(--card, var(--paper))", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))" }}>
+    <span style={{ position: "relative", display: "grid", placeItems: "center", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 4, border: "2px solid var(--card, var(--paper))", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))" }}>
       {art !== null ? <Art artKey={art} w={w - 4} h={h - 4} fit="cover" /> : face.glyph !== null && <Glyph name={face.glyph} size={w - 8} />}
+      <SignUntil card={face.id ?? null} glyph={face.glyph} w={w - 4} h={h - 4} />
     </span>
   );
 }
@@ -1256,18 +1257,9 @@ export function openDoorBox(things: readonly { readonly uid: unknown; readonly e
 }
 
 /**
- * Whether a shut thing has a cell drawn over it: always on the 3D stage, which sets a shut thing down at its home as its
- * own figure with no cage round it; on the 2D stage, only where its caged pose is not painted (a painted one stands in
- * its own bars). Regression (T7 r10 p1, the three lookers, 2026-12-15): on the 3D stage a shut Hall Moth, Night Guard or
- * Drain Hands lay at its home with no cell, read as knocked down like the fallen staff, while a shut Office Chair stood
- * in a cell.
- */
-export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatre || !painted;
-
-/**
- * A shut cell over a shut thing (`cellDrawn`; skin/cage.ts `cell`), at its figure's box with a margin round it: a
- * stand-in leans its idle for the caged pose, so without it the thing stood in the room like a fighter (round 1's
- * lookers, 2026-12-11: the Office Chair shut in).
+ * A shut cell over a shut thing (skin/cage.ts `cell`), at its figure's box with a margin round it: on every stage the
+ * thing is set down there as its own figure with no cage of its own. Regression (the lookers, 2026-12-11 and 2026-12-15):
+ * without one it stood in the room like a fighter, or lay there like the fallen staff.
  */
 export function CellOver(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }) {
   const b = cellBox(props);
@@ -1285,18 +1277,16 @@ export function cellBoxOf(props: { readonly m: Model; readonly l: Pick<FightLayo
 const motionOff = (m: Model): boolean => levelOf(m.shell.settings.motion) === "off";
 
 /**
- * The fight's shut cells: each drawn round what stands in it (`cellDrawn`), and what it pays (`cage`, null before the
+ * The fight's shut cells: each drawn round what stands in it, and what it pays (`cage`, null before the
  * hand is dealt). `door`: where the one just shut is on its way (door.tsx), which carries its cards with it. `tally`: the
  * counting of what the last of them pays, as it shuts.
  */
-export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage" | "stood">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly theatre: boolean; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null; /** What burns a cell open as the turn ends (signs.tsx `endingOf`). */ readonly burns: ReturnType<typeof endingOf> }) {
+export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage" | "stood">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null; /** What burns a cell open as the turn ends (signs.tsx `endingOf`). */ readonly burns: ReturnType<typeof endingOf> }) {
   const { l, cage, door, burns } = props;
   const groups = cellGroups(props.m);
   const own = ownKey(props.m);
   const cells = l.cells.map((cell) => {
     const enemies = cell.map((f) => props.enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
-    // A cell of more than one is drawn round them all, a painted caged pose or not: one door, one cell.
-    const drawn = cell.length > 1 || enemies.some((enemy) => cellDrawn(look.cagePainted(look.figureArt(enemy)), props.theatre));
     const inside = { stands: cell.map((f) => l.stands.get(f)!), enemies, g: props.g };
     const b = cellBox(inside);
     const his = own?.loose === true && !own.out && cell.includes(thingFigure(own.uid)) ? hisCell(props.m) : null;
@@ -1328,7 +1318,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
               </Slammed>
             </div>
           ) : (
-            drawn && <CellOver {...inside} />
+            <CellOver {...inside} />
           )
         }
         tag={
@@ -2261,7 +2251,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && dare !== null && <DareChips dare={dare} owed={owed} box={daresAt(l, heroModel.statuses.length, dareChips)} told={m.told?.dares ?? []} landed={m.told?.forfeits?.length ?? 0} />}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
-      <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
+      <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
       {chained !== null && !theatre && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={beside} />}
       {holds !== null && !shutting && <ChainedSpot x={holds} cage={l.cage} top={l.stage.y} beside={beside} />}
       <OpenCage stays={chained === null ? null : chainedSays(chained)} keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
