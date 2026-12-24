@@ -433,19 +433,21 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
   const last = l.tally.at(-1)!;
   const phone = u < 1, big = isBig(p);
   const { px, way, left, top, grow } = sumAt(p, props.t, props);
-  const later = l.items.filter((x) => LATER.has(x.what));
-  const made = (big || still) && (
-    <>
-      {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
-      {!phone && last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
-      {(later.length > 0 || !oneNumber(last)) && <Sum s={last} px={28 * u} />}
-    </>
-  );
+  const later = l.items.filter((x) => LATER.has(x.what)), sum = (later.length > 0 || !oneNumber(last)) && <Sum s={last} px={28 * u} />;
+  const goes = { opacity: 1 - clamp01(way * 4) };
   return (
     <>
-      <div style={{ position: "absolute", left: 0, ...(phone ? { top: top + px } : { bottom: px * 0.52 }), opacity: 1 - clamp01(way * 4), display: "flex", flexDirection: phone ? "row" : "column", gap: (phone ? 14 : 6) * u, alignItems: phone ? "center" : undefined }}>{made}</div>
+      {/* A phone has the sum alone, under the number's end: her coin stands under its beginning, and words there would be too small to read. */}
+      {!phone && (big || still) && (
+        <div style={{ position: "absolute", left: 0, bottom: px * 0.52, ...goes, display: "flex", flexDirection: "column", gap: 6 * u }}>
+          {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
+          {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
+          {sum}
+        </div>
+      )}
       <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left, top, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${still ? 1 : slam(props.t - p.sum, 1.5) * grow})`, transformOrigin: `${50 * way}% 50%`, color: big ? "var(--game-spin)" : "var(--paper)" }}>
         {whole(l.deals)}
+        {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, top: "100%", ...goes }}>{sum}</div>}
       </div>
     </>
   );
