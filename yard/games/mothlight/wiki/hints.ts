@@ -94,7 +94,7 @@ export const hints: Hints = {
     moth_3_crab: "Each hit does 8 less until one of 20 or more cracks its shell. Lead with your largest hit.",
     moth_3_gull: "At half its health it starts to strike twice. Stop just above half, then fell it in one turn.",
     moth_3_angler: "It puts a Firefly in your hand each turn and gains 4 Flame if you play it. Leave the Firefly, unless this turn fells it.",
-    moth_3_gloam: "Felled by a hit, it still makes its move. Have Block up, or let Bleeding finish it.",
+    moth_3_gloam: "Felled by a hit, it still makes its move. Fell it on the turn it hits for least, or let Bleeding finish it.",
     moth_3_urchin: "Each hit from a card pricks you for 3. Use a few large hits, or Bleeding.",
     moth_3_weight: "Only the first five hits of a turn hurt it. Play your largest first. Bleeding always works.",
     moth_3_lamprey: "It heals 8 each time you play a card that costs nothing. Leave those cards, or fell it first.",
