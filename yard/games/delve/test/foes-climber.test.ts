@@ -6,7 +6,7 @@ import type { EncSim } from "../../../packages/core/src/index.ts";
 import { changeStacks, observe } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
-import { CRACKS } from "../content/statuses.ts";
+import { CRACKS, RAVENOUS } from "../content/statuses.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { read } from "./helpers/course-fixture.ts";
@@ -111,11 +111,11 @@ describe("Ravine Climber on the Shell-Beast's back, in Shell and Climber (rider.
   });
 
   it("says the number it lands for, in the dark too", () => {
-    const says = (lit: boolean) => (observe(game, ride([], undefined, { lit }).s).screen as { readonly mech: Record<string, unknown> }).mech[COURSE] as CourseView;
-    for (const [lit, n] of [[true, 14], [false, 17]] as const) {
-      const rider = says(lit).foes[1]!;
-      expect([rider.says, rider.brief].map((x) => x!.includes(`it jumps at you for ${n}, past your walls`)), String(lit)).toEqual([true, true]);
-      expect(played(ride(["pick"], undefined, { lit })).jumps, String(lit)).toEqual([[1, n]]);
+    for (const [ravenous, n] of [[0, 14], [3, 17]] as const) {
+      const before = (es: EncSim) => void (ravenous > 0 && changeStacks(es, { unit: "enemy", uid: es.enc.enemies[1]!.uid }, RAVENOUS, ravenous));
+      const f = ride(["pick"], undefined, { before }), rider = ((observe(game, f.s).screen as { readonly mech: Record<string, unknown> }).mech[COURSE] as CourseView).foes[1]!;
+      expect([rider.says, rider.brief].map((x) => x!.includes(`it jumps at you for ${n}, past your walls`)), String(n)).toEqual([true, true]);
+      expect(played(f).jumps, String(n)).toEqual([[1, n]]);
     }
   });
 
