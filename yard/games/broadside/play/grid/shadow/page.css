@@ -44,7 +44,6 @@
 .tag.needs.comes b{box-shadow:none;border-color:var(--his)!important;color:#ffd9d6}.tag.hit{background:var(--harm);color:#fff}
 .tag.chip em{display:block;font:600 max(11px,var(--least))/1 Barlow!important;color:#fff;padding:1px 0 0!important;white-space:nowrap}.phone .tag.chip em{font-size:12px!important}.tag.own em.crush{color:#fff}
 .card .all{display:none}
-.tb-ghost[data-to]:not([data-to=''])::before{content:attr(data-to);position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(calc(-50% + var(--in,0px)));white-space:nowrap;font:600 max(14px,var(--least))/1 Barlow;color:#14203a;background:#fff;border-radius:5px;padding:6px 9px;z-index:1}
 .tag.runs s{text-decoration:none;font-size:.8em;min-width:16px;line-height:18px;padding-bottom:3px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor em.plate{display:flex;align-items:baseline;gap:5px;margin-left:5px}.tag.armor em.plate small{font:600 max(14px,var(--least))/1 Barlow}.tag.armor u.none{color:#cfe0ff;font:600 max(15px,var(--least))/1 Barlow}.tag.armor.hers u.none{color:#cfe0ff}.phone .tag.armor em.plate small,.phone .tag.armor u.none{font-size:12px}
 .tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
 .tag.work.none{background:#33435f;color:#fff}
