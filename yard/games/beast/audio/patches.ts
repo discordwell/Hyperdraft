@@ -66,6 +66,14 @@ function scrape(s: Synth, at: number, dur: number, from: number, to: number, pea
   s.grains({ at, span: dur, count: Math.round(dur * 120), dur: [0.002, 0.006], freq: [from * 1.5, to * 2.5], q: 3, db: [-18, -8] });
 }
 
+/** Strands under load slip over one another: ticks in a dull body `f`, `from` to `to` ticks a second over `dur`, each a hair off the last. */
+function strands(s: Synth, at: number, dur: number, from: number, to: number, f: number, peak = 1): void {
+  for (let t = 0; t < dur; t += s.vary(1 / (from + (to - from) * (t / dur)), 0.12)) {
+    const u = t / dur, amp = peak * (1 - 0.5 * u);
+    s.modal(at + t, [{ f: s.vary(f * (1 + 0.16 * u), 0.03), decay: 0.016, amp }, { f: s.vary(f * 2.7, 0.04), decay: 0.008, amp: amp * 0.55 }, { f: s.vary(f * 5.1, 0.05), decay: 0.004, amp: amp * 0.3 }]);
+  }
+}
+
 /** A strip light: a mains buzz through a bright band, on for `dur`. */
 function buzz(s: Synth, at: number, dur: number, peak = 1): void {
   const o = s.osc("sawtooth", s.vary(120, 0.01), at, dur);
@@ -348,6 +356,36 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     honk(s, 0, f, 0.13);
     honk(s, 0.17, f * 1.06, 0.16);
   }),
+  // Somebody's nose between two fingers: one short honk, higher and more of rubber than his horn, and as it is let go it draws its air again.
+  "nose.honk": fx(240, -7, (s) => {
+    const f = s.vary(690, 0.05), dur = s.vary(0.11, 0.08);
+    for (const [type, m, a] of [["square", 1, 0.6], ["sawtooth", 1.008, 0.5]] as const) {
+      const o = s.osc(type, f * m, 0, dur + 0.02, f * m * 0.68);
+      s.chain(o, s.filter("bandpass", 2300, 3, { to: 1300, at: 0, until: dur }), s.swell(0, 0.004, dur * 0.55, dur * 0.45, a));
+    }
+    s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: 2600, q: 1.6, attack: 0.0006, peak: 0.45 });
+    s.tone({ type: "sine", freq: f * 1.7, to: f * 2.7, at: dur + 0.03, dur: 0.06, attack: 0.012, peak: 0.2 });
+    s.burst({ at: dur + 0.025, dur: 0.07, type: "bandpass", freq: 2600, to: 4200, q: 3, attack: 0.025, peak: 0.16 });
+  }),
+  // A rope hauled taut: it thrums, its strands creak as the pull goes up, creak higher with a second heave, and give a little.
+  "rope.creaks": fx(460, -4, (s) => {
+    thump(s, 0, s.vary(104, 0.05), 0.11, 0.8);
+    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(640, 0.08), q: 1.8, attack: 0.001, peak: 0.7 });
+    const body = s.vary(430, 0.06);
+    strands(s, 0.008, 0.1, 96, 62, body, 1);
+    strands(s, 0.13, 0.12, 104, 58, body * 1.22, 0.85);
+    strands(s, 0.29, 0.13, 46, 26, body * 0.8, 0.45);
+  }),
+  // Two who change places in one go: a cork's pop, and one of them up past the other as it comes down.
+  "swap.pop": fx(240, -2.5, (s) => {
+    const f = s.vary(410, 0.05);
+    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2600, q: 1, attack: 0.0004, peak: 0.6 });
+    s.tone({ type: "sine", freq: f, to: f * 2.6, at: 0, dur: 0.06, attack: 0.001, peak: 1 });
+    thump(s, 0, 150, 0.07, 0.5);
+    s.tone({ type: "triangle", freq: f * 1.2, to: f * 3.4, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
+    s.tone({ type: "triangle", freq: f * 3.4, to: f * 1.2, at: 0.03, dur: 0.13, attack: 0.02, peak: 0.24 });
+    swish(s, 0.02, 0.14, 900, 3400, 0.22);
+  }),
   // A thing takes Fright: it jumps, a slide whistle up and a rattle of its teeth.
   "fright.land": fx(260, -4, (s) => {
     slide(s, 0, 620, 1650, 0.16, 0.8);
@@ -567,6 +605,11 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0.3, dur: 0.2, type: "lowpass", freq: 900, to: 260, q: 0.8, attack: 0.001, peak: 0.8 });
     for (const [at, f, a] of [[0.3, 760, 0.8], [0.322, 1080, 0.6]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: a }, { f: f * 2.4, decay: 0.035, amp: a * 0.5 }, { f: f * 4.1, decay: 0.02, amp: a * 0.3 }]);
   }),
+  // Somebody's phone has a message: one small round tone and its fifth close behind, over before one looks up (2026-12-24, as asked).
+  "follows.message": fx(420, -14, (s) => {
+    bell(s, 0, 1175, 0.16, 0.7);
+    bell(s, 0.09, 1760, 0.22, 1);
+  }, 1),
   // SCP-939 looks for him by ear (2026-12-24, as asked: "a creature that lives by hearing must be heard itself"): both its
   // ears go round three times, thin dry skin through the air, low and then higher, and snap taut where each turn ends (skin/foe-acts.ts `SEARCHES`).
   "hunts.listens": fx(1420, -6.5, (s) => {
