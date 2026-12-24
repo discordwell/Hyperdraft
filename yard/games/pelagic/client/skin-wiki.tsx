@@ -71,6 +71,8 @@ const CSS = `
 
 /* the page one was on */
 .wk .wk-tag { background: ${p.ink}; color: ${p.paper}; border-radius: 99px; }
+/* In a fight the numbers of her followers stand under them: there a name stands above its owner. */
+:root:has([data-region="fight"]) .wk .wk-lit-thing .wk-tag { top: -12px !important; }
 .wk .wk-lit.wk-on { box-shadow: 0 0 0 5px ${p.leaf}; }
 .wk .wk-lit.wk-on .wk-tag { background: ${p.leaf}; color: ${p.ink}; }
 
@@ -91,6 +93,10 @@ const CSS = `
 .wk .wk-hits .wk-row.wk-on { background: ${p.ink}; }
 /* Its first find is told beside the rest, and a short rest cut it off. */
 [data-form="desk"].wk-root .wk-found { min-height: min(790px, calc(100% - 92px)); }
+
+/* Beside its words on a phone its picture hung over the rest, and made it narrow. */
+[data-form="phone"].wk-root .wk-shown { display: flow-root; }
+[data-form="phone"].wk-root :is(.wk-hits, .wk-pages) .wk-row { padding: 9px 20px 17px 15px; }
 
 /* a depth, and one of its hunters in it */
 .wk :is(.wk-act, .wk-scene) { --w-ink: ${p.paper}; --w-ink-2: ${p.paper}; --w-line: ${p.paper}; border: solid ${p.ink}; border-width: 4px 0; background: ${WATER[1]}; color: ${p.paper}; }
@@ -134,6 +140,11 @@ ${JOINED}
 [data-form="desk"].wk-root .card-bar [data-fit-name]:not([data-fit-name="0"], [data-fit-name="1"], [data-fit-name="2"]) { font-size: 16px; letter-spacing: 0 !important; white-space: normal !important; max-height: none !important; }
 .wk .wk-begin { gap: 8px; width: auto !important; }
 .wk .wk-begin > * + * { margin-left: 0; }
+/* A phone's are too small for their words, which were cut off: there one shows its picture. */
+[data-form="phone"].wk-root .wk-begin .card-text { display: none !important; }
+[data-form="phone"].wk-root .wk-aboutc { align-items: start; }
+[data-form="phone"].wk-root .wk-begin .card-window { flex: 1 1 0 !important; height: auto !important; min-height: 32px; visibility: visible !important; }
+[data-form="phone"].wk-root .wk-begin [data-fit-name] { font-size: 12px; line-height: 1.05 !important; }
 [data-form="desk"].wk-root .wk-abouts { grid-template-columns: minmax(0, 1fr); }
 .wk .wk-aboutc > :last-child { max-width: 860px; }
 .wk .wk-many > b { background: ${p.ink}; color: ${p.paper}; }

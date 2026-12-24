@@ -5,7 +5,7 @@ import type { EventEntry, EventKind, StopEntry, Way } from "../../../packages/wi
 import { STOP } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { KINDS, MAP } from "../content/map.ts";
-import { TERM } from "../content/term-ids.ts";
+import { STOP_TERM } from "../content/term-ids.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import { terms } from "./terms.ts";
@@ -30,7 +30,6 @@ export const events: readonly EventEntry[] = UNKNOWNS.map((u): EventEntry => {
   };
 });
 
-const TERM_OF = { ...TERM, shop: TERM.cleaners };
 const eco = game.content.economy, { boss } = fallTuning(game).catch;
 /** The last stop of an act has no word of its own: its page in RULES (content/terms.ts) is told here. */
 const BOSS: StopEntry = {
@@ -40,4 +39,4 @@ const BOSS: StopEntry = {
   pic: "place/boss",
   text: terms.pages!.find((p) => p.id === "boss")!.text.split("\n"),
 };
-export const stops: readonly StopEntry[] = [...Object.values(STOP).map((id): StopEntry => ({ id, name: KINDS[id].word, line: terms.terms.find((t) => t.id === TERM_OF[id])!.short, pic: `place/${id}`, word: TERM_OF[id] })), BOSS];
+export const stops: readonly StopEntry[] = [...Object.values(STOP).map((id): StopEntry => ({ id, name: KINDS[id].word, line: terms.terms.find((t) => t.id === STOP_TERM[id])!.short, pic: `place/${id}`, word: STOP_TERM[id] })), BOSS];
