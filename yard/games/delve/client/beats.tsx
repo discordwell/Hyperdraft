@@ -1184,8 +1184,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "encounterStarted":
       // The first night has fallen on the page before, and she stands where the fight has her: its picture stays, and what that took longer is not waited for again.
       return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
-    case "encounterEnded":
     case "day":
+      // The night fell in her page's own time: nothing is left to cut to, and a press that ended it is not followed by a page that stands still.
+      return [nightFalls(at.before, at.obs) && at.level !== "off" ? { beat: "cut", same: true } : { beat: "cut" }];
+    case "encounterEnded":
     case "runEnded":
       return [{ beat: "cut" }];
     default:
