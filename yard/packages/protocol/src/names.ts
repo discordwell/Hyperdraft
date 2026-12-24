@@ -52,6 +52,13 @@ const wayOf = (obs: Observation, legal: LegalAction): string => ((way) => (way =
 /** The card on the same tray, which comes with what is bought (content `FenceDef.trays`). */
 const beside = (item: { readonly with?: CardFaceView }): string => (item.with === undefined ? "" : ` with ${cardLabel(item.with)}`);
 
+/**
+ * What core's choice of cards to use up does to one, as its lines say it: "use up" where a game has a word of its own for a
+ * card used up (Words.exhaust), else the chassis's "exhaust". Regression (2026-12-23): The Beast said "exhaust no more", a
+ * word none of its pages has.
+ */
+export const useUpVerb = (w: Words): string => (w.exhaust === undefined ? "exhaust" : "use up");
+
 function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): string {
   const screen = obs.screen;
   const a = legal.action;
@@ -77,10 +84,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "chooseCard": {
       const pending = screen.view === "encounter" ? screen.pending : null;
       if (pending?.choice !== "exhaustFromHand") return `put on top ${look.card(a.card)}`;
-      return `${pending.own?.pick ?? "exhaust"} ${look.card(a.card)}`;
+      return `${pending.own?.pick ?? useUpVerb(w)} ${look.card(a.card)}`;
     }
     case "doneChoosing":
-      return (screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.done : undefined) ?? "exhaust no more";
+      return (screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.done : undefined) ?? `${useUpVerb(w)} no more`;
     case "follow": {
       const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
       const title = lead?.title ?? a.lead;

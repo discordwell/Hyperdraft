@@ -47,8 +47,8 @@ import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
 import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES } from "../phone/rect.tsx";
-import { liftWords } from "../table.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
+import { faceOf, liftWords } from "../table.tsx";
+import { AGAIN_WORDS, BAR, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -143,7 +143,8 @@ describe("the run page's words at rest (L60: no label names what the screen show
 
   // The owner's side, 2026-12-22, over G2's choice of 2026-12-12 to leave the names to the tooltips: "the forge's tiles have
   // no names and up to three pairs of twins". The names are the cards' own words, as on a card's face.
-  it("names each forge tile's card under its picture, and in its tooltip", () => {
+  // As asked, 2026-12-23: each says in words, with nothing pointed at, what the card does today and what one level more makes of it.
+  it("names each card of the forge beside its picture and in its label, and says all it does now and after the raise", () => {
     const s = frame("run");
     const o = engine.observe(s);
     const tiles = forgeTiles(o, o.legal);
@@ -152,7 +153,15 @@ describe("the run page's words at rest (L60: no label names what the screen show
     const forge = page.slice(page.indexOf('data-region="forge"'));
     const names = tiles.map((t) => ("open" in t ? t.open.card! : t.short.card).name);
     expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
-    for (const name of names) expect(forge, name).toContain(`data-tip="${html(`Forge ${name} to`)}`);
+    for (const name of names) expect(forge, name).toContain(`aria-label="${html(`Forge ${name} to`)}`);
+    for (const t of tiles) {
+      const c = "open" in t ? t.open.card! : t.short.card, uid = c.uid as unknown as number;
+const from = forge.indexOf(`data-peek-of="${uid}"`), next = forge.indexOf("data-peek-of=", from + 1), tile = forge.slice(from, next < 0 ? undefined : next);
+      const said = textOf(tile.slice(tile.indexOf(">", tile.indexOf('data-words="rules"')) + 1));
+      const has = (face: { readonly first?: string; readonly text: string }) => `${face.first ?? ""} ${face.text}`.split(/[\s.,:;]+/).filter((x) => x !== "");
+      for (const word of [...has(faceOf(c, uid, o.inner).face), ...has(nextFace(c, uid, o.inner)!.face)]) expect(said, `${c.name}: ${word}`).toContain(html(word));
+      expect(said, c.name).not.toContain("…");
+    }
   });
 });
 
@@ -166,7 +175,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(forgeTiles(o, o.legal).every((t) => "open" in t)).toBe(true);
   });
 
-  it("draws a raise the ore does not reach greyed and as no control, with what it lacks in its tooltip", () => {
+  it("draws a raise the ore does not reach greyed and as no control, with what it lacks in its label", () => {
     const s = withOre(frame("run"), { "2": 1 });
     const o = engine.observe(s);
     expect(forgeOffers(o, o.legal)).toEqual([]);
@@ -175,10 +184,10 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     const page = pageOf(storeOf(s));
     const short = tagsWithAttr(page, "data-raise-short");
     expect(short.map((t) => /data-raise-short="(\d+)"/.exec(t)![1]).sort()).toEqual(raises.map((r) => String(r.card.uid)).sort());
+    expect(page.slice(page.indexOf('data-region="forge"')).match(/border-style:dashed/g)?.length).toBe(short.length);
     for (const t of short) {
       expect(t.startsWith("<span"), t).toBe(true);
       expect(t).not.toContain("data-action-key");
-      expect(t).toContain("opacity:0.5");
       expect(t).toContain(html("You need 2 more bluesilver ore for it."));
     }
   });
@@ -203,7 +212,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       return [f.card!.uid as unknown as number, Object.values(r.state.inner.run.deck).find((c) => c.uid === f.card!.uid)!.tier] as const;
     }));
     const past = offers.filter((f) => made.get(f.card!.uid as unknown as number)! > f.card!.tier + 1);
-    expect(past.length, "a card that rises more than one tier is among them").toBeGreaterThan(0);
+    expect(past.length, "a card that rises more than one level is among them").toBeGreaterThan(0);
     const metal = (f: (typeof offers)[number]) => metalName(made.get(f.card!.uid as unknown as number)!);
     for (const f of offers) {
       const uid = f.card!.uid as unknown as number;
@@ -218,7 +227,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const from = page.indexOf(`data-action-key="${html(f.key)}"`);
         expect(from, `${box.form}: ${f.hub.name} has a tile`).toBeGreaterThan(-1);
         const tile = page.slice(page.lastIndexOf("<", from), page.indexOf("</button>", from));
-        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`data-tip="${html(`Forge ${f.card!.name} to ${metal(f)}`)}"`)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
+        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`aria-label="${html(`Forge ${f.card!.name} to ${metal(f)}`)}. `)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
       }
       // The card raised keeps its place in the forge, at the tier it stands at now.
       store.send({ kind: "act", key: past[0]!.key });
@@ -330,7 +339,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const o = engine.observe(withOre(s, { [String(r.ore!.metal)]: n }));
         return forgeOffers(o, o.legal).find((f) => f.card?.uid === r.card.uid)?.ore;
       };
-      expect([at(r.ore!.n - 1), at(r.ore!.n)], `${r.card.name} at tier ${r.card.tier}`).toEqual([undefined, r.ore]);
+      expect([at(r.ore!.n - 1), at(r.ore!.n)], `${r.card.name} at level ${r.card.tier}`).toEqual([undefined, r.ore]);
     }
     // Its own line names no other price.
     expect(forgeShort(none)).not.toBe("No card in your deck can go higher here.");
@@ -358,13 +367,12 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
           const c = deck().find((x) => String(x.uid) === m[1])!;
           return m[0].startsWith("data-raised") ? `raised ${m[1]}` : `${c.card}@${c.tier}`;
         });
-        // On the run page its column is centred: what a raise adds to the row is given back over it, so its first tile stands
-        // still. After a fight the forge has its own top.
-        const still = box.form === "phone" ? 0 : name === "run" ? Number(/top:(\d+)(?:px)?;bottom:0;display:flex/.exec(page)![1]) - px(tagsWithAttr(forge, "data-forge-tiles")[0]!, "min-height") : forgeTopOf(page);
+        // On the run page its slab hangs from its top, whatever a raise adds under its cards. After a fight the forge has its own top.
+        const still = box.form === "phone" || name === "run" ? 0 : forgeTopOf(page);
         return { places, still };
       };
       const first = row();
-      expect(new Set(first.places).size, `${name}: a place for each card and tier`).toBe(first.places.length);
+      expect(new Set(first.places).size, `${name}: a place for each card and level`).toBe(first.places.length);
       for (const want of ["pick", "brace", "pick", "wall"] as const) {
         const before = row();
         const o = store.obs()!;
@@ -391,7 +399,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck: Object.fromEntries(kinds.map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }])) } } } as unknown as DelveState, { "2": 99 });
     };
     // Cards with dig on; the same with three rows of tiles; a keepsake; cards under the next fight's line, no raise in reach.
-    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardOneWay)];
+    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardActEnd)];
     expect(new Set(pages.map((s) => (engine.observe(s).next ?? null) === null)).size, "one names the next fight and one does not").toBe(2);
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
       const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));
@@ -418,32 +426,27 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const page = pageOf(storeOf(ore));
       const forge = page.slice(page.indexOf('data-region="forge"'));
       expect([...forge.matchAll(/data-tile-tier="([^"]*)"/g)].map((m) => m[1]!).sort()).toEqual(["2-3", "3-4"]);
-      const frames = tagsWithAttr(forge, "data-tip").filter((t) => /raise:|data-raise-short/.test(t)).map((t) => /border(?:-color)?:([^;"]*)/.exec(t)![1]);
+      const frames = tagsWithAttr(forge, "data-strip").map((t) => /--card-frame:([^;"]*)/.exec(t)![1]);
       expect(new Set(frames).size, frames.join(" | ")).toBe(2);
     }
   });
 
   // Regression (a fresh player, 2026-12-23): after a fight, with sixteen kinds to raise, the fourth row was cut under its
   // picture, with no name and no price, and nothing said that the list scrolls.
-  it("stands every row of up to twenty kinds whole on the page after a fight, its tiles higher where the rows need it", () => {
+  it("stands her cards on the ledge after a fight in rows that lift it, down to the page's foot, and past the room there is they scroll", () => {
     const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
     const page = (n: number, box: typeof BOX) => {
       const s = frame("reward-raised");
       const one = Object.values(s.inner.run.deck)[0]!;
       const deck = Object.fromEntries(kinds.slice(0, n).map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }]));
       const html = pageOf(storeOf(withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act: 3, deck } } } as unknown as DelveState, { "2": 99, "3": 99, "4": 99 })), box);
-      const grid = tagsWithAttr(html, "data-forge-tiles")[0]!;
-      const tile = px(tagsWithAttr(html, "data-action-key").find((t) => t.includes("raise:"))!, "height");
-      const rows = Math.ceil(Number(/data-forge-tiles="(\d+)"/.exec(grid)![1]) / Number(/repeat\((\d+)/.exec(html.slice(html.indexOf(grid)))![1]));
-      return { h: px(grid, "min-height"), tile, rows, tall: rows * (tile + 10) - 10 + 4 };
+      return { top: forgeTopOf(html), room: px(tagsWithAttr(html, "data-forge-tiles")[0]!, "max-height") };
     };
     for (const box of [BOX, boxOf(1728, 934)]) {
-      for (const n of [5, 10, 15, 16, 20]) {
-        const p = page(n, box);
-        expect(p.tall, `${n} kinds, ${box.size.w} by ${box.size.h}: ${JSON.stringify(p)}`).toBeLessThanOrEqual(p.h);
-      }
-      expect(page(5, box).tile, "with one row the picture has its whole height").toBe(100);
-      expect(page(40, box).tile, "however many rows, a tile holds its picture, its name and its price").toBe(76);
+      const all = [4, 8, 12, 20].map((n) => page(n, box));
+      for (const { top, room } of all) expect(top + room, "to the page's foot").toBeCloseTo(box.size.h - BAR - 8, 0);
+      for (let i = 1; i < all.length; i++) expect(all[i]!.top, `${box.size.w}: ${all.map((p) => p.top).join()}`).toBeLessThanOrEqual(all[i - 1]!.top);
+      expect(all.at(-1)!.top).toBeLessThan(all[0]!.top);
     }
   });
 
@@ -514,7 +517,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   });
 
   // 2026-12-23, asked for (of both games): "a first gift, a shop, a rest is a place and not a person". The names of
-  // keepsakes and cards (Keld's Mark) stay.
+  // keepsakes and cards (Keld's Mark) stay, and what a wall is to Wren, whom one plays, on the words of a card.
   it("is a place: no person in its picture, and none in a word of its pages, on the desk and on a phone", () => {
     const phone = boxFor({ w: 844, h: 390 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -637,7 +640,8 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     const store = bunk();
     const picks = nightsAt(store.obs())!.cards.sit;
     const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: phone.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: phone.box }))));
-    const listed = () => tagsWithAttr(page(), "data-night-card").length;
+    // The list stands under the picked card where it was, out of reach.
+    const listed = () => (/data-zone="sit" inert=""/.test(page()) ? 0 : tagsWithAttr(page(), "data-night-card").length);
     store.send({ kind: "local", msg: openNight("sit") });
     const all = listed();
     expect(all).toBeGreaterThan(1);
@@ -670,31 +674,18 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
-  // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the forge lost the raised card's tile, and its
-  // slab, centred on the page, shifted under the pointer.
-  it("keeps the forge where it stood when the night takes a card from its list", () => {
-    const room = (page: string) => tagsWithAttr(page, "data-forge-tiles").map((t) => [/data-forge-tiles="(\d+)"/.exec(t)![1], px(t, "min-height")]);
-    for (const work of ["sit", "burn"] as const) {
-      const store = bunk();
-      const before = pageOf(store);
-      const listed = new Set(forgeTiles(store.obs(), store.obs()!.legal).map((t) => ("open" in t ? t.open.card : t.short.card)?.uid));
-      press(store, nightsAt(store.obs())!.cards[work].find((c) => listed.has(c.card.uid))!.key);
-      expect(room(pageOf(store)), work).toEqual(room(before));
-    }
-  });
-
-  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace.
-  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+  // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the count sat on the card's lower corner, over the last number on Brace.
+  it("hangs a listed card's count from its frame, over nothing the card says", () => {
     const store = bunk();
     store.send({ kind: "local", msg: { t: "night", open: "sit" } });
     const counts = tagsWithAttr(pageOf(store), "data-alike");
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
-    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    // At the fire it is how many burn, and hangs over the card's top.
     store.send({ kind: "local", msg: openNight("burn") });
     const burns = tagsWithAttr(pageOf(store), "data-alike");
     expect(burns.length).toBeGreaterThan(0);
-    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:calc\(100% - 1px\)/);
   });
 
   // 2026-12-23, the coordinator: the page is the place itself, "clear with the words covered", and "the roofs whole on the phone".
@@ -751,7 +742,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(page.slice(0, page.indexOf('data-cinema="rest"')), `Act ${act}`).toContain(`data-place="${place}"`);
       const { r, of } = painted(place, { w: 1440, h: 864 }, { left: 0.06, pitch: 0.22, foot: 0.2 });
       expect(r.pixels.every(Boolean), `Act ${act}: no texel left bare`).toBe(true);
-      for (const [thing, ink] of [["the lamp", INK.lamp], ["the quilt", INK.scarf], ["the raised card", INK.bluesilver], ["the fires", INK.flame]] as const) expect(of(ink).length, `Act ${act}: ${thing}`).toBeGreaterThan(5);
+      for (const [thing, ink] of [["the lamp", INK.lamp], ["the quilt", INK.scarf], ["the raised card", INK.bluesilver], ["the activates", INK.flame]] as const) expect(of(ink).length, `Act ${act}: ${thing}`).toBeGreaterThan(5);
       return { place, turf: of(INK.hill).length, pixels: r.pixels.join() };
     });
     expect(new Set(grounds.map((g) => g.place)).size).toBe(3);
@@ -876,7 +867,7 @@ describe("a keepsake offered", () => {
     if (screen.view !== "reward") throw new Error("not a reward");
     const options = [
       { relic: "delve_relic_a" as RelicId, name: "A Horn", text: "Foes start with less Guard." },
-      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start mended." },
+      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start healed." },
     ];
     const legal: Legal<Shape>[] = [...options.map((r) => ({ key: `takeRelic:${r.relic}` as ActionKey, action: { t: "inner" as const, action: { t: "takeRelic" as const, relic: r.relic } } })), { key: "leaveRelic" as ActionKey, action: { t: "inner", action: { t: "leaveRelic" } } }];
     const obs: DelveObs = { ...o, inner: { ...o.inner, screen: { ...screen, hub: [], choice: { choice: "prizeRelic", options } } }, legal };
@@ -890,7 +881,7 @@ describe("a keepsake offered", () => {
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
     // The face is still open here, and this choice is the last: Skip says that it leaves it (digon.tsx `leavesFace`).
     expect(page).toContain(`data-tip-line="${html(skipWords(obs, options.length).relics.line)}"`);
-    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the face/);
+    expect(skipWords(obs, options.length).relics.line).toMatch(/^Take none of them\. You leave the seam/);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
@@ -1141,18 +1132,23 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she trades or sells, and each card of the pack", () => {
+  it("on the trader: each card she trades or sells, and each kind of card in the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + new Set(o.inner.run.deck.map((c) => `${c.card}:${c.tier}`)).size);
   });
 
-  it("in the deck's drawer: every card of the deck", () => {
+  it("in the deck's drawer: every kind of card in the deck", () => {
     const store = storeOf(frame("run"));
     const deck = viewOf(store, client.views.drawers[DRAWER.deck]!);
-    expect(peeks(deck)).toBe(engine.observe(frame("run")).inner.run.deck.length);
+    const held = engine.observe(frame("run")).inner.run.deck, kinds = new Set(held.map((c) => `${c.card}:${c.tier}`));
+    expect(peeks(deck)).toBe(kinds.size);
+    // Those just alike stand once, with how many there are.
+    const more = [...deck.matchAll(/data-alike="(\d+)"/g)].map((m) => Number(m[1]) - 1);
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.reduce((n, x) => n + x, kinds.size)).toBe(held.length);
   });
 });
 

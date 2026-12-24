@@ -132,6 +132,20 @@ export const COURT = {
     t.strike(0.46, [{ f: 690, t: 0.05, a: 1 }, { f: 1480, t: 0.03, a: 0.6 }, { f: 2510, t: 0.015, a: 0.3 }], 0.7, 0.0012);
     t.strike(0.55, [{ f: 700, t: 0.04, a: 1 }], 0.25, 0.0012);
   }),
+  /** In, through and drawn tight, three times. */
+  "barber.sews": fx(1150, -7, 2, (t) => {
+    for (const [at, f] of [[0, 620], [0.34, 660], [0.68, 700]] as const) {
+      t.crack(at, { f: 1900, bits: 2, spread: 0.012, peak: 0.8, give: 0.2 });
+      t.creak(at + 0.05, 0.22, { slips: [150, 340], body: [{ f, t: 0.012, a: 1 }, { f: f * 2.4, t: 0.007, a: 0.6 }], peak: 0.7, rise: 0.6, fall: 0.05 });
+    }
+  }),
+  /** All of it out at once. */
+  "barber.seam": fx(620, -3, 1, (t) => {
+    for (let i = 0; i < 9; i++) t.crack(0.026 * i, { f: 1500 - 70 * i, bits: 2, spread: 0.014, peak: 0.6 + 0.04 * i, give: 0.5 });
+    t.creak(0, 0.26, { slips: [120, 300], body: [{ f: 420, t: 0.02, a: 1 }, { f: 960, t: 0.01, a: 0.6 }], peak: 0.7, rise: 0.7, fall: 0.05 });
+    t.wet(0.24, 0.2, { f: [620, 340], peak: 0.7, bubbles: 3 });
+    t.thump(0.24, 88, 0.14, 0.7);
+  }),
   "barber.razor": fx(400, -1, 2, (t) => {
     t.band(0, 0.1, { f: [4200, 2400], q: 1.4, peak: 0.6, shape: (u) => (1 - u) ** 1.2 });
     t.crack(0.012, { f: 980, bits: 3, spread: 0.05, peak: 1, give: 0.9 });

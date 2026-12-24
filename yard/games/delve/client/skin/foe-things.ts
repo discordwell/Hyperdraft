@@ -44,6 +44,26 @@ const MODELS = {
     for (const [x, y] of [[-10,2],[-2,4],[6,2],[13,4]] as const) b(I.slate, x,y,-2.6, 1,4,1, "bed");
     for (const [x, y] of [[-3,12],[5,14],[12,12]] as const) b(I.slate, x,y,.4, 1,4,1, "bed");
   },
+  /** That step broken in two by a card laid on it, each half over on its outer edge: it shows round the card. */
+  "step-broken": m => {
+    const b = m.add.bind(m);
+    tipped(m, -17,0, 17, () => {
+      b(I.stone, 0,0,-2, 15,8,13, "bed");
+      b(I.slateLight, 0,8,-2, 13,2,13, "bed", 1);
+      b(I.slate, 5,2,-2.6, 1,4,1, "bed");
+      b(I.basalt, 14,1,-1, 2,6,11, "rock");
+    });
+    tipped(m, 22,0, -15, () => {
+      b(I.stone, -14,0,-2, 14,8,13, "bed", 1);
+      b(I.slateLight, -12,8,-2, 12,2,13, "bed", 2);
+      b(I.slate, -6,3,-2.6, 1,4,1, "bed");
+      b(I.basalt, -15,1,-1, 2,6,11, "rock");
+      b(I.stone, -10,10,1, 10,6,9, "bed", 1);
+    });
+    b(I.stone, -2,0,-5, 6,4,5, "rock", 1);
+    b(I.slateLight, 5,0,-6, 4,3,4, "rock");
+    b(I.granite, -7,0,-6, 4,2,3, "rock", 2);
+  },
   /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
   crack: m => {
     const b = m.add.bind(m);

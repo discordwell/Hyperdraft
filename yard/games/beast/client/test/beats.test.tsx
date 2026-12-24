@@ -233,8 +233,8 @@ describe("beast's cue table on the cage", () => {
     expect(fright.length).toBeGreaterThan(0);
     for (const c of fright) expect(c.seq).toBeLessThan(ran.seq);
     expect(ran.at).toBeGreaterThanOrEqual(Math.max(...fright.map((c) => c.at)));
-    // It went past its nerve: the landing that did it stamps its panic.
-    expect(all(laid, "status").some((x) => x.b.who === thingFigure(thing) && x.b.glyph === "panic")).toBe(true);
+    // It went past what it breaks at: the landing that did it stamps the push it gained.
+    expect(all(laid, "status").some((x) => x.b.who === thingFigure(thing) && x.b.glyph === "push")).toBe(true);
   });
 
   // The clean break (2026-12-22, the cards round's Part 2b): a run-in with no panic is told from a panicked one, and a
@@ -246,8 +246,8 @@ describe("beast's cue table on the cage", () => {
     const laid = layOut(view, [block("play", fright(a, 8, 0), fright(b, 8, 0), cage("panicked", 3, b), cage("ran", 1, a), cage("ran", 1, b), cage("clean:stopped", 0, a), cage("calmed", 3, b), cage("clean:halved", 0, b))], obs, obs);
     const stamps = all(laid, "status").map((x) => [x.b.who, x.b.glyph]);
     expect(stamps).toEqual([
-      [thingFigure(b), "panic"],
-      [thingFigure(a), "exact"],
+      [thingFigure(b), "push"],
+      [thingFigure(a), "into"],
       [thingFigure(b), "runs"],
       [thingFigure(a), "oneShort"],
       [thingFigure(b), "calm"],

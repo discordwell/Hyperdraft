@@ -78,14 +78,14 @@ describe("a strike of the hunt's", () => {
     expect(lost(g, s, "2:g>h")).toBe(16);
   });
 
-  it("meets its guards in the order she put them there, whichever joined first, and one order always means the same", () => {
+  it("meets its guards in the order she put them there, whichever joined first, and what means the same is written the same", () => {
     // Regression (three runs by hand, 2026-12-23): the small one named first stood second, and the big one was lost.
     const [g, s] = at(hunts([strike(9, "heavy")]), { floor: [body(5, 5), body(0, 1), body(3, 9)] });
     const left = (text: string): readonly number[] => standing(g, endTurn(g, s, text).state);
     expect([left("2:g>h,1:g>h"), left("1:g>h,2:g>h"), left("3:w,2:g>h,1:g>h")]).toEqual([[1, 3], [2, 3], [1, 3]]);
     // What she typed is written in one way, said in that order, and read back the same.
-    const written = ["2:g>h,1:g>h", "2:g>h,3:s,1:g>h", "1:g>h,2:g>h"].map((x) => payloadText(parsePayload(x) as FallPayload));
-    expect(written).toEqual(["2:g>h,1:g>h", "2:g>h,1:g>h,3:s", "1:g>h,2:g>h"]);
+    const written = ["2:g>h,1:g>h", "2:g>h,3:s,1:g>h", "1:g>h,2:g>h", "3:s,1:s,2:g>h", "2:g>h,3:s,1:s"].map((x) => payloadText(parsePayload(x) as FallPayload));
+    expect(written).toEqual(["2:g>h,1:g>h", "2:g>h,1:g>h,3:s", "1:g>h,2:g>h", "2:g>h,3:s,1:s", "2:g>h,3:s,1:s"]);
     expect(written.map((x) => payloadText(parsePayload(x) as FallPayload))).toEqual(written);
     const name = fallEndTurn.name(written[0]!, () => "", read(g, s));
     expect(name).toMatch(/^End turn: \S+ 2, then \S+ 1 guard the hunter's strike$/);

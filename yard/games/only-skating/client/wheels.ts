@@ -6,7 +6,7 @@ import { capitalize } from "../../../packages/core/src/index.ts";
 import type { DealMark } from "../../../packages/shell/src/game.ts";
 import type { Kind, RunTally } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import type { Best } from "./end.tsx";
+import type { Best } from "./counted.ts";
 import { KIND_NAME } from "./line.tsx";
 import { whole } from "./sum.tsx";
 

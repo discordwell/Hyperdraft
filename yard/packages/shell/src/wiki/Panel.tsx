@@ -20,9 +20,10 @@ import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
-import { actReached, onHard, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
+import { actReached, onHard, openPages, pagesNow, showHeld, stoodNow, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
 import type { WhyAsk } from "./store.ts";
+import { Coming, bodyStyle } from "./Layer.tsx";
 import { PLAN_PAGE, questionOf, WHY_PAGE, wiki } from "./store.ts";
 import { useTerms } from "./terms.ts";
 
@@ -91,6 +92,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
   const store = useStore();
   const phone = useForm() === "phone";
   const given = store.game.words.terms;
+  const Index = store.game.wiki?.index;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -132,7 +134,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
   return (
     <>
       {props.head == null ? box : createPortal(box, props.head)}
-      <div ref={body} data-wiki-body="" onScroll={(e) => (tops.current[depth] = e.currentTarget.scrollTop)} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
+      <div ref={body} data-wiki-body="" onScroll={(e) => (tops.current[depth] = e.currentTarget.scrollTop)} style={bodyStyle(phone)}>
         {naming.length > 0 && (
           <section data-wiki-typed="" style={place === null ? {} : { marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
             {naming.map((p) => (
@@ -147,11 +149,11 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           naming.length === 0 && (
             <>
               {store.game.wiki?.front !== undefined && <FrontRow {...store.game.wiki.front} tap={tap} onAsk={(msg) => (wiki.close(), store.send({ kind: "local", msg }))} />}
-              <WordsIndex pages={pages} terms={given} tap={tap} />
+              {Index === undefined ? <WordsIndex pages={pages} terms={given} tap={tap} /> : <section data-wiki-page="index"><Index stood={stoodNow()} tap={tap} /></section>}
             </>
           )
         ) : (
-          <PageView id={place} byId={byId} tap={tap} />
+          <PageView id={place} byId={byId} tap={tap} coming={file === undefined} />
         )}
       </div>
     </>
@@ -467,15 +469,11 @@ function MoveSigns(props: { readonly signs: readonly { readonly glyph: string; r
 /** A term page's lines that list its makers and readers, as the wiki file writes them. */
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
-export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+/** `coming`: the wiki file is on its way, so a page not here yet is not a page there is none of. */
+export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number; readonly coming?: boolean }) {
   const { game, lastDifficulty } = useStore();
   const p = props.byId.get(props.id);
-  if (p === undefined)
-    return (
-      <section data-wiki-page={props.id}>
-        <p>{WIKI_WORDS.missing}</p>
-      </section>
-    );
+  if (p === undefined) return <section data-wiki-page={props.id}>{props.coming === true ? <Coming lost={false} tap={props.tap} /> : <p>{WIKI_WORDS.missing}</p>}</section>;
   const own = p.kind === "term" ? p.id.slice(2) : undefined;
   // A term page's text ends with what makes and reads it, by name (the file's writer, packages/wiki/src/ask.ts, says it
   // for the model): the page draws those as its own sections, so the lines are not said twice.
@@ -498,21 +496,22 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
       </p>
     );
   });
+  const drawn = game.wiki?.page?.(p, hard) ?? null;
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
-      <PagePicture page={p} />
+      {drawn?.sign == null ? drawn?.whole !== true && <PagePicture page={p} /> : <span data-wiki-sign="">{drawn.sign}</span>}
       <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
       {p.short !== undefined && (
         <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
           <Words text={p.short} not={own} way="link" />
         </p>
       )}
-      {out}
-      <Questions of={p.questions ?? []} own={own} />
+      {drawn?.body ?? out}
+      {drawn?.whole !== true && <Questions of={p.questions ?? []} own={own} />}
       {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
       {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
-      <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />
-      {p.kind !== "term" && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
+      {drawn?.whole !== true && <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />}
+      {p.kind !== "term" && drawn?.whole !== true && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
     </article>
   );
 }
