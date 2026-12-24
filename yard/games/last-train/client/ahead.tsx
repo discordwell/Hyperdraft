@@ -12,6 +12,8 @@ import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, EnemyId } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { InputKind } from "../../../packages/shell/src/app/input.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -41,6 +43,7 @@ import type { FightObs, GlyphName, Lay, LtObs, Model, Pull, PullPrice, TrainLayo
 import type { Badge, BarMark } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { lineGives } from "./gives.ts";
+import { MOVE_IT } from "./phone/words.tsx";
 import { cardSides } from "./sides.ts";
 import { often } from "./words.tsx";
 
@@ -645,7 +648,7 @@ export function StaysMark(props: { readonly stands: boolean }) {
 }
 
 /** When a carriage does its Play line, in the words of its mark. */
-const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
+const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", ends: "It is destroyed as this turn ends, and does its Play line", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
 /** What the mark says: when, how often, and the line itself, as its card says it. */
 const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
 
@@ -690,6 +693,28 @@ export function CowsMark(props: { readonly n: number; readonly herd: number }) {
     <span {...tip} data-cows={props.n} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
+    </span>
+  );
+}
+
+/** A carriage that can be moved now: it activates as it is, or only stands somewhere else. */
+export type Moves = "activates" | "stands";
+/** What that mark says, for the hand that plays. */
+export const movesSaid = (moves: Moves, kind: InputKind): { readonly title: string; readonly line: string } => ({ title: "Move", line: `${kind === "touch" ? MOVE_IT.touch : MOVE_IT.mouse}${moves === "activates" ? ", and it activates" : ""}.` });
+/**
+ * The mark on a carriage that can be moved now, on the corner of its card: the arrows its card has in the hand, with the
+ * burst of an activation where moving it brings one. Regression (a stranger's look, 2026-12-24): a Moove Over just played
+ * left no sign on the page that anything could be moved, nor that it was over. `under`: what holds the carriage back stands
+ * on that corner already.
+ */
+export function MoveMark(props: { readonly moves: Moves; readonly under: boolean }) {
+  const look = MARK[useForm()];
+  const said = movesSaid(props.moves, useInputKind());
+  const tip = useTip(said, { focusable: false, page: "t:move" });
+  return (
+    <span {...tip} data-can-move={props.moves} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -8, top: props.under ? 14 : -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", lineHeight: 1, zIndex: 1 }}>
+      <Glyph name="move" size={look.px + 1} />
+      {props.moves === "activates" && <Glyph name="fire" size={look.px} />}
     </span>
   );
 }

@@ -330,7 +330,7 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
       whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], lever: "end" });
       expect([k, ctx.s.cars["1"]]).toEqual([k, 1]);
     }
-    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but coupling never costs less than ${floor}\\. Until you end your turn you can take a card you coupled back\\.`));
+    expect(ruleText("train.lay")).toMatch(new RegExp(`Either way it costs its cost, but coupling never costs less than ${floor} unless the card says so\\. Until you end your turn you can take a card you coupled back\\.`));
     expect(ruleText("train.lay")).not.toMatch(/\d+ less(?! than)|cheaper|for free/);
   });
 

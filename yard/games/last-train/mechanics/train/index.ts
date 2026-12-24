@@ -34,7 +34,7 @@ import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, aloft, setAim } from "./aim.ts";
 import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } from "./fling.ts";
-import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem, moveCarriage, moveMenu, moveName, moveOf, moveProblem, movesRead, swapMenu } from "./lays.ts";
+import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem, moveCarriage, moveMenu, moveName, moveOf, moveProblem, movesRead, swapMenu, linesLaid } from "./lays.ts";
 import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
@@ -334,7 +334,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     if (es === null || s === null) return cardWords(game, card, tier, held);
     const ctx = ctxOf(es, s);
     const uid = now!.inHand as unknown as number;
-    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx), costs: playCost(ctx, uid), lays: layCost(ctx, uid), ...blowOf(s, uid) });
+    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx), costs: playCost(ctx, uid), lays: layCost(ctx, uid), lines: linesLaid(ctx, uid), ...blowOf(s, uid) });
   },
   relicInDeck: fittingWorth,
   relicText: (game, relic, run) => relicWords(game, relic, run),

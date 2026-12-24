@@ -15,6 +15,7 @@ import { showsOn } from "./foe-words/bottles.ts";
 import { holderOf } from "./foes.ts";
 import { blowOf } from "./hire.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
+import { wouldActivate } from "./lays.ts";
 import type { NextTurn } from "./marks.ts";
 import { nextTurn } from "./marks.ts";
 import type { Place } from "./rows.ts";
@@ -43,6 +44,8 @@ export type FlatcarView = {
   readonly alight: number | null;
   /** Whether that fire goes out then, and the carriage stays. */
   readonly goesOut: boolean;
+  /** Moved by hand now it activates (lays.ts `wouldActivate`); absent for one that would not. */
+  readonly movedActivates?: true;
   /** The damage it has dealt this turn, for one a foe has a copy of (foe-words/copies.ts); absent for one with none. */
   readonly copied?: number;
   /** The cards whose Play lines it does each turn, the older first, for one that does those of cards played; none yet, where none was. Absent for any other. */
@@ -177,7 +180,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const taken = ctx === null ? 0 : wear(ctx, f).worn;
     const far = ctx !== null && !reachesFoes(ctx, f);
     const chip = `${far ? "It isn't beside him, so it can't hit him.\n" : ""}${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${plays === null || sits !== null ? "" : doesAgain(plays)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
-    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}) });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0, ...(ctx !== null && wouldActivate(ctx, uid) ? { movedActivates: true } : {}), ...(plays === null ? {} : { plays }), ...(isCopied(s, uid) ? { copied: s.turn.copied?.[String(uid)] ?? 0 } : {}), ...(far ? { far: true as const } : {}) });
   }
   const view: TrainView = {
     heat: s.heat,

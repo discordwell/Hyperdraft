@@ -213,7 +213,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   freeBack: () => reads(T.couple),
   laidTimes: () => ({ ...ACTIVATES, reads: [T.couple] }),
   bothLines: () => reads(T.play, T.couple),
-  moves: (h) => ({ makes: "activate" in h && h.activate === true ? [T.move, T.activate, T.repeat] : [T.move] }),
+  moves: (h) => ({ makes: "activate" in h ? [T.move, T.activate, T.repeat] : [T.move] }),
   twice: () => ACTIVATES,
   alightTimes: () => ({ ...ACTIVATES, reads: [T.alight] }),
   burnLate: () => reads(T.alight),

@@ -358,9 +358,9 @@ describe("the signs on a card in the hand", () => {
     expect(wearing("hand")).toEqual(["all_change", "copycow", "cut_loose", "return_ticket", "twice_cooked"]);
     expect(gives("copycow")).toBe("hand 1, + / +");
     expect(gives("fire_drill")).toBe("guard 8, + / +");
-    expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, play-line 1, +", "play-line 2, + / for 1, play-line 2, +"]);
+    expect([gives("milk_it"), gives("milk_it", 1)]).toEqual(["play-line 1, + / for 1, couple play-line, +", "play-line 2, + / for 0, couple play-line, +"]);
     expect(gives("go_down_swinging")).toBe("play-line ×2, + / (play-line)");
-    expect(gives("moove_over")).toBe("guard 7, move, + / move");
+    expect(gives("moove_over")).toBe("guard 7, move, + / move, +");
     expect([gives("twice_cooked"), gives("twice_cooked", 1)]).toEqual(["upgrade 1, light 1, + / (hand 1)", "upgrade 2, light 2, + / (hand 1)"]);
     expect(gives("all_change")).toBe("change / hand 1, +");
     expect([gives("carry_on"), gives("carry_on", 1)]).toEqual(["fire, label 1, + / (label 2)", "fire, label 2, + / (label 2+)"]);

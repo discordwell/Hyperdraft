@@ -63,7 +63,7 @@ import { betsOn } from "../mechanics/train/foe-words/bets.ts";
 import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
-import { foeDataOf } from "../mechanics/train/data.ts";
+import { dataOf, foeDataOf } from "../mechanics/train/data.ts";
 import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, movesAgain, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding, holdsNow } from "../mechanics/train/holds.ts";
 import { idleNow } from "../mechanics/train/idle.ts";
@@ -259,6 +259,12 @@ function movesNow(es: EncSim, ts: TrainState): readonly Action[] {
 
 const NAMELESS = (): string => "";
 
+/** Whether the card coupled there is what lets her couple on a loaded carriage. */
+function letsSwing(s: GameState, flatcar: number): boolean {
+  const uid = s.screen.screen === "encounter" ? (s.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.cars[at(flatcar)] : undefined;
+  const c = uid === undefined ? undefined : s.run.deck[uid as unknown as CardUid];
+  return c !== undefined && dataOf(game)(c.card)?.coupled[c.tier > 0 ? 1 : 0].some((a) => a.do === "while" && a.what === "swingLay") === true;
+}
 /** A lay and a lift as the train's own acts (core `Mechanic.acts`). */
 const actOf = (a: LtAction & { readonly t: "lay" | "lift" }): Action => ({ t: "mech", id: TRAIN, payload: a.t === "lay" ? layPayload(a) : liftPayload(a.card) });
 
@@ -1031,13 +1037,14 @@ export const engine: Engine<Shape> = {
     left: (p, s) => withOpened(p, s.inner),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight ends on a payload: here, each card the payload lays is
-  // laid on its flatcar, in flatcar order, then the whistle. Every other key is the pack's own.
+  // laid on its flatcar, in flatcar order, but over the card that lets her couple on a loaded one (All Change!) last, for it
+  // goes then; and then the whistle. Every other key is the pack's own.
   pack: {
     state: (s) => s.inner,
-    route: (_s, keys) =>
+    route: (s, keys) =>
       keys.flatMap((k): ActionKey[] => {
         const w = k.startsWith(END) ? parsePayload(k.slice(END.length)) : null;
-        if (w !== null) return [...w.lays.map(layKey), endKey(w.lever)];
+        if (w !== null) return [...w.lays.filter((l) => !letsSwing(s.inner, l.flatcar)), ...w.lays.filter((l) => letsSwing(s.inner, l.flatcar))].map(layKey).concat(endKey(w.lever));
         // A card laid or taken back inside the turn has the page's own short key.
         const own = k.startsWith(MECH) ? k.slice(MECH.length) : "";
         return [(own.startsWith("lay:") || own.startsWith("lift:") ? own : k) as ActionKey];

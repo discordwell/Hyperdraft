@@ -33,11 +33,11 @@ export const WORKS_CARDS = {
     name: "Moove Over", rarity: "common", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "block", n: 7 }, { do: "while", what: "moves", till: "turnEnd" }],
-      [{ do: "block", n: 7 }, { do: "while", what: "moves", activate: true, till: "turnEnd" }],
+      [{ do: "block", n: 7 }, { do: "while", what: "moves", activate: 1, till: "turnEnd" }],
     ],
     coupled: [
-      [{ do: "while", what: "moves" }],
-      [{ do: "while", what: "moves", activate: true }],
+      [{ do: "while", what: "moves", activate: 1 }],
+      [{ do: "while", what: "moves", activate: 2 }],
     ],
   },
   // Moove Over has its place in the offers since 24 December 2026.
