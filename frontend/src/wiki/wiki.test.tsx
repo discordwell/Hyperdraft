@@ -7,7 +7,7 @@ import MatchPage from '../table/Match';
 import { markIntro } from '../table/memory';
 import { defineGame, loadGame } from '../table/module';
 import type { Board, Move, Page } from '../table/types';
-import { numbersOn } from './Over';
+import { numbersOn, wornOn } from './Over';
 import WikiPage from './Page';
 
 vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -149,6 +149,17 @@ describe('over a match', () => {
   });
 
   // The browser goes back a moment after it is told to: two quick presses went back twice, and off the match.
+  it.each([
+    ['<b class="t-now">9</b><b class="t-now">8</b><p>Vulture</p>', 'Vulture 9 / 8'],
+    ['<b>70</b>', '70'],
+    ['<b>12</b><b>2</b>', ''], // a hull and its Sonar: "Flagship Fenris 122"
+    ['<span data-pile="you.graveyard"><b>7</b></span>', ''],
+  ])('says of a thing the numbers that say themselves what they are: %s', (html, worn) => { // 2026-12-24: "Vulture 98"
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    expect(wornOn(el.querySelector<HTMLElement>('[data-pile] b') ?? el)).toBe(worn);
+  });
+
   it('is left by the way back, and by two quick presses of Escape no further than the match', async () => {
     await sit();
     act(() => go(-1));
