@@ -7,12 +7,13 @@
 import type { EncSim } from "../../../../packages/core/src/index.ts";
 import type { Colour, FallState, ManaCost, Source } from "../types.ts";
 import { COLOUR_WORD, COLOURS } from "../types.ts";
-import { cardByUid, faceAt, wordsOf } from "./data.ts";
+import { cardByUid, faceAt, wholeCost, wordsOf } from "./data.ts";
 import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
+import { lampsNow } from "./own.ts";
 import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { fallTuning } from "./tuning.ts";
-import { SHUT, WAITS, gives } from "./verbs/ground.ts";
+import { SHUT, WAITS, blindTo, gives } from "./verbs/ground.ts";
 import { MORE_MANA, NEXT_FREE } from "./verbs/index.ts";
 
 /** How many sources she may lay on her first turn and on each after it: what she holds and who is with her adds to both. */
@@ -31,17 +32,17 @@ export function refillMana(es: EncSim, s: FallState): void {
   delete s.flags[SHUT];
   for (const x of s.sources) {
     x.rested = false;
-    gives(s, x);
+    gives(es, s, x);
   }
-  for (const c of s.stones.colours ?? []) s.mana[c] += 1;
+  for (const c of s.stones.colours ?? []) if (!blindTo(es, s, c)) s.mana[c] += 1;
   const each = laysEach(es, s);
   // What a keepsake gave as the fight opened is for the first turn.
   s.lays = es.enc.turn <= 1 ? each.first + s.lays : each.later;
 }
 
-/** Unspent mana is gone, but for what her followers hold for her. */
+/** Unspent mana is gone, but for what her followers and a keepsake hold for her. */
 export function loseMana(es: EncSim, s: FallState): void {
-  const held = Math.min(manaNow(s), floorSum(es, s, "hold"));
+  const held = Math.min(manaNow(s), floorSum(es, s, "hold") + keepsakeStatic(es, s, "hold"));
   if (held > 0) s.flags[WAITS] = held;
   s.flags[SHUT] = 1;
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
@@ -53,10 +54,37 @@ const open = (s: FallState): readonly Source[] => s.sources.filter((x) => !x.res
 /** All the mana she has now. */
 export const manaNow = (s: FallState): number => s.mana.glow + s.mana.drift + s.mana.heat + s.mana.any + open(s).length;
 
+// ---- a hunter that blinds her to a colour (rules 9: The Flasher) --------------------------------------------------------------
+
+/** The flags of how much mana she has spent this turn on cards of each colour, against such a hunter alone. */
+const SPENT = "turn.spent.";
+/**
+ * How much mana she has spent this turn on cards of each colour: all that a card cost her counts for its colour, and for both
+ * of a card of two. A card of none counts for none. What the mana was that paid for it is no matter: the generic part of a
+ * cost is paid by the game's own choice, and what goes dark is to be hers.
+ */
+export const spentOn = (s: FallState): Readonly<Record<Colour, number>> => ({ glow: s.flags[`${SPENT}glow`] ?? 0, drift: s.flags[`${SPENT}drift`] ?? 0, heat: s.flags[`${SPENT}heat`] ?? 0 });
+/** The colours she is blinded to through her next turn, were this one to end now: as many as the hunter has lamps open, and none of two she has spent as much on where only one of them could be. */
+export function blindNext(es: EncSim, s: FallState): readonly Colour[] {
+  const [spent, lamps] = [spentOn(s), lampsNow(es, s)];
+  return COLOURS.filter((c) => spent[c] > 0 && COLOURS.filter((k) => spent[k] >= spent[c]).length <= lamps);
+}
+/** How many of her sources and stones give nothing while she is blind to these. */
+export const lostTo = (s: FallState, blind: readonly Colour[]): number =>
+  s.sources.filter((x) => x.colours.length < 3 && x.colours.every((c) => blind.includes(c))).length + (s.stones.colours ?? []).filter((c) => blind.includes(c)).length;
+
 // ---- what a card costs now --------------------------------------------------------------------------------------------------
 
 /** The flags of a fight that a follower and a trick have been cast: the first of each may cost less. */
 export const CAST = { follower: "cast a follower", trick: "cast a trick" } as const;
+
+const CAST_OF = "turn.cast.";
+/** The colours she has cast no card of yet this turn. */
+export const uncast = (s: FallState): readonly Colour[] => COLOURS.filter((c) => s.flags[`${CAST_OF}${c}`] === undefined);
+/** She has cast this card, for a keepsake that counts the first of each colour in a turn. */
+export function castColours(es: EncSim, s: FallState, colours: readonly Colour[]): void {
+  if (keepsakeStatic(es, s, "colour_less") > 0) for (const c of colours) s.flags[`${CAST_OF}${c}`] = 1;
+}
 
 /** How much less a card costs for each time it rose: the word's own, and what The Night Rise adds to it. */
 export const eachRise = (es: EncSim, s: FallState): number => fallTuning(es.game).rise + (s.kept.length > 0 ? keptStatic(es, s, "risesoff") : 0);
@@ -84,6 +112,7 @@ function off(es: EncSim, s: FallState, uid: number): number {
     n += Math.max(0, Number(own(c)));
   }
   n += offNow(es, s, uid);
+  if (card.data.kind !== "source") n += keepsakeStatic(es, s, "colour_less") * uncast(s).filter((c) => card.data.colours.includes(c)).length;
   if (card.data.kind === "follower") {
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
   } else if (card.data.kind === "trick") {
@@ -235,6 +264,7 @@ export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost): void
   const p = planOf(s, cost);
   const problem = payProblem(s, cost);
   if (problem !== null) throw new Error(`the fall cannot pay this cost: ${problem}`);
+  if (lampsNow(es, s) > 0) for (const c of cardByUid(es, uid)?.data.colours ?? []) s.flags[`${SPENT}${c}`] = (s.flags[`${SPENT}${c}`] ?? 0) + wholeCost(cost);
   for (const c of COLOURS) s.mana[c] -= p.pool[c];
   s.mana.any -= p.any;
   for (const x of p.seams) x.rested = true;

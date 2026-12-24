@@ -157,6 +157,8 @@ const MS = {
   partFell: { on: 760, off: 220 },
   broods: { on: 560, off: 160 },
   drops: { on: 900, off: 240 },
+  blinds: { on: 620, off: 220 },
+  secondLamp: { on: 900, off: 240 },
 } as const;
 type Move = keyof typeof MS;
 /** How long the cards of a look nobody is asked about are there, coming in it, and how far they are on their way before anything else. */
@@ -1009,6 +1011,9 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return [own(lv, "partFell", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
       case FALL_EV.broods:
         return actor === null ? [] : [own(lv, "broods", FIG.foe(actor), { n: e.n })];
+      case FALL_EV.blinds:
+      case FALL_EV.secondLamp:
+        return [own(lv, e.ev === FALL_EV.blinds ? "blinds" : "secondLamp", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
       case FALL_EV.steals:
       case FALL_EV.drops:
         return [own(lv, e.ev === FALL_EV.steals ? "steals" : "drops", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];

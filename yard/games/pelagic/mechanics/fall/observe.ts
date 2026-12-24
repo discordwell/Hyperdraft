@@ -20,10 +20,11 @@ import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsake
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { countWhat, floorNow, mealGives, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
+import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { CAST, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree } from "./mana.ts";
+import { CAST, blindNext, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn, uncast } from "./mana.ts";
+import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -198,7 +199,7 @@ export type HunterView = {
 type FollowerNumbers = Pick<FollowerView, "printed" | "now" | "plate" | "growth" | "sword" | "pump" | "damage" | "holes" | "slimed" | "stung" | "strikes" | "young">;
 type KinNumbers = Pick<KinView, "printed" | "now" | "plate" | "growth" | "damage" | "stung" | "dazzled">;
 /** The numbers of a fight at one moment of a step (stand.ts): followers by id, kin by uid. */
-export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "fall"> & {
+export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "blind" | "fall"> & {
   readonly followers: Readonly<Record<string, FollowerNumbers>>;
   readonly kin: Readonly<Record<string, KinNumbers>>;
   readonly hunter: Pick<HunterView, "growth" | "stung" | "dazzled"> | null;
@@ -276,6 +277,7 @@ export type KeepsakeView = { readonly relic: string; readonly name: string; read
 /** A card of her draw pile under Carmine's ink. */
 export type CoveredView = { readonly card: number; readonly kind: string; readonly name: string; readonly tier: number };
 /** What becomes of one as the hunt's turn begins: `lacks` more damage to him would clear it, 0 for one that comes clear. */
+export type BlindView = { readonly spent: Readonly<Record<Colour, number>>; readonly now: readonly Colour[]; readonly next: readonly Colour[] };
 export type CoverView = { readonly card: number; readonly lacks: number };
 export type FallView = {
   readonly followers: readonly FollowerView[];
@@ -350,6 +352,8 @@ export type FallView = {
   readonly covered: readonly CoveredView[];
   readonly covers: readonly CoverView[];
   readonly inked: readonly CoveredView[];
+  /** Against a hunter that blinds her to the colour she spends most on: what she has spent on each this turn, which give her no mana in this one, and which would give none in the next if this one ended now. Null in any other hunt. */
+  readonly blind: BlindView | null;
   /** The cards of hers he has, in the order he took them; and, for the orders shown, which he takes (`EndView`). */
   readonly loot: readonly LootView[];
   readonly steals: StealView | null;
@@ -626,6 +630,7 @@ const FIRSTS: Readonly<Record<string, (s: FallState) => boolean>> = {
   first_thrice: (s) => s.flags[CAST.follower] !== undefined,
   firsttrick_free: (s) => s.flags[CAST.trick] !== undefined,
   trick_less: (s) => s.ledger.turn.tricks > 0,
+  colour_less: (s) => uncast(s).length === 0,
   twin: (s) => s.flags[TWIN] !== undefined,
   firststriker: (s) => s.flags[FIRST] === LANDED,
   sails: (s) => Object.keys(s.flags).some((k) => k.startsWith(SAILS)),
@@ -730,11 +735,14 @@ function packOf(told: readonly Told[]): readonly PackView[] {
 }
 
 /** Her sources, how many more she may lay, and what she may spend. */
-const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow"> => ({
-  sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested })),
+const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "blind"> => ({
+  // One of two colours that she is blind to one of has given the other, as a source of that alone does.
+  sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested && !(x.colours.length === 2 && x.colours.filter((c) => blindTo(es, s, c)).length === 1) })),
   lays: laysNow(s),
   mana: { ...s.mana },
   manaNow: manaNow(s),
+  // From the flash on a colour is dark, which is before the turn it gives nothing in.
+  blind: lampsNow(es, s) === 0 ? null : { spent: spentOn(s), now: COLOURS.filter((c) => (s.flags[`${BLIND}${c}`] ?? 0) >= es.enc.turn), next: blindNext(es, s) },
 });
 
 export function standOf(es: EncSim, s: FallState): Stand {
@@ -932,6 +940,7 @@ function hunterLines(v: FallView): string[] {
   if (v.loot.length > 0) out.push(`He has ${andList(v.loot.map((x) => x.name))} of your hand.`);
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each small one still standing.`);
   if (v.inked.length > 0) out.push(`Gone under his ink: ${andList(v.inked.map((c) => c.name))}.`);
+  if (v.blind !== null) out.push(`Spent this turn: ${andList(COLOURS.map((c) => `${v.blind!.spent[c]} on ${COLOUR_WORD[c]}`))}, so ${v.blind.next.length === 0 ? "every colour gives you mana next turn" : `${andList(v.blind.next.map((c) => COLOUR_WORD[c]))} ${v.blind.next.length === 1 ? "gives" : "give"} you none next turn`}.`);
   if (v.covered.length > 0) out.push(`Under his ink, the next to be drawn first: ${andList(v.covered.map((c) => c.name))}.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   const first = v.arrivals.find((x) => x.every);

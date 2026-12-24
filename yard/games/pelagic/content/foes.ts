@@ -331,6 +331,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(4)], [heavy(13), light(5), light(3)], [light(7), light(6), light(5)], [heavy(15), light(6), light(5)], [light(9), light(7), light(6)], [heavy(17), light(7), light(6)]],
     frenzy: [[light(10), heavy(16), light(8)]],
     turned: { turns: [[squeeze(4), light(5), light(4)], [squeeze(5), light(6), light(5)], [squeeze(7), light(7), light(6)], [squeeze(9), light(8), light(7)]], frenzy: true } },
+  // What to spend her mana on: as much on one colour as on another and none goes dark, or all on one now and all on the other
+  // next turn. Once both her lamps are open the first way is shut, and whoever spends on two colours has neither next turn.
+  "boss-2c": { name: "The Flasher", health: 100, how: "reach",
+    own: { word: "blinds", at: 52, says: "The colour you spend most on gives you no mana next turn." },
+    turns: [[grow(1)], [light(10), light(8), light(5)], [heavy(15), light(9), light(7)], [light(12), light(10), light(8)], [heavy(17), light(10), light(8)], [light(13), light(11), light(9)], [heavy(19), light(11), light(9)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(11), light(9)], [heavy(18), light(11), light(9)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes, who guards and who eats, turn about: whoever met it last turn is worth half of what a fresh one is until it
   // has eaten. Its guards are slimed too since 2026-12-23: a deck that held back until one great turn never felt the rule.

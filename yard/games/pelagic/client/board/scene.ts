@@ -1438,6 +1438,26 @@ export class Scene {
         }
         this.after(this.calm ? 0 : secs * 0.7, () => (a.play = a.gone ? a.play : null));
         return;
+      case "blinds": {
+        // Her lamp goes off in the colour it burns in, and what gives that colour is dark from then on (pool.tsx).
+        a.play = { strike: 1, coil: 0, tense: 0 };
+        this.after(this.calm ? 0 : secs * 0.25, () => {
+          this.burst(a.x + a.f * a.w * 0.36, a.y, WATER.theirs, 20, 300);
+          this.ring(a.x + a.f * a.w * 0.36, a.y, a.w * 0.7);
+        });
+        this.after(secs * 0.7, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "secondLamp": {
+        // Hit to the quick, she has the other one open too.
+        a.tween = null;
+        a.play = { hit: 1, coil: 0, strike: 0.5, tense: 0 };
+        a.shake = this.calm ? 0 : 1.1;
+        this.mood.quake = Math.max(this.mood.quake, 0.9);
+        for (let i = 0; i < 2; i++) this.after(this.calm ? 0 : 0.1 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
       case "steals": {
         // The card is at his mouth, and it shuts on it.
         this.counted = n;
