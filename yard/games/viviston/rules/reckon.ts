@@ -58,7 +58,7 @@ export function comesBack(book: Book, s: RunState, { back = [] }: Group): readon
   const most = [...cost].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).slice(0, back.length).map(([kind, blood]): ComesBack => ({ kind, blood }));
   return [...back.filter((kind) => !cost.has(kind)).slice(0, back.length - most.length).map((kind) => ({ kind, blood: 0 })), ...most.reverse()];
 }
-const backIn = (book: Book, s: RunState, g: Group): { readonly back?: readonly ComesBack[] } => (g.back === undefined ? {} : { back: comesBack(book, s, g) });
+export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonly back?: readonly ComesBack[] } => (g?.back === undefined ? {} : { back: comesBack(book, s, g) });
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: Arrives } => (arrives === undefined ? {} : { arrives });
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood and the lights by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {

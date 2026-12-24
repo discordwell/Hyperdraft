@@ -390,7 +390,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
     return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
   }
   const { pays } = stop;
-  const last = stop.kind === "boss" && obs.act === obs.acts;
+  const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull);
   // Who stands there takes what room it needs, and what they carry has the rest.
   const foes = whoOf(stop.foes);
   const tight = !phone && box.size.w < 1600;
@@ -430,7 +430,8 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
       {stop.group !== null && (
         <>
           <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
-          {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
+          {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{blood}</i>}</span>)}</section>}
+          {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
               <h3>{CHART.carries}</h3>

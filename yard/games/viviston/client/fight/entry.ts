@@ -4,10 +4,12 @@
 // its shadow, further down than its place, stands wide open over her, shuts once before her, and only then goes back up.
 // Under the Winter Garden she turns cold and pale from the bow to the stern, her hands go stiff, and it slides in without a
 // sound. Before Absolute the light goes out strip by strip, as shutters fall, and with the last of them it stands there. What
-// is written of it comes as it rests. A press cuts all of it. It is given the board's clock and keeps none of its own.
+// is written of it comes as it rests. Before Appeal it is dark, then a blind wall stands there, and one niche of it after the
+// other is light: in each a ship that hurt her in this run, and the blood it took; then the first of them comes out. A press cuts all of it. It is given the board's clock and keeps none of its own.
 
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
+import type { Rises } from "./niches.ts";
 import type { Ev } from "./seam.ts";
 
 /** Seconds since the board was there, at the normal pace. The Harrow follows its shadow so closely that this is still at her tail. */
@@ -17,11 +19,14 @@ const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
 /** The shutters: how many, one after the other by so much, each down in so long; and when the last one is. */
 const STRIPS = 7, APIECE = 0.25, DROPS = 0.2, SHUT = FALLS + (STRIPS - 1) * APIECE + DROPS;
 /** What becomes of the light, when the ship sets out, and when its one sound and its music begin. `stiff`: her hands don't draw in, they stop. */
-type Way = { readonly light: "shadow" | "cold" | "strips"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
+type Way = { readonly light: "shadow" | "cold" | "strips" | "niches"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
 /** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
 const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
+/** Appeal: when it is heard, and its wall stands so long after that; when each of its niches is light, as its ship is heard behind it (client/sound/appeal.ts), and how long that takes; and when the first ship comes out. */
+const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
+  appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
   everythingInItsPlace: { light: "strips", comes: SHUT, heard: SHUT, stiff: false, over: OVER },
@@ -47,7 +52,7 @@ export class Entry {
   private readonly quick: number;
   private readonly way: Way;
   private began: number | null = null;
-  private readonly told = new Set<string>();
+  private readonly told = new Set<number>();
   /** Its own painted outline, if it has one. */
   private readonly own: () => HTMLImageElement | null;
   constructor(id: string, kind: string, quick: number, own: () => HTMLImageElement | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; this.way = WAYS[kind] ?? SHADOW; }
@@ -58,15 +63,17 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : [])] as const)
-      .filter(([at, e]) => !this.told.has(e.t) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at)).map(([, e]) => e);
-    for (const e of all) this.told.add(e.t); return all;
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : [])] as const)
+      .filter(([at, e]) => !this.told.has(at) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at));
+    for (const [at] of all) this.told.add(at); return all.map(([, e]) => e);
   }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
   off(id: string, rides: boolean, now: number): number | null {
     const t = this.t(now) - this.way.comes;
+    // The wall is where it is, and its ships stand in it.
+    if (this.way.light === "niches") return id === this.id ? 0 : null;
     if ((id === this.id || rides) && this.way.light === "shadow") { const q = share(t / (HARROW.there - HARROW.sets)); return (1 - q) ** 2.4; }
     if (id === this.id || rides) return this.way.light === "strips" ? (t < 0 ? 1 : 0) : t <= 0 ? 1 : Math.exp(-SPENT * t) * (Math.cos(GIVES * t) + (SPENT / GIVES) * Math.sin(GIVES * t));
     return t < COMPANY ? 1 : null;
@@ -82,12 +89,16 @@ export class Entry {
   /** How far a hand is drawn in, 0 to 1: the `i`th from the ship. */
   draws(i: number, now: number): number { if (this.way.stiff) return 0; const t = this.t(now) - this.way.comes - 0.1 - i * APART; return ease(t / IN) * (1 - ease((t - STAY) / OUT)); }
 
+  /** How much is seen of each niche of Appeal and of its stone; and when its first ship comes out, by the board's clock. */
+  rises(now: number): Rises | undefined { if (this.way.light !== "niches") return undefined; const t = this.t(now); return { niches: CASES.at.map((at) => ease((t - at) / CASES.in)), stone: ease((t - HEARD) / CASES.stone), full: t < CASES.sets }; }
+  letsOut(): number | null { return this.way.light !== "niches" || this.began === null ? null : this.began + CASES.sets * this.quick; }
+
   // ---- the light ----
   /** Where she and her arms are in the window, small: nothing else there can have a shadow or the cold on it. */
   private lit: CanvasRenderingContext2D | null = null; private asked = false; private cast: HTMLCanvasElement | null = null; private laid: CanvasRenderingContext2D | null = null;
   /** Looks at her for as long as that lasts, for she moves. What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame. */
   looks(w: number, h: number, now: number, seen: () => readonly (HTMLCanvasElement | null)[]): void {
-    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
+    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "niches" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
       this.asked = false; this.lit ??= paper(w / 4, h / 4);
@@ -128,6 +139,8 @@ export class Entry {
       c.addColorStop(0, "rgba(226,242,248,0)"); c.addColorStop(0.75, "#eaf7fb"); c.addColorStop(1, "#bcd6e2"); l.fillStyle = c; l.fillRect(0, 0, width, height);
     });
   }
+  /** That of the niches is on the wall itself (`niches.ts`). */
+  private niches(): void { /* nothing lies over her */ }
   /** One after the other they fall, from her bow to her stern, over all there is; and behind the last it stands there and they open. */
   private strips(g: CanvasRenderingContext2D, w: number, h: number, now: number): void {
     const t = this.t(now) - FALLS, dark = NIGHT * (1 - ease((t + FALLS - SHUT - 0.04) / (OVER - SHUT - 0.04))), wide = w / STRIPS; if (t <= 0 || dark <= 0) return;

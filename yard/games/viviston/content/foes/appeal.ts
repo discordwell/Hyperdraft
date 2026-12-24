@@ -21,7 +21,7 @@ export const appeal = foe({
   act: 3, hull: 3, tally: true, pull: 16, wreck: 20, parts: [], n: { mend: 8, every: 3, weighs: 20 }, meek: true,
   text: "The three ships that hurt us most in this run come back, a new one every {every:nth} turn. Each one we break gives back the blood it took. Unless it's caught, it mends them by {mend} a turn.",
   // The next one is on its way as soon as nobody is left out there.
-  plan: (_f, _turn, _roll, _n, c): readonly Act[] => [...(out(c).length > 0 ? [{ t: "nurse" }] : []), ...((c.s.comes ?? []).length > 0 ? [{ t: "sends" }] : [])],
+  plan: (_f, _turn, _roll, n, c): readonly Act[] => [...(out(c).length > 0 ? [{ t: "nurse", n: n.mend }] : []), ...((c.s.comes ?? []).length > 0 ? [{ t: "sends" }] : [])],
   does: {
     nurse: { text: "Mends the others.", run: (c, _f, n) => { for (const g of out(c)) if (g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } },
     sends: {
