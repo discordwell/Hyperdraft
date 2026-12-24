@@ -1167,7 +1167,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
           if (room === undefined) return null;
           const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
           const boss = s.kind === LAST_STOP ? (bossOf(g, last)?.name ?? null) : null;
-          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g, map)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g, map).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
         })}
         {/* What the route left behind, beside the rooms, never washed with a room walked past (BRIEF 5.27). */}
         {map.stops.flatMap((s) => {
@@ -1321,7 +1321,7 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
         const r = rooms.get(s.id);
         if (r === undefined) return null;
         const boss = s.kind === LAST_STOP ? (bossOf(g, last)?.name ?? null) : null;
-        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, last) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g, map)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g, map).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {map.stops.map((s) => {
         const r = rooms.get(s.id);

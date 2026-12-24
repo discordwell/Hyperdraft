@@ -16,6 +16,10 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
+import { FURNACE } from "../../audio/cues.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { GATES } from "../../content/act3/index.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight, thingId as keyed } from "../../test/helpers/foe-fight.ts";
@@ -32,6 +36,7 @@ import { LANDS } from "../skin/motions.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, STANDS_EMPTY, UNFOLDS } from "../room-door.ts";
 import { ROOM_ACTS, ruthAt } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
+import { CHANGES, FURNACE_OPENS } from "../unlocks.ts";
 import { standing } from "../table.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -764,6 +769,27 @@ describe("beast's cue table on the cage", () => {
     expect(wrong).toEqual([]);
     // The runs met what the cage does at a turn's end and in its middle, so the three readings are not empty.
     expect(["ran", "panicked", "shut", "burst", "held", "calmed"].filter((ev) => !seen.has(ev))).toEqual([]);
+  });
+
+  it("hears the Doorman's furnace roar as its door swings open, once, and one short rush as a card burns", () => {
+    const deck = ["duck", "duck", "hello", "hello", "surprise"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
+    const first = encounterState(game, { caseId: GATES.fire, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 } as never, 1);
+    const f = new Fight(edit(first, (es, c) => {
+      for (const e of es.enc.enemies) {
+        e.hp = 0;
+        if (!c.inCage.includes(e.uid)) c.inCage.push(e.uid);
+      }
+      c.bars = 400;
+    }, game));
+    const fires = (laid: readonly Laid<Shape>[]) => all(laid, "sound").filter(({ b }) => [FURNACE.opens.rate, FURNACE.burns.rate].includes(b.rate as never)).map(({ b, c }) => ({ ...b, on: eventOf(c) }));
+    // His first form is shut in, and he is back: its door swings when it stands there, which is once he is out of his cell.
+    const roars = fires(f.act("press").laid);
+    expect(roars).toMatchObject([{ ...FURNACE.opens, after: CHANGES + FURNACE_OPENS.after, on: { e: "mech", ev: "unlocked" } }]);
+    const turn = f.act("press").laid;
+    expect(fires(turn)).toMatchObject([{ ...FURNACE.burns, instead: true, on: { e: "mech", ev: "sign" } }]);
+    // The card goes into the fire, and is not torn too.
+    const into = all(turn, "card").find(({ b }) => b.to === ZONE.furnace)!;
+    expect(beatsOf(into.c, "sound")).toEqual([{ beat: "sound", sound: "card.discard", instead: true }]);
   });
 
   it("holds the cage's numbers at light, and at off only as long as each number takes to read", () => {

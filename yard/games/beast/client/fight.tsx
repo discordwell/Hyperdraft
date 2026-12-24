@@ -75,6 +75,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, INKS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
+import { ChainedBody, ChainedSpot, Chains, chainedNow, chainedSays } from "./chained.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
@@ -112,6 +113,7 @@ import { comesInDark } from "./all-along.ts";
 import { HisLights } from "./his-lights.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
+import { TheFurnace } from "./furnace.tsx";
 import { awaited } from "./quiet.ts";
 import type { Come } from "./first-use.ts";
 import { comeBy, unlessCome } from "./first-use.ts";
@@ -1349,9 +1351,9 @@ export function InFront(props: { readonly stage: Rect }) {
  * a card with one play and no thing to aim at is picked up (`play`), a click on the cage plays it. `under`: a cell just
  * shut still stands in its place (door.tsx).
  */
-function OpenCage(props: { readonly keys: HisCell | null; readonly rect: Rect; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly onStands: () => void; readonly heads: number; readonly play: FreePlay | null; readonly shut: boolean; readonly under: boolean; readonly tight: boolean; readonly burst: boolean; readonly tally: Tally | null; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; readonly onRod: (step: number) => void }) {
+function OpenCage(props: { /** What stands in it for good, said in the cage's own words' place. */ readonly stays: TipWords | null; readonly keys: HisCell | null; readonly rect: Rect; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly onStands: () => void; readonly heads: number; readonly play: FreePlay | null; readonly shut: boolean; readonly under: boolean; readonly tight: boolean; readonly burst: boolean; readonly tally: Tally | null; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; readonly onRod: (step: number) => void }) {
   const bars = <CageBars size={{ w: props.rect.w, h: props.rect.h }} under={props.under} onStands={props.onStands} inside={props.inside} onLands={props.onLands} tight={props.tight} burst={props.burst} up={props.up} old={props.old} wall={props.wall} more={props.more} onRod={props.onRod} />;
-  const tip = useSaid(props.shut && props.keys === null ? { title: "The door shuts", line: "The door shuts on the last of them, and the fight is won." } : props.play === null ? { title: "The cage", line: "A thing runs in the moment it breaks, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${props.play.name}`, line: "Click to play it." }, { focusable: false });
+  const tip = useSaid(props.shut && props.keys === null ? { title: "The door shuts", line: "The door shuts on the last of them, and the fight is won." } : props.play === null ? props.stays ?? { title: "The cage", line: "A thing runs in the moment it breaks, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${props.play.name}`, line: "Click to play it." }, { focusable: false });
   // The door that wins the fight, shut on what stands in the cage: the same cage with its gate to (skin/cage.ts `cell`).
   if (props.shut)
     return (
@@ -2086,6 +2088,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if ("phone" in l)
     return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} /></FightPage>;
   const cut = fightCut(m, l);
+  const chained = chainedNow(m, cage);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
@@ -2190,7 +2193,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
-      <OpenCage keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
+      {chained !== null && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={insideOf(l).length > 0} />}
+      {chained !== null && !shutting && <ChainedSpot x={chained} cage={l.cage} top={l.stage.y} />}
+      <OpenCage stays={chained === null ? null : chainedSays(chained)} keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
+      {chained !== null && !shutting && door === null && <Chains x={chained} cage={l.cage} top={l.stage.y} u={1} />}
       {theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
@@ -2200,6 +2206,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
+      <TheFurnace m={m} at={l.furnace} cage={cage} now={signsNow} then={ends} played={shownTurn?.played ?? []} small={smallCard} u={1} />
       {things.map((e) => {
         const uid = e.uid as unknown as number;
         const t = l.things.find((x) => x.uid === uid);

@@ -10,7 +10,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
+import { FOES, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { figureFeet, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
@@ -77,13 +77,14 @@ describe("everybody in a fight", () => {
 const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
   hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
   scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
-  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY),
+  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY), gate_chains: Object.values(DOORMAN_READY), gate_fire: Object.values(DOORMAN_READY),
 };
 
 describe("the room a figure leaning back is given", () => {
   // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure.
   it("is as far right as it is drawn, however it stands", () => {
-    const measured = Object.keys(game.content.enemies).map((id) => {
+    // One that stays in the cage is drawn there and never in the row.
+    const measured = Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => {
       const art = look.figureArt(id), ready = READY[keyOf(id)] ?? [];
       const ways = [...(typeof ready === "string" ? [ready] : Object.values(ready)), ...(BY_RULE[keyOf(id)] ?? [])];
       const right = Math.max(...[art, ...ways.map((so) => stanced(art, so)), stanced(art, ...ways.slice(0, 2))].map((key) => drawnOf(key).right));

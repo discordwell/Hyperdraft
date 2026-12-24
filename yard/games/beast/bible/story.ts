@@ -681,5 +681,7 @@ export const story: Bible = {
     { path: "credits/entries/scp-079", text: "\"SCP-079\" (\"Old AI\") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-035", text: "\"SCP-035\" (\"Possessive Mask\") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-682", text: "\"SCP-682\" (\"Hard-to-Destroy Reptile\") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
+    // 2026-12-24: one of the three ways the Doorman fights at the end (content/act3/ways.ts).
+    { path: "credits/entries/scp-2317", text: "\"SCP-2317\" (\"A Door to Another World\") by DrClef, from the SCP Wiki, page scp-2317, licensed under CC BY-SA 3.0. One of the three ways the boss of Act 3 fights is based on it.", story: false },
   ],
 };

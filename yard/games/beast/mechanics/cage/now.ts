@@ -39,7 +39,7 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   scareByPush: (n, { kit }) => Math.ceil((kit.cagePush() * n) / 100),
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
-  barsByClasses: (n, { kit }) => n * new Set(kit.caged().map((th) => th.cls)).size,
+  barsByClasses: (n, { kit }) => n * new Set(kit.inside().map((th) => th.cls)).size,
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
