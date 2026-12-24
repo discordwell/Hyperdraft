@@ -11,8 +11,8 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { DOUBLE, RULES } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
-import type { EndCost, Range } from "../../mechanics/ends.ts";
-import { costsHer, healthLost, wakesWith } from "../ends.tsx";
+import type { Range } from "../../mechanics/ends.ts";
+import { healthLost, wakesWith } from "../ends.tsx";
 import type { Shape } from "../engine.tsx";
 import { paintOf } from "../signs/signs.ts";
 import { useCounted, usePace } from "../pages/goes.tsx";
@@ -29,24 +29,32 @@ export const BIG = 42;
 
 const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 
-/** What a moult now does to the fight, in words: what it gives, who turns on her, and what ending the turn costs. `hit`: who strikes her for it on the spot, and how hard. */
-export type Climb = { readonly then: EncounterView | null; readonly hit: { readonly by: string; readonly n: number } | undefined; /** What it costs her to end the turn now, and after it. */ readonly ends: { readonly now: EndCost; readonly after: EndCost } | null };
-export function climbWords(v: MoultView, { then, hit, ends }: Climb): string {
+/** What a moult now does to the fight. `hit`: who strikes her for it on the spot, and how hard. */
+export type Climb = { readonly then: EncounterView | null; readonly hit: { readonly by: string; readonly n: number } | undefined };
+/**
+ * What of it the page cannot show while the moult is pointed at: how the Might comes about, and what it costs her that she would not see. The Shell
+ * that comes back, what the shell then holds and what the turn's end costs stand on the page, and are not said (the lead, 2026-12-23: "22 Shell off, 17 of it counted double: 8 Might, 1 for every 5.").
+ */
+export function climbWords(v: MoultView, { then, hit }: Climb): string {
   if (v.moult.why !== null) return v.moult.why;
-  const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
-  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double because it was on last turn` : ""}: ${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}${after}.${v.idle > 0 ? ` ${v.idle} of it gives none this turn.` : ""}${(v.moult.cord ?? 0) > 0 ? ` ${v.moult.cord} of it is the Trophy Cord's.` : ""} Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
-  if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
-  const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
-  // What each of them does then stands over it while this is pointed at, as it will land.
-  const names = [...new Set(turned.map((e) => e.name))], smell = names.map((n) => {
-    const them = turned.filter((e) => e.name === n);
-    // One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
-    return `${them.length > 1 ? "Each " : ""}${n} smells it${them.some((e) => v.busy.includes(e.uid)) ? ", stops eating and comes" : ""}.`;
-  }).join(" ");
-  // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).
-  const falls = then.enemies.filter((e) => e.intent?.action === ("blow" as string) && (e.traits ?? []).some((t) => t.id === "atFirst")).map((e) => ` The ${e.name}'s arm is still folded back: the next card you play brings it down on ${then.block > 0 ? `${then.block} Shell` : "a bare body"}.`).join("");
-  const cost = ends === null ? "" : ((was, is) => ` End the turn then and ${is}${was === is ? "" : ends.now.dies === null && ends.after.dies === null ? (healthLost(ends.now) === healthLost(ends.after) || ends.after.most <= 0 || ends.after.might !== undefined ? "" : `, not ${healthLost(ends.now)}`) : `; end it now and ${was}`}.`)(costsHer(ends.now), costsHer(ends.after));
-  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${(v.moult.taken ?? 0) > 0 ? ` The other ${v.moult.taken} Might goes to them.` : ""}${smell === "" ? "" : ` ${smell}`}${hit === undefined ? "" : ` ${hit.by} hits you for ${hit.n} at once.`}${falls}${cost}`;
+  const cord = v.moult.cord ?? 0, taken = v.moult.taken ?? 0, foes = then?.enemies ?? [], turned = foes.filter((e) => v.moult.smells.includes(e.uid));
+  // Who strikes her for it at once has smelt it. One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
+  const eats = turned.filter((e) => v.busy.includes(e.uid)), cast = turned.filter((e) => (e.traits ?? []).some((t) => t.id === "toCast")), comes = turned.filter((e) => !eats.includes(e) && !cast.includes(e) && e.name !== hit?.by);
+  // Which of a row they are is framed over their heads.
+  const smell = comes.length === 1 ? `${comes[0]!.name} smells it.` : `${comes.length < foes.length ? comes.length : comes.length === 2 ? "Both" : "All"} of them smell it.`;
+  return [
+    v.moult.health > 0 && `Costs ${v.moult.health} health.`,
+    `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double` : ""}: ${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}.`,
+    v.idle > 0 && `${v.idle} of it gives none this turn.`,
+    cord > 0 && `${cord} of it is the Trophy Cord's.`,
+    taken > 0 && `The other ${taken} Might goes to them.`,
+    comes.length > 0 && smell,
+    ...cast.map((e) => `${e.name} comes for your cast.`),
+    ...[...new Set(eats.map((e) => e.name))].map((n) => `${eats.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it, stops eating and comes.`),
+    hit !== undefined && `${hit.by} hits you for ${hit.n} at once.`,
+    // A moult is no card, and leaves her bare under the Thumb-splitter's arm: that is said before the press (2026-12-23).
+    ...foes.filter((e) => e.intent?.action === ("blow" as string) && (e.traits ?? []).some((t) => t.id === "atFirst")).map((e) => `Your next card brings the ${e.name}'s arm down on ${then!.block > 0 ? `${then!.block} Shell` : "a bare body"}.`),
+  ].filter((x) => x !== false).join(" ");
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
