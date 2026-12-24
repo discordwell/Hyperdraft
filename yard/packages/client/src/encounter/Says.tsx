@@ -270,7 +270,7 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly closes: bo
 export function LastSwings(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null }) {
   if (props.plan === null || !lastBlows(props.plan)) return null;
   const n = props.plan.actors.filter((a) => a.acts).length;
-  return <Fact sym="fist" n={n} tone="hot" size={countSize(props.m)} data={{ region: "last-swings" }} tip={{ page: "t:hard", title: n === 1 ? "One last swing first" : "Last swings first", line: "On Hard, closing the case doesn't stop a swing that's already coming. Block it, or put him down first." }} />;
+  return <Fact sym="fist" n={n} tone="hot" size={countSize(props.m)} data={{ region: "last-swings" }} tip={{ page: "t:hard", title: n === 1 ? "One last swing first" : "Last swings first", line: "On Hard, closing an ordinary case doesn't stop a swing that's coming. Block it, or put him down first." }} />;
 }
 
 /** How large those counts are drawn. */
