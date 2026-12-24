@@ -37,6 +37,7 @@ import { city, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
 import { Clasps } from "./clasps.ts";
+import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { ringed } from "./ring.ts";
 import { broad, each, icon, lay, type Stands, type Token, turns } from "./tokens.ts";
 import { Flights, type Hit } from "./flights.ts";
@@ -79,7 +80,7 @@ import { mouthOf } from "../../look/ships.ts";
 import { herBack } from "../../look/art.ts";
 import { lasts as doorsLast } from "../../look/doors.ts";
 import { noteAt, type Place, type Size, type Taken } from "../../look/note.ts";
-import { flying } from "../../look/missile.ts";
+import { flying, planter } from "../../look/missile.ts";
 import { footAt, GIVES, LONG, palmOf, restOf, rowIn, type Says, saysIn, slides, unitOf } from "../../look/stand.ts";
 import { type Swing, swung, taken as takenBy, wayOf } from "../../look/swing.ts";
 
@@ -249,7 +250,7 @@ const SWEEP = 0.28, GOES = 0.2, COMES = 0.24;
 /** The same where the whole arm slides out from behind her and back: all of it within half a second (asked for so, 2026-12-23). */
 const SLIDES = { sweep: 0.08, goes: 0.24, /** new ones wait for those that go */ after: 0.18, comes: 0.32 } as const;
 /** They strike from where they are: what they strike with goes all the way. */
-const HEAVY: ReadonlySet<string> = new Set(["station", "everythingInItsPlace", "properDistance", "orchard"]);
+const HEAVY: ReadonlySet<string> = new Set(["station", "everythingInItsPlace", "properDistance", "orchard", "glasshouse"]);
 /** So much further out stand the words at a wreck that has a ring round it. */
 const RING = 14;
 /** How far her back is over the middle of a rib, for `k`. */
@@ -731,7 +732,7 @@ export class Stage {
   /** How far to the left of this ship what is said of it begins, or null. Where nothing is said on its ring it is nearer: it was as near to the ship beside it. */
   private leftOf(f: Foe): number | null {
     const out = this.inRow(f) ? this.roomy() : /* over a rib it has the room for that on trial, and its hull is free of it (asked for so, 2026-12-23) */ this.trial && moved(f) && !DRAWN.has(f.kind) && !this.drags(f.id) ? 132 : null, v = this.view as Fight;
-    return out === null ? null : (this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0);
+    return out === null ? null : (this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0) + (f.kind === "glasshouse" ? /* it is broader than the others up there, and nothing is to lie on its panes (asked for so, 2026-12-24) */ 58 : 0);
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
   private free(f: Foe, foes: readonly Foe[]): number {
@@ -762,8 +763,11 @@ export class Stage {
     if (out !== null) return { x: p.x - out * this.z, y: Math.max(this.bar + 26 * this.z, p.y - r - 11 * this.z) };
     if (DRAWN.has(f.kind)) return p;
     if (f.kind === HANGS) { const m = this.slabs.middle(this.sky), q = this.slabs.lies(this.sky); return { x: p.x + m.x - q.x, y: p.y + m.y - q.y + this.slabs.drops }; }
+    const glass = this.beforeGlass(f); if (glass !== null) return { x: glass, y: Math.max(this.bar + 20 * this.z, p.y - r * 0.8) };
     return f.kind.startsWith("turret") ? { x: p.x + r * 0.36, y: p.y - r * 0.5 } : this.inRow(f) ? { x: p.x - r * 0.72, y: Math.max(p.y - r * 0.8, this.catchAt(f).y + (this.phone ? 33 : 27) * this.z) } : { x: p.x - r * 0.56, y: p.y - r * 0.66 };
   }
+  /** On a phone the numbers of the Glasshouse stand before its panes, with room for what this turn leaves of its hull: they lay on the first of them (asked for so, 2026-12-24). */
+  private beforeGlass(f: Foe): number | null { const q = this.phone && this.inRow(f) ? this.hulls?.panes?.(f.id)[0] : undefined; return q === undefined ? null : q.x - q.r - this.after(f) - 78 * this.small(f) * this.z; }
   /** Where it is for what is written on it: one that is dragged steps aside with that. */
   private nudged(f: Foe): Spot { const q = this.p(f.id); return this.drags(f.id) ? { x: q.x + this.nudge.x, y: q.y + this.nudge.y } : q; }
   /** Where it stands what it burns. */
@@ -778,7 +782,7 @@ export class Stage {
   private loadsAt(f: Foe): Spot | null {
     if (this.rowed(f)) return this.overIt(f, "loads");
     if (!this.inRow(f)) return null;
-    const m = this.mark(f), p = this.p(f.id); 
+    const m = this.mark(f), p = this.p(f.id); if (this.beforeGlass(f) !== null) return { x: m.x - 14 * this.z, y: m.y + 58 * this.z };
     if (this.phone) {
       const at = inRing(this.nudged(f), this.radius(f.id)).loads, v = this.view as Fight;
       if (this.trial && this.behindIt.get(f.id) !== v.turn && v.things.some((q) => q.home === null && !this.drags(q.id) && [0, 1, 2].some((i) => this.covers(q.id, { x: at.x + i * HAND, y: at.y }, 0.5 * HAND)))) this.behindIt.set(f.id, v.turn);
@@ -863,7 +867,8 @@ export class Stage {
       // On both sides of what is said of it, for a tool in a hand lay under its number; where the stone that is left is too narrow for that, side by side under it, and only their fingers are on it.
       const { from, to, low } = this.slabs.edge(f, this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = 1.35 * this.slabPx(f) + 2.6 * size, least = Math.min(-from, to) - 0.9 * size, beside = least >= gap, step = Math.min(4.6 * size, (least - gap) / Math.max(1, left - 1)), tool = this.tool(a), under = beside ? 0 : /* with a tool only its end is on it */ tool !== null ? (tool.long - 0.6) * size : 1.4 * size;
       const x = !beside ? from + 0.9 * size + ((to - from - 1.8 * size) * (i + 0.5)) / all.length : i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step;
-      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ return { at: { x, y: low(x) + this.slabs.drops - 2.4 * size }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: this.pinned(a), slim: false };
+      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const pinned = this.pinned(a), p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low(x) + this.slabs.drops - 2.4 * size;
+      return { at: { x, y: /* and while it lies on her they are between it and her back, not before her side */ pinned ? Math.min(y, back - 4.4 * size) : y }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: pinned, slim: false };
     }
     const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
     const tool = this.tool(a); if (tool !== null) return this.worked(f, g, size, tool);
@@ -978,7 +983,7 @@ export class Stage {
     const stacks = [0, 0, 0, 0, 0]; if (v.foes.length > 0) this.fruits.forgets();
     for (const q of v.things) {
       const held = handsOn(v, q.id).length > 0, fell = this.fruits.fell(q.id, this.z, this.now);
-      if (q.land !== undefined && q.land !== null) at.set(q.id, typeof q.land === "number" ? { x: this.rib(q.land).x + 58 * this.k, y: this.bar + 262 * this.k } : this.aloft(v, q, lofted++));
+      if (q.land !== undefined && q.land !== null) at.set(q.id, typeof q.land === "number" ? this.aloftAt(q.land, 262) : this.aloft(v, q, lofted++));
       else if (q.home !== null && this.isStowed(q.id)) at.set(q.id, this.o.her.place(this.liesAt(q.id) as string) ?? this.rib(q.home));
       else if (q.home !== null) { const n = stacks[q.home]!++, r = this.rib(q.home); at.set(q.id, { x: r.x + (n % 2 ? 26 : -26) * this.k, y: r.y - (112 + 32 * Math.floor(n / 2)) * this.k }); }
       else if (q.rib !== null) at.set(q.id, this.frontOf(q.rib));
@@ -1246,7 +1251,7 @@ export class Stage {
   /** A thing of ours as it is where no light falls on it and nothing is said of it. */
   private pictured(g: CanvasRenderingContext2D, q: Thing): void {
     const z = this.z, im = q.kind === "wreck" && this.hulls !== null ? piece(q.of ?? "picket", q.id) : null;
-    if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : this.crate(q.id), q.home !== null ? undefined : this.deep(q.id)); else if (q.kind === "shell") this.shell(g, 96 * z, false); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
+    if (q.kind === "crate") box(g, this.paint(q.id), q.home !== null ? 50 * this.k : this.crate(q.id), q.home !== null ? undefined : this.deep(q.id)); else if (q.kind === "shell") this.shell(g, 96 * z, false, q); else if (q.kind === "plate") plate(g, 50 * z); else if (im !== null) g.drawImage(im, -66 * z, -54 * z, 132 * z, 108 * z); else wreck(g, q.of ?? "pike", 54 * z);
   }
   /** What a painted ship has of ours to be seen on it. */
   private carries(f: Foe): NonNullable<Hull["load"]> | null { const q = f.has?.at(-1); return q === undefined || !this.painted(f.kind) ? null : { wreck: q.kind === "wreck" ? (q.of ?? null) : null, draw: (g) => { this.pictured(g, q); } }; }
@@ -1269,6 +1274,8 @@ export class Stage {
   /** Whether what is carried is over nothing that takes it, and away from where it was taken up and from the rib it stands before. */
   private get inAir(): boolean { const at = this.grab === null || this.outlook?.key !== null || this.nevermind() ? undefined : this.column(this.mouse); return at !== undefined && (at === null || at !== (thingOf(this.view as Fight, this.grab?.load) ?? foeOf(this.view as Fight, this.grab?.load))?.rib); }
   /** The ribs that are struck as this turn ends. */
+  /** Where a missile hangs that comes down at this rib. Those of the Glasshouse hang under its keel and not on its panes (asked for so, 2026-12-24). */
+  private aloftAt(rib: number, low: number): Spot { return { x: this.rib(rib).x + 58 * this.k, y: this.bar + (low + (!this.phone && this.view?.foes.some((f) => f.kind === "glasshouse") === true ? 74 : 0)) * this.k }; }
   private targets(v: Fight): ReadonlySet<number> { return new Set([...v.foes.flatMap((f) => f.acts.map((a) => ((a.in ?? 0) > 0 || a.n === undefined || !this.runs(f, a) ? null : this.aim(f, a)))), ...v.things.map((q) => ((q.air ?? 0) > 0 ? null : q.land))].filter((r) => typeof r === "number")); }
   /** Where a blow at this rib ends when nothing stands before it: on what it meets in her open bay, and never on the level rib between two storeys (asked for so, 2026-12-23). */
   private metAt(rib: number): Spot { const met = this.o.her.place(`meets:${rib}`), p = this.rib(rib); return met === null || this.o.her.stacks !== true ? { x: p.x, y: p.y - 52 * this.k } : { x: met.x, y: met.y + 38 * this.z }; }
@@ -2084,11 +2091,13 @@ export class Stage {
     const f = foeOf(this.view as Fight, id); if (f === undefined || n === 0) return;
     // Two blows in one turn are one number that grows: the second stood on the first (asked for so, 2026-12-23).
     const had = this.fx.find((e): e is Fx & { readonly k: "say" } => e.k === "say" && e.lost?.id === id && Math.sign(e.lost.n) === Math.sign(n) && this.aged(e) < 1), all = n + (had?.lost?.n ?? 0); if (had !== undefined) this.fx = this.fx.filter((e) => e !== had);
-    const p = this.p(id), of = this.numbered(f, all); this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, lost: { id, n: all }, text: signed(all), px: pxOf(all), color: n < 0 ? C.chalk : WARN, from: this.now, life: 1, stays: true });
+    const p = this.p(id), of = this.numbered(f, all); this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, lost: { id, n: all }, text: signed(all), px: this.lostPx(f, all), color: n < 0 ? C.chalk : WARN, from: this.now, life: 1, stays: true });
   }
+  /** How large that is written: at the great number never larger than it. */
+  private lostPx(f: Foe, n: number): number { return f.kind === HANGS ? Math.min(pxOf(n), 0.8 * 43 * this.small(f)) : pxOf(n); }
   private numbered(f: Foe, n: number): { readonly id: string; readonly x: number; readonly y: number; readonly way: Spot } {
     const { id } = f;
-    const z = this.z, p = this.p(id), px = pxOf(n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.flatMap((e) => (e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life ? [e.px ?? 38] : [])), /* one under the other, and none on another */ under = others.length === 0 ? 0 : others.reduce((n, q) => n + q, 0) + (px - others[0]!) / 2, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
+    const z = this.z, p = this.p(id), px = this.lostPx(f, n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.flatMap((e) => (e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life ? [e.px ?? 38] : [])), /* one under the other, and none on another */ under = others.length === 0 ? 0 : others.reduce((n, q) => n + q, 0) + (px - others[0]!) / 2, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
     /* over the great number, and not on it */ if (f.kind === HANGS) return { id, x: m.x - p.x - (0.62 * String(f.hull).length / 2 + 0.3) * 43 * this.small(f) * z - own, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: -30 * z, y: -36 * z } };
     return this.flights.has(id) ? { id, x: 0, y: this.radius(id), way: { x: 0, y: 26 * z } } : { id, x: m.x - p.x + side * out, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: side * 30 * z, y: -36 * z } };
   }
@@ -2321,7 +2330,7 @@ export class Stage {
           // One that a ship before the rib takes ends at that ship's ring, not among its numbers.
           const shield = a.t === "lob" ? undefined : foeOf(then, this.before(then, rib));
           if (shield !== undefined && !this.trial) this.afar.add(id);
-          const met = lands.get(id) ?? this.metAt(rib), to = a.t === "lob" ? { x: this.rib(rib).x + 58 * k, y: this.bar + 250 * k } : shield !== undefined ? rim(shield.id, muzzle) : /* a blunt one ends on her armour, one with an edge in her */ this.trial && this.strikesWith(f, a) === "block" && this.before(then, rib) === null ? this.dents(rib) : met;
+          const met = lands.get(id) ?? this.metAt(rib), to = a.t === "lob" ? this.aloftAt(rib, 250) : shield !== undefined ? rim(shield.id, muzzle) : /* a blunt one ends on her armour, one with an edge in her */ this.trial && this.strikesWith(f, a) === "block" && this.before(then, rib) === null ? this.dents(rib) : met;
           const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           // One that will not be fired is only shown paling while it is being stopped; a pale number that stays has no meaning.
           if (off && !waits && (come === null || !does(f, a, come, held))) return;
@@ -2393,7 +2402,7 @@ export class Stage {
     // What the ships carry is theirs, and is there with them.
     if (this.missing) { weapons(); this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
     this.drifting.length = 0; this.load = null;
-    this.fruits.leaves(g, this.z, this.now); this.golds = {}; for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
+    this.fruits.leaves(g, this.z, this.now); this.golds = {}; for (const q of v.things) this.thing(/* nearer to us than the ship it comes from (asked for so, 2026-12-24) */ this.isPlanter(q) && handsOn(v, q.id).length === 0 ? t : g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     this.gilds();
     this.grave = end !== null && end.state.over === null && rules.ends(end.state).state.over === "lost";
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
@@ -2658,6 +2667,7 @@ export class Stage {
     const left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), { x, y } = this.mark(f), k = this.small(f) * z;
     write(t, f.hull, x + j.x, y, 43 * k);
     // What it loses is green in the hand and after it: it was the pale red of our own losses once it was held (asked for so, 2026-12-23).
+    if (f.kind === "glasshouse" && !far) this.onPane(t, f, left);
     // The green cross is for what breaks: one that goes away unbroken has none (2026-12-22: it stood at a Bailiff that left with a container).
     const breaks = [...(this.outlook?.tried ?? []), ...(this.fate?.end.events ?? [])].some((e) => e.t === "break" && e.id === f.id);
     // One that would go away unbroken loses nothing by it.
@@ -2683,6 +2693,11 @@ export class Stage {
     const least = this.leftOf(f) === null ? -Infinity : m.x + ((f.hull > 99 ? 126 : 106) + 8) * z, px = this.iconPx(), wide = broad(t, all, px), left = never && this.great(f) ? at.x - wide / 2 : Math.max(at.x - wide / 2, least), boxes = this.puts(t, f, all, { x: left, y: at.y }, "left", px);
     // Pulled along itself it says nothing of it. Kept all the same, as a place that was none, that stopped the board for good: a caught ship was taken up that is free next turn (2026-12-24).
     const said = how.loosens === null ? undefined : boxes[all.indexOf(how.loosens)]; if (said !== undefined) this.signs.set(`${f.id} next`, said);
+  }
+  /** On the pane of the Glasshouse that is hit next: what it still takes this turn, and in our green when what is done now breaks it (asked for so, 2026-12-24). */
+  private onPane(t: CanvasRenderingContext2D, f: Foe, left: number): void {
+    const n = paneLeft(f.hull), i = panes(f.hull).findIndex((x) => x > 0), at = this.hulls?.panes?.(f.id)[i]; if (this.busy || at === undefined) return;
+    this.puts(t, f, [{ n, says: `Hit it for ${n}${n < PANE ? " more" : ""} this turn, and this pane breaks.`, ...(left <= f.hull - n ? { color: C.good } : {}) }], at, "center", Math.max(this.phone ? 13 : 16, Math.min(1.1 * at.r, 30 * this.z)));
   }
   /** Where the name of a great ship stood last, beside its ring. */
   private readonly titled = new Map<string, Plate>();
@@ -2740,8 +2755,10 @@ export class Stage {
   }
   /** A missile points where it goes: into her, while nobody has it; in a hand of hers, at them. */
   private points(q: Thing): number { const p = this.p(q.id), to = typeof q.land === "number" && this.view !== null && handsOn(this.view, q.id).length === 0 ? this.rib(q.land) : { x: p.x + 40, y: p.y - 100 }; return Math.atan2(to.y - p.y, to.x - p.x); }
+  /** A piece of the floor of the Glasshouse, in the air or in a hand (asked for so, 2026-12-24). */
+  private isPlanter(q?: Thing): boolean { return this.trial && q?.kind === "shell" && (q.memo?.["from"] ?? foeOf(this.view as Fight, q.by)?.kind) === "glasshouse"; }
   /** A missile, its middle here and its nose down: in the new look one of those the Lurker has in its tube (asked for so, 2026-12-23). */
-  private shell(g: CanvasRenderingContext2D, long: number, burns: boolean): void { if (!this.trial || !flying(g, 1.08 * long, burns ? 0.8 : 0, this.o.calm ? 0 : this.now)) missile(g, long, burns, this.o.calm ? 0 : this.now, this.iron()); }
+  private shell(g: CanvasRenderingContext2D, long: number, burns: boolean, q?: Thing): void { if (this.isPlanter(q) && planter(g, 1.15 * long)) return; if (!this.trial || !flying(g, 1.08 * long, burns ? 0.8 : 0, this.o.calm ? 0 : this.now)) missile(g, long, burns, this.o.calm ? 0 : this.now, this.iron()); }
   /** Those that have just left the tube of their ship: from where and which way, since when, and how each lies now. */
   private readonly volleys = new Map<string, { readonly from: Spot; readonly way: Spot; readonly t: number; lies: number }>();
   /** One missile leaves its tube: out along it first, then it turns and hangs before the bay it is meant for; and the ship kicks back a little (asked for so, 2026-12-23). False: that is not to be seen here. */
@@ -2920,7 +2937,7 @@ export class Stage {
       if (this.trial && held && !flies) { g.save(); g.shadowColor = lit ? "rgba(255,214,140,1)" : "rgba(255,226,190,.85)"; g.shadowBlur = (lit ? 34 : 24) * z * g.getTransform().a; g.fillStyle = "#1a0f16"; this.bends.edge(g, q.id, 0, 0, this.crate(q.id), this.deep(q.id), this.crushed(q.id) !== null); g.fill(); g.restore(); }
       this.bends.draw(g, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id)); }
     else if (q.kind === "wreck" && stowed && where !== null && this.trial) { const there = this.o.her.place(where); if (there?.wide !== undefined && there.high !== undefined) this.stores(g, q, there.wide, there.high); }
-    else if (q.kind === "shell") { g.rotate((this.volleys.get(q.id)?.lies ?? this.points(q)) - Math.PI / 2); this.shell(g, 96 * z, !held); }
+    else if (q.kind === "shell") { g.rotate((this.volleys.get(q.id)?.lies ?? this.points(q)) - Math.PI / 2); this.shell(g, 96 * z, !held, q); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
     g.restore();
@@ -3476,7 +3493,7 @@ export class Stage {
     for (const id of this.o.rules.keeps(at)) { const q = thingOf(at, id) ?? thingOf(v, id); if (q === undefined || q.kind === "crate") continue; const key = `${q.kind} ${q.of ?? ""}`, had = all.get(key), n = this.o.rules.pays(at, id); if (had === undefined) all.set(key, { q, n }); else had.n += n; }
     [...all.values()].slice(0, 3).forEach(({ q, n }, i) => {
       const { x, y } = this.heldAt(i), im = q.kind !== "wreck" || this.hulls === null ? null : piece(q.of ?? "picket", q.id);
-      t.save(); t.translate(x, y); if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } if (q.kind === "plate") plate(t, 20 * z); else if (q.kind === "shell") this.shell(t, 40 * z, false); else if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 20 * z); t.restore();
+      t.save(); t.translate(x, y); if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } if (q.kind === "plate") plate(t, 20 * z); else if (q.kind === "shell") this.shell(t, 40 * z, false, q); else if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 20 * z); t.restore();
       write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, /* a ship that breaks this turn is no wreck yet */ id: thingOf(v, q.id) === undefined ? "d" : q.id, title: this.o.rules.tell(at, q.id)?.title ?? "", says: "Yours if the fight ends with this turn." });
     });
   }
@@ -3496,7 +3513,7 @@ export class Stage {
     t.save(); t.translate(48 * z, y + 40 * z); box(t, crates[0] === undefined ? null : this.paint(crates[0].id), 44 * z); t.restore();
     write(t, this.crates(at, v), 78 * z, y + 41 * z, 28 * z, C.chalk, "left");
     rest.forEach((q, i) => { const times = this.o.rules.pays(at, q.id); if (times > 1) write(t, `×${times}`, (186 + 76 * (i % 3)) * z, y + (62 + 62 * Math.floor(i / 3)) * z, 20 * z, C.lamp); });
-    rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") this.shell(t, 44 * z, false); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
+    rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") this.shell(t, 44 * z, false, q); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
   }
   /** One of each thing a turn shows, too faint to be seen, in the first picture of the fight: whatever a browser draws for the first time it has to make ready first, and the first shot was held up by it (2026-12-22). */
   private cold = true;
