@@ -282,8 +282,8 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   tomorrow: "status.counted",
   // A small mark, made.
   sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
-  // An egg drops, and one cracks.
-  lays: "vend.drops", hatches: "bar.snaps",
+  // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
+  lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
@@ -349,6 +349,15 @@ export function bossLunge(id: string, force: number): readonly (SoundAsk & { rea
   const own = BOSS_LUNGES[id], common = setsOut("thing.lunge", force);
   return own === undefined ? null : [{ ...own, rate: own.rate * common.rate!, gain: own.gain + common.gain! }, { ...common, after: 50, gain: common.gain! - 3 }];
 }
+/**
+ * SCP-3199's egg, ms from the start of its act (client/skin/foe-acts.ts): wet on the floor and its shell set down after it,
+ * as the squat ends; and then two taps of a beak from inside, and it cracks. It fell as a bag out of the vending machine and
+ * opened as a chocolate bar (2026-12-24).
+ */
+export const EGG: Readonly<Record<"lays" | "hatches", readonly (SoundAsk & { readonly sound: BeastSound })[]>> = {
+  lays: [{ sound: "lens.lands", after: 240, rate: 0.8, gain: 6 }, { sound: "lens.knock", after: 300, rate: 0.8 }],
+  hatches: [{ sound: "lens.knock", rate: 1.7, gain: 3 }, { sound: "lens.knock", after: 140, rate: 1.9, gain: 5 }, { sound: "dare.snaps", after: 300, rate: 1.7, gain: -1.5 }],
+};
 /** SCP-2317 goes at the cage it hung in: a lunge lower than anybody's, and then the bars (2026-12-24). */
 export const BREAKS_IN = { sound: "thing.lunge", rate: 0.6, gain: 2 } as const satisfies SoundAsk & { readonly sound: BeastSound };
 
