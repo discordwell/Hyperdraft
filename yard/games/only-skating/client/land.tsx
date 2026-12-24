@@ -33,6 +33,8 @@ const LOOKS = {
   wide: { h: 46, f: 35, pad: [15, 58], price: 50, priceF: 35, over: 56, out: 26, part: 30 },
   tight: { h: 40, f: 28, pad: [10, 54], price: 50, priceF: 35, over: 53, out: 26, part: 26 },
   phone: { h: 29, f: 23, pad: [8, 37], price: 32, priceF: 23, over: 36, out: 16, part: 18 },
+  /** Four of them on a phone: the same drawn narrower, so that each price ends before the next man's strip. */
+  phoneTight: { h: 27, f: 20, pad: [6, 30], price: 28, priceF: 20, over: 29, out: 13, part: 16 },
   /** Where he has no room for the word: its sign. */
   crowd: { h: 36, f: 30, pad: [6, 38], price: 42, priceF: 29, over: 36, out: 18, part: 20 },
   crowdPhone: { h: 26, f: 19, pad: [4, 20], price: 28, priceF: 19, over: 20, out: 10, part: 16 },
@@ -42,25 +44,33 @@ const WORD = 1.89;
 /** One of these sizes, and whether what a price is made of has its place beside it: where there is no room the pointer says it. */
 export type LandLook = { readonly size: keyof typeof LOOKS; readonly parts: boolean };
 const signed = ({ size }: LandLook): boolean => size === "crowd" || size === "crowdPhone";
-/** How wide a strip is with the longest price a fight writes on it, three figures and whoever goes down with them, in the drawn page's px. */
+/** How wide a strip is with the longest price a fight writes on it, three figures and whoever goes down with them, in the drawn page's px; the splash's points reach `landOut` beyond that at its right. */
 export const landWide = (look: LandLook): number => {
   const z = LOOKS[look.size];
   return z.pad[0] + (signed(look) ? 1 : WORD) * z.f + z.pad[1] + 2 * z.price - z.over - z.out + (look.parts ? 2.05 * z.part + 21 : 0);
+};
+export const landOut = (look: LandLook): number => LOOKS[look.size].out;
+/** How near each other the middles of two who stand beside each other are, at the nearest. */
+export const nearest = (foes: readonly { readonly plate: { readonly x: number; readonly w: number } }[]): number => {
+  const mids = foes.map((f) => f.plate.x + f.plate.w / 2).sort((a, b) => a - b);
+  return Math.min(Infinity, ...mids.slice(1).map((x, i) => x - mids[i]!));
 };
 /**
  * Which of them the narrowest of the columns, `wide` drawn px across, has room for: they are all alike. `parts`: whether a
  * price here has something beside it. The word comes before that: only where it has no room its sign stands for it.
  * Regression (2026-12-24, somebody new): a price with a debt in it turned LAND, which six steps of the first lesson had
  * taught her, into a picture she took for another button.
+ * `apart` (`nearest`): with its price it ends before the strip of the next one. Regression (2026-12-24, four on a phone):
+ * each of the first three prices lay under the next man's LAND, and -39 read as -3.
  */
-export function landLook(wide: number, phone: boolean, parts = false): LandLook {
-  const words = phone ? (["phone"] as const) : wide < 208 ? (["tight"] as const) : (["wide", "tight"] as const), sign = phone ? "crowdPhone" : "crowd";
+export function landLook(wide: number, phone: boolean, parts = false, apart = Infinity): LandLook {
+  const words = phone ? (["phone", "phoneTight"] as const) : wide < 208 ? (["tight"] as const) : (["wide", "tight"] as const), sign = phone ? "crowdPhone" : "crowd";
   const beside = (sizes: readonly LandLook["size"][]): readonly LandLook[] => [...(parts ? sizes.map((size) => ({ size, parts })) : []), ...sizes.map((size) => ({ size, parts: false }))];
-  return [...beside(words), ...beside([sign])].find((x) => landWide(x) <= wide) ?? { size: sign, parts: false };
+  return [...beside(words), ...beside([sign])].find((x) => landWide(x) <= wide && landWide(x) + landOut(x) <= apart) ?? { size: sign, parts: false };
 }
 /** Whether any landing's price has something beside it. */
 export const besides = (ends: readonly End[], costs: Pick<Costs, "strips" | "prices">): boolean => ends.some((e) => (costs.strips.get(e.key) ?? []).length > 0 || (markOf(e, null) !== undefined && !onlyAsks(markOf(e, null), costs.prices.get(e.key))));
-const small = ({ size }: LandLook): boolean => size === "phone" || size === "crowdPhone";
+const small = ({ size }: LandLook): boolean => size === "phone" || size === "phoneTight" || size === "crowdPhone";
 /** How much over its top a finger's press on it reaches: his bar is over it, and her cards begin under it. */
 const REACH = 15;
 

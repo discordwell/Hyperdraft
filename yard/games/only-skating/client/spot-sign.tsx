@@ -23,7 +23,8 @@ import { Or } from "./asks.tsx";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
-import { KIND_NAME, nextFrom, spotEaten, spotLine } from "./line.tsx";
+import { KIND_NAME, spotEaten, spotLine } from "./line.tsx";
+import { nextFrom } from "./next-in.tsx";
 import { cornerSizes } from "./margins.ts";
 import { UNSURE, WORSE_INK } from "./num.tsx";
 import { isPileKey } from "./pile.tsx";
@@ -90,7 +91,7 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
   const foot = (z.y + w.h) * k, { hero } = l;
   const beside = phone && hero.feet.y - hero.height * (1 + HEAD.over) < foot - 4 ? (hero.feet.x + hero.height * HEAD.side) / k + 8 : null;
   const from = beside === null ? z.x + endWide(trick.sign.n, w, z.near) : beside;
-  const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box.size.w)) / k, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
+  const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box)) / k, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
   const fits = (lines: readonly string[]): number => Math.min(w.words, (w.h - 6) / (lines.length * LEAD), (to - from - w.pad[0] - w.pad[1]) / (Math.max(...lines.map((x) => x.length)) * LETTER.line));
   const two = linesOf(trick.says, 2), three = linesOf(trick.says, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
   return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside };

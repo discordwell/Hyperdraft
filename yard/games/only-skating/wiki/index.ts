@@ -118,8 +118,8 @@ const PICTURES: Readonly<Record<string, string>> = {
 /** Where the art run's finals are, from the repository's root. */
 const FINALS = "art-runs/yard-only-skating/final/vigil";
 const painted = (key: string): boolean => existsSync(fileURLToPath(new URL(`../../../../${FINALS}/card.${key}.webp`, import.meta.url)));
-/** The picture of a card that is not painted yet, as its face has it. */
-const files = Object.fromEntries(Object.entries(LIES_ON).flatMap(([key, on]) => (painted(key) ? [] : [[`card/${key}`, `${FINALS}/card.${on}.webp`]])));
+/** The picture of a card that is not painted yet, as its face has it; none in a copy without the art run, where no card has one. */
+const files = Object.fromEntries(Object.entries(LIES_ON).flatMap(([key, on]) => (painted(key) || !painted(on) ? [] : [[`card/${key}`, `${FINALS}/card.${on}.webp`]])));
 
 export const wikiData: PackWikiData = {
   files,

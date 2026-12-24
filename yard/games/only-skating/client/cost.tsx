@@ -161,7 +161,7 @@ export function Strip(props: { readonly h: number; readonly f: number; readonly 
       {!no && <span aria-hidden="true" style={{ position: "absolute", inset: `${u(2)} 0 ${u(-2)}`, background: shade(0.55), boxShadow: `0 ${u(4)} ${u(9)} ${shade(0.5)}` }} />}
       <span style={{ position: "relative", display: "flex", alignItems: "stretch", background: `${paper}, ${COSTS.sheet}`, backgroundBlendMode: "multiply", color: COSTS.ink, clipPath: props.torn === true ? TORN : CUT, fontFamily: "var(--font-display)", fontSize: u(props.f), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
         {props.end !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(8), background: COSTS.ink, color: COSTS.bone, padding: props.endPad ?? `0 ${u(13)}` }}>{props.end}</span>}
-        {props.children !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(9), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
+        {props.children !== undefined && <span data-on-paper="" style={{ display: "flex", alignItems: "center", gap: u(9), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
       </span>
     </span>
   );
