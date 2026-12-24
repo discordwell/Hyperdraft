@@ -36,7 +36,7 @@ import { TAKE } from "../taken.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
 import { LAYERS, belt, lip, pack, purse, tin, under, wall, type Rock } from "./draw.ts";
-import { BELT, LIP, STONE, WALL, cornerFoot, pilesEnd } from "./room.ts";
+import { BELT, LIP, STONE, WALL, pilesEnd, rockFrom } from "./room.ts";
 
 /** A number on her belt. */
 const NUMBER: CSSProperties = { display: "inline-block", fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
@@ -235,7 +235,7 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
 export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const w = WALL[form], top = rockFrom(form, props.fight) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   const free = Math.min(H - BELT[form], props.to) - top - under, at = { "data-region": "depth", "data-depth": `${act}.${row}` };
   const style: CSSProperties = { all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.max(0, free), zIndex: props.fight && !phone ? 1 : "var(--z-live)" };
   const drawn = (

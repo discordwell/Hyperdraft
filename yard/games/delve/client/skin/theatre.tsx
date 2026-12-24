@@ -176,7 +176,7 @@ export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly
 export type Strikes = { readonly of: object; readonly lead: number };
 
 /** The room a fight was won in, as it stays (../slabs.tsx): the fight's own painting `high` px of the page, the rock over it, and who lies before it. */
-export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms). */ readonly breaks: { readonly first: number; readonly next: number } };
+export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly high: number; readonly rock: Rock; readonly lies: Lies | null; /** She goes out by the dark way, over so long (ms). */ readonly out: number | null; /** How long till her blow opens the rock, as the page comes and for a second choice on it (ms); null where she has struck it already. */ readonly breaks: { readonly first: number; readonly next: number } | null };
 /** With Wren in it (digs.ts), under the page's own things. */
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
@@ -202,7 +202,8 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
       behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
-    if (latest.current.lively) scene.breaks(performance.now(), latest.current.won.breaks.first);
+    const { lively, won: { breaks } } = latest.current;
+    if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first);
     stage.current = { scene, draw, slow };
     draw();
     const resize = new ResizeObserver(draw);
@@ -222,10 +223,10 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
       stage.current = null;
     };
   }, [home, face, hole, wide, rows, form]);
-  const offered = useRef(props.offers), { out } = props.won;
+  const offered = useRef(props.offers), { out, breaks } = props.won;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively) s?.scene.breaks(performance.now(), props.won.breaks.next);
+    if (props.offers !== offered.current && props.lively && breaks !== null) s?.scene.breaks(performance.now(), breaks.next);
     offered.current = props.offers;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;

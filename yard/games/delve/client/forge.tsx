@@ -19,7 +19,7 @@ import { overBelt } from "./frame/room.ts";
 import { FORGED_W, Forged, PaneFace, paneFace } from "./bunk.tsx";
 import { LISTED, STRIP, Strip, changed, markedNew, useListed } from "./listed.tsx";
 import type { Say } from "./listed.tsx";
-import { usePace } from "./lively.ts";
+import { useFilms, usePace } from "./lively.ts";
 import { Peekable, nextFace } from "./peek.tsx";
 import { textW, wrap } from "./phone/rect.tsx";
 import { Raising, StruckSheet, struck } from "./raise.tsx";
@@ -251,7 +251,7 @@ function ForgeHead({ o, tiles, lists }: { readonly o: DelveObs; readonly tiles: 
  * the one pointed at stands large, beside the list, or over it from the page's left edge `upTo` where the cards a fight offers begin, whose words it leaves in sight. It stays while it shows a raise, though no offer is left.
  */
 export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly raised: Raised | null; readonly o: DelveObs; readonly lay: ForgeLay; readonly pane?: "left" | { readonly upTo: number }; readonly onPlate?: boolean; /** Its cards alone, in a room that needs no word for them (slabs.tsx). */ readonly bare?: boolean; /** Its top and its middle on the page, where it stands apart from the column. */ readonly at?: { readonly top: number; readonly mid: number }; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
-  const { raised, lay, o, pane } = props, pace = usePace(), box = useDesignBox();
+  const { raised, lay, o, pane } = props, pace = usePace(), films = useFilms(), box = useDesignBox();
   const page = box?.size ?? { w: 1024, h: 768 }, large = paneFace(overBelt(page, "desk"));
   const stands = forgeStands(o, props.tiles, raised?.places);
   const list = useRef<HTMLDivElement>(null);
@@ -287,7 +287,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
             return (
               <div key={key} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} style={{ minWidth: 0 }}>
                 {"made" in t ? (
-                  <RaisedTile {...at} card={t.made} from={t.from} {...struck(raised?.uid === (t.made.uid as unknown as number), pace)} />
+                  <RaisedTile {...at} card={t.made} from={t.from} {...struck(films && raised?.uid === (t.made.uid as unknown as number), pace)} />
                 ) : "open" in t ? (
                   <ForgeButton {...at} offer={t.open} />
                 ) : (

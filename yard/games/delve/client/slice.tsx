@@ -192,13 +192,17 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
  * else what was pressed there to trade is let go,
  * else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
  */
-export const cancel = (l: Local): Local | null => {
+const letGo = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
   if (l.removing === true) return { ...l, removing: false, removes: null };
   if ((l.picked ?? null) !== null) return { ...l, picked: null, refused: null };
   if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
+/** What only a page's films are told by. A page come back to by UNDO has none of it, as after a reload, and stands finished (as asked, 2026-12-24). */
+const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, took: null } as const;
+/** `from` is given only as a step is taken back. */
+export const cancel = (l: Local, from?: Local): Local | null => (from === undefined ? letGo(l) : { ...(letGo(l) ?? l), ...TOLD, back: true });
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
@@ -233,7 +237,8 @@ export const slice: Slice<Shape> = {
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
     took: i.local.took ?? null,
-    shell: i.shell,
+    // Until the shell says `back` itself (asked of it 2026-12-24); this line and `Local.back` go then.
+    shell: i.local.back === true ? { ...i.shell, back: true } : i.shell,
   }),
   update: (local, msg) => {
     switch (msg.t) {

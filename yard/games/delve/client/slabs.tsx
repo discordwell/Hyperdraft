@@ -14,7 +14,7 @@ import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlatePart
 import { figureAspect, look } from "./art.tsx";
 import { holeOf, useOpenFace } from "./digon.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
-import { useLively, usePace } from "./lively.ts";
+import { useFilms, useLively, usePace } from "./lively.ts";
 import { DUSK, groundOf, type Hour } from "./plan.ts";
 import type { Stone } from "./raise.tsx";
 import { HERO, type Fell, type Model, type OpenFace } from "./shape.tsx";
@@ -131,14 +131,14 @@ const cells = (r: Rect, unit: number): Cells => ({ x: Math.round(r.x / unit), y:
 
 /** The room itself, `size` large, under all that is pressed in it. */
 export function WonPlace(props: { readonly model: Model; readonly size: DesignBox["size"]; readonly places: WonPlaces; readonly face: OpenFace | undefined; readonly strikes: Strikes | null; readonly offers: string }) {
-  const { model: m, places: p, size } = props, o = (m.shown ?? m.obs)!, { unit } = p, fell = fellOn(m), pace = usePace(), lively = useLively();
+  const { model: m, places: p, size } = props, o = (m.shown ?? m.obs)!, { unit } = p, fell = fellOn(m), pace = usePace(), lively = useLively(), films = useFilms();
   const act = o.inner.run.act, place = placeOfAct(act);
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
   const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
   const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil(size.h / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
   return (
-    <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
+    <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: films ? { first: BREAKS.first * pace, next: BREAKS.next * pace } : null }} />
   );
 }
 
@@ -164,7 +164,7 @@ function useGiven(n: number): number {
 
 /** Her plate as the fight had it: her health, what was given back (`healed`) and what the act's end gives (`gives`) running in as their marks land on it, and under it what the fight gave. On a phone the numbers stand over her health's bar. */
 export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonly most: number; readonly healed: number; readonly gives: number; readonly phone?: boolean; readonly children?: ReactNode }) {
-  const { r, hp, most, healed, gives, phone = false } = props, pace = usePace(), [back, setBack] = useState(healed === 0 || pace === 0), tip = useTip(heroSaid(hp, most));
+  const { r, hp, most, healed, gives, phone = false } = props, pace = usePace(), films = useFilms(), [back, setBack] = useState(healed === 0 || !films), tip = useTip(heroSaid(hp, most));
   useEffect(() => {
     if (back) return;
     const id = setTimeout(() => setBack(true), (WON.first + WON.ms) * pace);

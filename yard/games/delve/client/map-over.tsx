@@ -85,7 +85,7 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
         </div>
       )}
       <div style={{ display: "contents", pointerEvents: "auto" }}>
-        {phone && o !== null && <Depth o={o} size={box.size} phone cell={frameCell(px, true)} to={H} fight={false} open={() => store.openDrawer(DRAWER.stats)} />}
+        {phone && o !== null && <Depth o={o} size={box.size} phone cell={frameCell(px, true)} to={H} fight={o.inner.screen.view === "encounter"} open={() => store.openDrawer(DRAWER.stats)} />}
         {o?.king !== undefined && <KingSign comes={o.king} size={box.size} {...(phone ? { phone } : {})} />}
       </div>
       {phone && (
