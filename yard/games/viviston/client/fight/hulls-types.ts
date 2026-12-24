@@ -101,6 +101,8 @@ export type Hulls = {
   gun(id: string): Spot | null;
   /** Where its fruit hangs from, in the last picture, by its places; empty: it bears none, or has not been drawn. */
   bears?(id: string): readonly Spot[];
+  /** The middle of what stands in its hollow, or would, in the last picture; null: it has none, or has not been drawn. */
+  hollow?(id: string, wreck: string): Spot | null;
   /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
   plates?(id: string, from: Spot, way: number): number | null;
   /** How far a place of the page is from what is painted of this ship in the last picture; not above nought: on it. Null: it has not been drawn. */

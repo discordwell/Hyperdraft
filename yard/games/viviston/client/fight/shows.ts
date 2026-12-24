@@ -62,8 +62,11 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
 export const torn = (f: Foe, v: Pick<Fight, "turn">): "tears" | "rams" | null => { const at = f.memo?.["torn"]; return at === v.turn ? "tears" : at === v.turn - 1 ? "rams" : null; };
 export const shows = (f: Foe, v: Fight): Shows => SHOWS[f.kind]?.(f, v) ?? {};
 /** What of ours lies in a ship. The Successor has the wreck of the ship whose work it does, also when that did not come to it: its hollow is empty only while it waits. As long as a hand of hers holds that wreck it is seen there, and not here as well (asked for so, 2026-12-24). */
-export function has(f: Foe, v: Pick<Fight, "things" | "arms">): Thing | undefined {
+export function has(f: Foe, v: Pick<Fight, "things" | "arms" | "foes">): Thing | undefined {
   const last = f.has?.at(-1), of = f.memo?.["job"]; if (typeof of !== "string") return last;
   const own = (q: Thing): boolean => q.kind === "wreck" && q.of === of, held = v.things.some((q) => own(q) && v.arms.some((a) => a.on === q.id));
-  return f.has?.find(own) ?? last ?? (held ? undefined : { id: `${f.id}.job`, kind: "wreck", of, n: 0, rib: null, home: null, left: null });
+  return f.has?.find(own) ?? last ?? (held ? undefined : v.things.find((q) => nestOf(q, v) === f) ?? { id: `${f.id}.job`, kind: "wreck", of, n: 0, rib: null, home: null, left: null });
 }
+/** Whose hollow a wreck goes into that nobody holds: that of the Successor which does the work of that ship and has no wreck yet. It is seen on its way there and does not drift off, and she can take it out again for as long as it would have drifted (asked for so, 2026-12-24). */
+export const nestOf = (q: Thing, v: Pick<Fight, "things" | "arms" | "foes">): Foe | undefined => q.kind !== "wreck" || q.home !== null || (q.land ?? null) !== null || v.arms.some((a) => a.on === q.id) ? undefined
+  : v.foes.find((f) => f.memo?.["job"] === q.of && (f.has ?? []).length === 0 && v.things.find((x) => x.kind === "wreck" && x.of === q.of && x.home === null && (x.land ?? null) === null && !v.arms.some((a) => a.on === x.id)) === q);

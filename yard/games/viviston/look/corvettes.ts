@@ -141,10 +141,12 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     return { at: takes != null && takes.p.out > 0.02 ? own(q, takes.at) : null, hand: takes == null && hasHand(q) ? 1 : 0, size: (0.62 * q.r) / 390 / size(q), turn: 0.72 - turned(q) };
   }
   /** What it has of ours: as large as in her hands at first, and smaller as it comes to hang where it is kept. */
+  /** The middle of a wreck in its hollow, in dots of the ship: it stands there on its foot, `large` as it is by now. */
+  const inHollow = (q: Hull, [x, y]: P, wreck: string | null, large: number): P => [x, y - (wreck !== null && ready.has(wreck) ? deepOf(art, shipOf(wreck, 0)!) : 0.4) * 1.7 * q.r * large / size(q)];
   function load(q: Hull): NonNullable<Stands['load']> | null {
     const { hangs } = ship(q), had = q.load, takes = q.takes != null && q.takes.t >= 0 ? q.takes : null; if (had == null || (hangs === undefined && takes === null)) return null;
     const k = size(q), in_ = stowed.get(q.id) ?? 1, of = had.wreck === null ? null : shipOf(had.wreck, 0); if (had.wreck !== null) void brings(had.wreck);
-    const large = 1 - (1 - (hangs?.size ?? 0.35)) * in_, long = 1.7 * q.r, stands = hangs?.stands === true ? [hangs.at[0], hangs.at[1] - (of !== null && ready.has(had.wreck!) ? deepOf(art, of) : 0.4) * long * large / k] as const : null;
+    const large = 1 - (1 - (hangs?.size ?? 0.35)) * in_, long = 1.7 * q.r, stands = hangs?.stands === true ? inHollow(q, hangs.at, had.wreck, large) : null;
     return { at: hangs === undefined && takes !== null ? own(q, takes.at) : stands, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: large / k, draw: (c) => { if (of === null) had.draw(c); else if (ready.has(had.wreck!)) paintWreck(c, art, of, long); } };
   }
   /** What flies off where steel works in her. */
@@ -322,6 +324,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     },
     landed: () => { const all = landed; landed = []; return all; },
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
+    hollow(id, wreck) { const q = seen.get(id), hangs = q === undefined || q.wreck ? undefined : ship(q).hangs; return q === undefined || hangs === undefined ? null : put(q, hangs.stands === true ? inHollow(q, hangs.at, wreck, hangs.size) : hangs.at); },
     bears(id) { const q = seen.get(id); if (q === undefined || q.wreck) return []; const s = ship(q), down = sags(q, s), back = buckles(q, s); return (s.bears ?? []).map(([x, y]) => put(q, [x, y + down * sagAt(s, x) + back * (s.mid[0] - x)])); },
     plates(id, from, way) {
       const q = seen.get(id); if (q === undefined || q.wreck || !mine(q)) return null; const s = ship(q), k = size(q), it = outlined(s), a = way - turned({ ...q, lean: 0 }), [x, y] = own({ ...q, lean: 0 }, { x: q.at.x + from.x, y: q.at.y + from.y }), c = Math.cos(a), z = Math.sin(a);

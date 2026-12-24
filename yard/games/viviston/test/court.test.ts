@@ -1,7 +1,7 @@
 // The ships of the Court (look/court.ts): what a row says has to fit together, for nothing on the page says so when it does not.
 import { expect, test } from "vitest";
 import type { Fight } from "../client/fight/seam.ts";
-import { has, shows } from "../client/fight/shows.ts";
+import { has, nestOf, shows } from "../client/fight/shows.ts";
 import type { State } from "../fight/types.ts";
 import { COURT } from "../look/court.ts";
 import { lasts, onWay, placeOf, type Stone } from "../look/stone.ts";
@@ -54,12 +54,17 @@ test("the Conclave: its halves lie on one another exactly when nothing hurts it,
 });
 
 test("the Successor: its hollow is empty while it waits, and has the wreck of the ship whose work it does, but not while a hand of hers holds that; its light is on only while it waits", () => {
-  const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], deck: ["palm:20", "palm:20"], foes: [caught ? { kind: "relief", caught } : "relief", { kind: "picket", hull: 5 }, { hull: 900 }], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 }), of = (s: State): unknown => has(seen(s).foes.find((f) => f.kind === "relief")!, seen(s))?.of;
+  const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], deck: ["palm:20", "palm:20"], foes: [{ kind: "relief", hull: 900, ...(caught ? { caught } : {}) }, { kind: "picket", hull: 5 }, { hull: 900 }], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 }), of = (s: State): unknown => has(seen(s).foes.find((f) => f.kind === "relief")!, seen(s))?.of;
   const works = (s: State): unknown => shows(seen(s).foes.find((f) => f.kind === "relief")!, seen(s)).how;
   for (const caught of [false, true]) {
     const s = at(caught), after = end(s), theirs = after.things.find((q) => q.kind === "wreck" && q.of === "picket"), held = theirs !== undefined && after.arms.some((a) => a.on === theirs.id);
     expect([caught, of(s)]).toEqual([caught, undefined]); expect(after.foes.find((f) => f.kind === "relief")!.memo["job"]).toBe("picket"); expect([works(s), works(after)]).toEqual([0, 1]);
     expect([caught, held, of(after)]).toEqual([caught, caught, held ? undefined : "picket"]);
-    if (held) { const hand = after.arms.find((a) => a.on === theirs!.id)!; expect(of(press(after, `drop:${hand.id}`))).toBe("picket"); }
+    if (held) {
+      // Let go it goes into the hollow, that one and no second, and can be taken out again; when it would have drifted off, the hollow still has it.
+      const hand = after.arms.find((a) => a.on === theirs!.id)!; let s = press(after, `drop:${hand.id}`); const lies = (): unknown => has(seen(s).foes.find((f) => f.kind === "relief")!, seen(s)), wreck = s.things.find((q) => q.id === theirs!.id)!;
+      expect(lies()).toBe(wreck); expect(nestOf(wreck as unknown as Parameters<typeof nestOf>[0], seen(s))?.kind).toBe("relief"); const again = s.arms.find((a) => allowed(s, `grab:${a.id}:${wreck.id}`)); expect(again).toBeDefined(); expect(of(press(s, `grab:${again!.id}:${wreck.id}`))).toBeUndefined();
+      for (let i = 0; i < 4; i++) s = end(s); expect(s.things.some((q) => q.id === wreck.id)).toBe(false); expect(of(s)).toBe("picket");
+    }
   }
 });
