@@ -123,7 +123,7 @@ describe("an Unknown stop Ezra knows", () => {
     for (const [key] of STANDS) {
       const sign = client.wiki!.page!({ id: `v:${key}` } as never, false)!.sign;
       const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: boxAt(SIZES[0][1], "desk") }, sign)));
-      expect(attr(tagsWith(drawn, { "data-art": null })[0]!, "data-art-status"), key).toBe("real");
+      expect(attr(tagsWith(drawn, { "data-art": null })[0]!, "data-art"), key).toBe(HAPPENINGS.find((h) => h.key === key)!.picture);
     }
   });
 
