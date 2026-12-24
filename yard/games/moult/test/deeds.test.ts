@@ -174,7 +174,9 @@ describe("Master Gunner and her old shell", () => {
     const full = claw(state), after = ended(state);
     // Half of 21, and 20 of its own beside it.
     expect([claw(after) - full, (enc(after).mech as unknown as Record<string, { cast: number }>)["moult"]!.cast]).toEqual([20, 0]);
-    expect(full).toBe(claw(facing("a3_battery", ["plate"], 0)) + 10);
+    // With nothing lying there it loads its own, and says how much.
+    const bare = facing("a3_battery", ["plate"], 0), { text, nothing } = seen(bare).enemies.find((e) => (e.enemy as string) === "master_gunner")!.intent!;
+    expect([full, text, nothing]).toEqual([claw(bare) + 10, `Loads: ${claw(bare)} in the claw`, null]);
   });
 });
 

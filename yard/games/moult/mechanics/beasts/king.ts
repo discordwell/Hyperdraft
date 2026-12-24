@@ -541,8 +541,10 @@ export const KING_DEEDS = {
   loads: {
     says: (n) => `${n} in the claw`,
     now: (a, n) => inClaw(a, n) + asShot(a.s.cast),
-    does(a) {
+    does(a, now) {
       const { cast } = a.s;
+      // Said, or a turn in which no old shell lies there is shown as one in which it does nothing.
+      say(a, "loads", now, null);
       if (cast <= 0) return;
       a.mine.more += asShot(cast);
       a.s.cast = 0;
