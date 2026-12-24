@@ -1502,7 +1502,7 @@ describe("a foe's crowded line", () => {
     expect(laid.line.replace(/<[^>]*>/g, " ")).not.toMatch(/more|\+\d/);
     // The Pick will stick in it: that stands on him before the press, in his rule's own place.
     expect(laid.line).toMatch(/data-sign="sticks" data-sign-n="2\/3"/);
-    expect(page([]).line).toMatch(/data-rule="stuck"[^]*>1\/3</);
+    expect(page([]).line).toMatch(/data-rule="halves"[^]*>1\/3</);
     const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-status="cracks"')))![1];
     expect(Number(size)).toBeGreaterThanOrEqual(READ);
   });
