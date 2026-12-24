@@ -28,7 +28,7 @@ export const DRAWN: GlyphSet = {
   grit: { svg: cut("M1.4 8.4H4.8V17.6H1.4Z", "M6.2 7C8 3.9 11.4 2.4 15 2.8C19.6 3.2 22.8 6 22.8 9.8L20.6 11.6L18.6 10.2L16.6 12L14.6 10.8L12 12.8L22 13.6C21.8 17.4 18.8 20.4 14.6 21C11 21.4 8 20.2 6.2 18Z"), title: "Might" },
   moult: { svg: `${both("M8.9 3.6C4.7 4.8 2 8.2 1.6 12.4C1.4 16.6 3.7 20.2 8.4 22.4L7 12.6Z")}${cut("M12 1.2L15.2 8.2L14.1 19.2L12 22.6L9.9 19.2L8.8 8.2Z")}`, title: "Moult" },
   cast: { svg: `${line("M9.6 3.2C5.6 4.4 3.1 7.7 2.7 12C2.5 15.9 4.4 19 8.6 21.1L7 12.2Z", 1.9)}${line("M14.4 3.2C18.4 4.4 20.9 7.7 21.3 12C21.5 15.9 19.6 19 15.4 21.1L17 12.2Z", 1.9)}`, title: "Cast" },
-  stand: { svg: `${line("M12 3C16 3.2 19 5.4 19.6 9C20.2 13 18 16.6 14.6 18.6H9.4C6 16.6 3.8 13 4.4 9C5 5.4 8 3.2 12 3ZM12 3V13", 1.9)}${cut("M2.6 20H21.4V22.4H2.6Z")}`, title: "Standing cast" },
+  stand: { svg: `${line("M12 3C16 3.2 19 5.4 19.6 9C20.2 13 18 16.6 14.6 18.6H9.4C6 16.6 3.8 13 4.4 9C5 5.4 8 3.2 12 3ZM12 3V13", 1.9)}${cut("M2.6 20H21.4V22.4H2.6Z")}`, title: "Old shell, standing" },
   // An arm with its claw on.
   limb: { svg: cut("M1.6 22.6V14.6L7.6 12.4L9.4 22.6ZM2 13L4 7.8L10.6 6.4L12 10.6L7.6 10.9Z", "M12 5.8L13.4 11.6C16.8 14 22 12.2 22.8 6.4L19.4 8.8L17.6 6.6C17.2 4.6 18.4 2.8 20.6 1.4C15.8 0.6 12.6 2.4 12 5.8Z"), title: "Limb" },
   soft: { svg: line("M12 2.8C16.4 3 19.2 6 19.4 10C19.6 14.8 16.8 18.9 12 21.4C7.2 18.9 4.4 14.8 4.6 10C4.8 6 7.6 3 12 2.8ZM8 9.4C9.6 8 11 10.6 12.6 9.2C13.8 8.2 14.8 8.6 16 9.4M8.6 14C10 12.8 11.2 15 12.6 13.8C13.6 13 14.4 13.2 15.4 14", 1.9), title: "Soft" },
@@ -81,6 +81,9 @@ const MOVES: GlyphSet = {
   spent: { svg: cut("M11.2 2.4V7L9 9L11.2 11.4L9 13.8L11.2 16.2V21.6C6 20.6 2.6 16.8 2.6 12S6 3.4 11.2 2.4ZM12.8 2.4C18 3.4 21.4 7.2 21.4 12S18 20.6 12.8 21.6V16.6L15 14.2L12.8 11.8L15 9.4L12.8 7Z"), title: "Has bitten" },
   body: { svg: cut("M9 7.4C13 7.4 15.6 10.4 15.6 14.6S13 22 9 22S2.4 18.8 2.4 14.6S5 7.4 9 7.4ZM4.4 13.2V15.4H13.6V13.2ZM17.2 1.6H19.6V4.8H22.8V7.2H19.6V10.4H17.2V7.2H14V4.8H17.2Z"), title: "Another body" },
   buries: TRAIT_MARKS["buries"]!,
+  rolls: { svg: TRAIT_MARKS["ball"]!.svg, title: "Rolls the ball back" },
+  regrows: { svg: TRAIT_MARKS["pairs"]!.svg, title: "Legs grow back" },
+  names: { svg: TRAIT_MARKS["measures"]!.svg, title: "Names an amount of Shell" },
   feelers: { svg: `${line("M9.6 15C8.8 8.6 6.4 4.4 1.4 2.4M14.4 15C15.2 8.6 17.6 4.4 22.6 2.4", 2.2)}${cut("M12 11.6C16 11.6 18.4 14.2 18.4 17.6V22.4H5.6V17.6C5.6 14.2 8 11.6 12 11.6Z")}`, title: "Cleans its feelers" },
   watches: { svg: `${cut("M6.6 2.2A4.6 4.6 0 1 1 6.59 2.2ZM17.4 2.2A4.6 4.6 0 1 1 17.39 2.2ZM6.6 5.2A1.6 1.6 0 1 0 6.61 5.2ZM17.4 5.2A1.6 1.6 0 1 0 17.41 5.2Z")}${line("M6.6 11V15.4L10 21.8M17.4 11V15.4L14 21.8", 2.4)}`, title: "Watches" },
   back: { svg: `${line("M4 9.4C4.6 5.6 7.8 3 12 3S19.4 5.6 20 9.4", 1.8)}${cut("M2.9 11.8C9 10.2 15 10.2 21.1 11.8L20.5 15.4C15 13.8 9 13.8 3.5 15.4ZM4 17.2C9 15.6 15 15.6 20 17.2C18.6 20 15.6 21.8 12 22.8C8.4 21.8 5.4 20 4 17.2Z")}`, title: "The back half" },
@@ -99,10 +102,10 @@ const MOVES: GlyphSet = {
 };
 /** The moves that do what a mark or a move above says already, by its name: the same glyph, each with its own words in the tooltip. */
 const DOING: Readonly<Record<string, string>> = {
-  looks: "sees", next: "winds", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", cutsOther: "heads", snatches: "robs", eats: "busy", wantsCast: "toCast",
+  looks: "sees", next: "winds", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", cutsOther: "heads", snatches: "robs", eats: "busy", wantsCast: "toCast", gives: "offers",
 };
 /** Names the shell and the core ask for, and moves and states that are what she has too, each drawn by one of the above. */
-const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", feeds: "health", waves: "health", fans: "guard", visor: "guard", sheds: "moult" };
+const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", feeds: "health", waves: "health", fans: "guard", visor: "guard", dons: "guard", sheds: "moult" };
 const DONE: GlyphSet = { ...TRAIT_MARKS, ...MOVES };
 const ALL: GlyphSet = { ...DONE, ...Object.fromEntries(Object.entries(DOING).map(([k, of]) => [k, DONE[of]!])), ...Object.fromEntries(Object.entries(ALSO).map(([k, of]) => [k, DRAWN[of]!])), ...DRAWN };
 

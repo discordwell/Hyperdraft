@@ -46,7 +46,7 @@ describe("the doors to the bosses", () => {
         expect(d.cases, at).toContain(caseOf(state));
         expect([state.run.difficulty, state.run.act, state.run.day, state.run.maxHp, Object.values(state.run.deck).filter((c) => c.lifetime !== "encounter" && c.lifetime !== "favor").length >= b.cards.split(" ").length], at).toEqual(["hard", d.act, noir.content.economy.daysPerAct, b.maxHp, true]);
         const when: readonly Condition[] = d.boss.variants.find((v) => v.case === caseOf(state))?.when ?? [];
-        for (const c of when) expect(runCondition(state.run, c), at).toBe(true);
+        for (const c of when) expect(runCondition(noir, state.run, c), at).toBe(true);
         for (const id of b.cards.replaceAll("+", "").split(" ")) expect(noir.content.cards[id as CardId], `${at}: ${id}`).toBeDefined();
         for (const id of state.run.relics) expect(noir.content.relics[id], `${at}: ${id}`).toBeDefined();
         for (const id of state.run.flags) expect(noir.content.flags[id], `${at}: ${id}`).toBeDefined();

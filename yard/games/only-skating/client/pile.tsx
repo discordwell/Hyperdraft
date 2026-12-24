@@ -4,9 +4,9 @@
 // 2026-12-23: the piles by the energy were thin lines, and very small).
 
 import type { CSSProperties, ReactNode } from "react";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import type { Model } from "./shape.tsx";
 import { CONTROL, DRAWER, ZONE } from "./shape.tsx";
 import { pileOf } from "./table.tsx";
@@ -17,8 +17,8 @@ const EACH = 5, MOST = 4;
 /** The room of a pile, the cards over the lowest one included: on the desk, and on a phone, where it fills a finger's own room. */
 export const PILE_DESK = { w: 54, h: 66 } as const, PILE_PHONE = { w: 42, h: 45 } as const;
 
-/** `n`: how many, null before the fight is dealt. `top`: the picture of the card on top, null where they lie on their faces. The children are the count, as the page writes its numbers. */
-export function CardPile(props: { readonly n: number | null; readonly top: string | null; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+/** `n`: how many, null before the fight is dealt. `top`: the card on top, null where they lie on their faces. The children are the count, as the page writes its numbers. */
+export function CardPile(props: { readonly n: number | null; readonly top: SmallCard | null; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   const { n, top, w, h } = props, some = (n ?? 0) > 0, under = some ? Math.min(MOST, Math.ceil(n! / EACH)) - 1 : 0, strip = Math.max(25, Math.round(h * 0.46)), up = h > 50 ? 3 : 1;
   const card: CSSProperties = { position: "absolute", inset: 0, boxSizing: "border-box", border: "2px solid var(--game-bone)", borderRadius: 4, overflow: "hidden", background: "var(--game-ink)" };
   return (
@@ -29,7 +29,7 @@ export function CardPile(props: { readonly n: number | null; readonly top: strin
       <span style={{ ...card, ...(some ? {} : { borderColor: "transparent", background: "color-mix(in srgb, var(--game-iron) 45%, var(--game-ink))" }) }}>
         {some && (
           <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: h - strip, overflow: "hidden" }}>
-            {top !== null ? <Art artKey={top} w={w} h={h - strip} fit="cover" /> : <Back w={w - 4} h={h - strip} />}
+            {top !== null ? <CardPicture of={top} w={w} h={h - strip} /> : <Back w={w - 4} h={h - strip} />}
           </span>
         )}
         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: some ? strip - 2 : "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: strip, lineHeight: 1, color: "var(--game-bone)", textShadow: "0 0 2px var(--game-ink), 0 0 4px var(--game-ink)" }}>{props.children}</span>

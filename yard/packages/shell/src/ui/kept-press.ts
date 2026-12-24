@@ -1,0 +1,91 @@
+// A quick player knows where the next page has its control, and presses there while the page is still turning: the page on
+// the glass takes no press by then (app/turn.ts "goes"), and the one that comes was not there yet, so the press was lost
+// (a game's lead, 2026-12-23). It is kept, and is a press of the page that comes, once that page stands on the glass.
+//
+// Only a press that is sure to be meant for it:
+// - He turned the page himself, just now (`byHand`). One that turned as a replay came to its end took him by surprise.
+// - It is not the second of two quick ones: made where he turned the page, it was meant for what stood there (again.ts).
+// - It came down on no other control of the page that goes, which he had before his eyes. The same control on both is.
+// - The page that comes does not begin with a replay that a press hurries on.
+// However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
+// page holds back from a press (ui/settle.ts) it holds back from this one.
+
+import type { PressAt } from "./again.ts";
+import { isAgain } from "./again.ts";
+import { clickFor } from "./click.ts";
+
+/** The longest after a press that a page still turns by it: a card's flight goes before some (470 ms). */
+const TURNS_MS = 600;
+/** How far a press moves, in the window's pixels, before it is a drag. */
+const STEADY = 8;
+
+/** The press that turns a page now, or null where the last one was too long ago to have. */
+export const byHand = (last: PressAt | null, now: number): PressAt | null => (last !== null && now - last.at < TURNS_MS ? last : null);
+
+/** What takes a press. */
+const CONTROL = 'button:not(:disabled), a[href], [role=button]:not([aria-disabled=true]), [data-action-key], [data-card-uid]';
+/** What a control is on every page alike (the deck's, the menu's): "" for one that is this page's alone, null for no control. */
+const nameOf = (el: Element | null): string | null => {
+  const on = el?.closest(CONTROL) ?? null;
+  return on === null ? null : on.closest("[data-action-key], [data-card-uid]") !== null ? "" : (on.getAttribute("data-control") ?? "");
+};
+
+/** What it reads of the store (app/store.ts). */
+export type Pages = {
+  readonly turning: "goes" | "comes" | null;
+  readonly turnedBy: PressAt | null;
+  readonly waits: boolean;
+  readonly page: { readonly follow: (fn: () => void) => () => void };
+  interceptsInput(): boolean;
+};
+/** The page's part of it. */
+export type PressWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void };
+const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0) };
+
+const given = new WeakSet<Event>();
+/** Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. */
+export const isKept = (click: Event): boolean => given.has(click);
+
+/** Keeps the presses made while a page turns for the page that comes. Installed once the store's pages turn (`installTurns`). Returns the uninstall. */
+export function keepPresses(store: Pages, win: Window = window, world: PressWorld = BROWSER): () => void {
+  let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; up: boolean } | null = null;
+  const give = (): void => {
+    const k = kept;
+    if (k === null || !k.up || store.turning === "goes") return;
+    kept = null;
+    if (store.interceptsInput()) return;
+    const el = world.under(k.at.x, k.at.y);
+    const on = nameOf(el);
+    if (el === null || on === null || (k.on !== null && (on === "" || k.on !== on))) return;
+    clickFor(el, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
+  };
+  const down = (e: PointerEvent): void => {
+    const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
+    const last = kept;
+    kept = null;
+    if (store.turning !== "goes" || store.waits || by === null || e.button !== 0 || !e.isPrimary) return;
+    if (isAgain(by, at, at.at)) return;
+    // The second of two quick ones is the first's.
+    if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });
+    kept = { id: e.pointerId, at, on: nameOf(e.target instanceof Element ? e.target : null), up: false };
+  };
+  const up = (e: PointerEvent): void => {
+    if (kept === null || kept.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - kept.at.x, e.clientY - kept.at.y) > STEADY) return void (kept = null);
+    kept.up = true;
+    // After the click the browser makes of it, which goes nowhere.
+    world.next(give);
+  };
+  const gone = (e: PointerEvent): void => void (kept?.id === e.pointerId && (kept = null));
+  const how = { capture: true, passive: true };
+  win.addEventListener("pointerdown", down, how);
+  win.addEventListener("pointerup", up, how);
+  win.addEventListener("pointercancel", gone, how);
+  const off = store.page.follow(give);
+  return () => {
+    off();
+    win.removeEventListener("pointerdown", down, how);
+    win.removeEventListener("pointerup", up, how);
+    win.removeEventListener("pointercancel", gone, how);
+  };
+}

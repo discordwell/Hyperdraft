@@ -20,17 +20,15 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
-import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
+import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
-import type { StopNow } from "../mechanics/road/stops.ts";
+import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { Lesson, Step } from "./lesson.ts";
+import type { Lesson, Miss, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
@@ -71,7 +69,12 @@ export type LtState = {
   readonly start?: { readonly id: StartId; readonly opened: boolean };
   /** What the last step did on the road, for its pictures: kept, as the seam is, until the next step. Absent: nothing they show. */
   readonly did?: RoadDid;
+  /** The stops she took in each act behind her, for the ticket a lost run ends on (ended.tsx). Absent: she is in her first, or the run was saved before they were kept. */
+  readonly went?: readonly (readonly StopSeen[])[];
 };
+
+/** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
+export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean };
@@ -81,8 +84,8 @@ export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: rea
 export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number };
 /** A rider aboard: her name and what she does for the train. */
 export type Aboard = { readonly key: RiderKey; readonly name: string; readonly text: string };
-/** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. */
-export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain };
+/** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. `known`: what each Unknown stop ahead that she has been told of would ask now, by its stop (mechanics/road/stops.ts `stopsAhead`); absent while nobody tells her. */
+export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
   /** Every action of the pack's, its key the pack's own. */
@@ -101,7 +104,11 @@ export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly
 export type ThroughEvent = { readonly e: "through"; readonly n: number };
 /** She leaves for a stop of the chart, told before all else of the step that takes her there: the page shows her run to it (sheet/Sheet.tsx). */
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent;
+/** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
+export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
+/** A card on its way back to the hand from the carriage it burned up on as the turn ended, in the same step (engine.tsx `withBurntBack`). */
+export type BurntBackEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly burntOn: number };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -121,8 +128,12 @@ export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel
 
 /** The lever's notches past End turn. */
 export type Pull = Exclude<Lever, "end">;
-/** What pulling the lever to a notch costs in energy, the Cinders it throws, and why it cannot be pulled there now, as a player reads it (null: it can). */
-export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null };
+/**
+ * What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled
+ * there now, as a player reads it (null: it can). `would`: what it does, or would do were there the energy for it; null
+ * for a pull that does nothing, and off a turn.
+ */
+export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null };
 
 /** A fight as the screen reads it beside the pack's encounter view. */
 export type FightObs = {
@@ -134,7 +145,7 @@ export type FightObs = {
   readonly energy: number;
   /** What a highball costs now (payload.ts `highballCost`). */
   readonly highballCost: number;
-  /** How many Cinders fewer a highball throws, by what is bolted on (payload.ts `whistlePrice`). */
+  /** How many Cinders fewer a highball drops, by what is bolted on (payload.ts `whistlePrice`). */
   readonly fewerCinders: number;
   /** What END TURN will do with the cards laid, to the player's next choice (forecast.ts `turnAhead`); null when it is not offered. */
   readonly end: TurnAhead | null;
@@ -142,7 +153,7 @@ export type FightObs = {
   readonly highball: TurnAhead | null;
   /** What Wide open will do with them; null when it is not offered. */
   readonly wide: TurnAhead | null;
-  /** What each pull of the lever past End turn takes and throws now, and why it cannot be made (null: it can). */
+  /** What each pull of the lever past End turn takes and drops now, and why it cannot be made (null: it can). */
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
@@ -150,11 +161,6 @@ export type FightObs = {
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
-  /**
-   * The carriages the foes will go for as the turn is laid out, the cards laid among them: bracketed on the stage, so the
-   * marks move to the carriage a card is laid on the moment it is laid.
-   */
-  readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
@@ -191,6 +197,10 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
+  /** The stops she took in each act behind her (`LtState.went`). */
+  readonly went?: readonly (readonly StopSeen[])[];
+  /** Who waits at the end of each act this run, by the case of the fight, Act 1's first (core run/deal.ts). Absent: each act's own. */
+  readonly bosses?: readonly string[];
 };
 
 /** A start of the game's on the page (content/starts.ts): waiting at its fight, in it, or past it, won or lost. */
@@ -201,7 +211,7 @@ export type Berthed = { readonly flatcar: number; readonly card: number };
 
 /**
  * The presented view: every number that animates, folded event by event as the replay plays. The pack's, and the
- * train's cars, boarders and laid cards (Heat, Drag and the Cinders are read off the page's observation: a spend of
+ * train's cars, boarders and laid cards, and the ash pan (Heat and Drag are read off the page's observation: a spend of
  * Heat is told by no event, so they change when the replay ends).
  */
 export type LtView = {
@@ -211,6 +221,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
+  /** The Cinders in the ash pan. */
+  readonly pan: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
 };
@@ -220,11 +232,14 @@ export type LtView = {
 /** Cards made in a fight, by uid: each one's kind and tier. */
 export type Made = Readonly<Record<string, { readonly card: string; readonly tier: number }>>;
 
+/** A place in what a step tells: one event, or one edge of a block. */
+export type BeforeLast = { readonly told: LogEntry<LtEvent>; readonly edge: "start" | "end" };
+
 export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
   /**
-   * A drink at Water just taken: what it healed, shown on its own page until the next step.
+   * A drink at a station just taken: what it healed, shown on its own page until the next step.
    */
   readonly rest: Rest | null;
   /** The pictures the last step played (its act seam, then its row's scenes) that the player has gone on from (views `over`). */
@@ -235,8 +250,12 @@ export type Local = {
   readonly won?: Won;
   /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
   readonly falls?: number | "she";
+  /** The fight as its last blow left it, kept until it is said to be over: from then on the replay shows none (slice.tsx `endsOn`). */
+  readonly stood?: LtView;
   /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
+  /** The last step left a page she stands beside (going.ts `besideHer`), and the chart is not over it yet: its land stands on (scene.tsx `stageScene`). */
+  readonly stands?: true;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
@@ -248,7 +267,7 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
-  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  /** The foes the last step brought in whom the page's observation does not hold as it plays out (slice.tsx `briefBy`). */
   readonly brief?: readonly EnemyView[];
   /** The cards made in this fight by uid (slice.tsx `madeBy`): the deck holds none of them (absent for none). */
   readonly made?: Made;
@@ -260,16 +279,25 @@ export type Local = {
   readonly removing?: true | "sell";
   /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
   readonly ending?: Ending;
+  /** In a turn that wins a run's fight: what is told just before the carriage whose shot wins it (absent for any other step). */
+  readonly beforeLast?: BeforeLast;
+  /**
+   * That shot is the next thing to play. A replay the player hurries goes no further than this (views.tsx `waits`), and the
+   * shot plays at its own pace once the page has drawn what stands before it (absent: it is not the next).
+   */
+  readonly near?: true;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
   readonly saying?: { readonly by: string; readonly text: string };
   /** What the crew say through this turn of a start's fight (start.tsx `crewSays`), until its END TURN has played out (absent: nothing). */
   readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
-  /** The first fight's lesson, kept by this device across runs (lesson.ts). Absent: no fight has begun it. */
+  /** The Tutorial's lesson (lesson.ts). Absent: the fight is none of its. */
   readonly lesson?: Lesson;
   /** The step of it that stands on the page now (absent: none). */
   readonly step?: Step;
+  /** How hard the new-run page stands picked, which the stage shows (absent on every other page). */
+  readonly asks?: Difficulty;
 };
 
 /** Which end of the turn is played out: where the lever was pulled to. */
@@ -282,7 +310,7 @@ export type Ending = Lever;
  */
 export type Fallen = { readonly uid: number; readonly kind: string; readonly by?: number };
 
-/** A drink at Water just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
+/** A drink at a station just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
 export type Rest = { readonly heal: number };
 
 /** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
@@ -346,10 +374,16 @@ export type Msg =
   | { readonly t: "picked"; readonly flatcars: number }
   | { readonly t: "removing"; readonly open: boolean | "sell" }
   | { readonly t: "details"; readonly on: boolean }
+  /** The page has drawn what stands before the shot that wins the fight (`Local.near`). */
+  | { readonly t: "near" }
   /** The chart has opened over the land, and nothing of it is seen any more. */
   | { readonly t: "covered" }
-  /** The lesson ended for good, or asked for again from its first step. */
-  | { readonly t: "lesson"; readonly to: "skip" | "again" };
+  /** The page left has stood still long enough, and goes off the chart. */
+  | { readonly t: "goes" }
+  /** The Tutorial's fight has opened: its lesson, from its first step. */
+  | { readonly t: "lesson" }
+  /** The new-run page stands on a difficulty, or is gone. */
+  | { readonly t: "asks"; readonly how: Difficulty | null };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -360,21 +394,26 @@ export type Model = {
   readonly rest: Rest | null;
   readonly seamAt: number;
   readonly before?: LtObs;
+  /** UNDO went back to this page (`ShellState.back`): it has come already, and nothing on it comes again (`cameBy`). */
+  readonly back?: true;
   readonly won?: Won;
   readonly land?: Land;
+  readonly stands?: true;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
-  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  /** The foes the last step brought in whom the page's observation does not hold as it plays out (slice.tsx `briefBy`). */
   readonly brief?: readonly EnemyView[];
   readonly made?: Made;
   readonly removing?: true | "sell";
   readonly ending?: Ending;
+  readonly near?: true;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
-  /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
-  readonly lesson?: Lesson & { readonly step: Step | null };
+  /** The Tutorial's lesson: absent on every page that is none of its. */
+  readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
+  readonly asks?: Difficulty;
   readonly shell: ShellState;
 };
 
@@ -395,6 +434,12 @@ export type Shape = {
 /** The page's observation: the one presented (a step's first, until a cut), else the newest. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): LtObs | null => m.shown ?? m.obs;
 
+/** What the page was before the step that led to this one, for all that moves as a page comes; none on a page UNDO went back to. */
+export const cameBy = (m: Pick<Model, "before" | "back">): LtObs | undefined => (m.back === true ? undefined : m.before);
+
+/** Whether she stands at a station with something still to take there: a drink, or her cards worked on (station.tsx). */
+export const atStation = (o: LtObs): boolean => o.inner.screen.view === "board" && o.inner.legal.some((l) => l.action.t === "offDuty");
+
 // ---- the stage's figures, the page's zones, drops, controls and numbers ---------------------------------------------
 
 /** Figure ids: one per thing on the stage, stable while the fight stands (LN330). */
@@ -402,6 +447,9 @@ export const FIG = {
   hero: "hero",
   engine: "engine",
   caboose: "caboose",
+  menu: "menu",
+  /** The Devil after her train, on the new-run page. */
+  devil: "devil",
   car: (flatcar: number): FigureId => `car:${flatcar}`,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
@@ -420,6 +468,8 @@ export const ART = {
   empty: "car_empty",
   /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
   flat: "car_flat",
+  /** The car behind the engine on the title, which the menu is lettered on (front.ts). */
+  menu: "car_menu",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
 } as const;
@@ -430,13 +480,14 @@ export const ZONE = {
   draw: "draw",
   discard: "discard",
   exhausted: "exhausted",
+  /** The ash pan: no pile, a count that Cinders fall into. */
+  pan: "pan",
   deck: "deck",
   reward: "reward",
   shop: "shop",
   remove: "remove",
   shed: "study",
   /** The shed's copies as they are, beside what the work makes of one of them. */
-  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
@@ -458,7 +509,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -490,20 +541,20 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "gold", "deck", "relic", "energy", "draw", "discard",
+  "health", "gold", "deck", "relic", "energy", "draw", "discard", "hand",
   // the train's counts and acts
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "clings", "mad", "then",
+  "air", "pricks", "twice", "mends", "mad", "then",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "aim", "light", "in-the-way",
+  "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart
-  "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
+  "map", "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -516,61 +567,6 @@ export const paintToken = (p: Paint): string => `var(--game-paint-${p})`;
 export function cardKind(o: Observation, uid: number): string | null {
   const c = o.run.deck.find((x) => (x.uid as unknown as number) === uid);
   return c === undefined ? null : String(c.card);
-}
-
-const COUNTED: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
-const TIMES: Readonly<Record<string, string>> = { double: "×2", triple: "×3" };
-const SHARE: Readonly<Record<string, string>> = { "half of ": "½", "one and a half times ": "1½" };
-
-/** What a card gives, by its own words (the shell's narrow faces): a number it takes from her is none of it. */
-const MARKS: readonly MarkRule[] = [
-  { find: /(?<!take |\d)(\d+) (?:more )?damage(?: (\w+) times)?/i, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined || COUNTED[m[2]] === undefined ? "" : `×${COUNTED[m[2]]}`}` },
-  { find: /damage equal to/i, glyph: "hit", text: () => "=" },
-  { find: /(\d+) Block/, glyph: "guard" },
-  { find: /(?<=equal to )(half of |one and a half times )?your Block/, glyph: "guard", text: (m) => SHARE[m[1] ?? ""] ?? "" },
-  { find: /(?:gain|generate) (\d+) Heat/i, glyph: "heat" },
-  { find: /(double|triple) your Heat/i, glyph: "heat", text: (m) => TIMES[m[1]!.toLowerCase()]! },
-  { find: /gain back (all|twice) the Heat/i, glyph: "heat", text: (m) => (m[1] === "all" ? "=" : "×2") },
-  { find: /gain Block, gain (\d+) more/, glyph: "guard", text: (m) => `+${m[1]}` },
-  { find: /(double|triple) your Block/i, glyph: "guard", text: (m) => TIMES[m[1]!.toLowerCase()]! },
-  { find: /foes' hits deal nothing/, glyph: "guard", text: () => "" },
-  { find: /draw (\d+|a) card/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
-  { find: /draw until you hold (\d+)/i, glyph: "draw", text: (m) => `→${m[1]}` },
-  { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
-  { find: /comes back to your hand/, glyph: "draw", text: () => "1" },
-  { find: /gain (\d+) energy/i, glyph: "energy" },
-  { find: /activate/i, glyph: "fire" },
-  { find: /highball now/i, glyph: "highball" },
-  { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
-  { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
-  { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
-  { find: /next (two|three) cards you lay/, glyph: "flatcar", text: (m) => String(COUNTED[m[1]!]) },
-  { find: /set (?:your )?(two|three)?[\w ]*alight/i, glyph: "light", text: (m) => (m[1] === undefined ? "" : String(COUNTED[m[1]])) },
-  { find: /(\d+|a) cows? (?:climbs? )?aboard/i, glyph: "cows", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
-  { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
-];
-
-/** What a rule says that its marks don't: the words left once those a mark stands for are taken out. */
-const PLAIN = /\b(?:Play|deal|gain|draw|generate|and|cards?|cow|s|a)\b|[\s.,;:]/gi;
-const saysMore = (text: string): boolean => MARKS.reduce((t, r) => t.replace(r.find, " "), text).replace(PLAIN, "") !== "";
-/** The sign at the end of a row whose rule says more than it. */
-const MORE = { text: "…" } as const;
-
-/**
- * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regressions:
- * (the merge with the shell's hand, 2026-12-22) what a card gives "Couple for 1:" was left out, Buckshot's five shots
- * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals; (a player's run, 2026-12-23) in a
- * hand of ten Emergency Brake was "14 Block" and no more, neither of its prices told or hinted at.
- */
-function marksIn(text: string): NonNullable<CardFace["marks"]> {
-  const [play = "", couple = ""] = text.split(/Couple(?: for \d+)?: /);
-  const rows = [play, couple].map((x) => {
-    const [row = []] = marksOf(x, MARKS, 2);
-    return saysMore(x) ? [...row, MORE] : row;
-  });
-  // A card none of whose words has a mark is its name alone.
-  if (rows.every((row) => row.every((m) => m === MORE))) return [];
-  return rows.flatMap((row, i) => (row.length === 0 ? [] : [i === 0 ? row : [{ glyph: "couple" }, ...row]]));
 }
 
 /**
@@ -593,7 +589,6 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
-    marks: marksIn(c.text),
   };
 }
 

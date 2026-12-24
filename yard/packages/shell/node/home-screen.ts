@@ -5,13 +5,14 @@
 import type { Plugin } from "vite";
 import type { HomeFile, IconInks } from "./icons.ts";
 import { ICON_SIZES, MANIFEST_FILE, homeScreenFiles, homeScreenTags, iconFile } from "./icons.ts";
+import type { WaitingInks } from "../src/app/waiting.ts";
 import { withWaitingPage } from "./waiting.ts";
 
 const NAMES: ReadonlySet<string> = new Set([MANIFEST_FILE, ...ICON_SIZES.map(iconFile)]);
 
-/** `inksOf` loads the game to read its colours: seconds, so they are read once. */
-export function homeScreen(title: string, inksOf: () => Promise<IconInks>): Plugin {
-  type Made = { readonly inks: IconInks; readonly files: readonly HomeFile[]; readonly tags: ReturnType<typeof homeScreenTags> };
+/** `inksOf` loads the game to read its colours and its letters: seconds, so they are read once. */
+export function homeScreen(title: string, inksOf: () => Promise<IconInks & WaitingInks>): Plugin {
+  type Made = { readonly inks: IconInks & WaitingInks; readonly files: readonly HomeFile[]; readonly tags: ReturnType<typeof homeScreenTags> };
   let made: Promise<Made> | null = null;
   const make = (): Promise<Made> =>
     (made ??= inksOf()

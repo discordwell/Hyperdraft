@@ -4,7 +4,7 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, EnemySlot, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
-import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
+import { ASIDE, BALL, BANG, FALL, GUARDS, OVER, PAST, does, drawsBack, smellsSays, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
@@ -16,6 +16,8 @@ export const over = (amount: number, times = 1): Op => ({ op: "attack", amount, 
 export const aside = (amount: number, ...flags: string[]): Op => ({ op: "attack", amount, times: 1, flags: [...flags, OVER, ASIDE] });
 /** The bang that follows a fist: double where the fist broke her Shell. */
 export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
+/** The ball getting to her: its weight, whatever that is by then. */
+export const ball = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [BALL] });
 /** The guards, who come with its move when she has broken an order. */
 export const guards = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [GUARDS] });
 export const plates = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
@@ -109,11 +111,17 @@ export function or(room: CaseDef, ...foes: string[]): CaseDef {
 }
 
 /**
- * What the room is on Hard from the act's stop `from` on (`RoomData.late`). `comes`: they come in as turn 2 ends, even if everybody is
- * dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
+ * From this stop of an act on she has a deck, and on Hard somebody more comes into its ordinary rooms, or they open otherwise (`late`).
+ * 2026-12-23: 24 of 25 rooms there cost a knowing hand nothing in the wood, and 15 of 21 in Hasp and in the King.
+ */
+export const DEEP = 7;
+
+/**
+ * What the room is on Hard from the act's stop `from` on (`RoomData.late`). `comes`: they come in as turn 2 ends, or as turn `after`
+ * does, even if everybody is dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
  * "sexton@buries", a move no order names: already at it.
  */
-export function late(room: CaseDef, from: number, { comes = [], opens }: { readonly comes?: readonly string[]; readonly opens?: readonly string[] }): CaseDef {
+export function late(room: CaseDef, from: number, { comes = [], after = 2, opens, strikes }: { readonly comes?: readonly string[]; readonly after?: 1 | 2; readonly opens?: readonly string[]; readonly strikes?: true }): CaseDef {
   const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
     if (foe === "") return [];
     const { enemy, at } = placed(foe);
@@ -122,7 +130,7 @@ export function late(room: CaseDef, from: number, { comes = [], opens }: { reado
   });
   return {
     ...room,
-    ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: 3, onItsTurn: true }] }),
-    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
+    ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: after + 1, onItsTurn: true }] }),
+    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(strikes === undefined ? {} : { strikes }), ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
   };
 }

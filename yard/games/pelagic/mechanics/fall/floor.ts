@@ -349,7 +349,7 @@ export const lastOf = (es: EncSim, s: FallState, x: Body): Was => gone.get(x) ??
 
 function asItStands(es: EncSim, s: FallState, x: Body): Was {
   if (isFoe(x)) return { key: x.enemy, side: "kin", power: kinPower(es, s, x), toughness: Math.max(0, x.hp), growth: foeRead(s, x.uid).growth, card: null };
-  return { key: x.key, side: "mine", power: powerOf(es, s, x), toughness: toughnessOf(es, s, x), growth: growthOf(s, x), card: x.card };
+  return { key: x.key, tier: x.tier, side: "mine", power: powerOf(es, s, x), toughness: toughnessOf(es, s, x), growth: growthOf(s, x), card: x.card };
 }
 /** A creature as it stands, kept for the lines that read one that has gone. */
 export function wasOf(es: EncSim, s: FallState, who: Who): Was {

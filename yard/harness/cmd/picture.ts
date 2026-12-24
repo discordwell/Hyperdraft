@@ -48,10 +48,11 @@ const USAGE = `usage: pnpm yard picture --game <id>, and one of
                                   "is" tells a body by what it is for ("changed for work in free fall, four enormous arms,
                                   always bracing or moving, never in a heap"), not by what it is made of ("a living knot of
                                   tentacles" came back as a heap of roots). "does" is what it does in the game: whoever sees
-                                  the picture half guesses the rule. A format that begins with "cut out" has no ground. A
-                                  column that says one thing more than four times (what stands before a cell's first comma)
-                                  is not ordered; where that is meant, a line under the table: same <column>: <why>. The
-                                  pictures come back on one sheet, first in black, then in colour, to be judged as a set
+                                  the picture half guesses the rule. A format that begins with "cut out" has no ground,
+                                  and any says how much of it the game covers, where, and how small it is seen. A column
+                                  that says one thing more than four times (what stands before a cell's first comma) is not
+                                  ordered; where that is meant, a line under the table: same <column>: <why>. The pictures
+                                  come back on one sheet, first in black, then in colour, to be judged as a set
   --place <picture> --at x,y,w,h  a finished picture in the key picture at its place, in the key picture's pixels
 
 with --scene:
@@ -310,7 +311,7 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
     writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
     const missing = (): readonly string[] => jobs.filter((j) => !existsSync(join(sets, j.out))).map((j) => j.row);
     if (missing().length > 0) {
-      if (o.orders === true) console.log(`Orders for ${missing().length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+      if (o.orders === true) console.log(`Orders for ${missing().length} pictures: ${list}. Each comes back at the path its order names, from that folder. None names the key picture: tools/art/codex_image.py puts it first in every order by itself`);
       else paint(yard, list);
     }
     const lost = missing();

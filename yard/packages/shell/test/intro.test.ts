@@ -40,7 +40,7 @@ describe("the run's introduction", () => {
 });
 
 // A critic of ten games' films and a lead, 2026-12-23: it stood before every new run, between the player and his first card.
-it("opens by itself until a run is behind him; from then on the new-run page has it for who asks", () => {
+it("opens by itself until a run is behind him; from then on the title has it for who asks", () => {
   const { store } = testStore({ game: withIntro, storage: memoryStore() });
   const drawn = () => [store.getSnapshot().shell.screen, store.getSnapshot().shell.intro];
   store.newRun("regular", { seed: 1 });
@@ -48,14 +48,14 @@ it("opens by itself until a run is behind him; from then on the new-run page has
   store.closeIntro();
   store.newRun("regular", { seed: 2 });
   expect([drawn(), store.story]).toEqual([["game", false], true]);
-  store.openNewRun();
+  store.toTitle();
   store.openIntro();
-  expect(drawn()).toEqual(["newRun", true]);
+  expect(drawn()).toEqual(["title", true]);
   store.introOn();
-  expect(drawn()).toEqual(["newRun", false]);
+  expect(drawn()).toEqual(["title", false]);
 });
 
-it("read on the new-run page, goes on with what the story has shown since; over a run it is the introduction alone", () => {
+it("read on the title, goes on with what the story has shown since; over a run it is the introduction alone", () => {
   const screens = [{ picture: "panel/one", lines: ["One."] }] as const;
   const since = [{ picture: "scene/after", lines: ["Later."] }];
   const game = { ...withIntro, words: { ...withIntro.words, intro: { who: "a", doing: "b", screens } }, storySince: () => since };
@@ -64,13 +64,13 @@ it("read on the new-run page, goes on with what the story has shown since; over 
   expect(store.intro?.screens).toEqual(screens);
   store.closeIntro();
   store.newRun("regular", { seed: 2 });
-  store.openNewRun();
+  store.toTitle();
   store.openIntro();
   expect(store.intro?.screens).toEqual([...screens, ...since]);
   store.introOn();
   expect([store.getSnapshot().shell.intro, store.getSnapshot().shell.introAt]).toEqual([true, 1]);
   store.introOn();
-  expect([store.getSnapshot().shell.intro, store.getSnapshot().shell.screen]).toEqual([false, "newRun"]);
+  expect([store.getSnapshot().shell.intro, store.getSnapshot().shell.screen]).toEqual([false, "title"]);
 });
 
 // Asks T2-intro-pictures (the second and third games' story stages, 2026-12-10; BRIEF 5.24, the owner: "Give me an
@@ -88,7 +88,7 @@ const screens: Intro = {
 const withScreens = { ...tiny, words: { ...tiny.words, intro: screens } };
 
 describe("the pictures of a story's way", () => {
-  it("are told once in a browser, by a run and no frame, and again once the lesson is asked for", () => {
+  it("are told once in a browser, by a run and no frame, and again once the story is asked for", () => {
     const { store } = testStore({ game: withScreens });
     const told = () => [...(store.getSnapshot().shell.told ?? [])];
     store.newRun("regular", { mode: "fixture" });
@@ -99,7 +99,12 @@ describe("the pictures of a story's way", () => {
     expect(told()).toEqual(["home"]);
     store.newRun("regular");
     expect([told(), store.tells]).toEqual([["home"], true]);
-    store.tellAgain();
+    store.toTitle();
+    store.readStory();
+    expect(store.getSnapshot().shell.intro).toBe(true);
+    store.closeIntro();
+    expect(store.getSnapshot().shell.screen).toBe("title");
+    store.newRun("regular", { intro: false });
     expect([told(), store.tells]).toEqual([[], false]);
   });
 });

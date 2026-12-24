@@ -1,11 +1,13 @@
-// The order the game's pictures are fetched in behind the page (next.ts), on this tree's own finals: the introduction and
-// the starting cards before anything else, the act she skates before a later one, and every picture a page draws at last.
+// The order the game's pictures are fetched in behind the page (next.ts), on this tree's own finals: the introduction,
+// the kerb and the starting cards before anything else, the act she skates before a later one, and every picture a page draws at last.
 
 import { describe, expect, it } from "vitest";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_NAMES, art } from "../art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art } from "../art.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
+import { KERB_PIECES } from "../kerb.tsx";
 import { firstPictures, nextPictures, storyFrom } from "../next.ts";
 import type { SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
@@ -26,7 +28,7 @@ describe("the pictures that come next", () => {
     const intro = INTRO.screens!.map((s) => art.picture(s.picture)).filter((u) => u !== null);
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, ART.card(String(c))));
-    const story = ["scene.a1-home", "scene.a1-mid", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
+    const story = ["scene.a1-home", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
     expect(Math.max(...starter)).toBeLessThan(story[0]!);
     expect(story).toEqual([...story].sort((a, b) => a - b));
   });
@@ -39,7 +41,7 @@ describe("the pictures that come next", () => {
       expect(firstPictures().story).toEqual(intro);
       told(true, { intro: false, introAt: 0, screen: "title" });
       expect(firstPictures().story).toEqual([]);
-      expect(at(nextPictures(null), ART.card(String(game.content.starterDeck[0])))).toBe(0);
+      expect(at(nextPictures(null), ART.card(String(game.content.starterDeck[0])))).toBe(KERB_PIECES.length);
       // One she looks at now is the page's own.
       told(false, { intro: true, introAt: 0, screen: "game" });
       expect(firstPictures().story).toEqual(intro.slice(1));
@@ -48,11 +50,36 @@ describe("the pictures that come next", () => {
     }
   });
 
-  it("in a run: the deck she carries and her own act's scenes before any other act's, and no introduction first", () => {
+  it("has the kerb a first fight stands on before its cards, and its stone and iron before the small things on it", () => {
+    storyFrom(null);
+    expect(firstPictures().fight.slice(0, 2)).toEqual([art.picture("thing.kerb_stone"), art.picture("thing.kerb_iron")]);
+    expect(firstPictures().fight).not.toContain(null);
+    expect(firstPictures().fight.at(-1)).toBe(art.picture(ART.card(String([...new Set(game.content.starterDeck)].at(-1)))));
+  });
+
+  it("in a run: the kerb, the deck she carries and her own act's scenes before any other act's, and no introduction first", () => {
     const list = nextPictures(runOn(2, ["ollie"]));
-    expect(at(list, ART.card("ollie"))).toBe(0);
+    expect(at(list, ART.card("ollie"))).toBe(KERB_PIECES.length);
     expect(at(list, "scene.a2-close")).toBeLessThan(at(list, "scene.a3-open"));
     expect(at(list, "scene.a3-close")).toBeLessThan(at(list, "scene.a1-home"));
+  });
+
+  // Regression (2026-12-24): the 38 heads of the signs, 1 KB each, were letters in the first page's script, 42 KB of it.
+  it("has a head for every sign, each a file of its own, before who stands on the map", () => {
+    const list = nextPictures(null), heads = CUT_OUTS.filter((n) => n.startsWith("sign/"));
+    expect(heads.length).toBeGreaterThan(30);
+    for (const head of heads) expect(art.picture(head), head).toMatch(/\.webp$/);
+    expect(Math.max(...heads.map((h) => at(list, h)))).toBeLessThan(at(list, "scene.a1-home"));
+  });
+
+  it("fetches no scene of a boss who was dealt to another run among her own act's", () => {
+    const waits = (kase: string) => ({ run: { act: 2, deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
+    const his = nextPictures(waits("a2_boss")), other = nextPictures(waits("a2_another"));
+    const home = (list: readonly (string | null)[]) => at(list, "scene.a3-open");
+    expect(at(his, "scene.a2-mid")).toBeLessThan(home(his));
+    expect(at(his, "scene.a2-mid-any")).toBeGreaterThan(home(his));
+    expect(at(other, "scene.a2-mid-any")).toBeLessThan(home(other));
+    expect(at(other, "scene.a2-late")).toBeGreaterThan(home(other));
   });
 
   it("names every picture a page draws in the end, and no pose of the flat stage; the shell is given it", () => {

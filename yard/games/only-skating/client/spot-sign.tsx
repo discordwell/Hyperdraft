@@ -4,26 +4,28 @@
 // again while the sign is pointed at or held with a finger; under it then come the rule to the letter and what each picture
 // on the sign means. What the numbers are is the rules' own (mechanics/line/spots*.ts `sign`).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import type { Point } from "../../../packages/shell/src/game.ts";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { SpotFigure, SpotMark, SpotPay } from "../mechanics/types.ts";
+import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
-import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
-import { SIGN_H, TOP_LINE, marginOf } from "./margins.ts";
-import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
+import { CardPicture, type SmallCard } from "./card-plus.tsx";
+import { Plaster, Price, Strip } from "./cost.tsx";
+import type { Seen } from "./costs.ts";
+import { KIND_NAME, nextFrom, spotEaten, spotLine } from "./line.tsx";
+import { cornerSizes } from "./margins.ts";
+import { UNSURE, WORSE_INK } from "./num.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
 import type { FightLayout, GlyphName, Kind, LineView, Paid } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
-import { PAY_STAMP, PayMark } from "./spot-board.tsx";
+import { u, unit, unitOf } from "./unit.ts";
 import type { Numbers } from "./would.ts";
 
 // ---- what a rule does -------------------------------------------------------------------------------------------------------
@@ -41,60 +43,55 @@ const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: s
 
 // ---- its sizes --------------------------------------------------------------------------------------------------------------
 
-/** On a desk, and on a phone: how high the sign is, its thing, its marks and what it pays, each with its number. */
-const DESK = { h: SIGN_H, thing: 34, n: 24, mark: 25, markN: 18, stamp: 28, pay: 20, payN: 16, gap: 9, near: 5, pad: 10, round: 6 } as const;
-const TOUCH = { h: 32, thing: 25, n: 18, mark: 18, markN: 14, stamp: 20, pay: 14, payN: 12, gap: 6, near: 3, pad: 7, round: 5 } as const;
-type Size = typeof DESK | typeof TOUCH;
-/** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
-const REACH = { up: 3, down: 9 } as const;
-
-/** Where it lies: on the page's margin. */
-export function signAt(wide: number, phone: boolean): Point {
-  return { x: marginOf(wide, phone), y: phone ? 3 : TOP_LINE };
-}
-
-/** The sentence's size, and how many lines it stands in: two everywhere but in the Last Park on a narrow page, where a man stands close to her. */
-export function sentenceIn(key: string, wide: number, phone: boolean): { readonly px: number; readonly lines: number } {
-  if (phone) return { px: wide < 760 ? 14 : 15, lines: 2 };
-  if (key === "a4-park" && wide < 1400) return { px: 22, lines: 3 };
-  return { px: Math.round(Math.max(22, Math.min(32, 22 + ((wide - 1024) * 10) / 704))), lines: 2 };
-}
-const LEAD = 1.14;
-/** What is round the sentence, over it and beside it. */
-const ROUND = { desk: { y: 6, x: 14 }, phone: { y: 3, x: 8 } } as const;
-/** How high the sign's box is round the sentence, its edges with it. */
-const sentenceTall = (s: { readonly px: number; readonly lines: number }, phone: boolean): number => Math.ceil(s.px * LEAD * s.lines) + 2 * ROUND[phone ? "phone" : "desk"].y + 4;
-/** How far down the page the sentence reaches while it stands: what is said over the stage as the fight opens comes under it. */
-export const sentenceFoot = (key: string, wide: number, phone: boolean): number => {
-  return signAt(wide, phone).y + sentenceTall(sentenceIn(key, wide, phone), phone);
-};
-/** How far right it reaches there: the thing before it, and its longest line, a letter of which is at most .46 of its size. */
-export const sentenceEnd = (key: string, says: string, wide: number, phone: boolean): number => {
-  const { px, lines } = sentenceIn(key, wide, phone);
-  return signAt(wide, phone).x + (phone ? 50 : 90) + Math.ceil(Math.max(...linesOf(says, lines).map((x) => x.length)) * px * 0.46);
-};
-/** How wide a letter of it is, of its size, with the space after it. */
-const LETTER = 0.4;
-/** How far her hat reaches over the height a page gives her, and her head to the side of her feet, as shares of that height. */
-const HEAD = { over: 0.1, side: 0.17 } as const;
-/** How high a foe's row of signs is on a phone, and how far it reaches to a side where it holds two. */
-const FOE_SIGNS = { h: 21, half: 42 } as const;
 /**
- * On a phone she may stand as high as the sentence reaches, and it lay over her face (2026-12-23, The First Boots at 844 by
- * 390). There it lies in a box of its own, right of her head and short of the first foe's signs. Null where the sign's own
- * box is clear of her.
+ * The sign as it was drawn, on a desk and on a phone, in px of that page (unit.ts; the owner's sheet, 2026-12-24): where it
+ * hangs and how high it is, its thing and the number that counts on its end of ink, its marks, its price and what it pays on
+ * the paper; and the same end and the sentence's letters while the rule is said whole in it.
  */
-export function saidBeside(key: string, says: string, wide: number, l: Pick<FightLayout, "hero" | "foes">): { readonly x: number; readonly px: number } | null {
-  const { hero, foes } = l, foot = sentenceFoot(key, wide, true), { px, lines } = sentenceIn(key, wide, true);
-  if (hero.feet.y - hero.height * (1 + HEAD.over) >= foot - 4) return null;
-  const x = Math.round(hero.feet.x + hero.height * HEAD.side + ROUND.phone.x);
-  const end = Math.min(wide, ...foes.filter((f) => f.intent.y - FOE_SIGNS.h < foot).map((f) => f.intent.x - FOE_SIGNS.half));
-  const letters = Math.max(...linesOf(says, lines).map((w) => w.length));
-  return { x, px: Math.min(px, Math.floor((end - x - 2 * ROUND.phone.x - 4) / (letters * LETTER))) };
+const DESK = { x: 28, y: 22, h: 50, thing: 34, n: 34, near: 9, end: [11, 13], mark: 30, markN: 30, gap: 9, pad: 12, price: 40, pay: 26, payN: 26, said: { h: 98, thing: 48, n: 44, end: [18, 20], words: 35, pad: [20, 24] } } as const;
+const TOUCH = { x: 10, y: 7, h: 36, thing: 23, n: 23, near: 6, end: [7, 8], mark: 19, markN: 19, gap: 6, pad: 7, price: 28, pay: 17, payN: 18, said: { h: 56, thing: 28, n: 26, end: [10, 10], words: 20, pad: [11, 14] } } as const;
+type Size = { readonly [K in keyof typeof DESK]: K extends "said" ? (typeof DESK | typeof TOUCH)["said"] : K extends "end" ? readonly [number, number] : number };
+const sizeOf = (box: Pick<DesignBox, "form">): Size => (box.form === "phone" ? TOUCH : DESK);
+/** What three or four kinds that count for more are drawn at: all of them stand clear of whoever is first in the Last Park. */
+const CLOSE = { desk: { ...DESK, mark: 25, markN: 27, gap: 6 }, phone: { ...TOUCH, mark: 16, markN: 16, gap: 4 } } as const;
+/** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
+const REACH = { up: 7, down: 4 } as const;
+
+const LEAD = 1.08;
+/** How wide a letter of the sentence is, of its size: the most, and in a line of them with the space after it. */
+const LETTER = { most: 0.46, line: 0.42 } as const;
+/** The least its letters are drawn at, in the same px, before it takes a line more. */
+const WORDS_LEAST = { desk: 24, phone: 15 } as const;
+/** How far her hair reaches over the height a page gives her, and how far to the side of her feet the sentence keeps off, its margin more: her face, which she holds out before her, ends at .36. As shares of that height. */
+const HEAD = { over: 0.05, side: 0.32 } as const;
+/** How far a foe's row reaches over its foot, and to a side where a deed stands beside his blow, in the same px. */
+const FOE_ROW = { desk: { h: 74, half: 86 }, phone: { h: 46, half: 52 } } as const;
+
+type Rule = Pick<SpotTrickView, "key" | "says"> & { readonly sign: Pick<SpotFigure, "n"> };
+/** How the whole rule is said on a page: its letters in the drawn page's px, its lines, how high the sign is with it, where that ends across and down the page in design px, and where it stands in a box of its own. */
+export type Said = { readonly px: number; readonly lines: readonly string[]; readonly tall: number; readonly end: number; readonly foot: number; readonly beside: number | null };
+
+/** How wide the end of ink is with the thing and its number in it, in the drawn page's px, while the rule is said. */
+const endWide = (n: string | undefined, z: Size["said"], near: number): number => z.end[0] + z.end[1] + z.thing + (n === undefined ? 0 : near + n.length * z.n * 0.42);
+
+/**
+ * The rule as large as it was drawn and in two lines, wherever nobody's row of signs hangs in its way: there it is smaller,
+ * and in three lines before it is too small to be the first thing read (the Last Park, where Velvet stands close to her). On a
+ * phone she may stand as high as it reaches, and it lay over her face (2026-12-23, The First Boots at 844 by 390): there it
+ * lies in a box of its own, right of her head.
+ */
+export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" | "foes">): Said {
+  const phone = box.form === "phone", z = sizeOf(box), k = unitOf(box), row = FOE_ROW[phone ? "phone" : "desk"], w = z.said;
+  const foot = (z.y + w.h) * k, { hero } = l;
+  const beside = phone && hero.feet.y - hero.height * (1 + HEAD.over) < foot - 4 ? (hero.feet.x + hero.height * HEAD.side) / k + 8 : null;
+  const from = beside === null ? z.x + endWide(trick.sign.n, w, z.near) : beside;
+  const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box.size.w)) / k, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
+  const fits = (lines: readonly string[]): number => Math.min(w.words, (w.h - 6) / (lines.length * LEAD), (to - from - w.pad[0] - w.pad[1]) / (Math.max(...lines.map((x) => x.length)) * LETTER.line));
+  const two = linesOf(trick.says, 2), three = linesOf(trick.says, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
+  return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside };
 }
-/** How wide that box is. */
-export const besideWide = (key: string, says: string, wide: number, px: number): number => Math.ceil(Math.max(...linesOf(says, sentenceIn(key, wide, true).lines).map((w) => w.length)) * px * LETTER) + 2 * ROUND.phone.x + 4;
-export const signFoot = (wide: number, phone: boolean): number => signAt(wide, phone).y + (phone ? TOUCH.h : DESK.h);
+/** How far down the page the sign itself reaches. */
+export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box).h) * unitOf(box);
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
 export function linesOf(says: string, lines: number): readonly string[] {
@@ -119,49 +116,71 @@ function Fig(props: { readonly now: string | undefined; readonly then: string | 
   const said = changes ? then : (now ?? null);
   if (said === null) return null;
   return (
-    <span key={`${said}${changes}`} className="display" {...props.attrs} {...(changes ? { "data-would": said } : {})} style={{ fontSize: props.px, lineHeight: 1, whiteSpace: "nowrap", ...(changes ? wouldCome() : {}) }}>
-      {said === UNSURE ? <Glyph name="unknown" size={Math.round(props.px * 0.8)} /> : said}
+    <span key={`${said}${changes}`} {...props.attrs} {...(changes ? { "data-would": said } : {})} style={{ fontSize: u(props.px), lineHeight: 1, whiteSpace: "nowrap", ...(changes ? NOT_YET : {}) }}>
+      {said === UNSURE ? "?" : said}
     </span>
   );
 }
+/** Under a number that is not so yet, in the ink it is written in. */
+const NOT_YET: CSSProperties = { background: `linear-gradient(currentColor, currentColor) 0 100%/100% ${u(3)} no-repeat` };
+const square = (px: number): CSSProperties => ({ width: u(px), height: u(px), flex: "none" });
 
 /** The thing of the place and the number that counts. */
-function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly art?: string | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
-  const { figure: f, size: z } = props;
+function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly thingPx: number; readonly px: number; readonly then?: Would; readonly card?: SmallCard | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
+  const { figure: f, thingPx, px } = props;
   return (
     <>
-      <Glyph name={thingGlyph(props.thing)} size={z.thing} />
-      <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={z.n} {...(props.again === true ? {} : { attrs: { "data-sign-n": "" } })} />
-      {f.kind !== undefined && <Glyph name={kindGlyph(f.kind)} size={z.mark} />}
-      {props.art != null && (
-        <span data-sign-card="" style={{ display: "inline-block", flex: "none", width: Math.round(z.thing * 0.76), height: z.thing - 2, overflow: "hidden", borderRadius: 3, border: "2px solid var(--game-bone)", boxSizing: "border-box" }}>
-          <Art artKey={props.art} w={Math.round(z.thing * 0.76)} h={z.thing - 2} fit="cover" />
+      <Glyph name={thingGlyph(props.thing)} style={square(thingPx)} />
+      <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={px} {...(props.again === true ? {} : { attrs: { "data-sign-n": "" } })} />
+      {f.kind !== undefined && <Glyph name={kindGlyph(f.kind)} style={square(px * 0.86)} />}
+      {props.card != null && (
+        <span data-sign-card="" style={{ position: "relative", display: "inline-block", flex: "none", width: u(thingPx * 0.8), height: u(thingPx), overflow: "hidden", borderRadius: u(3), border: `${u(2)} solid var(--game-bone)`, boxSizing: "border-box" }}>
+          <CardPicture of={props.card} w={Math.round(thingPx * 0.8)} h={Math.round(thingPx)} />
         </span>
       )}
     </>
   );
 }
 
-/** What the rule does, a mark each with its number. */
+const inRow = (gap: number): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: u(gap) });
+/** What the rule does, a mark each with its number; what it costs her stands first, as a price (`Costs`). */
 function Marks(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly then?: Would }) {
-  return props.marks.map((m) => (
-    <span key={m.does} data-mark={m.does} style={{ display: "inline-flex", alignItems: "center", gap: props.size.near - 1 }}>
-      <Glyph name={markGlyph(m)} size={props.size.mark} />
-      <Fig now={m.n} then={props.then == null ? undefined : (props.then.marks[m.does] ?? undefined)} px={props.size.markN} />
+  const z = props.size;
+  return props.marks.filter((m) => m.does !== "costs").map((m) => (
+    <span key={m.does} data-mark={m.does} style={inRow(z.gap / 2)}>
+      <Glyph name={markGlyph(m)} style={square(z.mark)} />
+      <Fig now={m.n} then={props.then == null ? undefined : (props.then.marks[m.does] ?? undefined)} px={z.markN} />
     </span>
   ));
 }
+/** So much of a mark's number as a price is. */
+export const costOf = (marks: readonly SpotMark[]): number | null => {
+  const n = marks.find((m) => m.does === "costs")?.n?.replace(/^\u2212/, "");
+  return n === undefined || !/^\d+$/.test(n) ? null : Number(n);
+};
+/** The price of a landing here (costs.ts `Costs.place`), or, before there is one, what the sign says it is. */
+function Costs(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly price: Seen | null }) {
+  const { marks, price, size } = props;
+  if (price === null && !marks.some((m) => m.does === "costs")) return null;
+  const n = price?.n ?? costOf(marks) ?? UNSURE;
+  return (
+    <span data-mark="costs" style={{ display: "inline-flex", margin: `0 ${u(-2)}` }}>
+      <Price comes={{ n, fatal: false }} h={size.price} star={3} pale={price?.pale === true} would={price?.would === true} />
+    </span>
+  );
+}
 
-/** What it pays, on its paper. */
-function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size; /** What it paid is on its way (spot-board.tsx `Flight`), from where this stood. */ readonly off?: boolean }) {
+/** What it pays. */
+function Pays(props: { readonly pays: readonly SpotPay[]; readonly either: boolean; readonly size: Size; /** What it paid is on its way (spot-board.tsx `Flight`), from where this stood. */ readonly off?: boolean }) {
   const pays = props.pays.filter((p) => payMark(p).glyphs.length > 0), z = props.size;
   if (pays.length === 0) return null;
   return (
-    <span data-sign-pays="" className="display" style={{ ...PAY_STAMP, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap - 2, height: z.stamp, padding: `0 ${z.gap}px`, border: "none", fontSize: z.payN, flex: "none", opacity: props.off === true ? 0 : undefined }}>
+    <span data-sign-pays="" style={{ ...inRow(z.gap), fontSize: u(z.payN), flex: "none", opacity: props.off === true ? 0 : undefined }}>
       {pays.map((p, i) => (
-        <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: z.gap - 3 }}>
-          {props.either && i > 0 && <Or h={z.stamp - 8} />}
-          <PayMark pay={p} size={z.pay} />
+        <span key={i} data-spot-pays={p.pays} style={inRow(z.gap / 2)}>
+          {props.either && i > 0 && <Or h={z.pay} />}
+          {payMark(p).glyphs.map((g) => <Glyph key={g} name={g} style={square(z.pay)} />)}
+          {payMark(p).n}
         </span>
       ))}
     </span>
@@ -169,7 +188,7 @@ function Stamp(props: { readonly pays: readonly SpotPay[]; readonly either: bool
 }
 /** A line through what counts no more. */
 const StruckOut = () => <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor", transform: "rotate(-24deg)" }} />;
-const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: Math.round(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
+const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
 /** A kind that counts for more here, with what it gives. */
 function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly size: Size; readonly struck: boolean }) {
@@ -178,10 +197,10 @@ function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly
   const bonus = line.spot.bonus;
   const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${bonus ? gives.says : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
   return (
-    <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: z.near - 2, opacity: props.struck ? 0.45 : 1 }}>
-      <Glyph name={kindGlyph(k)} size={z.mark - 2} />
-      {bonus && gives.glyph !== undefined && <Glyph name={gives.glyph} size={z.mark - 6} />}
-      {bonus && <span className="display" style={{ fontSize: z.markN, lineHeight: 1 }}>{gives.n}</span>}
+    <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", ...inRow(z.gap / 3), opacity: props.struck ? 0.45 : 1 }}>
+      <Glyph name={kindGlyph(k)} style={square(z.mark)} />
+      {bonus && gives.glyph !== undefined && <Glyph name={gives.glyph} style={square(z.mark * 0.8)} />}
+      {bonus && <span style={{ fontSize: u(z.markN * 0.86), lineHeight: 1 }}>{gives.n}</span>}
       {props.struck && <StruckOut />}
     </span>
   );
@@ -189,15 +208,19 @@ function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly
 
 /** The sign of a place before anybody is in its fight: on the map. */
 export function PlaceFace(props: { readonly thing: string; readonly figure: SpotFigure; readonly pays: readonly SpotPay[]; readonly either: boolean; readonly phone: boolean }) {
-  const z = props.phone ? TOUCH : DESK, tail = props.figure.marks.length > 0 || props.pays.some((p) => payMark(p).glyphs.length > 0);
+  const z = props.phone ? TOUCH : DESK, { marks } = props.figure, pays = props.pays.some((p) => payMark(p).glyphs.length > 0);
   return (
-    <span data-place-face={props.thing} style={{ display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, whiteSpace: "nowrap" }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: z.near }}>
-        <Thing thing={props.thing} figure={props.figure} size={z} />
-      </span>
-      {tail && <Stroke size={z} />}
-      <Marks marks={props.figure.marks} size={z} />
-      <Stamp pays={props.pays} either={props.either} size={z} />
+    <span data-place-face={props.thing} style={{ ...unit(0.86), display: "inline-flex" }}>
+      <Strip h={z.h} f={z.n} endPad={`0 ${u(z.end[1])} 0 ${u(z.end[0])}`} pad={`0 ${u(z.pad)}`} end={<span style={inRow(z.near)}><Thing thing={props.thing} figure={props.figure} thingPx={z.thing} px={z.n} /></span>}>
+        {marks.length > 0 || pays ? (
+          <>
+            <Costs marks={marks} size={z} price={null} />
+            <Marks marks={marks} size={z} />
+            {marks.length > 0 && pays && <Stroke size={z} />}
+            <Pays pays={props.pays} either={props.either} size={z} />
+          </>
+        ) : undefined}
+      </Strip>
     </span>
   );
 }
@@ -214,9 +237,7 @@ export function signMeans(figure: SpotFigure, pays: readonly SpotPay[], either: 
         {rows.map((r, i) => (
           <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
             {either && r.pays && rows[i - 1]?.pays === true && <Or h={14} />}
-            {r.glyphs.map((g) => (
-              <Glyph key={g} name={g} size={18} />
-            ))}
+            {r.glyphs.map((g) => (g === "health" ? <Plaster key={g} h={20} /> : <Glyph key={g} name={g} size={18} />))}
             {`${r.n} ${r.says}`.trim()}
           </span>
         ))}
@@ -262,11 +283,11 @@ const FOLD_MS = 160;
 
 /**
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
- * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `art`: the picture of a card of hers.
+ * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly fresh: boolean; readonly phone?: boolean; /** Where the sentence lies in a box of its own (`saidBeside`). */ readonly beside?: { readonly x: number; readonly px: number } | null; readonly art: (uid: number) => string | null }) {
-  const { line, paid } = props, spot = line.spot, trick = spot.trick;
-  const p = props.phone === true, z = p ? TOUCH : DESK, round = ROUND[p ? "phone" : "desk"];
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes">; readonly fresh: boolean; readonly card: (uid: number) => SmallCard | null }) {
+  const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
+  const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const row = trick === null ? null : rowOf(trick.key);
   const gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && row?.again === true);
@@ -286,7 +307,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const pays = says === null || gone ? [] : says.pays;
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
-    says === null ? { title: props.place, line: `${spotLine(spot)}${over === null ? "" : over === "done" ? " You did it." : " It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
+    says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
     // While the sentence stands a tap only folds it.
     { anchor: () => whole.current, acts: first },
   );
@@ -295,51 +316,50 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const lit = says !== null && !gone && !spoilt && (then === null ? props.lit || says.sign.awake === true : then.does === true || then.state === "done" || says.sign.awake === true);
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;
   const ink = bad ? WORSE_INK : lit || goes ? "var(--hot)" : undefined;
-  const at = signAt(props.wide, p), open = (first || asked) && says !== null;
-  const beside = props.beside ?? null;
-  const text = says === null ? null : { ...sentenceIn(says.key, props.wide, p), ...(beside === null ? {} : { px: beside.px }) };
+  const open = (first || asked) && says !== null, text = says === null ? null : saidOn(says, box, props.l), beside = text?.beside ?? null;
   /** The sentence stands over what the sign says after its thing: that waits until it has folded. */
   const short = open && beside !== null;
-  const frame = { borderColor: lit ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit ? "0 0 14px var(--hot)" : undefined } as const;
-  const tall = text === null ? z.h : sentenceTall(text, p), art = says?.sign.card === undefined ? null : props.art(says.sign.card);
-  const tail = says !== null && (says.sign.marks.length > 0 || pays.some((x) => payMark(x).glyphs.length > 0));
+  const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
+  const marks = says?.sign.marks ?? [], costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
+  const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (
-    <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
-      <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `-${REACH.up}px 0 0 -${at.x}px`, padding: `${REACH.up}px 0 ${REACH.down}px ${at.x}px` } : {}) }}>
-        <span data-sign="" style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, padding: `0 ${z.pad}px`, borderRadius: z.round, ...frame, ...(open ? { boxShadow: undefined } : {}), transition: "box-shadow 200ms", whiteSpace: "nowrap" }}>
-          {says !== null && (
-            <span data-sign-thing={row!.thing} style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink }}>
-              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={art} />
-            </span>
-          )}
-          {!short && tail && <Stroke size={z} />}
-          {!short && says !== null && <Marks marks={says.sign.marks} size={z} then={then?.sign ?? null} />}
-          {!short && <Stamp pays={pays} either={row?.either === true} size={z} off={goes} />}
-          {over !== null && (
-            <span data-sign-over={over} style={{ position: "relative", display: "inline-flex", ...(over === "done" ? { color: "var(--hot)" } : { opacity: 0.45 }) }}>
-              <Glyph name={thingGlyph(row!.thing)} size={z.thing} />
-              {over === "lost" && <StruckOut />}
-            </span>
-          )}
-          {!short && (says !== null || over !== null) && kinds.length > 0 && <Stroke size={z} />}
-          {!short && kinds.map((k) => (
-            <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />
-          ))}
-          {/* One box, that of the sign: while the rule is said it is as large as the sentence, with the thing at its left end, and then it closes round the thing. */}
-          {says !== null && (
-            <span ref={whole} aria-hidden={!open} style={{ ...LINE_LOOK, ...frame, position: "absolute", left: `calc(${beside === null ? 0 : beside.x - at.x}px - var(--stroke))`, top: "calc(-1 * var(--stroke))", boxSizing: "border-box", ...(beside === null ? { minWidth: "calc(100% + 2 * var(--stroke))" } : {}), height: tall, display: "flex", alignItems: "center", gap: z.gap, padding: `0 ${round.x}px 0 ${beside === null ? z.pad : round.x}px`, borderRadius: z.round, zIndex: 1, pointerEvents: open ? "auto" : "none", clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${2 * z.thing}px) ${tall - z.h}px 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
-              {beside === null && (
-                <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink, transform: open ? "none" : `translateY(${(z.h - tall) / 2}px)`, transition: still ? undefined : `transform ${FOLD_MS}ms ease-in` }}>
-                  <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={art} again />
+    <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: u(z.x), top: u(z.y), zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
+      <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `${u(-REACH.up)} 0 0 ${u(-z.x)}`, padding: `${u(REACH.up)} 0 ${u(REACH.down)} ${u(z.x)}` } : {}) }}>
+        <span data-sign="" style={{ position: "relative", display: "inline-flex" }}>
+          <Strip h={z.h} f={z.n} endPad={end} pad={`0 ${u(z.pad)}`} end={thing === null && over === null && paper ? undefined : (
+            <>
+              {thing !== null && <span data-sign-thing={row!.thing} style={{ ...inRow(z.near), color: ink }}><Thing {...thing} thingPx={z.thing} px={z.n} /></span>}
+              {over !== null && (
+                <span data-sign-over={over} style={{ position: "relative", display: "inline-flex", ...(over === "done" ? { color: "var(--hot)" } : { opacity: 0.45 }) }}>
+                  <Glyph name={thingGlyph(row!.thing)} style={square(z.thing)} />
+                  {over === "lost" && <StruckOut />}
                 </span>
               )}
-              <span data-sentence={open ? "stands" : "folded"} className="display" style={{ fontSize: text!.px, lineHeight: LEAD, letterSpacing: "0.02em", textTransform: "uppercase" }}>
-                {linesOf(says.says, text!.lines).map((l, i) => (
-                  <span key={i} data-words="line" style={{ display: "block", whiteSpace: "nowrap" }}>
-                    {l}
-                  </span>
-                ))}
-              </span>
+            </>
+          )}>
+            {paper ? (
+              <>
+                <Costs marks={marks} size={z} price={props.price} />
+                <Marks marks={marks} size={z} then={then?.sign ?? null} />
+                {(costs || marks.length > 0) && paying && <Stroke size={z} />}
+                <Pays pays={pays} either={row?.either === true} size={z} off={goes} />
+                {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
+                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={kinds.length > 2 ? CLOSE[p ? "phone" : "desk"] : z} struck={spotEaten(spot)} />)}
+              </>
+            ) : undefined}
+          </Strip>
+          {/* While the rule is said the sign is as large as that, with the thing at its left end, and then it closes round the thing. */}
+          {text !== null && thing !== null && (
+            <span ref={whole} aria-hidden={!open} style={{ position: "absolute", left: beside === null ? 0 : u(beside - z.x), top: 0, zIndex: 1, pointerEvents: open ? "auto" : "none", rotate: open ? "-0.35deg" : undefined, clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${u(z.end[0] + z.end[1] + z.thing)}) ${u(w.h - z.h)} 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
+              <Strip h={w.h} f={w.n} torn endPad={`0 ${u(w.end[1])} 0 ${u(w.end[0])}`} pad={`${u(4)} ${u(w.pad[1])} ${u(4)} ${u(w.pad[0])}`} {...(beside === null ? { end: <span aria-hidden="true" style={{ ...inRow(z.near), color: ink }}><Thing {...thing} thingPx={w.thing} px={w.n} again /></span> } : {})}>
+                <span data-sentence={open ? "stands" : "folded"} style={{ fontSize: u(text.px), lineHeight: LEAD, letterSpacing: "0.015em" }}>
+                  {text.lines.map((x, i) => (
+                    <span key={i} data-words="line" style={{ display: "block", whiteSpace: "nowrap" }}>
+                      {x}
+                    </span>
+                  ))}
+                </span>
+              </Strip>
             </span>
           )}
         </span>

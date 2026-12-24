@@ -69,7 +69,7 @@ describe("the desk form", () => {
 // Regression (the owner's window, 2026-12-22): at 1728 by 934 a plain band 117 px wide stood at each side of every page of
 // both games he plays. A game that asks (game.ts `GameClient.fillsWindow`) gets a box as wide as the window.
 describe("the box of a game that fills the window", () => {
-  const boxAt = (w: number, h: number, fills: boolean) => {
+  const boxAt = (w: number, h: number, fills: boolean | number) => {
     const r = boxOf({ w, h }, ["desk", "phone"], undefined, fills);
     if (!r.ok) throw new Error(`no box at ${w}x${h}`);
     return r.box;
@@ -89,6 +89,13 @@ describe("the box of a game that fills the window", () => {
     const b = boxAt(2400, 900, true);
     expect(b.size).toEqual({ w: WIDEST, h: 900 });
     expect(b.offset).toEqual({ x: 300, y: 0 });
+  });
+
+  // The title of a game that says how wide its picture goes (game.ts `titleFills`): a window of 21 by 9 had a band at each side of it.
+  it("goes on past that to a width of its own", () => {
+    const b = boxAt(2560, 1080, 2400);
+    expect([Math.round(b.size.w), b.size.h, Math.round(b.offset.x)]).toEqual([2133, 900, 0]);
+    expect(boxAt(3000, 900, 2400).size).toEqual({ w: 2400, h: 900 });
   });
 
   it("is today's box to the bit in a window no wider than its shape, and on a phone", () => {
@@ -203,7 +210,7 @@ describe("the box a game gets", () => {
     expect(top.box.offset.y + top.box.size.h * top.box.scale).toBeLessThanOrEqual(900 + 1e-9);
   });
 
-  it("says how far the window goes past the box to a phone game that bleeds, and to no other", () => {
+  it("says how far the window goes past the box to a game that bleeds, on a phone and in a tall desk window", () => {
     const insets = { top: 0, right: 47, bottom: 21, left: 47 };
     const now = (w: number, h: number, i?: typeof insets) => {
       const r = boxOf({ w, h }, BOTH, i, false, true);
@@ -216,6 +223,10 @@ describe("the box a game gets", () => {
     expect((se.size.h + se.bleed!.top! + se.bleed!.bottom!) * se.scale).toBeCloseTo(375, 6);
     expect(se.bleed!.top).toBeGreaterThan(10);
     expect(now(1440, 900)?.bleed).toBeUndefined();
+    // A tablet held upright has the desk box, and the window above and below it is the game's too (2026-12-24).
+    const tall = now(820, 1100)!;
+    expect(tall.form).toBe("desk");
+    expect((tall.size.h + tall.bleed!.top! + tall.bleed!.bottom!) * tall.scale).toBeCloseTo(1100, 6);
     const { bleed: _, ...rest } = now(844, 390, insets)!;
     const plain = boxOf({ w: 844, h: 390 }, BOTH, insets);
     expect(plain).toEqual({ ok: true, box: rest });

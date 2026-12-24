@@ -1,8 +1,8 @@
-# The Last Train Out of Hell
+# Last Train
 
-Started by `pnpm yard new` on 2026-12-13, from the owner's sentence:
+Started by `pnpm yard new` on 2026-12-13. The game in a sentence, its story as the owner changed it on 2026-12-23 (his words are in `own.md`):
 
-> You are a cow who died in a slaughterhouse and went to Cow Hell, then stole a train, and now you are escaping Cow Hell on it, with a lot of cow puns; your deck is a train: every card can be played normally or installed in a train carriage for the rest of the combat, and installed cards activate by themselves each turn, from the locomotive to the caboose.
+> You are a cow who was eaten, was sent to Human Hell and stole a train, and now you are crossing the Devil's cattle country on it, a western with a lot of cow puns; your deck is a train: every card can be played normally or installed in a train carriage for the rest of the combat, and installed cards activate by themselves each turn, from the locomotive to the caboose.
 
 Stops: the three default stops: the theme, Act 1, the finished game. The run is `yard/runs/last-train/`: its `STATUS.md` says where it stands.
 

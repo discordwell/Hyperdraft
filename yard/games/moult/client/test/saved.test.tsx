@@ -56,7 +56,7 @@ it("a run an earlier build saved still says what an event had promised it", () =
   const old = { ...at, contentHash: "an-earlier-build", run: { ...at.run, mech: { ...at.run.mech, [MOULT]: { ...(at.run.mech?.[MOULT] as object | undefined), owed } } } } as unknown as GameState;
   const opened = engine.migrateSave!(old, "an-earlier-build", "this-build") as GameState;
   const { owed: now } = opened.run.mech![MOULT] as unknown as { readonly owed: Parameters<typeof marksOf>[0] };
-  expect(marksOf(now).map((m) => m.line)).toEqual(["In every fight your shell holds 9 more.", "A cast in front of you takes the first 25 damage in each of your next 3 fights."]);
+  expect(marksOf(now).map((m) => m.line)).toEqual(["In every fight your shell holds 9 more.", "An old shell in front of you takes the first 25 damage in each of your next 3 fights."]);
 });
 
 describe("a run begun while she paid with gold", () => {

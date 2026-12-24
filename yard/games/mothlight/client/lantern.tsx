@@ -34,6 +34,8 @@ const useCarryRule = (never: boolean): string => {
 
 /** "1", "1 or 2", "0, 1 or 2". */
 export const numbers = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} or ${ns.at(-1)}`);
+/** The same for a sign, as short as it goes: "1–2". */
+export const numbersShort = (ns: readonly number[]): string => (ns.length > 1 && ns.every((n, i) => n === ns[0]! + i) ? `${ns[0]}–${ns.at(-1)}` : ns.join(", "));
 
 type Won = NonNullable<WickView["won"]>;
 export const keeps = (won: Won): boolean => won.last === "lit" || won.last === "kept" || won.last === "given";
@@ -84,7 +86,7 @@ export function OnOne({ lantern, wick, would, energy, act, small = false }: { re
   const { kept, turns, lines } = signOf(wick, would, lantern, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} data-region="lantern" data-lit={kept ? "" : undefined} data-turns={turns ? "" : undefined} className={small ? "on-one ph-on-one" : "on-one"} style={turns ? AIMED_LOOK : undefined}>
-      <b className="display">{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbers(wick?.ones ?? [1])}</>}</b>
+      <b className="display" data-more={would === null && (wick?.ones.length ?? 1) > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbersShort(wick?.ones ?? [1])}</>}</b>
       <span className="on-one-gives">
         {lines.map(({ on, sums, now }) => <span key={on} data-on={on} data-now={now ? "" : undefined}><Sums of={sums} size={size} /></span>)}
       </span>
@@ -128,6 +130,9 @@ export const ASKS: Readonly<Record<string, string>> = {
   moth_coal: "Burn your own cards.",
   moth_storm: "Wait, and end your turns on 1.",
   moth_paper: "Play many small cards.",
+  moth_port: "Come to 1 energy often, and let them bleed.",
+  moth_turning: "Hold out for every third turn.",
+  moth_bullseye: "Grow Flame, and strike with 1 left.",
 };
 
 const urls = new Map<string, string>();

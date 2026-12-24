@@ -348,7 +348,7 @@ describe("promise 13: Dead Man's Switch activates every other carriage when it i
 // ---- the rest of the run -------------------------------------------------------------------------------------------
 
 describe("the run's locomotive, its last run and the carriage names", () => {
-  it("Cowbell activates the first carriage to activate twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
+  it("Cowbell activates the first carriage to activate twice; Pressure Gauge pays for three paints; Brazier burns coupled Cinders", () => {
     const { f, ctx } = train([
       [1, "coal_shovel"],
       [2, "headbutt"],
@@ -406,6 +406,20 @@ describe("the run's locomotive, its last run and the carriage names", () => {
     expect([ctx.s.lastRun, ctx.s.drag]).toEqual([{ 1: 2 }, 1]);
     runTrain(ctx, "highball");
     expect([ctx.s.lastRun, ctx.s.drag]).toEqual([{ 1: 2, 2: 3 }, 0]);
+  });
+  it("keeps what Block each carriage gained in the last whole pass, a highball's too, and nothing of the pass before it", () => {
+    const { ctx } = train([
+      [1, "brace"],
+      [2, "headbutt"],
+      [3, "cowcatcher"],
+    ]);
+    expect(ctx.s.lastBlock).toBeUndefined();
+    runTrain(ctx, "run");
+    const whole = ctx.s.lastBlock!;
+    expect([Object.keys(whole), whole["1"]! > 0, whole["3"]! > 0]).toEqual([["1", "3"], true, true]);
+    delete ctx.s.cars["1"];
+    runTrain(ctx, "highball");
+    expect(Object.keys(ctx.s.lastBlock!)).toEqual(["3"]);
   });
   it("names the next card ahead and behind, not the next flatcar, and the train's ends", () => {
     const { ctx } = train([

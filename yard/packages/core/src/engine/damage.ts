@@ -156,7 +156,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
   // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
-  if (e === null && attack && es.enc.tookFromYou !== undefined) es.enc.tookFromYou += lost;
+  if (e === null && attack && es.enc.turnState.tookFromYou !== undefined) es.enc.turnState.tookFromYou += lost;
   if (yours && source.src === "card") {
     const t = es.enc.turnState;
     t.dealt = (t.dealt ?? 0) + amount;

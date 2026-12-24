@@ -21,7 +21,7 @@
 // the turn's). Each `set` leaves a state the rules reach, as a card or a rule would make it: free flatcars taken away
 // are the free ones at the back, the cars behind them moving up in order (every record keyed by a flatcar with them);
 // cards drawn past the hand move this turn's drawn cards with them (a draw raises both);
-// the hook's cards are hooked from the rear car by the enemy word `hook` and dropped to the discard pile with the
+// the hook's cards are hooked from the rear car by the enemy word `hook:rear` and dropped to the discard pile with the
 // engine's Strength, as its car's fall drops them; the hardest car's damage moves the car that dealt the most. The
 // hardest car's damage is read only while the Devil stands, the one foe that reads it (as beast's big noise is read only
 // in a deck that reads it): elsewhere the screen keeps no count that does nothing (LN174).
@@ -111,7 +111,7 @@ const onFoe = (es: EncSim, role: FoeRole, n: number): Readonly<Record<number, nu
 /**
  * The hook's cards set to n: under n, the last taken drop to the discard pile and the engine loses the Strength each gave
  * (as the hook car's fall drops them, `foes.ts` `settleFoes`); over it, the rear car is hooked by the hook's own word
- * (`foes.ts` `enemyOpApply` "hook"), while that word still takes one: a carriage that can't be destroyed, or that burns up
+ * (`foes.ts` `enemyOpApply` "hook:rear"), while that word still takes one: a carriage that can't be destroyed, or that burns up
  * as this turn ends, stays coupled under it.
  */
 function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined): void {
@@ -126,7 +126,7 @@ function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined
   }
   for (let left = Infinity; s.hook.length < want && coupled(s).length < left; ) {
     left = coupled(s).length;
-    enemyOpApply(ctx, "hook", 0, hookCar ?? null);
+    enemyOpApply(ctx, "hook:rear", 0, hookCar ?? null);
   }
 }
 

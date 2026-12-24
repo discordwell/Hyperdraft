@@ -280,7 +280,29 @@ export const OWNS: Readonly<Record<string, Own>> = {
       lasts: 480,
     },
   },
-  // Moth Swarm: all of them.
+  // Moth Dance: three white moths off Pip's wings for each foe.
+  moth_dance: {
+    again: {
+      come(c, u) {
+        const m = mark(c), a: P = [c.pip.x + c.pip.size * 0.3, c.pip.y + c.pip.size * 0.2];
+        for (let i = 0; i < 3; i++) {
+          const v = soft(part(u, i * 0.09, 0.82 + i * 0.09)), fly = (q: number): P => over(a, m, q, 0.5 - 0.42 * i), p = fly(v), q = fly(min(1, v + 0.04));
+          c.pen.band(trail(10, (w) => fly(max(0, v - 0.34 * (1 - w)))), (w) => 0.045 * w, C.silk, (w) => 0.75 * w);
+          moth(c, p[0], p[1], 0.36 - 0.05 * i, heading(p, q) - Math.PI / 2, min(1, u * 6), i, C.silk);
+        }
+        shine(c, lerp(a, m, soft(u)), 1.5, 0.6, C.silk);
+      },
+      land(c, ms) {
+        const m = mark(c), p = ms / 420;
+        burst(c, m, ms, 0.6, C.silk);
+        scatter(c, "dot", m, ms, { n: 12, far: 0.8, size: 0.08, tint: C.dust, fall: 0.4, life: 560 });
+        for (let i = 0; i < 3; i++) moth(c, m[0] + (0.25 + 0.55 * out(p)) * (i - 1), m[1] + (0.25 + 0.6 * out(p)) * (i === 1 ? 1 : 0.55), 0.3, 0.9 * (1 - i), fade(p), i, C.silk);
+        shine(c, m, 1.7, 0.8 * fade(p), C.silk);
+      },
+      lasts: 460,
+    },
+  },
+  // Firefly Swarm: all of them.
   moth_swarm: { gift(c, ms) { flock(c, ms, 30, 1.15); } },
   // Dawn Chorus: a line of them against the light; then a streak of morning for every card that comes.
   moth_chorus: {

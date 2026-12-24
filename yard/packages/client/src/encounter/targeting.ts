@@ -80,7 +80,8 @@ export function clearsAll(session: Session | null, options: readonly PlayOption[
 
 function clearedBy(session: Session | null, o: PlayOption, board: readonly { readonly uid: number }[]): IfClearedView | null {
   const p = session === null || board.length === 0 ? null : session.previewPlay(o.key);
-  if (p === null || p.cleared === null) return null;
+  // One raised where he fell is up again: the room is not clear.
+  if (p === null || p.cleared === null || p.cleared.then === "up") return null;
   const down = new Set<number>();
   for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
   return board.every((x) => down.has(x.uid)) ? p.cleared : null;
