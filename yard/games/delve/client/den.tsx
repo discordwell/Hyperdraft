@@ -143,6 +143,8 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
     place: props.place, who: who?.kind ?? null, waves: now.wakesAt, of: now.of, wakes: false, grown: now.carried,
     full, heard: from - full * now.of, more: Math.max(0, (now.marks + passed) * now.of + after.heard - from), uneasy: does === "stirs" || does === "wakes",
   };
+  /** Where his health stands, from his hollow's top. */
+  const chipTop = phone ? -l.course.marks : -30;
   const u = cellOf(r), box = { x: 0, y: 0, w: r.w, h: r.h };
   const depth = (d: "rock" | "head" | "marks", style: CSSProperties = {}, drawn: DenLook = asleep) => <span aria-hidden="true" data-den-depth={d} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...style }} dangerouslySetInnerHTML={{ __html: look.den(drawn, d)({ w: r.w, h: r.h }) }} />;
   const moves = heard !== null && played !== null, comes = heard?.comes ?? null;
@@ -172,8 +174,10 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {who !== null && depth("marks")}
         {answers && <span data-catches="" aria-hidden="true" style={{ lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: headEdge(asleep)(box) }} />}
         {heard !== null && <Lit den={r} look={asleep} from={Math.floor(from)} heard={heard} played={played} />}
+        {/* As asked (2026-12-23): his press reaches over his health, which stands above his hollow. */}
+        {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, pointerEvents: "none" }}>
             {/* As asked (2026-12-23): his health by the heart, as everybody's, and after it that he sleeps. */}
             <ChipFace glyph="health" u={0.8} dashed={wakes !== null} label={`${(wakes ?? who).hp} health`}>
               <span>{(wakes ?? who).hp}</span>
