@@ -25,6 +25,9 @@
 import type { Point, Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
 import { clickFor, swallowReleaseClick } from "./click.ts";
+import { cancelDrags, underWay, untilTakenAway } from "./taken-away.ts";
+
+export { cancelDrags };
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect; /** It is the pointer that has to be over it, and not the middle of what is held (page.ts `data-drop-by`). */ readonly by?: "pointer" };
@@ -86,27 +89,13 @@ export const CLICK = { ms: 200, near: 24 } as const;
 export const FINGER_UP = 56;
 /** How far inside the upper edge of the place its finger is on that point stays. */
 const INSIDE = 12;
-/** The mouse's other button, among `buttons`. */
-const RIGHT = 2;
-
-/** Swallows the menu the button now down asks for, on its press or on its release: nothing on the page opens by it. */
-function swallowMenu(): void {
-  const menu = (e: Event) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    done();
-  };
-  const done = () => {
-    window.removeEventListener("contextmenu", menu, { capture: true });
-    window.removeEventListener("pointerdown", done, { capture: true });
-  };
-  window.addEventListener("contextmenu", menu, { capture: true });
-  window.addEventListener("pointerdown", done, { capture: true });
-}
 
 function inside(r: Rect, x: number, y: number, slop: number): boolean {
   return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
 }
+
+/** Whether the pointer, in client pixels, has left the window: there is no place out there, however near one is, and what is let go goes home (2026-12-24). */
+const outside = (p: Point): boolean => p.x < 0 || p.y < 0 || p.x > window.innerWidth || p.y > window.innerHeight;
 
 /**
  * How far past its edge a place takes what is held: half of its shorter side, about as far as its own edge reaches, so that
@@ -356,17 +345,6 @@ export class DragStore {
 /** The page's one drag. */
 export const drags = new DragStore();
 
-/** The drags under way, each its own way to be taken away (`cancelDrags`). */
-const live = new Set<() => void>();
-
-/**
- * Takes every drag under way away, as a lost pointer does: a card lifted springs back and nothing is dropped. A layer
- * opened over the page mid-drag calls it (the in-game wiki, wiki/Layer.tsx), so no drop lands on the page under it.
- */
-export function cancelDrags(): void {
-  for (const c of [...live]) c();
-}
-
 /**
  * The page a press was held on has gone, or something lies over it now: a card in the air is put down, and the release still
  * to come presses nothing on the page that came. Regression (a player, 2026-12-23): a card dragged as the last foe fell was
@@ -466,12 +444,12 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     follow();
   };
   const resized = () => requestAnimationFrame(() => {
-    if (!live.has(lost)) return;
+    if (!underWay.has(lost)) return;
     land.measure();
     follow();
   });
   const stop = (back: boolean) => {
-    if (!live.delete(lost)) return;
+    if (!underWay.delete(lost)) return;
     window.removeEventListener("pointermove", move, { capture: true });
     window.removeEventListener("resize", resized);
     const s = store.get();
@@ -483,7 +461,7 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     stop(true);
     opts.onLost();
   };
-  live.add(lost);
+  underWay.add(lost);
   window.addEventListener("pointermove", move, { capture: true });
   window.addEventListener("resize", resized);
   land.measure();
@@ -569,7 +547,7 @@ export function startDrag(opts: {
    */
   const lands = (p: Point): Held & Landed => {
     const held = heldBy(p);
-    if (((opts.from === "hand" || opts.away !== true) && near(p)) || ((clear || up > 0) && inHand(p))) return { ...held, ...NOWHERE };
+    if (outside(client) || ((opts.from === "hand" || opts.away !== true) && near(p)) || ((clear || up > 0) && inHand(p))) return { ...held, ...NOWHERE };
     if (up === 0) return { ...held, ...on(held) };
     const finger = on({ ...held, ...p });
     if (finger.over === null) return { ...held, ...on(held) };
@@ -580,15 +558,6 @@ export function startDrag(opts: {
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
-    // The other button pressed while a mouse holds a card puts it back, as Escape does. Regression (a player's look,
-    // 2026-12-22): it opened the words of what lay under the card, and the release played it there.
-    if (dragging && ev.pointerType === "mouse" && (ev.buttons & RIGHT) !== 0) {
-      swallowMenu();
-      swallowReleaseClick();
-      return cancel(new Event("lost"));
-    }
-    // The button came up outside the window, where no release reached the page: the card is not held any more.
-    if (ev.pointerType === "mouse" && ev.buttons === 0) return cancel(new Event("lost"));
     client = { x: ev.clientX, y: ev.clientY };
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
@@ -631,16 +600,10 @@ export function startDrag(opts: {
     });
   };
   const stop = () => {
-    live.delete(lost);
+    away();
     window.removeEventListener("pointermove", move, { capture: true });
     window.removeEventListener("pointerup", release, { capture: true });
-    window.removeEventListener("pointercancel", cancel, { capture: true });
-    window.removeEventListener("pointerdown", other, { capture: true });
-    window.removeEventListener("keydown", escape, { capture: true });
-    window.removeEventListener("blur", cancel);
-    window.removeEventListener("orientationchange", cancel);
     window.removeEventListener("resize", resized);
-    document.removeEventListener("visibilitychange", hidden);
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
   };
@@ -648,6 +611,7 @@ export function startDrag(opts: {
     if (ev.pointerId !== e.pointerId) return;
     stop();
     const s = store.get();
+    client = { x: ev.clientX, y: ev.clientY };
     const point = designPoint(ev.clientX, ev.clientY);
     if (dragging) measure();
     store.set(null);
@@ -665,8 +629,7 @@ export function startDrag(opts: {
     if ((held.over === null && opts.away !== true) || opts.blocked() || store.drop(held, () => opts.onDrop(s.uid, held.over, held)) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
-  const cancel = (event: Event) => {
-    if ("pointerId" in event && event.pointerId !== e.pointerId) return;
+  const lost = () => {
     stop();
     const s = store.get();
     store.set(null);
@@ -674,24 +637,7 @@ export function startDrag(opts: {
     store.springBack(s);
     opts.onLost?.();
   };
-  const hidden = (event: Event) => {
-    if (document.visibilityState === "hidden") cancel(event);
-  };
-  // A press of another pointer, while this one's release never came (a finger lifted off the glass's edge, a pointer
-  // the browser lost): this drag is over.
-  const other = (ev: PointerEvent) => {
-    if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
-  };
-  const lost = () => cancel(new Event("lost"));
-  // Escape lets go of the card held, and of nothing else the page would close by it.
-  const escape = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || !dragging) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    swallowReleaseClick();
-    cancel(event);
-  };
-  live.add(lost);
+  const away = untilTakenAway({ pointerId: e.pointerId, held: () => dragging, lost });
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
   if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
     try {
@@ -703,11 +649,5 @@ export function startDrag(opts: {
   // On the window, in its capture: nothing on the page under the pointer can keep its moves and release from the drag.
   window.addEventListener("pointermove", move, { capture: true });
   window.addEventListener("pointerup", release, { capture: true });
-  window.addEventListener("pointercancel", cancel, { capture: true });
-  window.addEventListener("pointerdown", other, { capture: true });
-  window.addEventListener("keydown", escape, { capture: true });
-  window.addEventListener("blur", cancel);
-  window.addEventListener("orientationchange", cancel);
   window.addEventListener("resize", resized);
-  document.addEventListener("visibilitychange", hidden);
 }
