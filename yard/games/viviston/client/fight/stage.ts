@@ -1094,7 +1094,7 @@ export class Stage {
     // Far back is a little higher.
     for (const f of late) { const p = at.get(f.id) as Spot; at.set(f.id, { x: p.x, y: Math.max(this.bar + 0.62 * this.bulk(f), p.y - 0.3 * this.bulk(f)) }); }
     this.inWall(v, at, () => true); const slab = slabIn(v); if (slab !== undefined && !this.drags(slab.id)) { const q = this.slabs.lies(this.sky); at.set(slab.id, { x: q.x, y: q.y }); }
-    if (this.trial) for (const f of off) { const how = this.slackness(f.id), p = at.get(f.id), /* one that stands before a bay keeps its height there */ [wide, low] = moved(f) ? [10, 0] : [26, 34]; if (how > 0 && p !== undefined) at.set(f.id, { x: p.x + (this.o.calm ? 0 : wide * how * this.k * Math.sin(this.now * 1.9 + f.slot)), y: p.y + low * how * this.k }); }
+    if (this.trial) for (const f of off) { const how = this.slackness(f.id), p = at.get(f.id), /* one that stands before a bay keeps its height there, and on a phone there is no room below it */ [wide, low] = moved(f) ? [10, 0] : [26, this.phone ? 0 : 34]; if (how > 0 && p !== undefined) at.set(f.id, { x: p.x + (this.o.calm ? 0 : wide * how * this.k * Math.sin(this.now * 1.9 + f.slot)), y: p.y + low * how * this.k }); }
     // While a hand is up nothing that could take it moves.
     if (this.grab !== null) for (const f of off) { const p = this.still.get(f.id); if (p !== undefined && !moved(f) && f.id !== this.grab.id && at.has(f.id)) at.set(f.id, { ...p }); }
     // The ship on the cable is hauled in with it.
