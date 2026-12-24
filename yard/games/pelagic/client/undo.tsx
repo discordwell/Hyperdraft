@@ -24,7 +24,7 @@ import { route } from "./route.ts";
 import type { ClientKey, GlyphName, Kept, Model } from "./shape.tsx";
 import { pageObs, readKey } from "./shape.tsx";
 import { footTaken } from "./stays.tsx";
-import { SIZES, layoutOf } from "./table.tsx";
+import { layoutOf } from "./table.tsx";
 
 /**
  * What UNDO says of a step it cannot take back (`Local.kept`): the short line on its face and the tooltip's sentence.
@@ -169,18 +169,18 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   );
 }
 
-/** Where UNDO stands between two hunts: on a desk where a hunt has it, over LEAVE; on a phone at the right of the foot, over the sand that lies there. */
+/** Where UNDO stands between two hunts: on a desk where a hunt has it, over LEAVE; on a phone in the row of LEAVE, at its right, and on the map over the sand that lies there. */
 export function roadUndo(m: Model, box: DesignBox): Rect {
   if (box.form !== "phone") return layoutOf(box).undo;
-  const { w, h } = SIZES.phone.undo;
-  return { x: box.size.w - PHONE.edge - w, y: box.size.h - Math.max(PHONE.gap, footTaken(m, box)) - h, w, h };
+  const w = 104, h = PHONE.tap, sand = pageObs(m)?.screen.view === "board" ? footTaken(m, box) : 0;
+  return { x: box.size.w - PHONE.edge - w, y: box.size.h - Math.max(PHONE.gap, sand) - h, w, h };
 }
 
-/** UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back. Where the yard's BACK does the same it is left out. */
+/** UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back. A page of practices with BACK has none: its stones fill that side. */
 export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
   const o = pageObs(m);
   if (o === null || m.shell.undoDepth === 0 || m.shell.drawer !== null || ["fight", "ending"].includes(route(m).view)) return null;
-  if (o.screen.view === "study" && o.screen.back === true) return null;
+  if (m.local.removal || (o.screen.view === "study" && o.screen.back === true)) return null;
   const r = roadUndo(m, box);
   return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;
 }

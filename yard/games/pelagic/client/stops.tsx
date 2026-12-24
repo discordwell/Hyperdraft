@@ -409,8 +409,9 @@ const OFFERED = `
 [data-hung]:is(:hover, :focus-visible) [data-faint] { opacity: .75; }
 [data-comes-back] { color: var(--game-glow); transition: transform 140ms cubic-bezier(.2,.9,.3,1.4); }
 [data-hung]:is(:hover, :focus-visible) [data-comes-back] { transform: scale(1.22); }
-[data-returned] { animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
-@keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, 52vh) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
+[data-returned] { --from: 44vh; animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
+[data-tile][data-returned] { --from: 14vh; }
+@keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, var(--from)) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
 :is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
