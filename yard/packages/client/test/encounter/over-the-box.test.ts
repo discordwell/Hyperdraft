@@ -147,6 +147,35 @@ it("shows over the man under the hook what the blow leaves him and what the crat
   expect(said()).toEqual([left, then, null]);
 });
 
+// Regression (Coffee in the Jungle, 2026-12-24): a card held out to a man's box showed nothing at him of his going home with it.
+it("says at a man that he goes, over the box of one who goes with what he is given, and of nobody else", async () => {
+  await assets();
+  const open = (turn: number) => {
+    let state = firstTurnState(noir, "coffee_in_the_jungle_act1", { day: 8, cards: Array<string>(12).fill("shot_of_rye") });
+    for (let t = 1; t < turn; t++) state = end(noir, state);
+    return on(state);
+  };
+  const said = { goes: 0, stays: 0 };
+  for (const turn of [1, 2, 3]) {
+    const first = open(turn);
+    const { uid } = enc(first).hand.find((h) => h.card === "shot_of_rye")!;
+    for (const { uid: he } of enc(first).enemies) {
+      const key = `answer:e${he}:${uid}`;
+      if (!first.currentSession()!.isLegal(key)) continue;
+      const store = open(turn);
+      dragOf(store).set({ uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "answer", target: he });
+      const off = new RegExp(`data-enemy-uid="${he}"(?:(?!data-enemy-uid).)*?data-hp-cut="flees"`, "s").test(render(store));
+      dragOf(store).set(null);
+      expect(store.press(key)).toBeNull();
+      store.timeline.finish();
+      const gone = !enc(store).enemies.some((e) => e.uid === he);
+      expect(off, `${he} on turn ${turn}`).toBe(gone);
+      said[gone ? "goes" : "stays"]++;
+    }
+  }
+  expect(said.goes).toBeGreaterThan(0);
+});
+
 describe("who comes in next", () => {
   const two = { upTo: null, arrivals: [{ count: 1 }, { count: 1 }] } as unknown as Parameters<typeof comeNext>[0];
   it("is said as many as the sign has", () => {
