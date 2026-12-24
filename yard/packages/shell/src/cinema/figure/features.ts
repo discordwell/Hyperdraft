@@ -41,15 +41,15 @@ export function faceOf(model: THREE.Object3D, { faces, tall }: Looks, turned: nu
 /** Whose finger a joint is, by its name: a hand of his own, by its side, or the one that is the end of what he carries (`curl0aw`: carved, on a rod). */
 export type Fingers = 1 | -1 | "carved";
 const whose = (curl: string): Fingers => (curl.endsWith("w") ? "carved" : curl.endsWith("-1") ? -1 : 1);
-/** Has such a hand as far as its file's own `most`, 0 to 1 and a little over either: open, where it is painted shut on what it holds; or shut, where it is painted open. */
+/** Has such a hand as far as its file's own `most`, 0 to 1 and a little over either: open, where it is painted shut on what it holds; or shut, where it is painted open. Below 0 it goes the other way, by its file's own `open` where it says one. */
 export function fingersOf(model: THREE.Object3D, curls: Readonly<Record<string, Curl>>): ((of: Fingers, far: number) => void) | null {
   model.updateWorldMatrix(true, true);
-  const all = Object.entries(curls).flatMap(([name, { about, most }]) => {
+  const all = Object.entries(curls).flatMap(([name, { about, most, open = most }]) => {
     const bone = model.getObjectByName(name);
-    return bone?.parent == null ? [] : [{ bone, hand: whose(name), most, turn: bone.quaternion.clone(), about: new THREE.Vector3(...about).applyQuaternion(standsOf(bone.parent, model).turn.invert()).normalize() }];
+    return bone?.parent == null ? [] : [{ bone, hand: whose(name), most, open, turn: bone.quaternion.clone(), about: new THREE.Vector3(...about).applyQuaternion(standsOf(bone.parent, model).turn.invert()).normalize() }];
   });
   return all.length === 0 ? null : (of, far) => {
-    for (const { bone, hand, most, turn, about } of all) if (hand === of) bone.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(about, most * far));
+    for (const { bone, hand, most, open, turn, about } of all) if (hand === of) bone.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(about, (far < 0 ? open : most) * far));
   };
 }
 

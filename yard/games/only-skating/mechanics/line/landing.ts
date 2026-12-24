@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
+import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotRestSkips, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
@@ -256,11 +256,11 @@ const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e)
 /** Those a landing on the thing in the row reaches: whoever any landing does, and where the thing `tips` over them, whoever stood behind it too. */
 const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s));
 
-/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), or it alone where the place says so; one the place has put out of reach is passed over. None for a foe not on the board. */
+/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), but nobody the place has what is left pass by; one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : spotStopsAtOne(es, s) ? [at] : [...uids.slice(i), ...uids.slice(0, i)];
+  return i < 0 ? [] : [at, ...[...uids.slice(i + 1), ...uids.slice(0, i)].filter((uid) => !spotRestSkips(es, s, uid as number))];
 }
 
 /** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
