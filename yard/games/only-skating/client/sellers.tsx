@@ -247,7 +247,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
 function WayOut(props: { readonly leave: ActionKey | null }) {
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <Tail small>
+    <Tail>
       <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
         Walk on
       </ActionButton>
