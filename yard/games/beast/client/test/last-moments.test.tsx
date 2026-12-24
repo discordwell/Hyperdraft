@@ -16,7 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { soundOf } from "../../audio/cues.ts";
-import { FIGHT_TURNS } from "../../content/act3/script.ts";
+import { FIGHT_TURNS, SCRIPT } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
 import type { DareState } from "../../mechanics/types.ts";
 import { DARE } from "../../mechanics/types.ts";
@@ -31,8 +31,8 @@ import client from "../index.tsx";
 import { boxOf, freeAt } from "../numbers.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { WALKS_OFF } from "../room-door.ts";
-import { linesAt } from "../script-lines.ts";
-import { scriptTurn } from "../script-shots.ts";
+import { linesAt, timed } from "../script-lines.ts";
+import { scriptNow, scriptTurn } from "../script-shots.ts";
 import { spotsNow } from "../script-stage.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
@@ -156,7 +156,7 @@ describe("the run's last fight won", () => {
 it("stands every plate in the row it ends in from the first that runs into the cage, and each that is in where it ends in there, while the bodies run", () => {
   const e = client.engine;
   let from = caughtPart();
-  for (let turn = 1; turn <= 6; turn++) from = press(from, "endTurn:press");
+  for (let turn = 2; turn <= 6; turn++) from = press(from, "endTurn:press");
   const to = caught(from), uids = encounterOf(e.observe(from))!.enemies.filter((x) => x.enemy === BOSSES_LATER.enemies.spider).map((x) => x.uid as unknown as number);
   expect(uids.length).toBeGreaterThan(2);
   const { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
@@ -223,16 +223,53 @@ it("offers no end of a turn from GO IN until the turn in that room begins", () =
   expect(offered(pages.at(-1)!)).toEqual(["press"]);
 });
 
+// As asked (2026-12-24): T1 was a turn he could play, so he had two to prepare. It is a cutscene now: Ruth runs in as the part
+// goes into its cell, types, and only when that is sent does the turn begin on which the portal stands.
+it("has Ruth type T1's lines as the turn that shuts the part in ends, and the portal comes with the very next turn", () => {
+  const from = caughtPart(), { pages, beats } = told(from, "endTurn:press");
+  const turnOf = (m: Model): number => encounterOf(m.shown ?? m.obs)!.turn, was = turnOf(pages[0]!.m);
+  const drawn = pages.map((p) => ({ at: p.at, turn: turnOf(p.m), now: scriptNow(p.m), portal: standing(p.m).some((x) => x.enemy === BOSSES_LATER.enemies.portal) }));
+  const typed = drawn.filter((p) => p.now?.turn === 1 && p.now.waits);
+  const sent = Math.max(...timed(SCRIPT[1]!).map((x) => x.upto));
+  expect(typed.length).toBeGreaterThan(sent / FRAME - 3);
+  expect(typed.every((p) => p.turn === was && !p.portal)).toBe(true);
+  const there = drawn.find((p) => p.portal)!;
+  expect(there.at).toBeGreaterThan(typed.at(-1)!.at);
+  expect(drawn.at(-1)).toMatchObject({ turn: was + 1, now: { turn: 2, held: null, waits: false }, portal: true });
+  expect(pages.at(-1)!.m.obs!.run.hp).toBe(pages.at(-1)!.m.obs!.run.maxHp);
+  expect(beats.filter((b) => b.beat === "turn")).toHaveLength(1);
+});
+
+// As asked (2026-12-24): "you should get a heal first". GO IN says how much, and he has it before he walks into the light.
+it("says on GO IN what health it gives him back, and gives it before he goes to the door", () => {
+  const hurt = edit(atTheDoor(), (es) => { es.run.maxHp = 70; es.run.hp = 32; }, game) as BeastState;
+  const e = client.engine, enter = endsNow(e.observe(hurt).turn!, e.legal(e.observe(hurt))).find((x) => x.payload === "enter")!;
+  expect(enter.heals).toBe(38);
+  const { beats, pages } = told(hurt, "endTurn:enter");
+  const heal = beats.findIndex((b) => b.beat === "heal");
+  expect(heal).toBeGreaterThan(-1);
+  expect(beats.slice(0, heal).some((b) => b.beat === "hold")).toBe(false);
+  expect(pages.at(-1)!.m.obs!.run.hp).toBe(70);
+  // With all of it there is nothing to say.
+  const whole = edit(hurt, (es) => { es.run.hp = 70; }, game) as BeastState;
+  expect(endsNow(e.observe(whole).turn!, e.legal(e.observe(whole))).map((x) => x.heals)).toEqual([undefined, undefined]);
+});
+
 // As asked (2026-12-24): the machine's window opened at the picture's top right, under the strip's keys and over his health and the
 // prices of the cells he had shut.
 it("opens the machine's window under the strip and over no number and no sign that counts, whether he shuts the spiders in or not", () => {
   const e = client.engine, { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
   const boxes = ([[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const).map(([w, h]) => boxFor({ w, h }, w < 900 ? "phone" : "desk"));
+  // What Ruth types is told as the turn before ends, over the page as it stands then.
+  const typing = told(caughtPart(), "endTurn:press").pages.findLast((x) => scriptNow(x.m)?.turn === 1)!.m;
   for (const shuts of [false, true]) {
     const types: number[] = [];
+    const seen: { readonly turn: number | null; readonly m: Model }[] = [{ turn: 1, m: typing }];
     for (let s = press(caughtPart(), "endTurn:press"); s.screen.screen === "encounter"; s = press(shuts ? spidersIn(s, 9999) : s, "endTurn:press")) {
-      const obs = e.observe(s), m = { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model;
-      const turn = scriptTurn(obs);
+      const obs = e.observe(s);
+      seen.push({ turn: scriptTurn(obs), m: { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model });
+    }
+    for (const { turn, m } of seen) {
       if (turn === null || !linesAt(turn, true).some((x) => x.by === "screen" || x.by === "terminal")) continue;
       types.push(turn);
       const things = standing(m).map((x) => ({ uid: x.uid as unknown as number, enemy: x.enemy as string }));

@@ -127,7 +127,8 @@ export type GateData = {
  * Where the front gate's chain stands (cage/gate.ts): `one` the Doorman alone; `two` his second form; `door` the open
  * door of SCP-3125's room, the turn of the choice; `part` SCP-3125's part, with its field; `script` the five turns and
  * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
- * that begins at a turn's end shows from the turn after), so the script's turn is the fight's turn less it. `hits`: his
+ * that begins at a turn's end shows from the turn after; the script's is the one before, since the turn that shuts the part
+ * in is its T1), so the script's turn is the fight's turn less it. `hits`: his
  * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `behind`: the spiders made to
  * wait behind the first this turn, by uid (gate.ts `inLine`). `ring`: the keys on the Doorman's ring and how many of them he
  * has turned (cage/ring.ts), kept as he comes back unlocked; absent with none.

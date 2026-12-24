@@ -8,7 +8,7 @@ import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { faceOf } from "./cards.tsx";
+import { asItIs, faceOf } from "./cards.tsx";
 import { Sources, inOrder } from "./deck.tsx";
 import type { Side } from "./gathered.tsx";
 import { Gathered, gatheredLay, kindsIn } from "./gathered.tsx";
@@ -65,7 +65,7 @@ function Lying(props: { readonly c: CardView; readonly phone: boolean; readonly 
   const { c, phone } = props;
   const tip = useCardTip(c, phone ? { extra: { key: `${c.uid}`, node: <Card face={faceOf(c, c.uid as number)} w={150} h={209} zone="gathered" tips={false} kindWord={false} wordsFirst /> } } : { hovers: false });
   return (
-    <span data-deck-card={c.uid}>
+    <span {...asItIs(c)} data-deck-card={c.uid}>
       <UiButton tip={tip} label={called(c)} onClick={() => undefined}>{props.children}</UiButton>
     </span>
   );

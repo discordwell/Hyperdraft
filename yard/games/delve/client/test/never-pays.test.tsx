@@ -5,7 +5,8 @@
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/never-pays.test.tsx
 
 import { describe, expect, it, vi } from "vitest";
-import { less, pressAll, type Pressed, type Purse } from "../../../../packages/shell/test/presses.ts";
+import { ATTR } from "../../../../packages/shell/src/page.ts";
+import { less, pressAll, stoodAt, type Pressed, type Purse } from "../../../../packages/shell/test/presses.ts";
 import { EVENTS } from "../../content/events.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -77,4 +78,15 @@ describe("a press on a thing never pays for it", () => {
     expect(faults).toEqual([]);
     expect(goods, "things that cost something").toBeGreaterThan(10);
   }, 600_000);
+});
+
+// Regression, 2026-12-24: a card taken up at the rest, then the page left, and "The page stopped."
+it.each(["desk", "phone"] as const)("a card taken up at the rest stops nothing as the page is left, %s", async (form) => {
+  const { page } = await stoodAt(client, rich(script(null).frames.find((f) => f.id === "rest")!.save as DelveState), form);
+  const card = page.pressable().find((k) => k.attrs.has(ATTR.goods))!, keys = () => page.pressable().filter((k) => k.attrs.get(ATTR.control) === "raise").length;
+  expect(keys()).toBe(0);
+  await page.pressOn(card, form === "desk" ? "mouse" : "touch");
+  expect(keys(), "the button that pays for it").toBe(1);
+  await page.away();
+  vi.useRealTimers();
 });

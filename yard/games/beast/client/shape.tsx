@@ -93,6 +93,8 @@ export type EndOffer = {
   readonly slips: number;
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
+  /** The health this end gives him back before anybody moves: going into SCP-3125's room, all he lacks (mechanics/cage/gate.ts; 2026-12-24, as asked). Absent with none. */
+  readonly heals?: number;
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its

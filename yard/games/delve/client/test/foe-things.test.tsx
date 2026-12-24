@@ -213,6 +213,8 @@ describe("what a foe holds or does on the stage", () => {
   it("reaches over her walls while its move passes them, and shows the number called and the lights in the sack", () => {
     expect(does({ ask: "climber" }, { reaches: true })).toBe("grab");
     expect(does({ ask: "climber" })).toBeNull();
+    // On the Shell-Beast's back it holds on, whatever its move, and reaches while the row brings it down on her.
+    expect([does({ ask: "climber" }, { rides: true, reaches: true }), does({ ask: "climber" }, { rides: true, will: [sign("jumps")] }), does({ ask: "climber" }, { will: [sign("jumps")], done: [sign("jumps")] })]).toEqual(["rides", "rides-grab", null]);
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
@@ -503,7 +505,7 @@ describe("what a foe holds or does on the stage", () => {
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["bear+hears-1", "bear+hears-3", "dam+bristles", "stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
+    for (const key of ["bear+hears-1", "bear+hears-3", "dam+bristles", "stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "climber+rides", "climber+rides-grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

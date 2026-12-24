@@ -34,5 +34,6 @@ it.each(["desk", "phone"] as const)("never pays for a thing by a press on it, on
   }
   expect([...before].filter(([, pressed]) => pressed.size === 0).map(([page]) => page), "pages with nothing to press").toEqual([]);
   expect(faults).toEqual([]);
-  expect(goods, "things that cost something").toBeGreaterThan(10);
+  // On a phone most of them are read on a sheet of their own, with the button there.
+  expect(goods, "things that cost something").toBeGreaterThan(form === "desk" ? 10 : 0);
 }, 900_000);
