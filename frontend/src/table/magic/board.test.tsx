@@ -76,6 +76,21 @@ describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => 
   });
 });
 
+// The critic, 2026-12-24: Jadelight Ranger explores, so what it will be hangs on two hidden cards. Held over the table it emptied the whole page.
+describe.each(['draft', 'mtg'])('%s, a creature whose strength a hidden card decides, held over the table', (game) => {
+  it('stands there with a question mark for each number, and the page stays', async () => {
+    const ranger = card('Jadelight Ranger', { power: 2, toughness: 1, base: [2, 1] }), cards = { ...board().cards, ranger }, unsure = { unsure: true };
+    ahead = board({ stack: [], you: side('p1', { creatures: ['seer', 'ranger'] }), cards: { ...cards, ranger: { ...ranger, power: unsure, toughness: unsure, counters: { '+1/+1': unsure }, keywords: unsure } } } as unknown as Partial<MagicBoard>);
+    await sit(game, board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['ranger'], hand_size: 1 }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Jadelight Ranger', kind: 'cast', source: 'ranger' }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=ranger]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    const numbers = (id: string) => document.querySelector(game === 'mtg' ? `.ty-plate[data-of=${id}] .ty-pt` : `.mx-unit[data-thing=${id}] .mx-pt`)?.textContent;
+    await waitFor(() => expect(numbers('ranger')).toBe('?/?'), { timeout: 8000 });
+    expect(numbers('seer')).toMatch(/^\d+\/\d+$/);
+  });
+});
+
 // The critic, 2026-12-23: over a spell that was countered the arrow of one that goes back to the hand.
 describe.each(['draft', 'mtg'])('%s, a spell of theirs that your answer undoes', (game) => {
   it('has the cross on it and not the arrow back', async () => {
