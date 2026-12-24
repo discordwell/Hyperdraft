@@ -253,7 +253,7 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
  */
 function losesOne(board: BoardView, keep: readonly string[]): string {
   const ways = [...(board.offDutyNot === null ? [board.offDutyUsable === 1 ? "take it today" : "take one today"] : []), ...(keep.length === 0 ? [] : [`follow ${keep.join(" or ")}`])];
-  return `You can't take two days running. Unless you ${ways.join(" or ")}, there won't be days enough for ${board.offDutyUsable === 1 ? "it" : `all ${board.offDutyUsable}`}.`;
+  return `You can't take a day off two days running. Unless you ${ways.join(" or ")}, there won't be days enough for ${board.offDutyUsable === 1 ? "it" : `all ${board.offDutyUsable}`}.`;
 }
 
 /**
@@ -265,6 +265,6 @@ function losesOne(board: BoardView, keep: readonly string[]): string {
 export function DaysOff(props: { readonly board: BoardView; readonly size: number; readonly ground: "paper" | "dark" }) {
   const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
   const loses = losers.length > 0;
-  const line = loses ? losesOne(props.board, leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`)) : "Resting, studying and shopping take a whole day each. You can't take two days running.";
+  const line = loses ? losesOne(props.board, leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`)) : "Resting, studying and shopping take a whole day each. You can't take a day off two days running.";
   return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { "loses-one": "true" } : {}) }} />;
 }

@@ -585,7 +585,7 @@ const signs: readonly SignEntry[] = [
     { sign: "pickTwo", name: "Two cards", line: "Pick 2 of the cards offered.", to: "t:card-reward" },
     { sign: "copy", name: "A second copy", line: "One more of a card you have, just like it.", to: "t:deck" },
     { sign: "closed", name: "Closed today", line: "You can't go there today.", to: "t:off-duty" },
-    { sign: "dayOff", name: "Days off left", line: "Resting, studying and shopping take a whole day each. You can't take two days running.", to: "t:off-duty" },
+    { sign: "dayOff", name: "Days off left", line: "Resting, studying and shopping take a whole day each. You can't take a day off two days running.", to: "t:off-duty" },
     { sign: "log", name: "Pages to come", line: "How many more pages you choose a card from." },
   ]),
   ...under("In the corner of the page", [
