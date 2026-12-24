@@ -36,6 +36,8 @@ export type Now = {
   across: (right: THREE.Vector3) => number;
   /** How much of it is seen, and of its handle, 0 to 1; which body is seen by itself, or null. */
   shows: number;
+  /** How much of the light round it: none in a picture with a line drawn round everything, which would go round that too. */
+  glows: number;
   handle: number;
   alone: "host" | "beast" | null;
   /** How far a blow on him has him white, 0 to 1. */
@@ -48,9 +50,9 @@ type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<s
 
 export function makeCut(): Cuts {
   const plane = { value: new THREE.Vector4(1, 0, 0, 0) }, lit = { value: 0 }, pale = { value: 0 }, reaches = { value: 1 }, dark = { value: new THREE.Vector4() }, bright = { value: new THREE.Vector4() }, color = new THREE.Color(), root = new THREE.Group();
-  const now: Now = { reads: () => {}, nose: new V(), floor: 0, top: 1, belt: 0.5, tall: 1, across: () => 0, shows: 1, handle: 0, alone: null, pale: 0, shade: null };
+  const now: Now = { reads: () => {}, nose: new V(), floor: 0, top: 1, belt: 0.5, tall: 1, across: () => 0, shows: 1, glows: 1, handle: 0, alone: null, pale: 0, shade: null };
   const right = new V(), at = new V(), way = new V(), eye = new V();
-  const uniforms = { base: { value: new V() }, right: { value: right }, eye: { value: way }, rises: { value: 1 }, much: { value: 1 }, light: { value: 1 } };
+  const uniforms = { base: { value: new V() }, right: { value: right }, eye: { value: way }, rises: { value: 1 }, much: { value: 1 }, light: { value: 1 }, glows: { value: 1 } };
   const marker = { ...uniforms, base: { value: new V() }, much: { value: 0 }, rises: { value: 0 } };
 
   /** Lays the plane through him for the eye that is about to see him. */
@@ -82,6 +84,7 @@ export function makeCut(): Cuts {
     for (const [it, y] of [[uniforms, now.floor], [marker, now.belt]] as const) it.base.value.copy(at).setY(y).addScaledVector(way, BEFORE * tall);
     uniforms.rises.value = now.top + OVER * tall - now.floor;
     uniforms.much.value = now.shows;
+    uniforms.glows.value = now.glows;
     marker.much.value = now.handle * now.shows;
   }
 
@@ -136,13 +139,13 @@ void main() {
 	vec4 place = vec4(base + right * position.x * WIDE * tall + vec3(0., up, 0.), 1.);
 	gl_Position = projectionMatrix * viewMatrix * place;
 }`;
-const LINE = `uniform float much, light, rises, tall; varying vec2 vAt; varying float vHigh;
+const LINE = `uniform float much, light, rises, tall, glows; varying vec2 vAt; varying float vHigh;
 void main() {
 	float off = abs(vAt.x), soft = fwidth(vAt.x), high = vHigh * rises / tall;
 	float ends = smoothstep(0., .02, high) * smoothstep(0., .05, rises / tall - high);
 	float core = 1. - smoothstep(${FINGER.toFixed(4)} - soft, ${FINGER.toFixed(4)} + soft, off);
 	float halo = .5 * exp(-off / .0085) + .16 * exp(-off / .021);
-	float all = max(core, halo * smoothstep(${LIGHT.toFixed(3)}, .02, off)) * ends * much;
+	float all = max(core, glows * halo * smoothstep(${LIGHT.toFixed(3)}, .02, off)) * ends * much;
 	gl_FragColor = vec4(mix(vec3(.80, .93, 1.), vec3(1.), core) * light, all);
 	#include <colorspace_fragment>
 }`;

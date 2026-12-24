@@ -2,7 +2,8 @@
 // How he looks is looked at on the makers' page (skin/body/try.ts, `?him`); no test says anything of that. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/day-one.test.ts
 
-import { readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
@@ -159,12 +160,33 @@ function body(wide: number, without: readonly string[] = []): Figure {
 }
 
 describe("his two bodies", () => {
+  const dir = join(import.meta.dirname, "../skin/figures");
   it("tells which bone a body lacks", () => {
     expect(() => makeTwo({ host: body(0.18), beast: body(0.24, ["fist1"]) })).toThrow("fist1");
   });
 
+  it("stops a build at a file that lacks a joint, or that names its block as the workshop does", () => {
+    const at = mkdtempSync(join(tmpdir(), "day-one-")), file = join(at, "host.glb");
+    copyFileSync(join(dir, "needs.json"), join(at, "needs.json"));
+    for (const n of [1, 2, 3]) writeFileSync(join(at, `still-${n}.webp`), "");
+    const glb = (joints: readonly string[], extras: object): Buffer => {
+      const words = Buffer.from(JSON.stringify({ nodes: joints.map((joint) => ({ extras: { joint } })), scenes: [{ extras }], buffers: [], bufferViews: [], accessors: [] })), head = Buffer.alloc(20);
+      head.write("glTF", 0, "latin1");
+      for (const [n, where] of [[2, 4], [20 + words.length, 8], [words.length, 12], [0x4e4f534a, 16]] as const) head.writeUInt32LE(n, where);
+      return Buffer.concat([head, words]);
+    };
+    try {
+      expect(wanting(file, glb(BONES, { figure: {} }))).toEqual([]);
+      expect(wanting(file, glb(BONES.filter((b) => b !== "shin1"), { figure: {} }))).toEqual(["it has no joint shin1"]);
+      expect(wanting(file, glb(BONES, { kit: {} }))).toEqual([expect.stringContaining("`kit`")]);
+      rmSync(join(at, "still-2.webp"));
+      expect(wanting(file, glb(BONES, { figure: {} }))).toEqual(["still-2.webp should lie beside it"]);
+    } finally {
+      rmSync(at, { recursive: true });
+    }
+  });
+
   // The files themselves, where they are here.
-  const dir = join(import.meta.dirname, "../skin/figures");
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".glb"))) it(`${name} can stand in the game`, () => {
     expect(wanting(join(dir, name), readFileSync(join(dir, name)))).toEqual([]);
   });

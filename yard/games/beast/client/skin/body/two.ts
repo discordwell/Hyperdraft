@@ -89,6 +89,7 @@ export function makeTwo(files: Files, after = false): Two {
     now.alone = alone;
     now.shows = alone !== null ? 0 : 1 - THREE.MathUtils.smoothstep(Math.abs(line.at), 0.9, 0.999);
     now.handle = line.runs;
+    now.glows = runs.still === null ? 1 : 0;
   }
   now.reads = () => {
     const high = (y: number): number => place.localToWorld(other.set(0, y, 0)).y;
