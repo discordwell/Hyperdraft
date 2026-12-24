@@ -588,8 +588,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hidden-mark",
       q: "Why is there a question mark by my health?",
-      a: "A foe in the dark is going to act, and the page can't see what it will do, so it can't say what health you will have left. With a light standing you get the number.",
-      also: ["Why doesn't it say how much I will lose?", "I lost more health than the page said", "What does the ? next to my health mean?"],
+      a: "A foe in the dark is still going to act this turn. The number before the mark counts every hit you can see, and what stands in the dark may take more. With a light standing you see its move, and the number counts that too.",
+      also: ["What does 70 → 61 ? mean?", "I lost more health than the page said", "What does the ? next to my health mean?", "Can I lose more than the number after the arrow?"],
     },
     {
       id: "move-gone",
@@ -1214,13 +1214,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stone-no-health",
       q: "Why did my hits do nothing to the Risen Stone?",
-      a: "The first card you lay that hits it each Work sticks in it, and none of that card's hits does anything. Lay a second card that hits, and that one does all its damage.",
-      also: ["Why does the giant keep all his health?", "I hit it for 32 and it lost nothing", "Why does the Risen Stone take no damage?", "How do I hurt the Risen Stone?", "Why did my hits do nothing to the stone man?", "Why won't the stone giant's health go down?", "My best card got stuck in the stone. What now?"],
+      a: "The first card you lay that hits it each Work sticks in it, and none of that card's hits does anything. Lay a second card that hits, and that one does all its damage. At three stuck cards it breaks apart and dies.",
+      also: ["Does the Risen Stone split into two foes?", "What does 0/3 on the Risen Stone mean?", "Why does the giant keep all his health?", "I hit it for 32 and it lost nothing", "Why does the Risen Stone take no damage?", "How do I hurt the Risen Stone?", "Why did my hits do nothing to the stone man?", "Why won't the stone giant's health go down?", "My best card got stuck in the stone. What now?"],
     },
     {
       id: "stone-card-back",
       q: "Is the card that stuck in the stone gone?",
-      a: `No. The Risen Stone keeps it until it falls, and then the card is in your hand as your next turn starts. The ${NTH[SPLITS]} card to stick makes the stone fall.`,
+      a: `No. The Risen Stone keeps it until it dies, and then the card is in your hand as your next turn starts. At the ${NTH[SPLITS]} stuck card it breaks apart and dies.`,
       also: ["Did I lose my card to the stone?", "When do I get my stuck cards back?", "Did the Risen Stone destroy my card?"],
     },
     {

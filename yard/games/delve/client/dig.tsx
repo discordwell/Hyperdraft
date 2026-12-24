@@ -1,5 +1,6 @@
 // The page of an event that is dug (2026-12-22; mechanics/course/digsite.ts), on the desk and on a phone: the rock cut
-// open, each block she reaches a button that breaks it, and beside it the act's noise and the way out.
+// open, each block she reaches a button that breaks it, the act's noise over her plate, and the name on its board and the
+// road's sign as at every other stop (places.tsx).
 //
 // A press on a block is one swing, so the page has no sentence that says how it works: before the first swing one block by
 // her stands out, the pick on it. What a swing gives, and whether a sleeper hears it, stands on the block; the rest is its
@@ -35,37 +36,43 @@ import { SIDE } from "./skin/digface.ts";
 import type { Lie } from "./skin/digstage.ts";
 import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
+import { SIGNPOST, signpostAlone } from "./skin/wayside.ts";
+import { rimOf } from "./skin/paint.ts";
+import { INK, LIGHT } from "./skin.tsx";
+import { LOOK, PlaceName } from "./places.tsx";
 import { faceOf, pageObs } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
-import { CARD_BUTTON, Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
+import { CARD_BUTTON, Gain, Leftover, leftOver, pageLegal } from "./views.tsx";
 import { WaitFigure, WaitMarks } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
-import { BlockSigns, WaySigns } from "./choice-signs.tsx";
+import { BlockSigns, ChoiceSigns, ROAD, SIGNS, roadWide } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-/** The page over her belt, the slab at its left with her plate's place free on it, and the face at its right: a block's side, and the picture round it. */
-export type DigLayout = { readonly room: Size; readonly slab: { readonly x: number; readonly w: number }; readonly face: Rect; readonly block: number; readonly lie: Lie };
+/** The page over her belt: hers at its left, with her plate, the face, and what is left for the road's sign past it; a block's side, and the picture round it. */
+export type DigLayout = { readonly room: Size; readonly hers: { readonly x: number; readonly w: number }; readonly face: Rect; readonly way: { readonly from: number; readonly to: number }; readonly block: number; readonly lie: Lie };
 
-const DESK = { slab: 380, edge: 36, most: 5, step: 1, sky: 110 } as const;
-const PHONE_AT = { slab: 214, edge: 8, most: 4, step: 0.5, sky: 0 } as const;
+/** `way`: how wide the road's sign stands at the least, and `post`, how large a unit of its post is, in px. */
+const DESK = { hers: 380, edge: 36, way: 136, post: 10, most: 5, step: 1, sky: 110 } as const;
+const PHONE_AT = { hers: 214, edge: 8, way: 56, post: 5, most: 4, step: 0.5, sky: 0 } as const;
 
 /** `under`: the site lies under the ground, with rock over it to the top of the picture; else the grass is a little above it, or it is a shaft that opens there. */
 export function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
   const k = phone ? PHONE_AT : DESK;
   const form = phone ? "phone" : "desk", room = overBelt(size, form), low = LIP[form];
-  const free = { x: k.edge + k.slab + k.edge, w: size.w - 3 * k.edge - k.slab - (phone ? STONE.phone.w - k.edge : WALL.desk) };
+  const to = size.w - (phone ? STONE.phone.w : WALL.desk), x = 2 * k.edge + k.hers, free = { x, w: to - k.way - x };
   const cell = Math.max(k.step, Math.min(k.most, Math.floor(Math.min(free.w / (site.w * SIDE), (room.h - low - 2 * k.edge - k.sky) / (site.h * SIDE)) / k.step) * k.step));
   const wide = Math.ceil(room.w / cell), high = Math.ceil(room.h / cell);
   const across = site.w * SIDE, tall = site.h * SIDE;
-  // A little nearer the slab than the middle of what is free: the rock goes on past the far side, and who wakes with it.
-  const left = Math.round((free.x + (free.w - across * cell) * 0.42) / cell);
+  // A little nearer her plate than the middle of what is free: the rock goes on past the far side, and who wakes with it. A shaft stands beside the board with its name, not under it, where her head was hidden as she stood at its mouth.
+  const left = Math.min(Math.floor((free.x + free.w) / cell) - across, Math.round((free.x + (free.w - across * cell) * (site.h <= site.w ? 0.42 : phone ? 0.66 : 0.5)) / cell));
   const foot = Math.ceil(low / cell) + Math.max(1, Math.floor(((room.h - low - tall * cell) / cell) * (phone ? 0.5 : 0.3)));
   const over = site.h > site.w ? 0 : under ? Math.max(0, high - foot - tall) : Math.min(14, Math.max(0, high - foot - tall));
   const block = SIDE * cell;
-  return { room, slab: { x: k.edge, w: k.slab }, face: { x: left * cell, y: room.h - (foot + tall) * cell, w: across * cell, h: tall * cell }, block, lie: { wide, high, left, foot, over, cell } };
+  const sign = { x: Math.round((to - k.way / 2 + (SIGNPOST.lamp.x - SIGNPOST.w / 2) * k.post) / cell), y: Math.round((low + SIGNPOST.lamp.y * k.post) / cell) };
+  return { room, hers: { x: k.edge, w: k.hers }, face: { x: left * cell, y: room.h - (foot + tall) * cell, w: across * cell, h: tall * cell }, way: { from: (left + across) * cell, to }, block, lie: { wide, high, left, foot, over, cell, sign } };
 }
 
 /** A block's place on the page. */
@@ -79,23 +86,23 @@ export function pressRect(l: DigLayout, w: number, at: number, phone: boolean): 
 }
 
 const placed = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
-/** How far what stands on a phone's slab keeps from its edge and from each other, its top, and how large its name, the noise at the most and a thing found are. */
-const PHONE_SLAB = { top: 6, pad: 8, gap: 6, name: 18, noise: 58, found: 34 } as const;
+/** How far what stands by her plate keeps from it and from each other, and how large the noise at the most and a thing found are. */
+const BY_HER = { desk: { gap: 18, noise: 92, found: 56 }, phone: { gap: 6, noise: 58, found: 34 } } as const;
 /**
- * The places on a phone's slab, on the page: the name and the noise over her plate, who waits and what was found in a row
- * under it, and the way out at its foot. Regression (2026-12-24): a thing found or one gone on to the next fight stood over
- * her plate, where there is no room for it, lay under the plate, and pushed the way out off the page.
+ * The places round her plate, on the page: the noise over it, and under it who waits and what was found, one under the other
+ * on the desk and in a row on a phone. Regression (2026-12-24): a thing found or one gone on to the next fight stood over her
+ * plate on a phone, where there is no room for it, and lay under the plate.
  */
-export function phoneSlab(l: DigLayout, her: Rect): { readonly foot: number; /** How large the noise is. */ readonly noise: number; readonly over: Rect; readonly row: Rect; readonly out: Rect } {
-  const { top, pad, gap, name, found } = PHONE_SLAB, foot = l.room.h - LIP.phone - 6, x = l.slab.x + pad, w = l.slab.w - 2 * pad;
-  const under = top + pad + Math.ceil(name * 1.15) + gap, noise = Math.min(PHONE_SLAB.noise, her.y - 2 - under);
-  return { foot, noise, over: { x, y: top + pad, w, h: under - top - pad + noise }, row: { x, y: her.y + her.h + gap, w, h: found }, out: { x, y: foot - pad - TAP, w, h: TAP } };
+export function byHer(l: DigLayout, her: Rect, form: keyof typeof BY_HER): { readonly noise: Rect; readonly found: Rect } {
+  const k = BY_HER[form], w = l.hers.x + l.hers.w - her.x, noise = Math.min(k.noise, her.y - k.gap), y = her.y + her.h + k.gap;
+  return { noise: { x: her.x, y: her.y - k.gap - noise, w, h: noise }, found: { x: her.x, y, w, h: form === "phone" ? k.found : l.room.h - LIP.desk - y } };
 }
 
-/** The middle of a block's button, and how far its signs may go to either side, from the button's left: past the slab and short of her stones, and not over a block beside it that has signs too. */
+/** The middle of a block's button, and how far its signs may go to either side, from the button's left: past her plate and short of the road's sign, not over a block beside it that has signs too, and halfway to one that has them two blocks on. */
 export function signsRoom(l: DigLayout, v: Pick<DigView, "w" | "blocks">, at: number, phone: boolean): { readonly mid: number; readonly from: number; readonly to: number } {
   const r = pressRect(l, v.w, at, phone), signed = (to: number): boolean => Math.floor(to / v.w) === Math.floor(at / v.w) && (v.blocks[to]?.signs ?? null) !== null;
-  return { mid: r.w / 2, from: signed(at - 1) ? 0 : l.slab.x + l.slab.w + 2 - r.x, to: signed(at + 1) ? r.w : l.room.w - (phone ? STONE.phone.w : WALL.desk) - 2 - r.x };
+  const half = l.block + r.w / 2 - 1;
+  return { mid: r.w / 2, from: signed(at - 1) ? 0 : signed(at - 2) ? r.w - half : l.hers.x + l.hers.w + 2 - r.x, to: signed(at + 1) ? r.w : signed(at + 2) ? half : l.way.to - (phone ? PHONE_AT : DESK).way - 2 - r.x };
 }
 
 // ---- its words -------------------------------------------------------------------------------------------------------------
@@ -243,6 +250,23 @@ function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place;
   );
 }
 
+/** The road's sign at the page's foot, as at every other stop: its post, and before it the press with what the way out costs. */
+function WayOut(props: { readonly v: DigView["out"]; readonly l: DigLayout; readonly place: Place; readonly form: "desk" | "phone"; readonly k: ActionKey | null; readonly held: readonly string[]; readonly onPress: (e: MouseEvent) => void }) {
+  const { v, l, place, form } = props, k = form === "phone" ? PHONE_AT : DESK, { under } = LOOK[form];
+  const words = v.climb ? { title: "Climb out", line: `The way up makes ${v.noise} noise${v.hp > 0 ? `, and what woke bites for ${v.hp}` : ""}.` } : { title: "Walk on", line: "Leave it and go on." };
+  const tip = useTip(words), post = signpostAlone(String(Math.round((k.post / l.lie.cell) * 4) / 4)), low = LIP[form];
+  const at = { x: 0, y: 0, w: SIGNPOST.w * k.post, h: SIGNPOST.h * k.post }, stands: CSSProperties = { left: "auto", top: "auto", right: (k.way - at.w) / 2, bottom: low };
+  return (
+    <span onClickCapture={props.onPress} style={{ ...edgeOf(place), position: "absolute", right: l.room.w - l.way.to, bottom: 0, display: "flex" }}>
+      <ActionButton actionKey={props.k} tip={tip} moveOn="leave" label={`${words.title}. ${words.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, position: "relative", display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "flex-end", minWidth: k.way, height: low + at.h, padding: `0 ${(k.way - roadWide(SIGNS[form].high)) / 2}px ${under}px 0`, opacity: 1 }}>
+        <Drawing drawn={(size) => post.svg(size, "xMidYMax meet")} r={at} style={stands} />
+        <span data-catches="" aria-hidden="true"><Drawing drawn={(size) => rimOf(post, LIGHT[place]).svg(size, "xMidYMax meet")} r={at} style={stands} /></span>
+        <ChoiceSigns c={{ ...ROAD, pays: v.pays }} w={l.way.to - l.way.from} under={under} form={form} held={props.held} pale={false} />
+      </ActionButton>
+    </span>
+  );
+}
+
 /** Who has gone on to the next fight. */
 const InNext = ({ who, h }: { readonly who: readonly NonNullable<DigView["next"]>[]; readonly h: number }) => (
   <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -251,7 +275,7 @@ const InNext = ({ who, h }: { readonly who: readonly NonNullable<DigView["next"]
   </span>
 );
 
-/** How large a thing found stands on the slab, and `bare`, as on a phone, without its name beside it. */
+/** How large a thing found stands by her plate, and `bare`, as on a phone, without its name beside it. */
 type FoundLook = { readonly size: number; readonly bare: boolean };
 /** What was dug out to keep: its picture and its name, and its words when pointed at. */
 function Found(props: FoundLook & { readonly id: string; readonly name: string; readonly tip: ReturnType<typeof useTip>; readonly picture: string }) {
@@ -280,6 +304,9 @@ function FoundCard(props: FoundLook & { readonly card: CardView; readonly o: Del
   const tip = useSaid(f.said);
   return <Found id={card.card} name={card.name} tip={tip} picture={f.face.art ?? ""} size={size} bare={bare} />;
 }
+
+/** What is read on the open rock. */
+const ON_ROCK: CSSProperties = { color: "var(--paper)", textShadow: `0 2px ${INK.key}` };
 
 /** Its place is kept, and it is not seen yet. */
 const UNSEEN: CSSProperties = { visibility: "hidden" };
@@ -347,8 +374,6 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const mech = new Map(legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "mech" ? [[x.action.action.payload, x.key] as const] : [])));
   const out = mech.get(v.out.payload) ?? null;
   const swings = v.blocks.flatMap((b, at) => (b.swing === null ? [] : [{ b, at, k: mech.get(b.swing.payload) ?? null }]));
-  const outWords = v.out.climb ? { title: "Climb out", line: `The way up makes ${v.out.noise} noise${v.out.hp > 0 ? `, and what woke bites for ${v.out.hp}` : ""}.` } : { title: "Walk on", line: "Leave it and go on." };
-  const outTip = useTip(outWords);
   const slept = new Map(v.sleepers.map((s) => [s.at, s] as const));
   const o = pageObs(props.model);
   const comes = come === 2 ? undefined : ev.gave.findLast((g) => g.k === swung?.gets?.k);
@@ -371,24 +396,15 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
     for (let n = 1; n <= v.out.noise; n++) going.current.push(setTimeout(() => hear(n), (ms * n) / (v.out.noise + 1)));
     going.current.push(setTimeout(() => store.send({ kind: "act", key: out }), ms));
   };
-  const her = hersIn(props.box).plate, pad = phone ? PHONE_SLAB.pad : 22, gap = phone ? PHONE_SLAB.gap : 18, small = phoneSlab(l, her), mark = phone ? small.noise : 92;
-  const foot = phone ? small.foot : Math.max(l.face.y + l.face.h, her.y + her.h + pad + gap + (ev.gave.length + 1) * (56 + gap));
-  // Who woke is seen going before it stands among those who wait. Its place is there from the blow on; on a phone from the press, since what is found stands beside it and flies from there (gave.tsx).
-  const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? (phone ? v : sees).next;
+  const form = phone ? "phone" : "desk", { gap, found: large } = BY_HER[form], by = byHer(l, hersIn(props.box).plate, form);
+  // Who woke is seen going before it stands among those who wait. Its place is there from the press on, since what is found stands beside it and flies from there (gave.tsx).
+  const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? v.next;
   const next = waits === null && v.down.length === 0 ? null : (
     <>
-      {waits !== null && <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={[waits]} h={phone ? PHONE_SLAB.found : 60} /></span>}
-      {v.down.length > 0 && <InNext who={v.down} h={phone ? PHONE_SLAB.found : 60} />}
+      {waits !== null && <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={[waits]} h={large} /></span>}
+      {v.down.length > 0 && <InNext who={v.down} h={large} />}
     </>
-  ), found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={phone ? PHONE_SLAB.found : 56} bare={phone} />;
-  const way = (
-    <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
-      <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>
-        <WaySigns pays={sees.out.pays} w={l.slab.w - 2 * pad} form={phone ? "phone" : "desk"} />
-      </ActionButton>
-    </span>
-  ), left = <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />;
-  const onSlab = (r: Rect): CSSProperties => ({ ...placed({ ...r, x: r.x - l.slab.x, y: r.y - PHONE_SLAB.top }), position: "absolute", display: "flex", alignItems: "center", gap: PHONE_SLAB.pad });
+  ), found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>
@@ -412,29 +428,16 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
           <span data-dig-out="" style={{ position: "absolute", left: "50%", top: "50%", width: 0, height: phone ? 18 : 30, translate: "0 -50%" }} />
         </span>
       )}
-      {/* Her plate has its own place on the slab: what is there stands over it, and what she takes and the way out under it. */}
-      <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, bottom: l.room.h - foot, boxSizing: "border-box", alignItems: "stretch", justifyContent: "space-between", gap: 0, padding: `${pad}px ${pad}px 0`, ...(phone ? { top: PHONE_SLAB.top } : {}) }}>
-        <div className="col" style={{ alignItems: "flex-start", gap }}>
-          <h2 className="display" style={{ margin: 0, fontSize: phone ? PHONE_SLAB.name : "var(--fs-xl)", lineHeight: 1.15 }}>
-            {ev.name}
-          </h2>
-          <Noise noise={noise} place={place} size={mark} />
-          {!phone && next}
-        </div>
-        {phone ? (
-          <>
-            <div data-dig-row="" style={onSlab(small.row)}>{next}{found}</div>
-            <div style={onSlab(small.out)}>{way}{left}</div>
-          </>
-        ) : (
-          <div className="col" style={{ flex: "none", height: foot - her.y + gap, boxSizing: "border-box", alignItems: "flex-start", gap, padding: `${her.h + 2 * gap}px 0 ${pad}px` }}>
-            {found}
-            <span style={{ flex: "1 1 0" }} />
-            {way}
-            {left}
-          </div>
-        )}
+      <div style={{ ...placed(by.noise), position: "absolute", display: "flex", ...ON_ROCK }}>
+        <Noise noise={noise} place={place} size={by.noise.h} />
       </div>
+      <div data-dig-row="" style={{ ...placed(by.found), position: "absolute", display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "flex-start", gap, ...ON_ROCK }}>
+        {next}
+        {found}
+        <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />
+      </div>
+      <WayOut v={{ ...v.out, pays: sees.out.pays }} l={l} place={place} form={form} k={out} held={held} onPress={climbs} />
+      <PlaceName ev={ev} held={held} form={form} />
     </div>
   );
 }

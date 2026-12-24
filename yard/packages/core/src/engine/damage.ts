@@ -252,6 +252,7 @@ export function healEnemy(es: EncSim, uid: EnemyUid, n: number): number {
   if (mended > 0) {
     e.hp += mended;
     es.log.emit({ e: "hp", unit: { unit: "enemy", uid }, delta: mended, after: e.hp, cause: "heal" });
+    es.game.rules.goals.renew(es);
   }
   return mended;
 }

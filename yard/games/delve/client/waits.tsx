@@ -17,6 +17,7 @@ import { figureAspect, look } from "./art.tsx";
 import { useFilms, usePace } from "./lively.ts";
 import { FoeHead } from "./heads.tsx";
 import { INK } from "./skin.tsx";
+import { foePage } from "./things.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
 import { enamel } from "./enamel.ts";
 
@@ -67,7 +68,7 @@ export function AtNotch(props: { /** Whose bar it is: it comes with his plate. *
   const { h, share } = props, on = props.on === true, there = useAlong(props.of);
   const me = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
-  const tip = useTip(props.words, { focusable: false });
+  const tip = useTip(props.words, { focusable: false, page: foePage(props.kind) });
   useLayoutEffect(() => {
     const host = me.current?.parentElement ?? null, bar = host?.querySelector<HTMLElement>("[data-hp-bar]") ?? null;
     if (host === null || bar === null) return;
@@ -174,7 +175,7 @@ export function WaitMarks(props: { readonly who: AtNext["who"]; readonly h: numb
 export function WaitMark(props: { readonly at: AtBoss | { readonly who: ArrivalView }; readonly nth?: number; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
   const boss = "boss" in props.at;
   const words = "boss" in props.at ? waitWords(props.at) : nextWords(props.at.who);
-  const tip = useTip(words, { focusable: false });
+  const tip = useTip(words, { focusable: false, page: foePage(props.at.who.kind) });
   const { who } = props.at, where = "boss" in props.at ? props.at.boss : `next${props.nth ?? 0}`, now = `${who.name}:${who.hp}`, films = useFilms();
   const [is] = useState(() => props.comes === true && films && shown.get(where) !== now);
   useEffect(() => {

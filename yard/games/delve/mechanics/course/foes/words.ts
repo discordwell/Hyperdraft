@@ -53,7 +53,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "sticks":
       return `${at} sticks in ${foe}.`;
     case "splits":
-      return `${foe} splits and gives every card back.`;
+      return `${foe} breaks apart and dies, and gives every card back.`;
     case "rolls":
       return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
     case "treads":
@@ -93,7 +93,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
     case "opens":
-      return `${foe} splits along the vein.`;
+      return `${foe} breaks open along the vein, and its ore is yours.`;
     case "crumbles":
       return `${foe} falls to dust, and the ore in it is gone.`;
     case "knocks":

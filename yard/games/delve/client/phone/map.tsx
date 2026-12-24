@@ -17,7 +17,7 @@ import { metalInk } from "../bar.tsx";
 import { mapWho, whoSaid } from "../heads.tsx";
 import { WaitMark, WaitMarks } from "../waits.tsx";
 import { Arrives, StandsIn } from "../walk.tsx";
-import { PayMark, mapGlyphs, markH, paysAhead, stopPays, wayWords } from "../grid.tsx";
+import { PayMark, mapGlyphs, markH, paysAhead, stopPays, useWayPage, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
 import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "../hillmap.tsx";
 import type { RoomState } from "../skin/hillmap.ts";
@@ -52,7 +52,7 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
   // The ore a plain fight ahead pays, in its metal's ink.
   const pay = !props.badge || s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
   const words = wayWords(s, props.word, props.says, props.fought);
-  const tip = useTip(words, props.k === undefined ? { acts: false, focusable: false } : undefined);
+  const tip = useTip(words, { page: useWayPage(s, props.word, props.who), ...(props.k === undefined ? { acts: false, focusable: false } : {}) });
   const open = props.k !== undefined;
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "next" ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   const look: CSSProperties = {
@@ -115,7 +115,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
       })}
       {props.tags === true && paysAhead(map).map((s) => {
         const at = signs.get(s.id);
-        return at === undefined ? null : <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} x={at.x} y={at.y} size={size} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+        return at === undefined ? null : <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} waits={who[s.id]} x={at.x} y={at.y} size={size} high={markH(size)} faint={states.get(s.id) === "passed"} />;
       })}
       {here !== undefined && <HereSpot hero={props.hero} room={here} />}
       {here !== undefined && <StandsIn at={here} />}
