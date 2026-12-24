@@ -1751,9 +1751,10 @@ export type Intent = {
  * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
  * its count. `title`: the chip's own name, where its glyph's name is not what the count is (delve's lights lit, drawn
  * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name. `page`: the wiki page of a state that
- * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is.
+ * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is. `line`: a few words that
+ * stand in the chip in its count's place on a desk, for a rule that decides the fight (a newcomer's run, 2026-12-24).
  */
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string };
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string; readonly line?: string };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {
@@ -1878,8 +1879,9 @@ export type Skin = {
      * and shadow: the name in a band (`[data-tip-band]`), its words under it (`[data-tip-body]`). What they are made of the
      * skin's `sheet` says, for `.tip[data-slip]`; `style`: what it measures with, and the game's own pictures it needs.
      * `card`: so wide where a held card's upgrades are drawn in it, at the right of its words and not under them.
+     * `text`: how much larger the player has the words (theme/text.ts `textFactor`), 1 at the normal size.
      */
-    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
+    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null, text: number) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
   };
   /**
    * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
@@ -2454,8 +2456,11 @@ export type GameClient<G extends GameShape> = {
    * A page waits for the pictures it shows by itself, once it is drawn (app/whole.ts). This is for what cannot be read off
    * it: what is painted into a canvas or stands in a sheet, an opening that begins to play, and which of them comes first.
    * Absent: every page is drawn at once, and waits for what it shows.
+   *
+   * `at`: the page's model, which stands where there is no `obs` too (a scene over the title, after a reload), and the box
+   * the page is drawn in, whose form says which size of a picture it takes; null before the first page stands.
    */
-  readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
+  readonly needs?: (page: string, obs: ObsOf<G> | null, at: { readonly model: ModelOf<G>; readonly box: DesignBox | null }) => Needs;
   /**
    * The files of script a run's first page cannot do without that no import of the page's own script brings: a table that is a
    * script of its own in a frame, a worker that has to answer before anything stands. By the addresses `?worker&url` gives,
