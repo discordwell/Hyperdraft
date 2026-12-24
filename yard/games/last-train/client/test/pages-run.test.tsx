@@ -20,6 +20,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
+import { ON_THE_LAND } from "../../content/seams.ts";
 import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
@@ -337,7 +338,9 @@ describe("the act seam", () => {
     const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
     expect(scenes.size).toBeGreaterThan(8);
     for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
-    expect(new Set([...scenes].map(panelKey)).size).toBe(scenes.size);
+    // Said over the open land (content/seams.ts `ON_THE_LAND`), a scene has the act's own land behind it and no picture.
+    const painted = [...scenes].filter((x) => !x.endsWith(ON_THE_LAND));
+    expect(new Set(painted.map(panelKey)).size).toBe(painted.length);
   });
 });
 
