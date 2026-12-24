@@ -1159,6 +1159,8 @@ describe("the look in the played game (T7 r5)", () => {
   /** How near a top edge must stand to its level, as a share of the stage's height (about 3 px at 1024 x 768). */
   const NEAR_LEVEL = 0.008;
   const ASPECTS = [1.94, 2.18, 3, 3.8];
+  /** Sets that are one painting from edge to edge: what she rides and what they stand on there has no top edge to be found, and is looked at on the page. */
+  const ONE_PAINTING: readonly string[] = ["gate-clock"];
 
   // Regression: the world matched `last-park` and `bg.park.last` but not `bg/park/last`, so the played Last Park stood
   // on the Holy Stair; the front's drop ships came only for the dotted key.
@@ -1174,6 +1176,7 @@ describe("the look in the played game (T7 r5)", () => {
     for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
       // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
       if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
+      if (place in SPOTS && ONE_PAINTING.includes(spotOf(place as SpotId).set ?? place)) continue;
       const s = SET[place];
       const painted = place in SPOTS && spotOf(place as SpotId).painted === true;
       const floorXs = (painted ? [] : [0.45, 0.6, 0.75, 0.9]).filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
