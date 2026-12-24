@@ -149,7 +149,6 @@ export function crater(s:Stage) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   load(p,-.94,1.53,-3.4,1.82);
-  ledge(p,-3.12,.037,-2.25,2.92,.39);
   // An open hand held up, well off hers.
   const n=nibs(s,1.95,-2.28,.09,3.98), arms=limbs(n);
   arms.turn('chest',.08,0,.07);

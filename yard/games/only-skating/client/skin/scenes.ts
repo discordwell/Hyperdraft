@@ -112,10 +112,13 @@ export function lift(s:Stage) {
     ring(p,P.brass,x,y,z,.18,.04);
     egg(p,P.iron,x,y,z,.084);
   }
-  reach(stand(s,'lord',2.05,-1.62,2.1,3.5,'idle',-.2),-1,[-31,67,12],[-54,60,19]);
-  poolOfLight(p,P.fill,1.9,.9,-3.6,3.9,3.6,.8);
+  const lord=stand(s,'lord',2.3,-2.16,2.1,4.05,'idle',-.2);
+  reach(lord,-1,[-31,67,12],[-57,72,19]);
+  joint(lord,'fist-1').rotation.z=-1.15;
+  poolOfLight(p,P.fill,2.05,1.72,-3.6,3.2,2.6,1);
+  poolOfLight(p,P.fill,1.5,.3,-3.6,3.4,2.4,.6);
   rope(p,.05,-.218,.15,2.98,.72,2);
-  stand(s,'attendant',-.35,-.213,.13,1.9,'idle',.18);
+  stand(s,'attendant',-.42,-.213,.13,1.75,'idle',.18);
   const scuff=player(s,'hero',-2.06,-.44,.9,1.86,'pop',.16);
   scuff.rotation.z=.06;
   poolOfLight(p,P.blush,-2.1,.51,-1.8,3.6,2.72,.41);
@@ -203,7 +206,10 @@ function through(s:Stage,his=true) {
     for(let i=0;i<5;i++) rod(slab,P.nickel,[.29-.11*i,-.04,0],[.41-.12*i,-.22-.05*i,.1],.011);
   }
   weather(bridge,1.42);
-  dome(p,-1.4,-.42,-5.6,1.5);
+  // His dome, small and lit on the horizon, its foot in the haze.
+  poolOfLight(p,P.fill,-1.2,.2,-5.9,2.6,1.4,.62);
+  dome(p,-1.2,-.04,-5.6,1.1);
+  for(const [x,w] of [[-1.55,1.5],[-.85,1.5],[-1.2,2.3]] as const) poolOfLight(p,0x2c3547,x,-.07,-5.3,w,.42,.95,true);
   for(let i=0;i<3;i++) {
     const x=-1.09+.46*i;
     egg(p,P.wick,x,-.36,-5,.038,.049);
