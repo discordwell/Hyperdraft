@@ -243,6 +243,10 @@ turn 2, when three men and a shot of 17 meet 13 Block. Most of those it ended fe
 | the Town Clock | 6.6 | 1 of 144 | 3.1 |
 | the Giant at the Gate | 7.9 | 9 of 144 | 4.0 |
 
+The players counted it after, their own beginner before 35 decks and the strongest player before 20 of his, four deals each on Hard. The beginner paid 24.0 with 10
+and 4 (25 of 140 ended) and pays 15.6 with 5 and 3 (13 ended); the Clock takes 12.3 of the same decks and ends none, the Giant 12.0 and ends 7. With 3 and 4 it was 18.1 and
+23 ended, with 5 and 4 and 420 health 17.9 and 18: what the plates that are off fire is what ends a beginner. The strongest pays 5.5 (9.2 before), the Clock 7.5 and the Giant 5.0, none ended.
+
 Also tried, as shares of what 10 and 4 take, on the same deals: 5 and 4 take 0.70 of it, 6 and 3 0.63, 5 and 4 with 420 health 0.63, 10 and 3 0.88, 400 health
 alone 0.83, 200 Block alone 0.82; 5 and 3, over all four deals, 0.61. A turn-1 kill is as rare as it was, 4 fights of 144. Somebody who plays every hand as it lies
 pays the Wagon 12.0 now (18.1 before), the Clock 12.1 and the Giant 10.0. The careful player with eleven good decks paid 14.6 before and 9.1 with it, the middle
