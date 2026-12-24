@@ -14,7 +14,7 @@ import { enemyParts, huntOfFoe } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 
-const NUMBER: Readonly<Record<string, number>> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+const NUMBER: Readonly<Record<string, number>> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 /** How often a strike is made that is made once for so much health: here nobody takes any off it. */
 const times = (fight: string, text: string): number => {
   const each = /for every (\d+) health it has left/.exec(text);
@@ -39,11 +39,18 @@ function told(fight: string, turn: number): number {
   return sum(fight, each[step]!) + (turn - from - step) * grows * strikes * times(fight, each[step]!);
 }
 
+/** What Carmine's fight turns by is there for long, the whale or her draw pile: until then his turns are those written, and his pack comes. */
+const lasting = (key: keyof typeof HUNTER_SPECS): Partial<Given> => ((word) => (word === "whale" ? { food: 40 } : word === "inks" ? { deck: Array<string>(70).fill("krill") } : {}))(HUNTER_SPECS[key]!.own?.word);
+
 /** The hunt with its hunter alone, on a turn of hers. */
 class Alone extends Water {
   constructor(given: Given) {
     super(given);
     this.clear();
+    // Of the whale he has had a meal on turn 1, which is his rule's too.
+    const [e] = this.es.enc.enemies;
+    if (HUNTER_SPECS[given.hunt as keyof typeof HUNTER_SPECS]?.own?.word === "whale") foeMark(this.s, e!.uid).growth = 0;
+    showMarks(this.es, this.s, e!.uid);
   }
   /** Sends the kin away, and heals her, so that what the hunter does is all there is. */
   clear(): void {
@@ -66,19 +73,23 @@ class Alone extends Water {
 describe("a hunter's page", () => {
   for (const { key } of FIGHTS)
     it(`gives what lands, turn by turn: ${key}`, () => {
-      const w = new Alone({ hunt: key, health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
-      w.s.fall = 0;
+      const w = new Alone({ hunt: key, ...lasting(key), health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
+      const { own } = HUNTER_SPECS[key]!;
+      // What it stirs up is counted by its rule and not by its turns; and so is Carmine's meal, which hers have had here.
+      const bare = (): void => {
+        w.s.fall = own?.word === "whale" ? 20 : 0;
+        if (own?.word === "whale") w.s.ledger.turn.eaten = own.each;
+      };
+      bare();
       const lost: number[] = [];
       const says: number[] = [];
-      const { own } = HUNTER_SPECS[key]!;
       const last = own?.word === "breath" ? own.at : 10;
       for (let turn = 2; turn <= last; turn++) {
         w.end();
         lost.push(w.hurt);
         says.push(told(key, turn));
         if (w.state.screen.screen === "encounter") w.clear();
-        // What it stirs up is counted by its rule and not by its turns.
-        if (w.state.screen.screen === "encounter") w.s.fall = 0;
+        if (w.state.screen.screen === "encounter") bare();
       }
       expect(lost).toEqual(says);
       expect(w.state.screen.screen).toBe(last === 10 ? "encounter" : "reward");
@@ -199,10 +210,11 @@ describe("a hunter's page", () => {
 
   it("gives who comes, and on which turns", () => {
     for (const { key } of FIGHTS) {
-      const w = new Water({ hunt: key, first: "set" });
+      const w = new Water({ hunt: key, first: "set", ...lasting(key) });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
       for (let turn = 2; turn <= 9; turn++) {
-        w.state.run.hp = w.state.run.maxHp;
+        // Nobody guards her here, and Carmine at the whale has struck her down before his pack comes: she lasts whatever is dealt.
+        w.state.run.hp = w.state.run.maxHp = 999;
         // By who they are: Carmine eats one of his own a turn.
         const uids = (): number[] => w.es.enc.enemies.slice(1).map((e) => Number(e.uid));
         const before = uids();
@@ -219,7 +231,7 @@ describe("a hunter's page", () => {
         continue;
       }
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {
-        const [, first, more] = /^(A|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
+        const [, first, more] = /^(An?|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
         return Array(NUMBER[(turn === come[0] ? first : more)!.toLowerCase()] ?? 0).fill(turn) as number[];
       });
       // Nobody sinks them here, and a hunt with six of them has room for no more.

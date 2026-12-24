@@ -190,12 +190,20 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   // A move of the turn after that counts what your next turn makes anew is told as it is written: its number now is not the one that lands.
   const guess = parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
-  const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor);
-  const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
+  // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be.
+  const nothing = f.nothing === "noEffect" && parts.some((p) => p.part === "hit" && p.counting === true) ? null : f.nothing;
+  const text = own ?? actionText({ game: f.at.game, combat: nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  const held = nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);
   // One rule for every place a move is shown: what stops it stands with it from the first moment.
   const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
+}
+
+/** The move an enemy on the board shows, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
+export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
+  const intent = enemyByUid(es, uid)?.intent ?? null;
+  return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null });
 }
 
 const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });

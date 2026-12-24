@@ -163,4 +163,18 @@ describe("the end of the lesson", () => {
     expect(p.store.getSnapshot().mode).toBe("run");
     expect(p.store.getSnapshot().obs).toEqual(run);
   });
+
+  it("lets a card picked up on a phone, and what plays it, lie over its words", () => {
+    const frame = frameOf({ w: 844, h: 390 });
+    if (!frame.ok) throw new Error("no frame");
+    const { store, now } = page();
+    startLessons(store, "title");
+    store.select(now()!.lesson.way.flatMap((a) => (a.t === "play" ? [a.card] : []))[0]!);
+    const markup = render(store, frame.frame);
+    const layer = (attr: string): number => {
+      const [, less] = /z-index:(?:calc\()?var\(--z-preview\)(?: - (\d+)\))?/.exec(new RegExp(`<[a-z]+ [^>]*${attr}[^>]*>`).exec(markup)![0])!;
+      return -Number(less ?? 0);
+    };
+    for (const attr of ["data-region=\"raised-card\"", "data-card-controls"]) expect(layer(attr), attr).toBeGreaterThan(layer("data-region=\"guide\""));
+  });
 });

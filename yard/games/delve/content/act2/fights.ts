@@ -38,6 +38,8 @@ export type ActTwoFight = {
   readonly key: string;
   readonly id: CaseId;
   readonly slot: Slot;
+  /** A boss no run is dealt yet (content/bosses.ts). */
+  readonly undrawn?: true;
   /** The first wave, on the board as the fight opens. */
   readonly foes: readonly InActTwo[];
   /** In order: the second wave, which the cleared room brings in. Absent: together, one wave. */
@@ -168,8 +170,8 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // blows from behind he alone ended three of the four doors of Act 2 that the rule ended.
   { key: "a2.foreman", id: own("foreman"), slot: "elite", foes: ["foreman"], sends: "crawler", noHole: true },
 
-  // ---- the boss ------------------------------------------------------------------------------------------------------
-  // His seam holds ten where the caves' plain one holds six (2026-12-22, the coordinator: "right if his room shows why (it is
+  // ---- the bosses, one a run (content/bosses.ts) ----------------------------------------------------------------------
+  // The Mason. His seam holds ten where the caves' plain one holds six (2026-12-22, the coordinator: "right if his room shows why (it is
   // a mason's yard: cut stone lying about)"): client/skin/land.ts stands the stone there (`cutStone`), and the scene says it.
   { key: "a2.boss", id: kept(14), slot: "boss", foes: ["maren"], sends: "crawler", seam: { metal: 3, ore: 10 } },
 ];
@@ -189,7 +191,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins, f.hardOpens), f.hardTurn)] }),
+    opening: f.foes.includes("maren") ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins, f.hardOpens), f.hardTurn)] }),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

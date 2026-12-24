@@ -12,7 +12,7 @@ import type { ThingView } from "../../mechanics/things.ts";
 const chip = (glyph: string, n: number, title: string, tip: string, state = false): StatusChip => ({ glyph, n, title, tip, ...(state ? { shown: "none" as const } : {}) });
 const more = (n: number, one: string, many: string): string => (n === 1 ? one : many.replace("%", String(n)));
 
-/** Number Nine's Hinge, from the start of a fight to its end: whether it will hold, and that it has. */
+/** Number Nine's Lid, from the start of a fight to its end: whether it will hold, and that it has. */
 const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
   shuts: "End your turn now, and nothing can hit you until your next turn.",
   ready: "Ready. End a turn with 2 energy left, and nothing can hit you until your next turn.",
@@ -21,7 +21,7 @@ const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
 
 /** On whom the King's Leg comes down as the fight stands: each blow of the turn may move it, so its sign lies with whoever that is. */
 export function underLeg(under: number | string | null | undefined, who: "her" | number): StatusChip[] {
-  const on = who === "her" ? (under === "her" ? "you" : under === "cast" ? "your cast" : null) : under === who ? "it" : null;
+  const on = who === "her" ? (under === "her" ? "you" : under === "cast" ? "your old shell" : null) : under === who ? "it" : null;
   return on === null ? [] : [chip("scratches", 1, "Under the leg", `As it stands, the King's leg comes down on ${on}.`, true)];
 }
 
@@ -40,14 +40,14 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.tight > 0) out.push(chip("wTight", v.tight, "Too tight", `Each attack costs you ${v.tight} health until you moult.`));
   if (v.eyes > 0) out.push(chip("wEyes", v.eyes, "Put by for the next moult", `Straight after your next moult you gain ${v.eyes} Shell.`));
   if (v.next.happens > 1) out.push(chip("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
-  if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Your next attack hits ${v.next.hits} times.`));
+  if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Each hit of your next attack lands ${v.next.hits === 2 ? "twice" : `${v.next.hits} times`}.`));
   if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
   if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
   if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", "Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.", true));
   else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
-  if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
+  if (v.roped) out.push(chip("wRope", 1, "Tied to the old shell", "Your attacks hit twice while the old shell stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
-  if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Hinge", HINGE[v.door], true));
+  if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Lid", HINGE[v.door], true));
   if (enc.nextTurn.length > 0) out.push(chip("wNext", enc.nextTurn.length, "Still to come", enc.nextTurn.join(" ")));
   return out;
 }

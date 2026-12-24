@@ -1,7 +1,7 @@
 // Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
+import type { CardDef, EventBlock, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
 import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
@@ -433,7 +433,7 @@ describe("Act 3's elites", () => {
       const near = nearly(s);
       const l = legalAction(game, near, `endTurn:${seen(near).hand[0]!.uid}`)!, r = step(game, near, l.action);
       if (!r.ok) throw new Error("not played");
-      const flat = (xs: typeof r.events): readonly GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+      const flat = (xs: readonly (EventBlock | GameEvent)[]): readonly GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
       const over = flat(r.events).flatMap((e) => (e.e === "block" && (e.from ?? e.to) !== undefined ? [[e.unit.unit, e.delta, e.after]] : []));
       expect(over).toEqual([["enemy", -5, 1], ["player", 5, 5]]);
     });

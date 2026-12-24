@@ -31,7 +31,7 @@ const flush = async () => {
 type El = HTMLMediaElement & { readonly loads: number };
 
 function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE) {
-  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table } as GameClient<TinyShape>) });
+  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table, views: { ...tiny.views, newRun: () => null } } as GameClient<TinyShape>) });
   let press: (() => void) | null = null;
   let show: ((on: boolean) => void) | null = null;
   const player = installAudio(
@@ -104,6 +104,40 @@ describe("the shell's sound on a phone", () => {
     expect(p.player.probe().errors).toEqual([]);
   });
 
+  // Regression (a first visit, filmed 2026-12-23): the first fight stood silent for 4.5 s while its bed came.
+  it("fetches the file a page names once its own bed has enough to play through and its pictures are in, and plays that one", async () => {
+    let pictures = () => {};
+    class Line extends RecordingWorld {
+      enough = () => {};
+      titleIn = false;
+      calm = () => (this.titleIn ? new Promise<void>((ok) => (pictures = ok)) : ((this.titleIn = true), Promise.resolve()));
+      override element(files: readonly string[]): HTMLMediaElement | null {
+        return Object.assign(super.element(files)!, { readyState: 1, addEventListener: (_: string, fn: () => void) => (this.enough = fn) });
+      }
+    }
+    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
+    const p = page(world, own);
+    p.press();
+    await flush();
+    expect(p.world.files, "nothing on the title").toEqual(["fight.webm"]);
+    p.store.openNewRun();
+    await flush();
+    expect(p.world.files, "its own file still comes").toEqual(["fight.webm"]);
+    Object.assign(world.elements[0]!, { readyState: 4 });
+    world.enough();
+    await flush();
+    expect(p.world.files, "the page's pictures still come").toEqual(["fight.webm"]);
+    pictures();
+    await flush();
+    expect(p.world.files).toEqual(["fight.webm", "hard.webm"]);
+    expect(p.el("hard.webm")!.paused).toBe(true);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.files, "asked for once").toEqual(["fight.webm", "hard.webm"]);
+    expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
+  });
+
   it("starts on the next press a file bed the browser refused outside one", async () => {
     let refuse = true;
     class Refusing extends RecordingWorld {
@@ -155,6 +189,44 @@ describe("the shell's sound on a phone", () => {
     await flush();
     expect(p.el("hard.webm")!.paused).toBe(false);
     expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
+  });
+
+  // Regression (2026-12-23): hidden while its track was still coming down the line, a page held the track for broken ("The
+  // play() request was interrupted by a call to pause()") and had no music as it showed again.
+  it("plays, as the page shows again, a track that was still loading when it was hidden", async () => {
+    class Loading extends RecordingWorld {
+      override element(files: readonly string[]): HTMLMediaElement | null {
+        const el = super.element(files);
+        if (el === null) return null;
+        const [play, pause] = [el.play.bind(el), el.pause.bind(el)];
+        let cut: ((e: Error) => void) | null = null;
+        let first = true;
+        return Object.assign(el, {
+          play: () => {
+            const plays = play();
+            if (!first) return plays;
+            first = false;
+            return new Promise<void>((_, no) => void (cut = no));
+          },
+          pause: () => {
+            pause();
+            cut?.(new Error("AbortError: The play() request was interrupted by a call to pause()."));
+          },
+        });
+      }
+    }
+    const p = page(new Loading());
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    p.shown(false);
+    await flush();
+    p.shown(true);
+    await flush();
+    expect(p.player.probe().errors).toEqual([]);
+    expect(p.el("fight.webm")!.paused).toBe(false);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
   });
 });
 

@@ -6,7 +6,7 @@ import { bossesOf } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { FIGHT_SPECS } from "../content/fights.ts";
 import type { FightKey } from "../content/foes.ts";
-import { FIGHTS } from "../content/keys.ts";
+import { FIGHTS, LAST_ACT } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import type { FightDeed } from "../mechanics/types.ts";
@@ -73,7 +73,6 @@ export function runParts(game: Game): readonly OwnPart[] {
 
 const BY_ID: ReadonlyMap<string, FightKey> = new Map(FIGHTS.map((f) => [idOf(f.key), f.key]));
 
-const LAST_ACT = Math.max(...FIGHTS.map((f) => f.act));
 /** What winning a fight gives, as its page says it; null for a boss of the last act, which the kit says wins the run. */
 export function pays(game: Game, id: string): string | null {
   const fight = FIGHTS.find((f) => idOf(f.key) === id);

@@ -326,10 +326,9 @@ for (const size of [NARROW, WIDE]) {
       // overlapping them on both axes.
       const touch = rows.some((a, i) => rows.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && rows.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
       check(id, "Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene's chips", plates.length === 6 && plates.every((p) => p.includes("5/5") && !/[A-Z]/i.test(p)) && rows.length === 6 && rows.every((b) => b.bite === 1) && tops.size === 1 && !touch, `${plates.length} plates, ${rows.length} rows, tops ${[...tops].join(",")}`);
-      // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so, its door dashed with 0 (ui-v2 r-crowded).
-      const drain = page.locator('[data-scene-chips] [data-chip=none][data-chip-sym=arrive][data-chip-n="0"]');
-      // Screen look 1, defect 10: the dashed 0 read as "empty", so a does-nothing chip has its glyph and face struck out.
-      check(id, "The drain's arrival is its door chip dashed with 0, its door and the rat's face struck out, with no words", (await drain.count()) === 1 && (await drain.locator("[data-struck=true] [data-face=sewer_rat]").count()) === 1 && e.scene.intent?.nothing === "noEffect" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
+      // Rule 155: with six rats standing the drain's pick does nothing, and shows the pause as whoever does nothing (2026-12-24).
+      const drain = page.locator("[data-scene-chips] [data-chip=none][data-chip-sym=hesitate]");
+      check(id, "The drain, which can bring nobody more, shows the pause, with no words", (await drain.count()) === 1 && e.scene.intent?.nothing === "noEffect" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
       const pp = await text(page, "[data-region=player-plate]");
       check(id, "Augie's plate reads 56/70 and the heart tag −12, with no words", pp.includes("56/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="12"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");

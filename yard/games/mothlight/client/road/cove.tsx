@@ -1,18 +1,17 @@
 // The cove: rest, or work on the wings; and a warm bed for gold, slept in before either.
 
-import { useState } from "react";
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Action } from "../../../../packages/core/src/index.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
-import { usePlaceOnSea } from "../sea.tsx";
 import { boatOn } from "../shore.tsx";
 import { Plank, Posts } from "../plank.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
-import type { Picture } from "./place.tsx";
+import type { Stands } from "./stands.ts";
+import { useStands } from "./stands.ts";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle } from "./skin/look.ts";
 
@@ -30,12 +29,7 @@ export function bedShown(legal: readonly { readonly key: ActionKey; readonly act
 
 /** How far the dark comes up over the foot of its picture: in the last act the light on the water shows through it. */
 export const coveShade = (act: number): string => (act === 3 ? `linear-gradient(0deg, ${night(0.7)}, transparent 24%)` : `linear-gradient(0deg, ${night(0.85)}, transparent 42%)`);
-/** What a cove's page stands on: the place itself on the sea's stage, once that has it, and till then its picture, which thins away before it. */
-export function useCove(act: number): { readonly open: boolean; readonly picture?: Picture; readonly goes?: () => void; readonly shade: string } {
-  const open = usePlaceOnSea(`cove-${act}`), [gone, setGone] = useState(open);
-  if (gone && !open) setGone(false);
-  return { open, shade: open ? `linear-gradient(0deg, ${night(0.6)}, transparent 26%)` : coveShade(act), ...(gone ? {} : { picture: pictureOf("cove", act) }), ...(open && !gone ? { goes: () => setGone(true) } : {}) };
-}
+export const useCove = (act: number): Stands => useStands(`cove-${act}`, () => pictureOf("cove", act), { painted: coveShade(act), open: `linear-gradient(0deg, ${night(0.6)}, transparent 26%)` });
 /** The hole in the last act's cliff (skin/pictures/coves.ts), and the height its bed and its bench are at. */
 const HOLE = { left: 545, middle: 830, right: 1096, y: 446 };
 

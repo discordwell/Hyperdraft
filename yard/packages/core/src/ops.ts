@@ -188,7 +188,7 @@ export type Condition =
   | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean }
-  /** The boss dealt for this act is (is: true) or is not this one, named by its fallback case. Only where the act lists several (`DealtPlaces.boss`). */
+  /** This run was dealt that boss for his act (run/deal.ts), whichever act it is in now, or (is: false) was dealt another: a scene that shows him is his runs' alone. */
   | { readonly cond: "boss"; readonly case: CaseId; readonly is: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
@@ -331,6 +331,8 @@ export type AttackOp = {
   readonly flags?: readonly string[];
   /** The engine's own, never in content: a module has said what this attack is now (mechanic.ts `FoeRules.attack`), so its hits do not ask again. */
   readonly sized?: true;
+  /** The engine's own too (`SizedAttack.counting`): with no hits yet, it still says what each would be. */
+  readonly counting?: true;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
@@ -700,9 +702,10 @@ export type StaticMod =
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
  * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
- * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study.
+ * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
+ * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

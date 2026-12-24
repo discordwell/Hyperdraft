@@ -65,6 +65,41 @@ describe("the marks on the stage", () => {
     expect(m.x + m.w).toBeLessThan(400);
   });
 
+  // Regression (a player's look, 2026-12-24): a crane's arm is flung up and back as it is hit, and the star of the blow
+  // burst in the air where the arm had been.
+  it("bursts it on the drawing he is struck in, as wide as that is at the star's height", () => {
+    const seen: number[] = [];
+    const crane: Spot = { x: 1150, feetY: 600, chestY: 400, headY: 300, front: 940, skin: 940, width: 420, height: 200, side: -1, tip: null, across: (y) => (seen.push(y), [1130, 1180]) };
+    const drawn = (spot: Spot) => {
+      const fx = new FxLayer(TOKENS);
+      fx.draw(10, [{ kind: "impact", who: "crane", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: 1, over: true }], new Map([["crane", spot]]), { width: 1440 }, false);
+      const m = fx.marks()[0]!;
+      return m.x + m.w / 2;
+    };
+    expect(Math.abs(drawn(crane) - 1130)).toBeLessThan(8);
+    expect(seen).toContain(480);
+    // On a drawing as wide there as the figure is, and on one with nothing there, it stays where it was.
+    for (const across of [(): [number, number] => [950, 1350], () => null]) expect(Math.abs(drawn({ ...crane, across }) - 1087)).toBeLessThan(8);
+  });
+
+  // Regression (2026-12-24, seen in stills): on a stage where the hero faces the way her foes do, the lines flew out of the
+  // far side of the star, clear of it: their middle was told from the way she faces, not the striker.
+  it.each([1, -1] as const)("draws no star of its own where the striker's picture has one in it, only the lines that fly out, from there, a victim facing %i", (side) => {
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 300 + side * 60, skin: 300 + side * 60, width: 140, height: 340, side, tip: null };
+    const foe: Spot = { ...hero, x: 600, front: 420, skin: 420, side: -1, tip: { x: 340, y: 590 } };
+    const drawn = (starred: boolean) => {
+      const fx = new FxLayer(TOKENS);
+      fx.draw(10, [{ kind: "impact", who: "hero", t0: 0, t1: 200, high: 0.6, size: 26, kill: false, toward: -1, by: "e1", ...(starred ? { starred } : {}) }], new Map([["hero", hero], ["e1", foe]]), { width: 1440 }, false);
+      const fills = (fx as unknown as { lines: { context: { instructions: { action: string }[] } } }).lines.context.instructions.filter((i) => i.action === "fill").length;
+      return { fills, m: fx.marks()[0]! };
+    };
+    expect(drawn(false).fills).toBeGreaterThan(0);
+    const { fills, m } = drawn(true);
+    expect(fills).toBe(0);
+    expect(Math.abs(m.x + m.w / 2 - 364)).toBeLessThan(4);
+    expect(Math.abs(m.y + m.h / 2 - 590)).toBeLessThan(4);
+  });
+
   it("draws a mark only inside its window", () => {
     const fx = new FxLayer(TOKENS);
     const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, skin: 360, width: 140, height: 340, side: 1, tip: null };

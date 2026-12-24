@@ -12,15 +12,17 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
+import { BOSSES, fight, wayOf } from "../../content/keys.ts";
 import { cutOut } from "../art.tsx";
+import { DOORS } from "../doors.ts";
 import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
-import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
-import { HER, caseAt, standsAt } from "../stop-figure.tsx";
+import { HER, bossFoe, caseAt, standsAt } from "../stop-figure.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -68,7 +70,7 @@ const ways = playTo(11, (_, o) => o.screen.view === "board" && o.legal.filter((l
 const hard = playTo(5, (_, o) => o.screen.view === "board" && (o.run.map?.stops ?? []).some((s) => s.kind === "hard" && (o.run.map?.next ?? []).includes(s.id)), walkOn);
 
 describe("the run page's view of the act ahead", () => {
-  it("draws every stop and road ahead, each stop its kind with the kind's word in its tooltip", () => {
+  it("draws every stop and road ahead, each stop its kind with the kind's word in its tooltip, and the last its boss's name", () => {
     for (const s of [ways, hard]) {
       const map = mapOf(s);
       const ahead = aheadOf(map);
@@ -82,7 +84,7 @@ describe("the run page's view of the act ahead", () => {
           const tags = tagsWith(html, { "data-stop": id });
           expect(tags, `stop ${id}`).toHaveLength(1);
           expect(attr(tags[0]!, "data-stop-kind")).toBe(stop.kind);
-          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(map.kinds[stop.kind]!);
+          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(stop.kind === LAST_STOP ? stop.name! : map.kinds[stop.kind]!);
         }
         // React writes a road's ">" as "&gt;" in its attribute.
         for (const [a, b] of ahead.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}` }), `road ${a}>${b}`).toHaveLength(1);
@@ -221,16 +223,29 @@ describe("the run page's view of the act ahead", () => {
   it("says a fight's own trick and what it pays in the place of the kinds its spot helps", () => {
     const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
     expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
-    const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", 2, reads).line;
+    const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", reads).line;
     expect(hard).toContain("Land for 90 to 120");
     // What it pays is on its sign, the one the fight will have, and in the words of that sign's picture.
     const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => ("n" in p ? p.n : null));
     expect(coin).toEqual([30]);
     expect(signRows(spotSign(trickOf(stop)!, true)!.figure, spotSign(trickOf(stop)!, true)!.pays).at(-1)!.says).toMatch(/coin/i);
     expect(hard).not.toContain("The spot helps");
-    expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
+    expect(stopWords(stop, "Fight").line).toContain("Land for 60 to 80");
     expect(spotKindsOf(stop)).toEqual([]);
     expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
+  });
+
+  // Regression (played by thumb at 844 by 390, 2026-12-24): the stash's three things and the boss's pay stood in the title, in
+  // capitals, one word to a line and as high as the screen.
+  it("has a title of a few words on every stop, and what a stop holds past that leads its words", () => {
+    let long = 0;
+    for (const n of [1, 5, 11, 23])
+      for (const s of mapOf(playTo(n, (_, o) => o.screen.view === "board")).stops) {
+        const { title, line } = stopWords(s as Parameters<typeof stopWords>[0], "Stash");
+        expect(title.length, title).toBeLessThanOrEqual("Stash: ".length + 40);
+        if (title === "Stash" && /^[A-Z0-9]/.test(line)) long++;
+      }
+    expect(long).toBeGreaterThan(0);
   });
 
   it("asks one thing on a run's first map, where to go: no key, no gods' offer, and nothing said of the undercity before she stands at its hole", () => {
@@ -280,10 +295,57 @@ describe("the run page's view of the act ahead", () => {
   // Regression (2026-12-23): the boss was looked for at the front of his room, two of his men stood there, and a sign of a
   // house stood at the road's end in every act.
   it("ends the road on the act's boss himself, never on his sign", () => {
-    expect([1, 2, 3].map((act) => bossFoe(act))).toEqual(["pay_wagon", "cook", "lord"]);
+    expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => bossFoe(fight(k)))).toEqual(["pay_wagon", "cook", "lord"]);
     const html = renderState(client, ways, [1440, 900]);
     expect(html).toContain('data-region="at-the-end"');
     expect(html).not.toContain('data-glyph="boss"');
+  });
+
+  // The owner, 2026-12-24: who waits stands on the map from the first step, and in every act how Lord Alabaster fights.
+  it("ends each act's road on whoever this run was dealt, with what he does, and has Lord Alabaster before his dome on the way there", () => {
+    for (const [key, open] of Object.entries(DOORS)) {
+      const act = BOSSES[key]!.act;
+      if (act === 4) continue; // its one road's page is the Rest before her
+      const html = renderState(client, open(1), [1728, 934]);
+      const does = tagsWith(html, { "data-region": "at-the-end" }).length === 1 ? [...html.matchAll(/data-does="([^"]*)"/g)].map((m) => m[1]) : null;
+      const last = html.slice(html.indexOf('data-region="at-the-end"'));
+      expect(attr(tagsWith(last, {}).find((t) => t.includes("data-stands="))!, "data-stands"), key).toBe(cutOut(bossFoe(fight(key))!));
+      expect(does?.includes(key), key).toBe(true);
+      const dome = tagsWith(html, { "data-region": "at-the-dome" });
+      expect(dome.map((t) => attr(t, "aria-label")), key).toEqual(act < 3 ? ["Lord Alabaster"] : []);
+      if (act < 3) expect(does?.length, key).toBe(2);
+    }
+  });
+
+  it("opens a second run on its map: she stands at its start, one stop is open, and a press on it goes into the first fight", () => {
+    const { fresh, started } = client.engine.profiles;
+    const s = client.engine.newRun({ seed: seed(3), difficulty: "hard", variant: null }, started(fresh, client.engine.newRun({ seed: seed(2), difficulty: "hard", variant: null }, fresh)));
+    const html = renderState(client, s, [1728, 934]), open = client.engine.observe(s).legal.filter((l) => l.action.t === "travel");
+    expect(tagsWith(html, { "data-region": "at-the-start" })).toHaveLength(1);
+    expect(tagsWith(html, { "data-region": "at-the-dome" })).toHaveLength(1);
+    expect(open).toHaveLength(1);
+    const gone = client.engine.step(s, open[0]!.key as never);
+    expect(gone.ok && gone.state.screen.screen).toBe("encounter");
+  });
+
+  it("says of the last stop his name and what he does, in at most two short sentences", () => {
+    for (const key of Object.keys(BOSSES)) {
+      const map = mapOf(DOORS[key]!(1)), { title, line } = stopWords(map.stops.find((s) => s.kind === LAST_STOP)! as Parameters<typeof stopWords>[0], "Boss", { hard: true, kinds: false });
+      const name = game.content.cases[fight(key)]!.name, way = wayOf(key);
+      expect([title, line]).toEqual([way === null ? name : `${name}: ${way}`, spotSays(key, true)!.ahead]);
+      expect(line.split(/[.!?](?:\s|$)/).filter((x) => x !== "").length, `${key}: ${line}`).toBeLessThanOrEqual(2);
+      expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(120);
+    }
+  });
+
+  // Regression (2026-12-24, somebody fresh): the "0/3" on his sign said nothing under the pointer, and nobody knew of what.
+  it("says of Lord Alabaster before his dome what he asks of a deck first, on his number as on him", () => {
+    const first = { "a3-boss": "You can't land on him before 4 marks.", "a3-collection": "Your first trick of each kind drops 25 on you unless you Block it.", "a3-deep": "If he falls before step 3, he gets back up." };
+    for (const [key, asks] of Object.entries(first)) expect(spotSays(key, true)!.ahead.startsWith(`${asks} `), key).toBe(true);
+    const html = renderState(client, ways, [1728, 934]), at = html.indexOf('data-region="at-the-dome"');
+    const his = html.slice(at, html.indexOf('data-region="at-the-end"')), tag = tagsWith(his, {}).find((t) => t.includes("data-does="))!;
+    expect(tagsWith(html, { "data-region": "at-the-dome" })[0]).toContain("data-tip-line=");
+    expect(tag).toContain("pointer-events:auto");
   });
 
   it("names a glyph for every kind of stop the map holds", () => {

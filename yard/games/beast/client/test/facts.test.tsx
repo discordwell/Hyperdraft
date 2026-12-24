@@ -178,7 +178,7 @@ describe("the scripted frames", () => {
     expect(statusesOf(fightOf("burst-after").enemies.find((e) => (e.uid as number) === out.uid)!)["cornered"]).toBeGreaterThan(0);
   });
 
-  it("show the moments of the cards: a card back on top, a dare, Hype and the big noise, the marks, the picks", () => {
+  it("show the moments of the cards: a card back on top, a dare, Hype and this turn's Loud, the marks, the picks", () => {
     expect(fightOf("fight-choice").pending).toMatchObject({ choice: "topdeck" });
     expect(obsOf("fight-choice").turn).toBeNull();
     expect(obsOf("dare").turn!.dare.open).toHaveLength(1);

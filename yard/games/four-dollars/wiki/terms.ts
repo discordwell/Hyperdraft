@@ -646,7 +646,7 @@ export const terms: GameTerms = {
       page: [
         "The number is what will really land if you end your turn now. It already counts Grit, Exposed and Shaken, but not your Block.",
         "2×8 means two hits of 8.",
-        "A dashed mark with 0 means it won't happen as things stand.",
+        "Two upright bars, a pause, mean it does nothing this turn as things stand. Point at them to see why.",
         "Some enemies show what stops the move beside it.",
         "Click an enemy to see the moves it makes, in order.",
       ],

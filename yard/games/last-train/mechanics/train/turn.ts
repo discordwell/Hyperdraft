@@ -1,9 +1,10 @@
 // The start of a fight (`freshTrain`), and the start of a turn, in the two halves core calls it in. Its end is whistle.ts.
 //
 // `turnStarts`, once your Block has gone or been kept and before the draw:
-// 1. The turn's tally is fresh, but for Cinders thrown since the last bill. What a card left until now is over.
-// 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back, come to the hand; those
-//    that will couple again leave the piles, so the draw takes none of them.
+// 1. The turn's tally is fresh. What a card left until now is over.
+// 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back (a carriage that burned
+//    up as the last turn ended among them), come to the hand, as many as it has room for; those that will couple again leave
+//    the piles, so the draw takes none of them.
 // 3. On the fight's first turn, the fight's start is heard. The foes are settled: what left with one that fell in their
 //    turn goes.
 //
@@ -16,11 +17,12 @@
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
 import { couple, settleIn, stand } from "./couple.ts";
-import { hearFirstHand, nobodyKnows } from "./family/hand.ts";
+import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding } from "./holds.ts";
+import { isBack } from "./lays.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
 
 export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
@@ -88,11 +90,11 @@ export function copyTrain(s: TrainState): TrainState {
       kept: [...turn.kept],
       laid: [...turn.laid],
       swung: [...turn.swung],
-      highballs: [...turn.highballs],
       hitFoes: [...turn.hitFoes],
       reached: { ...turn.reached },
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
+      ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
     },
     fight: {
       ...fight,
@@ -105,8 +107,10 @@ export function copyTrain(s: TrainState): TrainState {
       worn: { ...fight.worn },
       notes: { ...fight.notes },
       worked: { ...fight.worked },
+      ...(fight.blockLeft === undefined ? {} : { blockLeft: { ...fight.blockLeft } }),
     },
     lastRun: { ...s.lastRun },
+    ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
   };
 }
@@ -116,19 +120,21 @@ export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, c
 
 export function turnStarts(ctx: TrainCtx): void {
   const { s, port } = ctx;
-  const played = s.turn.cards;
-  // Cinders a carriage threw in the foes' turn, once the last bill was told, are billed with this turn's (whistle.ts).
-  s.turn = { ...freshTurn(), thrown: s.turn.thrown };
+  const { cards: played, returned: late } = s.turn;
+  s.turn = freshTurn();
   s.fight.lately = s.fight.ended;
   s.fight.ended = 0;
   blockToHeat(ctx);
   s.lasting = s.lasting.filter((l) => l.till === "fight");
   const back = holding(ctx, "handBack", 0);
   const promised = [...(back > 0 ? played.slice(-back) : []), ...s.next.hand];
-  for (const uid of promised) if (port.discarded().includes(uid)) {
+  for (const uid of promised) if (port.room() > 0 && inPile(ctx, uid)) {
     port.toHand(uid);
+    isBack(ctx, uid);
     port.emit("returned", 0, { card: uid });
   }
+  // One that came back after her last turn had ended is back now.
+  for (const uid of late ?? []) if (port.hand().some((c) => c.uid === uid)) isBack(ctx, uid);
   s.next.hand = [];
   s.next.back = s.next.back.filter((b) => flatcarOf(ctx, b.card) === null && !s.hook.includes(b.card));
   for (const b of s.next.back) port.couple(b.card);

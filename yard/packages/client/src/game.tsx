@@ -11,7 +11,7 @@ import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
-import { recordsRuns, runlogAt } from "./shared/session/keys.ts";
+import { recordsRuns, runlogAt } from "./shared/session/records.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
@@ -36,7 +36,7 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   }
   const storage = browserStore();
   // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting; sent
-  // nowhere, the browser still keeps its history (session/keys.ts `runlogAt`, `recordsRuns`).
+  // nowhere, the browser still keeps its history (session/records.ts `runlogAt`, `recordsRuns`).
   const runlogUrl = runlogAt();
   const runlog = !recordsRuns(params)
     ? null
@@ -61,6 +61,12 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     onVariant: (name) => {
       const url = new URL(location.href);
       url.searchParams.set("variant", name);
+      history.replaceState(history.state, "", url);
+    },
+    onStart: (name) => {
+      const url = new URL(location.href);
+      if (name === null) url.searchParams.delete("start");
+      else url.searchParams.set("start", name);
       history.replaceState(history.state, "", url);
     },
     clock,
@@ -106,7 +112,10 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   if (hooked) (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;
   const early = pressed();
-  if (!beginLeft(store) && early !== null) pressTitle(store, early);
+  // `?start=NAME`: the page opens at a boss's door, and on the title for a name that is none of theirs.
+  const start = params.get("start");
+  const opened = beginLeft(store) || (start !== null && (await import("./run/boss-doors.ts")).openAt(store, start));
+  if (!opened && early !== null) pressTitle(store, early);
   root.render(
     <StoreContext.Provider value={store}>
       <App />

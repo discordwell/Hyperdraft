@@ -15,7 +15,7 @@ const { cases } = BOSSES_LATER;
 /** O-5 has been watching the tape: it runs long, and stops for a blink. The Doorman lets nobody in: it runs short, and one waits. */
 export const QUIETS: Readonly<Record<string, Quiet>> = {
   [cases.director as string]: { name: "O-5", sound: "tape.long", tape: 1500, still: 320 },
-  [cases.gate as string]: { name: "THE DOORMAN", sound: "tape.short", tape: 1000, still: 750 },
+  ...Object.fromEntries(Object.values(cases.gates).map((c) => [c as string, { name: "THE DOORMAN", sound: "tape.short", tape: 1000, still: 750 } as const])),
 };
 
 export const quietOf = (kase: string | null | undefined): Quiet | null => (kase == null ? null : (QUIETS[kase] ?? null));

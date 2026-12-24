@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Difficulty, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -267,7 +267,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
 }
 
 /** What must be so for whoever a slot names to be there, as a clause that cites no rule: "only if you have the King's horn", "from day 5"; null for one who always is. */
-function slotOnly(game: Game, slot: EnemySlot): string | null {
+export function slotOnly(game: Game, slot: EnemySlot): string | null {
   const of = [
     ...(slot.ifFlag === undefined ? [] : [slotWhen(game, slot.ifFlag)]),
     ...(slot.ifFists === undefined ? [] : [`only if you have closed ${slot.ifFists} ordinary ${wordsOf(game).fight}s by beating everybody`]),
@@ -390,7 +390,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  const bosses = act === undefined ? [] : bossesOf(act);
+  const bosses = act === undefined ? [] : drawnBossesOf(act);
   if (bosses.some((b) => casesOfBoss(b).includes(c.id))) {
     // An act with several deals a run one of them (core run/deal.ts `pile`).
     const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
@@ -455,7 +455,8 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     }
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
     // An act with two bosses deals a run one of them, the one you met longest ago first (core run/deal.ts).
-    const dealt = bossesOf(act).length === 1 ? "" : `, one of ${bossesOf(act).length}: the one you have not met first`;
+    const drawn = drawnBossesOf(act).length;
+    const dealt = drawn === 1 ? "" : `, one of ${drawn}: the one you have not met first`;
     const v = boss?.variants.find((x) => x.case === c.id);
     const kinds = kitKinds(game, c.id);
     if (v !== undefined && kinds !== null) {

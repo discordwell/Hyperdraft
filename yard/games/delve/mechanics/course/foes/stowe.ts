@@ -138,24 +138,25 @@ function heaves(x: FoeCtx): void {
 export const MENDS_SAID = `At each of his moves he heals ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
 
 export const stowe: Foe = {
-  says: () => "Each turn he takes the card that hurt most, and its block. His next blow comes up through the cracked block, past Guard and harder each time; what stands there holds some of it off. At each notch of his health a Hall Miner steps in.",
+  says: () => "Each turn he takes the card that hurt most, and its block. His next blow comes up through the block his staff breaks open, past Guard and harder each time; what stands there holds some of it off. At each notch of his health a Hall Miner steps in.",
+  brief: () => "Each turn he takes the card that hurt most, and his next blow comes up through the block his staff breaks.",
   more: [
-    "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The course closes up over the block, so the last block is another one. You still draw as many cards as before.",
-    "His staff cracks the block that slides into the gap. So where you lay your best card is where the crack is. If he takes nothing it stays where it is, the first time on the last block.",
-    `On his next turn the first hit of his move comes up through the crack, before he takes anything. Your other walls and your Guard do not meet it. What stands on that block holds off ${KING.held} of it, a wall as much as it has health if that is more. A thing that is no wall is thrown down to the discard pile by it. What is left takes your health, and with nothing there all of it.`,
+    "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The blocks close up over the gap, so the last block is another one. You still draw as many cards as before.",
+    "His staff breaks open the block that slides into the gap. So where you lay your best card is where his next blow comes up. If he takes nothing it stays where it is, the first time on the last block.",
+    `On his next turn the first hit of his move comes up through that block, before he takes anything. Your other walls and your Guard do not meet it. What stands on that block holds off ${KING.held} of it, a wall as much as it has health if that is more. A thing that is no wall is thrown down to the discard pile by it. What is left takes your health, and with nothing there all of it.`,
     `Each time he sets his staff after the first, that hit gains ${KING.deeper[0]} on Regular and ${KING.deeper[1]} on Hard. So the first one is small, and a long fight needs a taller wall each turn.`,
-    "The number on the cracked block is what will reach you.",
-    "Only what still stands when he strikes holds it: a card that was laid and activated is gone by then, so is a wall his men have broken, and a wall that is down holds nothing. If his move has no hit nothing comes up, nor while one of his men stands on that block. The first crack is there as your second turn starts, and from then on you see his move in the dark too.",
-    "He holds what he took until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
-    "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what activates from your hand he passes over.",
-    "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
+    "The number on the broken block is what will reach you.",
+    "Only what still stands when he strikes holds it: a card that was laid and activated is gone by then, so is a wall his men have broken, and a wall that is down holds nothing. If his move has no hit nothing comes up, nor while one of his men stands on that block. The first block is broken open as your second turn starts, and from then on you see his move in the dark too.",
+    "He holds what he took until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block is back as your last one.",
+    "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the blocks and what activates from your hand he passes over.",
+    "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. You never have fewer than three blocks: at three he takes the card and leaves the block.",
     `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to activate. Nothing there activates or digs until he is felled. Two notches in one Work take two blocks. So what must land goes first.`,
-    `He calls a new man for each. When ${KING.rankCap} stand, one of those in front of him steps down instead. Once the whole course has activated, the man takes the last block, for your next Work.`,
+    `He calls a new man for each. When ${KING.rankCap} stand, one of those in front of him steps down instead. Once every block has activated, the man takes the last block, for your next Work.`,
     `His men close ranks at each notch too: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn.`,
     MENDS_SAID,
     `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
-  has: (me, thing) => [heldSaid(me, thing, "holds"), me.at === undefined ? null : `His staff has cracked block ${me.at + 1}.`].filter((s) => s !== null).join(" ") || null,
+  has: (me, thing) => [heldSaid(me, thing, "holds"), me.at === undefined ? null : `His staff has broken block ${me.at + 1} open.`].filter((s) => s !== null).join(" ") || null,
   readies: ({ me, c }) => {
     if (me.at !== undefined) me.at = Math.min(me.at, c.len - 1);
   },

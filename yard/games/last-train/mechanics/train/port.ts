@@ -36,6 +36,7 @@ import {
   enemyId,
   faceOf,
   gainPlace,
+  healEnemy,
   healPlayer,
   intentHidden,
   loseBlock,
@@ -52,6 +53,7 @@ import {
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
+import { dropCinders, panOf, takeCinder } from "../ash/pan.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -250,6 +252,7 @@ export function portOf(es: EncSim): TrainPort {
     cost: (uid) => faceOf(es.game, es.run, uid as CardUid)?.cost ?? 0,
     topCard: () => es.enc.piles.window[0] ?? es.enc.piles.unseen[0] ?? null,
     discarded: () => es.enc.piles.discard,
+    inDrawPile: (uid) => es.enc.piles.window.includes(uid as CardUid) || es.enc.piles.unseen.includes(uid as CardUid),
     bolted,
     uses: (word) => {
       // A new card can bring a word nothing said before; one that is gone leaves its words, which costs only a look.
@@ -258,10 +261,7 @@ export function portOf(es: EncSim): TrainPort {
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
-    hit: (foe, n, by, attack, spares) => {
-      const e = spares === true ? es.enc.enemies.find((x) => x.uid === foe) : undefined;
-      return dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack, [], e === undefined ? undefined : e.hp - 1 + e.block);
-    },
+    hit: (foe, n, by, attack) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack),
     gainBlock: (n) => addBlock(es, player, n),
     loseBlock: (n) => void loseBlock(es, player, n),
     draw: (n): Drew => {
@@ -299,6 +299,9 @@ export function portOf(es: EncSim): TrainPort {
     toHand: (uid, place) => void (isBoxcar(uid) || toHandOrDiscard(es, uid as CardUid, place)),
     toDiscard: (uid) => void (isBoxcar(uid) || toDiscard(es, uid as CardUid)),
     burn: (uid) => toExhausted(es, uid as CardUid),
+    pan: () => panOf(es),
+    drop: (n) => dropCinders(es, n),
+    takeCinder: () => takeCinder(es),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
@@ -307,6 +310,7 @@ export function portOf(es: EncSim): TrainPort {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
+    mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
     sendOff: (foes) => void defeatEnemies(es, foes as readonly EnemyUid[], "fled"),
     emit: (ev, n, about) => {
       const a = aboutOf(about);

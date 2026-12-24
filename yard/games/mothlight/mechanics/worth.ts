@@ -4,6 +4,8 @@ import type { Amount, CardDef, CardId, CardInstance, CardUid, DeckCard, Effect, 
 import { opsIn } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { healthToCome } from "./foes.ts";
+import type { CardData } from "./kinds.ts";
+import { WICK } from "./kinds.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
 /** What another copy of a card is worth beside the one before it; of a Power, whose rule is often in play already. */
@@ -17,8 +19,8 @@ const BESIDE: Readonly<Record<string, number>> = { fee: 1, stone: 1, reading: 2,
  * never lit costs runs since foes feed on the dark: 11 of 43 won with it, 22 of 47 with another (test player, 2026-12-22).
  */
 const BY_HAND: Readonly<Record<string, number>> = {
-  dark: 3, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
-  trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4,
+  dark: 3, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, port: 5, turning: 4.5, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 1.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
+  trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4, bullseye: 3,
   dial: 1.3, clock: 1.2, coal: 1, jar: 1, crown: 3, porch: 0.8, lens: 0.8, table: 0.8, lamp: 0.5,
 };
 
@@ -134,12 +136,16 @@ function deals(def: CardDef): boolean {
   return ops.some((op) => op.op === "damage" || (op.op === "mech" && op.ev === "firefly"));
 }
 
+/** Burned, it is back in the hand with the next turn: nothing is lost. */
+const comesBack = (def: CardDef): boolean =>
+  def.type !== "junk" && opsIn((def.mech?.[WICK] as unknown as CardData | undefined)?.sides[0].whenBurns ?? []).some((op) => op.op === "mech" && op.ev === "unburn");
+
 /** A card that burns by its own word is worth what it is with that; Soot and the starting cards are little missed. */
 function burnedLoss(es: EncSim, { card, tier }: CardInstance): number {
   const def = es.game.content.cards[card]!;
   const upgraded = tier > 0;
   const row = CARDS[short(card)];
-  if (row === undefined || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust")) return 0;
+  if (row === undefined || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust") || comesBack(def)) return 0;
   const up = upgraded && row.length > 1 ? 1 : 0;
   return GONE * Math.max(-2, Math.min(6, Math.max(row[up]!, row[up + 2] ?? row[up]!)));
 }
@@ -156,6 +162,7 @@ function ahead(es: EncSim, effect: Effect, times = 1): number {
       hp += FOE * 0.9 * (op.target.sel === "allEnemies" ? dealt.reduce((sum, x) => sum + x, 0) : Math.max(0, ...dealt));
     } else if (op.op === "block") hp += 0.6 * times * n(op.amount);
     else if (op.op === "draw") hp += 2.2 * times * n(op.n);
+    else if (op.op === "mech" && op.ev === "unburn") hp += 2.2;
     else if (op.op === "gainEnergy") hp += 4 * times * n(op.n);
     else if (op.op === "gainGrit") hp += 2 * times * n(op.n);
     else if (op.op === "repeat") hp += ahead(es, op.effect, times * n(op.times));
