@@ -606,6 +606,17 @@ test("a hand that does something as it takes hold is on what it took while that 
   }
 });
 
+test("a ship that asks for so many hands at once says how many, and how many are on it, and no hand struck out", async () => {
+  rests = painted = whole = true;
+  for (const phone of [false, true]) for (const [on, said] of [[{}, "3"], [{ a0: "f1", a1: "f1" }, "2/3"]] as const) {
+    const s = board({ hand: ["palm", "palm", "palm"], foes: ["blockship", "monitor"], on, turn: 3 }), stage = phone ? up(844, 390, true) : up(); await lies(stage, s);
+    const signs = (stage as unknown as { icons: readonly { readonly id: string; readonly says: string }[] }).icons.filter((q) => q.id === "f1").map((q) => q.says);
+    expect(signs).toContain("It takes three hands at once to haul it away, whatever their grip."); expect(signs.join(" ")).not.toMatch(/Can't be caught/);
+    expect(written.map((q) => q.s)).toContain(said);
+    stage.dispose();
+  }
+});
+
 test("a light that goes out is told while the turn still plays", async () => {
   lit.length = 0;
   const stage = up(), before = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], turn: 12, lights: 9 }), done = step(K, before, "end"), at = (s: object): Fight => s as unknown as Fight;
