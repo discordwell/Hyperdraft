@@ -225,8 +225,11 @@ what it does to them, and what it costs her now. The splash on them says in one 
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
-  Ditch's flood takes, the one who leaves the Play, those who go home.
+  who falls has the sign of it on his bar, with one more beside it for each other foe the same landing takes.
+- While she points at a landing the bars speak of that one alone. It goes over them in the order it comes to them: the number of its blow lies faint on each,
+  and who falls by it has an empty bar. Who keeps his red is not touched.
+- The sign on a bar says what does it: the falling skater is her blow, the place's own thing is its rule (the hole a Crawler goes with, the Ditch's flood, the one
+  who leaves the Play, those who go home), the debt is a Bailiff who is paid. Where the place only hurts him its thing stands beside his number.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow the part beside its price goes first, then it is drawn smaller; its word goes last, against five and more. No price lies
   under the next man's strip, and nothing over a foe lies on another's number.
