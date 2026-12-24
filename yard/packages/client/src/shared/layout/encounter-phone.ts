@@ -35,6 +35,12 @@ export const PHONE_ENC = {
   endTurn: 124,
   /** A spend slot in the clip: a small card's picture over its symbols, a press wide. */
   slot: { w: 44, h: 48 },
+  /**
+   * How many slots lie side by side. Where he can spend more, the clip keeps their width, as tall as the hand, and is one
+   * place to let go on: what is spent lies in it as slips of its symbols (encounter.ts `slipRects`). Regression (a player with a
+   * phone, 2026-12-24): Dot's ten slots took the foot of the screen, and the hand was tabs with a number and a symbol.
+   */
+  slots: 2,
   /** The left column's width: the energy burst and the piles, each a press. */
   column: 56,
   /** At the top right: the first thing he keeps, how many there are, and the corner's four signs. */
@@ -53,6 +59,13 @@ export const PHONE_ENC = {
   stands: 9,
   /** The widest a hand tab is: a long name on one line. */
   tabMax: 132,
+} as const;
+
+/** Where the piles lie in the left column, from its foot up (Piles.tsx): the block, with the energy over it, and the cards played and gone. */
+export const PHONE_PILES = {
+  draw: { left: 0, bottom: 0, w: 66, h: 44 },
+  discard: { left: 5, bottom: 104, w: 44, h: 44 },
+  exhausted: { left: 5, bottom: 152, w: 44, h: 44 },
 } as const;
 
 const GAP = 4;
@@ -158,13 +171,12 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const endTurn = rect(W_ - E.edge - E.endTurn, rowY, E.endTurn, E.row);
   // The undo press stands left of END TURN (SpendClip.tsx), a press square.
   const undoW = PHONE.tap + 12;
-  const slots = Math.max(1, c.spendSlots);
-  const clipW = TAB_GAP + slots * (E.slot.w + TAB_GAP);
-  const clip = rect(endTurn.x - undoW - GAP - clipW, rowY, clipW, E.row);
-  const clipSlots = phoneSlotRects(clip, E.slot, c.spendSlots);
+  const slips = c.spendSlots > E.slots;
+  const clipW = TAB_GAP + Math.min(E.slots, Math.max(1, c.spendSlots)) * (E.slot.w + TAB_GAP);
+  const clipX = endTurn.x - undoW - GAP - clipW;
   const leftColumnW = E.column;
   const handX = E.edge + leftColumnW + 2 * GAP;
-  const handW = Math.max(0, clip.x - 2 * GAP - handX);
+  const handW = Math.max(0, clipX - 2 * GAP - handX);
   // One row of tabs while each is a press wide; a bigger hand takes a second row over the first, each a press tall.
   const perRow = Math.max(1, Math.floor((handW + TAB_GAP) / (PHONE.tap + TAB_GAP)));
   const rows = c.hand > perRow ? 2 : 1;
@@ -173,6 +185,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const tabH = rows === 1 ? E.row + shown : PHONE.tap;
   const handY = rows === 1 ? rowY - shown : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
+  const clipY = slips ? Math.min(handY, rowY - E.stands - GAP) : rowY;
+  const clip = rect(clipX, clipY, clipW, H_ - E.edge - clipY);
+  const clipSlots = slips ? Array.from({ length: c.spendSlots }, () => clip) : phoneSlotRects(clip, E.slot, c.spendSlots);
   const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];
   if (c.hand > 0) {
@@ -293,8 +308,14 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     const tall = figureH * s.scale;
     return lieOver(rail, rect(s.x - tall / 8, s.y - tall, tall / 4, tall));
   });
-  // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx).
-  const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+  // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx), or, where
+  // the pile of cards gone for good is in its way there, beside the column if that is clear of him. Regression (a player
+  // with a phone, 2026-12-24): under what the band plays in the Dance the one number lay on the other.
+  const under = { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+  const beside = { ...margin, w: PHONE.tap, h: PHONE.tap };
+  const goneTop = H_ - E.edge - PHONE_PILES.exhausted.bottom - PHONE_PILES.exhausted.h;
+  const folded = bottom(under) > goneTop && !onHim(beside) && !onSomebody && !favors.some((r) => lieOver(beside, r)) ? beside : under;
+  const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : folded;
 
   return {
     u,
@@ -336,6 +357,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     card,
     clip,
     clipSlots,
+    ...(slips ? { slips: clip } : {}),
     spendSlot: E.slot,
     endTurn,
   };
