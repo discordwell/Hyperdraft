@@ -32,6 +32,12 @@ const ROOM = 0.77;
 /** The most of the page's width he takes: a long one stands smaller, and nobody goes past the page's side. */
 const WIDEST = 0.34;
 
+/** On a phone he stands behind the last pack, over its pictures and under the page's buttons, so high. */
+const BUTTONS = 60;
+/** How wide each picture of a pack is on a phone, and how tall the rest of the pack is there: its name, its keepsakes and what is round them. */
+const pictured = (w: number): number => Math.floor((w - 20) / 3);
+const NAMED = 62;
+
 /** How a card of the three lies, by its place: fanned, and further apart while the pack is pointed at. */
 const lies = (i: number, held: boolean, w: number): CSSProperties => ({
   position: "absolute",
@@ -47,7 +53,7 @@ function Pack(props: { readonly deck: BossDeck; readonly boss: BossPage; readonl
   const { deck, phone, w } = props;
   const [held, setHeld] = useState(false);
   const faces = deck.shows.map(cardOf).flatMap((c) => cardFaceAt(c.id, c.tier) ?? []);
-  const by = Math.min(1, w / 400), size = { w: Math.round(CARD.w * by), h: Math.round(CARD.h * by) }, pic = Math.floor((w - 20) / 3), keep = phone ? 22 : Math.min(44, Math.floor((w - 40) / 7));
+  const by = Math.min(1, w / 400), size = { w: Math.round(CARD.w * by), h: Math.round(CARD.h * by) }, pic = pictured(w), keep = phone ? 22 : Math.min(44, Math.floor((w - 40) / 7));
   return (
     <TipButton
       words={{ title: packName(deck), line: packSaid(props.boss, deck) }}
@@ -97,17 +103,18 @@ export function BossPacks(props: Pick<ViewProps<Shape>, "box" | "send"> & { read
   const phone = props.box.form === "phone", { w, h } = props.box.size;
   const pad = phone ? 10 : 36, gap = phone ? 6 : 14, room = (phone ? 1 : ROOM) * w - 2 * pad, each = Math.floor(Math.min(phone ? 260 : 440, (room - 2 * gap) / 3));
   const { boss } = props, ground = GROUND[bedrockOf(groundOf(boss.place, boss.hour))];
-  const art = look.figureArt(boss.foe), wide = Math.round(Math.min(h * 0.62 * figureAspect(art), w * WIDEST)), tall = Math.round(wide / figureAspect(art));
+  // Regression (2026-12-24): a phone's page had the room and nobody in it.
+  const foot = phone ? h - 8 - NAMED - pictured(each) + 10 : Math.round(h * 0.86), most = phone ? { w: each, h: foot - BUTTONS } : { w: w * WIDEST, h: h * 0.62 };
+  const art = look.figureArt(boss.foe), wide = Math.round(Math.min(most.h * figureAspect(art), most.w)), tall = Math.round(wide / figureAspect(art));
+  const left = phone ? w - pad - Math.round((each + wide) / 2) : Math.round(Math.min(w * (1 + ROOM) / 2 - wide / 2, w - wide));
   const stone: CSSProperties = { background: ground.under, borderTop: `${phone ? 6 : 12}px solid ${ground.course}`, boxShadow: `inset 0 ${phone ? 4 : 8}px 0 ${ground.lip}` };
   return (
     <div data-region="boss-packs" style={{ position: "absolute", inset: 0, isolation: "isolate", color: "var(--paper)", overflow: "hidden" }}>
       <style>{STILL_CSS}</style>
       <BossRoom place={boss.place} hour={boss.hour} />
-      {!phone && (
-        <span aria-hidden="true" style={{ position: "absolute", left: Math.round(Math.min(w * (1 + ROOM) / 2 - wide / 2, w - wide)), top: Math.round(h * 0.86 - tall), width: wide, height: tall }}>
-          <Art artKey={art} w={wide} h={tall} fit="contain" />
-        </span>
-      )}
+      <span aria-hidden="true" data-boss={boss.foe} style={{ position: "absolute", left, top: foot - tall, width: wide, height: tall }}>
+        <Art artKey={art} w={wide} h={tall} fit="contain" />
+      </span>
       <div className="col" style={{ position: "absolute", left: pad, top: phone ? 8 : 36, gap: phone ? 2 : 8, alignItems: "flex-start" }}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 24 : "var(--fs-title)", lineHeight: 1, textShadow: `0 ${phone ? 2 : 4}px ${INK.key}` }}>
           {boss.title}
