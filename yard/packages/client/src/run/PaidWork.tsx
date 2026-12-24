@@ -86,7 +86,7 @@ function DeckWork(props: { readonly frame: Frame }) {
           )}
         </header>
         <CardRoom cards={tiles} act={act} held={picked?.id} label={picked?.title} foot={picked === undefined ? undefined : <InHandPresses actionKey={picked.key!} press={words.does} />}>
-          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }}>
+          <div className="study-grid" data-glide="" ref={grid} style={{ ["--face-k" as string]: faceK }}>
             {tiles.map((t) => (
               <div key={t.id} className="study-slot" {...t.attrs} data-listed={t.id}>
                 <Pick title={t.title} now={t.now} act={act} actionKey={t.key} textFloor={floor} />

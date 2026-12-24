@@ -77,7 +77,7 @@ const CaseHint = (props: { readonly sym: LeadView["hints"][number]; readonly ton
 /** The kind of lead under its pin's marks, and what that changes under the pointer. */
 function PinJob(props: { readonly job: JobView }) {
   const { name, says } = props.job;
-  const tip = useTip({ page: null, title: name, line: says }, { focusable: false });
+  const tip = useTip({ page: "t:lead", title: name, line: says }, { focusable: false });
   return (
     <span {...(says === "" ? {} : tip)} className="pin-job" data-pin-job={props.job.id}>
       {name}
@@ -232,7 +232,7 @@ function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at it
   const { p, phone } = props;
   const boss = props.what === "boss";
   const name = p.who?.name ?? p.title;
-  const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. From day ${p.day} you can follow this lead.` });
+  const tip = useTip({ title: p.title, page: p.who === null ? (boss ? "t:boss" : "t:midpoint") : `e:${p.who.enemy}`, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. From day ${p.day} you can follow this lead.` });
   const sizeOf = (b: boolean) => (phone ? 34 : b ? 62 : 48);
   const size = sizeOf(boss);
   // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
