@@ -55,15 +55,17 @@ export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'
   g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, high); g.globalCompositeOperation = 'source-over'; g.drawImage(rest, 0, 0);
   return { picture: c, held: { ...it, wrist, whole, heel }, arm };
 }
-/** The picture of that hand, or of the hand she has grown, its forearm cut close behind its wrist, and where its forearm is in it. */
-export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutFor(part))); it.catch(() => cut.delete(part)); } return it; }
 type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
-/** Each is cut once. */
-const cut = new Map<string, Promise<Gripped>>();
-async function cutFor(part: string): Promise<Gripped> {
+/** Each part is cut once, for all fights: what is made of a picture is kept by that picture (`made` in high-arms.ts), so one that is cut anew for a fight is never let go. One that did not come is asked for again. */
+function cutOnce<T>(cut: (part: string) => Promise<T>): (part: string) => Promise<T> {
+  const all = new Map<string, Promise<T>>();
+  return (part) => { let it = all.get(part); if (it === undefined) { all.set(part, (it = cut(part))); it.catch(() => all.delete(part)); } return it; };
+}
+/** The picture of that hand, or of the hand she has grown, its forearm cut close behind its wrist, and where its forearm is in it. */
+export const gripIn = cutOnce(async (part): Promise<Gripped> => {
   const name = partOf(part)!, it = (held(part) ?? grownOf(part))!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
   const flat = laidFlat(await picture(name.startsWith('arm-') ? name : `part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
-}
+});
 /** The hands she grows herself, each with an outline of its own, so that one tells them apart in a fight at a glance (asked for so, 2026-12-24). In a fight a hand is empty: `fight-` is that picture, on the very dots of the one it is shown by at a dock, `arm-`; these have nothing in them there either and are taken as they are. One that has neither is a plain hand. */
 const BARE = new Set(['shared-tendon', 'relay-muscle', 'clot', 'callus', 'bleeding-bud', 'late-bud', 'shed-limb', 'bone-plate', 'feeder-artery', 'pain-reflex', 'storing-tendon', 'lash', 'mimic-bud', 'new-hand', 'scar-bud', 'startle-reflex', 'settling-copy']);
 /** The name of the picture of the hand that is this part, empty; null: it is a plain one, or it keeps a part that was taken. */
@@ -75,10 +77,10 @@ const OVER: Readonly<Record<string, At>> = {
   'arm-sling': [450, 95], 'arm-offering-hand': [320, 85], 'arm-growth-gland': [290, 165], 'arm-wound-lifter': [150, 255], 'arm-cradle': [215, 250], 'arm-great-arm': [190, 175], 'arm-mimic-bud': [268, 190], 'arm-finger': [316, 160], 'arm-lash': [130, 200], 'arm-handover': [120, 415], 'arm-linked-shoulder': [166, 330],
   'arm-bleeding-bud': [207, 180], 'arm-storing-tendon': [175, 215], 'arm-budding-palm': [235, 200], 'arm-nerve-block': [255, 190], 'arm-constrictor': [279, 115], 'arm-bone-plate': [250, 110], 'arm-shed-limb': [140, 120], 'arm-shared-tendon': [294, 290], 'arm-feeder-artery': [165, 150], 'arm-pain-reflex': [123, 160], 'arm-spasm': [150, 220], 'arm-slender-hand': [96, 110],
 };
-export async function ownIn(part: string): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> {
+export const ownIn = cutOnce(async (part): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> => {
   const { hand } = partIn(part)!, at = OVER[partOf(part)!], { ends, whole } = cutOf(hand), { h, wrist, half, heel, knuckles } = hand;
   return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, ...(at === undefined ? {} : { over: turned(hand, at[0], at[1]) }), ...(hand.set === true ? { set: true } : {}) });
-}
+});
 /** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
 export const HOLDS = 1.12;
 /** How far the working end is from the heel of the hand when it works on a hull, in halves of a palm, and whether it goes round the hull or over it and ends beyond. */
