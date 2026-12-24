@@ -242,6 +242,8 @@ const atRest = ({ was, ...c }: Cast): Cast => ({ ...c, t: Number.NEGATIVE_INFINI
 const SLIDES_MS = 260;
 /** And the shell she shed to whoever takes it from her. */
 const TAKEN_MS = 340;
+/** How much of the way to whoever gets it a shell that is thrown goes. */
+const THROWN = 0.86;
 /** So far before where she stands she splits her shell, a share of her height. */
 const SPLITS_AT = 0.12;
 /** The dead beast she drags over, stood on end, and how it stands. */
@@ -1169,7 +1171,10 @@ export class Company {
       if (blow.flies === "limb" && a.kind === "hero" && !(t >= this.lost.from && t < this.lost.to)) this.lost = { from: goes, to: Number.POSITIVE_INFINITY };
       const from = blow.from ?? [blow.flies === "spray" ? -0.2 : 0.6, 0.62], y0 = a.y - a.tall * from[1], y1 = v.y - v.tall * blow.at;
       const x0 = a.x + a.face * this.front(a, this.picture(a, blow.poses[1])) * from[0];
-      if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, ...(blow.of === undefined ? {} : { of: blow.of }), to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
+      // Her old shell is on its horns by then: it goes over to it as it lowers them.
+      const old = this.actors.get(HERO);
+      if (blow.of === "cast/stand" && old !== undefined && stillHers(this.lying)) this.puts({ ...this.lying, is: "thrown", t, ms: goes - t, onto: (x0 - old.x) / THROWN });
+      if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: blow.of?.startsWith("cast/") === true ? v.tall : a.tall, floor: a.y, ...(blow.of === undefined ? {} : { of: blow.of }), to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
       // It runs down him.
       if (blow.of === "jar/vinegar") { const x = this.target(v, t).x - a.face * this.target(v, t).front * 0.3; this.burst({ kind: "vinegar", t: land - 60, x: x - a.face * 0.08 * a.tall, y: y1, dir: a.face, force: 0.4, size: a.tall, floor: v.y, to: { x, y: y1, ms: 60 } }); }
     }
@@ -1922,7 +1927,7 @@ export class Company {
     const pale = c.before ? 0 : PALE * (1 - part(t, c.t, c.t + 160));
     const k = clamp(part(t, c.t, c.t + (c.ms ?? 300)));
     if (k >= 1 || !has("cast/stand")) return null;
-    const from = this.castsOf(a)[c.before ? "stands" : "lies"] - a.x, worn = c.is === "worn", to = worn ? 0 : c.onto * (c.is === "thrown" ? 0.86 : 1), q = worn ? ease.both(k) : k;
+    const from = this.castsOf(a)[c.before ? "stands" : "lies"] - a.x, worn = c.is === "worn", to = worn ? 0 : c.onto * (c.is === "thrown" ? THROWN : 1), q = worn ? ease.both(k) : k;
     const s = add(shape(), { rot: (c.is === "thrown" ? 1.3 : 0) * q, y: (worn ? 0.06 : 0.5) * Math.sin(Math.PI * q) });
     return { who: CAST, pic: this.turned(s, worn ? 1 - part(k, 0.1, 0.7) : 1), x: a.x + from + (to - from) * q, y: a.y - 8 * (1 - q), tall: c.tall, face: 1, s, flash: 0, dark: 0, swing: 0, pale };
   }

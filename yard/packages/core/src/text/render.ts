@@ -36,9 +36,10 @@ import { symbolsSeen } from "../engine/triggers.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
-import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
+import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, sumSaid, wordsOf } from "./words.ts";
 import { dealtBoss } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
+import { arriving } from "../engine/forecast.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { walkMove } from "../engine/walk.ts";
 
@@ -205,7 +206,8 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
   const held = heldNow(tc, effect);
   if (held !== null) return held;
   const at = movePartCtx(tc, effect);
-  const parts = groups(effect).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)])));
+  const items = groups(effect), said = items.filter((item) => !comesToNobody(tc, item));
+  const parts = (said.length > 0 ? said : items).flatMap((item) => (item.kind === "statuses" ? [statusGroupText(tc, item.ops, (k) => at(item.at + k))] : (otherMoves(tc, effect, item.at) ?? [opText(at(item.at), item.op)])));
   if (voiceOf(tc) === "you") {
     // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
     // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
@@ -221,6 +223,10 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
   }
   return andList(parts);
 }
+
+/** A call nobody answers now, all of them being there: beside something else he does, it is not worth a word. */
+const comesToNobody = (tc: TextCtx, item: Group): boolean =>
+  item.kind === "op" && item.op.op === "summon" && tc.combat !== null && tc.combat.countsUnknown !== true && arriving(tc.combat.es, item.op) === 0;
 
 /**
  * An enemy who changes two of his moves or more at once fights another way: the moves' names tell nobody anything who has
@@ -686,6 +692,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return "A card made better takes every copy of it along.";
     case "passRemoves":
       return "When you pass a card reward, take a card out of your deck.";
+    case "passCosts":
+      return `Each card you take out that way costs ${sumSaid(w, mod.set ?? delta)}.`;
     case "noRest":
       return "You cannot rest.";
     case "noFightGold":
@@ -736,7 +744,7 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
   if (first.op === "attack" && fixed !== null && hits !== null && !sizedByWords(vtc, first)) {
-    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
+    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 && first.counting !== true ? "" : `x${hits}`}${hitWordsText(vtc, first)}`;
   }
   // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));

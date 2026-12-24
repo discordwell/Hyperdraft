@@ -61,7 +61,7 @@ describe("his runs, remembered", () => {
       expect(m).toMatch(/data-region="last-runs"[^>]*><span[^>]*>Last runs</);
       expect(m).toContain(`aria-label="${run.by} beat you"`);
       expect(/<button[^>]*data-control="again"[^>]*>(.*?)<\/button>/s.exec(m)?.[1]?.replace(/<[^>]*>/g, "")).toMatch(new RegExp(`^${AGAIN}.*on Hard$`));
-      for (const c of ["choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
+      for (const c of ["new-regular", "to-title"]) expect(m).toContain(`data-control="${c}"`);
     }
   });
 

@@ -13,6 +13,7 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { HisThings } from "../../shared/ui/His.tsx";
+import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
@@ -38,12 +39,15 @@ export const isAnswer = (a: Action): boolean => a.t === "mech" && a.payload.star
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly run: Pick<RunView, "act" | "day">; readonly frame: Frame }) {
   const { act, day } = props.run;
   const { name, by, at, says, ways } = props.caller;
-  const { acting } = useSnap();
+  const snap = useSnap();
+  const { acting } = snap;
   // Kept while his page leaves, when the answer is no longer under way.
   const given = useRef<string | null>(null);
   if (acting !== null && isAnswer(acting)) given.current = actionKey(acting);
   const who = nameOf(useStore().game.content, by);
   const there = at === undefined ? undefined : PAINTED_FOR_IT.has(at) ? "dark" : PAINTED_THERE.has(at) ? "" : undefined;
+  // At the page's foot the answers end where UNDO stands, while it does.
+  const clear = there !== undefined && undoThere(snap) ? props.frame.size.w - undoPlace(props.frame).x + 12 : undefined;
   const words = at !== undefined && HAND_AT_LEFT.has(at) ? "right" : undefined;
   return (
     <div className="hub" data-region="caller">
@@ -59,7 +63,7 @@ export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]
           {who !== null && !holdsName(name, who) && <NameLabel who={by} name={who} />}
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
-        <div className="caller-ways">
+        <div className="caller-ways" style={{ paddingRight: clear === undefined ? undefined : `calc(${clear}px - var(--caller-side))` }}>
           {ways.map((w) => (
             <ActionButton key={w.label} actionKey={w.key} className={w.key !== null && w.key === given.current ? "caller-way given" : "caller-way"}>
               <b>{w.label}</b>

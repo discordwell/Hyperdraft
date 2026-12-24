@@ -9,6 +9,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { KingsWay } from "../content/act3/ways.ts";
 import { game } from "../content/index.ts";
 import type { KingDeck } from "../content/king-decks.ts";
 import { KING_DECKS } from "../content/king-decks.ts";
@@ -44,7 +45,7 @@ const lies = (i: number, held: boolean, w: number): CSSProperties => ({
   zIndex: i === 1 ? 1 : 0,
 });
 
-function Pack(props: { readonly deck: KingDeck; readonly w: number; readonly phone: boolean; readonly send: Send<Shape> }) {
+function Pack(props: { readonly deck: KingDeck; readonly way: KingsWay; readonly w: number; readonly phone: boolean; readonly send: Send<Shape> }) {
   const { deck, phone, w } = props;
   const [held, setHeld] = useState(false);
   const faces = deck.shows.map(cardOf).flatMap((c) => cardFaceAt(c.id, c.tier) ?? []);
@@ -52,11 +53,11 @@ function Pack(props: { readonly deck: KingDeck; readonly w: number; readonly pho
   return (
     <TipButton
       words={{ title: packName(deck), line: KING_WORDS.tip(deck) }}
-      data-control={kingStart(deck)}
+      data-control={kingStart(deck, props.way)}
       data-move-on="new-run"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
-      onClick={() => props.send({ kind: "start", name: kingStart(deck) })}
+      onClick={() => props.send({ kind: "start", name: kingStart(deck, props.way) })}
       style={{ width: w, minWidth: 0, minHeight: PHONE.tap, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 4 : 10, padding: phone ? "6px 6px 8px" : "0 10px 14px", textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", color: "var(--paper)" }}
     >
       {phone ? (
@@ -94,7 +95,7 @@ function Pack(props: { readonly deck: KingDeck; readonly w: number; readonly pho
   );
 }
 
-export function KingPage(props: Pick<ViewProps<Shape>, "box" | "send"> & { readonly onTitle: () => void }) {
+export function KingPage(props: Pick<ViewProps<Shape>, "box" | "send"> & { readonly way: KingsWay; readonly onTitle: () => void }) {
   const phone = props.box.form === "phone", { w, h } = props.box.size;
   const pad = phone ? 10 : 36, gap = phone ? 6 : 14, room = (phone ? 1 : ROOM) * w - 2 * pad, each = Math.floor(Math.min(phone ? 260 : 440, (room - 2 * gap) / 3));
   const art = look.figureArt(VILLAIN), tall = Math.round(h * 0.62), wide = Math.round(tall * figureAspect(art));
@@ -122,7 +123,7 @@ export function KingPage(props: Pick<ViewProps<Shape>, "box" | "send"> & { reado
         {/* The ledge they lie on: the cards stand up over its lip. */}
         <span aria-hidden="true" style={{ ...stone, position: "absolute", left: phone ? -pad : -pad, right: 0, bottom: phone ? -8 : -14, height: phone ? 104 : 158, zIndex: -1 }} />
         {KING_DECKS.map((d) => (
-          <Pack key={d.id} deck={d} w={each} phone={phone} send={props.send} />
+          <Pack key={d.id} deck={d} way={props.way} w={each} phone={phone} send={props.send} />
         ))}
       </div>
     </div>

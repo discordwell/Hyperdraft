@@ -113,7 +113,7 @@ export function Enemies(props: PlatesProps) {
       ))}
       <Along uids={pv.enemies.map((e) => e.uid)} lying={props.m.lying.map((d) => d.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
-        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} plan={props.plan} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
     </>
   );
@@ -123,7 +123,7 @@ export function Enemies(props: PlatesProps) {
 const swapOf = (plan: ScreenPlan | null, uid: number): number | null => (plan?.plan.trade?.foe === uid ? plan.plan.trade.had : null);
 
 /** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. A change of places gets him up as this turn ends, with yours (`swap`). */
-function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly swap: number | null; readonly reduced: boolean }) {
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly plan: ScreenPlan | null; readonly swap: number | null; readonly reduced: boolean }) {
   const { m, d } = props;
   const store = useStore();
   // Only somebody who takes a person away can be thrown at one lying down.
@@ -134,10 +134,13 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
   const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
-  const turns = props.swap === null ? (who?.up ?? d.up) - m.pv.turn : 1;
+  // Whoever has him up so soon may be gone as this turn ends (the sons, with the register laid out): then he does not stand with your next one, and the plate has his own time.
+  const soon = who?.soon;
+  const lies = soon?.now === true && props.plan !== null && props.plan.plan.foes[d.uid as EnemyUid] === undefined;
+  const turns = props.swap !== null ? 1 : (lies ? soon.else : (who?.up ?? d.up)) - m.pv.turn;
   const hp = props.swap ?? who?.hp;
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
-  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}${soon === undefined || props.swap !== null ? "" : turns <= 1 ? (soon.now ? `, ${soon.when}` : "") : `, or as your next turn starts ${soon.when}`}.` }, { reduced: props.reduced });
   return (
     <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
       {/* A phone has no room beside his neighbour's health for the face too. */}
@@ -219,7 +222,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const badges = (
     <>
       {face !== null && <Whose name={cast ?? name} reduced={props.reduced}>{face}</Whose>}
-      <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />
+      <BlockShield who={uid} m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />
     </>
   );
   // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside

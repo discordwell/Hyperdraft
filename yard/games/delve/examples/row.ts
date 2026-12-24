@@ -92,7 +92,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           { check: "energy", is: 0 },
           { check: "canPlay", card: "Mattock", is: false },
           refused("{Mattock}@0,{PickA}@2,{BraceA}@3", null),
-          refused("{PickA}@0,{BraceA}@1,{Mattock}@3", "Mattock is 2 blocks wide, so from block 4 it runs past the course's 4 blocks"),
+          refused("{PickA}@0,{BraceA}@1,{Mattock}@3", "Mattock is 2 blocks wide, so from block 4 it runs past the last of 4 blocks"),
         ],
       },
       work("{Mattock}@0,{PickA}@2,{BraceA}@3"),
@@ -117,7 +117,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.tier (stacks) ----------------------------------------------------------------------------------------
   {
     id: "tier-stacks",
-    title: "One roots-metal Pick gains no level and the other gains three, past roots-metal, and in the next Work both activate at their own level",
+    title: "One level 4 Pick gains no level and the other gains three, past level 4, and in the next Work both activate at their own level",
     teaches: [],
     // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
     setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
@@ -160,7 +160,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "beside",
-    title: "A Lampstone leaves its block after the Work it is laid and stands beside the course, where it still lights the Digger behind the front",
+    title: "A Lampstone leaves its block after the Work it is laid and stands beside the blocks, where it still lights the Digger behind the front",
     teaches: [],
     // Under the Floor: two Diggers; on the meadow the one behind the front stands in the dark.
     setup: fight(3, [card("PickA", "pick"), card("Lamp", "lamp"), card("BraceA", "brace"), card("PickB", "pick")], { enemies: { DiggerA: 1, DiggerB: 2 } }),
@@ -357,7 +357,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "face-too-soft",
-    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a level by a Read the Grain, as the second card to its right, it digs",
+    title: "A level 1 Pick is too low for the caves' seam and hits instead, and lifted a level by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
     // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
@@ -386,7 +386,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.draw (a pile) ---------------------------------------------------------------------------------------
   {
     id: "draw",
-    title: "Wren draws six cards on the meadow's four blocks, and seven once a Set a Prop makes the course five",
+    title: "Wren draws six cards on the meadow's four blocks, and seven once a Set a Prop makes them five",
     teaches: [],
     setup: fight(
       4,

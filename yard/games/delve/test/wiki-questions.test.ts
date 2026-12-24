@@ -361,7 +361,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
           const order = orderOf(d).slice(0, TURNS);
           // A move of its own that its order does not hold stands in the order's place.
           const own = d.pattern.actions.map((a) => a.name).filter((n) => !order.includes(n));
-          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? order[i] : m)), d.name).toEqual(order);
+          // One that does nothing shows nothing (packages/core/src/plan.ts `intentView`).
+          const does = order.map((n) => (d.pattern.actions.find((a) => a.name === n)!.effect.length === 0 ? null : n));
+          for (const run of runs) expect(run.slice(0, order.length).map((m, i) => (own.includes(m!) ? does[i] : m)), d.name).toEqual(does);
         } else {
           const listed = d.pattern.then.options.map((o) => named(d, o.action));
           for (const run of runs) for (const move of run) expect(listed, d.name).toContain(move);
@@ -484,7 +486,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "leaves-its-block": {
     says: "fact",
-    shows: "a Cairn stands Work after Work and no card may be laid over it while a block is free; on a full course a Pick is laid over it and it goes; a wall goes when it breaks, or when Topple throws it down",
+    shows: "a Cairn stands Work after Work and no card may be laid over it while a block is free; on a full course a Pick is laid over it and it goes; a wall goes when it breaks, or when Topple throws it down; a Cairn goes when a Root Gnawer brings it down",
     play: () => {
       const f = fight(["cairn", "cairn", "cairn", "cairn", "pick"]).work("cairn@1 cairn2@2 cairn3@3");
       for (let i = 0; i < 3; i++) f.work();
@@ -498,6 +500,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const t = fight(["wall", "topple"]).work("wall@1");
       expect(t.on(1)?.name).toBe("Drystone Wall");
       expect(t.work("topple@2").on(1)).toBeNull();
+      // Regression (2026-12-23): the answer said that only a card throws a thing down.
+      const gnawed = fight(["cairn"], { foes: [{ ...(game.content.enemies["delve_gnawer" as EnemyId] as EnemyDef), hp: 90_000 }], hp: 90_000 }).work("cairn@1");
+      for (let i = 0; i < 4 && gnawed.on(1) !== null; i++) gnawed.work();
+      expect(gnawed.on(1)).toBeNull();
 
       const won = fight(["cairn", "pick"], { foes: [FRAIL] }).work("cairn@1 pick@2");
       expect(won.won).toBe(true);

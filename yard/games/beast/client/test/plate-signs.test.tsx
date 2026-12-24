@@ -40,7 +40,7 @@ function alone(d: Pick<EnemyDef, "id">) {
 }
 
 const doorman = Object.values(game.content.enemies).find((d) => d.name === "The Doorman Unlocked")!;
-const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, name: id, n, tip: `${id} says this.` });
+const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, title: id, n, tip: `${id} says this.` });
 /** The Doorman late in his fight: his keys and doors, what his bag check and two bursts gave him, and three marks of the player's cards. */
 function lateDoorman() {
   const { enemy, thing } = alone(doorman);
@@ -142,7 +142,7 @@ describe("a thing's plate", () => {
     // Cornered says what it does to him now (he got out twice), not that he got out, and short: at four lines on the phone
     // its list lay over the hand.
     const hard = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(FoldedRows, { signs: own.filter((c) => c.key === `status-${CORNERED}`) })));
-    expect(hard).toContain("Each of his hits lands twice as hard until he is caged.");
+    expect(hard).toContain("Hits twice as hard");
     expect(rows.map((r) => /^"([^"]+)"/.exec(r)![1])).toEqual(["mark-creeped", "mark-jittery", "mark-spooked", "mark-doors"]);
     for (const [i, c] of folded.entries()) {
       expect(rows[i]).toContain("<svg");
@@ -155,6 +155,8 @@ describe("a thing's plate", () => {
 describe("a thing's hover", () => {
   it("is ten lines at most with its name and its last line, whatever the thing and whatever it does next, and says what it does from there", () => {
     let seen = 0;
+    // What he asks for, and his slip with it, are his hover's two sentences: his moves are on his page.
+    const untold: readonly string[] = ["SCP-049"];
     for (const d of Object.values(game.content.enemies) as EnemyDef[]) {
       const { thing, enemy } = alone(d);
       // A prop (a door, the terminal) has no nerve and no line.
@@ -167,20 +169,19 @@ describe("a thing's hover", () => {
       const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: enemy });
       // In the turns it opens with, the sign over its head has its move, and the hover goes on from the one after.
       const [now, then] = movesAhead(game, d, enemy.intent!.action, 2);
-      if (!says.includes("After this move")) expect(says, d.name).toContain(now);
+      if (untold.includes(d.name)) expect(says, d.name).not.toMatch(/Next: |After this move|in order/);
+      else if (!says.includes("After this move")) expect(says, d.name).toContain(now);
       else if (then !== undefined) expect(says, d.name).toContain(then);
     }
     expect(seen).toBeGreaterThan(40);
   });
 
-  it("opens with the Doorman's first rule in a sentence, then where he stands, then his next three moves", () => {
+  it("is the Doorman's first rule in a sentence, then his next three moves", () => {
     const { enemy, thing } = alone(doorman);
     const says = hoverSays({ enemy: doorman.id as string, stands: figureLine("loose", thing!), asks: asksOf(thing!) !== "", next: enemy });
     const [first] = doorman.traits!;
     expect(says.startsWith(`${first!.name}: `)).toBe(true);
-    expect(says).toContain(`Fright ${thing!.fright} of ${thing!.nerve}`);
     const [now, second, third] = movesAhead(game, doorman, enemy.intent!.action, 3);
-    // His other rule follows where the lines still hold it.
     expect(says).toContain(`Next: ${now}, then ${second}, then ${third}.`);
     // A move that is hidden is hidden here too.
     expect(hoverSays({ enemy: doorman.id as string, stands: "", asks: false, next: { ...enemy, intentHidden: true } })).not.toMatch(/Next: |After this move/);

@@ -1,13 +1,13 @@
 // Wins in a row as Harrow keeps them (shared/session/past.ts): a tally, four strokes and one across, and the line that
-// says it. On the title one for each difficulty that has something to say, on the new-run page's two buttons the tally
-// alone, and on the page a run ends on what the run did to it: a win's new stroke in the act's colour, a loss's row
-// crossed out in red pencil. Nothing shows in a browser that never won a run. The title's first script draws them before
-// the game has come (Door.tsx), so nothing of the game is imported here.
+// says it. On the title the tally alone, beside REGULAR and HARD, its line under the pointer; on a phone held upright one
+// for each difficulty that has something to say; and on the page a run ends on what the run did to it: a win's new stroke
+// in the act's colour, a loss's row crossed out in red pencil. Nothing shows in a browser that never won a run. The
+// title's first script draws them before the game has come (Door.tsx), so nothing of the game is imported here.
 
 import type { Past, RunEnd } from "../shared/session/past.ts";
 import { DIFFICULTIES, endWords, streakWords } from "../shared/session/past.ts";
 
-/** The strokes drawn at most; a longer row is told by its line alone. */
+/** The strokes drawn at most; a longer row is told by its number. */
 const MOST = 20;
 /** A gate of five: its strokes' feet and heads in a 34 by 24 box, a hand's four uprights and the one across. */
 const GATE = ["M4 21 L5.5 3", "M11 22 L11.5 2.5", "M18 21 L19 3.5", "M25 22 L25 2.5", "M0.5 17.5 L30 6"] as const;
@@ -31,13 +31,13 @@ export function Tally(props: { readonly n: number; readonly size?: number; reado
   );
 }
 
-/** How many lines the title's counts take. */
-export const streakRows = (past: Past): number => DIFFICULTIES.filter((d) => streakWords(past.streaks[d], d) !== null).length;
+/** `n` wins in a row beside what they were won on: the tally, and the number alone past what a tally can say at a glance. */
+export const InARow = (props: { readonly n: number }) => (props.n > MOST ? <span className="num">{props.n}</span> : <Tally n={props.n} />);
 
-/** The title's: each difficulty's wins in a row, or its best. */
+/** Each difficulty's wins in a row, or its best. */
 export function Streaks(props: { readonly past: Past }) {
   const { past } = props;
-  if (streakRows(past) === 0) return null;
+  if (DIFFICULTIES.every((d) => streakWords(past.streaks[d], d) === null)) return null;
   return (
     <div data-region="streaks" style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 14, rowGap: 8, alignItems: "center", paddingBottom: 6 }}>
       {DIFFICULTIES.map((d) => {

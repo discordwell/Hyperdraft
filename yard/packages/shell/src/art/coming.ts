@@ -4,6 +4,9 @@
 // poses are asked for once nothing on the page is waited for (`quiet`), and what the player meets next is fetched only
 // while the page waits for nothing (ahead.ts).
 
+import type { Painted } from "./sent.ts";
+export type { Painted };
+
 /** The addresses that have landed on this page. */
 const landed = new Set<string>();
 
@@ -25,9 +28,6 @@ export function asIfNoneCame<T>(draw: () => T): T {
     noneCame = false;
   }
 }
-
-/** A picture painted in code, as pixels: rows from the top, each pixel its red, green and blue, and with `clear` a fourth byte, how much of it is there. */
-export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array; readonly clear?: true };
 
 /**
  * The title's own pictures, each written once more very small, by the address of the picture it is a copy of: the build
@@ -120,6 +120,29 @@ export function inTurn(url: string, then: () => void): () => void {
 /** Says a picture asked for did not come: one that was here before is here no more. */
 export function hasGone(url: string): void {
   landed.delete(url);
+  kept.delete(url);
+}
+
+/** The pictures the page drew last, the newest last. */
+const kept = new Map<string, HTMLImageElement>();
+/** How many of them: a hand, a reward and a deck, some 5 MB in all. */
+const KEPT = 64;
+
+/**
+ * Keeps a picture the page draws, a file's or one made in the page (a blob), in the browser's memory after no page shows
+ * it. Regression (filmed, 2026-12-23): seconds after a hand was last seen the browser had let its pictures go, and the
+ * next hand stood without them for some frames while they were read again.
+ */
+export function keep(url: string): void {
+  if (typeof Image === "undefined" || url.startsWith("data:")) return;
+  let img = kept.get(url);
+  if (img === undefined) {
+    img = new Image();
+    img.src = url;
+  }
+  kept.delete(url);
+  kept.set(url, img);
+  if (kept.size > KEPT) kept.delete(kept.keys().next().value!);
 }
 
 /** The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. */
@@ -194,6 +217,7 @@ export function forgetComing(): void {
   stills = {};
   landed.clear();
   asked.clear();
+  kept.clear();
   wanting.clear();
   lastLanded = -Infinity;
 }

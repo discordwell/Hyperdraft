@@ -213,7 +213,7 @@ describe("section 6.2 reward cards", () => {
     s = play(g, setHand(withCard("pick_the_lock", up), [1, 2, 3, 4, 5], [1]), 1);
     expect(hand(s).length).toBe(4 + 2);
   });
-  it.each([false, true])("Inside Man (upgraded %s) gains 7 Block, and 1 energy only when Paired", (up) => {
+  it.each([false, true])("Lie Low (upgraded %s) gains 7 Block, and 1 energy only when Paired", (up) => {
     let s = play(g, setHand(withCard("inside_man", up), [1, 2, 3, 4, 5], []), 1);
     expect([enc(s).player.block, enc(s).player.energy]).toEqual([7, 2]);
     s = play(g, setHand(withCard("inside_man", up), [1, 2, 3, 4, 5], [1]), 1);
@@ -228,7 +228,7 @@ describe("section 6.2 reward cards", () => {
     expect(cost("master_plan", true)).toBe(1);
   });
   // 2026-12-06, BRIEF 5.10: hits, not one hit, so each carries Grit.
-  it.each([false, true])("Theory (upgraded %s) hits 4 once, plus once per different symbol among the other cards in hand", (up) => {
+  it.each([false, true])("Hit Him with Everything (upgraded %s) hits 4 once, plus once per different symbol among the other cards in hand", (up) => {
     // Other cards: Jab [boot], Gumshoe [lens, key], Bathtub Gin [wild], Jab [boot]: boot, lens, key: 4 hits.
     const deck = ["jab", "gumshoe", "bathtub_gin", "jab", ...FILLER];
     expect(hp(play(g, withCard("theory", up, { deck }), 1, 1), 1)).toBe(200 - 4 * 4);

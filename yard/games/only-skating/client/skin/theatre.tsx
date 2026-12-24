@@ -1,10 +1,9 @@
 import { Box3, Group, type Object3D } from 'three';
-import { makeTitle, type Cast, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
+import type { Cast, Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
-import { LEAVES } from './below/names.ts';
 import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
@@ -13,11 +12,16 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, plays, trickFor } from './plays.ts';
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
+import { ROLL, TALL, betweenStances, comesIn, isFive, jarred, past, reels, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
 import { makeShots } from './shots.ts';
+import { given } from './given.ts';
+import { buildAt, paintedFor } from './materials.ts';
+import { lampAt } from './lamp.ts';
+import { bodied, comes } from './figures.ts';
+import { outlineOf } from './outline.ts';
 
 export { step, type Step };
 
@@ -39,8 +43,7 @@ function fightCast(key: string, mode: Step, rank: number) {
   if (!heroGodsOf(key)) {
     const muzzle = rig.root.getObjectByName('muzzle'), way = wayOf(key);
     const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
-    const body: Omit<Cast, 'root'> = key.includes('bailiff') ? { ...whole, ...leaving(whole, root) } : whole;
-    return { ...body, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, body.animate) : {}) };
+    return { ...whole, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, whole.animate) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -53,27 +56,6 @@ function fightCast(key: string, mode: Step, rank: number) {
     golden.show(five, at, time);
   };
   return { ...rig, root, plays, ...skating(rig, scale, front), ward: HER_BOARD };
-}
-
-/** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
-const GOES = { turn: .16, steps: 6, far: 2.3, up: .022, rock: .035 };
-
-/** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
-function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {
-  let gone = false;
-  return {
-    plays: (name) => name === LEAVES || (rig.plays?.(name) ?? false),
-    animate(time, attack, hit, act, told) {
-      gone ||= act?.name === LEAVES;
-      if (!gone) return rig.animate(time, attack, hit, act, told);
-      rig.animate(time, 0, 0, null);
-      const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
-      const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
-      root.rotation.set(0, Math.PI*round*round*(3-2*round), swing*GOES.rock*(Math.floor(foot)%2 ? 1 : -1));
-      root.position.x += (Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far;
-      root.position.y += swing*GOES.up;
-    },
-  };
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -122,35 +104,56 @@ const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
 const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
+/** How long she takes to go down into how she rides with hardly anything left, and up out of it, s. */
+const SINKS = .5;
 
 /**
  * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
  * last, so one played on top of another goes on from it, and one cut short comes down.
  */
-function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate'> {
+function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate' | 'answers'> {
   const marks = marksOf(rig.root), size = scale/TALL;
+  let hurt: { readonly from: Stance; readonly ms: number } | null = null;
+  let sunk = 0, then = 0;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
-    animate(time, attack, hit, act) {
+    answers: true,
+    animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
-      if (act) {
-        if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; if (act.name === RIDES_ON) pushesOffAt(began); }
-        const trick = trickFor(act.name), rest = act.name === FIVE_OVER ? met : null;
+      // How she rides between all of it: ever lower as little is left of her, at once where the picture stands still.
+      const low = told?.mood?.['low'] ?? 0, sinks = time > then ? (time-then)/SINKS : 1;
+      then = time; sunk += Math.max(-sinks, Math.min(sinks, low-sunk));
+      const rides = sunk > 0 ? worn(time, sunk) : ROLL;
+      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.pulled) : null;
+      if (struck) hit = 0;
+      if (!down || !struck) hurt = null;
+      // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
+      if (down && struck) {
+        hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? rides, ms: struck.ms };
+        stance = betweenStances(hurt.from, sunk > 0 ? betweenStances(down, rides, sunk*past(struck.ms, 180, 380)) : down, clamp((struck.on === undefined ? .7 : .5)+struck.ms/80));
+        last = { stance, time };
+      } else if (act) {
+        if (act.began !== began) { began = act.began; from = last?.stance ?? rides; if (act.name === RIDES_ON) pushesOffAt(began); }
+        const trick = under(trickFor(act.name), told?.mood?.['room'] ?? Infinity), rest = act.name === FIVE_OVER ? met : null;
         // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
         if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
         else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
         const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
-        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : own;
+        stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest && trick.act !== 'falls' ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
+        last = { stance, time };
+      } else if (told?.walked && (stance = comesIn(told.walked.ms, told.walked.of))) {
+        if (sunk > 0) stance = betweenStances(stance, rides, sunk*.7);
         last = { stance, time };
       } else if (last) {
         const since = (time-last.time)/CUT_SHORT;
-        if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, ROLL, since*since*(3-2*since));
+        if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, rides, since*since*(3-2*since));
         else last = null;
       }
+      if (struck?.held) stance = jarred(stance ?? rides, struck.ms, struck.hard);
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
-      rig.pose('roll', time, attack, hit, stance);
-      const tap = !stance && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
+      rig.pose('roll', time, attack, hit, stance ?? (sunk > 0 ? rides : null));
+      const tap = !stance && sunk === 0 && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
       const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
       // Over her back truck: the nose comes up as far as the tail goes down.
       rig.root.rotation.z = tilt;
@@ -166,18 +169,32 @@ function cinema(mode: Step): Cinema & { step: Step } {
   // Cinema builds the set, then calls makeCast once per actor in board
   // order, with only the art key. Count repeats within this setting's set.
   const ranks = new Map<string, number>();
+  // The title keeps the light of the still that stands before it.
+  let light: 'picture' | 'lamp' = 'lamp';
   return {
     step: mode,
     makeCast(key) {
-      const rank = ranks.get(key) ?? 0;
-      if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
-      return fightCast(key, mode, rank);
+      const drawn = () => paintedFor(light, () => {
+        const rank = ranks.get(key) ?? 0;
+        if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
+        return fightCast(key, mode, rank);
+      });
+      const waits = comes(key);
+      if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
+      const stands = bodied(key, drawn);
+      if (stands === null) return drawn();
+      buildAt('stage', () => paintedFor(light, () => given(stands.root, heroGodsOf(key) ?? [])));
+      return stands;
     },
     makeWorld(name, title) {
       ranks.clear();
-      const world = makeWorld(name, title, mode);
-      return title ? world : withStreet(withMachine(world, name, mode));
+      light = title ? 'picture' : 'lamp';
+      return paintedFor(light, () => {
+        const world = makeWorld(name, title, mode);
+        return title ? world : withStreet(withMachine(world, name, mode));
+      });
     },
+    lit: lampAt,
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
@@ -188,4 +205,3 @@ function cinema(mode: Step): Cinema & { step: Step } {
 export const vigil = cinema(step);
 export const vigilBeyond = cinema('beyond');
 export const Theatre = makeStage(vigil);
-export const Broadcast = makeTitle({ ...vigil, makeCast: key => makeCast(key, 0, step) });

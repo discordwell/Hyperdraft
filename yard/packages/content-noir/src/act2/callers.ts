@@ -43,7 +43,7 @@ export const act2Callers: readonly CallerDef[] = [
     ways: [
       way("sew", "\"Sew it up properly\"", [{ days: 1 }], [{ heal: 30 }]),
       way("needle", "\"Something for the pain\"", [{ holds: HANGOVER }], [{ heal: 30 }]),
-      way("men", "\"Tell me about the drowned men\"", [], [{ sets: DROWNED_MEN, worth: 30 }], "In Act 3, at the Reading Room, two of the missing men are found already."),
+      way("men", "\"Tell me about the drowned men\"", [], [{ sets: DROWNED_MEN, worth: 30 }], "In Act 3 two of the missing men are found already, at the Reading Room or at Lot Thirty-One."),
     ],
   }),
   caller({

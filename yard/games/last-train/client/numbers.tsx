@@ -8,7 +8,7 @@ import type { FigureId, Rect } from "../../../packages/shell/src/game.ts";
 import type { NumberDrawn, NumberLook, NumberOf, NumberSaid } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import { ease, placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
 import type { Size } from "./blow.ts";
-import { sizeOf } from "./blow.ts";
+import { TEARS_MS, sizeOf } from "./blow.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { TrainLayout } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
@@ -144,4 +144,4 @@ function Draw(props: NumberDrawn) {
   );
 }
 
-export const numbers: NumberLook = { stands: NUMBER_MS.gone, place, Draw };
+export const numbers: NumberLook = { stands: NUMBER_MS.gone, then: TEARS_MS, place, Draw };

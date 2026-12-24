@@ -14,6 +14,7 @@ import { OYSTER_CSS } from "./oyster.tsx";
 import { ENTRY_CSS, PLUS_CSS } from "./entry.tsx";
 import { CHOICE_CSS } from "./choice.tsx";
 import { REST_CSS } from "./rest.tsx";
+import { TITLE_CSS } from "./titlecss.ts";
 import { REWRITE_CSS } from "./rewrite.tsx";
 import { PLACE_CSS } from "./place.tsx";
 import { STALL_CSS } from "./stallcss.ts";
@@ -96,34 +97,6 @@ const FRONT = `
 .m-name-new { color: ${INK.lobster}; transform: translateX(.44em); text-shadow: .075em .068em 0 ${INK.cast}; }
 .m-name-new[data-climbs] { animation: m-climb 1s .25s cubic-bezier(.5, 0, .15, 1) backwards; }
 @keyframes m-climb { from { transform: translateX(0) scale(.78); text-shadow: 0 0 0 ${INK.cast}; } 35% { transform: translateX(.03em) scale(.8, .74); } }
-.m-side { position: absolute; z-index: 2; left: calc(96 * var(--u)); top: calc(404 * var(--u)); width: calc(640 * var(--u)); display: flex; flex-direction: column; align-items: flex-start; gap: calc(30 * var(--u)); }
-.m-hook { font-size: max(15px, calc(26 * var(--u))); line-height: 1.32; text-wrap: pretty; }
-.m-side nav { display: flex; flex-direction: column; align-items: flex-start; margin-left: calc(-16 * var(--u)); }
-.m-side nav .m-main { margin: 0 0 calc(14 * var(--u)) calc(16 * var(--u)); }
-.m-before { display: flex; flex-direction: column; gap: calc(8 * var(--u)); font-size: max(14px, calc(20 * var(--u))); }
-.m-before p { text-align: left !important; }
-.m-before .small { font-size: max(14px, calc(17 * var(--u))); }
-[data-form="desk"].m-front .m-side:has([data-control="continue"]) { gap: calc(19 * var(--u)); }
-/* Back, Rules and The story stand in one line under Start: one under the other they pushed what is written below them off the leaf (2026-12-23). */
-[data-form="desk"].m-front[data-region="new-run"] nav { display: grid; grid-template-columns: repeat(3, max-content); }
-[data-form="desk"].m-front[data-region="new-run"] nav .m-main { grid-column: 1 / -1; justify-self: start; }
-.m-picks { display: flex; flex-direction: column; gap: calc(14 * var(--u)); align-self: stretch; }
-.m-pick, .m-pick:hover { display: flex; flex-direction: column; align-items: flex-start; gap: calc(4 * var(--u)); text-align: left; background: none; color: ${INK.iron}; border: none; border-left: calc(9 * var(--u)) solid ${INK.cast}; border-radius: 0; box-shadow: none; padding: calc(6 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u)); min-height: 0; }
-.m-pick:active:not(:disabled) { translate: none; box-shadow: none; }
-.m-pick b { font-family: var(--font-display); font-weight: 600; font-size: max(19px, calc(38 * var(--u))); line-height: 1; }
-.m-pick span { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(22 * var(--u))); line-height: 1.25; }
-.m-pick:hover { border-left-color: ${INK.horn}; }
-.m-pick[data-on] { border-left-color: ${INK.lobster}; }
-.m-pick[data-on] b { color: ${INK.lobster}; }
-[data-form="phone"].m-front .m-side { width: 46%; gap: 8px; top: calc(325 * var(--u)); }
-[data-form="phone"].m-front nav { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
-/* A run to go on with has a line of its own under Continue; her wins stand beside Settings and Rules then, the last row there is room for (2026-12-23). */
-[data-form="phone"].m-front [data-region="goes-on"] { font-size: 14px; }
-[data-form="phone"].m-front nav:has([data-control="continue"]) > :nth-child(2) { margin-right: calc(150 * var(--u)); }
-[data-form="phone"].m-front .m-side:has([data-control="continue"]) .m-before { position: absolute; left: 47%; right: 0; bottom: 0; min-height: 44px; justify-content: center; line-height: 1.25; text-wrap: balance; }
-[data-form="phone"].m-front .m-before .small { font-size: clamp(12px, calc(34 * var(--u)), 14px); }
-[data-form="phone"].m-front[data-region="new-run"] .m-before { gap: 1px; } [data-form="phone"].m-front[data-region="new-run"] .m-before p { line-height: 1.2 !important; }
-[data-form="phone"].m-front .m-side:has([data-control="continue"]) [data-region="last-runs"] { display: none !important; }
 `;
 
 const TOLD = `
@@ -270,7 +243,6 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-price s { font-size: .72em; color: ${INK.umber}; }
 .m-price b[data-half] { color: ${INK.verdigris}; font-size: inherit !important; }
 .m-price b { font-size: inherit !important; }
-.m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
 .m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
 /* What she cannot pay is not painted: the sign of it in ink alone. */
 .m-price[data-short] > svg:not(.m-under) path[stroke="none"] { fill: ${INK.vellum}; } .m-price[data-short] > svg:not(.m-under) path[stroke^="#"] { fill: ${INK.umber}; stroke: ${INK.umber}; }
@@ -296,30 +268,6 @@ const REST = `
 @keyframes m-dusk { from { opacity: 0; } }
 .m-acted.m-sleeper { overflow: visible; } .m-sleeper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .12s; } .m-sleeper svg[data-asleep] { opacity: 0; }
 .m-healed { margin-left: -6px; padding: 1px 7px 3px; background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; }
-`;
-
-const RULES = `
-[data-region="wiki"] > [role="dialog"] { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: ${INK.iron}; }
-[data-region="wiki"] > [role="dialog"]:not([data-sheet]) { width: min(500px, 100%) !important; padding: 18px 22px 0 !important; }
-/* The page goes pale and the leaf of rules comes in from the edge; it takes a press from its first frame. */
-[data-wiki-scrim] { animation: m-pales .16s ease-out; } @keyframes m-pales { from { opacity: 0; } }
-[data-region="wiki"] > [role="dialog"] { animation: m-slides .2s cubic-bezier(.2, .8, .3, 1); } @keyframes m-slides { from { translate: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { [data-wiki-scrim], [data-region="wiki"] > [role="dialog"] { animation: none; } }
-[data-region="wiki"] h2 { font-size: 30px !important; text-transform: lowercase; }
-[data-region="wiki"] h2::first-letter, [data-region="wiki"] [data-wiki-ask] button::first-letter { text-transform: uppercase; }
-[data-region="wiki"] [data-wiki-ask] button { text-transform: lowercase; display: inline-block; font-size: 19px; }
-[data-region="wiki"] [data-wiki-question] { font-family: var(--font-body); font-size: 18px; color: ${INK.iron}; background: ${INK.flake}; border: 1.5px solid ${INK.line}; border-radius: 0; padding: 4px 10px 6px; }
-[data-region="wiki"] [data-wiki-question]:focus { outline: none; border-color: ${INK.iron}; box-shadow: inset 0 -3px 0 ${INK.lobster}; }
-[data-region="wiki"] [data-wiki-question]::placeholder { color: ${INK.umber}; opacity: 1; }
-[data-region="wiki"] .wiki-row { font-size: 17px; font-weight: 500; line-height: 1.25; box-shadow: none; padding: 8px 22px 9px 2px; }
-[data-region="wiki"] .wiki-row .kw { display: inline-block; font-family: var(--font-display); font-size: 19px; font-weight: 600; color: ${INK.lobster}; margin-right: 3px; }
-[data-region="wiki"] .wiki-row .kw::first-letter { text-transform: uppercase; }
-[data-region="wiki"] [data-wiki-answer] { font-size: 19px; }
-[data-region="wiki"] [data-wiki-link]:not(.wiki-row) { font-size: 17px; display: inline-block; }
-[data-region="wiki"] :not(p) > [data-wiki-link]:not(.wiki-row)::first-letter { text-transform: uppercase; }
-[data-region="wiki"] p [data-wiki-link]:not(.wiki-row) { display: inline; font-size: 1em; box-shadow: none; text-decoration: underline; text-decoration-color: ${INK.line}; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-[data-region="wiki"] article h3 { font-size: 26px !important; margin-top: 8px !important; }
-[data-region="wiki"] article p { font-size: 18px; font-weight: 500 !important; }
 `;
 
 const EVENT = `
@@ -348,7 +296,15 @@ const DECK = `
 .m-end-how p { text-align: left !important; }
 .m-end-how .m-where { margin-top: calc(18 * var(--u)); font-size: max(15px, calc(31 * var(--u))); line-height: 1.25; text-wrap: balance; }
 .m-sum { margin: 0; font-size: max(15px, calc(23 * var(--u))); line-height: 1.3; text-wrap: pretty; }
+/* Why she lost (why.tsx). */
+.m-ask { margin: auto 0 0; } .m-ask + nav, .m-why + nav { margin-top: 0; }
+.m-why, .m-ask .m-way { font-size: max(16px, calc(26 * var(--u))); }
+.m-end-side > .m-why { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(8 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid ${INK.horn}; line-height: 1.3; }
+.m-end-side[data-asked] :is(.m-sum, .m-end-deck) { display: none; }
+.m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; } .m-why p + p { margin-top: calc(6 * var(--u)); }
+.m-why > .m-way { flex: none; } .m-why-now { width: 100%; } .m-why-now progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: ${MANNER.book.initial.skill}; }
 .m-end nav { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-start; gap: calc(6 * var(--u)) calc(12 * var(--u)); margin-top: auto; }
+.m-end [data-control="undo"] { flex-direction: row !important; gap: 7px !important; padding: 2px 16px 2px 12px !important; font-size: max(16px, calc(24 * var(--u))) !important; }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
 .m-end nav .m-way.m-main { font-size: max(19px, calc(32 * var(--u))); }
 .m-initials.m-initials, .m-initials.m-initials:is(:hover, :active) { display: flex; flex-wrap: wrap; align-items: center; gap: calc(5 * var(--u)); width: 100%; min-height: 0; padding: calc(4 * var(--u)) 0; background: none; border: none; border-image: none; box-shadow: none; color: ${INK.iron}; text-align: left; }
@@ -376,4 +332,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${OFFERS}\n${ENTRY_CSS}\n${PLUS_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${TITLE_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

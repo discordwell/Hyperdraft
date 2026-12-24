@@ -23,7 +23,7 @@ import { fightOf } from "../../test/helpers/fight.ts";
 import { Fight, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
-import { INTENT_ROOM, perchOf, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
+import { intentRoom, perchOf, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
 import { handUid, lay } from "./pack.tsx";
@@ -174,18 +174,14 @@ describe("a finger's tap on a hand card (LN503)", () => {
 
 // ---- the verifier's finding 1: the phone's own faults -------------------------------------------------------------------
 
-/** How far an intent chip's press area stands over its row's foot on a phone: its 21 px drawing and half the tap round it. */
-const CHIP_ABOVE = 21 + Math.ceil((PHONE.tap - 21) / 2);
 
 describe("the fight on a phone", () => {
-  it("keeps every foe's intent under the run bar: its chips' press areas, a tap high round each chip, stand under its foot", () => {
-    // An intent's chip is drawn 21 px high at the plates' unit (measured in the build) and pressed as a tap's square round it.
-    expect(INTENT_ROOM).toBeGreaterThanOrEqual(CHIP_ABOVE);
+  it("keeps the whole of what a foe is about to do on the page, over his head", () => {
     for (const [w, h] of PHONE_GRID) {
       const box = phoneBox(w, h);
       for (const foes of [[{ uid: 1, enemy: "velvet" }, { uid: 2, enemy: "rails_bailiff" }, { uid: 3, enemy: "rails_bailiff" }, { uid: 4, enemy: "bailiff_flip" }], [{ uid: 1, enemy: "pay_wagon" }, { uid: 2, enemy: "bailiff_spin" }]]) {
         const l = phoneLayoutOf(box, foes, foes[0]!.enemy === "velvet" ? "last-park" : "holy-ground");
-        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
+        for (const f of l.foes) expect(f.intent.y - intentRoom(l.u, foes.length), `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
       }
     }
   });
@@ -197,7 +193,7 @@ describe("the fight on a phone", () => {
     for (const [w, h] of PHONE_GRID) {
       const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "receiver" }], "last-park");
       expect(l.hero.height * DRAWN_SHARE, `Scuff beside the Receiver at ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
-      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
+      for (const f of l.foes) expect(f.intent.y - intentRoom(l.u, 1), `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
     }
   });
 

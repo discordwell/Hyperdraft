@@ -23,7 +23,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import client, { LOOK_LINE } from "../index.tsx";
+import client, { LOOK_ASKS, LOOK_LINE } from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { fightLayout, pileCards, presentedHand } from "../table.tsx";
 
@@ -86,7 +86,7 @@ describe("Sneak Peek through the shared look", () => {
     expect(look?.cards.map((c) => c.uid)).toEqual(encOf(s).pending === null ? [] : (encOf(s).pending as { choice: { revealed: number[] } }).choice.revealed);
     const markup = markupOf(store);
     expect(panelOrder(markup)).toEqual(look!.cards.map((c) => c.uid));
-    expect(markup).toContain(LOOK_LINE(3));
+    expect(markup).toContain(`>${LOOK_ASKS}<`);
     // DONE answers with the cards as shown: the engine's first listed answer.
     const first = store.getSnapshot().legal[0]!.key as string;
     expect(onPage(markup, `${sortSel.done}[data-action-key="${first}"]`)).toBe(true);
@@ -183,7 +183,9 @@ describe("Sneak Peek through the shared look", () => {
     const s = press(s0, `play:${peekUid(s0)}`);
     const store = storeAt(s);
     const markup = markupOf(store);
-    expect(markup).toContain(LOOK_LINE(3));
+    // Under the pointer on the look's own words, and in no sentence on the page (the owner's rule, 2026-12-23).
+    expect(markup).toContain(`data-tip-line="${LOOK_LINE(3)}"`);
+    expect(markup).not.toContain(`>${LOOK_LINE(3)}<`);
     expect(markup).not.toContain(SORT_WORDS.line(3));
     const shown = sortChoiceOf(store.obs())!.cards.map((c) => c.uid);
     const order = moveTo(shown, shown[2]!, 0);

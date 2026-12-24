@@ -114,7 +114,7 @@ const act3: Found = {
   the_undertaker: { the_register: "Nine burials, all paid by the League.", the_one_thats_nailed_shut: "Scratches, on the inside of a coffin." },
   the_quiet_house: { the_linen_room: "Forty beds, and every one asleep.", the_charts: "Everyone came for a week. Nobody left." },
   the_croupier: { the_wheel: "The wheel stops wherever he wants it.", the_house_book: "The losers sign. The Trust collects." },
-  the_other_mr_sloane: { which_of_us_signed_it: "You both signed. It's the same hand." },
+  the_other_mr_sloane: { which_of_us_signed_it: "He signed it with his left hand." },
   the_bailiff_calls: { read_the_writ: "Everything you own, down to your name.", whose_name_is_on_it: "You witnessed the writ yourself, in 1921." },
   dead_letter_office: { the_pigeonhole: "A bill from the Trust, dated 1921." },
   the_funhouse: { which_one_is_the_door: "The door's the mirror you're not in." },

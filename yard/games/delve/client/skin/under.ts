@@ -3,7 +3,7 @@
 // out on it, under the moon. Rock all round, roots through the roof, and no sky.
 
 import { GROUND, INK as I, tone } from "../skin.tsx";
-import { groundAt } from "./land.ts";
+import { FAR, groundAt, onStage } from "./land.ts";
 import type { Raster } from "./voxels.ts";
 import { noise } from "./voxels.ts";
 
@@ -114,7 +114,13 @@ function fallen(r: Raster) {
 function ring(r: Raster) {
   const round=(f: number) => Math.sqrt(Math.max(0,1-((f-.5)/.54)**2)), mid=groundAt(r,r.w*.5,20,1);
   r.lamp(mid.x,34,mid.z,90,4);
-  cave(r, f => .5+.46*round(f), f => .8-.56*round(f));
+  const roof=(f: number) => .5+.46*round(f), over=[...Array(10).keys()].map(i => -12+10*(Math.round((r.w*.33+12)/10)+(i%2 ? -1 : 1)*(i+1>>1))).find(a => noise(a,83)%3===0);
+  cave(r, roof, f => .8-.56*round(f));
+  // One of the roots over the ring drips.
+  if (over!==undefined) {
+    const {x,z}=groundAt(r,over,0,2), tip=onStage(r,[x+7,Math.round(r.h*roof(over/r.w))+noise(over,83)%7-8-noise(over,7)%9,z+3]);
+    r.stirs({ what: "falls", ink: tone(I.drip,-4), drop: true },tip.x-1,FAR,3,tip.up-FAR);
+  }
   for (const [i, f] of [.4,.6,.295,.7,.19,.815,.07,.925].entries()) {
     const near=1-round(f), {x,z}=groundAt(r,r.w*f,Math.round(24-8*near),1), broken=f===BROKE;
     standing(r,x,z,Math.round((30+34*near)*(broken ? .5 : 1))+noise(i,9)%5,Math.round(11+7*near),i);
@@ -139,8 +145,8 @@ function openAt({ at, wide, foot, top }: Mouth, f: number): readonly [number, nu
 
 /** So far, in cells, does a lamp of hers light the rock. */
 const LIT = 70;
-/** Where two pairs of props stand, by how deep: their middles in shares of the stage, how wide and how high. */
-const PROPS = [[[.16,54,60],[.87,58,56]], [[.045,48,60],[.93,50,58]], [[.44,60,56],[.98,46,60]]] as const;
+/** Where two pairs of props stand under the chink: their middles in shares of the stage, how wide and how high. The caves under that one have a shape of their own (places/caves.ts). */
+const PROPS = [[.16,54,60],[.87,58,56]] as const;
 /** The cave of a stop so many under the meadow, over the night it is open to; `lamps`: where hers stand. */
 export function cavern(r: Raster, deep: number, lamps: readonly { readonly x: number; readonly y: number; readonly z: number }[]) {
   for (const {x,y,z} of lamps) r.lamp(x,y+12,z,LIT,6);
@@ -164,9 +170,9 @@ export function cavern(r: Raster, deep: number, lamps: readonly { readonly x: nu
     hangs(r,x,z,high,seed,noise(a,7)%(open===null ? 7+4*deep : 6));
   }
   r.layer();
-  for (const [f, wide, high] of PROPS[deep-MOUTHS.length] ?? []) {
+  if (deep===MOUTHS.length) for (const [f, wide, high] of PROPS) {
     const {x,z}=groundAt(r,r.w*f,14,1);
-    props(r,x-wide/2,z,wide,high,deep%2 ? 3 : 0);
+    props(r,x-wide/2,z,wide,high,3);
   }
 }
 /** The moon's ray through a chink: a slanted band from it over the wall to the floor, broken at its edges; `open`: the night itself. */

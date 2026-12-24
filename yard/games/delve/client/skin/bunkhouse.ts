@@ -6,7 +6,7 @@
 import { INK as I } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
 import { groundAt, heights, land, room, type Lamps } from "./land.ts";
-import type { Grain, Lives, Raster } from "./voxels.ts";
+import type { Grain, Kind, Raster } from "./voxels.ts";
 import { morning, night, yard } from "./world.ts";
 
 /** Where the shelter stands in a page: the left edge of its first room, from one room's to the next's, and how high its front stands. */
@@ -190,7 +190,7 @@ export function bunkhouse(place: Place, w: number, h: number, rooms: Rooms, glow
       for (let c=0;c<deep;c+=8) r.box(x-6,STEP+b,z+c,3,high,Math.min(8,deep-c),I.stone,"rock",lit-3-(c/8+b/8)%2,b+c);
     }
     /** What lives of the room while its fire or its lamp is lit (alive.ts), in its own units. */
-    const lives = (what: Lives["what"], a: number, b: number, c: number, wide: number, high: number, far: number) => { if (glow[i] !== "out") r.lives(what,x+a*u,STEP+b*u,z+c*u,wide*u,high*u,far*u); };
+    const lives = (what: Kind, a: number, b: number, c: number, wide: number, high: number, far: number) => { if (glow[i] !== "out") r.lives(what,x+a*u,STEP+b*u,z+c*u,wide*u,high*u,far*u); };
     const stack = (a: number, y: number, wide: number) => {
       chimney(from(put,a,0,deep/u-3),y,wide,tall/u+9-y);
       lives("smoke",a,tall/u+9,deep/u-3,wide,1.5,4);

@@ -15,7 +15,7 @@ export const INK = {
   work: "#FFD544", workDeep: "#987329", lamp: "#FFF6AC", moss: "#CDE857", rime: "#F2FAFF", unread: "#345875",
   wood: "#B39363", stone: "#94A7AB", bluesilver: "#76CFFF", lakeIron: "#1EC598", rootsMetal: "#F36745",
   uncommon: "#168BD6", rare: "#8543BE", azure: "#3396C7", roseLight: "#8BD4C2", gemLight: "#F0A74F", slateLight: "#C2D7DB",
-  skin: "#E7A36A", hair: "#593F42", coat: "#E7AE23", scarf: "#D64638", trouser: "#344867", pack: "#577F71",
+  skin: "#E7A36A", hair: "#593F42", braid: "#8A4A30", lips: "#B4553F", coat: "#E7AE23", scarf: "#D64638", trouser: "#344867", pack: "#577F71",
   fur: "#92938A", furDeep: "#615251", furPale: "#EBE2CB", mane: "#443843", eye: "#FFF9DE",
   shell: "#CB5866", shellDeep: "#84435E", folk: "#729190", folkDeep: "#374357", mask: "#DDD1AD", litEye: "#FFDF69",
   mantle: "#396579", mantleDeep: "#225958", crown: "#F6B92E", beard: "#EFE1C4", dress: "#A73422", apron: "#278078",
@@ -48,6 +48,15 @@ export function ramp(ink: string): readonly string[] {
     ramps.set(ink, values);
   }
   return values;
+}
+
+const tints = new Map<string, string>();
+/** `ink` with `much` of the colour of a light on it. */
+export function tinted(ink: string, light: string, much = .3): string {
+  const key = `${ink}${light}${much}`;
+  let value = tints.get(key);
+  if (value === undefined) tints.set(key, value = "#" + [1, 3, 5].map(i => Math.round(parseInt(ink.slice(i, i+2), 16)*(1-much)+parseInt(light.slice(i, i+2), 16)*much).toString(16).padStart(2, "0")).join("").toUpperCase());
+  return value;
 }
 
 export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
@@ -104,7 +113,7 @@ export const RUN = {
   dug: "#A69658",
 } as const;
 
-/** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`): the ink a card's frame, a seam's vein and the run bar's ore take. */
+/** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`): the ink a card's frame, a seam's vein and her belt's ore take. */
 export const METAL: { readonly [T in (typeof TIER_NAMES)[number]]: string } = {
   wood: INK.wood,
   stone: INK.stone,
@@ -175,7 +184,7 @@ export const voxel: Skin = {
     wall: RUN.shut[1],
     floor: RUN.shut[2],
     sky: RUN.sky,
-    // The run bar and the fight's hand band (bar.tsx `BAR_INK`, fight.tsx): the furniture's dark slab of low colour.
+    // The furniture's dark slab of low colour (fight.tsx).
     band: INK.bar,
     block: GROUND.fell.course,
     deep: GROUND.fell.under,
@@ -253,7 +262,7 @@ export function cardFrame(tier: number): CSSProperties {
   return { "--card-frame": `var(--game-metal-${name})` } as CSSProperties;
 }
 
-/** The ring round a thing of the King's keepers' kit on the run bar (bar.tsx `KitThing`; A4 r3, LN470): the gold ink. */
+/** The ring round a thing of the King's keepers' kit in a phone's list (phone/views.tsx; A4 r3, LN470): the gold ink. */
 export const KIT_RING: CSSProperties = { outline: `1px solid ${INK.gold}` };
 
 /** The template's drawing inks, by its names, in the voxel's: what a file of the client that draws in code may read. */

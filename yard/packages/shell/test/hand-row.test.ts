@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { HandSpot } from "../src/ui/hand/lay.ts";
-import { RAISED, layHand } from "../src/ui/hand/lay.ts";
+import { RAISED, layHand, reachOf } from "../src/ui/hand/lay.ts";
 import type { Row, Strip } from "../src/ui/hand/row.ts";
 import { answers, goAside, inSight, placeAt, standAside, stays } from "../src/ui/hand/row.ts";
 
@@ -42,6 +42,18 @@ describe("how a hand lies", () => {
     expect(layHand(9, 1277, LAY)[0]).toMatchObject({ narrow: true, w: 167, inSight: 126 });
     expect(layHand(12, 1277, LAY)[0]).toMatchObject({ narrow: true, w: 167, inSight: 88 });
     expect(layHand(12, 1052, LAY)[0]!.inSight).toBeGreaterThanOrEqual(60);
+  });
+
+  // Regression (a lead's look at a hand, 2026-12-23): what a page keeps its tooltips clear of was the row alone, and a card's
+  // words lay on the corners of the cards that lean beside it.
+  it("takes as much of the page as its cards do, the corners of those that lean among it", () => {
+    const row = { x: 100, y: 600, w: 1277, h: 218 };
+    const spots = layHand(8, row.w, LAY);
+    expect(reachOf(row, spots)).toEqual(row);
+    // A card 150 by 218 that leans 4 degrees has its upper corner 5 px over its place.
+    const leans = reachOf(row, spots.map((s, i) => ({ ...s, lean: i === 2 ? -4 : 0 })));
+    expect([Math.round(leans.y), Math.round(leans.y + leans.h)]).toEqual([595, 823]);
+    expect(reachOf(row, spots.map((s) => ({ ...s, y: -12 }))).y).toBe(588);
   });
 
   // Told by a lead (2026-12-23): at eight and nine cards side by side the others showed less while one was raised.
@@ -199,6 +211,10 @@ describe("a raised card", () => {
     expect([Math.round(x), w]).toEqual([90, 120]);
     // The last one lies under nobody, so it cannot show less: it stands whole at the row's end.
     expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 210, 300]);
+    // Unless a game needs it wider, for its words: then they give that much more, alike still.
+    const words = goAside(row, 1, 160, within(400), undefined, 160);
+    expect([Math.round(words.x), words.w]).toEqual([70, 160]);
+    expect(row.map((s, i) => Math.round(s.x + words.by[i]!))).toEqual([0, 100, 230, 300]);
   });
 });
 

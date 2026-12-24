@@ -30,6 +30,7 @@ const SIGNS = {
   rerun: `${ROCKET(10, 18)}${ROCKET(32, 44)}`,
   over: '<path d="M6 60C6 34 18 20 38 19V6L62 26L38 46V33C26 33 19 42 18 60Z"/>',
   seal: '<path d="M4 6H60V15H4ZM8 19H56V27H8ZM8 31H56V39H8ZM8 43H56V51H8ZM4 55H60V61H4Z"/>',
+  roll: `<path d="M17 28H27V22H37V28H47L42 39H22Z"/>${[0, 180].map((d) => `<path transform="rotate(${d} 32 32)" d="M4 24A29 29 0 0 1 51 10L56 4L60 25L39 24L44 18A19 19 0 0 0 14 27Z"/>`).join('')}`, // she from ahead, and round she goes
   hold: '<path d="M2 20H18L24 26H42V38H24L18 44H2Z"/><path d="M48 6H56V58H48Z"/>',
   jammed: '<path d="M12 4L32 24L52 4L60 12L40 32L60 52L52 60L32 40L12 60L4 52L24 32L4 12Z"/>',
 }

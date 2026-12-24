@@ -10,7 +10,7 @@ import { parseArgs } from "node:util";
 import { graphicsOf } from "../../loops/client.ts";
 import { needClient } from "../../loops/steps.ts";
 import { type Page, pastPanels } from "../../loops/whole.ts";
-import { perform, still } from "../../packages/shell/gfx/drive.ts";
+import { begin, perform, still } from "../../packages/shell/gfx/drive.ts";
 import { serve } from "../../packages/shell/gfx/serve.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import type { ShellHooks } from "../../packages/shell/src/page.ts";
@@ -51,13 +51,12 @@ function watch(): void {
 export async function play(page: Page, seconds: number): Promise<Seen> {
   const end = Date.now() + seconds * 1000;
   await page.evaluate(watch);
-  await still(page, 10_000).catch(() => undefined);
-  // A title begins a run at one press; an older one has a page more.
-  for (const control of (await page.locator('[data-control="new-regular"]').count()) > 0 ? ["new-regular"] : ["new-run", "start"]) {
+  const press = async (at: string): Promise<void> => {
     await still(page, 10_000).catch(() => undefined);
-    await page.locator(`[data-control="${control}"]`).first().click({ timeout: 5000 }).catch(() => undefined);
+    await page.locator(at).first().click({ timeout: 5000 });
     await page.waitForTimeout(900);
-  }
+  };
+  await begin(page, { press }).catch(() => undefined);
   for (let n = 1; Date.now() < end; n++) {
     await still(page, 8000).catch(() => undefined);
     await pastPanels(page).catch(() => undefined);

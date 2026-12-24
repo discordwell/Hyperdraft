@@ -9,14 +9,14 @@
 // Round 1's engine (the pen, tag beast-v0.5) kept a door of its own beside the pack's state, under schema SCHEMA * 100 +
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
-import type { Action, Difficulty, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, RunSetup, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import type { Action, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RunSetup, View } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, dealtAct, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
+import { runRow } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
@@ -154,10 +154,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  // As the fight paid it. Regression (a first-time player, 2026-12-22): Mixed Bag taken from this very page counted the
-  // fight's cells again, and the page said +25 where the purse had gained 16.
-  const mixed = block?.mixed ?? trophiesOf({ run: state.run } as never).mixed_bag;
-  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
+  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
   // number its close drew from the tier's range (`caseGold`), on the fight's key, as the plan entered it (run/map.ts
@@ -174,14 +171,14 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: x.by === undefined ? "Trophies" : TROPHIES[x.by].name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, glyph: "liked" as const })),
   ];
   // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
   if (oneHandOf(g, last) !== null) {
     const signs = (block?.extra ?? []).reduce((n, x) => n + (x.from === "rung" ? x.n : 0), 0);
-    return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], mixed: false, ...(extra.length === 0 ? {} : { extra }) };
+    return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], ...(extra.length === 0 ? {} : { extra }) };
   }
-  return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
+  return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
 
 /** The bonus taken in place of the prize money of the fight just won (`BeastObs.bonusTaken`): the pay the block notes as given back for it (steps.ts). */
@@ -232,6 +229,9 @@ export function goesOn(state: GameState): GameState | null {
   return continueRetired(game, { ...state, screen: { ...s, enc: { ...s.enc, mech: { ...s.enc.mech, [CAGE]: filled } } } });
 }
 
+/** Each act's last fight as this run was dealt it (core run/deal.ts), in the acts' order: a map says from the first act on how the Doorman comes. */
+const bossesDealt = (g: Game, run: GameState["run"]): BeastObs["bosses"] => g.content.acts.map((a) => dealtAct(a, run).boss.fallback);
+
 /** The page's observation of a state; `ahead` as `turnFrom` takes it. */
 function observed(state: BeastState, ahead = true): BeastObs {
   const g = played(state);
@@ -239,13 +239,22 @@ function observed(state: BeastState, ahead = true): BeastObs {
   const block = blockOf(state);
   const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
   const owed = (dares?.owed ?? []).slice();
-  const page: BeastObs = { ...o, turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  const page: BeastObs = { ...o, bosses: bossesDealt(g, state.run), turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
   seen.set(page, state);
   return page;
 }
 
 /** A state's counts as the page gives them, for a check that steps through many: nothing of what each play would do from there. */
 export const counted = (state: BeastState): BeastObs => observed(state, false);
+
+/**
+ * The run each case was last met in: an act ends on a boss not met yet (core `dealFor`). Regression (2026-12-24): a page
+ * opened again forgot them all. One who played while every act had one boss has met those.
+ */
+function metOf(r: Partial<Profile>): Readonly<Record<string, number>> {
+  if (typeof r.met === "object" && r.met !== null) return Object.fromEntries(Object.entries(r.met).filter(([, run]) => typeof run === "number"));
+  return typeof r.runsPlayed === "number" && r.runsPlayed > 0 ? Object.fromEntries(game.content.acts.map((a) => [a.boss.fallback, 1])) : {};
+}
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
@@ -309,7 +318,12 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
+      return {
+        runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0,
+        coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [],
+        ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }),
+        met: metOf(r),
+      };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),

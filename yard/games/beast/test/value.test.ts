@@ -167,7 +167,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
 
   // LN354 (T5 r7; ask T5-leaf-after-end): the search reads the value after the turn's end and the things' turn, with the
   // hand discarded and the cage empty. Three terms priced a hand or a cage the turn's end had not judged, and no leaf
-  // read them: the door as the turn's end would leave it, the Fright the hand could land, and the big noise and
+  // read them: the door as the turn's end would leave it, the Fright the hand could land, and the turn's Loud and
   // Megaphone by the readers in hand. Each moved the value here before they went.
   it("LN354: the value reads no card in hand and no cage the turn's end has not judged", () => {
     const base = (hand: readonly KindKey[], f: (c: ReturnType<typeof cageIn>, es: ReturnType<typeof read>) => void = () => {}) =>
@@ -184,7 +184,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
         p.discard = [];
       });
     const none = value(emptyHand(base([])));
-    // A hand that reaches the moth's nerve, and one of Air Horn under a big noise of 12 with Megaphone down.
+    // A hand that reaches the moth's nerve, and one of Air Horn under a Loud of 12 with Megaphone down.
     expect(value(base(["surprise"]))).toBeCloseTo(none, 9);
     expect(value(base(["air_horn", "wall_of_sound"], (c) => {
       c.noise = 12;
@@ -241,8 +241,8 @@ describe("the cage's value: its state in health at a search's leaf", () => {
   });
 
   it("a won fight's leaf carries the cells' prize money, by the square of their heads, and only that is multiplied by runWorth", () => {
-    const won = (cells: readonly (readonly ("safe" | "euclid" | "keter")[])[], trophies: readonly TrophyKey[] = []) =>
-      edit(fightOf("moth", STARTER_DECK, { trophies }), (es, c) => {
+    const won = (cells: readonly (readonly ("safe" | "euclid" | "keter")[])[]) =>
+      edit(fightOf("moth", STARTER_DECK), (es, c) => {
         c.cells = cells.map((classes) => ({ heads: classes.length, kinds: [], classes: [...classes], row: 0, hundred: false }));
         es.enc.enemies = [];
         es.enc.outcome = "victory";
@@ -252,8 +252,6 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     const s = won([["safe", "safe", "safe"], ["safe"], ["safe"]]);
     expect(value(s)).toBeCloseTo(11 * prize, 9);
     expect(value(s, fixture, 3)).toBeCloseTo(33 * prize, 9);
-    // Mixed Bag doubles a cell of two classes or more.
-    expect(value(won([["safe", "keter"]], ["mixed_bag"]))).toBeCloseTo(8 * prize, 9);
     // At an open leaf with no cell, runWorth changes nothing.
     const open = fightOf("moths", STARTER_DECK);
     expect(value(open, fixture, 3)).toBeCloseTo(value(open), 9);

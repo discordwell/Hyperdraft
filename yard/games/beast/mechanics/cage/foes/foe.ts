@@ -5,7 +5,7 @@
 // copy, before his play or his turn's end, and the text game says them, so what is shown is what happens and no file
 // words or draws a thing's rule a second time.
 
-import type { FoeAttack } from "../../../../../packages/core/src/index.ts";
+import type { FoeAttack, SizedAttack } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CardInfo, Cell, FoeSign, FoeState, OutKind, ThingView } from "../../types.ts";
 import type { FoldCtx, PointCtx, Points } from "../ops/family.ts";
 
@@ -53,7 +53,7 @@ export type Fall = "shut" | "burst" | "out" | "close" | "gone";
 
 /** The cage's own points (ops/family.ts `Points`) a thing may act at: those that change the fight, and those that fold a number. */
 export const RUN_POINTS = ["turnStart", "turnEnd", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
-export const FOLD_POINTS = ["loud", "hush", "hears", "noisePanic", "room", "heads", "barsLeft", "holdPrice", "cut", "hypeRead", "barsPut", "hypeGiven"] as const;
+export const FOLD_POINTS = ["loud", "hush", "hears", "noisePanic", "room", "heads", "barsLeft", "holdPrice", "hypeRead", "barsPut", "hypeGiven"] as const;
 type RunPoint = (typeof RUN_POINTS)[number];
 type FoldPoint = (typeof FOLD_POINTS)[number];
 type GivenAt<K extends keyof Points> = Parameters<NonNullable<Points[K]>>[0];
@@ -111,6 +111,10 @@ export type Foe = {
    * does to the cage, and Fright that is no card's own, is not missed.
    */
   readonly misses?: (x: FoeSelf) => boolean;
+  /** How many more of this turn's cards reach it, where its rule counts them: with none left it is `misses`. */
+  readonly finds?: (x: FoeSelf) => number;
+  /** How much more Fright on it this turn makes its rule change its move; null where none does now. */
+  readonly brink?: (x: FoeSelf, th: ThingView) => number | null;
   /** Whether it keeps `th`, itself or another, out of the cage now, whatever brings it: more Fright on one at its nerve is panic. `row`: the board, front to back. */
   readonly waits?: (x: FoeSelf & { readonly row: readonly ThingView[] }, th: ThingView) => boolean;
   /**
@@ -162,7 +166,7 @@ export type Foe = {
    */
   readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
-  readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
+  readonly blow?: (x: FoeCtx, as: FoeAttack) => SizedAttack;
   /** Before its move; true when this is in its move's place. */
   readonly acts?: (x: FoeCtx) => boolean | void;
   /** After its move. */

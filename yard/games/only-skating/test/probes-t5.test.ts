@@ -52,6 +52,8 @@ describe("finding 9: no boss or elite idles (LN74, band content.boss-threatens)"
   it("finding 9: every move of a boss or an elite does something", () => {
     for (const e of Object.values(game.content.enemies)) {
       if (e.role !== "boss" && e.role !== "elite") continue;
+      // The Town Clock's one act is its place's: it strikes as her turn ends (test/bosses.test.ts).
+      if (e.id === foe("town_clock")) continue;
       for (const a of e.pattern.actions) expect(a.effect.length, `${e.name}: ${a.name}`).toBeGreaterThan(0);
     }
   });

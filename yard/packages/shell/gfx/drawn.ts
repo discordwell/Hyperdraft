@@ -104,7 +104,7 @@ try {
       continue;
     }
     if (kind === "title" || kind === "newRun" || kind === "ending") {
-      if (!(await press("[data-control=new-run]", "[data-control=start]", "[data-control=again]", "[data-control=to-title]", "[data-move-on]"))) await page.waitForTimeout(300);
+      if (!(await press("[data-control=new-regular]", "[data-control=new-run]", "[data-control=start]", "[data-control=again]", "[data-control=to-title]", "[data-move-on]"))) await page.waitForTimeout(300);
       continue;
     }
     if (!phone && acts % 8 === 3) {

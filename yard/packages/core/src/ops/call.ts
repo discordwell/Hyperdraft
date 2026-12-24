@@ -4,7 +4,7 @@
 // Text: the next wave comes in; then gain 2 Shaken / the next 2 waves come in / the next one waiting comes in, until there are 3 of them
 
 import type { OpModule } from "../rules.ts";
-import { callUpTo, callWave, calledWaves, onInAt } from "../engine/waves.ts";
+import { callUpTo, callWave, calledDo } from "../engine/waves.ts";
 import { clauses } from "../text/render.ts";
 
 export const call: OpModule<"call"> = {
@@ -13,9 +13,9 @@ export const call: OpModule<"call"> = {
     else callUpTo(es, op.upTo);
   },
   text(op, tc) {
-    // What they do as they come in is known as soon as they can be called (engine/waves.ts `onInAt`).
+    // What they do as they come in is known as soon as they can be called (engine/waves.ts `calledDo`).
     const es = tc.combat?.es;
-    const does = es === undefined || op.upTo !== undefined ? [] : calledWaves(es, op.waves).flatMap((i) => onInAt(es, i) ?? []);
+    const does = es === undefined || op.upTo !== undefined ? [] : calledDo(es, op.waves, tc.combat!.ctx.source);
     if (op.upTo === undefined) return `${op.waves === undefined ? "the next wave comes" : `the next ${op.waves} waves come`} in${does.length === 0 ? "" : `; then ${clauses(tc, does)}`}`;
     return `the next one waiting comes in, until there are ${op.upTo} of them`;
   },

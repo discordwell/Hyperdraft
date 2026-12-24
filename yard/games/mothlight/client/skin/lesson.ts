@@ -36,6 +36,18 @@ export const lessonStyle = `
 [data-region="app"]:has([data-still-lesson]) [data-region="lesson"] * { animation: none !important; }
 `;
 
+/** And under "Show me", which has no Skip: whose way it is, in place of how many there are. */
+export const shownStyle = `
+[data-region="lesson"] small { display: none; }
+[data-region="lesson"] b { display: block; font: 400 ${u(24, 15)}/1.2 var(--font-display); text-transform: lowercase; letter-spacing: 0; color: rgb(${LAMP}); }
+[data-region="lesson"] b::first-letter { text-transform: uppercase; }
+[data-region="lesson"] p { font-size: ${u(32, 18)}; }
+[data-region="lesson"] > span:last-child { display: flex; gap: ${u(18, 12)}; }
+[data-region="lesson"] > span:last-child button { margin-top: ${u(8, 4)}; }
+[data-region="lesson"] [data-control="lesson-back"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; }
+body:has([data-region="lesson"]) :is([data-region="undo"], [data-region="page-rules"]) { display: none; }
+`;
+
 /**
  * How long each part takes, in ms at the plain speed. Out: the light gutters down to the lantern and goes (`dies`), it is
  * dark (`dark`), and the lantern is struck and shows the water again (`strikes`). Carried: the dark draws in to the flame

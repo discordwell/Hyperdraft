@@ -2447,7 +2447,7 @@
    "tier": "elite",
    "act": 1,
    "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Shim and Brace for 100 turns.",
-   "foes": "three Standing Stones (30 HP each): Face In (6 block, Rise 1), Lean 8, Topple 10 that batters walls",
+   "foes": "three Leaning Stones (30 HP each): Face In (6 block, Rise 1), Lean 8, Topple 10 that batters walls",
    "itsTurns": "health taken 116, set-up that came due 42, Block spent 32, answered (bare it took health, a card or money) 18, set-up that never came due 12, a card lost 2",
    "reference": {
     "met": 174,
@@ -2776,6 +2776,20 @@
      "runs": 63
     }
    ]
+  },
+  {
+   "case": "delve_fight_308",
+   "name": "The King in His House",
+   "tier": "boss",
+   "act": 3,
+   "beats": "Have a wall with more health than the step on a block in the shadow of a foot: the house falls over and loses its next turn. A second wall under the other foot, or Guard, takes the rest. Each turn of steps is twice as hard as the last, so hit it while it lies."
+  },
+  {
+   "case": "delve_fight_309",
+   "name": "The King in Gold",
+   "tier": "boss",
+   "act": 3,
+   "beats": "Lay the small hits to the left and the heaviest one last: each that is under his number comes off it and off his blow, and the last then goes in whole. At each notch of his bar the number is back, so keep a small hit for after it. What he hangs on is three times as much each turn, so do not wait; before The Great Blow, which passes walls, bring the number down or have Guard."
   }
  ],
  "drafter": {

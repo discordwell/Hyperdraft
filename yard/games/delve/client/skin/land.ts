@@ -3,10 +3,14 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
+import { caveOf } from "./places/caves.ts";
+import { placeOf, type Paving } from "./places/index.ts";
 import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
-import { Raster, noise } from "./voxels.ts";
+import { Raster, noise, type V3 } from "./voxels.ts";
 
 export const BLOCK = 12;
+/** So far up a stage does its floor go, and nothing moves over it. */
+export const FAR = 38;
 /** `middle`: the texel across that the ground is told from. */
 export function land(w: number, h: number, foot = 0, middle = Math.floor(w/2)) {
   return new Raster(w, h, { x: middle, y: foot, cell: BLOCK });
@@ -20,6 +24,9 @@ export function groundAt(r: Pick<Raster, "w">, u: number, v: number, step = BLOC
   return { x: step*Math.round((a-z*5/8)/step), z: step*Math.round(z/step) };
 }
 
+/** Where a point is seen on the stage: how far across it, and how far up. */
+export const onStage = (r: Pick<Raster, "w">, [x, y, z]: V3) => ({ x: Math.floor(r.w/2)+x+z*5/8, up: y-x/4+z/2 });
+
 export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit = true) {
   r.box(x-u,y,z-u,2*u,8*u,2*u,I.oak,"grain");
   for (const j of [7,15]) r.box(x-4*u,y+j*u,z-4*u,8*u,2*u,8*u,I.brass,"steel");
@@ -28,6 +35,12 @@ export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit 
   for (const a of [-3,2]) for (const b of [-3,2])
     r.box(x+a*u,y+9*u,z+b*u,u,6*u,u,I.wood,"grain");
   if (lit) r.lives("lamp",x-3*u,y+9*u,z-3*u,6*u,6*u,6*u);
+}
+
+/** The copper roof of her house: its foot at `y`, over walls that begin at (`x`, `z`). */
+export function herRoof(r: Raster, x: number, y: number, z: number, u: number) {
+  for (let j=0;j<4;j++) for (let i=0;i<4-j;i++)
+    r.box(x+(j*3-2+6*i)*u,y+j*2*u,z-2*u,6*u,2*u,16*u,I.copper,"bed",-2+j%2,j*3+10+6*i+j*2);
 }
 
 /** Her house; not `lit`, its windows are dark. */
@@ -49,9 +62,7 @@ export function house(r: Raster, x: number, y: number, z: number, u: number, lit
     r.lives("window",x+i*u,y+4*u,z-u,3*u,4*u,u);
   }
   put(20,4,4,1,4,4,pane,"glass");
-  for (let j=0;j<4;j++) {
-    for (let i=0;i<4-j;i++) put(j*3-2+6*i,12+j*2,-2,6,2,16,I.copper,"bed",-2+j%2);
-  }
+  herRoof(r,x,y+12*u,z,u);
   put(12,12,6,4,10,4,I.granite,"rock");
   put(11,22,5,6,1,6,I.iron,"steel");
   put(12,23,6,4,1,4,I.peat,"bed");
@@ -139,7 +150,7 @@ export function heights(r: Raster, day: boolean, red = false, ridge: Ridge | nul
 }
 
 /** Her house on its headland over the water, with its fir, at a share `u` of its first size. */
-function headland(r: Raster, a: number, v: number, u: number) {
+export function headland(r: Raster, a: number, v: number, u: number) {
   const {x,z}=groundAt(r,a,v,4), s=10*u;
   for (let i=-2;i<=2;i++) for (let j=-1;j<=1;j++) {
     const high = (Math.abs(i)===2 ? 9 : 14)*u;
@@ -201,6 +212,9 @@ function iceCave(r: Raster) {
     r.box(x+3,roof-long,z+2,5,long,5,I.ice,"glass",-3,seed);
     r.box(x+4,roof-long-4,z+3,2,4,2,I.rime,"glass",-3);
   }
+  // One of them drips yet, beside what is seen of the night.
+  const a = -12+10*Math.round((r.w*.3+12)/10), {x,z} = groundAt(r,a,0,2), tip = onStage(r,[x+5,Math.round(r.h*MOUTH.up)+noise(a,61)%9-9-noise(a,61)%13,z+4]);
+  r.stirs({ what: "falls", ink: tone(I.drip,-3), drop: true },tip.x-1,FAR,3,tip.up-FAR);
   r.layer();
   // Slabs of it stand about the floor's far edge, split and leaning on each other.
   for (const [f, n, tall] of [[.03,4,46],[.15,2,24],[.455,2,30],[.57,2,22],[.7,2,20],[.84,3,34],[.97,4,50]] as const)
@@ -298,7 +312,15 @@ export function gate(r: Raster, x: number, y: number, z: number, u: number, jump
 export const BAY = 60;
 export const hallWall = (w: number, h: number) => ({ from: Math.round(w*.39), foot: Math.floor(h*.44) });
 
-function hall(r: Raster) {
+/** A single crown marks the King's door. The other bays are deep, unlit niches, so the folk in front of them stay distinct. */
+function niche(r: Raster, _i: number, x: number, z: number) {
+  for (let j=0;j<4;j++) {
+    r.box(x-22+5*j,-12,z,44-10*j,37+j*6,7,I.slateDeep,"bed",-4,j);
+    r.box(x-20+5*j,-12,z-1,40-10*j,35+j*6,6,GROUND.hall.sky,"grain",0,j);
+  }
+}
+/** The hall's wall with the King's door in it and its pillars, and in each other bay what `bay` puts there: `i` bays from the door, its middle at `x` on the floor. */
+export function hall(r: Raster, bay: (r: Raster, i: number, x: number, z: number) => void = niche) {
   const {w,h}=r;
   r.fill(0,0,w,h,GROUND.hall.sky);
   for (let a=-16;a<w+16;a+=12) {
@@ -310,14 +332,7 @@ function hall(r: Raster) {
   for (let i=-5;i<6;i++) {
     const {x,z}=groundAt(r,from+i*BAY,foot,1);
     if (!i) gate(r,x,0,z,1);
-    else {
-      // A single crown marks the King's door. The other bays are deep,
-      // unlit niches, so the folk in front of them stay distinct.
-      for (let j=0;j<4;j++) {
-        r.box(x-22+5*j,-12,z,44-10*j,37+j*6,7,I.slateDeep,"bed",-4,j);
-        r.box(x-20+5*j,-12,z-1,40-10*j,35+j*6,6,GROUND.hall.sky,"grain",0,j);
-      }
-    }
+    else bay(r,i,x,z);
     pillar(r,x+22,-20,z-16,h);
     r.box(x+24,15,z-17,8,30,2,I.mantle,"weave");
     r.box(x+27,20,z-18,2,18,2,I.gold,"steel");
@@ -348,8 +363,8 @@ export function posts(w: number, h: number, lit: Lamps): Raster {
   return r;
 }
 
-/** The floor of a place; `grass`: how much of a floor of earth still has the meadow's on it, in eighths. */
-export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }, grass = 0) {
+/** The floor of a place; `grass`: how much of a floor of earth still has the meadow's on it, in eighths; `paving`: the stone it is laid with but for its front edge, where that is not the ground's own. */
+export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }, grass = 0, paving?: Paving) {
   // Ice lies in the blue rock of the caves.
   const ice = p==="ice", g=GROUND[bedrockOf(p)], { hers } = lit;
   const n = Math.ceil(r.w/24)+4;
@@ -366,7 +381,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
     // These are full quarry pavers. Irregular beds of lichen and slate
     // go through the stone, including the exposed returns of the ledge.
     const sod = p==="earth" && noise(i>>1,j>>1,6)%8 < grass;
-    const ink = sod ? (seed%5===0 ? I.hill : GROUND.fell.top) : p==="earth" ? (seed%9===0 ? I.granite : g.top) : ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
+    const ink = paving !== undefined && k > -4 ? paving(seed) : sod ? (seed%5===0 ? I.hill : GROUND.fell.top) : p==="earth" ? (seed%9===0 ? I.granite : g.top) : ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
     r.box(x,-12,z,12,12,12,ink,ice && seed%11===0 ? "glass" : "rock",ice ? shade-1 : shade,seed);
     if (p==="fell" && k===-4) {
       r.box(x,-10,z-1,12,3,13,I.slate,"bed",-3,seed);
@@ -382,7 +397,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
         }
       }
     }
-    if (back && seed%4===0 && p!=="hall" && p!=="rock" && (p!=="earth" || sod)) {
+    if (back && seed%4===0 && paving===undefined && p!=="hall" && p!=="rock" && (p!=="earth" || sod)) {
       const ink = ice ? I.ice : p==="salt" ? I.jade : I.turfLit;
       tuft(r,x+2,z+3,b => noise(i,b),ink,ice || p==="salt"?"glass":"leaf");
     }
@@ -415,8 +430,10 @@ export const grassAt = (hour: Hour): number => hour.round==="cave" && hour.deep=
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
   const ground = groundOf(place,hour);
-  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null, deep = hour.round==="cave" ? hour.deep : null;
-  if (round!==null) under(r,round);
+  const own = placeOf(hour);
+  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null, deep = hour.round==="cave" ? hour.deep : null, cave = hour.round==="cave" ? caveOf(hour) : null;
+  if (own!==null) own.behind(r);
+  else if (round!==null) under(r,round);
   else if (deep!==null) {
     if (mouthOf(deep)!==null) meadow(r,hour);
   }
@@ -425,12 +442,18 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   else hall(r);
   const outside = [...r.pixels], open = (x: number, y: number) => r.pixels[y*w+x]===outside[y*w+x];
   if (ground==="ice") iceCave(r);
-  if (deep!==null) cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
+  if (deep!==null) {
+    cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
+    cave?.behind(r);
+  }
   r.contact().layer();
-  court(r,ground,depth,lamps,grassAt(hour));
+  court(r,ground,depth,own?.burns===undefined ? lamps : { burning: 3, ...lamps, also: [...(lamps?.also ?? []), ...own.burns(r)] },grassAt(hour),own?.paving);
+  own?.stands?.(r);
   if (round!==null) underOn(r,round);
-  if (yard) cutStone(r);
+  if (yard && own===null) cutStone(r);
+  own?.light?.(r);
   if (deep!==null) ray(r,deep,open);
+  cave?.light?.(r);
   // What lives outside is seen through the mouth alone.
   if (ground==="ice" || deep!==null) r.living.forEach((o,i) => {
     if (o.what==="smoke") r.living[i] = { ...o, open };

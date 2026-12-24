@@ -156,8 +156,8 @@ export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, 
 /** Whether a mark says how a thing pairs off in the cage (A Cell for Two). */
 export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id === "leftOver";
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `titles`: what the chips of its cards' own marks are then titled. `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly titles?: Readonly<Record<string, string>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -203,12 +203,12 @@ export type PlayPreview = {
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
-/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), A Hundred Days' one, Cage Match's fighters at each face, and There, There's one. */
-export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "brawlOn" | "soothe";
+/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), A Hundred Days' one, Cage Match's fighters, and There, There's one. */
+export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "soothe";
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
 export type CageTurn = {
-  /** The cage's view (`observation.screen.mech.cage`, cage `observe`): bars over push, each thing, Hype, the big noise, the picks. */
+  /** The cage's view (`observation.screen.mech.cage`, cage `observe`): bars over push, each thing, Hype, the turn's Loud, the picks. */
   readonly cage: CageView;
   /** The dare's view (`observation.screen.mech.dare`): open dares as chips with their bet, forfeit and pay. */
   readonly dare: DareView;
@@ -265,6 +265,8 @@ export type FallenIn = (runSeed: number, act: number, row: number, caseId: strin
  * wrapper, so every page of the template that reads an `Observation` reads this one unchanged.
  */
 export type BeastObs = Observation & {
+  /** Each act's last fight as the run was dealt it, by its case, in the acts' order (engine.tsx `bossesDealt`). */
+  readonly bosses: readonly string[];
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */
@@ -275,8 +277,6 @@ export type BeastObs = Observation & {
   readonly wonLast: string | null;
   /** The forfeits of dares lost as a room cleared, owed at the next fight's first turn (the dare's run state, `owed`). */
   readonly owed: readonly number[];
-  /** The bars the last fight's won dares put up in the next, or put up in this one (the dare's run state, `ahead`); absent with none. */
-  readonly ahead?: number;
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
   /**
@@ -296,14 +296,14 @@ export type BeastObs = Observation & {
 };
 
 /**
- * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
- * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all. `tier`:
+ * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each
+ * cell of the fight, in the order shut, and the pay in all. `tier`:
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
- * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `short`: a word for it where a phone has no room; `glyph`: its mark there, beside others.
+ * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `glyph`: its mark on a phone.
  */
-export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -384,6 +384,10 @@ export type Local = {
 export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   /** What his trophies healed him once the fight was over, as it is told (slice.tsx `healedWon`); absent: nothing. */
   readonly healed?: number;
+  /** What it paid has been counted on the page, and has rung out (views.tsx `usePurseWaits`): the act's music comes back (audio.ts `hush`; 2026-12-23). */
+  readonly counted?: true;
+  /** The fight paid the room's bonus as it was won. */
+  readonly bonus?: true;
 };
 
 /**
@@ -454,6 +458,13 @@ export type CageTold = {
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
   readonly lampsAt?: number;
+  /** The card the Grey Man's field is taking, in the hand, on its way to his palm or wiped out in it (palm.tsx; 2026-12-23); `palmAt`: when that was told, and then when the wipe was. */
+  readonly palm?: number;
+  readonly palmAt?: number;
+  /** The Grey Man's first blow of the fight is on: the lamps go out for it (his-lights.tsx; 2026-12-23). */
+  readonly lays?: true;
+  /** His Wipe It Clean is on, in the dark, until the next turn begins. */
+  readonly wipes?: true;
   /** The quiet before a boss (quiet.ts): the `tape` runs, then it has stopped and he is `named` over the door; `quietAt`: when that was told. */
   readonly quiet?: "tape" | "named";
   readonly quietAt?: number;
@@ -469,6 +480,8 @@ export type Msg =
   | { readonly t: "lit" }
   /** The tape has stopped, and the boss's name is up (tape.tsx). */
   | { readonly t: "named" }
+  /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
+  | { readonly t: "counted" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -585,6 +598,8 @@ export const ZONE = {
   wall: "wall",
   /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
   field: "field",
+  /** The Grey Man's palm: the card his field takes is wiped out in it (palm.tsx). */
+  palm: "palm",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -613,6 +628,8 @@ export const CONTROL = {
   /** That door itself, which goes in too when it is pressed (2026-12-23). */
   openDoor: "open-door",
   deck: "deck",
+  /** The deck's sign in the corner, before the map's (finder.tsx). */
+  deckKey: "deck-key",
   map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
@@ -648,7 +665,7 @@ export const VALUE = {
   /** Cards in the Cardboard Box until his next turn, and the cards he starts that turn with. */
   box: "box",
   nextHand: "next-hand",
-  /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
+  /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the turn's Loud; the Stick of Chalk. */
   bars: "bars",
   push: "push",
   short: "short",
@@ -703,12 +720,12 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "box",
+  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "gone", "box",
   // the dress (LN17, LN24, LN25): an eye and a count, a thumbs-up, a bell, the play triangle
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
   "loud", "quiet", "block", "bars", "scare",
-  // the cage: the cage, the push, the bars short, Hype, the big noise, the Stick of Chalk, the powers down, the ends, and
+  // the cage: the cage, the push, the bars short, Hype, the turn's Loud, the Stick of Chalk, the powers down, the ends, and
   // the calm (Hold Still takes the panic off everything in the cage, Duck half of it; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // 2026-12-22: the end that takes the last of his health
@@ -722,13 +739,15 @@ export const GLYPHS = [
   // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
   "mark", "aimed",
   // intents: a blow, a cut of the bars, a boss's call, a move lost, unread
-  "hit", "cut", "call", "lost", "unread",
+  "hit", "cut", "noBars", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and the keys on his ring
   "swing", "key",
   // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
+  "takes", "takesNone",
   // 2026-12-22, A Cell for Two: a thing in the cage with someone, and one left over
   "paired", "leftOver",
   // 2026-12-22: a thing that winds up, with what its next move hits for
@@ -743,7 +762,7 @@ export const GLYPHS = [
   "fight", "hard", "unknown", "stores", "rest", "page", "shop", "boss", "left", "waits",
   // G2: a card's raised face (the deck's toggle, a raised face shown anywhere); the cover's past videos and the Site's
   // book; Act 3's last stop, the front gate, where what he walked past waits
-  "raised", "videos", "book", "gate",
+  "raised", "lowered", "videos", "book", "gate",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -760,10 +779,10 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   follows: "runs",
   shutsDoor: "shut",
   walksOut: "burst",
-  noBars: "block",
+  noBars: "noBars",
   stepsOut: "burst",
   letOut: "burst",
-  walksIn: "push",
+  walksIn: "into",
   rams: "hit",
   cuts: "hit",
   sits: "lost",
@@ -778,10 +797,10 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   pulled: "burst",
   takes: "net",
   givesBack: "draw",
-  burns: "cell",
+  burns: "burst",
   eatsInside: "quiet",
   eatsOutside: "quiet",
-  stepsIn: "block",
+  stepsIn: "aimed",
   tomorrow: "waits",
   swells: "push",
   copies: "push",
@@ -790,13 +809,13 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   caught: "scare",
   sinks: "hiding",
   ticks: "exact",
-  blots: "cut",
+  blots: "exact",
   fills: "exact",
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",
-  halves: "cut",
-  leaves: "discard",
+  halves: "lowered",
+  leaves: "raised",
   winds: "winds",
   windsLong: "winds",
 };
@@ -990,7 +1009,7 @@ export type ThingLineProps = {
  */
 export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
-/** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
+/** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
 
 /** A dare the replay has told judged: won and what it paid, or lost and its forfeit. */
@@ -1063,9 +1082,10 @@ export type Seam = { readonly ended: number; readonly began: number; readonly na
 /**
  * One act's plan as he left it (story 6.1, "The record": "At the end of a run the three plans are its history"): the
  * act, and its map as the run page drew it at the act's end, the rooms he went through `been: "taken"` (each a door he
- * shut and chalked) and the rooms walked past `been: "passed"`.
+ * shut and chalked) and the rooms walked past `been: "passed"`. `last`: the case its act ended on; absent on one kept
+ * before 2026-12-24, when every act had one.
  */
-export type KeptPlan = { readonly act: number; readonly map: MapFacts };
+export type KeptPlan = { readonly act: number; readonly map: MapFacts; readonly last?: string };
 
 /**
  * A past video: one finished run on this device (screens.json "Run history and compendium": "Past runs are his past

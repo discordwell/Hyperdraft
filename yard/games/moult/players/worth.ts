@@ -268,7 +268,7 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const s = es.enc.mech![MOULT] as unknown as Kept;
   const p = es.enc.player;
   const st = { ...(p.statuses as unknown as { grit: number; exposed: number; shaken: number; bleeding: number }) };
-  // What Strength Powder lent her goes as her turn ends.
+  // What Ground Beetle lent her goes as her turn ends.
   st.grit -= (s as unknown as { things?: { lent?: number } }).things?.lent ?? 0;
   const r = { ...deckRates(es) };
   for (const uid of es.enc.piles.habits) {

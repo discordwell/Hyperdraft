@@ -118,7 +118,7 @@ describe("the registry: every pool word has one family, the one its part builds"
   it("the families name each status and mark they put on a thing once, apart from the cage's own four (TT-0.4)", () => {
     const names = poolMarkNames();
     expect(names.length).toBe(new Set(names).size);
-    expect(names.filter((n) => ["Cornered", "Spooked", "Starstruck", "a prize"].includes(n))).toEqual([]);
+    expect(names.filter((n) => ["harder hits", "Spooked", "Starstruck", "a prize"].includes(n))).toEqual([]);
   });
 });
 

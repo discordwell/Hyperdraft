@@ -18,8 +18,11 @@ import type { Standing } from "./parts.ts";
 const PAINTED = { w: 1547, h: 505 } as const;
 const WIDE = 152;
 const HIGH = 176;
-/** Each plate's middle, the cab's first; they lap a little. */
-const AT: readonly Point[] = Array.from({ length: PLATES }, (_, i) => ({ x: 1070 - i * (WIDE - 8), y: 312 + (i % 2) * 5 }));
+/** The ones under the cab, and how high they are: they hang from its floor, so that Daisy stands over them, whole. */
+const CAB = { plates: 2, high: 118 } as const;
+const highOf = (i: number): number => (i < CAB.plates ? CAB.high : HIGH);
+/** Each plate's middle, the cab's first; they lap a little, and all end at one height. */
+const AT: readonly Point[] = Array.from({ length: PLATES }, (_, i) => ({ x: 1070 - i * (WIDE - 8), y: 400 - highOf(i) / 2 + (i % 2) * 5 }));
 /** How each hangs: none quite true. */
 const HANGS = [0.014, -0.02, 0.01, -0.012, 0.022, -0.008] as const;
 /** How far over its place a plate comes from, how long it falls, and how long after the one before it. */
@@ -33,14 +36,14 @@ const SHAKES_MS = 380;
 /** A blow just landed on Daisy, for so long: what Block goes then, it took. */
 const JUST_MS = 120;
 
-/** One plate, round the pen's place. */
-function plate(pen: Pen, line: number): void {
-  const [w, h] = [WIDE / 2, HIGH / 2];
+/** Plate `i`, round the pen's place. */
+function plate(pen: Pen, i: number, line: number): void {
+  const [w, h] = [WIDE / 2, highOf(i) / 2];
   const c = 14;
   pen.poly([-w + c, -h, w - c, -h, w, -h + c, w, h - c, w - c, h, -w + c, h, -w, h - c, -w, -h + c], DRAW.steel, line);
   pen.poly([-w + 8, h * 0.32, w - 8, h * 0.02, w - 8, h - c, w - c, h - 8, -w + c, h - 8, -w + 8, h - c], DRAW.iron);
   pen.poly([-w + 18, -h + 10, w - 34, -h + 10, w - 44, -h + 24, -w + 18, -h + 24], DRAW.white);
-  for (const x of [-w + 22, w - 22]) for (const y of [-h + 40, 2, h - 26]) pen.dot(x, y, 8, DRAW.steel, line * 0.6);
+  for (const x of [-w + 22, w - 22]) for (const y of i < CAB.plates ? [-h + 38, h - 24] : [-h + 40, 2, h - 26]) pen.dot(x, y, 8, DRAW.steel, line * 0.6);
 }
 
 type Up = { readonly since: number };
@@ -113,7 +116,7 @@ export class Plates {
     this.marks.add(from, from + ms, (pen, t) => {
       const u = t - from;
       // The land carries off what has left the train.
-      plate(pen.at(x + vx * u + 0.0003 * u * u, y + vy * u + 0.0013 * u * u, HANGS[i]! + spin * u, k * (1 - 0.35 * (u / ms))), 9 * k);
+      plate(pen.at(x + vx * u + 0.0003 * u * u, y + vy * u + 0.0013 * u * u, HANGS[i]! + spin * u, k * (1 - 0.35 * (u / ms))), i, 9 * k);
     });
   }
 
@@ -146,7 +149,7 @@ export class Plates {
           turn += shaken.toward * 0.02 * (1 + shaken.size) * ring;
         }
       }
-      plate(on.pen.at(AT[i]!.x + dx, AT[i]!.y + dy, turn), 9);
+      plate(on.pen.at(AT[i]!.x + dx, AT[i]!.y + dy, turn), i, 9);
     }
   }
 }

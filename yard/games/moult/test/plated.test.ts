@@ -32,7 +32,7 @@ const WAYS: Readonly<Record<string, { readonly relics?: readonly string[]; reado
   "after a moult": { does: ["moult"] },
   "after a moult with Oil for New Joints": { relics: ["oil"], does: ["moult"] },
   "while Soft with Nothing in the Way+": { hand: "teneral+", does: ["play teneral", "moult"] },
-  "drawn by an Wake-Up Rag": { jars: ["ammonia"], hand: "", rest: "crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+", does: ["play jar_ammonia"] },
+  "drawn by an Ammonia Rag": { jars: ["ammonia"], hand: "", rest: "crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+", does: ["play jar_ammonia"] },
   "back by the Robber's Thumb": { relics: ["thumb"], does: ["play crusher", "end"] },
   "for a limb with the Nippers": { relics: ["nippers"], does: [] },
   "as the first attack with Quick Hook": { relics: ["gaff"], does: [] },

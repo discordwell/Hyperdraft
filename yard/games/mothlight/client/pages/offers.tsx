@@ -207,6 +207,7 @@ function Paid({ model }: { readonly model: Model }) {
     // Once for a fight: the next choice of the same reward stands on a page of its own.
     if (paid === null || paid === poured) return;
     poured = paid;
+    if (model.shell.back === true) return;
     const { gold, hp } = pageObs(model)!.run;
     for (const [value, of, now, n] of [["gold", "gold", gold, paid.gold], [valueField.hp(HERO), "health", model.view?.hp ?? hp, paid.health]] as const) {
       const row = ref.current?.querySelector<HTMLElement>(`[data-pours="${of}"]`);

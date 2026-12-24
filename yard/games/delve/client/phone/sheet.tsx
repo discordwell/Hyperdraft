@@ -1,6 +1,6 @@
 // A card read on a phone (the YARD kit, delve stage 2, 2026-12-19): the desk shows a card's words in its tooltip and its
-// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger picks or
-// holds opens its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
+// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger holds opens
+// its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
 // right, where a right thumb reaches, the way to its wiki page under it. A tap on the raised face reads its words; a tap on the face reads the card's
 // again; a tap on the sheet's ground or the close mark shuts it.
 
@@ -13,11 +13,10 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Card } from "../card.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
-import { tierName } from "../../mechanics/course/words.ts";
+import { levelName } from "../../mechanics/course/words.ts";
 import { markedNew } from "../listed.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
-import { withoutPeek } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
 import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
@@ -36,7 +35,7 @@ export type SheetNote = { readonly title: string; readonly line: string };
 
 /** The close mark's words, and the raised face's. */
 export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as const;
-const raisedWords = (name: string, tier: number) => ({ title: `${name}, raised to ${tierName(tier)}`, line: "Tap it to read it raised. Tap the card to read it as it is." });
+const raisedWords = (name: string, tier: number) => ({ title: `${name}, raised to ${levelName(tier)}`, line: "Tap it to read it raised. Tap the card to read it as it is." });
 
 /** A card as a raise makes it, and the tier that is. */
 export type Raised = Faced & { readonly tier: number };
@@ -86,7 +85,7 @@ export function PhoneSheet(props: SheetProps) {
   const s = phoneCardSheet(props.room);
   const shown = up && props.raised !== null ? props.raised : props.faced;
   const tier = up && props.raised !== null ? props.raised.tier : props.tier;
-  const line = withoutPeek(shown.said.line);
+  const { line } = shown.said;
   const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
@@ -114,7 +113,7 @@ export function PhoneSheet(props: SheetProps) {
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {shown.said.title}
         </div>
-        <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{tierName(tier)}</div>
+        <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{`Level ${tier}`}</div>
         {/* Its terms marked, as the desk's tooltip marks them (2026-12-21: they were plain, and a finger had no way to one). */}
         <div data-sheet-line="" style={{ fontSize: px, lineHeight: 1.32 }}>
           <Words text={line} />

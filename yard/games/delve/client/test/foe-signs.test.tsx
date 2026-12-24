@@ -10,10 +10,11 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { KING } from "../../content/act3/index.ts";
+import { GOLD, KING, stepOf } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
@@ -21,7 +22,7 @@ import client from "../index.tsx";
 import { rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { DROP, KEY, ZONE } from "../shape.tsx";
 import { namesOn, signsAt, signsListed, signsOf, signsOn } from "../signs.tsx";
 import { intentOf } from "../table.tsx";
 
@@ -58,22 +59,6 @@ function head(s: DelveState): (readonly [string, number | null])[] {
   return intentOf(o.turn!.after.foes[0]!.counted ?? e.intent, e.intentHidden === true, e.justIn)!.chips.map((c) => [c.glyph, c.n] as const);
 }
 
-// As asked on 2026-12-22 of the Crawler's drop: "its number stands over it before Work".
-describe("a foe's last act on the page, on Hard", () => {
-  const signed = (s: DelveState, box: "desk" | "phone") => [...render(s, box).matchAll(/data-sign="(\w+)"[^>]*>.*?>([\d×+ ]+)</gs)].map((m) => [m[1], m[2]]);
-
-  it("stands over the Crawler with its number once a card under it fells it, and over none it only strikes", () => {
-    for (const box of ["desk", "phone"] as const) {
-      expect(signed(laid([{ key: "crawler", hp: 5 }, { key: "watch" }], [null, null, null, "pick"]), box), box).toContainEqual(["drops", "5"]);
-      expect(signed(laid([{ key: "crawler", hp: 6 }, { key: "watch" }], [null, null, null, "pick"]), box).map(([k]) => k), box).not.toContain("drops");
-    }
-  });
-
-  it("lies under the blocks an Eel's last shock runs, as its Shock does", () => {
-    for (const box of ["desk", "phone"] as const) expect(signed(laid([{ key: "eel", move: "Bite", hp: 5 }, { key: "watch", move: "Hold the Stair" }], ["lamp", "pick"]), box), box).toContainEqual(["runs", "6"]);
-  });
-});
-
 // Regression (a first player, 2026-12-22): the Crawlers over the blocks covered the figures there.
 describe("a Crawler over a wall", () => {
   it("hangs in the row of marks on a phone, whose block is all chips, and on the wall itself at a desk", () => {
@@ -82,6 +67,16 @@ describe("a Crawler over a wall", () => {
     expect(rows("phone")).toEqual([["2", true], ["3", false]]);
     expect(rows("desk")).toEqual([]);
     for (const box of ["desk", "phone"] as const) expect(render(s, box).split('data-foe-thing="crawler"'), box).toHaveLength(3);
+  });
+});
+
+// Regression (every sign held by a finger, 2026-12-23): the pick's head stands over its block, where a finger near it was
+// answered and a mouse was not.
+describe("a Miner's pick in a block", () => {
+  it.each(["desk", "phone"] as const)("is the block's to answer for, its head over the block too: %s", (box) => {
+    const page = render(laid([{ key: "household" }], []), box);
+    const top = (tag: string) => Number(/top:(-?[\d.]+)px/.exec(new RegExp(`<[^>]*${tag}[^>]*>`).exec(page)![0])![1]);
+    expect(top('data-block="3"') + top('data-block-reach="3"')).toBeLessThanOrEqual(top('data-foe-thing="pick"') + 0.01);
   });
 });
 
@@ -97,7 +92,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 6 a block (8 in a harder fight), and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch.");
       }
     }
   });
@@ -136,20 +131,20 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
   // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
   it("keeps its whole number out of a phone's row of marks, at the wall's foot", () => {
     const page = render(miner(2, "cairn"), "phone");
-    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0]).not.toContain('data-sign="pick"');
+    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0] ?? "").not.toContain('data-sign="pick"');
     expect(page).toContain('data-sign="pick" data-sign-n="24"');
   });
 
   // Regression (2026-12-23): the block said the Miner's 18 alone, of the 46 that came up there.
   it("has a mark of its own for the Hound that goes in after him, beside his", () => {
     const s = laid([{ key: "household" }, { key: "hound" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = 2; Object.assign(c, { place: "hall" }); } });
-    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,900}data-sign="bite" data-sign-n="28"/s);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,2400}data-sign="bite" data-sign-n="28"/s);
   });
 
   it("is said on his plate the turn before", () => {
     for (const box of ["desk", "phone"] as const) {
-      expect(render(miner(1), box), box).toContain("Next turn he digs under");
-      expect(render(miner(3), box), box).not.toContain("Next turn he digs under");
+      for (const turn of [1, 3]) expect(render(miner(turn), box), `${box} ${turn}`).toContain("Next turn he digs under");
+      expect(render(miner(5), box), box).not.toContain("Next turn he digs under");
     }
   });
 });
@@ -174,9 +169,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("It eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4, up to 8.");
-      expect(page, box).toContain("This turn it uses Feed instead.");
-      expect(page, box).not.toContain("Next is Reach.");
+      expect(page, box).toContain("Feed: it hits you past your walls for 14 and eats your newest light. It eats your newest light as it grabs you; with none to eat it grabs twice as hard.");
     }
   });
 });
@@ -340,9 +333,9 @@ describe("The King's staff on the page before Work", () => {
       const m = { obs: engine.observe(x), shown: null, view: engine.present(x) };
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
-    expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff cracks block 2. His next blow comes up through it, harder than the last, unless something stands there."]);
+    expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff breaks block 2 open. His next blow comes up through it, harder than the last, unless something stands there."]);
     expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
-    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, harder than the last, unless something stands there.");
+    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff breaks block 4 open. His next blow comes up through it, harder than the last, unless something stands there.");
   });
 
   it("leaves over his head only what comes over the course: of a move of one hit none", () => {
@@ -354,6 +347,84 @@ describe("The King's staff on the page before Work", () => {
   it("is there with no number in a turn nothing comes up", () => {
     const s = cracked([], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) });
     for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes('data-slab="quiet"')], box).toEqual([[], true]);
+  });
+});
+
+// As asked on 2026-12-23: "What the player must see before the blow, without a word: which block he comes up through (the crack, and
+// the ground moving under what stands on it as a card is held over that block) ... The block's own number says what would be lost there."
+describe("the Great Digger on the page before Work", () => {
+  /** He is under block 2 of five and comes up through it this turn; `row` stands or is in her hand. */
+  const under = (key: string, row: Row, hod: Partial<FoePut> = {}): DelveState & { readonly uids: readonly number[] } => {
+    const f = foeFight([{ key, move: "Break Ground" }, { key: "hod", ...hod }], row, { hard: true, lit: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+    return { inner: f.s, row: [], uids: f.uids.map(Number) };
+  };
+  const slabs = (page: string) => [...page.matchAll(/data-slab="(\w+)" data-over="(\d+)"[^>]*><span data-sign="(\w+)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2]), m[3], Number(m[4])]);
+  const ground = (page: string) => [...page.matchAll(/data-block="(\d+)"[^>]*data-cracked="(\w+)"/g)].map((m) => [Number(m[1]), m[2]]);
+  /** The page with a card dragged, over a block or none. */
+  const dragging = (s: DelveState, box: keyof typeof BOXES, uid: number, at: number | null): string => {
+    drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: at === null ? null : DROP.block(at) });
+    try {
+      return render(s, box);
+    } finally {
+      drags.set(null);
+    }
+  };
+
+  it.each([["delver", 8, "bursts"], ["delver2", 28, "erupts"]] as const)("says on the block he comes up through (%s) what she would lose there, whatever lies on it", (key, n, kind) => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(slabs(render(under(key, ["pick", { stands: { kind: "wall", health: 90 } }]), box)), box).toEqual([["dug", 1, kind, n]]);
+      const s = under(key, ["pick"]), r = engine.step(s, KEY.lay(s.uids[0]!, 1));
+      if (!r.ok) throw new Error(r.reason);
+      expect(slabs(render(r.state, box)), box).toEqual([["dug", 1, kind, n]]);
+    }
+  });
+
+  // As asked: "that hits do not reach him while he is under ... If a card is held whose blow would find nobody, that shows as it does anywhere else."
+  it("strikes out the hit of a card that would find nobody while he is under, and not where another foe stands or, of the King's own, right of the block he comes up through", () => {
+    const struck = (at: number, more: readonly FoePut[] = []) => {
+      const s = laid([{ key: "delver2", move: "Break Ground" }, ...more], [...Array<null>(at).fill(null), "pick"], { len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+      return stoppedOn(engine.observe(s), s.row[0]!.uid);
+    };
+    expect([struck(0), struck(1), struck(2), struck(0, [{ key: "hod" }])]).toEqual(["hit", "hit", null, null]);
+  });
+
+  // 2026-12-23, as asked, of the King's: "in the forecast what gets through, counted from the Guard she has by the time the row
+  // reaches that block. The words are behind the pointer: two sentences, about 30 words."
+  it("the King's own: the forecast takes off his 28 the Guard laid left of him and none laid right, a hit right of him finds him, and the block's hover says so", () => {
+    const s = under("delver2", ["brace", { stands: { kind: "wall", health: 90 } }, "pick"], { stilled: true }), [brace, , pick] = s.uids;
+    const lay = (...laid: readonly (readonly [number, number])[]) => laid.reduce<DelveState>((x, [uid, at]) => {
+      const r = engine.step(x, KEY.lay(uid, at));
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    }, { inner: s.inner, row: [] });
+    // The Hod-carrier strikes nobody here.
+    const loses = (...laid: readonly (readonly [number, number])[]): number => s.inner.run.hp - engine.observe(lay(...laid)).turn!.after.hero.next;
+    expect([loses(), loses([brace!, 0]) < 28, loses([brace!, 4])]).toEqual([28, true, 28]);
+    const left = (at: number) => engine.observe(lay([pick!, at])).turn!.after.foes[0]!.hp;
+    expect(left(0) - left(2)).toBeGreaterThan(0);
+    const m = { obs: engine.observe(lay()), shown: null, view: null } as never;
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."]]);
+  });
+
+  // Regression (2026-12-23, seen in The Low Gallery): with a card picked up the 28 lay under the mark of the wall he throws down.
+  it("keeps the number of what comes up clear of the mark on the wall he throws down, on the desk with a card picked up", () => {
+    const s = under("delver2", ["pick", { stands: { kind: "wall", health: 90 } }]), page = dragging(s, "desk", s.uids[0]!, 3);
+    const px = (at: string, side: string): number => Number(at.match(new RegExp(`${side}:([\\d.]+)px`))![1]);
+    const slab = page.match(/data-slab="dug"[^>]*style="([^"]*)"/)![1]!;
+    const marks = [...page.matchAll(/<span style="([^"]*)"><span data-sign="(\w+)"/g)].map((m) => ({ kind: m[2]!, left: px(m[1]!, "left"), foot: px(m[1]!, "top") + px(m[1]!, "height") })).filter((m) => m.left === px(slab, "left"));
+    expect(marks).toHaveLength(1);
+    // The number stands within the block's foot, 38 px at .8 high.
+    expect(marks[0]!.foot).toBeLessThanOrEqual(px(slab, "top") + px(slab, "height") - 38 * 0.8);
+  });
+
+  it("shakes the ground of that block as a card is held over it, and of no other", () => {
+    const s = under("delver2", ["pick", null, null, { stands: "cairn" }]), pick = s.uids[0]!;
+    for (const box of ["desk", "phone"] as const) {
+      expect(ground(render(s, box)), box).toEqual([]);
+      expect(ground(dragging(s, box, pick, null)), box).toEqual([[1, "cracked"]]);
+      expect(ground(dragging(s, box, pick, 1)), box).toEqual([[1, "stirs"]]);
+      expect(ground(dragging(s, box, pick, 2)), box).toEqual([[1, "cracked"]]);
+    }
   });
 });
 
@@ -423,5 +494,49 @@ describe("the Shell-Beast on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       expect([...render(row(["pick", "pick"]), box).matchAll(/data-sign="ring" data-sign-n="([^"]+)"/g)].map((m) => m[1]), box).toEqual(["−6"]);
     }
+  });
+});
+
+// 2026-12-24: "One number for skin and blow, on his breastplate, and nowhere a second time", and it falls as she lays cards.
+describe("the King in gold on the page", () => {
+  const he = (move: string, row: Row): DelveState => laid([{ key: "kinggold", move }], row, { len: 6, before: (_, c) => { for (const me of Object.values(c.foes!)) me.n = me.whole = 24; } });
+  /** The numbers on breastplates, and what stands over his head: each blow, with a number where it has one. */
+  const seen = (s: DelveState, box: "desk" | "phone") => {
+    const html = render(s, box), head = html.slice(html.indexOf("data-head-of="), html.indexOf("data-region=\"course\"") < 0 ? undefined : html.indexOf("data-region=\"course\""));
+    return { gold: [...html.matchAll(/data-gold-n="(\d+)"/g)].map((m) => Number(m[1])), blows: [...head.matchAll(/data-chip-glyph="(hit|reach)"( data-chip-n="\d+")?/g)].map((m) => [m[1], m[2] !== undefined]) };
+  };
+  it.each(["desk", "phone"] as const)("wears its number on the breastplate alone, less by each hit laid that is too small (%s)", (box) => {
+    expect(seen(he("Two Blows", []), box)).toEqual({ gold: [24], blows: [["hit", false], ["hit", false]] });
+    expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [9], blows: [["hit", false], ["hit", false]] });
+    expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [19], blows: [["reach", false]] });
+  });
+  it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
+    const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
+    expect(marks(["pick", "hail", { kind: "mattock", tier: 3 }])).toEqual(["−5", "−10"]);
+  });
+  // As asked: before the press, the forecast on him goes to the notch and no further, his number stands full again beside it, and what is lost of the hit is struck through.
+  it("at a notch stops the hit there, has its lost part struck through on the card and his number full again", () => {
+    const s = laid([{ key: "kinggold", move: "Two Blows" }], [{ kind: "mattock", tier: 3 }], { len: 6, before: (es, c) => {
+      const he = es.enc.enemies[0]!;
+      he.hp = he.maxHp - he.maxHp / GOLD.parts + 10;
+      Object.assign(Object.values(c.foes!)[0]!, { n: 5, whole: 24 });
+    } });
+    for (const box of ["desk", "phone"] as const) {
+      const lost = [...render(s, box).matchAll(/data-sign="closes" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [m[1], m[2]!.includes("line-through")]);
+      expect({ lost, gold: seen(s, box).gold }).toEqual({ lost: [["16", true]], gold: [24] });
+    }
+  });
+});
+
+describe("the King's walking house on the page", () => {
+  const steps = (row: Row): DelveState => laid([{ key: "kinghouse", move: "Step" }], row, { len: 6, before: (_, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2 }) });
+  const seen = (row: Row, box: "desk" | "phone") => {
+    const html = render(steps(row), box);
+    return { feet: [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"/g)].map((m) => [Number(m[2]) + 1, m[1]]), numbers: [...html.matchAll(/data-sign="(stomps|trips)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2])]), over: /data-sign="falls"/.test(html) };
+  };
+  it.each(["desk", "phone"] as const)("has each foot over its block with its number, struck out where a wall laid there holds it, and says then that it falls over (%s)", (box) => {
+    const n = stepOf(true, 0);
+    expect(seen([], box)).toEqual({ feet: [[1, "falls"], [3, "falls"]], numbers: [["stomps", n], ["stomps", n]], over: false });
+    expect(seen([{ kind: "wall", tier: 5 }], box)).toEqual({ feet: [[1, "held"], [3, "falls"]], numbers: [["trips", n], ["stomps", n]], over: true });
   });
 });

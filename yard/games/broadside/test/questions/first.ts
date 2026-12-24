@@ -772,12 +772,14 @@ export const PROOFS: Proofs = {
   },
   "half-line": {
     says: "fact",
-    shows: "A captain with half his hull left in turn ten goes on until turn twelve has ended, and then it is won; with one more he gets away; one who holds the end of an act goes on.",
+    shows: "With a Corvette of his out, a captain with half his hull left in turn ten goes on until turn twelve has ended, and then it is won; with one more he gets away. With none out it is won as turn ten ends, and with one more it goes on. One who holds the end of an act goes on, with a ship and without.",
     run: () => {
-      const ends = (left: (max: number) => number, stays = 0): readonly (string | null)[] => { let s = duel([0, 14, 0]); s.him.lights = left(s.him.lightsMax); s.captain.stays = stays; s.turn = RULES.lasts - 2; const all: (string | null)[] = []; for (let i = 0; i < 3; i++) { s = end(s).state; all.push(s.over); } return all; };
-      expect(ends((max) => max / 2)).toEqual([null, null, "won"]);
-      expect(ends((max) => max / 2 + 1)).toEqual([null, null, "away"]);
-      expect(ends(() => 1, 1)).toEqual([null, null, null]);
+      const ends = (left: (max: number) => number, ship: boolean, stays = 0): readonly (string | null)[] => { let s = duel([0, 14, 0]); if (ship) out(s, s.him, "corvette", at(s.him, 0, 5)); s.him.lights = left(s.him.lightsMax); s.captain.stays = stays; s.turn = RULES.lasts - 2; const all: (string | null)[] = []; for (let i = 0; i < 3 && s.over === null; i++) { s = end(s).state; all.push(s.over); } return all; };
+      expect(ends((max) => max / 2, true)).toEqual([null, null, "won"]);
+      expect(ends((max) => max / 2 + 1, true)).toEqual([null, null, "away"]);
+      expect(ends((max) => max / 2, false)).toEqual(["won"]);
+      expect(ends((max) => max / 2 + 1, false)).toEqual([null, null, "away"]);
+      expect([ends(() => 1, true, 1), ends(() => 1, false, 1)]).toEqual([[null, null, null], [null, null, null]]);
     },
   },
   "his-swing": {

@@ -1,8 +1,8 @@
 // How beast dresses its pages (packages/shell/src/game.ts `Frame`, `BarDress`, `Caption`; ask T6-video-bar): every
-// page is his video as it is watched, on a made-up video site that has no name (the packet, section 2). The window the
-// pages stand in, the run bar's dress (the host's face, an eye and a count, his thumbs-up, a bell and the subscribed,
-// the act as the video's chapter, the Route line), the lines said over a fight as the video's captions, the video's own
-// marks on the picture (his channel's mark, its darkened foot), the next-video disc in the
+// page is the picture of his own camera, for a made-up video site that has no name (the packet, section 2). What stands
+// in the picture's corners (an eye and a count, his thumbs-up, a bell and the subscribed, the act as the video's
+// chapter, the Route line; finder.tsx draws them), the lines said over a fight as the video's captions, the video's own
+// mark on the picture (its darkened foot), the next-video disc in the
 // end-turn control, and his chalk joke pointing at New Run on the cover. What the screen checks read is the shell's
 // (`screen.dress` holds it); how it looks is the skin's and this file's.
 //
@@ -10,8 +10,7 @@
 // and its rivets are drawn here once (`DiscFace`). The bar's counts each anchor a tooltip (LN230).
 //
 // 2026-12-10, beast LN18, the owner's example, loose, built first as given: "You could make it look like a video and
-// your protagonist is the beast of [the video site]." Every page stands in the player window, under the video's own
-// bar, and the Beast's face is the host's.
+// your protagonist is the beast of [the video site]." Since 2026-12-23 the frame is the camera's (`frame`).
 //
 // Nobody's site (LN24, B5.26): no name, no red, no rounded box with a white triangle (the disc is round steel and the
 // triangle is chalk), no row of views and likes under the picture, nothing in the dress that looks pressable or fires.
@@ -22,12 +21,10 @@
 import type { ReactNode } from "react";
 import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
-import type { BarDress, DesignBox, DressItem, Frame, ProgressLine, Rect } from "../../../packages/shell/src/game.ts";
+import type { BarDress, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
-import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -38,9 +35,9 @@ import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { BAR_H } from "./table.tsx";
-import { LOOK, wholePicture } from "./look.ts";
-import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { wholePicture } from "./corners.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
 export type { Said };
@@ -54,8 +51,6 @@ export type Dress = {
   middle?(o: Observation, act?: number): ReactNode;
   /** The lines said over the stage now, one sentence or one short line whole, top to bottom; none, empty. */
   captions?(m: Model): readonly Said[];
-  /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
-  mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
   foot?(width: number): ReactNode;
 };
@@ -86,25 +81,13 @@ export const INKS = {
 
 // ---- the window -------------------------------------------------------------------------------------------------------
 
-/** The player window's margin on the site's page, and its corners, in design px (frame.py `INSET`, `RADIUS`). */
-const INSET = 10;
-const RADIUS = 22;
-
-/** The dressed bar's height: the run bar's, and the Route line under it (the views lay the bar out to this height). */
-export const DRESSED_BAR = BAR_H + PROGRESS_H;
-
 /**
- * The picture's window on the site's paper page: under the dressed bar, with a strip of the page between, and a margin
- * of the page round its other three sides. A window round the picture, never a viewfinder over it (packet, section 2).
+ * The picture goes to the window's edges on every page and at every size: it is his own camera's, and what the strip on
+ * top held stands in its four corners (finder.tsx). Asked for so, 2026-12-23 ("NO STRIP ON TOP. The four corners of a
+ * viewfinder"), and it overrules the packet's section 2, which had a window round the picture and never a viewfinder over
+ * it. What stays of that: no filter, no grid of feeds, no lines on the picture but the four corners.
  */
-export const windowIn = (box: DesignBox): Rect => {
-  if (LOOK !== null) return wholePicture(box);
-  // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
-  if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
-  const y = DRESSED_BAR + Math.round(INSET * 0.6);
-  return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
-};
-const frame: Frame = { window: windowIn, radius: LOOK === null ? RADIUS : 0 };
+const frame: Frame = { window: wholePicture, radius: 0 };
 
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
@@ -143,6 +126,17 @@ export const DRESS_TIPS = {
   subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
+/** What the three of them say in one, where a phone has room for one of them. */
+export const CHANNEL_LINE = "They grow with each thing you shut in a cell, and change nothing in a fight.";
+
+/** What the camera's red light says when pointed at, on and gone out; and the act beside it, and the line of the way along the foot. */
+export const CAMERA_TIPS = {
+  on: { title: "Recording", line: "Your camera runs while you fight. It changes nothing." },
+  off: { title: "Not recording", line: "Your camera runs only while you fight. It changes nothing." },
+  route: { title: "Route", line: "How far you are through the run, one part for each act." },
+} as const;
+const actTip = (act: number, wide: string, acts: number): TipWords => ({ title: wide, line: acts === 1 ? "The only act of this run." : `The run has ${acts} acts, each on a floor of its own.` });
+
 /**
  * What is in his cells this run, when the observation gives it (`BeastObs.inCells`, engine.tsx). A bare `Observation`
  * (one that is not the client's) holds no such count, so without it the bell is not drawn: a count the engine does not
@@ -154,15 +148,14 @@ const inCellsOf = (o: Observation): number | null => {
 };
 
 /**
- * The dress items, each a glyph, a number, at most one word and its tooltip: an eye and who is watching; his thumbs-up
- * and the likes; a bell and what he has caged, which is subscribed. The eye's and the thumb's numbers read without a
- * word (a view count and a like on any video), so the bar carries only the bell's one word
- * (screen.words-at-rest-fight).
+ * The dress items, each a glyph, a number and its tooltip: an eye and who is watching; his thumbs-up and the likes; a
+ * bell and what he has caged, which is subscribed. No word beside them (as asked, 2026-12-23: "icons + damage numbers +
+ * hover explanation + wiki").
  */
 function items(o: Observation): readonly DressItem[] {
   const caged = inCellsOf(o);
-  const item = (glyph: keyof typeof DRESS_TIPS & GlyphName, n: number, word: string): DressItem => ({ glyph, n, word, tip: DRESS_TIPS[glyph] });
-  return [item("watching", watching(caged), ""), item("liked", likes(caged), ""), ...(caged === null ? [] : [{ ...item("subscribed", caged, "subscribed"), field: IN_CELLS_FIELD }])];
+  const item = (glyph: keyof typeof DRESS_TIPS & GlyphName, n: number): DressItem => ({ glyph, n, word: "", tip: DRESS_TIPS[glyph] });
+  return [item("watching", watching(caged)), item("liked", likes(caged)), ...(caged === null ? [] : [{ ...item("subscribed", caged), field: IN_CELLS_FIELD }])];
 }
 
 /**
@@ -178,8 +171,7 @@ export const countsWait = (d: Dress): Dress => ({
 });
 
 /**
- * The dress of the desk's bar while he fights, without the Route line, which is the plan's (as asked, 2026-12-23). The bar
- * keeps its height, so the picture under it stands where it did.
+ * The dress of the desk's corners while he fights, without the Route line, which is the plan's (as asked, 2026-12-23).
  */
 export const withoutRoute = (d: Dress): Dress => ({
   ...d,
@@ -228,11 +220,12 @@ const NARROW = "data-chapter-narrow";
  * said whole in one run: the act drawn apart as "Act 1 ·" read cold as nobody's words (the fixer, 2026-12-11). Between
  * 1024 and 1440 wide the design box is the window's width (layout/screens.ts `boxFor`), so a width query reads it.
  */
-function Chapter(props: { readonly act: number; readonly place: string }) {
+function Chapter(props: { readonly act: number; readonly place: string; readonly acts: number }) {
   const place = props.place;
   const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
+  const tip = useTip(actTip(props.act, wide, props.acts), { focusable: false });
   return (
-    <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap" }}>
+    <span {...tip} {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap", pointerEvents: "auto" }}>
       <style>{`[${NARROW}] { display: none; } @media (max-width: ${CHAPTER_NARROW}px) { [${WIDE}] { display: none; } [${NARROW}] { display: inline; } }`}</style>
       <span {...{ [WIDE]: "" }}>{wide}</span>
       {place !== "" && <span {...{ [NARROW]: "" }}>{place}</span>}
@@ -468,21 +461,6 @@ export function DiscFace(props: { readonly size: number; readonly mark: "play" |
   );
 }
 
-/**
- * His channel's mark in the picture's top corner, as a video wears its maker's (LN18, LN26): his face on a disc, faint,
- * a picture that takes no pointer and says nothing. Anyone's (LN24): no real site's or person's mark.
- */
-export function ChannelMark(props: { readonly size: number }) {
-  return (
-    <span {...{ [ATTR.dress]: "item" }} data-channel-mark="" aria-hidden="true" style={{ display: "block", width: props.size, height: props.size, borderRadius: "50%", overflow: "hidden", opacity: 0.55, border: `2px solid ${INKS.steelRing}`, boxSizing: "border-box", pointerEvents: "none" }}>
-      <Art artKey={ART.face} w={props.size - 4} h={props.size - 4} fit="cover" />
-    </span>
-  );
-}
-
-/** The channel mark's size and its inset from the picture's corner, in design px. */
-export const MARK = { size: 44, inset: 14 } as const;
-
 /** The picture darkened toward its foot (`Dress.foot`), standing on the stage's foot: under its figures' plates. */
 export function PlayerFoot(props: { readonly width: number }) {
   return <span {...{ [ATTR.dress]: "item" }} data-player-foot="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -FOOT_H, width: props.width, height: FOOT_H, pointerEvents: "none", display: "block", background: `linear-gradient(to bottom, transparent, ${INKS.shade})` }} />;
@@ -520,9 +498,7 @@ export const DRESS: Dress = {
   // While an act's closing plays over the next act's first page, its chapter is still the act that ended (seam.ts
   // `chapterAct`). Regression (the G2 integrator and verifier, 2026-12-17): seam-1-2 read "ACT 2: THE OFFICES" over
   // Act 1's closing.
-  middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
+  middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} acts={gameAt(o).content.acts.length} />,
   captions,
-
-  mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
 };

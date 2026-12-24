@@ -73,7 +73,7 @@ Twist the Knife|a hit for each Bleeding
 Mutual Friend|his blow lands on his friends
 Loose Lips|free: words scare the room, pitch opens it
 The Long Con|the room bleeds each turn
-Word Gets Around|Exposed also bleeds
+Words Cut Deep|Exposed also bleeds
 Lose His Nerve|scared enough, he does not swing
 Bleed Him Dry|Bleeding for each thing wrong with him
 Buy Him a Drink|scared and open, for a drink
@@ -85,7 +85,7 @@ Everybody Freeze|stop every blow, once
 Long Memory|Exposed and Shaken stay
 Curtains|cash in the Bleeding
 Pick the Lock|free card, two if Paired
-Inside Man|Block, and free if Paired
+Lie Low|Block, and free if Paired
 Sleeve Card|kept until the crowd swings
 Jimmy|take back what you pitched last turn, and pitch one more
 Palm a Card|put two back, draw three
@@ -101,7 +101,7 @@ Marked Bill|kept until it is Paired, then energy
 On the Payroll|Paired cards draw each turn
 Connections|each Paired draw hits the room
 Kickback|Paired cards played pay energy next turn
-Cut Me In|Paired cards pitched hit the room
+Everybody Gets Theirs|Paired cards pitched hit the room
 Hush Money|Block, and stops a blow if Paired
 Spare No Expense|all your energy in one hit
 Dot the I's|Paired, it works the case
@@ -116,8 +116,8 @@ Index Cards|pitch it as Block for the case so far
 Make the Connection|a card for each filled step
 Shorthand|small Block that draws
 Weed Out|throw one out, Block for the pile thrown out
-By the Book|a hit for each step still to fill
-See Through Him|every foot in the hand is wild
+Unfinished Business|a hit for each step still to fill
+Anything Goes|every foot in the hand is wild
 Lateral Thinking|draws, and free with four symbols
 Process of Elimination|throw two out, draw two
 Train of Thought|a Hunch pays next turn
@@ -137,11 +137,11 @@ Mind Palace|a Hunch needs only three
 Closing Argument|a filled step hits the room
 The Whole Story|four symbols work the case by three
 Called Shot|a big blow, a turn late
-Shake Him Down|enough Grit works the case, with a hit
+Shake the Truth Out|enough Grit works the case, with a hit
 Telegraphed|a hit that also blocks the man who swings
 Bar Brawl|three hits on the room for your Grit
 Double Cross|hits hard a man who will not swing
-Theory|a hit for each symbol in hand
+Hit Him with Everything|a hit for each symbol in hand
 Dig Up Dirt|the case so far opens the room
 Stack the Deck|put two back for energy tomorrow
 Cross-Check|look for three symbols to draw two
