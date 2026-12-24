@@ -63,15 +63,17 @@ function waits(obs: Observation, stop: Observation['chart']['stops'][number]): r
 /** Hands and containers, then all that is held out at a dock or grown, then who stands there; and last what only another act has. */
 const ORDER = [/^(hold|hand|box)-/, /^(part|arm|grip|fight|seat|machine|loose)-/, /^who-/] as const, nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
 const REST = at([...NAMES].filter((name) => !name.startsWith('face-')).sort((a, b) => nth(a) - nth(b)));
-let last: { readonly obs: Observation | null; readonly all: readonly string[] } | null = null;
-/** What the run may come to next, nearest first: what this page still has coming, then its next stops, the shortest way first, then the rest of this act's ships, then all else. `obs` null: no run. */
+let last: { readonly obs: Observation | null; readonly near: readonly string[]; readonly all: readonly string[] } | null = null;
+/** Of what was asked for last the nearest: this page, and the next stops of the run. */
+export const nearest = (): readonly string[] => last?.near ?? [];
+/** What the run may come to next, nearest first: what this page still has coming, then its next stops, the shortest way first, then who ends the act and what else its chart shows, then the rest of these people's ships, then all else. `obs` null: no run. */
 export function comesNext(obs: Observation | null): readonly string[] {
   if (last !== null && last.obs === obs) return last.all;
   const hands = at(handNames()); let near = [...FIRST_CHART, ...hands], kin: readonly string[] = [];
   if (obs !== null) {
-    const { page, chart: { stops } } = obs, foes = 'at' in page && page.at === 'fight' ? (page.fight as unknown as Fight).foes : [], open = stops.filter((s) => s.open).sort((a, b) => a.way.length - b.way.length || a.days - b.days);
-    near = [...needsAt(obs).filter((n) => typeof n === 'string'), ...at(foes.flatMap((f) => (isPainted(f.kind) ? brokenOf(f.kind) : []))), ...hands, ...open.flatMap((s) => waits(obs, s)), ...FIRST_CHART];
+    const { page, chart: { stops } } = obs, foes = 'at' in page && page.at === 'fight' ? (page.fight as unknown as Fight).foes : [], on = stops.filter((s) => !s.been).sort((a, b) => a.way.length - b.way.length || a.days - b.days), open = on.filter((s) => s.open), later = on.filter((s) => !s.open);
+    near = [...needsAt(obs).filter((n) => typeof n === 'string'), ...at(foes.flatMap((f) => (isPainted(f.kind) ? brokenOf(f.kind) : []))), ...hands, ...open.flatMap((s) => waits(obs, s)), /* who ends the act is known as its chart opens, and is met by whoever goes on: all of it is here long before (asked for so, 2026-12-24) */ ...later.filter((s) => s.kind === 'boss').flatMap((s) => waits(obs, s)), ...FIRST_CHART, ...later.flatMap((s) => waits(obs, s))];
     kin = stops.flatMap((s) => s.foes).map((f) => f.id).filter(isPainted).slice(0, 1).flatMap(kinOf);
   }
-  last = { obs, all: one([...near, ...at(kin.flatMap(wholeOf)), ...REST]) }; return last.all;
+  last = { obs, near, all: one([...near, ...at(kin.flatMap(wholeOf)), ...REST]) }; return last.all;
 }

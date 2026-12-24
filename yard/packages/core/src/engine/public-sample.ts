@@ -44,12 +44,12 @@ export const SCREEN_SEED: Seed = seed(0);
 /** The `ev` of the module event that says a rule came to something the player finds out only by doing it. */
 const FOUND_OUT = "foundOut";
 
-/** For a rule on a copy played `ahead`: what happens here depends on something the player does not know yet, so the screen says so. */
-export function foundOutLater(es: { readonly log: EventLog }, by: MechanicId): void {
-  es.log.emit({ e: "mech", by, ev: FOUND_OUT, n: 0 });
+/** For a rule on a copy played `ahead`: what happens here depends on something the player does not know yet, so the screen says so. `tried`: how many symbols are tried there. */
+export function foundOutLater(es: { readonly log: EventLog }, by: MechanicId, tried = 0): void {
+  es.log.emit({ e: "mech", by, ev: FOUND_OUT, n: tried });
 }
 
-export const isFoundOut = (e: GameEvent): boolean => e.e === "mech" && e.ev === FOUND_OUT;
+export const isFoundOut = (e: GameEvent): e is Extract<GameEvent, { readonly e: "mech" }> & { readonly ev: typeof FOUND_OUT } => e.e === "mech" && e.ev === FOUND_OUT;
 
 /** How many draws a sample makes for an intent the screen shows as nothing, looking for one that shows nothing too. */
 const NOTHING_TRIES = 16;

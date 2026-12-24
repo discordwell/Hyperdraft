@@ -74,7 +74,11 @@ function Entered(props: { readonly face: CardFace; readonly leaves?: boolean; re
 /** One thing of a trade: its sign and its number, or what it is. `leaves`: a card that goes out of her deck; `did`: it is done, and `gone` if she has it no more. */
 export function Thing(props: { readonly of: Told; readonly relics: Relics; readonly phone: boolean; readonly leaves: boolean; readonly did?: boolean; readonly gone?: boolean }): ReactNode {
   const { of, phone, relics } = props, line = props.did === true ? of.done : of.text, gone = props.gone === true ? "" : undefined;
-  if (of.cards !== undefined && of.cards.length > 1) return <span className="m-term" data-of="cards"><span>{of.cards.map((c, i) => { const face = faceAt(relics, c.id, c.to, c.from); return face !== null && <Entered key={i} face={face} mini={false} />; })}</span></span>;
+  if (of.cards !== undefined && of.cards.length > 1) {
+    const faces = of.cards.flatMap((c) => faceAt(relics, c.id, c.to, c.from) ?? []);
+    // Beside each other on a small leaf the one with more to read is the wider.
+    return <span className="m-term" data-of="cards" style={{ ["--by" as string]: faces.map((f) => `minmax(104px, ${f.text.length}fr)`).join(" ") }}><span>{faces.map((face, i) => <Entered key={i} face={face} mini={false} />)}</span></span>;
+  }
   const up = of.cards?.[0], face = up !== undefined ? faceAt(relics, up.id, up.to, up.from) : of.card === undefined ? null : faceAt(relics, of.card.id, of.card.tier);
   if (face !== null) return <span className="m-term" data-of="card" data-gone={gone}><Entered face={face} leaves={props.leaves} mini={!phone} /></span>;
   const relic = of.relic === undefined ? undefined : game.content.relics[of.relic], jar = of.jar === undefined ? undefined : game.content.favors?.[favorId(of.jar)];
@@ -184,6 +188,8 @@ ${P} .m-choice > .m-slip.m-slip { left: -8px; top: -2px; width: calc(100% + 13px
 ${P} .m-paraph { width: 17px; height: 18px; margin-top: 1px; }
 ${P} .m-choice-says { grid-column: auto; flex-flow: column; align-items: stretch; gap: ${u(6)}; } ${P} .m-choice-says > b { font-size: ${grownOnPhone("17px")}; line-height: 1.13; } ${P} .m-terms[data-side="pays"] { grid-column: auto; } ${P} .m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; }
 ${P} .m-terms { gap: 5px; padding-top: 1px; }
+/* Two cards beside each other, begun where the price ends: one over the other they put the last choice under the foot of the leaf. Where a picture leaves the prices a narrow column, they stay as they are. */
+.m-event[data-wide] .m-terms[data-side="pays"]:not(:has([data-of])) + .m-terms:has([data-of="cards"]) { margin-left: calc(62px - var(--pays, 174px)); } .m-event.m-event[data-wide] .m-term[data-of="cards"] > span { grid-template-columns: var(--by); }
 ${P} .m-term { grid-template-columns: 20px 1fr; column-gap: 7px; font-size: ${grownOnPhone("15.5px")}; line-height: 1.1; } ${P} .m-term > svg { width: 20px; height: 20px; margin-top: -1px; }
 ${P} .m-sign { min-height: 26px; gap: 5px; font-size: 21px; } ${P} .m-sign > svg { width: 23px; height: 23px; } ${P} .m-sign:has(> i) { padding-bottom: 7px; } ${P} .m-sign > i { left: 1px; gap: 3px; } ${P} .m-sign s { width: 8px; height: 4px; }
 ${P} .m-sign[data-foes] { padding: 3px 7px; } ${P} .m-sign[data-foes]:has(> i) { padding-bottom: 10px; } ${P} .m-sign[data-foes] > i { left: 7px; bottom: 3px; }
