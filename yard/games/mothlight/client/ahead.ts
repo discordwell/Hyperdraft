@@ -5,12 +5,14 @@
 import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, bossCase, caseAt, caseDef, openStops } from "../../../packages/core/src/index.ts";
 import { stateOf } from "./outcome.tsx";
+import { choiceAt } from "../mechanics/road.ts";
 import { played } from "./played.ts";
 
-/** The coves and the trading boats among those stops, by the name the stage knows them by (skin/places.ts). */
+/** The places of their own the pages of those stops have, by the names the stage knows them by (skin/places.ts); one it has not built yet it leaves out itself. */
 export function placesAhead(obs: object | null): readonly string[] {
-  const state = obs === null ? undefined : stateOf(obs), open = state?.run.map === undefined ? [] : openStops(played(state), state.run);
-  return ["cove", "shop"].flatMap((kind) => (open.some((stop) => stop.kind === kind) ? [`${kind}-${state!.run.act}`] : []));
+  const state = obs === null ? undefined : stateOf(obs);
+  if (state?.run.map === undefined) return [];
+  return [...new Set(openStops(played(state), state.run).flatMap((stop) => { const choice = choiceAt(state.run, stop); return stop.kind === "cove" || stop.kind === "shop" ? [`${stop.kind}-${state.run.act}`] : choice === null ? [] : [`dark:${choice.id}`]; }))];
 }
 
 const known = new WeakMap<object, readonly EnemyId[]>();

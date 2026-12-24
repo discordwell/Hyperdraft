@@ -36,7 +36,7 @@ type Spot = { readonly x: number; readonly y: number };
  */
 export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
-const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
+const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), :is([data-over-sea], [data-sea]) [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";

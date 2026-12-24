@@ -347,7 +347,7 @@ export function wings({ bench: at, light, onFrame }: Making, where: V3, turn: V3
 }
 
 /** Land far off over the water: each ridge `z` off, so high, from here to there. */
-export function ridges({ far, light, roll }: Making, all: readonly (readonly [z: number, high: number, color: string, from: number, to: number])[]): void {
+export function ridges({ far, light, roll }: Pick<Making, "far" | "light" | "roll">, all: readonly (readonly [z: number, high: number, color: string, from: number, to: number])[]): void {
   const heap = new Heap(), N = 60;
   for (const [z, high, color, from, to] of all) {
     const tops = Array.from({ length: N + 1 }, (_, i) => { const u = i / N; return high * sin(PI * u) ** 0.6 * (0.45 + 0.35 * sin(u * 9 + z) + 0.2 * roll()); });

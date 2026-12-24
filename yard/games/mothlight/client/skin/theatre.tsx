@@ -25,19 +25,19 @@ import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
 import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
+import type { Marks } from "../road/marks.ts";
+import { marksSaid } from "../road/marks.ts";
 import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, DEED, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
-import { PASSAGE, wayAt } from "./places.ts";
+import { PASSAGE, isPlace, wayAt } from "./places.ts";
 import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
 import { COMES, makeRises, fromTheSea } from "./rise.ts";
-import { seatOn } from "./scenes/cove-plan.ts";
-import { seatAboard } from "./scenes/shop-plan.ts";
 import type { Said } from "./scenes/stay.ts";
 import { makeStay } from "./scenes/stay.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -307,14 +307,14 @@ export function Crossing(props: StageProps) {
     let here: readonly Place[] = [];
     /** The page's own place, once it can be stood in. */
     const saidNow = (): Said | null => {
-      const { [AT]: at, [DOES]: does, [WARMED]: warmed, [PACE]: pace } = latest.current.scene.scenery ?? {};
-      return at === undefined || (!here.includes(at as Place) && latest.current.frozen !== true) ? null : { place: at as Place, does: does as Does, warmed: warmed === 1, pace: Number(pace) };
+      const { [AT]: at, [DOES]: does, [WARMED]: warmed, [DEED]: deed, [PACE]: pace } = latest.current.scene.scenery ?? {};
+      return typeof at !== "string" || !isPlace(at) || (!here.includes(at) && latest.current.frozen !== true) ? null : { place: at, does: does as Does, warmed: warmed === 1, deed: deed === undefined ? null : String(deed), pace: Number(pace) };
     };
     let homely = () => false;
     const moodNow = (): Mood => {
       const said = saidNow(), mood: Mood = { ...PLAIN, ...latest.current.scene.mood };
       // With its place there, a page has no picture over it.
-      if (said?.does === "sits") return { ...mood, page: PAGE.open };
+      if (said?.does === "sits" || said?.does === "stands") return { ...mood, page: PAGE.open };
       // The last page of a run won stands on its painting until the scene of it is made ready under that.
       return mood.home === undefined || latest.current.frozen === true || homely() ? mood : { ...mood, page: PAGE.covered };
     };
@@ -401,7 +401,7 @@ export function Crossing(props: StageProps) {
     const inScene = ({ x, y, high }: Stands) => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: (x - r.left) / k, y: (y - r.top) / k, height: high / k }; };
     /** Where he is in the place he stays in, in the stage's own px. */
     const seated = (place: Place, does: Does) => {
-      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = place.startsWith("shop") ? seatAboard() : seatOn(place, w * unit / 2, does), height = size / (UNIT * unit);
+      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = show.seat(place, (w * unit) / 2, does), height = size / (UNIT * unit);
       return { feet: { x: w / 2 + x / unit, y: h / 2 - y / unit + height * MIDDLE }, height };
     };
     seaSays((asleep) => {
@@ -409,6 +409,12 @@ export function Crossing(props: StageProps) {
       if (there === null) return inWindow({ x, y: feet }, height);
       const seat = seated(there.place, asleep ? "sleeps" : there.doing.works > 0.5 ? "works" : "sits");
       return inWindow(seat.feet, seat.height);
+    });
+    marksSaid(() => {
+      const all = show.marks(), r = surface!.getBoundingClientRect(), k = r.height / 5, on = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: r.left + r.width / 2 + x * k, y: r.top + r.height / 2 - y * k });
+      if (all === null) return null;
+      const { takes, ...rest } = all, said = Object.fromEntries(Object.entries(rest).map(([name, p]) => [name, on(p)])) as Omit<Marks, "takes">;
+      return { ...said, ...(takes === undefined ? {} : { takes: Object.fromEntries(Object.entries(takes).map(([id, p]) => [id, on(p)])) }) };
     });
 
     /** Where its blows, and those on it, have a figure stand off its place: never out of the picture. */
@@ -533,7 +539,7 @@ export function Crossing(props: StageProps) {
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
       coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
-      places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => p !== undefined && p !== "");
+      places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
       if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
       if (rests() && facts !== undefined) facts = { ...facts, moving: false };
@@ -684,6 +690,7 @@ export function Crossing(props: StageProps) {
       deaf();
       standsHome(false);
       seaSays(null);
+      marksSaid(null);
       graphics.stop();
       stills();
       unsubscribe();

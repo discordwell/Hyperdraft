@@ -10,7 +10,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Does } from "./skin/light.ts";
-import { AHEAD, AT, DOES, PACE, PLACES, WARMED, moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, AT, DEED, DOES, PACE, PLACES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { foesAhead, placesAhead } from "./ahead.ts";
@@ -190,15 +190,16 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
   const study = page === "service" && o?.screen.view === "study", fence = page === "service" && o?.screen.view === "fence";
-  // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper. So is the trading boat, and he sits on her rail.
-  const does: Does | null = o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
+  // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
+  // So is the trading boat, and he sits on her rail. What stands in the dark water is one too; what its answer does is seen in it.
+  const dark = page === "run" ? o?.road.choice ?? null : null, does: Does | null = dark !== null ? "stands" : o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
     scenery: {
       [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "),
-      ...(does === null ? {} : { [AT]: `${fence ? "shop" : "cove"}-${o!.run.act}`, [DOES]: does, [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+      ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
     },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,

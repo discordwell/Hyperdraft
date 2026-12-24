@@ -14,7 +14,7 @@ import { farOf } from "./shop-far.ts";
 import { FLAME, basket, flamesOf } from "./shop-fire.ts";
 import { deck, gear, hold, laps, rails, rig, sideOf } from "./shop-hull.ts";
 import { halos, holdLamps, lineOf, railLights, smallFlames } from "./shop-line.ts";
-import { PEG, PX, SEAT, WATER, WICKS, on, windowNow } from "./shop-plan.ts";
+import { PEG, PX, SEAT, WATER, WICKS, on, seatAboard, windowNow } from "./shop-plan.ts";
 import { pipAboard } from "./shop-pip.ts";
 import { keeper } from "./shop-trader.ts";
 
@@ -122,7 +122,7 @@ export function makeShop(act: Act): Elsewhere {
     grow() { pieces[made]?.(it); made = min(pieces.length, made + 1); return made < pieces.length; },
     leave() { fire.shadow.dispose(); fire.dispose(); },
     hosts: {
-      water: WATER, near: she, window: windowNow,
+      water: WATER, near: she, window: windowNow, seat: seatAboard,
       glow: (): Glow => ({ x: FLAME[0] + she.position.x, y: FLAME[1] + WATER, z: FLAME[2], reach: 5.2, power: burnt, color: light.warm.value }),
     },
     set(f) {

@@ -24,7 +24,7 @@ import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { BED, bedShown, restSaid, useCove } from "../road/cove.tsx";
-import { Line, answerKey, nameOfAnswer } from "../road/dark.tsx";
+import { Line, answerKey, nameOfAnswer, useDark } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
@@ -39,7 +39,7 @@ import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
 import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
-import { Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
+import { Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { wayStyle } from "../road/skin/way-line.ts";
@@ -93,7 +93,7 @@ function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonl
 }
 
 /** One card of the deck to burn, over the page that asked; copies of one card in a pile. */
-function BurnPage(props: PageProps & { readonly region: string; readonly open?: boolean; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
+function BurnPage(props: PageProps & { readonly region: string; /** It lies on the sea itself. */ readonly open?: boolean; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
   const cards = pilesOf(props.cards).map(({ card: c, uids }): Dealt => ({ copies: uids.slice(1).map(props.keyFor), face: faceOf(c), k: props.keyFor(c.uid), deed: props.deed }));
   return (
     <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} open={props.open === true} ground={props.ground} quiet={props.dark !== true} strip wide head={props.title === undefined ? undefined : <h2>{props.title}</h2>} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
@@ -224,15 +224,14 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
   const { box, choice, given } = props;
   const [picked, setPicked] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  useLightOut(choice.id, props.act);
+  const { open, picture, goes, shade } = useDark(choice.id, props.act, [34, 54, 0.55, 0.78]), of = picture === undefined ? {} : { of: picture };
   const answer = choice.answers.find((a) => a.id === picked) ?? null;
-  const of = pictureOf(choice.id, props.act);
   if (answer !== null && asking && given === null)
-    return <BurnPage {...props} region="dark" ground={<Ground box={box} of={of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
+    return <BurnPage {...props} region="dark" open={open} ground={<Ground box={box} {...of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
   const card = answer?.lines.find((l) => l.card !== undefined)?.card;
   const high = Math.min(250, box.size.h - 150);
   return (
-    <Shore box={box} model={props.model} bar={props.bar} region="dark" wide ground={<Ground box={box} of={of} shade={`linear-gradient(90deg, transparent 34%, ${night(0.55)} 54%, ${night(0.78)})`} />}>
+    <Shore box={box} model={props.model} bar={props.bar} region="dark" wide open={open} ground={<Ground box={box} {...of} goes={goes} shade={shade} />}>
       <div className="ph-dark" data-given={given ?? undefined}>
         <div className="ph-dark-gives">
           {card !== undefined && <ReadCard face={faceOf(card, 0)} w={Math.round(high * 0.7)} h={high} zone="shown" />}

@@ -6,10 +6,11 @@
 // the sea meets the sky at `HORIZON`. The shaders keep light linear and turn it to the screen's own values last.
 
 import * as THREE from "three";
+import { eyeAt } from "./eye.ts";
 import type { beaconAt } from "./light.ts";
 import { bandMap, cloudMap, dice, fogMap, moonMap, rippleMap, starMap } from "./paint.ts";
 import type { Doing, Elsewhere, Guest, Place } from "./places.ts";
-import { DOING, PLACES } from "./places.ts";
+import { DOING, makePlace } from "./places.ts";
 import { farTower, makeShore } from "./shores.ts";
 
 export const HORIZON = 0.3;
@@ -33,6 +34,8 @@ const AFAR: readonly Afar[] = [
   { z: -26, x: -0.6, turn: 0.45, at: [-0.7, 1.05], size: 0.52 },
   { z: -27, x: -0.62, turn: -0.4, at: [-0.72, 1.0], size: 0.74 },
 ];
+/** The act's own sky. */
+export const nightOf = (act: number): Skies => NIGHTS[act - 1] ?? NIGHTS[0]!;
 const between = (from: number, to: number, u: number): number => from + (to - from) * u;
 
 const NIGHTS: readonly Skies[] = [
@@ -105,13 +108,12 @@ const HEAVEN = /* glsl */ `
   float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }`;
 
 const SKY = /* glsl */ `
-  varying vec2 point;
-  uniform vec3 eye;
+  varying vec3 way;
   uniform float starry, milk;
   uniform sampler2D stars, face, band;
   ${HEAVEN}
   void main() {
-    vec2 d = vec2(point.x - eye.x, point.y - eye.y) / eye.z;
+    vec2 d = way.xy / max(.08, -way.z);
     vec3 c = heaven(d);
     float r = moonAway(d);
     float e = max(d.y, 0.);
@@ -158,7 +160,7 @@ const SEA = /* glsl */ `
   ${HEAVEN}
   void main() {
     vec3 p = place;
-    float away = eye.z - p.z;
+    float away = -(viewMatrix * vec4(p, 1.)).z;
     vec3 look = normalize(p - eye);
     float still = 1. - .82 * calm;
     vec2 q = p.xz * vec2(.19, .3);
@@ -308,8 +310,9 @@ export function makeNight(act: number, beacons: number) {
   const eye = { value: new THREE.Vector3(0, HORIZON, EYE) };
 
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { ...heaven, eye, span: { value: new THREE.Vector4(4, 2.5, 0, 0) }, starry: { value: night.stars }, milk: { value: night.band }, band: { value: maps.band }, stars: { value: maps.stars }, face: { value: maps.face } },
-    vertexShader: "varying vec2 point; uniform vec4 span; void main() { point = position.xy * span.xy + span.zw; gl_Position = vec4(position.xy, 1., 1.); }",
+    uniforms: { ...heaven, starry: { value: night.stars }, milk: { value: night.band }, band: { value: maps.band }, stars: { value: maps.stars }, face: { value: maps.face } },
+    // Every point of it is a way from the eye, whatever that is turned to.
+    vertexShader: "varying vec3 way; void main() { way = transpose(mat3(viewMatrix)) * vec3((position.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (position.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.); gl_Position = vec4(position.xy, 1., 1.); }",
     fragmentShader: SKY, depthWrite: false, depthFunc: THREE.LessEqualDepth,
   }));
   sky.frustumCulled = false;
@@ -340,9 +343,10 @@ export function makeNight(act: number, beacons: number) {
 
   const way = new THREE.Vector3();
   // The shore, and the lights that fall on it: mirrored whole for the water's picture of them.
-  const land = new THREE.Group(), coast = new THREE.Group();
+  const land = new THREE.Group(), coast = new THREE.Group(), suns = new THREE.Group();
   scene.add(land);
   land.add(coast);
+  coast.add(suns);
   const shore = makeShore(act, dice(1031 + act * 77));
   shore.root.scale.setScalar(night.shore[1]);
   coast.add(shore.root);
@@ -351,7 +355,7 @@ export function makeNight(act: number, beacons: number) {
   const warmth = new THREE.DirectionalLight("#ffc978", 0);
   warmth.position.set(-3, 1.2, 9);
   const lamplight = new THREE.PointLight("#ffd48a", 0, 16, 1.3);
-  coast.add(moonlight, moonlight.target, skylight, warmth, warmth.target, lamplight);
+  suns.add(moonlight, moonlight.target, skylight, warmth, warmth.target, lamplight);
 
   // Cut into many lengths: a beam widens as it goes, and one long quad would be lit on one side of its diagonal only.
   const reach = () => new THREE.PlaneGeometry(1, 1, 48, 2);
@@ -434,7 +438,7 @@ export function makeNight(act: number, beacons: number) {
   function build(place: Place): Elsewhere {
     let p = elsewhere.get(place);
     if (p === undefined) {
-      elsewhere.set(place, (p = PLACES[place](maps)));
+      elsewhere.set(place, (p = makePlace(place, act, maps)));
       p.root.visible = false;
       land.add(p.root);
       if (p.back !== undefined) { p.back.visible = false; scene.add(p.back); }
@@ -458,7 +462,10 @@ export function makeNight(act: number, beacons: number) {
     const was = here === null ? null : build(here), next = place === null ? null : build(place);
     for (const [p, on] of [[was, false], [next, true]] as const) if (p !== null) { p.root.visible = on; if (p.back !== undefined) p.back.visible = on; }
     // Under the open sky the act's own goes on.
-    coast.visible = next === null;
+    coast.visible = next === null || next.shore === true;
+    // A place that keeps the act's shore has lights of its own to show it by.
+    suns.visible = next === null;
+    sea.visible = next?.sea !== false;
     sky.visible = next?.back === undefined;
     [here, skies] = [place, next?.skies ?? night];
     dress(1);
@@ -473,6 +480,7 @@ export function makeNight(act: number, beacons: number) {
     heaven.shine.value = sky.visible ? between(night.shine, skies.shine, u) : 0;
   }
 
+  const pane = eyeAt();
   let hushedAt = -9;
   function set(f: Frame) {
     go(f.place);
@@ -486,8 +494,8 @@ export function makeNight(act: number, beacons: number) {
       stands = -1;
       if (f.view.skies !== undefined) dress(f.view.skies);
     }
-    const within = here === null ? null : build(here), open = sky.visible, cover = open ? f.cover : 0;
-    if (within !== null && open && f.view === undefined) heaven.moon.value.lerp(new THREE.Vector4(skies.at[0] / EYE, (skies.at[1] - HORIZON) / EYE, skies.size / EYE, 0), (f.doing ?? DOING).comes);
+    const within = here === null ? null : build(here), open = sky.visible, cover = open ? f.cover : 0, from = within?.eye?.(f) ?? null;
+    if (within !== null && open && f.view === undefined) heaven.moon.value.lerp(new THREE.Vector4(skies.at[0] / EYE, (skies.at[1] - HORIZON) / EYE, skies.size / EYE, 0), from === null ? (f.doing ?? DOING).comes : 1);
     heaven.clock.value = f.time;
     heaven.cover.value = cover;
     heaven.blood.value = f.blood;
@@ -498,15 +506,20 @@ export function makeNight(act: number, beacons: number) {
     heaven.hushed.value += (hush - heaven.hushed.value) * (since > 1 ? 1 : 1 - Math.exp(-3 * since));
     hushedAt = f.time;
     // The window's own projection: z 0 fills the glass exactly, from wherever the eye stands.
-    eye.value.set(f.sway, eyeHigh, EYE);
-    camera.position.copy(eye.value);
-    camera.matrix.makeTranslation(eye.value.x, eye.value.y, eye.value.z);
+    if (from === null) { pane.at.set(f.sway, eyeHigh, EYE); pane.ahead.set(f.sway, eyeHigh); }
+    const { at, turn: facing, far, ahead } = from ?? pane, near = 0.4, k = near / far;
+    eye.value.copy(at);
+    camera.position.copy(at);
+    camera.quaternion.copy(facing);
+    camera.updateMatrix();
     camera.updateMatrixWorld(true);
-    const near = 0.4, k = near / EYE, pane = within?.hosts?.window?.() ?? { x: 0, y: 0, k: 1 }, wide = f.half / pane.k, high = 2.5 / pane.k;
-    camera.projectionMatrix.makePerspective((pane.x - wide - f.sway) * k, (pane.x + wide - f.sway) * k, (pane.y + high - eyeHigh) * k, (pane.y - high - eyeHigh) * k, near, 700);
+    // Aboard the trading boat the picture shows a part of the glass alone.
+    const glass = within?.hosts?.window?.() ?? { x: 0, y: 0, k: 1 }, wide = f.half / glass.k, high = 2.5 / glass.k;
+    camera.projectionMatrix.makePerspective((glass.x - wide - ahead.x) * k, (glass.x + wide - ahead.x) * k, (glass.y + high - ahead.y) * k, (glass.y - high - ahead.y) * k, near, 700);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    sky.material.uniforms["span"]!.value.set(wide, high, pane.x, pane.y);
-    sea.position.y = f.ground;
+    // The sheet is narrow near the eye, so it goes with it.
+    sea.position.set(from === null ? 0 : at.x, f.ground, from === null ? 0 : at.z - EYE);
+    sea.rotation.y = from === null ? 0 : Math.atan2(2 * (facing.w * facing.y + facing.x * facing.z), 1 - 2 * (facing.x * facing.x + facing.y * facing.y));
     land.position.y = f.ground;
 
     const { lamp, beam, fog, turn, windows } = f.beacon;
@@ -559,7 +572,7 @@ export function makeNight(act: number, beacons: number) {
     // Under the whole eclipse the lights behind you are embers: Pip's is the only one.
     const drowned = 1 - 0.86 * Math.max(0, cover - 0.8) * 5;
     fars.forEach((b, i) => {
-      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning && open && within?.lamps === undefined ? live * drowned : 0;
+      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning && open && within?.lamps === undefined && (from === null || coast.visible) ? live * drowned : 0;
       b.glow.scale.setScalar(6.5 + 9 * toYou);
       b.glow.material.opacity = on * (0.5 + 0.5 * toYou);
       b.star.scale.set(2.2 + 7 * toYou, 2.2 + 1.5 * toYou, 1);
@@ -573,7 +586,7 @@ export function makeNight(act: number, beacons: number) {
       b.mesh.position.y = f.ground + b.high * 0.24;
       b.mesh.material.opacity = Math.min(1, b.power * night.fog * fog * 1.25) * (0.55 + 0.45 * seen);
       b.mesh.material.color.copy(b.color).multiplyScalar(0.3 + 0.7 * seen);
-      b.mesh.visible = open && f.view === undefined && b.mesh.material.opacity > 0.004;
+      b.mesh.visible = open && f.view === undefined && from === null && b.mesh.material.opacity > 0.004;
     }
     const mist = (0.42 + lamp * 0.1) * (0.4 + 0.6 * seen);
     veil.copy(haze).multiplyScalar(mist);
@@ -591,6 +604,7 @@ export function makeNight(act: number, beacons: number) {
 
   /** The shore's picture upside down in the water; `also` draws what stands before it in the same picture. */
   function reflect(renderer: THREE.WebGLRenderer, ground: number, render: Render, also: () => void) {
+    if (!sea.visible) return;
     const shown = [sky, sea, ...banks.map((b) => b.mesh), ...[...elsewhere.values()].flatMap((p) => [p.back, p.hosts?.near, ...(p.dry ?? [])]).filter((m) => m !== undefined)].map((m) => [m, m.visible] as const);
     for (const [m] of shown) m.visible = false;
     land.scale.y = -1;

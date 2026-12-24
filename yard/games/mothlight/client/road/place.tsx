@@ -107,12 +107,12 @@ export function paint(of: Picture): Promise<HTMLCanvasElement> {
 }
 
 /** A picture whose light, or what else stands in it, may be taken is painted without it, once the page has been read a moment. */
-export function useLightOut(choice: string, act: number): void {
+export function useLightOut(choice: string, act: number, painted: boolean): void {
   useEffect(() => {
-    if (SPOTS[choice]?.out === undefined) return;
+    if (!painted || SPOTS[choice]?.out === undefined) return;
     const t = setTimeout(() => void paint(pictureOf(choice, act, true)), 900);
     return () => clearTimeout(t);
-  }, [choice, act]);
+  }, [choice, act, painted]);
 }
 
 /** `over`: what moves in it. `goes`: the place itself stands behind it now. It thins away with that, and says when it has. */
