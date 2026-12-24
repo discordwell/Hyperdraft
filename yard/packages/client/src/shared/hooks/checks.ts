@@ -924,7 +924,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   } else {
     // Between cases the place stands for the board (office-and-city.md §1.1): its own target (§12.1).
     const hub = (document.body.getAttribute("data-hub") ?? "office") as Snapshot["hub"]["at"];
-    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "tellers" ? screen : null;
+    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" ? screen : null;
     const leads = obs?.screen.view === "board" ? obs.screen.leads.length : 0;
     if (opts.words === false) run("words", []);
     else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${kind} over ${runTarget(kind, leads)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);

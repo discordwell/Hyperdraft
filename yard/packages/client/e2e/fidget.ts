@@ -404,6 +404,9 @@ const lifts: Fidget = async ({ page, copy, r }) => {
     else await finger.up();
   }
   await settles(page);
+  // It flies home for a moment (encounter/drag.ts BACK_MS), a longer one on a slow page, and is not to be taken until it lies there.
+  await away(page);
+  for (let i = 0; i < 40 && (await pointOn(page, takenAt(page, c.uid))) === null; i++) await page.waitForTimeout(50);
   await putDown(page, r, cards);
   return `lifted card ${c.uid} ${over === null ? "over the open ground" : "over a foe"} and ${esc ? "Esc" : lets === "back" ? "put it back" : "let it go on nothing"}`;
 };

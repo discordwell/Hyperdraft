@@ -151,7 +151,7 @@ export function WikiLayer(props: { readonly under: RefObject<HTMLDivElement | nu
     formNow.current = form;
   }, [form]);
   const [asks] = useState(() => {
-    const at = (page: string | null): string | null => opensAt(page, !["title", "tellers"].includes(store.getSnapshot().screen), formNow.current);
+    const at = (page: string | null): string | null => opensAt(page, store.getSnapshot().screen !== "title", formNow.current);
     // This part came after the press: the page still stands as it stood then, and is read now.
     if (state?.stack.at(0) === null) at(null);
     return at;
