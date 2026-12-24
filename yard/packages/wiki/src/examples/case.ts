@@ -15,10 +15,10 @@ export const defeatStep: RunExample = {
   title: "A Defeat step, and what a defeat pays",
   teaches: [35, 58, 59],
   // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
-  // Which cart asks 5, so the Slow Typist lets three cards be spent.
+  // Which cart asks 5, so the Typewriter lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
     // Haymaker (15, and 3 for each of Brass Knuckles' 2 Grit) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05)
-    // down in one hit, so the Slow Typist still lets a third card be spent.
+    // down in one hit, so the Typewriter still lets a third card be spent.
     relics: [relicId("typewriter"), relicId("brass_knuckles")],
     deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file")],
     shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "CaseFileB"]],

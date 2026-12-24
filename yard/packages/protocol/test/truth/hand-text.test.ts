@@ -40,7 +40,7 @@ describe("hand card numbers", () => {
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
-  it("a Paired Safe Among Friends does not count itself among the Paired cards in your hand", () => {
+  it("a Paired Pass the Hat does not count itself among the Paired cards in your hand", () => {
     const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
     expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
@@ -58,7 +58,7 @@ describe("hand card numbers", () => {
     expect(textOf(s, 1)).toBe("Scry 3. Apply 1 Shaken to all enemies for each different symbol in your window.");
   });
 
-  it("Second Wind's energy follows its own Exhaust choice, so the screen prints the rule", () => {
+  it("Clear Your Head's energy follows its own Exhaust choice, so the screen prints the rule", () => {
     const s = begin(["clear_your_head", "jab", "duck", "snoop", "jab", "duck"]);
     expect(textOf(s, 1)).not.toMatch(/Gain \d+ energy\./);
     expect(textOf(s, 1)).toContain("Gain 1 energy for each card Exhausted this case.");

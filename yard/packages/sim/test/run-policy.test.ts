@@ -313,7 +313,7 @@ describe("the shipped table", () => {
     expect(cost("regular")).toBeGreaterThan(cost("hard"));
   });
 
-  // Her Mark 5 (2026-12-12): five of the ten boss relics (Gin Mill, Smoked Glasses, Retainer, Late Hours, Shoot First, Ask Later)
+  // Her Mark 5 (2026-12-12): five of the ten boss relics (Gin Mill, Smoked Glasses, Retainer, Late Hours, Violin Case)
   // give an energy a turn, and the table weighed an energy at 0, so each scored exactly nothing and the expert took Head
   // Start or Lamp Pin over them. The fit never labels a boss relic (no fight is left in the act it is chosen in), so the
   // table prices an energy, and a spend, as it prices a card's cost of one.

@@ -6,7 +6,7 @@ The owner's principle, for every deckbuilder: count the acts. In Harrow an act i
 
 | One more each turn | 80 fights of every kind | 43 ordinary cases, a keepsake that gives it | Counted here as |
 | --- | --- | --- | --- |
-| a card | no sooner over (0.2 turns longer) | 0.1 turns sooner (One Card Too Many) | ¼ act |
+| a card | no sooner over (0.2 turns longer) | 0.1 turns sooner (Marked Deck) | ¼ act |
 | an energy | no sooner over; 1 lost, not 5 | 0.4 sooner (Late Hours, Retainer) | ½ act |
 | a pitch | 0.3 turns sooner | 0.6 sooner (Blank Check) | ¾ act |
 
@@ -31,7 +31,7 @@ The owner's principle, for every deckbuilder: count the acts. In Harrow an act i
 
 ## The strongest three, and what keeps up
 
-1. **Blank Check** (a pitch more each turn, for 1 Grit on everybody). All 7 runs that held it were won, and 5 of the 19 others that saw Act 2. Four of the seven took it only after Act 2, so a part of that is that they had come so far. What keeps up: Walk Right In, a common keepsake (two pitches on turn 1, 0.7 turns sooner, the most of any), Desk Sergeant's Ledger, Slow Typist, The Sky's the Limit. Good as it is.
+1. **Blank Check** (a pitch more each turn, for 1 Grit on everybody). All 7 runs that held it were won, and 5 of the 19 others that saw Act 2. Four of the seven took it only after Act 2, so a part of that is that they had come so far. What keeps up: Skeleton Key, a common keepsake (two pitches on turn 1, 0.7 turns sooner, the most of any), Desk Sergeant's Ledger, Typewriter, Big Score. Good as it is.
 2. **Jab+** (comes back to your hand). A seventh of all cards played in every act, and 15 to 21% of all damage. It is what every left-over energy turns into. Rough Up+ keeps up in a full room.
 3. **Forged Warrant** (everybody Hesitates as a case starts). Nobody swings on turn 1, so what it takes is the whole of turn 2: two moves a case, for no price. Everybody Freeze does as much, once. In ordinary cases it saved a strong deck nothing (0.5 health, give or take 1.1): the deck was ahead of turn 2 already.
 
@@ -40,7 +40,7 @@ The owner's principle, for every deckbuilder: count the acts. In Harrow an act i
 - **Pitching all you may**: 72% of turns. The hand is thrown away anyway and nobody in the room minds. The choice is which card, and never whether.
 - **Taking a card**: 415 pages of 448. One plain Jab more costs a deck nothing (2.8 health a fight better, give or take 1.6), because a poor card is still a symbol at the foot. It is the pages that ask too little.
 - **Studying the four starters first**: 116 of the 170 studies of Act 1 were Jab, Rough Up, Case File or Gumshoe. Rightly: with every Jab+ made plain again a fight lasts 0.3 turns longer (give or take 0.1). Case File+, which gives the most acts of any card, is worth less than it looks: made plain again, 0.2 turns longer and no health lost (give or take 0.1 and 1.3). Most of its three cards are left over.
-- **Some offers**: Bad Temper 21 of 21, Crime Scene 12 of 12, Forged Warrant 10 of 10, The Long Con 10 of 10, One Card Too Many, Right Back at You and Lamp Pin 8 of 8.
+- **Some offers**: Bad Temper 21 of 21, Crime Scene 12 of 12, Forged Warrant 10 of 10, The Long Con 10 of 10, Marked Deck, Shiner and Lamp Pin 8 of 8.
 - **A drink in the hand**: Bourbon+ is played 98 times in 100 and never pitched. The first two cost nothing by the owner's own numbers, so that stays.
 
 ## Never right
@@ -70,7 +70,7 @@ The first number is how much a run gains by it, 1 to 5.
 5. **2: what keeps the hand keeps some room.** **Done** for Fire Escape: "Next turn, your spend limit is 1 higher" is 0.2 to 0.4 turns better than without and costs the same health. Same Time Tomorrow with the unused limit kept did no better (15 fights a side) and stays as it was. Where: `cards/neutral.ts`.
 6. **1: the wreck of Air runs out of breath.** With everybody down in there nothing is lost by waiting, and the test player stood in it for 9,678 turns. One energy less each turn ends that. Where: `mechanics/src/case/rooms/act2/tank.ts`.
 
-Looked at and left alone, because the fights did not say what the reading did: Talk Him Down (sends a man off for one energy; with one more a deck did no better than with a Jab more), Shoot First, Ask Later and Lamp Pin (they pay in pitches, yet a deck did better with them), and both of those with a kinder price (no better).
+Looked at and left alone, because the fights did not say what the reading did: Talk Him Down (sends a man off for one energy; with one more a deck did no better than with a Jab more), Violin Case and Lamp Pin (they pay in pitches, yet a deck did better with them), and both of those with a kinder price (no better).
 
 ## Ask the next card the same
 
@@ -97,7 +97,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Wade In | uncommon | 2 |  |  |  |  | 4.2 > 5.9 | 1.9 > 3.2 | 0 (44) | 59 / 8 / 32 | 3 of 4 |  |
 | Play Possum | uncommon | 1 |  |  |  |  | 3.5 > 5.6 | 1.9 > 3.4 |  |  | 1 of 1 | next turn; 2 symbols |
 | Bar Brawl | uncommon | 2 |  |  |  |  | 4.1 > 5.1 | 1.8 > 2.6 |  |  | 0 of 1 | 2 symbols |
-| Safe Among Friends | common | 1 |  |  |  |  | 3.4 > 4.5 | 1.8 > 2.6 | 0 (97) | 31 / 34 / 35 | 11 of 14 | 2 symbols |
+| Pass the Hat | common | 1 |  |  |  |  | 3.4 > 4.5 | 1.8 > 2.6 | 0 (97) | 31 / 34 / 35 | 11 of 14 | 2 symbols |
 | Throw Him Out | uncommon | 2 | 0.3 > 0.6 |  |  |  | 3.4 | 1.6 > 2 | 0.1 (15) | 35 / 21 / 44 | 1 of 5 | 2 symbols |
 | Talk Him Down | common | 1 | 0 > 1.4 |  |  | 1.6 | 1 | 1.6 > 3 | 0.4, denies 0.7 (109) | 50 / 8 / 42 | 5 of 9 |  |
 | Hit Him with Everything | uncommon | 1 | 0 > 0.3 |  |  |  | 3.2 | 1.6 > 1.9 | 0 (62) | 48 / 10 / 42 | 5 of 7 | 2 symbols |
@@ -120,7 +120,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Dragnet | uncommon | 2 > 1 |  |  |  |  | 3.1 | 1.1 > 1.6 | 0 (20) | 65 / 16 / 19 | 1 of 4 |  |
 | Double Cross | uncommon | 1 |  |  |  |  | 2.4 > 3 | 1 > 1.5 |  |  | 0 of 4 | 2 symbols |
 | Buy Him a Drink | uncommon | 0 |  |  |  |  | 2 > 4.1 | 1 > 2.6 | 0 (90) | 52 / 35 / 13 | 8 of 10 | Drink; 2 symbols |
-| Smash the Evidence | uncommon | 1 | 0 > 0.8 |  |  |  | 3.3 > 4 | 1 > 2.3 |  |  | 1 of 1 | a pitch; next turn |
+| Burned Bridges | uncommon | 1 | 0 > 0.8 |  |  |  | 3.3 > 4 | 1 > 2.3 |  |  | 1 of 1 | a pitch; next turn |
 | Run For It | common | 1 > 0 |  |  |  |  | 3 | 1 > 1.5 | 0 (106) | 55 / 6 / 40 | 4 of 8 | 1 energy next turn; next turn |
 | Loose Lips | uncommon | 0 |  |  |  |  | 1.5 > 2.6 | 0.9 > 1.7 |  |  | 0 of 4 | pitched: size 1 |
 | Twist the Knife | uncommon | 1 |  |  |  |  | 2.2 > 2.4 | 0.9 > 1 |  |  | 0 of 1 |  |
@@ -152,7 +152,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Shake the Truth Out | common | 1 | 0.6 |  |  |  | 1 > 1.5 | 0.6 > 0.9 | 0.4 (26) | 42 / 24 / 34 | 1 of 5 | 2 symbols |
 | Every Angle | uncommon | 1 |  |  |  |  | 1.7 > 2.4 | 0.6 > 1.1 | 0 (24) | 29 / 17 / 54 | 2 of 7 | 2 symbols |
 | Applejack | common | 0 |  | 0 > 0.5 |  |  | 1.4 | 0.5 > 1 | 0 (45) | 56 / 12 / 32 | 3 of 9 | Drink |
-| The Sky's the Limit | rare | 2, Exhaust | 0 > 0.5 | 0.8 |  |  |  | 0.5 > 1 | 1.2 (27) | 45 / 35 / 20 | 4 of 9 | to the end of the case; 2 symbols |
+| Big Score | rare | 2, Exhaust | 0 > 0.5 | 0.8 |  |  |  | 0.5 > 1 | 1.2 (27) | 45 / 35 / 20 | 4 of 9 | to the end of the case; 2 symbols |
 | Stare Down | common | 1 |  |  |  |  | 1.7 > 3.5 | 0.5 > 1.8 |  |  | 0 of 13 | 2 symbols |
 | Closing In | uncommon | 1 |  |  | 0.5 |  | 1 > 2.1 | 0.5 > 1.3 | 0.5 (37) | 44 / 11 / 45 | 1 of 4 |  |
 | Crime Scene | rare | 1, Exhaust > 0, Exhaust | 1.3 |  |  |  |  | 0.5 > 1 | 1.3 (71) | 74 / 8 / 18 | 12 of 12 | puts cards back; 2 symbols |
@@ -160,7 +160,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Inside Job | uncommon | 1 > 1, Exhaust | 1.3 > 1.8 |  |  |  |  | 0.5 > 1 |  |  | 0 of 3 |  |
 | Bourbon | common | 0 | 1 > 1.3 |  |  |  |  | 0.5 > 0.8 | 1.2 (72) | 95 / 3 / 3 | 2 of 11 | Drink |
 | Fire Escape | common | 1 > 0 |  |  | 0.5 |  | 1 | 0.5 > 1 |  |  | 0 of 14 |  |
-| Save It for Later | common | 0 |  |  |  |  | 1 > 1.8 | 0.5 > 1.1 | 0.1 (38) | 31 / 42 / 27 | 12 of 17 | puts cards back; 2 symbols; pitched: size 1.6 |
+| Clipping | common | 0 |  |  |  |  | 1 > 1.8 | 0.5 > 1.1 | 0.1 (38) | 31 / 42 / 27 | 12 of 17 | puts cards back; 2 symbols; pitched: size 1.6 |
 | The Hard Way | uncommon | 1 |  |  |  |  | 3 > 4 | 0.5 > 1.3 | 0 (58) | 42 / 18 / 40 | 4 of 7 | 2 exposed on you; 2 symbols |
 | Clean Slate | uncommon | 0 | 0.8 > 1 |  |  |  |  | 0.5 > 0.8 |  |  | 0 of 5 | thins |
 | Rotgut | uncommon | 0 | 1.2 > 1.3 |  |  |  |  | 0.5 > 0.6 | 1 (9) |  | 0 of 6 | Drink 2 |
@@ -173,7 +173,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Gumshoe | start | 1 |  |  |  |  | 1.5 > 2.6 | 0.4 > 1.2 | 0 (381) | 47 / 27 / 26 |  | 2 symbols |
 | Tail Him | common | 1 | 0.2 > 1 |  |  |  | 1.2 | 0.3 > 1.1 | 0.2 (22) | 50 / 27 / 23 | 2 of 7 | 2 symbols |
 | Spit on Your Hands | common | 1 |  |  | 0 > 0.1 |  | 1.4 | 0.3 > 0.4 | 0 (32) | 35 / 41 / 24 | 4 of 7 | pitched: size 0.5; 2 symbols; pitched: comes back, size 0.5 |
-| That Was Close | common | 1 |  |  |  |  | 1.4 > 1.8 | 0.3 > 0.6 | 0 (12) | 7 / 76 / 17 | 8 of 10 | pitched: size 0.4; 3 symbols; 4 symbols |
+| Index Cards | common | 1 |  |  |  |  | 1.4 > 1.8 | 0.3 > 0.6 | 0 (12) | 7 / 76 / 17 | 8 of 10 | pitched: size 0.4; 3 symbols; 4 symbols |
 | Walk It Off | common | 1 |  |  |  |  | 1.4 > 1.8 | 0.3 > 0.6 | 0 (22) | 27 / 12 / 60 | 4 of 10 |  |
 | Squeeze | uncommon | 0, Exhaust | 0.5 |  |  |  | 0 > 0.5 | 0.3 > 0.7 |  |  | 0 of 5 | 2 symbols |
 | Paper Trail | uncommon | 1 | 0 > 0.5 |  |  |  | 1.4 | 0.3 > 0.8 |  | 18 / 50 / 32 | 1 of 6 | 2 symbols |
@@ -238,7 +238,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Process of Elimination | uncommon | 1 | 0.5 > 0.2 |  |  |  |  | -0.2 > -0.5 |  |  | 0 of 6 | thins; 2 symbols |
 | Loose Thread | uncommon | 1 > 0 | 0.5 |  |  |  |  | -0.2 > 0.3 | 0.5 (23) | 55 / 33 / 12 | 4 of 8 | pitched: +0.5; 3 symbols |
 | Cross-Check | uncommon | 1 | 0.5 > 0.7 |  |  |  |  | -0.3 > 0 |  |  | 0 of 3 | 2 symbols |
-| Second Wind | uncommon | 1, Exhaust > 0, Exhaust | 0.4 |  |  |  |  | -0.3 > 0.2 |  |  | 0 of 5 | thins |
+| Clear Your Head | uncommon | 1, Exhaust > 0, Exhaust | 0.4 |  |  |  |  | -0.3 > 0.2 |  |  | 0 of 5 | thins |
 | Black Coffee | common | 1, Exhaust > 0, Exhaust | 0.4 |  |  |  |  | -0.3 > 0.2 | 0.5 (19) | 70 / 0 / 30 | 1 of 12 | sober |
 | Cross-Reference | common | 1 | 0.3 > 0.6 |  |  |  |  | -0.4 > -0.2 | 0.6 (76) | 43 / 34 / 23 | 8 of 16 | 3 symbols |
 | Snoop | start | 1 | 0.3 > 0.8 |  |  |  |  | -0.5 > 0 | 0.3 (489) | 66 / 10 / 24 |  |  |
@@ -255,10 +255,10 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Connections | uncommon | 1, its place |  | 0 > 0.3 |  |  | 2.8 | 4.3 > 4.9 | 0.1 (597) | 57 / 17 / 27 | 20 of 24 |  |
 | The Long Con | uncommon | 1, its place > 0, its place |  |  |  |  | 2.1 | 2.9 > 3.4 | 0 (407) | 45 / 15 / 39 | 10 of 10 | 2 symbols |
 | Airtight Case | uncommon | 2, its place > 1, its place |  |  |  |  | 2.1 | 2.6 > 3.1 | 0 (772) | 43 / 9 / 48 | 16 of 22 |  |
-| Guard Up, They Fall | rare | 2, its place |  |  |  |  | 2.1 > 4.1 | 2.6 > 6.1 | 0 (298) | 64 / 18 / 18 | 5 of 8 | 2 symbols |
+| Last Man Standing | rare | 2, its place |  |  |  |  | 2.1 > 4.1 | 2.6 > 6.1 | 0 (298) | 64 / 18 / 18 | 5 of 8 | 2 symbols |
 | Everybody Gets Theirs | uncommon | 1, its place |  |  |  |  | 1.7 > 3.8 | 2.3 > 6 | 0 (170) | 71 / 9 / 20 | 3 of 3 | 2 symbols |
 | Hothead | uncommon | 2, its place |  |  |  |  | 2 > 2.6 | 2.3 > 3.4 | 0 (363) | 43 / 13 / 44 | 13 of 17 |  |
-| Even a Miss Hurts | uncommon | 1, its place |  |  |  |  | 1.5 > 2.7 | 1.9 > 4.1 |  |  | 0 of 3 |  |
+| Ricochet | uncommon | 1, its place |  |  |  |  | 1.5 > 2.7 | 1.9 > 4.1 |  |  | 0 of 3 |  |
 | Con Artist | rare | 1, its place > 0, its place |  |  |  |  | 1.5 | 1.9 > 2.4 | 0 (103) | 52 / 10 / 38 | 2 of 24 |  |
 | Rainy Day Fund | uncommon | 1, its place > 0, its place |  |  |  |  | 1.4 | 1.8 > 2.3 | 0 (71) |  | 2 of 7 |  |
 | Kickback | uncommon | 1, its place |  | 1 > 1.6 |  |  |  | 1.7 > 3 |  |  | 0 of 2 |  |
@@ -266,20 +266,20 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | The Dirt on Him | uncommon | 1, its place |  |  |  |  | 1.3 > 2.7 | 1.6 > 4 |  |  | 0 of 2 | 2 symbols |
 | Bad Temper | uncommon | 2, its place |  |  |  |  | 1.5 | 1.4 | 0 (778) | 57 / 15 / 28 | 21 of 21 | 2 symbols |
 | Mop the Floor | uncommon | 1, its place |  |  |  |  | 1.2 > 2.9 | 1.3 > 4.4 |  |  | 0 of 4 |  |
-| Take a Few More | uncommon | 1, its place > 0, its place |  | 0.8 |  |  |  | 1.2 > 1.7 | 0.3 (223) | 70 / 0 / 30 | 2 of 7 |  |
+| On the Payroll | uncommon | 1, its place > 0, its place |  | 0.8 |  |  |  | 1.2 > 1.7 | 0.3 (223) | 70 / 0 / 30 | 2 of 7 |  |
 | Two-Timer | rare | 2, its place | 0 > 1 | 1 |  |  |  | 1.1 > 2.1 |  |  | 0 of 7 | 2 symbols |
 | Old Partner | rare | 2, its place > 1, its place |  | 1 |  |  |  | 1.1 > 1.6 | 0.1 (52) |  | 1 of 10 | 2 symbols |
 | Double Entry | rare | 2, its place | 0 > 1 | 0.8 |  |  |  | 0.7 > 1.7 |  |  | 0 of 12 | 2 symbols |
 | Words Cut Deep | uncommon | 1, its place |  |  |  |  | 0.8 > 2.9 | 0.7 > 4.3 | 0 (17) |  | 1 of 10 |  |
 | Working Stiff | uncommon | 1, its place |  |  |  |  | 0.7 > 1.8 | 0.5 > 2.5 | 0 (124) | 75 / 9 / 16 | 2 of 5 | 2 symbols |
 | Case Board | rare | 1, its place |  | 0.5 > 1.2 |  |  |  | 0.5 > 2.1 |  |  | 0 of 4 | 2 symbols |
-| They Won't Forget It | rare | 1, its place |  | 0.5 |  |  | 0 > 4.1 | 0.4 > 7.8 |  |  | 0 of 9 | 2 symbols |
+| Long Memory | rare | 1, its place |  | 0.5 |  |  | 0 > 4.1 | 0.4 > 7.8 |  |  | 0 of 9 | 2 symbols |
 | Hard-Boiled | rare | 2, its place |  | 0.7 |  |  | 0 > 1.5 | 0.3 > 3 |  |  | 0 of 8 | 2 symbols |
 | Filing System | uncommon | 1, its place > 0, its place |  |  |  |  | 0.6 | 0.3 > 0.8 | 0 (74) | 19 / 38 / 43 | 2 of 6 | 2 symbols |
 | Back Alley Rules | rare | 1, its place |  |  |  |  | 0.6 > 1.1 | 0.3 > 1.3 | 0 (71) |  | 2 of 7 |  |
 | Mean Drunk | uncommon | 1, its place > 0, its place |  |  |  |  | 0.5 | 0.2 > 0.7 |  |  | 0 of 6 |  |
 | The Big Picture | uncommon | 1, its place | 0 > 0.3 |  |  |  | 0.5 > 1 | 0.2 > 1.3 |  |  | 0 of 12 |  |
-| See It Coming | common | 1, its place |  | 0 > 0.1 |  |  | 0.5 > 0.6 | 0.1 > 0.7 | 0 (118) | 33 / 12 / 55 | 1 of 16 |  |
+| Keep an Eye Out | common | 1, its place |  | 0 > 0.1 |  |  | 0.5 > 0.6 | 0.1 > 0.7 | 0 (118) | 33 / 12 / 55 | 1 of 16 |  |
 | Mean Streak | uncommon | 1, its place |  |  |  |  | 0.5 > 1.5 | 0.1 > 1.9 | 0 (9) |  | 1 of 3 | 2 symbols |
 | Private Collection | uncommon | 1, its place |  |  |  |  | 0.4 > 1 | 0 > 1.1 | 0 (90) | 39 / 42 / 18 | 2 of 4 | 2 symbols |
 | Every Move He Makes | uncommon | 1, its place |  |  |  |  | 0.4 > 0.9 | 0 > 0.8 | 0 (25) |  | 1 of 5 |  |
@@ -323,13 +323,13 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Calling Card | common |  |  |  |  |  | 2.1 | 0.5 | 0 (105) |  | 3 of 3 | once a case |
 | Ward Boss's Card | uncommon |  |  |  |  |  | 2.1 | 0.5 | 0 (65) |  | 2 of 5 | once a case |
 | Blank Check | Act 1's boss |  |  | 0.8 |  |  |  | 0.4 | 0.7 (306) |  | 7 of 12 | they get Grit; once a case |
-| Walk Right In | common |  | 1.5 |  |  |  |  | 0.4 | 0.3 (228) |  | 3 of 5 | once a case |
+| Skeleton Key | common |  | 1.5 |  |  |  |  | 0.4 | 0.3 (228) |  | 3 of 5 | once a case |
 | Dossier | one case |  |  |  |  |  | 1.3 | 0.4 |  |  |  | once a case |
 | Prize Belt | rare |  |  | 0.4 |  |  |  | 0.4 | 0.4 (232) |  | 7 of 8 |  |
 | Switchblade | one case |  |  |  |  |  | 1.3 | 0.4 | 0 (32) |  | 2 of 2 | once a case |
-| Threatening Calls | common |  |  |  |  |  | 0.5 | 0.4 | 0 (345) |  | 6 of 10 |  |
+| Party Line | common |  |  |  |  |  | 0.5 | 0.4 | 0 (345) |  | 6 of 10 |  |
 | Swizzle Stick | common |  |  |  |  |  | 0.5 | 0.4 | 0 (233) |  | 1 of 1 |  |
-| Slow Typist | rare |  |  | 0.4 |  |  |  | 0.4 | 0.3 (129) |  | 5 of 7 |  |
+| Typewriter | rare |  |  | 0.4 |  |  |  | 0.4 | 0.3 (129) |  | 5 of 7 |  |
 | Umbrella | common |  |  |  |  |  | 1.6 | 0.4 | 0 (340) |  | 5 of 5 | once a case |
 | Gin Mill | Act 1's boss |  |  | 0.5 |  |  |  | 0.4 |  |  | 0 of 8 | 5 Drunk; once a case |
 | Telephone Slug | uncommon |  |  | 0.3 |  |  |  | 0.3 | 0.3 (45) |  | 4 of 7 |  |
@@ -352,14 +352,14 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Field Glasses | one case |  |  |  |  |  | 0.3 | 0.2 | 0 (86) |  | 1 of 2 |  |
 | Brass Knuckles | common |  |  |  |  |  | 1 | 0.2 | 0 (204) |  | 2 of 3 | once a case |
 | Mouthguard | common |  |  |  |  |  | 0.3 | 0.2 |  |  | 1 of 3 |  |
-| One Card Too Many | uncommon |  |  | 0.2 |  |  |  | 0.2 | 0.3 (442) |  | 8 of 8 |  |
+| Marked Deck | uncommon |  |  | 0.2 |  |  |  | 0.2 | 0.3 (442) |  | 8 of 8 |  |
 | Union Card | uncommon |  |  | 0.2 |  |  |  | 0.2 | 0.2 (87) |  | 5 of 5 |  |
 | Address Book | rare |  |  | 0.2 |  |  |  | 0.2 |  |  | 2 of 4 |  |
 | Gossip Column | common |  |  |  |  |  | 0.2 | 0.2 |  |  | 1 of 3 |  |
 | Bar Mirror | one case |  |  | 0.2 |  |  |  | 0.2 | 0.1 (16) |  | 1 of 7 |  |
 | Bellboy's Tip | rare |  | 0.5 |  |  |  |  | 0.1 | 0.1 (60) |  | 3 of 5 | once a case |
 | Open Tab | uncommon |  | 1 |  |  |  |  | 0.1 |  |  | 1 of 8 | 4 Drunk; once a case |
-| Sobering Salts | common |  | 0.5 |  |  |  |  | 0.1 | 0 (20) |  | 2 of 6 | sober; once a case |
+| Smelling Salts | common |  | 0.5 |  |  |  |  | 0.1 | 0 (20) |  | 2 of 6 | sober; once a case |
 | Pawn Ticket | common |  | 0.5 |  |  |  |  | 0.1 | 0.1 (104) |  | 2 of 6 | once a case |
 | A Drinking Man | a caller |  | 1 |  |  |  |  | 0.1 |  |  |  | once a case; 2 Drunk |
 | Revolver | Act 1's boss |  |  | 0.3 |  |  |  | 0.1 |  |  | 3 of 13 | no Hunch |
@@ -367,18 +367,18 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Bar Tab | common |  |  | 0.1 |  |  |  | 0.1 | 0.3 (51) |  | 2 of 2 |  |
 | Shot Glass | common |  |  | 0.1 |  |  |  | 0.1 |  |  | 0 of 1 |  |
 | Monocle | common |  |  | 0.1 |  |  |  | 0.1 | 0.1 (291) |  | 5 of 6 |  |
-| Right Back at You | uncommon |  |  |  |  |  | 0.1 | 0.1 | 0 (276) |  | 8 of 8 |  |
+| Shiner | uncommon |  |  |  |  |  | 0.1 | 0.1 | 0 (276) |  | 8 of 8 |  |
 | Flashlight | uncommon |  |  | 0.1 |  |  |  | 0.1 | 0.1 (64) |  | 2 of 5 | once a case |
 | Fountain Pen | common |  |  |  |  |  |  | 0 | 0.1 (37) |  | 1 of 5 |  |
 | Hip Flask | common |  |  |  |  |  |  | 0 |  |  | 0 of 9 | once a case |
 | Iron Liver | uncommon |  |  |  |  |  |  | 0 |  |  | 1 of 5 |  |
 | Hair of the Dog | uncommon |  |  |  |  |  |  | 0 |  |  | 0 of 8 |  |
 | Corner Booth | uncommon |  |  |  |  |  |  | 0 |  |  | 1 of 3 |  |
-| Better Luck Next Time | common |  |  |  |  |  |  | 0 | 0 (36) |  | 2 of 7 |  |
-| More to Choose From | shop |  |  |  |  |  |  | 0 |  |  |  |  |
+| Rabbit's Foot | common |  |  |  |  |  |  | 0 | 0 (36) |  | 2 of 7 |  |
+| Pawnbroker's Loupe | shop |  |  |  |  |  |  | 0 |  |  |  |  |
 | Forged Library Card | shop |  |  |  |  |  |  | 0 |  |  |  |  |
-| Still Wanted | shop |  |  |  |  |  |  | 0 |  |  |  |  |
-| Good as New | shop |  |  |  |  |  |  | 0 |  |  |  |  |
+| Wanted Poster | shop |  |  |  |  |  |  | 0 |  |  |  |  |
+| Shoeshine Kit | shop |  |  |  |  |  |  | 0 |  |  |  |  |
 | Pullman Ticket | shop |  |  |  |  |  |  | 0 |  |  |  |  |
 | The First Call of the Day | a caller |  |  |  |  |  |  | 0 |  |  |  | once a case |
 | Somebody Else's Coat | a caller |  |  |  |  |  |  | 0 |  |  |  | once a case |
@@ -389,7 +389,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | The Man from the Window | a caller |  |  |  |  |  |  | 0 |  |  |  | once a case |
 | A Broken Mirror | a caller |  |  |  |  |  |  | 0 |  |  |  |  |
 | A Hard Man | a caller |  |  |  |  |  | 1.5 | 0 |  |  |  | 1 pitch a turn; once a case |
-| Shoot First, Ask Later | Act 1's boss |  |  | 0.5 |  |  |  | -0.2 | -0.2 (278) |  | 6 of 11 | 1 pitch a turn |
+| Violin Case | Act 1's boss |  |  | 0.5 |  |  |  | -0.2 | -0.2 (278) |  | 6 of 11 | 1 pitch a turn |
 | A Dark Window | a caller |  |  |  |  |  |  | -0.2 |  |  |  | intents hidden |
 | Your Picture in the Ledger | a caller |  |  |  |  |  |  | -0.3 |  |  |  | they get Grit; once a case |
 | Lamp Pin | Act 1's boss |  |  | 0.5 |  |  |  | -0.4 | -0.2 (392) |  | 8 of 8 | 1 pitch a turn; no Hunch |

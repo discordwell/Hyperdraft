@@ -209,7 +209,7 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
 });
 
 describe("The Ragman's Loft (encounter v2 6.5)", () => {
-  // Turn 1: That Was Close [boot, lips, book] and Cross-Reference [lens, key, book] make a Hunch of all five.
+  // Turn 1: Index Cards [boot, lips, book] and Cross-Reference [lens, key, book] make a Hunch of all five.
   const deck = ["index_cards", "cross_reference", "duck", "duck", "duck", ...ducks(10)];
   const cage = () => start(noir, { case: "the_ledger_cage", deck, hp: 999 });
 

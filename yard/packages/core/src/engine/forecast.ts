@@ -558,7 +558,7 @@ const STANDS = 1_000_000;
 /**
  * Rule 172's second turn of the night, on the forecast's copy as your next turn has opened (the drop of rule 82 is in
  * it): a turn that plays nothing and spends nothing, with its end-of-turn effects (Breath Mints after a dry turn). Its
- * draw is left out, for it would read the unseen pile; what the turn's start does to Drunk after it is not (Sobering Salts).
+ * draw is left out, for it would read the unseen pile; what the turn's start does to Drunk after it is not (Smelling Salts).
  */
 function dryTurnDrunk(next: EncSim): number {
   for (const { trigger, source } of activeTriggers(next)) {

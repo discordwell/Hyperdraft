@@ -154,7 +154,7 @@ describe("8.3 case and neutral relics", () => {
     expect(enc(begin("r_post", ["r_boot"])).player.energy).toBe(3);
   });
 
-  it("Better Luck Next Time: each spent symbol that fits nothing gives 2 Block; one that fits gives none", () => {
+  it("Rabbit's Foot: each spent symbol that fits nothing gives 2 Block; one that fits gives none", () => {
     const foot = (c: string, deck: string[]) => blockGained(spendAll(setHand(begin(c, deck, ["rabbits_foot"]), [1, 2]), [1, 2]).events);
     expect(foot("r_ab_floor", ["r_boot", "r_boot"])).toEqual([2, 2]);
     expect(foot("r_three_lips", ["r_lips", "r_boot"])).toEqual([2]);
@@ -258,7 +258,7 @@ describe("8.3 case and neutral relics", () => {
     expect(encView(begin("r_post", [], ["thermos"])).energyCarry).toBe(3);
   });
 
-  it("Slow Typist: 0 or 1 cards played gives a third spend, read live, and a second play takes it back", () => {
+  it("Typewriter: 0 or 1 cards played gives a third spend, read live, and a second play takes it back", () => {
     let s = begin("r_post", ["r_boot", "r_lens", "r_lips", "r_book", "r_boot"], ["typewriter"]);
     expect(widestSpend(s)).toBe(3);
     s = play(G, s, 1);
@@ -299,7 +299,7 @@ describe("8.4 Fence-only relics", () => {
     expect([wildsOf(plain.events, "floor"), caseShape(plain.state)]).toEqual([0, ["0/1", "0/40"]]);
   });
 
-  it("More to Choose From: a card reward offers 4 cards", () => {
+  it("Pawnbroker's Loupe: a card reward offers 4 cards", () => {
     expect(offers(end(G, setHand(begin("r_one", ["r_lips"], ["pawnbrokers_loupe"]), [1]), [1]))).toBe(4);
     expect(offers(end(G, setHand(begin("r_one", ["r_lips"]), [1]), [1]))).toBe(3);
   });
@@ -314,7 +314,7 @@ describe("8.4 Fence-only relics", () => {
     expect(state.screen).toMatchObject({ screen: "study", left: 3 });
   });
 
-  it("Still Wanted: new leads stay open 1 day longer, and leads already open gain the day", () => {
+  it("Wanted Poster: new leads stay open 1 day longer, and leads already open gain the day", () => {
     const state = newRun(G, { seed: seed(3), difficulty: "regular" });
     state.run.leads = [{ lead: A1_6, lastDay: 5, soured: false }];
     const base = leadLifespan(G, state.run, leadDef(G.content, A1_6));
@@ -322,7 +322,7 @@ describe("8.4 Fence-only relics", () => {
     expect([state.run.leads[0]!.lastDay, leadLifespan(G, state.run, leadDef(G.content, A1_6))]).toEqual([6, base + 1]);
   });
 
-  it("Good as New: closing a case heals 3 after the case's heal", () => {
+  it("Shoeshine Kit: closing a case heals 3 after the case's heal", () => {
     const { state, events } = spendAll(setHand(begin("r_one", ["r_lips"], ["shoeshine_kit"], 50), [1]), [1]);
     expect([healed(events), state.run.hp]).toEqual([[5, 3], 58]);
   });
@@ -362,7 +362,7 @@ describe("8.5 boss relics", () => {
     expect([state.run.act, state.run.offDutyLeft, economyValue(twoActs, state.run, "offDutyPerAct")]).toEqual([2, 3, 3]);
   });
 
-  it("Shoot First, Ask Later: 4 energy a turn and a spend limit of 1", () => {
+  it("Violin Case: 4 energy a turn and a spend limit of 1", () => {
     const s = begin("r_post", ["r_boot", "r_lens"], ["violin_case"]);
     expect([enc(s).player.energy, encView(s).spendLimit, widestSpend(s)]).toEqual([4, 1, 1]);
   });

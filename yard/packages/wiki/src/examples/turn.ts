@@ -343,7 +343,7 @@ export const spentPaired: RunExample = {
   id: "spent-and-paired",
   title: "Spending Paired cards",
   teaches: [163],
-  // Double Dealing left the pool (tune-cards, 2026-12-06); One Card Too Many reads the same Paired spend.
+  // Double Dealing left the pool (tune-cards, 2026-12-06); Marked Deck reads the same Paired spend.
   setup: inCase(NINTH, {
     relics: [relicId("marked_deck")],
     deck: [

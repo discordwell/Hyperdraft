@@ -178,7 +178,7 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: face(1, [apply("shaken", 1, allEnemies), apply("exposed", 1, allEnemies), raise]),
   },
   {
-    id: cardId("long_memory"), name: "They Won't Forget It", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lens", "lips"],
+    id: cardId("long_memory"), name: "Long Memory", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lens", "lips"],
     base: habitWith(1, [], [], [longMemory]),
     upgraded: habitWith(1, [apply("exposed", 2, allEnemies), apply("shaken", 2, allEnemies)], [], [longMemory]),
   },

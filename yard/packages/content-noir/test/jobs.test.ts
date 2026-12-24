@@ -44,7 +44,7 @@ describe("about to attack", () => {
 
 describe("a habit in play that counts what your next turn brings", () => {
   // Reported by a player, 2026-12-22: "it fills in the Paired cards of the hand you hold NOW, though it counts the hand you are about to draw".
-  it("says its rule, and no number of this turn's: Take a Few More and See It Coming", () => {
+  it("says its rule, and no number of this turn's: On the Payroll and Keep an Eye Out", () => {
     const s = play(noir, play(noir, energy(bar("on_the_payroll", "keep_an_eye_out"), 9), 1), 2);
     const o = observe(noir, s).screen;
     expect(o.view === "encounter" ? o.habits.map((h) => h.text) : []).toEqual([
