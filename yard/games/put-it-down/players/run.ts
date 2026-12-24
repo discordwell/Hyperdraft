@@ -58,18 +58,25 @@ const MINUTE = 3 / 20;
 /** A key is measured on two hard floors and the lift, and serves on every floor after this one. */
 const often = (left: number): number => 0.35 * left + 0.65;
 const floorsLeft = (s: S): number => 13 - s.path.length;
-/** What a key is worth to a deck. Keys that belong together were worth more here: he then won 51 of 100 runs, and 76 without it (12-24), so no way to win binds its keys yet. */
+/** How many keys of that way the deck has. */
+const ofWay = (s: S, build: string): number => s.deck.filter((c) => CARDS[c.id]!.build === build).length;
+/** What each key of its way that lies in the deck already adds to one, up to four of them. */
+const BOUND = 0.3;
+/** What a key is worth to a deck. */
 function keyWorth(s: S, id: string, level = 0): number {
   if (id === "stuck") return -2.5;
   const has = s.deck.filter((c) => c.id === id).length;
   // Each key more is drawn less often, and what is played once is wanted once.
   const again = has === 0 ? 1 : CARDS[id]!.stays ? 0.2 : 0.6;
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
-  return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0)) * again - 0.05 * Math.max(0, s.deck.length - 14);
+  const { build } = CARDS[id]!;
+  return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + (build === "starter" ? 0 : BOUND * Math.min(4, ofWay(s, build)))) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
 /** What one saves on a hard floor with the first ten (`fights.ts 24 plain near party,night,lift 10 oil`, where half a rung is luck), over the four floors or so it serves. Rice and the watch do nothing in a fight: these two are reckoned. */
-const THINGS: Readonly<Record<string, number>> = { oil: 6.4, webbing: 5.6, skate: 5.2, gloves: 3.2, bowl: 1.6, cage: 0.8, thermos: 0, cake: 0, rice: 5, watch: 2.5 };
-const thingWorth = (id: string): number => THINGS[id] ?? 0;
+const THINGS: Readonly<Record<string, number>> = { oil: 6.4, webbing: 5.6, skate: 5.2, gloves: 3.2, bowl: 1.6, truck: 4, cage: 0.8, thermos: 0, cake: 0, rice: 5, watch: 2.5 };
+/** The way that a thing ties together: with none of its keys the sewing machine and the ladder do nothing. */
+const TIES: Readonly<Record<string, string>> = { truck: "crates", sewing: "music", ladder: "low" };
+const thingWorth = (s: S, id: string): number => (THINGS[id] ?? 0) + (TIES[id] === undefined ? 0 : Math.min(4, ofWay(s, TIES[id]!)));
 
 /** The minutes the floors still ahead will take, and a rung is worth the more the fewer there are. */
 const needs = (s: S): number => 4.5 * TURN_MINUTES * Math.max(1, 0.6 * floorsLeft(s));
@@ -111,7 +118,7 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
       case "upgrade": return n * best((c) => tuneWorth(s, c));
       case "remove": return best(gone) * often(floorsLeft(s)) + 0.5;
       case "card": return keyWorth(s, String(u["id"]));
-      case "gain": return thingWorth(String(u["id"]));
+      case "gain": return thingWorth(s, String(u["id"]));
       default: return 0;
     }
   };
@@ -119,11 +126,11 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
     switch (a.do) {
       case "take": return keyWorth(s, a.card, ask?.ask === "offer" ? level(a.card, ask.cards) : 0);
       case "pass": case "decline": case "leave": case "back": return 0;
-      case "hold": return 1 + thingWorth(a.artifact);
+      case "hold": return 1 + thingWorth(s, a.artifact);
       case "go": return wayWorth(s, a.stop, seen, s.path.length);
       case "buy": {
         const w = place.at === "shop" ? place.shelf[a.ware].find((x) => x.id === a.id) : undefined;
-        const gains = a.ware === "artifacts" ? thingWorth(a.id) : keyWorth(s, a.id, level(a.id, place.at === "shop" ? place.shelf.cards : [])) * often(floorsLeft(s));
+        const gains = a.ware === "artifacts" ? thingWorth(s, a.id) : keyWorth(s, a.id, level(a.id, place.at === "shop" ? place.shelf.cards : [])) * often(floorsLeft(s));
         return gains - costs(s, w?.price ?? 0);
       }
       case "remove": return best(gone) * often(floorsLeft(s)) - costs(s, place.at === "shop" ? (place.shelf.removal ?? 0) : 0);

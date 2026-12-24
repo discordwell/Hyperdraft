@@ -122,8 +122,8 @@ export const CARDS: Readonly<Record<string, Key>> = {
   andup: key("common", "rock", "his", 2, [{ v: "mount" }, { v: "more", n: 1 }], { cost: 1 }),
   overto: key("common", "rock", "his", 0, [{ v: "mirror" }, { v: "draw", n: 1 }], { does: [{ v: "mirror" }, { v: "draw", n: 2 }] }),
   again: key("uncommon", "rock", "hers", 0, [{ v: "again", n: 12 }, { v: "draw", n: 1 }], { does: [{ v: "again", n: 18 }, { v: "draw", n: 1 }] }),
-  rock: key("uncommon", "rock", "hers", 1, [{ v: "fro", n: 2, each: 4 }], { does: [{ v: "fro", n: 3, each: 6 }] }, once),
-  seasick: key("common", "rock", "his", 0, [{ v: "chorus", n: 8, per: "swing", each: 18 }], { does: [{ v: "chorus", n: 12, per: "swing", each: 25 }] }),
+  rock: key("uncommon", "rock", "hers", 1, [{ v: "fro", n: 2, each: 5 }], { does: [{ v: "fro", n: 3, each: 7 }] }, once),
+  seasick: key("common", "rock", "his", 0, [{ v: "chorus", n: 10, per: "swing", each: 24 }], { does: [{ v: "chorus", n: 14, per: "swing", each: 33 }] }),
   seesaw: key("uncommon", "rock", "both", 2, [{ v: "mount" }, { v: "mirror" }, { v: "more", n: 1 }, { v: "draw", n: 1 }], { cost: 0 }),
   aswere: key("rare", "rock", "both", 2, [{ v: "rewind" }, { v: "more", n: 1 }, { v: "draw", n: 1 }], { cost: 0 }),
 
@@ -131,14 +131,14 @@ export const CARDS: Readonly<Record<string, Key>> = {
   through: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 28 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 38 }] }),
   prop: key("uncommon", "crates", "his", 1, [{ v: "choose" }, { v: "prop", e: "chosen", n: 3 }], { does: [{ v: "choose" }, { v: "prop", e: "chosen", n: 4 }] }, once),
   counter: key("common", "crates", "hers", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "letgo", n: 2 }], { cost: 0 }),
-  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 20, each: 40 }], { does: [{ v: "hit", n: 30, each: 55 }] }, once),
+  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 25, each: 60 }], { does: [{ v: "hit", n: 35, each: 80 }] }, once),
   aside: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "back", e: "chosen" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "choose" }, { v: "back", e: "chosen" }, { v: "crate", e: "chosen", n: 2 }] }),
   round: key("rare", "crates", "his", 1, [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 3 }] }, once),
 
   three: key("common", "music", "both", 2, [{ v: "sing" }, { v: "carry", e: 0, n: 2 }, { v: "carry", e: 1, n: 2 }], { does: [{ v: "sing" }, { v: "carry", e: 0, n: 3 }, { v: "carry", e: 1, n: 3 }, { v: "draw", n: 1 }] }),
   play: key("common", "music", "hers", 1, [{ v: "chorus", n: 11, per: "sits" }], { does: [{ v: "chorus", n: 15, per: "sits" }] }),
   hum: key("common", "music", "his", 0, [{ v: "chorus", n: 10, per: "one" }, { v: "draw", n: 1 }], { does: [{ v: "chorus", n: 16, per: "one" }, { v: "draw", n: 1 }] }),
-  encore: key("uncommon", "music", "his", 1, [{ v: "chorus", n: 12, per: "music", each: 30 }], { does: [{ v: "chorus", n: 18, per: "music", each: 42 }] }),
+  encore: key("uncommon", "music", "his", 1, [{ v: "chorus", n: 15, per: "music", each: 40 }], { does: [{ v: "chorus", n: 20, per: "music", each: 55 }] }),
   quiet: key("common", "music", "hers", 0, [{ v: "chorus", n: 8, per: "one" }, { v: "quiet" }, { v: "draw", n: 1 }], { does: [{ v: "chorus", n: 8, per: "one" }, { v: "quiet" }, { v: "draw", n: 2 }] }),
   tune: key("uncommon", "music", "hers", 1, [{ v: "tune", n: 14, more: 14 }], { does: [{ v: "tune", n: 20, more: 18 }] }, once),
   near: key("rare", "one", "hers", 0, [{ v: "slick" }], { does: [{ v: "slick" }, { v: "draw", n: 1 }] }, once),
@@ -154,11 +154,11 @@ export const CARDS: Readonly<Record<string, Key>> = {
   straps: key("uncommon", "one", "his", 1, [{ v: "straps", n: 2 }], { does: [{ v: "straps", n: 3 }] }, once),
 
   ease: key("common", "low", "his", 1, [{ v: "soft" }], { does: [{ v: "soft" }, { v: "draw", n: 1 }] }),
-  myback: key("common", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 2 }] }),
+  myback: key("common", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 2 }], { does: [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 3 }] }),
   allgot: key("uncommon", "low", "both", 0, [{ v: "crack", n: 1 }, { v: "burst", n: 1 }, { v: "draw", n: 2 }], { does: [{ v: "crack", n: 1 }, { v: "burst", n: 1 }, { v: "draw", n: 3 }] }),
   worn: key("uncommon", "low", "his", 1, [{ v: "worn", n: 1 }], { cost: 0 }, once),
-  guilt: key("common", "low", "hers", 1, [{ v: "chorus", n: 14, per: "rung", each: 45 }], { does: [{ v: "chorus", n: 20, per: "rung", each: 62 }] }),
-  second: key("rare", "low", "his", 0, [{ v: "crack", n: 2 }, { v: "more", n: 1 }], { does: [{ v: "crack", n: 2 }, { v: "more", n: 1 }, { v: "draw", n: 1 }] }),
+  guilt: key("common", "low", "hers", 1, [{ v: "chorus", n: 20, per: "rung", each: 60 }], { does: [{ v: "chorus", n: 28, per: "rung", each: 80 }] }),
+  second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "more", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "more", n: 1 }, { v: "draw", n: 1 }] }),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };
 

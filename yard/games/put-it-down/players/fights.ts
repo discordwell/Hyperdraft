@@ -92,11 +92,11 @@ export const LOST = 24;
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {
   plain: book.starter,
-  rock: [...book.starter, "andup", "overto", "rock", "again", "seesaw", "aswere"],
-  crates: [...book.starter, "upstairs", "through", "upstairs", "longway", "counter", "round"],
-  music: [...book.starter, "three", "play", "tune", "quiet", "play", "three"],
+  rock: [...book.starter, "foot", "overto", "rock", "seasick", "seesaw", "aswere"],
+  crates: [...book.starter, "upstairs", "aside", "through", "longway", "counter", "round"],
+  music: [...book.starter, "hum", "play", "tune", "quiet", "encore", "three"],
   one: [...book.starter, "heave", "drop", "foot", "hoist", "startle", "straps"],
-  low: [...book.starter, "myback", "ease", "worn", "allgot", "second", "myback"],
+  low: [...book.starter, "myback", "allgot", "worn", "guilt", "second", "myback"],
 };
 /** `deck`: the keys by id, a `+` behind one that is tuned. `floor`: 1 to 13. */
 export function fight(group: string, deck: readonly string[], who: Player, seed: number, floor = 1, things: readonly string[] = []): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {

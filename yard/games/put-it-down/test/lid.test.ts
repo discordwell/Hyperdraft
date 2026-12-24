@@ -60,7 +60,7 @@ describe("one thing for each way", () => {
     expect(["sewing", "oil"].map((id) => act(start(id, ["hum"]), "play:c1").made.music)).toEqual([2, 1]);
   });
   test("the stepladder: up to 2 rungs that keys broke are whole again after the fight, and none that a weight broke", () => {
-    const f = start("ladder", ["second", "myback"]), g = act(act(f, "play:c1"), "play:c2");
+    const f = start("ladder", ["second", "myback", "allgot"]), g = act(act(act(f, "play:c1"), "play:c2"), "play:c3");
     expect([door.health(g).you, door.result(g).health]).toEqual([13, 15]);
     expect(door.result({ ...f, reach: [5, 5] }).health).toBe(10);
   });

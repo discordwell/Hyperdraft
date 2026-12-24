@@ -98,8 +98,8 @@ describe("there and back", () => {
 describe("crates", () => {
   test("Coming Through and Long Way Down add to a hit", () => {
     // He sleeps, and lies where he lay.
-    const hit = (f: Fight): number => 90 - wants(act({ ...f, hold: [9, 9] }, "lift:1=5"))["night"]!;
-    const f = landing([7, 7], [["night", 4, 90], ["crate", 0]], ["longway", "longway"]), long = act(f, "play:c1");
+    const hit = (f: Fight): number => 300 - wants(act({ ...f, hold: [9, 9] }, "lift:1=5"))["night"]!;
+    const f = landing([7, 7], [["night", 4, 300], ["crate", 0]], ["longway", "longway"]), long = act(f, "play:c1");
     expect(hit(f)).toBe(20 + 4 * 2);
     expect(hit({ ...f, just: { ...f.just, crash: 14 } })).toBe(20 + 4 * 2 + 14);
     // Long Way Down: so much, and more for each crate that fell before this one.
@@ -175,7 +175,7 @@ describe("rungs spent", () => {
     const f = with1("allgot", [["sitter", 4]]), next = act(f, "end");
     expect([f.reach, f.breath, next.breath, act(next, "end").breath]).toEqual([[7, 8], [5, 5], [1, 1], [2, 2]]);
   });
-  test("Just for a Second: 2 rungs for one more throw", () => expect(((f) => [f.reach, f.tips])(with1("second", [["sitter", 4]]))).toEqual([[7, 7], 2]));
+  test("Just for a Second: a rung for one more throw", () => expect(((f) => [f.reach, f.tips])(with1("second", [["sitter", 4]]))).toEqual([[7, 8], 2]));
   test("a rung a key broke is counted, one that broke under a weight is not", () => {
     const f = with1("myback", [["sitter", 8], ["widow", 7]]), next = act(f, "end");
     expect([f.made.rung, next.reach[0] + next.reach[1] < 15, next.made.rung]).toEqual([1, true, 1]);
