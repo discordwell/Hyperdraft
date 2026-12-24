@@ -20,6 +20,7 @@ import { game } from "../../content/index.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
+import { givesUpQuestion } from "../../../../packages/shell/src/app/starts.ts";
 import { LOST_DARE, goesOn, runSaid } from "../ran.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { WON_WORDS, endingPagesOf } from "../views.tsx";
@@ -90,11 +91,12 @@ describe("a lost run", () => {
 });
 
 // As asked, 2026-12-24, in these words.
-it("says under CONTINUE at which stop of how many he stands, and his health of how much", () => {
+it("says under CONTINUE at which stop of how many he stands, and his health of how much, and says that place so before it gives the run up", () => {
   const o = engine.observe(engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)), map = o.run.map!;
   const rows = Math.max(...map.stops.map((s) => s.row)) + 1;
-  const at = (row: number | null) => goesOn({ ...o, run: { ...o.run, act: 1, hp: 58, maxHp: 70, map: { ...map, at: row === null ? null : map.stops.find((s) => s.row === row)!.id } } });
-  expect([at(3), at(null)]).toEqual([`Act 1, stop 4 of ${rows}. 58 of 70 health.`, "Act 1. 58 of 70 health."]);
+  const at = (row: number | null) => ({ ...o, run: { ...o.run, act: 1, hp: 58, maxHp: 70, map: { ...map, at: row === null ? null : map.stops.find((s) => s.row === row)!.id } } });
+  expect([goesOn(at(3)), goesOn(at(null))]).toEqual([`Act 1, stop 4 of ${rows}. 58 of 70 health.`, "Act 1. 58 of 70 health."]);
+  expect(givesUpQuestion({ where: runSaid(at(3), null).where, difficulty: "regular", ends: 0 })).toBe(`You have a run in act 1, stop 4 of ${rows} on Regular. Press again to give it up`);
 });
 
 describe("the ending's last page", () => {
