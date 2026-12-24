@@ -215,8 +215,8 @@ export interface GameModule<B extends Board = Board> {
   /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
    * not say it is lit for whoever has to act. */
   whose?: (board: B) => Who | null;
-  /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
-  yourMove?: (board: B) => string;
+  /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
+  yourMove?: (board: B) => string | undefined;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 

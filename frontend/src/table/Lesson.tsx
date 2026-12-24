@@ -1,5 +1,6 @@
 /** A game's first lesson over its board (`lesson-steps.ts`): the slip under the strip says the one thing to do, and only that is lit. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { sayAfterAll } from './audio';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
 import { follow, type Lesson, type Now } from './lesson-steps';
@@ -43,6 +44,14 @@ export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, child
   /** The button is the answer to the sentence, and not the way out of it. */
   main?: boolean; onOver: () => void; children?: ReactNode;
 }) {
+  const heard = useRef({ done, off: () => {} });
+  useEffect(() => {
+    const was = heard.current.done;
+    heard.current.done = done;
+    if (done === was) return;
+    heard.current.off(); // the one before it, which waited for its card, or the step was taken back
+    if (done !== null && was !== null && done > was) heard.current.off = sayAfterAll('learnt');
+  }, [done]);
   return (
     <aside className="t-lesson" aria-label="Tutorial" data-ticked={ticked ? '' : undefined}>
       {of > 0 && (

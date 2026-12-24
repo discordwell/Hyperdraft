@@ -18,7 +18,7 @@ import type { Board, Move, Page, Step, Who } from './types';
 /**
  * What is to be done, or was: a pattern over moves and over the steps they become. What it leaves out may be anything.
  * `card`: whose move it is; `at`: what it goes to. Either is a card's name or a path of the board whose cards are meant ("you.front");
- * `at` can also be a place as the game's moves call it, or the beginning of one ("depth_*").
+ * `card` can also be "it", the card the step before was done with, and `at` a place as the game's moves call it, or the beginning of one ("depth_*").
  */
 export interface Act {
   kind?: string | readonly string[];
@@ -30,7 +30,7 @@ export interface Act {
   came?: string;
 }
 export interface Told {
-  /** One sentence, at most twelve words. */
+  /** One sentence, at most twelve words. "{card}" in it is the name of the card it is said of: then only that one is meant. */
   say: string;
   do: Act;
   /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more). */
@@ -79,11 +79,11 @@ function isIt(what: string, id: string | null, boards: readonly Board[]): boolea
   });
 }
 
-/** Whether a move or a step is what `act` asks for. `boards`: those its cards are on. */
-export function meets(act: Act, did: Pick<Move, 'kind' | 'source' | 'targets' | 'placement'> & Partial<Pick<Step, 'beats'>>, boards: readonly Board[]): boolean {
+/** Whether a move or a step is what `act` asks for. `boards`: those its cards are on; `it`: the card the step before was done with. */
+export function meets(act: Act, did: Pick<Move, 'kind' | 'source' | 'targets' | 'placement'> & Partial<Pick<Step, 'beats'>>, boards: readonly Board[], it: string | null = null): boolean {
   if (act.kind !== undefined && !listed(act.kind).includes(did.kind)) return false;
   if (act.came !== undefined && did.beats && !did.beats.some((b) => b.what === act.came)) return false;
-  if (act.card !== undefined && !listed(act.card).some((card) => isIt(card, did.source, boards))) return false;
+  if (act.card !== undefined && !listed(act.card).some((card) => (card === 'it' ? it !== null && did.source === it : isIt(card, did.source, boards)))) return false;
   if (act.at === undefined) return true;
   const spot = did.placement;
   return listed(act.at).some((at) => did.targets.some((t) => isIt(at, t, boards))
@@ -105,21 +105,25 @@ const ENDS_TURN = /^end/;
 export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly Move[], endMove: (moves: Move[]) => Move | undefined = endMoveOf): Now {
   const shown = standing(steps);
   const turns = new Set<number>(); // those of yours you have moved in since the last step was done: not theirs, in which you may answer, nor what was made for you
-  let done = 0;
+  let done = 0, it: string | null = null;
   shown.forEach((s, i) => {
     const was = shown[i - 1], step = lesson.steps[done];
     if (!was || !step) return;
     const boards = [was.board, s.board];
-    if ([step.do, ...step.or ?? []].some((act) => s.by === (act.by ?? 'you') && meets(act, s, boards))) {
+    if ([step.do, ...step.or ?? []].some((act) => s.by === (act.by ?? 'you') && meets(act, s, boards, it))) {
       done++;
+      it = s.source ?? it;
       turns.clear();
-    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
+    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards, it)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
   });
   const step = lesson.steps[done];
   if (!step) return { done, over: true, say: lesson.steps[done - 1].say, moves: [] };
   const { board } = shown[shown.length - 1], open = moves.filter(can);
   const told = open.length ? [step, ...step.else ?? [], ...lesson.else ?? []].filter((t) => isTrue(t, board) && (!t.beside || open.some((m) => meets(t.beside!, m, [board]))))
-    .map(({ say, do: act }) => ({ say, moves: open.filter((m) => meets(act, m, [board])) })).find((t) => t.moves.length) : undefined;
+    .map(({ say, do: act }) => {
+      const fit = open.filter((m) => meets(act, m, [board], it)), named = say.includes('{card}') ? fit[0]?.source : undefined;
+      return named ? { say: say.replace('{card}', board.cards[named].name), moves: fit.filter((m) => m.source === named) } : { say, moves: fit };
+    }).find((t) => t.moves.length) : undefined;
   const last = open.length && !told ? endMove([...moves]) : undefined;
   const end = last && ENDS_TURN.test(last.kind) ? last : undefined; // not the "Done" of a question that the lesson knows nothing of
   return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : step.say), moves: told?.moves ?? (end ? [end] : []) };
