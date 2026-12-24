@@ -304,6 +304,10 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Moves that a press on a thing makes at once, one after another, in place of taking it up: while one of yours is held for an attack, the
+   * next one pressed goes along with it (Finance, 2026-12-24). `held`: what is held already, by its own hand and with nothing chosen yet.
+   * What is held can go to the pressed thing itself: that comes first, and this is not asked. Default: none. */
+  together?: (pressed: string, held: string | null, moves: readonly Move[], board: B) => readonly Move[];
   /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
    * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
   moves?: (all: Move[], board: B) => Move[];
