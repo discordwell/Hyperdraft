@@ -221,10 +221,16 @@ export function hollowRect(u: Measure, i: number): Rect {
  */
 export const showsDone = (card: CardHeld | null): card is CardHeld => card !== null && card.plays.at.has(DROP.done) && (card.now.by === "up" || card.now.marked.length > 0) && card.view.young === null;
 
-/** The empty place that a card was let go on which may come there whole or young, on the page; null before that, and for any other card. */
+/**
+ * The empty place that a card was let go on while its bubbles still ask, on the page; null before that, and for any other
+ * card. One that may come there whole or young has marked it; one she can pay for young alone, which asks what it calls,
+ * has it as its seat.
+ */
 export function wayPlace(card: CardHeld | null, u: Measure, stage: Rect): Rect | null {
-  if (card === null || !eitherWay(card.plays) || card.now.marked.length === 0) return null;
-  const r = hollowRect(u, Number(card.now.marked[0]!.slice(1)) - 1);
+  if (card === null) return null;
+  const i = eitherWay(card.plays) ? (card.now.marked.length === 0 ? null : seatAt(card.now.marked[0])) : card.now.by === "up" && card.view.young !== null ? card.seat : null;
+  if (i === null) return null;
+  const r = hollowRect(u, i);
   return { ...r, x: r.x + stage.x, y: r.y + stage.y };
 }
 
@@ -265,7 +271,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   // The two ways in, or young alone beside those it would name whole.
   const ways = (["whole", "young"] as const).filter((w) => held !== null && offers(held.plays, DROP.way(w)));
   const spot = wayPlace(held, u, stage);
-  const wayAt = spot === null ? wayRects(u, stage, ways, b.food.pays.each > 0) : waysAt(u, stage, spot);
+  const wayAt = spot === null ? wayRects(u, stage, ways, b.food.pays.each > 0) : waysAt(u, stage, spot, ways);
   const named = new Set(view?.aims.followers ?? []);
   // The empty places, for a card that closes them. The last of all takes no sign, and says so.
   const could = new Set(held?.plays.any?.of ?? []);
