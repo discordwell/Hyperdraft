@@ -31,6 +31,9 @@ const storyOf = (act: number): readonly Picture[] => [
   ...FINAL_NAMES.filter((n) => n.startsWith(`scene.a${act}-`)).map(final),
 ];
 
+/** The foes' heads, 1 KB each: on the map, and in a fight for who comes next. */
+const HEADS: readonly Picture[] = CUT_OUTS.filter((name) => name.startsWith("sign/")).map(final);
+
 /** Whoever stands on an act's map, and what its other stops are. */
 const mapOf = (act: number): readonly Picture[] => [
   ...["shop", "rest", "stash"].map((kind) => standsAt({}, kind)),
@@ -67,6 +70,7 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
   const list = [
     ...storyLeft(o === null),
     ...cardsOf(o),
+    ...HEADS,
     ...mapOf(act),
     ...storyOf(act),
     ...OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => card(String(c.id)))),
