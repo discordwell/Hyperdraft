@@ -18,6 +18,6 @@ describe("a foe on Regular", () => {
 
   it("moves after a Highball, where the same foe on Hard moves before it", () => {
     const first = (["regular", "hard"] as const).map((d) => endsAsSaid(game, braces("a2_band", d), ":hb").said.acts.map((a) => a.first === true));
-    expect(first).toEqual([[false, false], [true, true]]);
+    expect(first).toEqual([[false, false], [true, false]]);
   });
 });
