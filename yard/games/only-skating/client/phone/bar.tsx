@@ -1,6 +1,6 @@
 // What the kerb holds on a phone in fewer things than a desk's (kerb-bar.tsx), each a tap's size
-// (`screen.phone-press-size`): her board parts (two drawn, more as one count), what she owes the gods as her cracked board
-// with the count, and her blessings as one count with the mark of each god whose she holds (LN612).
+// (`screen.phone-press-size`): her board parts (two drawn, more as one count), what she owes the gods, and
+// the mark of each god whose blessing she holds (LN612), each in a deed of the gods' ink as at a desk.
 
 import type { ReactNode } from "react";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
@@ -10,8 +10,10 @@ import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import type { TipExtra } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { DebtBoard, blessingState, blessingsByGod } from "../bar.tsx";
-import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../gods.ts";
+import { blessingState, blessingsByGod } from "../bar.tsx";
+import { DEBT_MEANS, godName, owedWords } from "../gods.ts";
+import { Deed, DeedSign } from "../cost.tsx";
+import { MARK_H } from "../marks.tsx";
 import type { Gods } from "../shape.tsx";
 import { ART, TERM, VALUE, godGlyph } from "../shape.tsx";
 import { usePhoneTermTip } from "./term-tip.ts";
@@ -74,7 +76,7 @@ export function PhoneParts(props: { readonly parts: readonly { readonly relic: s
   );
 }
 
-/** What she owes: her board cracked once a debt in its god's sign, with the count; its term's page from its words. */
+/** What she owes, in the gods' ink with their rim (cost.tsx `Deed`), as at a desk; its term's page from its words. */
 export function PhoneDebts(props: { readonly gods: Gods }) {
   const g = props.gods;
   const n = g.owed.length;
@@ -82,15 +84,15 @@ export function PhoneDebts(props: { readonly gods: Gods }) {
   if (n === 0) return null;
   return (
     <span {...tip} data-region="debts" role="img" aria-label={`Debts ${n}`} style={TAP}>
-      <DebtBoard gods={g.owed.map((d) => d.god)} w={32} />
-      <span data-value-of={VALUE.debts} style={{ color: GODS_INK }}>
-        {n}
-      </span>
+      <Deed h={MARK_H.phone} gods>
+        <DeedSign name="debt" />
+        <span data-value-of={VALUE.debts}>{n}</span>
+      </Deed>
     </span>
   );
 }
 
-/** Her blessings as one count, the mark of each god whose she holds before it; each named in its words. */
+/** Her blessings in one deed: the mark of each god whose she holds, and how many where that is more than the marks; each named in its words. */
 export function PhoneBlessings(props: { readonly gods: Gods }) {
   const g = props.gods;
   const by = blessingsByGod(g);
@@ -101,12 +103,14 @@ export function PhoneBlessings(props: { readonly gods: Gods }) {
   if (held === 0) return null;
   return (
     <span {...tip} data-region="blessings" data-n={held} data-room={room} role="img" aria-label={`Blessings ${held}`} style={{ ...TAP, padding: "0 4px" }}>
-      {by.map((x) => (
-        <span key={x.god} data-god={x.god} data-held={x.held.length} style={{ display: "inline-flex", color: GODS_INK }}>
-          <Glyph name={godGlyph(x.god)} size={16} />
-        </span>
-      ))}
-      <span data-value-of={VALUE.blessings}>{held}</span>
+      <Deed h={MARK_H.phone} gods>
+        {by.map((x) => (
+          <span key={x.god} data-god={x.god} data-held={x.held.length} style={{ display: "inline-flex" }}>
+            <DeedSign name={godGlyph(x.god)} />
+          </span>
+        ))}
+        {held > by.length && <span data-value-of={VALUE.blessings}>{held}</span>}
+      </Deed>
     </span>
   );
 }

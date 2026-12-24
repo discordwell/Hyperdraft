@@ -189,7 +189,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "bars-short",
       q: "What happens if I don't have enough bars?",
       a: `If the bars are short as your turn ends, you choose. Hold the door and lose ${doorPrice} health for each bar short, and it shuts. Or let the cage burst, and everything in it gets out at ${burstShare} the Fright it breaks at, or less, and hits harder.`,
-      also: ["What if the bars are short?", "What if the push is more than my bars?"],
+      also: ["What if the bars are short?", "What if the push is more than my bars?", "What if my bars are too few?", "What if I have too few bars?"],
     },
   ],
   "t:hold-the-door": [

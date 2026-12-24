@@ -33,8 +33,10 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
+import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DealInBar, DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, OFFERS, pixelsOf } from "./card.tsx";
@@ -43,7 +45,6 @@ import { offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
-import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -52,11 +53,10 @@ import type { WonPlaces } from "./slabs.tsx";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { NO_SLAB } from "./shelves.ts";
 import { OPENED } from "./turns.ts";
-import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
+import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { look } from "./art.tsx";
 import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
 import { kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -75,8 +75,6 @@ import { HillPicture, deskPlaces, isRockWhole, useHillCell } from "./hillmap.tsx
 import { Plank } from "./plank.tsx";
 import { DrawnAhead, DrawnFirst, rockOf, useFirstPictures } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
-import { changes } from "./found.tsx";
-import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
@@ -106,9 +104,9 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
-import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier } from "./table.tsx";
+import { stageOf } from "./last-fell.tsx";
 import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
@@ -489,7 +487,7 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
 
 /**
  * The run's first page teaches the rule before the first choice (the owner's lines, 2026-12-13, through Codex; G4.wire:
- * teach an unusual rule up front, with a reminder by its control, which the first fight's hints are): who sends what
+ * teach an unusual rule up front): who sends what
  * comes, then how Work fires the course. The story line counts as story and the rule as rules text, read when wanted, as
  * a card's own text is; neither counts among the page's words at rest.
  */
@@ -585,12 +583,6 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
       {props.region === "ending" && <LastCorner />}
     </>
   );
-}
-
-/** The sides of a page whose one board, `wide`, stands in its middle: past her where the middle has no room beside her for it. */
-function pastHer(box: Box, wide: number): CSSProperties {
-  const { from, to } = besideHer(box);
-  return (box.size.w - wide) / 2 >= from ? {} : { paddingLeft: from, paddingRight: box.size.w - to };
 }
 
 type Box = Pick<DesignBox, "size" | "form">;
@@ -1049,6 +1041,30 @@ function FightPage(props: Props) {
   );
 }
 
+/** Where its lines stand: over the middle of the ways on, on the rock. */
+const WHY_BOX = {
+  desk: { left: "50%", bottom: "calc(100% + 16px)", width: 620, transform: "translateX(-50%)" },
+  phone: { left: "50%", bottom: "calc(100% + 6px)", width: "min(100%, 560px)", transform: "translateX(-50%)", fontSize: 14 },
+} as const;
+
+/**
+ * "Why did I lose?" (2026-12-24, as asked: a yellow block beside the next run's, which stays first and is larger). Pressed,
+ * it stays in its place as closed rock, under its lines, so none of the ways on moves under the pointer.
+ */
+function WhyBlock(props: { readonly phone: boolean }) {
+  if (useLostFight() === null) return null;
+  const size: CSSProperties = { gridArea: "1 / 1", fontSize: props.phone ? 12 : "var(--fs-md)", letterSpacing: 0, padding: props.phone ? "0 9px" : "0 14px" };
+  return (
+    <span style={{ display: "grid", flex: "none" }}>
+      {/* Once asked it lies in the same place as grey tin, as every press that cannot be pressed. */}
+      <button type="button" disabled aria-hidden="true" tabIndex={-1} style={size}>
+        {ASKS}
+      </button>
+      <WhyLost style={{ ...size, position: "relative", background: undefined, color: undefined, border: undefined }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
+    </span>
+  );
+}
+
 /**
  * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
  * fixer, 2026-12-11, the verifier's finding 2: it was the one control of delve's pages with none).
@@ -1068,6 +1084,8 @@ function Ending(props: Props) {
   const { won, setOut, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
   const climb = useClimb(dug, measure, props.box, { ...overBelt(size, form), top: 0 });
+  // The lines of "Why did I lose?" stand where the one wager lies after a loss: it is not seen while they are, and keeps its place, for a phone's ways are smaller beside it (phone/css.ts).
+  const why = useLostFight()?.answer, asked = why !== undefined && (why.thinking !== null || why.told !== null || why.failed);
   const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
@@ -1075,7 +1093,7 @@ function Ending(props: Props) {
   // The way on after a loss says its wager's whole name, in smaller letters where a phone's row would be too narrow for it.
   const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
   const ways = (credits: boolean) => (
-    <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
+    <div data-region="ways" className="row" style={{ position: "relative", gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
       {setOut !== null ? (
         <TipButton words={{ title: bossAgain(setOut.boss.whom), line: `Before ${setOut.boss.before} once more, with the same pack.` }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut.name })}>
           {bossAgain(setOut.boss.whom)}
@@ -1083,6 +1101,7 @@ function Ending(props: Props) {
       ) : (
         <>
           <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
+          {!won && <WhyBlock phone={phone} />}
           <OtherButton difficulty={o.inner.run.difficulty} style={quiet} />
         </>
       )}
@@ -1121,7 +1140,9 @@ function Ending(props: Props) {
     );
   // How it ended stands on one line, beside what the sky has to its right.
   const from = measure === null ? size.w * 0.1 : clearOf(measure), gap = phone ? 16 : 44, dealt = won && !(offer && phone) && store.deal() !== null;
-  const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 210 : 320) : 0);
+  // Regression (a phone's pages looked through, 2026-12-24): a wager's name beside them left these words 6 px at 667 by 331.
+  // On a phone its mark stands alone, as in the run's bar: a held finger says its name, and so does the way on.
+  const ended = won ? ENDING.won : ENDING.lost, beside = ((o.dig?.best ?? null) === null ? 0 : gap + (phone ? 90 : 120)) + (dealt ? gap + (phone ? 44 : 320) : 0);
   const large = Math.min(phone ? (laid ? 19 : 26) : laid ? 36 : 56, oneLine(ended, size.w * 0.92 - from - beside));
   // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs."),
   // and on a desk his last runs beside it.
@@ -1135,7 +1156,7 @@ function Ending(props: Props) {
         </div>
       </div>
       <BestWork o={o} size={phone ? 30 : 44} />
-      {dealt && <RunDeal />}
+      {dealt && (phone ? <DealInBar deal={store.deal()!} /> : <RunDeal />)}
     </div>
   );
   // The King's next wagers, after a win on Hard.
@@ -1143,7 +1164,7 @@ function Ending(props: Props) {
     offer ? (
       <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />
     ) : fresh !== null ? (
-      <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none" }}>
+      <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none", ...(asked ? { visibility: "hidden" } : {}) }}>
         <style>{SET_DOWN}</style>
         <OneDeal deal={fresh} send={props.send} style={{ flex: "none", width: phone ? 280 : 300, minHeight: DEALS_H[form], pointerEvents: "auto", animation: "delve-set-down 300ms steps(6) 450ms backwards" }} />
       </div>
@@ -1388,19 +1409,13 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   );
 }
 
-/** The size an event's picture is drawn at on its page: the voxel vignettes' own shape, two wide to one high. */
-const EVENT_ART = { w: 312, h: 156 } as const;
-
 /**
- * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, its
- * picture, a sentence of what is there where the picture does not show it, and its choices, each a button with what it costs and what it gives, a gamble's every
- * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
- * An event with a place of its own fills the page with it (places.tsx).
+ * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): the place it is
+ * (places.tsx), or the site one digs at (dig.tsx).
  */
 function EventPage(props: Props) {
   const o = pageObs(props.model);
   const legal = pageLegal(props.model);
-  const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <Page {...props} region="event">{null}</Page>;
   if (ev.dig !== undefined)
@@ -1412,62 +1427,17 @@ function EventPage(props: Props) {
   const keyOf = keysOn(legal);
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
-  const stop = stopOf(ev.id), place = { act: o.inner.run.act, deep: overBelt(props.box.size, "desk").h - hersIn(props.box).feet.y + 6 };
-  if (stop !== null) {
-    const rest = leftOver(legal, drawn);
-    return (
-      <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }} her={{ place }}>
-        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={overBelt(props.box.size, "desk")} free={besideHer(props.box)} form="desk" keyOf={keyOf} on={on}>
-          {rest.length > 0 && (
-            <div style={{ position: "absolute", left: PAD, top: PAD }}>
-              <Leftover legal={rest} />
-            </div>
-          )}
-        </EventPlace>
-      </Page>
-    );
-  }
+  const stop = stopOf(ev.id), rest = leftOver(legal, drawn);
+  if (stop === null) throw new Error(`the event ${ev.id} has no place`);
   return (
-    <Page {...props} region="event" body={pastHer(props.box, 704)} her={{ place }}>
-      <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
-      <div className="col" style={{ ...ON_SLAB, position: "relative", alignItems: "center", gap: 14, padding: "20px 32px 24px", width: "min(704px, 100%)", boxSizing: "border-box" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-          {ev.name}
-        </h2>
-        <div className="row" style={{ justifyContent: "center", gap: 14 }}>
-          <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: "var(--board)", border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-            <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
-          </span>
-        </div>
-        {ev.chose === null ? (
-          <>
-            {ev.opening !== null && (
-              <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-                <Named text={ev.opening} story />
-              </p>
-            )}
-            <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
-              {ev.choices.map((c) => (
-                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} held={heldBy(o)} />
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line. */}
-            {ev.said !== null && (
-              <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-                <Named text={ev.said} story />
-              </p>
-            )}
-            <Given gave={ev.gave} healed={props.model.healed ?? 0} o={o} />
-            <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
-              Go on
-            </ActionButton>
-          </>
+    <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }} her={{ place: { act: o.inner.run.act, deep: overBelt(props.box.size, "desk").h - hersIn(props.box).feet.y + 6 } }}>
+      <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={overBelt(props.box.size, "desk")} free={besideHer(props.box)} form="desk" keyOf={keyOf} on={on}>
+        {rest.length > 0 && (
+          <div style={{ position: "absolute", left: PAD, top: PAD }}>
+            <Leftover legal={rest} />
+          </div>
         )}
-        <Leftover legal={leftOver(legal, drawn)} />
-      </div>
+      </EventPlace>
     </Page>
   );
 }
@@ -1477,28 +1447,6 @@ export function choiceLine(c: EventChoiceView): string {
   if (c.walk) return "Leave it and go on.";
   if (c.bet) return c.price === "nothing" ? `A gamble: ${c.gives}.` : `Pay ${c.price} for a gamble: ${c.gives}.`;
   return `Pay ${c.price}, get ${c.gives}.`;
-}
-
-/**
- * One choice of an event: its words, and under them what it costs and gives, as rules words (read when wanted and not
- * counted at rest, as shell Offer.tsx says what a thing does); greyed with why where it cannot be paid.
- */
-function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly held: readonly string[] }) {
-  const c = props.c;
-  const line = choiceLine(c);
-  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
-  return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }}>
-      <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
-        <span>{c.label}</span>
-        {!c.walk && (
-          <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
-            <Named text={line} held={props.held} />
-          </span>
-        )}
-      </span>
-    </ActionButton>
-  );
 }
 
 /**
@@ -1578,6 +1526,6 @@ export const views: Views<Shape> = {
     const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
     return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },
-  stage: sceneOf,
+  stage: stageOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };

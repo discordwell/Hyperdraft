@@ -51,6 +51,15 @@ describe("what a player types", () => {
     expect(entryFaults({ ...wiki, same: { "Mana cost": "energy" } }).filter((f) => f.startsWith("same"))).toHaveLength(1);
   });
 
+  // Regression (2026-12-24): "goon turn 3" found nothing at all, for no page of a foe has the words "turn" and "3".
+  it("finds whoever is named whole, whatever else is written beside it", () => {
+    expect([first("old pincer turn 3"), first("kettle or wall")]).toEqual(["e:crab", "c:kettle"]);
+  });
+
+  it("answers which cards give a thing with the word for it", () => {
+    for (const q of ["which cards make block", "what gives block"]) expect([q, shown(q)!.groups[0]?.hits[0]?.doc.to]).toEqual([q, "t:block"]);
+  });
+
   it("finds a card by the number on it", () => {
     expect(first("12 block")).toBe("c:high_wall");
   });
@@ -70,6 +79,13 @@ describe("what a player types", () => {
     expect([chance.asksFirst, chance.groups[0]?.hits[0]?.doc.to]).toEqual([false, "u:offers"]);
     expect([who.asksFirst, who.groups[0]?.hits[0]?.doc.to]).toEqual([false, "e:crab"]);
     expect([back.asksFirst, back.asks[0]?.ask.id]).toEqual([true, "take-back"]);
+  });
+
+  // Regression (Only Skating, 2026-12-24): "who is wheels" opened a hunter with wheels on his cart, and Wheels stood under him.
+  it("opens whoever is asked after by name, whatever they are, before a foe with that word in his rule", () => {
+    const peopled = indexOf({ ...wiki, pages: [...wiki.pages, { id: "shell", name: "Shell", text: ["She sells you cards."] }, { id: "lord", name: "The Lord", text: ["He has the beach."] }] });
+    const to = (line: string) => { const s = shownOf(find(peopled, line)!); return [s.asksFirst, s.groups[0]?.hits[0]?.doc.to]; };
+    expect([to("who is shell"), to("Who's the Lord?"), to("who shuts its shell")]).toEqual([[false, "u:shell"], [false, "u:lord"], [false, "e:crab"]]);
   });
 
   it("opens what is named outright before any question about it", () => {
@@ -103,6 +119,17 @@ describe("what a player types", () => {
     expect([hints("coal"), hints("shovel"), hints("tire themselves out")]).toEqual([["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=behind-a-wall"]]);
     expect([hints("low wall"), hints("drag")]).toEqual([["/hints?hint=behind-a-wall"], ["/hints?hint=you-burn-all-the-coal-at-once"]]);
     expect([first("low wall"), first("drag")]).toEqual(["c:low_wall", "t:drag"]);
+  });
+
+  // Regression (2026-12-24, Only Skating): "how do I beat the town clock" answered with two questions about Block, one letter
+  // from "clock", and "how do I beat" any boss with how a fight is won, before his page.
+  it("opens the foe it asks how to beat, and takes no word of the wiki's for a slip of another", () => {
+    const town = indexOf({ ...wiki, foes: [...wiki.foes, { id: "clock", name: "The Town Clock", act: 1, role: "boss", health: { regular: "90" }, rule: "It strikes at the end of your turn.", fights: [] }], asks: [...wiki.asks, { id: "win", on: "t:block", q: "How do I beat them?", a: "Hit them until none stands." }] });
+    for (const [line, to] of [["how do I beat the town clock", "e:clock"], ["clock", "e:clock"], ["how to beat old pincer?", "e:crab"]] as const) {
+      const s = shownOf(find(town, line)!);
+      expect([line, s.asks, s.groups[0]?.hits.map((h) => h.doc.to)]).toEqual([line, [], [to]]);
+    }
+    expect(shownOf(find(town, "how do I beat them")!).asks[0]?.ask.id).toBe("win");
   });
 
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {

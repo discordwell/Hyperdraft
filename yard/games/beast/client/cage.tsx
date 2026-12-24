@@ -1379,7 +1379,7 @@ export function Ends(props: EndsProps) {
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <EndTurnDisc o={press} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
-      {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+      {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} waits={props.waits ?? null} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
   );
 }
@@ -1504,9 +1504,10 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | un
   );
 }
 
-function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly w: number; readonly h: number; readonly held: DoorTrophies; readonly disabled: boolean }) {
+function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly waits: Awaited; readonly w: number; readonly h: number; readonly held: DoorTrophies; readonly disabled: boolean }) {
   const o = props.o;
-  const tip = useTip({ title: o.name, line: endLine(o, props.held), key: HOLD_KEY });
+  const waits = useAwaited(props.waits);
+  const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held), key: HOLD_KEY });
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
@@ -1516,7 +1517,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
           {HOLD_WORDS}
         </span>
       </ActionButton>
-      <EndUnder o={o}>
+      <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
           <CostUnder o={o} then={props.then} />
         </Claimed>

@@ -22,10 +22,11 @@ import { CORNERED, COUNTED, PREFIX, STARSTRUCK, thingId } from "../content/keys.
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
-import type { CageEvent, SignKind } from "../mechanics/types.ts";
+import type { CageEvent, SignKind, GateWay } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
+import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
 import { type Refuses, refusedBy } from "../client/skin/no.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
@@ -49,6 +50,12 @@ export const SOUNDS = [
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // A chain off SCP-2317
   "chain.falls",
+  // The Doorman shut in for good: the seven locks of his chains, and his furnace
+  "fall.locks", "fall.fire",
+  // An act's boss shut in: what he is made of, as it goes down with him
+  "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "fall.shell",
+  // SCP-1471 shut in: his camera goes off, and on again
+  "film.off", "film.on",
   // SCP-1471: a step as the room gives it back, the same step close by, it right behind him, and its blow
   "follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message",
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
@@ -302,6 +309,23 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
 
 /** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
+
+/**
+ * What an act's boss goes down with behind that door, by its enemy id (2026-12-24, as asked: "what he is made of goes down
+ * with him"): under the slam and never over it, and over before he turns to his camera. `down`: heard from the moment its
+ * figure goes down (client/skin/foe-bodies.ts `GOES_DOWN`). SCP-1471 does not go down: it is only there while he films, and
+ * his camera is heard as it goes `off` and `on` again (client/last-door.ts `offAir`).
+ */
+export const BOSS_FALLS: Readonly<Record<string, readonly { readonly sound: BeastSound; readonly as: "down" | "off" | "on" }[]>> = {
+  [thingId("grey")]: [{ sound: "fall.photograph", as: "down" }], [`${PREFIX}scp_939`]: [{ sound: "fall.ears", as: "down" }], [`${PREFIX}scp_2006`]: [{ sound: "fall.sheet", as: "down" }],
+  [`${PREFIX}a2_director`]: [{ sound: "fall.cameras", as: "down" }], [`${PREFIX}a2_scp_3199`]: [{ sound: "fall.shell", as: "down" }],
+  [`${PREFIX}a2_scp_1471`]: [{ sound: "film.off", as: "off" }, { sound: "film.on", as: "on" }],
+};
+
+/** The door that shuts the Doorman in for good (client/unlocks.ts `HIS_STILL`; 2026-12-24, as asked: "the loudest and the stillest of all"): a boss's, lower, with the floor and every bar of the cage under it. */
+export const HIS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", rate: 0.88, gain: 2, dip: 30 }, { sound: "door.quake", rate: 0.8, gain: -2, after: 40 }];
+/** What goes with him, by the way he fought (2026-12-24, as asked), under that slam: his guests run once it is over (client/beats.tsx), his seven locks spring open, or his furnace falls shut and goes out. */
+export const HIS_FALLS: Readonly<Record<GateWay, readonly (SoundAsk & { readonly sound: BeastSound })[]>> = { queue: [], chains: [{ sound: "fall.locks", after: SPRINGS.after }], fire: [{ sound: "fall.fire" }] };
 
 /** The Doorman's furnace (client/furnace.tsx; 2026-12-24, as asked): the roar as its door swings open, and one short rush as a card burns. */
 export const FURNACE = { opens: { sound: "thing.lunge", rate: 0.45, gain: 4 }, burns: { sound: "thing.lunge", rate: 1.4 } } as const satisfies Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>>;

@@ -45,6 +45,25 @@ export type EntriesFrom = {
   readonly draws?: (pic: Pic) => boolean;
 };
 
+/**
+ * What each renamed thing was called until lately, by its address: what the game's wiki says once for every page that
+ * searches (own.ts `Was`), and what its entries add.
+ */
+export function onceIn({ wiki, own }: { readonly wiki: { readonly own: Pick<WikiOwn, "was"> }; readonly own: Pick<OwnEntries, "once"> }): NonNullable<OwnEntries["once"]> {
+  const { cards = {}, relics = {}, terms = {} } = wiki.own.was ?? {};
+  const at = (kind: "c" | "r" | "t", names: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(names).map(([id, name]) => [`${kind}:${id}`, name]));
+  return { ...at("c", cards), ...at("r", relics), ...at("t", terms), ...own.once };
+}
+
+/**
+ * What the game calls a foe's health, where it has a word of its own. Regression (seen on the Beast's pages, 2026-12-24):
+ * "8 health" stood over a thing that breaks at 8 Fright and has no health.
+ */
+function healthBy(game: Game): Pick<Entries["say"], "health"> {
+  const said = game.words?.healthLost ?? game.words?.health;
+  return said === undefined || said === "health" ? {} : { health: said };
+}
+
 /** At most so many rows of what goes with a thing, and so many things in each. */
 const ROWS = 3, IN_ROW = 5;
 
@@ -89,6 +108,7 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
   const pages = [
     ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(own.pages ?? []).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, `u:${p.id}`, p.waits?.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };
@@ -172,18 +192,19 @@ export function buildEntries(from: EntriesFrom): Entries {
     const [goes, odds] = [rowsBy(own.goesToo?.(to), told.pairs.get(to), x.goes, goesWith(to)), seen.get(to)];
     return { ...x, ...(goes.length === 0 ? {} : { goes }), ...(odds === undefined ? {} : { seen: odds }) };
   };
+  const once = onceIn(from);
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */
   const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? []), ...typedFor(to)])];
-    const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.once?.[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
+    const [looks, beside] = [[own.looks?.[to] ?? x.looks, once[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
     return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
 
   return {
     v: ENTRIES_V,
     game: { id: from.id, title, ...(from.hook === undefined ? {} : { hook: from.hook }) },
-    say: own.say ?? {},
+    say: { ...healthBy(game), ...own.say },
     sections: own.sections ?? {},
     how: howOf(from, told, m),
     cards: cards.map((x) => known("c", thing("c", x))),

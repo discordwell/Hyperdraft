@@ -410,7 +410,7 @@ describe("a day off looked at first", () => {
     expect(said("Jab")).toContain("The shop won't take your last Attack.");
     expect(said("Duck")).toContain("Duck leaves your deck.");
     // Regression (2026-12-22): only the look at the shop could be left by Escape; on a visit the page held you in till BACK.
-    expect(tagsWith(render(store), { "data-dialog-outside": "true" })).toHaveLength(1);
+    expect(tagsWith(render(store), { "data-beside": "" })).toHaveLength(1);
     store.cancel();
     expect(store.getSnapshot().removal).toBeNull();
     expect(store.getSnapshot().screen).toBe("fence");

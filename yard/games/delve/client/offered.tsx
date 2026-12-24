@@ -115,7 +115,7 @@ export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string
   const ev = o.event, stop = ev === undefined || ev.dig !== undefined || ev.chose !== null ? null : stopOf(ev.id);
   if (ev === undefined || stop === null) return [];
   const form = phone ? "phone" : "desk";
-  return [stopBehind(stop, place, roomsAt(page, spotsOn(page, besideHer(box), ev.choices, form), form), shutOf(ev, keysOn(o.legal)), page)];
+  return [stopBehind(stop, place, roomsAt(page, spotsOn(page, besideHer(box), form), form), shutOf(ev, keysOn(o.legal)), page)];
 }
 
 const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form === "phone" ? "phone" : "desk"));

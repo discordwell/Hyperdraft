@@ -10,7 +10,7 @@
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { CORNER, CORNER_CONTROL } from "../../../../packages/shell/src/app/corner.ts";
 import { BELT, LIP, NARROW, PAST, PILES, STONE, cornerFoot, phoneRoom } from "../frame/room.ts";
-import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { FOOT, SIDE, TAP, lineH, part, textW } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
 import { STRIP } from "../listed.tsx";
@@ -562,80 +562,6 @@ function morningLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRe
   const y = c.y + h + GAP;
   const row = pairParts({ x: c.x, y, w: c.w, h: c.y + c.h - y }, need.cards);
   return { size, parts: [...parts, ...row.parts], face: { w: row.pair.front.w, h: row.pair.front.h }, pair: row.pair, cardsScroll: row.scrolls, relicsScroll: false, forgeScrolls: false };
-}
-
-// ---- an event ---------------------------------------------------------------------------------------------------------
-
-/** What an event's page holds: its choices' words (a label, and what it costs and gives), or what came of one. */
-export type EventNeeds = {
-  /** Each choice drawn: its label, and its line of what it costs and gives (null for Walk on). */
-  readonly choices: readonly { readonly label: string; readonly line: string | null }[];
-  /** A choice taken: the page says what came of it, and Go on. */
-  readonly chose: boolean;
-  /** What the choice taken gave, over Go on: a keepsake with its words, a card, or marks of what is counted; absent, nothing. */
-  readonly gave?: keyof typeof GAVE_H;
-  /** The words under the picture: its way in, or what came of the choice. */
-  readonly text: string;
-  readonly leftover: number;
-};
-
-/** How tall what an event gave stands on its page, where the room has it: a card as tall as the desk's. */
-export const GAVE_H = { keepsake: 104, card: 212, marks: TAP } as const;
-
-/** The event's picture at most: the voxel vignettes' own shape, two wide to one high (views.tsx `EVENT_ART`). */
-export const EVENT_ART_MOST = { w: 312, h: 156 } as const;
-/** A choice's words: its label at 14 px, what it costs and gives at 12 (rules words), in its padding. */
-export const CHOICE = { label: 14, line: 12, padX: 10, padY: 6 } as const;
-/** Go on, once a choice is taken. */
-export const GO_ON_W = 160;
-
-/** A choice's height for its words in a `w` wide button: a finger's height at least. */
-export function choiceH(c: { readonly label: string; readonly line: string | null }, w: number): number {
-  const inner = w - 2 * CHOICE.padX;
-  const label = wrap(c.label, CHOICE.label, inner).lines * lineH(CHOICE.label);
-  const line = c.line === null ? 0 : wrap(c.line, CHOICE.line, inner).lines * lineH(CHOICE.line);
-  return Math.max(TAP, 2 * CHOICE.padY + label + line);
-}
-
-/**
- * An event (the lane's A4 r3 page, views.tsx `EventPage`) on a phone: at the left its keeper and its name over its
- * picture, and under the picture its way in (or what came of the choice taken), scrolling where it runs long; at the
- * right its choices, each a button holding its label and what it costs and gives, or what the one taken gave and Go on; the
- * leftover actions at the right's foot. Choices the room cannot hold scroll in it (`choicesScroll`).
- */
-export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonly choicesScroll: boolean; readonly textScrolls: boolean } {
-  const c = content(size, false);
-  const leftW = Math.min(EVENT_ART_MOST.w, Math.floor((c.w - GAP) * 0.42));
-  const right: Rect = { x: c.x + leftW + GAP, y: c.y, w: c.w - leftW - GAP, h: c.h };
-  const ways = wayParts(right, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
-  const parts: Part[] = [...ways.parts];
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: leftW, h: TAP }, { px: 18 }));
-  const pic: Rect = { x: c.x, y: c.y + TAP + GAP, w: leftW, h: Math.round(leftW / 2) };
-  parts.push(part("picture", "picture", pic));
-  const textTop = pic.y + pic.h + GAP;
-  const text: Rect = { x: c.x, y: textTop, w: leftW, h: c.y + c.h - textTop };
-  parts.push(part("text", "words", text, { px: 13 }));
-  const textScrolls = wrap(need.text, 13, text.w).lines * lineH(13) > text.h + 0.5;
-  const room = over(right, ways);
-  let choicesScroll = false;
-  if (need.chose) {
-    const high = need.gave === undefined ? 0 : Math.min(GAVE_H[need.gave], room.h - TAP - GAP);
-    if (high > 0) parts.push(part("gave", "explain", { x: right.x, y: right.y, w: right.w, h: high }));
-    parts.push(part("go on", "control", { x: right.x, y: right.y + (high > 0 ? high + GAP : 0), w: Math.min(GO_ON_W, right.w), h: TAP }, { px: 14 }));
-  } else {
-    parts.push(part("choices", "area", room));
-    let y = room.y;
-    for (let i = 0; i < need.choices.length; i++) {
-      const h = choiceH(need.choices[i]!, room.w);
-      if (y + h > room.y + room.h + 0.5) {
-        choicesScroll = true;
-        break;
-      }
-      parts.push(part(`choice ${i + 1}`, "control", { x: room.x, y, w: room.w, h }, { in: "choices", px: CHOICE.line }));
-      y += h + GAP;
-    }
-  }
-  return { size, parts, choicesScroll, textScrolls };
 }
 
 // ---- the trader -----------------------------------------------------------------------------------------------------

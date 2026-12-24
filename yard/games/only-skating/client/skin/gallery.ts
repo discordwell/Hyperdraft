@@ -335,7 +335,6 @@ export function session(s:Stage) {
   reach(swept,1,[17,55,11],[-3,60,11]);
   limbs(swept).turn('crown',-.1,0,-.06);
   rope(p,.12,-1.35,.61,2.54,.59,2);
-  cord(p,P.velvet,[[.12,-.82,.61],[.66,-.98,.66],[.98,-.3,.69]],.028);
 }
 
 export function lastPark(s:Stage) {

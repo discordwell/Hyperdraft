@@ -116,9 +116,9 @@ export const hardMore: readonly string[] = (() => {
   const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
   // What a room adds of its own is on the page of who stands there.
   const pushes = [...new Set(cases.filter((c) => caseDataOf(game, c.id).push === undefined).map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
-  const blowIn = (c: CaseDef): number => hardBlowIn(game, c, c.enemies[0]!.enemy, 1, 2);
-  const harder = cases.filter((c) => blowIn(c) > 0);
-  const blows = [...new Set(harder.map(blowIn))].sort((a, b) => a - b).map(String);
+  const blowsIn = (c: CaseDef): readonly number[] => [c.enemies[0]!.enemy, caseDataOf(game, c.id).gate?.risen].flatMap((e) => (e === undefined ? [] : [hardBlowIn(game, c, e, 1, 2)])).filter((n) => n > 0);
+  const harder = cases.filter((c) => blowsIn(c).length > 0);
+  const blows = [...new Set(harder.flatMap(blowsIn))].sort((a, b) => a - b).map(String);
   const doors = cases.filter((c) => c.hardWaves !== undefined);
   return [
     ...(nerveMore === 0 ? [] : [`Many things of Acts 2 and 3 take more Fright to break too, up to ${nerveMore}% more.`]),

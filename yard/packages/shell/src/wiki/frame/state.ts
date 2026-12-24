@@ -82,6 +82,8 @@ export type Frame = {
   readonly close: () => void;
   readonly form: WikiForm;
   readonly box: Size;
+  /** How wide what a page says may stand: the page without the shelf, its two edges and what it leaves free at its right. */
+  readonly leaf: number;
   readonly hard: boolean;
   readonly reached: Reached;
   /** The page a link stands at when it is sent to somebody: the game's own address without what follows its `#`. */

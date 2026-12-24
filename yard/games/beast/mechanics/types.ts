@@ -103,7 +103,8 @@ export type ThingData = {
  * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
  * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
- * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form.
+ * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form. `blow`:
+ * how much harder each hit of his second form is on Hard, where that is not the room's (`CaseData.blow`).
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
@@ -111,6 +112,7 @@ export type GateData = {
   readonly comes: GateWay;
   readonly risen: string;
   readonly with?: string;
+  readonly blow?: number;
   readonly door: string;
   readonly part: string;
   readonly terminal: string;
@@ -455,7 +457,7 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
  * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
- * egg is one of them from then on (index.ts `layEgg`); their n is read by nobody.
+ * egg is one of them from then on (port.ts `layEgg`); their n is read by nobody.
  */
 export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
 export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
@@ -882,6 +884,8 @@ export type CagePort = {
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
+  /** Half of all a thing has goes into an egg of its own at the end of the row (cage/foes/scp_3199.ts). */
+  readonly layEgg: (uid: number) => void;
   /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */
   readonly handToBox: (box: CardUid[]) => void;
   /** The cards of the box go back to his hand (box.ts); the last `kept` of them are the hand he kept, and no extra cards. */

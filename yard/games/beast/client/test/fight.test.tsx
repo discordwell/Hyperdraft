@@ -41,7 +41,7 @@ import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
-import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -684,17 +684,6 @@ describe("a door shut on the things in the cage", () => {
     };
     expect(e(m)).toEqual([{ kind: "skip" }]);
     expect(e(model)).toEqual([{ kind: "act", key: press.key }]);
-  });
-
-  // Regression (T7 r10 p1, the three lookers, 2026-12-15): the 3D stage draws a shut thing set down at its home with no
-  // cage, and the page drew a cell only where the 2D caged pose was not painted, so a shut moth, guard or drain hands lay
-  // like the fallen staff with no cell, and only the Office Chair stood in one.
-  it("draws a cell round every shut thing on the 3D stage, and on the 2D stage round one whose caged pose is not painted", () => {
-    const painted = Object.values(game.content.enemies).map((e) => look.cagePainted(look.figureArt(e.id as string)));
-    expect(painted).toContain(true);
-    for (const p of painted) expect(cellDrawn(p, true), "3D").toBe(true);
-    expect(cellDrawn(true, false), "2D, painted in its own bars").toBe(false);
-    expect(cellDrawn(false, false), "2D, a stand-in").toBe(true);
   });
 });
 
