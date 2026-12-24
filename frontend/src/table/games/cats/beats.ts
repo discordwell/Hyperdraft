@@ -56,8 +56,9 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     while (step.beats[i - 1 - nth]?.kind === b.kind) nth++;
     return Math.max(least, lastsFor(ms, theirs && !onYou, nth));
   };
-  /** Who brings a friend is hardly on his way when she comes running after him; and whoever brings what is counted out then is down before that. */
-  const during = (lasts: number) => (next?.kind === 'visits' ? forMs(BESIDE_MS, 0) : next?.kind === 'counts' ? forMs(landsMs(b, board.trick, roomNow()) + 60) : lasts);
+  /** Who brings a friend is hardly on his way when she comes running after him; and whoever brings what is counted out then is down before that, as is who sends others off next. */
+  const sends = !!b.cat && next?.sent_by === b.cat && next.cat !== b.cat;
+  const during = (lasts: number) => (next?.kind === 'visits' ? forMs(BESIDE_MS, 0) : next?.kind === 'counts' || sends ? forMs(landsMs(b, board.trick, roomNow()) + 60) : lasts);
   switch (b.kind) {
     case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
     case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.15, says: undefined }; // as long as it is on its way: when it is down, they fight
