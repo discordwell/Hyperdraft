@@ -404,7 +404,7 @@ const robbedLine = (w: WallAfter | null): string => (w?.robbed === undefined ? "
 export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it activates, with no limit.`;
 
 /** What a thing standing on a block says by its chips: a wall's health and what the Work leaves of it, or that it lies flat and stands again, a spike's number where it grows. */
-export type BuiltSaid = { readonly health: Counted | null; readonly after: Counted | null; readonly flat: Counted | null; readonly lamp: (Counted & { readonly dark: boolean }) | null; readonly flatAfter: Counted | null; readonly edges: Counted | null; readonly spike: Counted | null; readonly back: Counted | null };
+export type BuiltSaid = { readonly health: Counted | null; readonly after: Counted | null; readonly flat: Counted | null; readonly lamp: (Counted & { readonly dark: boolean }) | null; readonly flatAfter: Counted | null; readonly spike: Counted | null; readonly back: Counted | null };
 
 /** A chip's words and its number. */
 type Counted = TipWords & { readonly n: number | null };
@@ -413,9 +413,6 @@ type Counted = TipWords & { readonly n: number | null };
 const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `${w.health === 0 ? "Your Work throws it" : "The foes' hits break it"}: ${name} comes back to your hand next turn, ${levels(w.back)} higher.`, n: null } : null);
 /** Drawn as Rebuild's own face draws it: from the discard pile to the hand. */
 const BackChip = (props: { readonly said: Counted }) => <Chip glyph="discard" lead={<><span aria-hidden="true">→</span><Glyph name="card" size={14} /></>} dashed u={0.7} tip={props.said} />;
-
-/** The tiers Keld's Mark has given the edges, on its stone and beside the course. */
-const edgesUpLine = (n: number): string => (n === 0 ? "It has given your tools no level yet." : `It has given your tools ${levels(n)}, kept for the rest of this fight.`);
 
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
 export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, wall: WallAfter | null, won: boolean, past: string | null = null): BuiltSaid {
@@ -432,8 +429,6 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
     lamp: s.lamp === true ? { ...LAMP_WORDS(s.name, s.flat), n: null, dark: s.flat } : s.dark === true ? { title: `${s.name}: no light`, line: TAKEN_LIGHT, n: null, dark: true } : null,
     // A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work).
     flatAfter: s.wall && s.flat && after !== null ? { title: AFTER_WALL, line: `${s.name} stands again with ${after} health.${then}`, n: after } : null,
-    // 2026-12-22: the tiers Keld's Mark has given the edges, on its stone.
-    edges: s.edgesUp === undefined ? null : { title: `${s.name}: ${s.edgesUp === 1 ? "1 level" : `${s.edgesUp} levels`}`, line: edgesUpLine(s.edgesUp), n: s.edgesUp },
     // A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count instead,
     // drawn over the block, and a number that never moves said it grows (ask T5-fold-chip).
     spike: s.spike && s.grows > 0 ? { title: `${s.name}: ${s.n}`, line: spikeLine(s.grows), n: s.n } : null,
@@ -445,7 +440,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
 function builtListed(b: BuiltSaid | null): readonly Listed[] {
   if (b === null) return NONE;
   const row = (w: Counted | null, glyph: string, lead?: string): readonly Listed[] => (w === null ? [] : [{ glyph, ...(lead === undefined ? {} : { lead }), title: w.title, line: w.line, n: w.n }]);
-  return [...row(b.health, "wall"), ...row(b.after, "wall", "→"), ...row(b.flat, "wall"), ...row(b.lamp, "lamp"), ...row(b.flatAfter, "wall", "→"), ...row(b.edges, "tier"), ...row(b.spike, "spike"), ...row(b.back, "card")];
+  return [...row(b.health, "wall"), ...row(b.after, "wall", "→"), ...row(b.flat, "wall"), ...row(b.lamp, "lamp"), ...row(b.flatAfter, "wall", "→"), ...row(b.spike, "spike"), ...row(b.back, "card")];
 }
 
 /** Where a wall stands while a foe comes up from under it: smaller and over the hole, so both are in sight. */
@@ -474,7 +469,6 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
             this wall, dark while it lies flat. */}
         {said.lamp !== null && <Chip glyph="lamp" dashed={said.lamp.dark} tip={said.lamp} />}
         {after(said.flatAfter)}
-        {said.edges !== null && <Chip glyph="tier" n={said.edges.n} tip={said.edges} />}
         {said.spike !== null && <Chip glyph="spike" n={said.spike.n} field={VALUE.spike(props.at)} tip={said.spike} />}
         {said.back !== null && <BackChip said={said.back} />}
       </div>
@@ -963,19 +957,17 @@ type MarkNote = { readonly glyph: GlyphName; readonly n?: number; readonly lead?
 const NO_NOTES: readonly MarkNote[] = [];
 const NO_CRAWLERS: ReadonlyMap<number, OverIt> = new Map();
 
-/** 2026-12-22 (LN450, LN456: what a card counts as is on the screen): Sharpen's tool and Keld's Mark's levels, over the block of the card each is about. */
+/** 2026-12-22 (LN450, LN456: what a card counts as is on the screen): Sharpen's tool, over the block of the card it is about. */
 function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "drawn" | "after">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
   const row = o.row;
   const out = new Map<number, readonly MarkNote[]>();
   const places = [...course.blocks.flatMap((b) => (b.stands === null || row.some((x) => x.at === b.at) ? [] : [{ at: b.at, uid: b.stands.uid }])), ...row];
   for (const { at, uid } of places) {
     const drawn = turn.drawn?.[uid];
-    const up = turn.after.edgesUp?.[uid];
     const hits = wallHit(o, uid);
     const notes: MarkNote[] = [
       ...(hits === null ? [] : [{ glyph: "hit" as const, n: hits.n, title: "Hits this Work", line: hits.line }]),
       ...(drawn === undefined ? [] : [{ glyph: "edge" as const, n: drawn, title: "A tool this Work", line: `Sharpen makes it a tool for this Work, and it counts as ${drawn}.` }]),
-      ...(up === undefined ? [] : [{ glyph: "tier" as const, lead: "+", n: up, title: "After this Work", line: `Your tools are ${levels(up)} higher for the rest of this fight.` }]),
     ];
     if (notes.length > 0) out.set(at, notes);
   }
@@ -1020,7 +1012,7 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
  * lifts the cards laid by the lights lit (A4 r2, LN442); Temper raises the edges laid, by its count this Work (asks
  * T4-beside, T5-beside-marks: every thing there said it "still lights every foe", Temper too).
  */
-export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does" | "edgesUp">>, count: Said | null): TipWords {
+export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does">>, count: Said | null): TipWords {
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
@@ -1033,7 +1025,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
       return { title: count?.title ?? b.name, line: `It stands beside the blocks, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
       // 2026-12-22 (Fault Line, Ore Cart): it said each "fires as each Work starts", and neither does.
-      return { title: b.name, line: `It stands beside the blocks for the rest of the fight. ${b.does ?? ""}${b.edgesUp === undefined ? "" : ` ${edgesUpLine(b.edgesUp)}`}`.trim() };
+      return { title: b.name, line: `It stands beside the blocks for the rest of the fight. ${b.does ?? ""}`.trim() };
   }
 }
 

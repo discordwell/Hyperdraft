@@ -152,7 +152,7 @@ function does(card: string): readonly string[] {
     blinds: makes("shaken"),
     undermines: makes("exposed"),
     "harder hits": makes("rise"),
-    "raises cards": says(/^(tier\w*|edgeTier|liftEdges|edgesKeep|forgeFree|climb|statusLifts)$/),
+    "raises cards": says(/^(tier\w*|edgeTier|liftEdges|marks|forgeFree|climb|statusLifts)$/),
     "works twice": says(/^(twice|again|fireHand|repeat|countDouble)$/),
     "more cards": says(/^(drawNext|keep|returnNext|edgesFromHand)$/),
     "more room": says(/^(widen|acrossGap)$/) || c.kind === "stands" && c.beside === true,

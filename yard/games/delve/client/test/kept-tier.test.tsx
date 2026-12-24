@@ -1,5 +1,5 @@
 // A tier a card keeps for the fight is on its face (A4 r2 fixer, 2026-12-19; LN449: "no edge carries a mark the player
-// cannot see"; LN450: "a mark a card counts is something the screen shows"). Hone, Keld's Mark and Keld's Heirloom give
+// cannot see"; LN450: "a mark a card counts is something the screen shows"). Hone and Keld's Heirloom give
 // a card a tier for the rest of the fight (ops/edges.ts `tierKeep`, `CourseState.kept`), where "worked" was the mark
 // before. The Work fired the card at that tier, and its face in the hand said its own: the kept tier was the one thing
 // about the card the screen never showed until it was laid. Keld's Stamp's Picks too: their words said the tier they
@@ -21,8 +21,6 @@ import { payloadOf } from "../../mechanics/course/row.ts";
 import { cardText, neverRaised } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import type { CourseView } from "../../mechanics/course/words.ts";
-import { besideWords } from "../course.tsx";
 import { nextFace } from "../peek.tsx";
 import { tierPinned } from "../skin.tsx";
 import { faceOf } from "../table.tsx";
@@ -72,7 +70,7 @@ function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; read
   const c = inHand(s, k);
   const f = faceOf(c, c.uid as number, observe(game, s));
   const shown = tierPinned(f.face.pinned);
-  // The first block nothing stands on: Keld's Mark keeps its own (2026-12-22).
+  // The first block nothing stands on.
   const standing = courseOf(s).built.map((b) => b.at);
   const at = [0, 1, 2, 3].find((b) => !standing.includes(b))!;
   const p = preview(game, s, payloadOf([{ uid: c.uid as number, at }]));
@@ -80,7 +78,7 @@ function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; read
   return { shown, fired, line: said(f.face), words: f.said.line };
 }
 
-/** The tiers the fight keeps for an edge: its own, and every edge's (Keld's Mark). */
+/** The tiers the fight keeps for an edge: its own, and every edge's (an older save's). */
 const keptOf = (s: GameState, uid: number): number => {
   const c = courseOf(s);
   return (c.kept?.[String(uid)] ?? 0) + (c.edgeUp ?? 0);
@@ -94,7 +92,6 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
 
   it.each<[string, readonly KindKey[], KindKey]>([
     ["Hone, the next card", ["hone", "pick"], "pick"],
-    ["Keld's Mark, every edge", ["mark", "pick"], "pick"],
     ["Keld's Heirloom, itself as it fires", ["heirloom"], "heirloom"],
   ])("%s: back in the hand, the card shows the tier it keeps, and its words say it keeps it this fight", (_, row, k) => {
     const s = work(fight([...row, ...Array<KindKey>(5 - row.length).fill("brace")]), row);
@@ -134,18 +131,12 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect(text).toMatch(/Returns next turn, a level higher\.\nGains a level each time\./);
   });
 
-  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands by it after, beside the course (2026-12-23)", () => {
+  it("a card after Draw the Edge is counted on the row", () => {
     const s = fight(["drawedge", "drive", "mark", "pick", "brace"]);
     const at = (k: KindKey, block: number) => ({ uid: inHand(s, k).uid as number, at: block });
     const drive = at("drive", 1);
     expect(turnOf(game, s, [at("drawedge", 0), drive])!.drawn).toEqual({ [drive.uid]: 2 });
     expect(turnOf(game, s, [drive])!.drawn).toEqual({});
-    const mark = at("mark", 0);
-    expect(turnOf(game, s, [mark, at("pick", 1)])!.after.edgesUp).toEqual({ [mark.uid]: 1 });
-    expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
-    const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.beside[0]!;
-    expect(stone).toMatchObject({ uid: mark.uid, edgesUp: 1 });
-    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your tools a level, kept for the rest of this fight.");
   });
 
   it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {

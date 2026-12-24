@@ -30,6 +30,40 @@ function turns(row: Row, then: readonly (readonly (Thing | null)[])[], opts: { r
   return { cracks: seen, s };
 }
 
+describe("Keld's Mark", () => {
+  const M = [3, 5, 8, 12, 24] as const;
+
+  it("a tool hits a level higher for each mark on its block, one a turn, and as it was on any other", () => {
+    let f = fight(["mark", "pick"]), t = asShown(f);
+    const hits = [t.hits.map(([, n]) => n)];
+    for (const row of [[null, "pick"], [null, "pick"], ["pick"]] as const) {
+      f = after(f, t.next, row);
+      t = asShown(f);
+      hits.push(t.hits.map(([, n]) => n));
+    }
+    expect(hits).toEqual([[M[1]], [M[2]], [M[3]], [M[1]]]);
+    expect(courseIn(t.next).marks).toEqual({ "0": 1, "1": 3 });
+  });
+
+  it("two of them leave both their marks, and what is no tool gains nothing there", () => {
+    const both = turns(["mark", { kind: "mark", tier: 3 }, "pick"], []);
+    expect(courseIn(both.s).marks).toEqual({ "2": 1 + 3 });
+    const f = nextTurn(fight(["mark", "pick"]), turns(["mark", "pick"], []).s, [null, "drive"]);
+    expect(asShown(f).hits.map(([, n]) => n)).toEqual([M[1]]);
+  });
+
+  it("a wide tool over two marked blocks gains the more of the two, once", () => {
+    const f = fight([null, "mattock"], [TENDER], { before: (_, c) => void (c.marks = { "1": 1, "2": 2 }) });
+    const plain = (tier: number): number => asShown(fight([null, { kind: "mattock", tier }])).hits[0]![1];
+    expect(asShown(f).hits.map(([, n]) => n)).toEqual([plain(3)]);
+  });
+
+  // A fight saved before 2026-12-24 has the levels its Mark gave every tool.
+  it("the levels an older save's fight kept for every tool are there still", () => {
+    expect(asShown(fight(["pick"], [TENDER], { before: (_, c) => void (c.edgeUp = 2) })).hits.map(([, n]) => n)).toEqual([M[3]]);
+  });
+});
+
 describe("Drill the Line", () => {
   it("drills its own block for the fight, and each hit from there gives 2, 3, 4, 5 and 8 Cracks by its level", () => {
     for (const tier of TIERS) {

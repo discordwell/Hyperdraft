@@ -28,8 +28,8 @@ function opReads(op: CourseOp): readonly Reads[] {
     case "edgeTier":
       return [{ kind: "tool", reach: op.at ?? "right" }];
     case "liftEdges":
-    case "edgesKeep":
       return [{ kind: "tool", reach: op.at }];
+    case "marks":
     case "edgesFromHand":
       return [{ kind: "tool" }];
     case "fireHand":

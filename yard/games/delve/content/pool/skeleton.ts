@@ -111,7 +111,7 @@ export const POOL = {
   temper: { name: "Temper", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["edgeTier"], spike: "counts", seed: true, for: ["edge"], decided: "B1 (LN167 R1): stands on its block for the fight (no beside); every edge to its right fires temperPer x rise(k) tiers higher, k the edges it counts to its right (A4 r2, LN456: every edge, as `temperBar` decides; no card marks one); no wait (temperSet \"whole\"); every Temper counts (temperCopies \"add\"); rings when set and in each Work it lifts. P-roads builds the rule and its switches; P-edge sets the data. A first-morning seed." },
   hone: { name: "Hone", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tierKeep", "tier"], for: ["edge", "any"], decided: "2026-12-22: tierKeep(next, 1): the next card gains a tier each time it fires, for the rest of the fight (S15; cap 7: no top); and tier(next, LIFT)." },
   anvil: { name: "Anvil", part: "P-edge", arch: "edge", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["liftEdges", "tier"], for: ["edge"], decided: "A3 r2 (bold R2): a maker that stands. A4 r2 (LN456): liftEdges(right, 2): every edge to its right fires two tiers higher while it stands. 2026-12-22: and tier(next, LIFT)." },
-  mark: { name: "Keld's Mark", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["edgesKeep"], beside: true, fields: ["onBuild"], for: ["edge"], decided: "2026-12-23: beside the course after its Work, so every block is to its right, and its noise once, as it is laid. 2026-12-22: stands; edgesKeep(right, 1/1/2/2/3): after each Work in which an edge to its right fired, every edge fires that many tiers higher for the rest of the fight; noise(2/2/2/1/0). Was a move, tierKeep(right, 1, edges)." },
+  mark: { name: "Keld's Mark", part: "P-edge", arch: "edge", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["marks"], beside: true, for: ["edge"], decided: "2026-12-24: marks(1/1/2/3/4): each tool laid leaves that many marks on its block for the fight, and a tool gains a level for each mark there; no noise. 2026-12-23: beside the course after its Work, so every block is to its right, and its noise once, as it is laid. 2026-12-22: stands; edgesKeep(right, 1/1/2/2/3): after each Work in which an edge to its right fired, every edge fires that many tiers higher for the rest of the fight; noise(2/2/2/1/0). Was a move, tierKeep(right, 1, edges)." },
   drawedge: { name: "Sharpen", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["asEdge"], for: ["edge", "any"], decided: "2026-12-22: asEdge(next, 1/1/2/3/4): the next card is an edge this Work, counts as that many more, and gains as many tiers. Was twiceIf(next, edge)." },
   adze: { name: "Undercut", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], digs: true, for: ["edge", "quarry"], decided: "hit(front, M), status(front, undermined, 1); digs 1." },
   hatchet: { name: "Hatchet", part: "P-edge", arch: "edge", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit"], for: ["edge"], decided: "hit(farthest, 2M). 2026-12-22: and it fires again when that fells its foe (refires)." },
@@ -525,7 +525,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
   },
   "P-edge": {
     paths: ["yard/games/delve/content/pool/edge.ts", "yard/games/delve/mechanics/course/ops/edges.ts", "yard/games/delve/client/ops/edges.tsx", "yard/games/delve/test/pool/edge.test.ts"],
-    builds: "the smith's cards (Temper's data as B1 decides), the ops liftEdges, tierKeep, edgesKeep, edgesFromHand, asEdge (S15; A4 r2, LN456; 2026-12-22), edgesOn, countEdges and keptTiers, and Keld's Heirloom's forgeStep",
+    builds: "the smith's cards (Temper's data as B1 decides), the ops liftEdges, tierKeep, edgesFromHand, asEdge (S15; A4 r2, LN456; 2026-12-22), edgesOn, countEdges and keptTiers, and Keld's Heirloom's forgeStep",
   },
   "P-lamplight": {
     paths: ["yard/games/delve/content/pool/lamplight.ts", "yard/games/delve/mechanics/course/ops/lights.ts", "yard/games/delve/client/ops/lights.tsx", "yard/games/delve/test/pool/lamplight.test.ts"],
@@ -537,7 +537,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
   },
   "P-quarry": {
     paths: ["yard/games/delve/content/pool/quarry.ts", "yard/games/delve/content/statuses.ts", "yard/games/delve/mechanics/course/ops/status.ts", "yard/games/delve/client/ops/status.tsx", "yard/games/delve/mechanics/course/ops/blocks.ts", "yard/games/delve/client/ops/blocks.tsx", "yard/games/delve/test/pool/quarry.test.ts"],
-    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), and the status ops S1 to S8 with the port's status verbs",
+    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), the status ops S1 to S8 with the port's status verbs, and what a block can carry (ops marks, drill; 2026-12-24)",
   },
   "P-neutral": {
     paths: ["yard/games/delve/content/pool/neutral.ts", "yard/games/delve/mechanics/course/ops/row.ts", "yard/games/delve/client/ops/row.tsx", "yard/games/delve/test/pool/neutral.test.ts"],

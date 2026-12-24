@@ -526,13 +526,14 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const kept = Object.entries(c.kept ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   const honed = Object.entries(c.honed ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   const up = c.edgeUp ?? 0;
-  if (kept > 0 || honed > 0 || up > 0) {
+  const marks = Object.values(c.marks ?? {}).sort((a, b) => b - a);
+  if (kept > 0 || honed > 0 || up > 0 || marks.length > 0) {
     const cycling = Math.max(1, Object.keys(es.run.deck).length - c.built.length);
-    // 2026-12-22: a honed card's fires each a tier over the one before, so half the square of the fires left; and what the
-    // Mark gave every edge, on the edges a turn's hand holds.
+    // 2026-12-22: a honed card's fires each a tier over the one before, so half the square of the fires left; and what every
+    // edge keeps, and the marks on the blocks, on the edges a turn's hand holds, laid where the most marks are.
     const fires = horizon * share;
     const edges = Math.min(c.len, (handSize(c, t) * Object.values(es.run.deck).filter((x) => data(x.card).kind === "edge").length) / cycling);
-    v += step * FOE_HP * (kept * fires + (honed * fires * fires) / 2 + up * horizon * edges);
+    v += step * FOE_HP * (kept * fires + (honed * fires * fires) / 2 + (up * edges + marks.reduce((a, n, i) => a + n * Math.min(1, Math.max(0, edges - i)), 0)) * horizon);
   }
   // Get Behind the Wall (2026-12-22): the Guard left hits the front foe before Wren's next Work.
   let front = es.enc.enemies[0]!.hp + es.enc.enemies[0]!.block;

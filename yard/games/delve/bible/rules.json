@@ -486,7 +486,7 @@
     },
     {
       "n": 4,
-      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the levels Keld's Mark gives the tools last the fight.",
+      "text": "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the marks Keld's Mark has tools leave on a block last the fight.",
       "rules": [
         "course.tier"
       ],

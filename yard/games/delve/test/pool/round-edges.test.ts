@@ -99,7 +99,8 @@ describe("the smith's cards, at every tier", () => {
     expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 1], [1]]);
     expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
     expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
-    expect([course(drawn("mark")).edgeUp, course(plain("mark")).edgeUp]).toEqual([1, undefined]);
+    // Two tools' marks on block 3 (from 1), and none where a Drive Home is no tool.
+    expect([course(drawn("mark")).marks, course(plain("mark")).marks]).toEqual([{ "2": 2 }, undefined]);
   });
 
   it("Hatchet hits the farthest foe for 2M, and fires again for each foe it fells, once a foe", () => {
@@ -143,12 +144,11 @@ describe("the smith's cards, at every tier", () => {
     expect([twice.rows[2]!.tiers, course(twice).kept]).toEqual([[1, 3], { [twice.uids[2]!]: 4 }]);
   });
 
-  it("Keld's Mark stands, and after a Work in which an edge to its right fired every edge fires 1/1/2/2/3 higher; the stone says how many", () => {
-    const steps = [1, 1, 2, 2, 3];
-    const marks = at((t) => press([["mark", t], "pick"]));
-    expect(marks.map((b) => [course(b).edgeUp, course(b).built.find((x) => x.uid === b.uids[0])?.n, b.rows[1]!.tiers])).toEqual(at((t) => [steps[t], steps[t], [1]]));
-    // An edge to its left alone, or a move to its right, earns nothing.
-    expect(course(press(["pick", "mark", "brace"])).edgeUp).toBeUndefined();
+  it("Keld's Mark: each tool laid leaves 1/1/2/3/4 marks on every block it lies on, a Sledgehammer two tools' marks", () => {
+    const steps = [1, 1, 2, 3, 4];
+    expect(at((t) => course(press([["mark", t], "pick"])).marks)).toEqual(at((t) => ({ "1": steps[t] })));
+    expect(course(press(["mark", "mattock", "sledge"])).marks).toEqual({ "1": 1, "2": 1, "3": 2, "4": 2, "5": 2 });
+    expect(course(press(["mark", "brace"])).marks).toBeUndefined();
   });
 
   it("Keld's Heirloom fires a tier higher after each fire, and comes back to the hand next turn", () => {
@@ -216,7 +216,7 @@ describe("the faces, at stone, as the game says them", () => {
     sledge: "Hit every foe for 15. Counts as two tools.",
     crowbar: "Hit 15. What is left over hits the next foe twice as hard, and so on.",
     hone: "The next card gains a level each time it activates, all fight.",
-    mark: "Each turn you lay a tool to its right, all tools gain a level. Noise 2.",
+    mark: "This fight, each tool you lay marks its block. Tools there gain a level per mark.",
     wedge: "Give 5 Cracks. Each hit of the next card gives 5 more.",
     scoring: "Hit 5. The next card's first hit also gives that many Cracks.",
     bar: "Give 2 Cracks each turn. Tools to its right hit +1 per Crack.",

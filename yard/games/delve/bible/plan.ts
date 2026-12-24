@@ -39,7 +39,7 @@ export const PROMISES = [
   "The cards activate from left to right, laid cards and built things alike.",
   "A card's width is its only cost; there is no energy.",
   "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
-  "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the levels Keld's Mark gives the tools last the fight.",
+  "\"Gains a level\" lasts this Work, stacks, and has no top; a level a card gains as it activates (Hone, Keld's Heirloom) and the marks Keld's Mark has tools leave on a block last the fight.",
   "A built thing keeps its block for the fight and activates at every Work, unless a card is laid over it on a full course; Temper keeps its block for the fight; a thing set beside the course (a Lampstone, a Glowworm Jar, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
   // 2026-12-22: but for the two cards whose words turn it round (Get Behind the Wall, Gatepost).
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them; a card that changes this says so on its face.",

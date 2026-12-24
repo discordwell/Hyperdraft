@@ -99,13 +99,6 @@ describe("Crust of Bread heals and hits for all she lost last turn", () => {
   });
 });
 
-describe("Keld's Mark says that the place matters on the turn it is laid", () => {
-  it("a tool to its right gives all tools a level, one to its left none", () => {
-    const edges = (row: Row): number => courseIn(asShown(foeFight([{ key: "hod" }], row)).next, game).edgeUp ?? 0;
-    expect([edges(["pick", "mark"]), edges(["mark", "pick"])]).toEqual([0, 1]);
-  });
-});
-
 describe("the wiki's map stop Fight", () => {
   it("says which Fights pay ore beyond what is dug: not those of the first and the fourth row", () => {
     const map = game.content.map!, through = map.spacing!.through as Readonly<Record<number, string>>;

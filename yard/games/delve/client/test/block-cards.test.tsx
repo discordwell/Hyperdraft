@@ -28,3 +28,11 @@ describe("a drilled block", () => {
     expect(said(held([], ["brace"], drilled))).toEqual([]);
   });
 });
+
+describe("a marked block", () => {
+  it("says what a tool would come to on it, and nothing over what is no tool", () => {
+    const marked = (c: CourseState): void => void (c.marks = { "1": 1, "3": 2 });
+    expect(said(held([], ["pick"], marked))).toEqual([[1, "8", undefined], [3, "12", undefined]]);
+    expect(said(held([], ["drive"], marked))).toEqual([]);
+  });
+});

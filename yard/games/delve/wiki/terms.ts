@@ -202,7 +202,6 @@ const OP_SAYS: OpSays = {
   cairnfall: (o) => ({ makes: [T.thrown], reads: [T.cairn, ...whoReads(o.who)] }),
   liftEdges: () => ({ reads: [T.edge] }),
   tierKeep: () => NONE,
-  edgesKeep: () => ({ reads: [T.edge] }),
   asEdge: () => ({ makes: [T.edge] }),
   mendWalls: () => ({ reads: [T.wall] }),
   robWalls: (o) => ({ reads: [T.wall, ...whoReads(o.who)] }),
@@ -253,6 +252,7 @@ const OP_SAYS: OpSays = {
   noise: () => ({ makes: [T.noise] }),
   hush: () => ({ reads: [T.noise] }),
   braceDoor: () => ({ makes: [T.guard], reads: [T.arrival] }),
+  marks: () => ({ reads: [T.edge] }),
   drill: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
 };
 

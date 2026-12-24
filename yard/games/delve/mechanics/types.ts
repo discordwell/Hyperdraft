@@ -274,8 +274,6 @@ export type PoolOp =
    * this Work on (Hone), or the card itself (`at` "self": Keld's Heirloom). Each comes after the fire.
    */
   | { readonly op: "tierKeep"; readonly at: Where | "self"; readonly n: Whole }
-  /** 2026-12-22, while this stands: after each Work in which an edge to its right fired, every edge fires `n` tiers higher for the rest of the fight (Keld's Mark). */
-  | { readonly op: "edgesKeep"; readonly at: Where; readonly n: Whole }
   /** 2026-12-22: after this Work the edges left in the hand fire from it, the widest first, one for each edge in the unbroken row just right of this card (Edge on Edge). */
   | { readonly op: "edgesFromHand" }
   /** 2026-12-22: the card there is an edge this Work, counts as `n` edges more, and gains as many tiers (Draw the Edge; ops/edges.ts `edgesOf`). */
@@ -387,6 +385,8 @@ export type PoolOp =
   | { readonly op: "braceDoor"; readonly size: Size }
   // ---- the blocks (family `blocks`, 2026-12-24) ----
   /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
+  /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Keld's Mark). */
+  | { readonly op: "marks"; readonly n: Whole }
   | { readonly op: "drill"; readonly stacks: Size };
 
 /** An op's name. */
@@ -629,7 +629,7 @@ export type CourseState = {
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
   honed?: { [uid: string]: number };
-  /** 2026-12-22: tiers every edge fires higher for the rest of the fight (Keld's Mark). Absent: 0. Written by family `edges`. */
+  /** 2026-12-22: tiers every edge fires higher for the rest of the fight. Absent: 0. Only a fight saved before 2026-12-24 has any (Keld's Mark gave them then). */
   edgeUp?: number;
   /**
    * 2026-12-22 (Salt the Ice): the tiers the card laid on each block gains in the next Work, by the block (from 0). The
@@ -1192,7 +1192,7 @@ export const COURSE_EVENTS = {
   stripped: "a foe or Wren lost a status or its Guard to a card (n: what it lost)",
   kept: "a card keeps tiers for the rest of the fight (n: the tiers; about: the card that keeps them)",
   honed: "a card gains tiers each time it fires, for the rest of the fight (n: the tiers a fire; about: that card)",
-  edgesUp: "every edge fires higher for the rest of the fight (n: the tiers; about: the Keld's Mark that gave them)",
+  toolsMarked: "the tools laid left their marks on their blocks (n: the marks, a tool's counted once; about: the Keld's Mark they are for)",
   rebuilt: "a wall or Cairn that broke or was thrown down comes back to the hand next turn (n: the tiers higher it comes back; about: the card)",
   counted: "a card laid is the one a counting stone fires more (n: the times it fires; about: the stone and its block)",
   barred: "a door is braced: who the noise woke comes in a turn later (n: 1)",

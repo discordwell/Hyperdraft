@@ -37,7 +37,7 @@ import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
-import { cracksFrom } from "./ops/blocks.ts";
+import { cracksFrom, marksOn } from "./ops/blocks.ts";
 import { countOf, guardsNow, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { burnOre, dig, digsAnywhere, digsHere, faceOps, hitsWithDig, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
@@ -811,7 +811,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, or as a deal has it (`WorkRules.fires`). */
   const firesAt = (b: number, s: Slot | null): number => (s === null || r.fires === undefined ? 1 + extra[b]! : r.fires(s, 1 + extra[b]!, left));
   /** A block as the foes that wait at one read it. */
-  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
+  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0) + marksOn(c, b, s?.width ?? 1), times: firesAt(b, s) });
   /** How often the card or thing in each block has fired this Work. */
   const fired = new Array<number>(len).fill(0);
   /** The card or thing in block `b` fires once more, with all that a fire of the row brings; false for one under a foe's shield that does not dig, which does nothing. */

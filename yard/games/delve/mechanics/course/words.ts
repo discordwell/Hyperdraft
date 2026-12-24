@@ -722,8 +722,6 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "A card keeps a level for the rest of the fight." : `A card keeps ${n} levels for the rest of the fight.`;
     case "honed":
       return `A card gains ${levels(n)} each time it activates, for the rest of the fight.`;
-    case "edgesUp":
-      return `Your tools are ${levels(n)} higher for the rest of the fight.`;
     case "rebuilt":
       return `A thing that fell comes back to your hand next turn, ${levels(n)} higher for the rest of the fight.`;
     case "counted":
@@ -863,8 +861,6 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} keeps ${levels(n)} for the rest of the fight.`;
     case "honed":
       return `${card}${at} gains ${levels(n)} each time it activates, for the rest of the fight.`;
-    case "edgesUp":
-      return `${card}${at}: your tools are ${levels(n)} higher for the rest of the fight.`;
     case "lamped":
       return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
@@ -952,8 +948,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly edgesUp?: number; readonly of?: number; readonly lift?: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. `of`, the cards a Counting Stones counts to; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly of?: number; readonly lift?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
@@ -983,7 +979,7 @@ export type CourseView = {
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
    * thing is whose count grows (Glowworm Jar).
    */
-  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly edgesUp?: number; readonly lift?: number }[];
+  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly lift?: number }[];
   /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number; readonly all?: true };
   readonly dug: number;
@@ -1025,7 +1021,7 @@ export type CourseView = {
   readonly lights: number;
   /**
    * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone, Keld's
-   * Heirloom, and Keld's Mark's on every edge): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
+   * Heirloom): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
    * that keeps none is absent.
    */
   readonly kept: Readonly<Record<number, number>>;
@@ -1136,9 +1132,6 @@ function snapLines(foes: CourseView["foes"]): string[] {
  */
 const firedLine = (n: number, grows: number): string | null => (grows > 0 && n > 0 ? `activated ${timesWord(Math.round(n / grows))}` : null);
 
-/** What a Keld's Mark has given the edges, or null while it has given none. */
-const edgesUpLine = (n: number | undefined): string | null => (n !== undefined && n > 0 ? `your tools are ${levels(n)} higher by it` : null);
-
 /** What lies on a block that the block's own word does not say: ice and a stone are said in its place (`blockLine`). */
 const liesLine = (b: BlockView): string =>
   [
@@ -1156,7 +1149,7 @@ function blockLine(b: BlockView): string {
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, fallen` : `${s.name}, health ${s.health}`) : s.name;
   const fired =
-    s.of !== undefined ? `${s.n} of ${s.of} cards counted` : (edgesUpLine(s.edgesUp) ?? firedLine(s.n, s.grows));
+    s.of !== undefined ? `${s.n} of ${s.of} cards counted` : firedLine(s.n, s.grows);
   // On a full course a card may be laid over it (rule course.full).
   return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
 }
@@ -1182,7 +1175,7 @@ export function courseLines(view: Json): string[] {
     lines.push(
       `  Beside the blocks: ${v.beside
         .map((b) => {
-          const fired = b.lights === undefined ? (edgesUpLine(b.edgesUp) ?? firedLine(b.n, b.grows)) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
+          const fired = b.lights === undefined ? firedLine(b.n, b.grows) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
           return fired === null ? b.name : `${b.name} (${fired})`;
         })
         .join(", ")}`,

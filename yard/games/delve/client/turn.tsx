@@ -240,9 +240,6 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const at = e.e === "mech" && e.by === COURSE && e.ev === "rebuilt" ? stood.get(e.about?.card ?? -1) : undefined;
     if (at !== undefined && e.e === "mech") walls.push({ at, health: 0, left: 0, back: e.n });
   }
-  // What Keld's Mark gives the edges in this Work, and the cards honed once it is done (2026-12-22).
-  const upNow = new Map(edgesUpOf(before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined));
-  const edgesUp = Object.fromEntries(edgesUpOf(course).flatMap(([uid, n]) => (n === (upNow.get(uid) ?? 0) ? [] : [[uid, n - (upNow.get(uid) ?? 0)] as const])));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length + f.signs.filter((s) => s.kind === "snaps").length;
@@ -253,7 +250,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**
@@ -466,20 +463,17 @@ function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>): Re
   return out;
 }
 
-/** The tiers each Keld's Mark has given the edges, by its uid, on its stone or beside the course. */
-const edgesUpOf = (course: CourseView | undefined): (readonly [number, number])[] => (course === undefined ? [] : [...course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands])), ...course.beside].flatMap((x) => (x.edgesUp === undefined ? [] : [[x.uid, x.edgesUp] as const])));
-
 /**
  * What stands beside the course (the course view's `beside`, in its order), each with its card and its own fires in the
  * Work as laid (`Fire.at` -1), so two things beside the course are never one card firing twice (asks T4-beside,
- * T5-beside-marks). Its number is the view's for a thing that grows, is several lights (Glowworm Jar) or lifts the edges (Keld's Mark), 0 for any other.
+ * T5-beside-marks). Its number is the view's for a thing that grows or is several lights (Glowworm Jar), 0 for any other.
  */
 function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]): Beside[] {
   return course.beside.map((b) => ({
     uid: b.uid,
     card: inner.run.deck[b.uid as keyof GameState["run"]["deck"]]?.card ?? "",
     name: b.name,
-    n: b.grows > 0 ? b.n : (b.lights ?? b.edgesUp ?? 0),
+    n: b.grows > 0 ? b.n : (b.lights ?? 0),
     grows: b.grows,
     fires: fires.filter((x) => x.at < 0 && x.uid === b.uid && x.after !== true),
   }));

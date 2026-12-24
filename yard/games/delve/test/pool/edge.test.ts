@@ -110,15 +110,12 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     ]);
   });
 
-  it("Keld's Mark leaves its block, and after each Work with a later edge every edge fires a tier higher and no move does (2026-12-23)", () => {
-    const { f, c } = works([[lay(1, "pick", 0), lay(2, "mark", 1), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0)], [lay(3, "pick", 2)]]);
-    // Beside the course every block is to its right, so the third Work's one edge on block 1 earns a tier too.
-    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE + 1, STONE + 3], [STONE, STONE]]);
-    expect([c.edgeUp, c.built.find((b) => b.uid === 2), c.kept]).toEqual([4, expect.objectContaining({ at: -1, n: 4 }), undefined]);
-    // Loud once, as it is laid.
-    expect(eventsOf(f.calls, "rang")).toEqual([1, 1]);
-    // In the Work it is laid an edge before it earns nothing, and a Work with no edge none either.
-    expect(works([[lay(1, "pick", 0), lay(2, "mark", 1)], [lay(4, "brace", 0)]]).c.edgeUp).toBeUndefined();
+  it("Keld's Mark: every tool laid marks its block, left and right of it, and a tool on a marked block fires a tier higher for each mark; no move does (2026-12-24)", () => {
+    const { f, c } = works([[lay(1, "pick", 0), lay(2, "mark", 1), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0), lay(4, "brace", 2), lay(3, "pick", 3)], [lay(4, "brace", 0), lay(3, "pick", 2)], [lay(1, "pick", 0), lay(3, "pick", 3)]]);
+    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE, STONE + 1, STONE + 1], [STONE, STONE, STONE]]);
+    expect([c.marks, c.built.find((b) => b.uid === 2)?.at, c.kept, c.edgeUp]).toEqual([{ "0": 3, "2": 2, "3": 2 }, -1, undefined, undefined]);
+    // It makes no noise any more.
+    expect(eventsOf(f.calls, "rang")).toEqual([]);
   });
 
   it("Keld's Heirloom fires a tier higher each time it has fired, for the rest of the fight: its reason to be a rare", () => {
@@ -180,7 +177,7 @@ describe("P-edge: the smith's cards", () => {
 
   it("Edge on Edge grows with the edges laid, in the measure's own word (scales.ts SCALES.edges); the rest grow with none", () => {
     expect(EDGE_OPS.edgesFromHand.scales({ op: "edgesFromHand" })).toEqual([SCALES.edges]);
-    for (const op of ["liftEdges", "tierKeep", "edgesKeep", "asEdge"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
+    for (const op of ["liftEdges", "tierKeep", "asEdge"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
   });
 
   it("an inline smith op on a fake row: the Anvil's lift reaches only edges", () => {
@@ -196,7 +193,7 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   it("each smith card says what it does to what the row shows", () => {
     expect(say(KINDS.hone.course)).toBe("The next card gains a level each time it activates, all fight.");
     expect(say(KINDS.anvil.course)).toBe("Tools to its right gain 2 levels.");
-    expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool to its right, all tools gain a level. Noise 2.");
+    expect(say(KINDS.mark.course)).toBe("This fight, each tool you lay marks its block. Tools there gain a level per mark.");
     expect(say(KINDS.drawedge.course)).toBe("The next card gains a level and counts as one more tool.");
     expect(say(KINDS.edgeonedge.course)).toBe("Tools left in hand activate too: one for each tool laid right after it.");
     expect(say(KINDS.heirloom.course)).toMatch(/^Hit \d+ or dig \d+\. Returns next turn, a level higher\.$/);

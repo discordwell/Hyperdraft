@@ -29,12 +29,10 @@ export const EDGE_KINDS = {
   // block, as a Cairn's is (LN147). A4 r2 (LN456: a plain act in place of working an edge): every edge to its right fires
   // two tiers higher while it stands. A Cairn lifts every card a tier; the Anvil lifts only edges, and more.
   anvil: { name: "Anvil", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "edge", ops: [{ op: "liftEdges", at: "right", n: 2 }, LIFT_NEXT] } },
-  // 2026-12-22: it stands and pays after each Work, so it starts behind the Anvil and ends ahead, over every edge wherever it
-  // is laid. It was a move that gave the edges to its right a tier each.
-  // 2026-12-23, by what an act costs: it leaves its block after its Work, so it asks one act for the fight, and the block it
-  // held is one more edge; and it is loud once, as it is laid. At every Work its noise cost an edge deck more than its tiers
-  // gave (14 fights of Acts 2 and 3: 28 hits with it as it was, 19 so, 18 without it).
-  mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "edgesKeep", at: "right", n: [1, 1, 2, 2, 3] }], onBuild: [{ op: "noise", n: [2, 2, 2, 1, 0] }] } },
+  // 2026-12-24: a tool's place is worth coming back to. Every tool laid marks its block, so a row laid the same way climbs a
+  // level a turn and one spread about climbs a little everywhere; what a foe does to a block he does to its marks. It made
+  // two noise and gave every tool everywhere a level a turn; its price now is the place.
+  mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "edge", beside: true, ops: [{ op: "marks", n: [1, 1, 2, 3, 4] }] } },
   // 2026-12-22: the converter: Drive Home, Hail of Stones or a Mattock under whatever counts edges, for one Work, so nothing
   // lasts that the row does not show (LN456). It doubled an edge, as Once More doubles any card.
   drawedge: { name: "Sharpen", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "asEdge", at: "next", n: [1, 1, 2, 3, 4] }] } },
