@@ -262,10 +262,8 @@ export const PEOPLE = {
         text: "The smallest wreck kept from a fight does not pay, held or stowed.",
         on: {
           fightEnd: (c) => {
-            // One that is cut in two as the fight ends lies there whole: it is two wrecks of half its size, and she keeps one of them.
-            const cut = (y: SeenThing): boolean => y.memo["halves"] === 1, size = (y: SeenThing): number => (cut(y) ? y.n / 2 : y.n);
-            const [x] = c.s.things.filter((y) => y.kind === "wreck" && y.memo["pays"] !== 0 && (y.home !== null || c.holders(y.id).length > 0 || Number(y.memo["pays"] ?? 0) > 0)).sort((p, q) => size(p) - size(q));
-            if (x) c.pays(x, cut(x) ? Number(x.memo["pays"]) / 2 : 0, "fatoumata");
+            const [x] = c.s.things.filter((y) => y.kind === "wreck" && y.memo["pays"] !== 0 && (y.home !== null || c.holders(y.id).length > 0 || Number(y.memo["pays"] ?? 0) > 0)).sort((p, q) => p.n - q.n);
+            if (x) c.pays(x, 0, "fatoumata");
           },
         },
       },

@@ -34,7 +34,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   falseRib: "Two ships at a bay hit each other",
   fatLip: "Blows make what it holds larger",
   finger: { as: "Takes no place, grabs only once", own: "Adds every other Finger's grip" },
-  fishSlice: { as: "Cuts a wreck in half, both pay", own: "Cuts all wrecks in half, all pay" },
+  fishSlice: { as: "Comes at the first wreck, cuts it in two", own: "Comes at every wreck, cuts it in two" },
   frontDoor: { as: "Stops a blow, throws it back", own: "Stops blows, throws them back" },
   giveAHand: "Throws a hand at {x:times} grip",
   goodBoots: { as: "Squeezes as others let go, +{more}", own: "On a hand: squeezes it dry", metal: "Squeezes {x:times} as others let go" },
