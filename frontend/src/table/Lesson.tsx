@@ -37,8 +37,8 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
   return <Slip done={now ? now.done : null} of={all} say={say} ticked={ticked} onOver={onOver}>{now && <Breath moves={now.moves} />}</Slip>;
 }
 
-/** On a phone the slip is as high as two lines are: a sentence with a long name in it is written smaller, and does not run over the dots (Cats, 2026-12-24). */
-const fits = (p: HTMLParagraphElement | null) => { if (p && p.scrollHeight > p.clientHeight) p.dataset.long = ''; };
+/** On a phone the slip is as high as two lines are: a sentence with a long name in it is written smaller, and does not hang over the board or run over the dots (Yu-Gi-Oh!, Cats, 2026-12-24). */
+const fits = (p: HTMLParagraphElement | null) => { if (p && p.offsetTop + p.offsetHeight > p.parentElement!.clientHeight) p.dataset.long = ''; };
 
 /** The slip itself: how far it has come, the sentence, and the way out of it. */
 export function Slip({ done, of, say, ticked, word = 'Skip', main, onOver, children }: {
