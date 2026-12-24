@@ -254,7 +254,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
             {stops.length === 1 && <StopPress stop={stops[0]!} card={uid as CardUid} style={{ ...button, flex: 1, width: "auto", padding: "0 4px" }} />}
             {stops.length > 1 && (
               <span style={{ display: "flex", flex: 1, pointerEvents: "auto" }}>
-                <UiButton onClick={() => setAsks(whom ? null : uid)} selected={whom} data={{ stop: String(uid) }}>
+                <UiButton onClick={() => setAsks(whom ? null : uid)} selected={whom} data={{ "stop-asks": String(uid) }}>
                   {stops.every((s) => s.word === stops[0]!.word) ? stops[0]!.word : "STOP"}
                 </UiButton>
               </span>
