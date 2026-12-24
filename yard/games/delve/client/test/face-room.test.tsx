@@ -153,7 +153,7 @@ describe("a card's name", () => {
     expect(under(9, SMALL_LAYOUT)).toEqual([]);
   });
 
-  // Regression (2026-12-24): The King's third turn dealt sixteen cards, "Read the Stones+++" among them. A card that comes up
+  // Regression (2026-12-24): The King's third turn dealt fifteen cards on sixteen places, "Read the Stones+++" among them. A card that comes up
   // gives the others the width its words leave; its name fitted there at no size, and that threw: the page stopped, and stopped
   // again at every reload of the run. A hand has no top (content/index.ts `handCap`), so every hand is asked until its cards
   // are as narrow as they get, and past that.
