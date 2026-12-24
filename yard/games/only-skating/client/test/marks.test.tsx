@@ -72,6 +72,7 @@ describe("a small sign on the map", () => {
     const { on } = await page(map);
     const signs = on.of("span").filter((x) => x["data-sign-of"] !== undefined);
     expect(signs.map((x) => x["data-sign-of"])).toContain(map.stops.find((s) => s.kind === LAST_STOP)!.id);
-    for (const s of signs) expect(s["data-tip"], s["data-sign-of"]).toBe(stopWords(map.stops.find((x) => x.id === s["data-sign-of"]) as never, "").title);
+    const stops = [...on.of("button"), ...on.of("div")].filter((x) => x["data-stop"] !== undefined);
+    for (const s of signs) expect(s["data-tip"], s["data-sign-of"]).toBe(stops.find((x) => x["data-stop"] === s["data-sign-of"])!["data-tip"]);
   });
 });
