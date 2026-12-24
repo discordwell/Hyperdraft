@@ -546,7 +546,7 @@
 .t-table:has(.yg-door) .t-seat-words strong { font: 400 clamp(27px, 3.5vw, 48px)/.98 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-door-v { font: 400 40px/1 Nib, var(--t-display); text-transform: uppercase; }
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
-.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); } @media (max-width: 700px) { .t-table:has(.yg-door) .t-start { font-size: 29px; } }
+.t-table:has(.yg-door) .t-start:active { transform: translateY(6px); } @media (max-width: 700px) { .t-table:has(.yg-door) .t-start { font-size: 29px; } } @media (max-width: 380px) { .t-table:has(.yg-door) .t-start { min-width: 0; padding-inline: 14px; font-size: 26px; } }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 @media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
@@ -753,20 +753,29 @@
 @keyframes yg-set { from { transform: translateY(-12%) scale(1.14); } 62% { transform: none; } 80% { transform: translateY(1.5%) scale(1.02, .98); } }
 /* The wall has the right of a wide window to itself, and stands behind the head of the page on a phone. */
 @media (min-width: 1100px) {
-  .t-table:has(.yg-door) .t-door { --face: 96px; grid-template: auto auto auto 1fr / minmax(0, 620px) minmax(0, 1fr); gap: 16px 0; max-width: none; }
+  .t-table:has(.yg-door) .t-door { --face: 88px; grid-template: auto auto auto 1fr / minmax(0, 620px) minmax(0, 1fr); gap: 16px 0; max-width: none; }
   .t-table:has(.yg-door) .t-door > * { grid-column: 1; }
   .t-table:has(.yg-door) .t-door > .t-door-foot { grid-column: 1 / -1; align-self: end; }
   .t-table:has(.yg-door) .t-door-head { grid-template-columns: minmax(0, 1fr); }
   .t-table:has(.yg-door) .t-door-head > .t-door-record { grid-area: auto; justify-items: start; margin-top: 10px; }
-  .t-table:has(.yg-door) .t-door-seats { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .t-table:has(.yg-door) .t-seat { gap: 12px; }
+  .t-table:has(.yg-door) .t-door-seats { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .t-table:has(.yg-door) .t-seat { gap: 12px; padding: 14px 18px 18px; background: rgb(24 28 56 / .8); box-shadow: 0 8px 0 #22357f, 0 18px 24px rgb(14 14 40 / .4); } /* two slabs of the court, yours and theirs */
+  .t-table:has(.yg-door) .t-seat:last-child { box-shadow: 0 8px 0 #7d3540, 0 18px 24px rgb(14 14 40 / .4); }
+  .t-table:has(.yg-door) .t-seat-words p { max-width: none; }
   .t-table:has(.yg-door) .t-seat-decks { grid-template-columns: repeat(5, 1fr); }
   .t-table:has(.yg-door) :is(.t-door-v, .t-seat:first-child .t-seat-face) { display: none; } /* yours is the one on the wall */
 }
-@media (max-width: 1099px) { .yg-mural { opacity: .5; } }
+@media (min-width: 1100px) and (max-height: 880px) { /* a low window: both slabs are in sight over the buttons */
+  .t-table:has(.yg-door) .t-door { --face: 64px; row-gap: 10px; }
+  .t-table:has(.yg-door) .t-door-head h1 { font-size: 76px; }
+  .t-table:has(.yg-door) .t-door-seats { gap: 20px; }
+  .t-table:has(.yg-door) .t-seat { gap: 9px; padding-block: 10px 12px; }
+  .t-table:has(.yg-door) .t-seat-deck { aspect-ratio: auto; height: clamp(52px, 112px - (880px - 100dvh) * .4, 112px); }
+}
+@media (max-width: 1099px) { .yg-mural { opacity: .5; } .yg-door::after { content: ''; position: absolute; inset: 0; background: rgb(28 33 64 / .45); } }
 @media (max-width: 700px) {
   .yg-mural { left: 0; width: 100%; height: min(112vw, 56dvh); opacity: 1; }
-  .yg-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(28 33 64 / 0) 90px, rgb(28 33 64 / .7) 250px, rgb(28 33 64 / .7) 380px, rgb(28 33 64 / 0) 70%); } /* what is written there is read */
+  .yg-door::after { background: linear-gradient(rgb(28 33 64 / 0) 90px, rgb(28 33 64 / .7) 250px, rgb(28 33 64 / .7) 380px, rgb(28 33 64 / .45)); } /* what is written there is read */
   .t-table:has(.yg-door) .t-door-head { margin-top: clamp(0px, 100dvh - 760px, 150px); } /* the head of whoever stands there is free, where there is room for it */
   .t-table:has(.yg-door) .t-door-nav { justify-content: space-between; } /* and between the two */
   .t-table:has(.yg-door) .t-seat:first-child .t-seat-face { display: none; }
