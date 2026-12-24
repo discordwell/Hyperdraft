@@ -65,7 +65,7 @@ const HELPS: Readonly<Record<string, string>> = {
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
   everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and let the lights burn it down.",
   station: "Put a hand on one while it's shut, and it stays shut. You needn't break any.",
-  appeal: "Catch it, and it mends nobody. Break the ones it sends one at a time: each gives you blood back.",
+  appeal: "Hold it: only while it is caught can the ones it sends be caught. Break them one at a time, each gives you blood back.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
 };
 
