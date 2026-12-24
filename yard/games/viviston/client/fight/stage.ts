@@ -3992,7 +3992,7 @@ export class Stage {
     this.stood ||= this.o.her.under(this.rib(2).x) !== null;
     // One more of hers: it leaves her as the others do, under the place of whoever it is.
     const sits = (who: string): (Spot & Pick<Reach, "out" | "tone">) | null => { const at = this.o.her.place(`person:${who}`); if (at === null || at.r <= 0) return null; const side = this.o.her.under(at.x); return side === null ? { x: at.x, y: at.y } : { x: side.x, y: side.y, out: { x: side.nx, y: side.ny }, tone: side.tone }; };
-    const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
+    const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)}`, bow, stern, this.now);
     const mine = /* on trial nothing glows round her */ away || (this.trial) ? null : this.aura.drawn(bow, stern, this.now);
     this.swaps(v); const drawn = list.filter((a) => this.come(a.id) > 0).map(reach); this.drawn.clear(); for (const q of drawn) this.drawn.set(q.id, q);
     this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now - this.lag, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);

@@ -223,14 +223,15 @@ describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
   // Story v3 7.4 (the owner, 2026-12-08: the hook is Ida's carbon): the doorstep on every won run, Ida and Dot on one picture.
   // Regression (Her Mark stage 1's look, defect 3): the doorstep followed the Ledger alone, so "Nothing now, Ma." needed
   // the documents. The court plays just before it, Augie's narration saying what voided her carbon.
-  it("the Ledger, the court, then Ida's doorstep on every won run, then the last image by joe_put_down", () => {
+  it("the Ledger, the court, then Ida's doorstep on every won run, then the last image of a run that has met Whistling Joe Mercer, by joe_put_down", () => {
     const court = [{ name: "Augie", says: "I swore to what I'd witnessed, and the court threw out every debt in his books.", narrated: true }];
     const doorstep = [{ name: "Ida Pruitt", says: "What's it say?" }, { name: "Dot Pruitt", says: "Nothing now, Ma." }];
     const plain = endingPanels(noir, run([]));
-    expect(plain.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home", "panel.last_image"]);
+    expect(plain.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home"]);
+    for (const met of ["joe_named", "joe_walked"]) expect(endingPanels(noir, run([met])).slice(3)).toEqual([{ panel: "panel.last_image", lines: [{ name: "Old Tuesday", says: "Whistling Joe Mercer." }] }]);
     expect(plain[1]!.lines).toEqual(court);
     expect(plain[2]!.lines).toEqual(doorstep);
-    const home = endingPanels(noir, run(["joe_put_down"]));
+    const home = endingPanels(noir, run(["joe_named", "joe_put_down"]));
     expect(home.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home", "panel.last_image_alone"]);
     expect(home.map((p) => p.lines)).toEqual([[], court, doorstep, []]);
   });

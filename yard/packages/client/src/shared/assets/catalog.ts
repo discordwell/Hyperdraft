@@ -110,8 +110,17 @@ export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paint
 /** Of a kind painted as more than one person, those who have a body of their own; nobody for any other kind. */
 export const selvesOf = (id: string): readonly string[] => (namesOf(id).length < 2 ? [] : namesOf(id).filter(standsAsHimself));
 
+/** The others painted for a trade, by the picture the first of them is (assets/acts/ `mates`). */
+const MATES: Readonly<Record<string, readonly string[]>> = Object.assign({}, ...looks.map((l) => l.mates ?? {}));
+
+/** Everybody a kind is drawn as, in the order they come in: the people it is painted as, or the one in its picture and the others of his trade. */
+export const peopleOf = (id: string): readonly string[] => (selvesOf(id).length > 0 ? selvesOf(id) : [artIdOf(id), ...(MATES[artIdOf(id)] ?? []).filter(standsAsHimself)]);
+
+/** The first of the trade somebody was painted for beside him (`mates`), or null for anybody else. */
+export const firstOf = (id: string): string | null => Object.keys(MATES).find((first) => MATES[first]!.includes(id)) ?? null;
+
 /** Everybody who is one of a kind and has paintings of his own: by the name on his plate, or by his place in the row. */
-const SELVES: readonly string[] = [...Object.values(CAST_AS), ...Object.keys(PAINTED).flatMap((id) => (namesOf(id).length < 2 ? [] : namesOf(id)))];
+const SELVES: readonly string[] = [...Object.values(CAST_AS), ...Object.keys(PAINTED).flatMap((id) => (namesOf(id).length < 2 ? [] : namesOf(id))), ...Object.values(MATES).flat()];
 
 /** An enemy drawn in another's paintings: each act says whose, in its own file (assets/acts/). */
 export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.paintedAs));

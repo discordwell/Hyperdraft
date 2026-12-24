@@ -3,6 +3,7 @@
 // parts), so it is loaded through vite's module runner with the build's own settings: one React, the manifest's words.
 // Its views are never drawn here; only `engine` is read.
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
@@ -34,12 +35,33 @@ export async function loadDrawingClient(m: Manifest): Promise<ShellClient> {
   return (await importShellClient(m, true)).client;
 }
 
+/**
+ * A style sheet the client imports, as text where it asks for that (`?inline`) and as nothing otherwise. Vite's runner cannot
+ * read one: its own reader of sheets is set up as a server starts, which none does here. Regression (2026-12-24): a game that
+ * named a file through the module that writes its frame's page lost its title before the script by that page's sheet.
+ */
+const sheets: Plugin = {
+  name: "yard-client-sheets",
+  enforce: "pre",
+  async resolveId(id, importer) {
+    const [, file, query = ""] = /^([^?]+\.css)(\?.*)?$/.exec(id) ?? [];
+    if (file === undefined || /[?&](?:url|raw|worker)\b/.test(query)) return null;
+    const at = await this.resolve(file, importer, { skipSelf: true });
+    // Named so that vite takes it for a script and not for a sheet.
+    return at === null ? null : `\0yard-sheet:${/[?&]inline\b/.test(query) ? "text" : "none"}:${at.id};`;
+  },
+  load(id) {
+    const [, as, file] = /^\0yard-sheet:(text|none):(.*);$/.exec(id) ?? [];
+    return file === undefined ? null : `export default ${JSON.stringify(as === "text" ? readFileSync(file, "utf8") : "")};`;
+  },
+};
+
 /** Vite's settings as the build has them (vite.config.ts): the pack the manifest names for `module`, one copy of React whoever imports it, and the manifest's words. */
 const asBuilt = (m: Manifest, module: string, before: readonly Plugin[] = [], after: readonly Plugin[] = []) => ({
   root: SHELL,
   configFile: false as const,
   logLevel: "error" as const,
-  plugins: [...before, yardPack(module, m), ...after],
+  plugins: [...before, sheets, yardPack(module, m), ...after],
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
@@ -117,9 +139,9 @@ const WITH = "virtual:yard-client-with";
  * reader that marks the modules as they load. `late`: the pictures the client fetches behind its title (game.ts
  * `art.part`) are here with it: afterwards nothing more can be fetched, and a page that waits for it would be drawn empty (2026-12-23: a
  * game's pages held no mark at all). The title drawn into a built page (node/early.ts) goes without: it would carry every
- * late picture as text.
+ * late picture as text. It has `named` in their place: the files its run's first page needs (game.ts `GameClient.firstFiles`).
  */
-export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = [], late = true): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
+export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = [], late = true): Promise<{ readonly client: C; readonly other: T; readonly also: A | null; readonly named: readonly string[] }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
@@ -129,9 +151,9 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     enforce: "pre" as const,
     resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
     // `also`: a third module in the same graph (the heard check's shell part, which a plant hands in from its own root).
-    load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nawait client.views?.part?.want();\n${late ? "await client.art?.part?.want();\n" : ""}export { client };\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
+    load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nawait client.views?.part?.want();\n${late ? "await client.art?.part?.want();\nexport const named = [];" : "export const named = (await client.firstFiles?.()) ?? [];"}\nexport { client };\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
   };
-  const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null }>(WITH, asBuilt(m, module, [entry], plugins));
+  const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null; readonly named: readonly string[] }>(WITH, asBuilt(m, module, [entry], plugins));
   if (r.module.client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${r.module.client.id}`);
-  return { client: r.module.client, other: r.module.other, also: r.module.also };
+  return { client: r.module.client, other: r.module.other, also: r.module.also, named: r.module.named };
 }

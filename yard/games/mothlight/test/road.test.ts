@@ -160,12 +160,18 @@ it("says what each fight you can go to opens with, and it does", () => {
     if (state.run.map!.stops.find(s => s.id === found.stop.id)!.kind !== "fight") continue;
     for (const s of observe(game, state).run.map!.stops) {
       const says = /(?:(\d+) to )?(\d+|no) damage on turn 1/.exec(s.says);
+      const health = /(\d+) health; /.exec(s.says);
+      expect(health !== null, s.says).toBe(says !== null);
       expect(says !== null, `${s.id}: ${s.says}`).toBe(found.stop.to.includes(s.id) && ["fight", "hard", "ambush"].includes(s.kind) && s.name !== undefined);
       if (says === null) continue;
       told++;
       const screen = observe(game, act(state, `travel:${s.id}`)).screen;
       if (screen.view !== "encounter") throw new Error(screen.view);
       const most = says[2] === "no" ? 0 : Number(says[2]), least = says[1] === undefined ? most : Number(says[1]);
+      // And the health that waits there: of those who stand, and of those who come after them (the hard fights of Act 2 ended 51 of 62 beginners, 2026-12-24).
+      const stand = screen.enemies.reduce((n, e) => n + e.hp, 0);
+      if (s.name!.includes(", then ")) expect(Number(health![1]), s.name).toBeGreaterThan(stand);
+      else expect(Number(health![1]), s.name).toBeGreaterThanOrEqual(stand);
       expect(screen.incoming.total, `act ${on}, ${s.name}`).toBeGreaterThanOrEqual(least);
       expect(screen.incoming.total, `act ${on}, ${s.name}`).toBeLessThanOrEqual(most);
       if (says[1] !== undefined) wide++;

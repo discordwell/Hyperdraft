@@ -12,7 +12,8 @@ export type WoodRule =
   | { readonly is: "springs"; readonly on: string }
   /** The first thing in the wood that takes a limb. */
   | { readonly is: "nips"; readonly on: string }
-  | { readonly is: "bodies"; readonly n: number }
+  /** `each`: what it hits harder by for each it has on it as the last of the others dies. */
+  | { readonly is: "bodies"; readonly n: number; readonly each: number }
   | { readonly is: "heats"; readonly on: string; readonly n: number }
   | { readonly is: "buries"; readonly into: string; readonly count: number; readonly bite: number; readonly lunge: number }
   /** What a Sexton does not bury. */
@@ -106,10 +107,22 @@ export const WOOD: Table<WoodRule> = {
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
   },
-  // n: bodies on its back.
+  // n: bodies on its back; done: it has dropped them, as the bug does that a spider has got hold of.
+  // 2026-12-24: alone, it was knocked bare for five turns more, in rooms that took ten turns where others took five.
   bodies: {
-    words: { name: "Carries its dead", says: () => "Each hit on it knocks off one body and does nothing else." },
+    words: { name: "Carries its dead", says: (r) => `Each hit only knocks one body off it. With the others dead, it drops them all and hits ${r.each} harder for each.` },
     from: (r) => r.n,
+    rests: (a) => a.mine.done,
+    live: true,
+    put: (a, _r, picked) => (picked === "sticks" && a.mine.done ? "without" : null),
+    mourns(a, r) {
+      if (a.mine.done || a.es.enc.enemies.some((e) => e.uid !== a.e.uid && e.hp > 0)) return;
+      const n = a.mine.n;
+      Object.assign(a.mine, { done: true, n: 0 });
+      say(a, "dropsAll", n, "It drops its bodies.");
+      might(a.es, a.e, n * r.each, r.is);
+      if (yourTurn(a.es)) a.show();
+    },
     takes: (a, _r, n) => (a.mine.n > 0 ? 0 : n),
     struck(a) {
       if (a.mine.n <= 0) return;
@@ -370,6 +383,7 @@ export const WOOD_DEEDS = {
   rolls: { says: (n) => `rolls the ball ${n} toward you`, now: (a) => ballOf(a)?.back ?? 0 },
   body: {
     says: (n) => (n === 1 ? "one more hit does nothing to it" : `${n} more hits do nothing to it`),
+    now: (a, n) => (a.mine.done ? 0 : n),
     does(a, now) { a.mine.n += now; say(a, "body", now, null); },
   },
   buries: { says: (n) => (n <= 1 ? "the grubs come up after this" : "the grubs come up next turn"), now: (a) => 2 - a.mine.n },

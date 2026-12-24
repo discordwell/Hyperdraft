@@ -20,15 +20,15 @@ const stands = (who: EnemyId): Condition => ({ cond: "compare", of: { count: "en
 const alone = (brother: EnemyId, then: ActionDef["effect"]): ActionDef["effect"] => [{ op: "if", cond: stands(brother), then, else: [attack(SWING, 2)] }];
 
 /** One of the two: his swing, and what he does with it once he has been told what his brother said. */
-const dolan = (id: EnemyId, name: string, brother: EnemyId, what: string) => {
+const dolan = (id: EnemyId, name: string, brother: EnemyId, brothers: string, what: string) => {
   const swing = action(`${id}_swings`, what, alone(brother, [attack(SWING)]), "club");
   const atHim = action(`${id}_turns`, "That's for What You Said", alone(brother, [damage(SWING, { target: { sel: "named", enemy: brother } })]), "club");
   return {
     def: { id, name, named: true, acts: [1], role: "elite", hp: 46, triggers: [], pattern: also(cycle([], [swing]), atHim) },
-    told: { op: "swapAction", actor: { actor: "enemy", enemy: id }, from: swing.id, to: atHim.id },
+    told: { op: "swapAction", actor: { actor: "enemy", enemy: id }, from: swing.id, to: atHim.id, says: `${name} swings at ${brothers}, not at you` },
   } as const;
 };
-const ray = dolan(RAY, "Ray", ROY, "Flat of the Cleaver"), roy = dolan(ROY, "Roy", RAY, "The Mallet");
+const ray = dolan(RAY, "Ray", ROY, "Roy", "Flat of the Cleaver"), roy = dolan(ROY, "Roy", RAY, "Ray", "The Mallet");
 
 /** Each of the two is told, or beaten. */
 const tell = (key: string, name: string, who: EnemyId, takes: readonly [Sym, Sym], told: typeof ray.told | typeof roy.told, at: number) =>

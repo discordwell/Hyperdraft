@@ -30,6 +30,7 @@ import { eventPage } from "../wiki/pages.ts";
 import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
+import { layPrice } from "./gives.ts";
 import { SIGN_SAYS, TRAIT_SIGNS, moveSigns } from "./foe-signs.ts";
 import { TAP, pressed } from "./phone/rect.tsx";
 import { riderPage } from "../wiki/pages.ts";
@@ -38,7 +39,7 @@ import { aspectDrawn } from "./staged.tsx";
 import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard, TrainCard } from "./table.tsx";
-import { HER_HALF, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
+import { HER_CHANGE, HIS_HALF, LAMP_OUT, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
@@ -159,6 +160,7 @@ function signPages(): Readonly<Record<string, string>> {
     arrive: "t:intent",
     bet: "e:riverboat_queen",
     "bet-block": "e:riverboat_queen",
+    bottle: "e:medicine_show",
   };
   return Object.fromEntries(Object.entries(pages).map(([sign, page]) => [SIGN_SAYS[sign as SignName].title, page]));
 }
@@ -188,9 +190,11 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
-  // The mark at half on a boss's bar (table.tsx `halfOf`): the house the Company Town's is about, and her own page for the Queen's.
+  // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and their own pages for the Queen's and the Devil's.
   [TRAIT_SIGNS.throws.title]: "e:company_house",
-  [HER_HALF]: "e:riverboat_queen",
+  [HER_CHANGE]: "e:riverboat_queen",
+  [HIS_HALF]: "e:devil_table",
+  [LAMP_OUT]: "e:devil_moon",
   "This turn too": "t:intent",
   "After that": "t:intent",
   Junk: "t:intent",
@@ -276,7 +280,7 @@ function riderRects(riding: readonly Riding[], phone: boolean): readonly Rect[] 
  * `count`: the train's, which the caboose says. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
  * carriage, the fight after it had as many as the one before, and nothing in the fight said why: the Hangman had one.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly says: (e: EnemyView, place: FoePlace) => TipWords; readonly aimed: number | null; readonly count: TrainCount | undefined; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
   const { l, riding } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
@@ -292,7 +296,7 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
       })}
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
-        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
+        return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={props.says(e, f.place)} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
       })}
     </>
   );
@@ -304,10 +308,10 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
 const LAY_LEAST = trainTuning(game).layFloor;
 
 /** Why a hand card can be neither played nor laid now, as a person would say it: what it lacks, read off the page. */
-export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card: Pick<HandCard, "name" | "type" | "cost" | "tierMark">): string {
+export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card: Pick<HandCard, "name" | "type" | "cost" | "tierMark" | "text">): string {
   const name = cardLabel(card);
   const energy = pageObs(m)?.fight?.energy ?? 0;
-  const lay = Math.max(LAY_LEAST, card.cost ?? 0);
+  const lay = Number(layPrice(card.text) ?? Math.max(LAY_LEAST, card.cost ?? 0));
   const free = flatcarCards(m).some((f) => f.coupled === null && f.marked === null);
   const left = `you have ${energy === 0 ? "none" : energy} left`;
   if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Coupling it costs ${lay} energy, and ${left}.` : free ? "It can't be coupled now." : "It can be coupled, but you have no empty carriage."}`;

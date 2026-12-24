@@ -82,9 +82,12 @@ and 18, and 18 and 14 for the marks.
 - **It wakes** (`--hot`, the colour the ring on the thing wakes in) when the line on the bar would do it, or when the place
   does it this turn. It is `wouldDo` and `wakes` as they are, for the board's edge, the thing and its number.
 - **In the colour of a loss** where the number is a bad one: the next trick wakes a Crawler, the next is a fist.
-- **Done**: the pay flies off its stamp to where it goes, and the thing alone stays, in `--hot`. A trick that can be done
-  again keeps its sign.
-- **No longer to be done**: the thing alone stays, dim and struck out. Where a price of the place outlives its trick
+- **Done**: the pay flies off its stamp to where it goes, and the thing alone stays, dim, with a tick in `--hot`. A
+  trick that can be done again keeps its sign, without a pay it gives only once.
+- **No longer to be done**: the thing stays, dim, and what it would have paid beside it, both struck out. The stroke is
+  drawn at the moment that is so, as he falls or she lands, and it lies there already while she points at a LAND or RIDE ON,
+  or looks at a card, that would bring it (`End.loses`, the line's `spotLost`). What ends with the first who falls says so in
+  its sentence ("While both stand, ..."). Where a price of the place outlives its trick
   (`still`), the thing stays with that price. Pointed at, either says which it is. The kinds that count here stay in
   either case, for the whole fight.
 - **The kinds this place favours go into the sign**, at its end, each its picture alone. What it gives is under the pointer:

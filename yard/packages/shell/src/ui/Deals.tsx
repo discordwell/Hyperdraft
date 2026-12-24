@@ -80,6 +80,13 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
   );
 }
 
+/** Those that lie on the table: `first`, by its id, whether its turn had come or not, before the others that are offered; as many as are. None for a player who is offered none. */
+export function dealsLaid(deals: { readonly offered: readonly Deal[]; readonly wall: readonly DealMark[] } | null, first: string | null = null): readonly DealMark[] {
+  if (deals === null || deals.offered.length === 0) return [];
+  const mark = (id: string): readonly DealMark[] => deals.wall.filter((m) => m.deal.id === id).map((m) => (m.seen ? m : { ...m, seen: true }));
+  return [...(first === null ? [] : mark(first)), ...deals.offered.filter((d) => d.id !== first).flatMap((d) => mark(d.id))].slice(0, deals.offered.length);
+}
+
 /**
  * The deals laid out for a run on Hard, side by side, and the way on with none beside them; nothing for a player who is
  * offered none. `none` false where the page has its own way on with no deal (an ending's main control); `first`: the one
@@ -89,16 +96,14 @@ export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; 
   const deals = useStore().dealsNow();
   const { widest } = useDress();
   const phone = useForm() === "phone";
-  if (deals === null || deals.offered.length === 0) return null;
-  const won = (d: Deal) => deals.wall.find((m) => m.deal.id === d.id)?.won ?? 0;
+  const laid = dealsLaid(deals, props.first);
+  if (laid.length === 0) return null;
   // A game that says how wide its own are draws the way on with none as one of them, in as much room.
   const each: CSSProperties = { flex: "1 1 0", maxWidth: widest ?? 300 };
-  const first = deals.wall.find((m) => m.deal.id === props.first)?.deal;
-  const laid = first === undefined ? deals.offered : [first, ...deals.offered.filter((d) => d.id !== first.id)].slice(0, Math.max(1, deals.offered.length));
   return (
     <div data-region="deals" style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: phone ? 8 : 20, ...props.style }}>
-      {laid.map((d) => (
-        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={each} />
+      {laid.map(({ deal, won }) => (
+        <Laid key={deal.id} deal={deal} won={won} send={props.send} style={each} />
       ))}
       {props.none !== false && <Laid deal={null} won={0} send={props.send} style={widest !== undefined ? each : { flex: phone ? "0 0 104px" : "0 1 190px" }} />}
     </div>

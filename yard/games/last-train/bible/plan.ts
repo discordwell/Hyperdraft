@@ -9,7 +9,7 @@
 // `yard/harness/targets.ts`, and no number of a target is copied here.
 
 import type { Plan } from "../../../packages/lint/src/types.ts";
-import { CARDS, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS } from "../content/keys.ts";
+import { CARDS, BOTTLE_KEYS, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS } from "../content/keys.ts";
 import { dataScales } from "../mechanics/train/scales.ts";
 import { SCALE_COUNTS } from "../mechanics/types.ts";
 import { story } from "./story.ts";
@@ -70,7 +70,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.hits]: /\bfor each carriage that just did damage\b|\bwhenever a carriage deals damage\b|\beach time (?:a|the) carriage (?:ahead )?hits a foe\b/i,
   [SCALE_COUNTS.walls]: /\bfor each carriage that just gained you Block\b/i,
   [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b|\bgains (?:a cow|\d+ cows)\b/i,
-  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach carriage destroyed since last turn generates\b|\beach time it's destroyed\b|\bwhen(?:ever)? (?:a|another) carriage is destroyed\b/i,
+  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach carriage destroyed since last turn generates\b|\beach time it's destroyed\b|\bwhen(?:ever)? (?:a|another) carriage (?:is destroyed|burns up)\b/i,
   [SCALE_COUNTS.cars]: /\bfor each loaded carriage\b|\bfor each colour\b/i,
   [SCALE_COUNTS.laid]: /\bfor each (?:other )?card coupled this turn\b|\bwhenever you couple (?:a|another) card\b/i,
   [SCALE_COUNTS.hand]: /\bfor each (?:other )?card in your hand\b|\bdiscard your hand\b.*\bthat many cards\b/i,
@@ -96,8 +96,8 @@ export const plan: Plan = {
     growth: 4,
     promises: PROMISES.length,
     forks: 12,
-    // The pack (content/keys.ts), whatever its size: the kinds, the Cinder and the boxcar, the foes, the fights, and the fittings.
-    cards: CARD_KEYS.length + 2,
+    // The pack (content/keys.ts), whatever its size: the kinds, the Cinder and the boxcar, the bottles, the foes, the fights, and the fittings.
+    cards: CARD_KEYS.length + 2 + BOTTLE_KEYS.length,
     enemies: FOE_KEYS.length,
     encounters: FIGHT_KEYS.length,
     relics: FITTING_KEYS.length,
