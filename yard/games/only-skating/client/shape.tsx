@@ -165,6 +165,8 @@ export type End = {
   } | null;
   /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
   readonly back?: readonly number[];
+  /** A landing that the golden hand comes for: the tricks it makes better for good (High Five), by uid, and what it says of them; absent, none. */
+  readonly fixes?: { readonly of: readonly number[]; readonly says: string };
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
   readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
   /** What a ride does besides what it takes off her (the line's words), a sentence for each thing. */

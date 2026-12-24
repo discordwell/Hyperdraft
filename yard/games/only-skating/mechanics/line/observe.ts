@@ -27,7 +27,7 @@ import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { onceOff, readerNow, staleKind } from "./cardop.ts";
-import { comesHidden, plainCounts } from "./effects.ts";
+import { comesHidden, GOLDER, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
@@ -182,7 +182,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   else if (target !== undefined && !landing.fells.includes(foe) && !go.has(foe)) words.push(...stillStands(es, s, target, landing, landing.endsFight ? null : (run().stands.get(foe) ?? null)));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
-  if (hand !== null) words.push(handWords(hand));
+  const fixes = hand === null ? null : fixesNow(es, s);
+  if (hand !== null) words.push(handWords(hand), ...(fixes === null ? [] : [fixes.says]));
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
   const thrown = hatCoin(es, landing);
@@ -218,7 +219,7 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (c !== null && c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
   const then = c === null || !heard || landing.trick !== undefined ? null : spotHears(es, s, c.heard, landing);
   if (then !== null) words.push(then.says);
-  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload, foe: aim, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 || lets.paid !== true ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
 }
 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
@@ -238,11 +239,19 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   if (costs !== null) words.push(costs.says);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
-  if (hand !== null) words.push(handWords(hand));
+  const fixes = hand === null ? null : fixesNow(es, s);
+  if (hand !== null) words.push(handWords(hand), ...(fixes === null ? [] : [fixes.says]));
   const gone = letGoWords(es, settled.letGo.map((x) => x.debt));
   if (gone !== "") words.push(gone);
   if (goesOn) words.push("Your turn goes on.");
-  return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
+}
+
+/** What the golden hand makes better for good where a card of the line asks it to (High Five), or null: one that is Fixed already has more points. */
+function fixesNow(es: EncSim, s: LineState): { readonly of: readonly number[]; readonly says: string } | null {
+  const of = wouldFix(es, s), [had, not] = [true, false].map((fixed) => of.filter((uid) => (es.run.deck[uid as CardUid]!.tier > 0) === fixed).map((uid) => cardName(es, uid))) as [string[], string[]];
+  const says = [...(not.length === 0 ? [] : [`${andList(not)} ${not.length === 1 ? "is" : "are"} Fixed for good.`]), ...(had.length === 0 ? [] : [`${andList(had)} ${had.length === 1 ? "has" : "have"} ${GOLDER} more points for good.`])];
+  return of.length === 0 ? null : { of, says: says.join(" ") };
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
@@ -654,7 +663,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
       return k === "spin" ? `A ${GOD_TRICK_NAME.seven20}: spin's Ultimate.` : `An Ultimate: ${kindCount(k, 4)}.`;
     }
     case LINE_EV.hand:
-      return `A golden hand comes down: a ${GREETING[handAt(LINE_TUNING, ev.n)?.greeting ?? "high_five"]}.`;
+      return `A golden hand comes down: a ${GREETING[handAt(LINE_TUNING, ev.n)?.greeting ?? "golden_five"]}.`;
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.lapped:

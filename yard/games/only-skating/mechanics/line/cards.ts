@@ -147,7 +147,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   melon: { name: "Melon", rarity: OUT, kind: "hands", cost: same(1), points: same(6), symbols: sym({ hands: 1 }), block: same(3), draw: adds(1) },
   stalefish: { name: "Stalefish", rarity: OUT, kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), draw: same(1) },
   hang_on: { name: "Hang On", rarity: "common", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 2 }, { hands: 3 }) },
-  one_foot: { name: "One Foot", rarity: "common", kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), draw: adds(1) },
+  one_foot: { name: "One Foot", rarity: OUT, kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), draw: adds(1) },
   // T5 r7 finding 11 (LN546): Nosebone played as Casper does, as dealt; it gives up a point for Block, as Hands keeps her on.
   nosebone: { name: "Nosebone", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ flip: 1, hands: 1 }, { flip: 1, hands: 2 }), block: same(3) },
   indy: { name: "Indy", rarity: OUT, kind: "hands", cost: same(2), points: same(10), symbols: sym({ hands: 2 }, { hands: 2, spin: 1 }) },
@@ -251,6 +251,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   crumple_zone: { name: "Crumple Zone", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("ride", does("crumple"))], [when("ride", does("crumple", 2))]] },
   one_of_these_days: { name: "One of These Days", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[{ ...when("wipeOut", does("learns", 5)), if: "once" }], [{ ...when("wipeOut", does("learns", 3, "tricksInLine")), if: "once" }]] },
   on_the_nose: { name: "On the Nose", rarity: "uncommon", kind: "flip", cost: same(1), points: same(7), symbols: sym({ flip: 1 }), pocket: [false, true], fx: same([when("land", does("keepsOut", 10))]) },
+  high_five: { name: "High Five", rarity: "common", kind: "hands", cost: same(0), points: same(2), symbols: sym({ hands: 1 }), fx: [[{ ...when("land", does("fixes")), if: "hand" }], [{ ...when("land", does("fixes", 2)), if: "hand" }]] },
   doing_great: { name: "You're Doing Great", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ hands: 1 }), aims: true, fx: [[when("play", does("weakest"))], [when("play", does("weakest", 2))]] },
   cannonball: { name: "Cannonball", rarity: "rare", kind: "hands", cost: less(2), points: same(0), symbols: sym({ hands: 3 }), fx: same([when("play", does("landAll"))]) },
 

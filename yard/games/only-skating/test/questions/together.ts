@@ -779,19 +779,33 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "On the Nose with 6 left over, with his Block counted and with a second foe's health, keeps out one lot; two in the line keep out two, 11 left over none, and the last lot kept out is the fight won",
     run: () => {
-      const deck: readonly CardKey[] = Array.from({ length: 24 }, (_, i) => (["ollie", "on_the_nose", "double_take"] as const)[i % 3]!);
-      const room = (keys: readonly CardKey[], leave: number, how: (es: EncSim) => void = () => undefined): GameState => {
-        const tall = edit(game, plantHand(game, fightOf(game, fight("a3-oath"), deck), keys, 20), (es) => es.enc.enemies.forEach((e) => Object.assign(e, { hp: PLENTY, maxHp: PLENTY, block: 0 })));
+      const deck: readonly CardKey[] = Array.from({ length: 24 }, (_, i) => (["kickflip", "on_the_nose", "double_take"] as const)[i % 3]!);
+      const room = (after: readonly CardKey[], leave: number, how: (es: EncSim) => void = () => undefined): GameState => {
+        const keys: readonly CardKey[] = ["kickflip", ...after], tall = edit(game, plantHand(game, fightOf(game, fight("a3-oath"), deck), keys, 20), (es) => es.enc.enemies.forEach((e) => Object.assign(e, { hp: PLENTY, maxHp: PLENTY, block: 0 })));
         const s = keys.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, tall), deals = viewOf(s).lands[0]!.landing.deals;
         return edit(game, s, (es) => (Object.assign(es.enc.enemies[0]!, { hp: deals - leave }), how(es)));
       };
       const come = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
       // One lot steps in as the room empties; whoever stays out is off the list as well.
       const out = (s: GameState): number => come(s) - come(lands(s)) - 1;
-      expect([room(["ollie"], 6), room(["on_the_nose"], 6), room(["on_the_nose"], 11), room(["on_the_nose", "double_take"], 6)].map(out)).toEqual([0, 1, 0, 2]);
+      expect([room([], 6), room(["on_the_nose"], 6), room(["on_the_nose"], 11), room(["on_the_nose", "double_take"], 6)].map(out)).toEqual([0, 1, 0, 2]);
       expect(out(room(["on_the_nose"], 11, (es) => void (es.enc.enemies[0]!.block = 5)))).toBe(1);
       const last = room(["on_the_nose"], 6, (es) => es.enc.waves.forEach((w, i) => void (w.came = i === es.enc.waves.length - 1 ? 0 : 1)));
       expect(lands(last).screen.screen).not.toBe("encounter");
+    },
+  },
+  "when-the-hand-comes": {
+    says: "fact",
+    shows: "a line of five tricks with High Five behind a Kickflip brings the hand and one Fix after the fight, for the Kickflip alone; a second line of five brings none, one of six does; a Kickflip that is Fixed has 4 more points",
+    run: () => {
+      const five: readonly CardKey[] = ["pop_shove_it", "frontside_180", "rail_ride", "kickflip", "high_five"];
+      const done = (s: GameState): GameState => lands(plays(s, five)), waits = (s: GameState): readonly unknown[] => read(game, s).enc.bonusRewards;
+      const s = hold(five), once = done(s), kickflip = Object.values(s.run.deck).find((c) => c.card === card("kickflip"))!.uid;
+      expect(waits(once)).toEqual([{ grant: "deck", does: "upgrade", n: 1, of: [kickflip] }]);
+      expect(waits(done(plantHand(game, once, five, 9)))).toHaveLength(1);
+      const six = lands(plays(plantHand(game, once, [...five, "ollie"], 9), [...five.slice(0, 4), "high_five"]));
+      expect(waits(six)).toHaveLength(1);
+      expect(lineIn(game, done(hold(five, { fixed: ["kickflip"] }))).notches[kickflip as number]).toBe(4);
     },
   },
   // ---- the hand, and the gods ---------------------------------------------------------------------------------------------------

@@ -218,10 +218,11 @@ export const CARD_KEYS = [
   "one_of_these_days",
   "doing_great",
   "on_the_nose",
+  "high_five",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 /** A card whose own picture is not painted yet, and the card whose picture it lies on until it is: the nearest there is. */
-export const LIES_ON: Readonly<Partial<Record<CardKey, CardKey>>> = { lap_of_honour: "long_way_round", any_second_now: "varial", back_to_basics: "too_easy", from_the_top: "feeble", crumple_zone: "crooked_grind", one_of_these_days: "wind_up", doing_great: "stalefish", on_the_nose: "heelflip" };
+export const LIES_ON: Readonly<Partial<Record<CardKey, CardKey>>> = { lap_of_honour: "long_way_round", any_second_now: "varial", back_to_basics: "too_easy", from_the_top: "feeble", crumple_zone: "crooked_grind", one_of_these_days: "wind_up", doing_great: "stalefish", on_the_nose: "heelflip", high_five: "one_foot" };
 export const card = (k: CardKey): CardId => cardId(k);
 
 /**

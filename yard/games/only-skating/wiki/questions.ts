@@ -1074,6 +1074,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
     },
   ],
+  "c:high_five": [
+    {
+      id: "when-the-hand-comes",
+      q: `When does the golden hand come for ${card("high_five")}?`,
+      a: `When you land more tricks in one line than ever before in the run, five at the least. The card says how many the next one takes. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
+      also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
+    },
+  ],
   "c:doing_great": [
     {
       id: "weakest-hit",

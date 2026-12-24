@@ -39,7 +39,7 @@ import { engine } from "../engine.tsx";
 import { laidChips, lessOff } from "../fight.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
-import { comesBack, numbersOf, playLooked, played, ridden } from "../would.ts";
+import { litTricks, numbersOf, playLooked, played, ridden } from "../would.ts";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -392,9 +392,9 @@ it("lights the tricks that From the Top would bring back while it is held, and t
   const put = (x: GameState, k: CardKey): GameState => play(game, x, inHand(game, x, k)[0]!).state;
   const two = put(put(s, "kickflip"), "salad_grind"), o = engine.observe(two), uid = inHand(game, two, "from_the_top")[0]!;
   const then = played(two, playLooked(o, uid, null)!)!, uids = (x: GameState): number[] => (read(game, x).enc.mech![LINE] as unknown as LineState).cards.map((c) => c.uid as number);
-  expect([...comesBack(o, { now: numbersOf(o)!, then }, null)].filter((x) => uids(two).includes(x))).toEqual([uids(two)[0]]);
-  expect(comesBack(o, null, null).size).toBe(0);
+  expect([...litTricks(o, { now: numbersOf(o)!, then }, null)].filter((x) => uids(two).includes(x))).toEqual([uids(two)[0]]);
+  expect(litTricks(o, null, null).size).toBe(0);
   const three = put(two, "from_the_top"), on = engine.observe(three), land = on.turn!.ends.find((e) => e.kind === "land")!.key;
-  expect([...comesBack(on, null, land)].sort()).toEqual([uids(three)[0], uids(three)[2]].sort());
-  expect(laidChips(mechOf(on)!.line, on, [], null, false, comesBack(on, null, land)).map((c) => c.lit === true)).toEqual([true, false, true]);
+  expect([...litTricks(on, null, land)].sort()).toEqual([uids(three)[0], uids(three)[2]].sort());
+  expect(laidChips(mechOf(on)!.line, on, [], null, false, litTricks(on, null, land)).map((c) => c.lit === true)).toEqual([true, false, true]);
 });

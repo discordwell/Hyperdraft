@@ -17,7 +17,7 @@ import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Rea
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, comesHidden, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, HAND_COMES, LAP, PURSES, atNow, clausesOf, comesHidden, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
@@ -386,6 +386,8 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
     const d = c.on === "play" ? c.do.find((x) => x.per === "coming" || x.per === "block" || (c.purse === "block" && x.per !== undefined)) : undefined;
     if (d !== undefined) return { n: d.per === "coming" && comesHidden(es) ? null : counts(d.act) ? playedFor(es, card) : 0, after: perSaid(d, c.purse) };
   }
+  // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
+  if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: Math.max(lineTuning(es.game).hand.tricks, s.longest + 1), after: HAND_COMES, of: "tricks" };
   const share = es.run.deck[card] === undefined ? 1 : shareNext(es, s, card);
   if (at?.d.reader !== undefined) return { n: counts(at.d.reader.pays) ? readerPays(es, s, card, at.d.reader, at.tier, share) : 0, after: countSaid(at.d.reader.count) };
   const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);

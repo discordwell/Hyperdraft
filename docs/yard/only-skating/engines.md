@@ -38,6 +38,7 @@ it does something no other does, it may be far too strong for a turn, and what e
 | **One of These Days** (1) | The first fall of a fight with it in the line makes it a better trick for the rest of the run; fixed, by the length of that line. | Once a fight. The fall costs what a fall costs. |
 | **You're Doing Great** (1) | The foe she picks turns to his weakest hit, now and for as long as the line lasts; fixed, that hit goes stale as well, down to nothing. | The line's own end. The weak hit has its own trick, and he goes on making it. |
 | **On the Nose** (1) | A landing that clears the room with 10 or less left over keeps whoever is next in out of it, so a fight of three rooms can be two, or one. Two in the line keep out two. | It has to fit: the bigger the line, the harder. |
+| **High Five** (0) | If the golden hand comes for the line it is in, the trick before it is fixed for good; fixed, the two before it. | Each hand asks for a longer line than the last. |
 
 Played out for 35 turns in all three acts on Hard, riding on was the better answer in 12 of them with a lap in the hand and
 landing in 20, so a lap leaves the question open and needs no price of its own.
@@ -140,7 +141,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 ### Out of the offers now (near-copies)
 Kick Turn, the old Revert, Pivot, Inverted 540, Fakie 360, Fifty-Fifty, Boardslide, Nosegrind, Crooked Grind, Lockdown, Scab
 Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now), Feeble (From the Top), Japan
-(Crumple Zone), Wind Up (One of These Days) and Stalefish (You're Doing Great). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
+(Crumple Zone), Wind Up (One of These Days), Stalefish (You're Doing Great) and One Foot (High Five). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
 pages use them.
 
 ## Hard edges, decided

@@ -19,7 +19,7 @@ export const ROUTE_CARDS: Readonly<Record<string, readonly CardKey[]>> = {
   // Grinds that give Block, Dig In and Darkslide reading the other grinds.
   dig: ["handrail", "handrail", "rail_ride", "long_rail", "dig_in", "dig_in", "darkslide", "darkslide"],
   // Hands that give Grip, Hold Tight and Late Grab reading Hands held with Grip.
-  catch: ["long_game", "one_foot", "hang_on", "hang_on", "hold_tight", "hold_tight", "late_grab", "late_grab", "handplant"],
+  catch: ["long_game", "high_five", "hang_on", "hang_on", "hold_tight", "hold_tight", "late_grab", "late_grab", "handplant"],
   // Flips, Showboat reading the other flips.
   show: ["kickflip", "pop_shove_it", "double_flip", "showboat", "showboat", "triple_flip"],
   // The long ride: Any Second Now reading the closing-in hit it lets grow, with Grip and Block to live through it.

@@ -116,7 +116,7 @@ function doorLine({ door }: End): string {
   return door.shuts === 0 ? `${door.spare} left over, more than ${door.most}: whoever is next in comes.` : `${door.spare === 0 ? "Nothing" : door.spare} left over: ${door.shuts === 1 ? "whoever is next in stays" : `the next ${numberWord(door.shuts)} lots stay`} out.`;
 }
 /** What a landing says: what it does to them, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
-export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e), afterLine(e, hp));
+export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e), e.fixes?.says ?? "", afterLine(e, hp));
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
   const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;

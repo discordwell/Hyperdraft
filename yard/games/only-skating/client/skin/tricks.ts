@@ -29,7 +29,7 @@ export type Trick = {
   readonly ms: number;
 };
 /** What the golden hand comes down to give her (golden.ts), by the name a beat calls it. */
-export const FIVES = ['high_five', 'fist_bump'] as const;
+export const FIVES = ['golden_five', 'fist_bump'] as const;
 export type Five = typeof FIVES[number];
 export const isFive = (name: string): name is Five => (FIVES as readonly string[]).includes(name);
 export type Grab = 'tail' | 'nose' | 'toe' | 'heel' | 'back' | 'both' | 'foot';
@@ -112,7 +112,7 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   run_it_back: { grab: 'back', air: .5, ms: 900 }, muscle_memory: { act: 'nod' },
   lap_of_honour: { act: 'lap', ms: 800 }, any_second_now: { flips: 1, air: .64, ms: 1150 }, back_to_basics: { shove: .5, air: .3, ms: 700 },
   from_the_top: { grind: 'crook', shove: .5, ms: 1050 }, crumple_zone: { grind: 'nose', air: .3, ms: 950 }, one_of_these_days: { turns: 1, grab: 'foot', air: .6, ms: 1000 },
-  doing_great: { grab: 'heel', air: .5, ms: 900 }, on_the_nose: { flips: -1, grind: 'nose', air: .4, ms: 950 },
+  high_five: { turns: .5, grab: 'toe', air: .66, ms: 900 }, doing_great: { grab: 'heel', air: .5, ms: 900 }, on_the_nose: { flips: -1, grind: 'nose', air: .4, ms: 950 },
   hurricane: { grind: 'fifty', turns: 1, ms: 1200 }, axle_stall: { grind: 'fifty', ms: 900 }, caveman: { grind: 'board', air: .6, ms: 1050 }, timber: { grind: 'nose', ms: 1050 },
   everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
   roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },
@@ -126,9 +126,9 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   duck: { grab: 'both', air: .06, ms: 640 }, too_cool: { act: 'nod' }, bank_it: { act: 'raise' }, whiplash_claim: { act: 'bail', ms: 900 }, money_talks: { act: 'raise' }, manual: { act: 'slide', ms: 900 }, when_in_rome: { act: 'raise' }, not_yet: { act: 'look' },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 }, falls: { act: 'falls' }, ride_on: { act: 'push', ms: 620 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
-  high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
+  golden_five: { act: 'golden_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
 };
-const FIVE_MS: Readonly<Record<string, number>> = { high_five: 1560, fist_bump: 1560, five_over: 312 };
+const FIVE_MS: Readonly<Record<string, number>> = { golden_five: 1560, fist_bump: 1560, five_over: 312 };
 
 /** Whether a name has a shape of its own. */
 export const ownShape = (slug: string): boolean => slug in OWN;
@@ -254,7 +254,7 @@ export function stanceOf(t: Trick, at: number): Stance {
   if (t.act === 'falls') return falls(clamp(at));
   if (t.act === 'lap' && !t.inLine) return roundAgain(clamp(at));
   if (t.act === 'guard') return guards(clamp(at)*t.ms, t.ms);
-  if (t.act === 'high_five' || t.act === 'fist_bump') return meets(t.act, clamp(at));
+  if (t.act === 'golden_five' || t.act === 'fist_bump') return meets(t.act, clamp(at));
   if (t.inLine) {
     const held = t.act === 'trick' || t.act === 'plant', s = body(t, held ? mix(.13, .8, clamp(at)) : mix(.12, .7, clamp(at)));
     return { ...s, at: [0, s.at[1]] };
@@ -272,7 +272,7 @@ function body(t: Trick, u: number): Stance {
     case 'push': return pushes(u);
     case 'lap': return cheers(u);
     case 'slam': return stomp(t, u);
-    case 'high_five': case 'fist_bump': return meets(t.act, u);
+    case 'golden_five': case 'fist_bump': return meets(t.act, u);
     case 'over': return ROLL;
     default: return standing(t.act, u);
   }
@@ -431,16 +431,16 @@ function stomp(t: Trick, u: number): Stance {
 export const FIVE_PARTS = { MEET: .4, PART: .6 } as const;
 /** A hand held out flat (`Stance.clench`). */
 const PALM = -.2;
-const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 4], fist_bump: [13, 11] };
+const LEAP: Readonly<Record<Five, readonly [number, number]>> = { golden_five: [9, 4], fist_bump: [13, 11] };
 /** Where they meet, in her units from her place: the top of her leap and the reach of her front hand. */
 export const FIVE_AT: Readonly<Record<Five, Pt>> = {
-  high_five: [LEAP.high_five[0]+forms.reach[7][0], LEAP.high_five[1]+forms.reach[7][1], forms.reach[7][2]],
+  golden_five: [LEAP.golden_five[0]+forms.reach[7][0], LEAP.golden_five[1]+forms.reach[7][1], forms.reach[7][2]],
   fist_bump: [LEAP.fist_bump[0]+forms.punch[7][0], LEAP.fist_bump[1]+forms.punch[7][1], forms.punch[7][2]],
 };
 
 /** She sees it come, loads up, and leaps to meet it; it stops her in the air; she drops away from it with her arms up. */
 function meets(five: Five, u: number): Stance {
-  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'high_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .76;
+  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'golden_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .76;
   const ride = copy(through([[0, 'roll'], [.15, 'load'], [.24, 'load'], [.32, 'pop'], [MEET, up], [PART, up], [.68, 'tuck'], [DOWN, 'land'], [.8, 'land'], [.86, 'cheer'], [.94, 'cheer'], [1, 'roll']], u));
   const rise = Math.sin(Math.PI/2*clamp((u-.24)/(MEET-.24))), fall = clamp((u-PART)/(DOWN-PART));
   // The weight of it goes through her: a shudder while the hands are together.

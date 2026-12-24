@@ -1,6 +1,7 @@
 // From the Top, Crumple Zone, One of These Days and You're Doing Great, each played on a real fight: the line that is the next
 // hand, the points that take the hits, the fall that makes a card better for the rest of the run, and the foe who only makes
-// his weakest hit; and On the Nose, whose landing keeps the next lot out where it fits the room.
+// his weakest hit; On the Nose, whose landing keeps the next lot out where it fits the room; and High Five, by which the
+// golden hand fixes the trick before it.
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
@@ -52,7 +53,7 @@ const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoin
 
 describe("their words", () => {
   it("say what happens in a turn", () => {
-    expect((["from_the_top", "crumple_zone", "one_of_these_days", "doing_great", "on_the_nose"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
+    expect((["from_the_top", "crumple_zone", "one_of_these_days", "doing_great", "on_the_nose", "high_five"] as const).map((k) => [text(k), text(k, 1)])).toMatchInlineSnapshot(`
       [
         [
           "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
@@ -73,6 +74,10 @@ describe("their words", () => {
         [
           "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
           "Pocket. +7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next stays out.",
+        ],
+        [
+          "+2 to the line. A hand trick. Land: if the golden hand comes, it fixes the trick before this for good.",
+          "+2 to the line. A hand trick. Land: if the golden hand comes, it fixes the two tricks before this for good.",
         ],
       ]
     `);
@@ -264,5 +269,41 @@ describe("On the Nose", () => {
     expect(come(land(room(["on_the_nose", "double_take"], 3)))).toBe(0);
     const s = plantHand(game, room(["on_the_nose"], 0), ["cannonball"], 20);
     expect(come(cast(s, "cannonball"))).toBe(come(s) - 1);
+  });
+});
+
+describe("High Five", () => {
+  const FIVE = ["kickflip", "salad_grind", "five_o", "nose_grab", "smith", "high_five"] as const;
+  const uid = (s: GameState, k: CardKey): number => Object.values(read(game, s).run.deck).find((c) => c.card === card(k))!.uid as number;
+  /** The cards that wait after the fight to be Fixed, each alone. */
+  const offered = (s: GameState): readonly number[] => read(game, s).enc.bonusRewards.flatMap((g) => (g.grant === "deck" && g.does === "upgrade" ? (g.of as readonly number[]) : []));
+  const uids = (s: GameState, keys: readonly CardKey[]): number[] => keys.map((k) => uid(s, k));
+
+  it("has the golden hand fix the trick before it, better the two before it, and nothing where no hand comes", () => {
+    const s = played(FIVE), better = played(FIVE, { fixed: ["high_five"] }), short = played(FIVE.slice(2));
+    expect(offered(land(s))).toEqual(uids(s, ["smith"]));
+    expect(offered(land(better))).toEqual(uids(better, ["smith", "nose_grab"]));
+    expect([short.screen.screen, offered(land(short))]).toEqual(["encounter", []]);
+    // The landing says it before, and for as long as it is so the page can light them.
+    expect(seen(better).lands[0]!.fixes).toEqual({ of: uids(better, ["smith", "nose_grab"]), says: "Smith and Nose Grab are Fixed for good." });
+    expect([seen(short).lands[0]!.fixes, seen(s).lands[0]!.words.includes("Smith is Fixed for good.")]).toEqual([undefined, true]);
+  });
+
+  it("does it where the landing wins the fight, on a page after it", () => {
+    const s = edit(game, played(FIVE), (es) => void es.enc.enemies.forEach((e) => Object.assign(e, { hp: 1 }))), won = land(s);
+    expect(won.screen.screen).toBe("reward");
+    expect(JSON.stringify(won.screen)).toContain(`"choice":"deck","does":"upgrade","n":1,"of":[${uid(s, "smith")}]`);
+  });
+
+  it("gives a trick that is Fixed 4 more points for good", () => {
+    const s = played(FIVE, { fixed: ["smith"] }), after = land(s);
+    expect([offered(after), line(after).notches[uid(s, "smith")]]).toEqual([[], 4]);
+    expect(seen(s).lands[0]!.fixes!.says).toBe("Smith+ has 4 more points for good.");
+  });
+
+  it("says in her hand how many tricks the next hand asks for", () => {
+    const s = at(["high_five"]);
+    expect(handText(s, "high_five")).toContain("if the golden hand comes (5 tricks), it fixes");
+    expect(handText(edit(game, s, (es) => void (lineIn(game, es.state).longest = 8)), "high_five")).toContain("(9 tricks)");
   });
 });
