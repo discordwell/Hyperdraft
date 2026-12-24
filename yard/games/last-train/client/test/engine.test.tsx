@@ -244,7 +244,9 @@ describe("a scene between acts", () => {
 // Regression (a stranger's check, 2026-12-23): the Hangman took her back carriage before stop 10, and no page said she had one fewer.
 describe("the back carriage", () => {
   it("is told as taken by the one step that takes it, and stands behind the Hangman until he is beaten", () => {
-    let s: LtState = { inner: start(seedsOf("dev", 1)[0]!, "hard").inner, seam: [] };
+    // A run whose first act the Hangman ends.
+    const his = seedsOf("dev", 40).map((seed) => start(seed, "hard").inner).find((inner) => String(engine.observe({ inner, seam: [] }).bosses?.[0]) === "a1_hangman")!;
+    let s: LtState = { inner: his, seam: [] };
     const took: number[] = [];
     let cars = 0;
     for (let n = 0; n < 400 && s.inner.run.act === 1 && took.length === 0; n++) {

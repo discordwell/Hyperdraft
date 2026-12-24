@@ -64,7 +64,7 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
   { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
   { find: /draw no hand/i, glyph: "no-hand", text: () => "" },
-  { find: /(?:your train makes|each turn starts with) (\w+) passes/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
+  { find: /your train activates (\w+) times/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
   { find: /joins your train/i, glyph: "hire", text: () => "" },
   { find: /you can move your carriages/i, glyph: "move", text: () => "" },
   { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },

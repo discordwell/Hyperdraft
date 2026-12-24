@@ -524,7 +524,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         st.settleNow();
       });
       const { markup } = redraw(store, size, "phone");
-      const second = /(<div style="[^"]*">)<span [^>]*data-then-act=""/.exec(markup);
+      const second = /(<div style="[^"]*">)(?:<span style="[^"]*">)?<span [^>]*data-then-act="\d+"/.exec(markup);
       if (second === null) continue;
       const words = { ...boxOf(second[1]!), h: 20 };
       for (const s of tagsWith(markup, { "data-struck": null })) {

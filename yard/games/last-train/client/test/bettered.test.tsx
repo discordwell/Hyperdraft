@@ -5,10 +5,12 @@
 import { describe, expect, it } from "vitest";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import { changeIn } from "../../../../packages/shell/src/ui/card/diff.ts";
+import { BOTTLE_KEYS } from "../../content/bottles.ts";
 import { game } from "../../content/index.ts";
 import { cardSides } from "../sides.ts";
 
-const bettered = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : [c]));
+// Doctor Sulfur's bottles last one turn, and nothing betters them.
+const bettered = Object.values(game.content.cards).filter((c) => c.type !== "junk" && !(BOTTLE_KEYS as readonly string[]).includes(String(c.id)));
 const partsOf = (c: (typeof bettered)[number], tier: 0 | 1) => {
   const text = cardTextAt({ game, combat: null }, c, tier);
   return cardSides(text) ?? [{ name: "", mark: "", text }];
