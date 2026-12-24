@@ -33,13 +33,14 @@ function route({ obs, view }: Model): Route {
 }
 
 /** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
-function gesture(at: string, { deck, page }: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
+function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
   const play = at.startsWith(FIGHT) ? playOf(at.slice(FIGHT.length)) : null;
   if (play !== null) return { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` };
   const press = `[data-action-key="${at}"]`;
-  if (at.startsWith("pick:") && "ask" in page && page.ask === "pick") {
+  if (at.startsWith("pick:") && "ask" in o.page && o.page.ask === "pick") {
+    const { cards } = o.page;
     // Equal cards stand once, in the place of the first that can be picked.
-    const picked = deck.find((c) => c.uid === at.slice(5)), first = deck.find((c) => c.id === picked?.id && c.level === picked.level && page.cards.includes(c.uid));
+    const picked = o.deck.find((c) => c.uid === at.slice(5)), first = o.deck.find((c) => c.id === picked?.id && c.level === picked.level && cards.includes(c.uid));
     if (first !== undefined) return pickThen(uidOf(first.uid), `pick:${first.uid}`);
   }
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
