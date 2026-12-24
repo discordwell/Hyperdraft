@@ -30,7 +30,7 @@ import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
-import { Corner, SIGN_KEYS, signsOf } from "../ui/Corner.tsx";
+import { Corner, signOf, signsOf } from "../ui/Corner.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { Front } from "../../run/Title.tsx";
@@ -59,7 +59,7 @@ function systemReduced(): boolean {
   return reducedBySystem;
 }
 
-const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { a: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
+const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
 export function Screen(props: { readonly frame: Frame }) {
@@ -221,7 +221,7 @@ export function App() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
       // The corner's signs, whatever page he is on and whatever plays on it.
-      const sign = SIGN_KEYS[e.key.toLowerCase()];
+      const sign = signOf(e.key, s.screen);
       if (sign !== undefined && signsOf(s, false).includes(sign)) {
         if (sign === "map") store.toggleMap();
         else store.openDrawer(sign);

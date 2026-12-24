@@ -19,7 +19,7 @@ import type { EncounterModel } from "./model.ts";
 type PileKind = "draw" | "discard" | "exhausted";
 
 const PILE: { readonly [K in PileKind]: { readonly sym: SymbolName; readonly key: string | null } } = {
-  draw: { sym: "deck", key: "A" },
+  draw: { sym: "deck", key: "D" },
   discard: { sym: "discard", key: "X" },
   exhausted: { sym: "exhaust", key: null },
 };

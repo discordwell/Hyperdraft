@@ -201,8 +201,8 @@ test("keycaps show only once a key has been used, a letter's only on the focused
   await still(page, "keycaps");
   await page.locator("[data-pile=draw]").focus();
   // The pile's own keycap, and its tooltip's (focus opens it), with the keys that hold the tooltip open.
-  expect([...new Set((await shown()).filter((k) => /\p{L}/u.test(k)))], "the focused pile's letter").toEqual(["A", "Shift+F10"]);
-  await expect(page.locator("[data-tip-key=A]")).toBeVisible();
+  expect([...new Set((await shown()).filter((k) => /\p{L}/u.test(k)))], "the focused pile's letter").toEqual(["D", "Shift+F10"]);
+  await expect(page.locator("[data-tip-key=D]")).toBeVisible();
   await page.mouse.click(700, 400);
   expect(await shown()).toEqual([]);
   expect(errors).toEqual([]);

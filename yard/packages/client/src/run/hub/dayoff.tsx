@@ -3,6 +3,7 @@
 // about when a day off may be taken: a place is open exactly when its action is legal, and a closed one shows a padlock
 // and says the observation's own reason under the pointer (`offDutyNot`, ruling 22), in the words table's sentences.
 
+import type { CSSProperties } from "react";
 import { useContext, useMemo } from "react";
 import type { BoardView, Observation } from "@yard/core";
 import { actionNames } from "@yard/protocol";
@@ -113,7 +114,7 @@ export function DayOffThere(props: { readonly off: DayOffKind; readonly obs: Obs
   const tip = useTip({ title: d.title, line: d.gives, page: OFF_DUTY_PAGE[props.off] });
   return (
     <span {...tip} className="sign" data-dayoff={props.off} role="img" aria-label={`${d.title}. ${d.gives}`}>
-      <Sym name={d.sym} size={18} />
+      <Sym name={d.sym} size={18} style={{ "--cut": "var(--ink)" } as CSSProperties} />
       {d.title}
     </span>
   );

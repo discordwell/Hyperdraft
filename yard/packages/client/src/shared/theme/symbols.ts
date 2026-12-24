@@ -519,7 +519,7 @@ export const SYMBOLS = {
     name: "Draw pile",
     title: "Draw pile, {n} unseen",
     line: "You don't know their order, except the cards you've seen on top.",
-    key: "A",
+    key: "D",
   },
   discard: {
     family: "table",

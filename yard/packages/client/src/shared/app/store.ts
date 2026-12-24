@@ -850,7 +850,7 @@ export class Store {
   /** Whether he is between cases with nothing else in hand: the wall map itself is his to go to, and leads are followed there. */
   private atHome(): boolean {
     const s = this.shownObs?.screen;
-    return this.presentedScreen === "board" && s?.view === "board" && s.caller === undefined && s.door === undefined && this.seam === null && this.cutscene === null && this.ask === null && this.pickedUp === null && this.hub.at !== "close" && this.hub.at !== "walk";
+    return this.presentedScreen === "board" && s?.view === "board" && s.caller === undefined && this.seam === null && this.cutscene === null && this.ask === null && this.pickedUp === null && this.hub.at !== "close" && this.hub.at !== "walk";
   }
 
   /**
@@ -859,14 +859,18 @@ export class Store {
    */
   toggleMap(): void {
     if (this.drawer === "map") this.openDrawer(null);
-    else if (this.drawer === null && this.atHome()) {
+    else if (this.atHome()) {
       const from = this.hub;
-      if (from.at === "map") this.goHub(this.mapFrom ?? { at: "office" });
+      const under = this.drawer !== null;
+      this.drawer = null;
+      // The wall map with his deck over it: the map again.
+      if (from.at === "map" && under) this.emit();
+      else if (from.at === "map") this.goHub(this.mapFrom ?? { at: "office" });
       else {
         this.goHub({ at: "map" });
         this.mapFrom = from;
       }
-    } else if (this.session !== null && this.mode !== "guided") this.openDrawer("map");
+    } else if (this.session !== null && this.session.mode !== "guided") this.openDrawer("map");
   }
 
   goHub(h: Hub): void {

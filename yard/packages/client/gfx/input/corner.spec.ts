@@ -10,14 +10,15 @@ import { noir } from "@yard/content-noir";
 import { allFrames, frameObs, loadFrame } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
 
-const FOUR = ["deck", "map", "wiki", "menu"];
+const FOUR = ["deck", "map", "rules", "settings"];
 
 /** One state of each kind of page of a run. */
 function pages(): { readonly kind: string; readonly id: string }[] {
   const wants: Readonly<Record<string, (o: Observation) => boolean>> = {
     case: (o) => o.screen.view === "encounter" && o.screen.pending === null,
     "card reward": (o) => o.screen.view === "reward" && o.screen.choice.choice === "card",
-    "relic reward": (o) => o.screen.view === "reward" && o.screen.choice.choice === "relic",
+    "boss's relics": (o) => o.screen.view === "reward" && o.screen.choice.choice === "bossRelic",
+    "a thing to keep": (o) => o.screen.view === "reward" && o.screen.choice.choice === "thing",
     fence: (o) => o.screen.view === "fence",
     study: (o) => o.screen.view === "study",
     morning: (o) => o.screen.view === "board",
@@ -70,7 +71,7 @@ for (const size of [
       await expect(map(page).locator("[data-here]"), kind).toHaveCount(1);
       await expect(map(page).locator("[data-action-key]:not([disabled]), [data-ask-off]"), kind).toHaveCount(0);
       await hooks(page, (y) => y.settled());
-      await shot(page, `corner-map-${kind.replaceAll(" ", "-")}`);
+      await shot(page, `corner-map-${kind.replace(/\W+/g, "-")}`);
       await page.keyboard.press("Escape");
       await expect(map(page), kind).toHaveCount(0);
       expect(await page.evaluate(() => document.body.dataset["screen"]), kind).toBe(was);

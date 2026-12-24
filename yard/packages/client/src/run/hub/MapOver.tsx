@@ -6,6 +6,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useFrameNow } from "../../shared/layout/phone.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { useHis } from "../../shared/ui/His.tsx";
+import { signsOf } from "../../shared/ui/Corner.tsx";
 import { Sheet } from "../../shared/ui/Drawer.tsx";
 import { CityMap } from "./CityMap.tsx";
 
@@ -32,7 +33,8 @@ export function MapOver() {
   if (frame === null || session === null) return null;
   // The act that closed stands on the pages before the next one's card.
   const closing = snap.seam !== null && (snap.seam.phase === "close" || snap.seam.phase === "closing" || snap.seam.phase === "heal");
-  const at = mapSheet(frame, { w: his.signs, h: his.head });
+  const signs = signsOf(snap, frame.form === "phone").length;
+  const at = mapSheet(frame, { w: signs > 4 ? his.tabs : his.signs, h: his.head });
   return (
     <Sheet title="Map" kind="map" className="map-sheet" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
       <CityMap frame={{ ...frame, size: { w: at.w - 2 * RIM, h: at.h - 2 * RIM } }} over={session.city(closing)} />

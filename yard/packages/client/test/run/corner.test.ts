@@ -24,7 +24,7 @@ import { testStore } from "../shared/store-runs.ts";
 
 beforeAll(assets);
 
-const FOUR = ["deck", "map", "wiki", "menu"];
+const FOUR = ["deck", "map", "rules", "settings"];
 
 /** The page as App draws it: the screen, what plays over it, the corner, and what is open. */
 function page(store: Store, frame: Frame = frameAt(1728, 934)): string {
@@ -95,7 +95,7 @@ describe("the corner of every page of a run", () => {
       if (card !== undefined) store.select(card.uid);
       const pick = obs.legal.find((l) => l.action.t !== "endTurn");
       if (obs.screen.view === "reward" && pick !== undefined) store.pickUp(pick.key);
-      const home = obs.screen.view === "board" && obs.screen.caller === undefined && obs.screen.door === undefined;
+      const home = obs.screen.view === "board" && obs.screen.caller === undefined;
       if (!home) looksAtTheMap(store, name);
     }
     const kinds = new Set([...seen.keys()].map((k) => k.replace(/, act \d$/, "")));
@@ -112,16 +112,24 @@ describe("the corner of every page of a run", () => {
     expect(corner(page(store)).slice(-4)).toEqual(FOUR);
     store.toggleMap();
     expect(store.getSnapshot().hub.at).toBe("file");
+    // His deck over the office: the map takes its place, and is the wall map.
+    store.openDrawer("deck");
+    store.toggleMap();
+    expect([store.getSnapshot().hub.at, store.getSnapshot().drawer]).toEqual(["map", null]);
+    store.toggleMap();
     // With a day off only looked at, that look is his page.
     store.askDayOff("study");
     looksAtTheMap(store, "a day off looked at");
   });
 
   it("stands on the scenes between two acts, with the act's map that closed until the next one's card", () => {
-    const { store } = testStore();
+    const { store, clock } = testStore();
     store.load(seamSession(noir, 2, 30));
-    const legal = store.getSnapshot().obs!.legal;
-    if (store.getSnapshot().seam === null) store.press(legal[0]!.key);
+    // The boss's pay answered: the step that ends the act.
+    for (let n = 0; n < 8 && store.getSnapshot().seam === null; n++) {
+      clock.advance(1000);
+      expect(store.press(store.getSnapshot().obs!.legal[0]!.key)).toBeNull();
+    }
     const acts = new Map<string, string | undefined>();
     for (let n = 0; n < 40 && store.getSnapshot().seam !== null; n++) {
       const s = store.getSnapshot();

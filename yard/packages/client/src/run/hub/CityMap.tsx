@@ -333,12 +333,13 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   const hereAt = here === null ? null : onPicture(pic, here.spot);
   // The buildings' signs and the districts' names stay put; the pins and their tags part round them (§3.3).
   const fixed = [
-    ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
-    onPicture(pic, centroid(town.buildings.office.poly)),
+    ...buildingsOf(act).filter((b) => b.id !== "office" && over?.where.at !== "fence").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
+    ...(over === undefined ? [onPicture(pic, centroid(town.buildings.office.poly))] : []),
   ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
-  if (hereAt !== null) fixed.push({ x: hereAt.x - 36, y: hereAt.y - 36, w: 72, h: 72 });
   // On a phone his tabs hang over the picture's top: a district's name keeps under them.
   const phone = isPhone(props.frame);
+  const ring = phone ? 50 : 72;
+  if (hereAt !== null) fixed.push({ x: hereAt.x - ring / 2, y: hereAt.y - ring / 2, w: ring, h: ring });
   const nameSpot = (d: CityDistrict) => {
     const m = onPicture(pic, labelSpot(town, d));
     if (over !== undefined) return m;
@@ -346,7 +347,8 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
     // His block lies on the foot of the Narrows: its name stands above the block.
     return m.x - 60 < his.column && m.y + 20 > his.block.y ? { x: Math.max(m.x, 70), y: his.block.y - 24 } : m;
   };
-  const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
+  // Over another page a name shows only under the pointer.
+  const names = over !== undefined ? [] : DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
   const news = way === null && over === undefined ? dayLine(snap.lastEvents, content) : [];
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: his.column, y: 12, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
@@ -421,7 +423,8 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
           const mid = onPicture(pic, centroid(bd.poly));
           return (
             <div key={b.id} className="building" data-building={b.id} style={{ left: mid.x, top: mid.y }}>
-              {b.id === "office" || way !== null ? null : b.offs.map((o) => (over === undefined ? <DayOffSign key={o} off={o} /> : <DayOffThere key={o} off={o} obs={obs} />))}
+              {/* Where he stands at the shop's counter, his face has its place. */}
+              {b.id === "office" || way !== null || over?.where.at === "fence" ? null : b.offs.map((o) => (over === undefined ? <DayOffSign key={o} off={o} /> : <DayOffThere key={o} off={o} obs={obs} />))}
             </div>
           );
         })}
