@@ -11,9 +11,9 @@ import type { RoomRule } from "../rule.ts";
 type Numbers = { readonly steps: number; readonly nearer: ActionId; readonly swing: ActionId; readonly stiff: ActionId };
 const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
 
-/** How many steps nearer each has come, and the cards the fight had scried as the turn started. */
-type Floor = { readonly come: { readonly [uid: string]: number }; readonly scried: number };
-const floor = (s: unknown): Floor => (s as Floor | null) ?? { come: {}, scried: 0 };
+/** How many steps nearer each has come, and whether you have scried this turn. */
+type Floor = { readonly come: { readonly [uid: string]: number }; readonly scried?: true };
+const floor = (s: unknown): Floor => (s as Floor | null) ?? { come: {} };
 const off = (es: EncSim, s: unknown, foe: EnemyUid): number => Math.max(0, numbers(es).steps - (floor(s).come[foe] ?? 0));
 
 /** One who can stand stiff and does not walk: he stands where he is (the one in the door). */
@@ -24,20 +24,28 @@ const walks = (es: EncSim, foe: EnemyUid): boolean => walkers(es).some((e) => e.
 /** Held: a dummy stands stiff, and anybody else just stands. */
 const hold = (es: EncSim, e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).pattern?.actions.some((a) => a.id === numbers(es).stiff) === true ? showMove(es, e.uid, numbers(es).stiff) : hesitate(es, e.uid));
 
+/** A scry holds everybody. One who is just in has no move yet to take from him. */
+const holdAll = (es: EncSim): void => { for (const e of [...es.enc.enemies]) if (!e.justIn) hold(es, e); };
+
 const OFF = ["Close enough to hit you", "One step off", "Two steps off", "Three steps off"] as const;
 
 export const stiffRule: RoomRule = {
   id: "stiff",
   hooks: {
-    turnStart: (es, s) => keep(es, { ...floor(s), scried: es.enc.scried }),
+    turnStart: (es, s) => keep(es, { come: floor(s).come }),
+    // At once, so that what stands over them is what comes: nobody swings this turn, however it ends.
+    scried: (es, s) => {
+      keep(es, { ...floor(s), scried: true });
+      holdAll(es);
+    },
     turnEnd: (es, s, end) => {
       const spent = parseSpendPayload(end.payload)?.spend ?? [];
       const lenses = spent.flatMap((uid) => effectiveSymbols(es, uid)).filter((x) => x === "lens" || x === "wild").length;
       const nearest = walkers(es).sort((a, b) => off(es, s, a.uid) - off(es, s, b.uid));
-      const scry = es.enc.scried > floor(s).scried;
+      const scry = floor(s).scried === true;
       const held = scry ? nearest : nearest.slice(0, lenses);
-      // One who is just in has no move yet to take from him.
-      for (const e of scry ? [...es.enc.enemies] : held) if (!e.justIn) hold(es, e);
+      if (scry) holdAll(es);
+      for (const e of held) if (!e.justIn) hold(es, e);
       // One lying on the floor does not walk. One who is just in walks too: it is a step, not a swing.
       const come = Object.fromEntries(walkers(es).filter((e) => !held.includes(e)).map((e) => [e.uid, (floor(s).come[e.uid] ?? 0) + 1]));
       keep(es, { ...floor(s), come: { ...floor(s).come, ...come } });
