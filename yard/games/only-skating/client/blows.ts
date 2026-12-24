@@ -17,8 +17,8 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
   return { force: part(HURT.light), jolt: lost < HURT.jolts ? 0 : HURT.from + (HURT.most - HURT.from) * part(HURT.jolts) };
 }
 
-/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts), and those who take hold of her. */
-const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "grab", "Grab at the Wheels": "grab", "Warm Embrace": "grab" };
+/** Moves whose name says more of how they are done than their `how` does: two of one foe with the same thing that are not the same blow (content/act3.ts: the Oathless Knight, the Picture Framer), and those who take hold of her. */
+const NAMED: Readonly<Record<string, string>> = { "Great Swing": "great", Backswing: "back", Shakedown: "grab", "Grab at the Wheels": "grab", "Warm Embrace": "grab", "Straighten It": "straighten", "Hang It Up": "nail", "Frame It": "frames" };
 /** What has hold of her as it lands, and pulls her to whoever has it (the shell's game.ts Beat "attack" `pulls`): a hand, a wrench, a hook. */
 export const pullsHer = (using: string | undefined): boolean => using === "grab" || using === "hook";
 /**

@@ -74,27 +74,6 @@ function shaft(p: Object3D, a: number, b: number, r = 1.6) {
   rod(p, P.brass, [0, a-1, 0], [0, a+3, 0], r*1.32, r*1.13);
   rod(p, P.nickel, [0, a-6, 0], [0, a, 0], .06, r*1.32);
 }
-// An empty gilt frame, carried by one side, with somebody's trick in mind for it.
-export function pictureFrame(p: Object3D) {
-  const f=group(p,-17,6,1); f.rotation.z=.07;
-  for(const s of both) {
-    box(f,P.bronze,s*17,0,-1,7,58,3.4,.9);
-    box(f,P.brass,s*17,0,1,4.4,54,2.6,.9);
-    box(f,P.bronze,0,s*26,-1,41,7,3.4,.9);
-    box(f,P.brass,0,s*26,1,37,4.4,2.6,.9);
-    rod(f,P.wax,[s*14.4,-23,2.2],[s*14.4,23,2.2],.5);
-    rod(f,P.wax,[-14,s*23.4,2.2],[14,s*23.4,2.2],.5);
-    for(const u of both) {
-      egg(f,P.brass,s*17,u*26,2,5.4,5.4,2.4);
-      egg(f,P.wax,s*17,u*26,3.8,2.3,2.3,1.2);
-      egg(f,P.brass,s*17,u*9,2.4,2.5,4,1.4);
-      egg(f,P.brass,s*7,u*26,2.4,4,2.5,1.4);
-    }
-  }
-  // The wire it hangs by, and the ticket already written.
-  cord(f,P.linen,[[-14,27,0],[0,39,0],[14,27,0]],.42,false);
-  box(f,P.linen,0,-26,3,10,3.6,.7);
-}
 export function hammer(p: Object3D) {
   shaft(p, -36, 44, 1.9);
   for (let j = 0; j<7; j++) ring(p, P.iron, 0, -27+2*j, 0, 2.06, .45, true);
