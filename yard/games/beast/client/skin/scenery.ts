@@ -472,8 +472,8 @@ const BUILDS = {
   whirl: (p) => {
     const round = (color: number, y: number, far: number, thick: number, from: number, long: number, tilt: number): void => {
       const at = Array.from({ length: 15 }, (_, k) => { const a = from + (long * k) / 14; return new THREE.Vector3(Math.sin(a) * far, y + Math.sin(a) * far * tilt + k * .5, Math.cos(a) * far * .8); });
-      const line = new THREE.CatmullRomCurve3(at), tube = new THREE.TubeGeometry(line, 48, 1, 12), place = tube.getAttribute("position"), v = new THREE.Vector3();
-      for (let k = 0; k < place.count; k++) { const u = Math.floor(k / 13) / 48, mid = line.getPointAt(u); v.fromBufferAttribute(place, k).sub(mid).multiplyScalar(.2 + thick * Math.sin(PI * u ** .6)).add(mid); place.setXYZ(k, v.x, v.y, v.z); }
+      const line = new THREE.CatmullRomCurve3(at), tube = new THREE.TubeGeometry(line, 30, 1, 10), place = tube.getAttribute("position"), v = new THREE.Vector3();
+      for (let k = 0; k < place.count; k++) { const u = Math.floor(k / 11) / 30, mid = line.getPointAt(u); v.fromBufferAttribute(place, k).sub(mid).multiplyScalar(.2 + thick * Math.sin(PI * u ** .6)).add(mid); place.setXYZ(k, v.x, v.y, v.z); }
       p.shape(color, tube, 0, 0, 0);
     };
     for (let k = 0; k < 9; k++) round([plum, 0x934387, plum, grape][k % 4]!, -64 + k * 7.6, 12 + k * 5.4, 7.4 + k * .5, k * 2.1 - 2.2, 5, k % 2 === 0 ? .12 : -.1);

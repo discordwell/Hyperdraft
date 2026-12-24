@@ -193,6 +193,17 @@ function turned(it: THREE.Object3D, [about, over = 0, aside = 0]: Turn = [0]): v
   it.rotation.set(over, about, aside, "ZYX");
 }
 
+function other(set: Set, who: string): ReturnType<typeof makeCast> {
+  const it = set.cast.get(who) ?? makeCast(who);
+  set.cast.set(who, it);
+  return it;
+}
+/** What the picture needs that no picture before it had, each a piece of work of its own: SCP-682 alone is as much as he is. */
+export const lacks = (set: Set, { staged: shot }: Shot): readonly (() => void)[] => [
+  ...(shot?.others ?? []).filter(({ who }) => !set.cast.has(who)).map(({ who }) => () => { other(set, who); }),
+  ...(shot?.things ?? []).filter(({ name }) => !set.built.has(name)).map(({ name }) => () => { thingOf(set, name); }),
+];
+
 function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   const { him, thing, crowd, eye } = set, body = shot.him;
   him.root.visible = body !== undefined;
@@ -222,8 +233,7 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   // The flash of a blow is in the coat all of them share: out, or whoever is thrown makes every one of them white.
   thing.animate(.5, 0, 0);
   for (const { who, at, tall, turn, blow = 0 } of shot.others ?? []) {
-    const it = set.cast.get(who) ?? makeCast(who);
-    set.cast.set(who, it);
+    const it = other(set, who);
     it.animate(0, blow, 0);
     const one = it.root.clone();
     stood(one, at, tall, turn, undefined);
