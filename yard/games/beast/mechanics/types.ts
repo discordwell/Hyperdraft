@@ -103,13 +103,14 @@ export type ThingData = {
  * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
  * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
- * ways he fights his second form is (2026-12-24; content/act3/ways.ts).
+ * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form.
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
 export type GateData = {
   readonly comes: GateWay;
   readonly risen: string;
+  readonly with?: string;
   readonly door: string;
   readonly part: string;
   readonly terminal: string;
@@ -153,9 +154,10 @@ export type GateState = { stage: GateStage; since: number; hits?: true; behind?:
  *
  * `oneHand` (2026-12-22): the room is one hand long and pays by rungs (cage/one-hand.ts).
  * `blow` (2026-12-23): how much harder each move that hits him hits in it on Hard from turn two on, shared out over its hits.
+ * `push` (2026-12-24): how much harder each thing in it pushes the bars on Hard, where that is not what its act adds.
  * `slips` (2026-12-23): the enemy ids that slip a door in it (cage/foes/moth.ts, scp_1048.ts): in the Yard on Hard alone.
  */
-export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly slips?: readonly string[]; readonly blow?: number; readonly push?: number; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
@@ -253,20 +255,20 @@ export type CardData = {
  * with it, until no one else runs). Every other operation comes before it.
  *
  * Aimed (target chosen; `AIMED_EVS`), each on the card's one target:
- * - `aimed` (n 0): leads every aimed card. Finds a hider (promise 15); with Megaphone down this turn, frightens the
+ * - `aimed` (n 0): leads every aimed card. Finds a hider (promise 15); with Star Power down this turn, frightens the
  *   target by his Hype (promise 16); under fork hype-rule's arm `aimed`, every aimed card does.
- * - `scare`: frighten it n. `spook` (n 0 or 1: one more Spooked on it, 2: two; every Loud number lands on it once more
+ * - `scare`: frighten it n. `spook` (n 0 or 1: one more Jumpy on it, 2: two; every Loud number lands on it once more
  *   for each; B7). `star` (n 0): one more Starstruck on it (core status: its hits softer until it is caged; B6). `prize` (n 0): it holds a prize (core `hesitate`: it loses
  *   its next move).
- * - `scareByHype`: frighten it n for each Hype (The Unboxing's reader; its floor is a `scare` before it).
+ * - `scareByHype`: frighten it n for each Hype (Worth the Hype's reader; its floor is a `scare` before it).
  * - `scareByPush`: frighten it n percent of the push in the cage (Peer Pressure: 50).
  * - `scareByStatuses`: frighten it n for each kind of mark on it (rules.ts `statusNames`).
  * - `doubleFright`: its Fright doubles (n 0; Double Take).
  *
  * Not aimed:
- * - `loud`: the card's Loud number, last (2.3). `scareLoose`: frighten every loose thing n (Bump in the Night; Air
- *   Horn's floor). `bars`: put up n bars. `hype`: Hype +n. `draw`: draw n (every draw a card makes is the cage's, so
- *   it counts them for Previously On). `calm` (n percent, the share of its panic each thing in the cage keeps, rounded
+ * - `loud`: the card's Loud number, last (2.3). `scareLoose`: frighten every loose thing n (Bump in the Night;
+ *   Echo's floor). `bars`: put up n bars. `hype`: Hype +n. `draw`: draw n (every draw a card makes is the cage's, so
+ *   it counts them for Extra! Extra!). `calm` (n percent, the share of its panic each thing in the cage keeps, rounded
  *   down): 0 takes it all, so each falls back to its nerve (every found calm); 50 is Duck's calm, halfway.
  * - What a calm pays (2026-12-21), counted by the panic the card's own calm takes off and paid as the card is done, so a
  *   calm that lands after the run-in (`calmAfter`) pays for all of it: `barsByCalm` (n percent of it as bars, rounded
@@ -283,11 +285,11 @@ export type CardData = {
  * - Readers of Hype: `barsByHype` (n bars a Hype; Crowd Barrier's reader, its floor a `bars` before it), `reveal`
  *   (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
  *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (Hype + n percent of the panic in the cage, then calm it; Reaction Shot).
- * - Readers of this turn's Loud (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
+ * - Readers of this turn's Loud (8.2): `scareByNoise` (every loose thing n for each point; Echo),
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
  *   percent of them; Rattle the Bars 50), `blockByBars` (a Block for every n bars up, which stay up;
- *   Behind the Bars), `drawByHype` (draw a card for every n Hype; Turn It Up 4, T5 r8).
+ *   Behind the Bars), `drawByHype` (draw a card for every n Hype; Trending 4, T5 r8).
  * - Readers of the cage's crowd: `barsByPush` (n percent of the push in the cage as bars; Squeeze In 100),
  *   `drawByHeads` (n cards for each thing in the cage; Head Count), `barsByClasses` (n bars for each different class in
  *   the cage; Mixed Company).
@@ -330,7 +332,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *
  * - marks: Jittery (`jitter` n on it, `jitterLoose` n on every loose thing: each card aimed at it frightens it n more,
  *   once a card), Starstruck (`starLoose`; `scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
- *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), Spooked on every loose thing
+ *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), Jumpy on every loose thing
  *   (`spookLoose`, n times: 0 is once), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
  * - show: On Camera (`onCamera` on it, `onCameraLoose` on every loose thing: each card whose Fright or Loud reaches it
@@ -378,7 +380,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   n more; Down the Chute, 2026-12-22); `giveAll` (use up the hand); `giveaway` (power: each card used up
  *   frightens every loose thing n).
  * - clean (2026-12-22): the clean break, a thing brought exactly to its nerve. What holds for the whole of its card, from
- *   Megaphone's Fright to its run-in (`CardInfo.words`): `stopAtNerve` (no Fright takes a loose thing past its nerve),
+ *   Star Power's Fright to its run-in (`CardInfo.words`): `stopAtNerve` (no Fright takes a loose thing past its nerve),
  *   `passOver` (Fright a loose thing cannot take lands on the loose thing furthest from its nerve, and on again; its noise does not), and
  *   `softNoise` (its noise makes no panic). `barsByClean` (n bars for each thing in the cage with no panic), `blockByCalm`
  *   (n Block for each panic the card calmed), `soothe` (calm the thing in the cage that pushes hardest; one that had no
@@ -448,17 +450,18 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Masked Man, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still.
+ * blow a turn later still. `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
+ * egg is one of them from then on (index.ts `layEgg`); their n is read by nobody.
  */
-export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong";
-export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget" | "fade" | "swing" | "burn" | "winds" | "windsLong" | "lays" | "hatches";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 /**
  * The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other), and A4 r3's
  * `fade` (the act-three author, 2026-12-21; LN711): a spider entity's Derealizing on the script's last turn, which does
  * nothing at its move, as the gate takes every loose spider away when that turn ends (cage/gate.ts). Its intent is the
  * move's icon and words.
  */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong"];
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade", "swing", "burn", "winds", "windsLong", "lays", "hatches"];
 
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betTight` n: the next door shuts, not held, with n bars to spare or fewer
@@ -483,7 +486,7 @@ export type ScalesCount =
   | "its Chills" | "Chills on what is loose" | "Fright on what is loose" | "the push of each runner"
   | "Starstruck on it" | "Hype a card gives" | "your Block" | "cards that put up bars"
   | "cards used up this fight"
-  // The cards round, 2026-12-22: Hype Man and Free Samples, The Front Row, Encore; the turn family's; the aims family's;
+  // The cards round, 2026-12-22: Hype Man and Free Samples, Bodyguards, Encore; the turn family's; the aims family's;
   // Part 2e's readers'.
   | "loose things" | "Hype you gain" | "the loudest card this turn"
   | "turns before this one" | "cards played this turn" | "cards left in your hand" | "quiet cards this turn"
@@ -578,13 +581,13 @@ export type CageState = {
   hype: number;
   /** This turn's Loud (2.9, 8.2): the numbers on the speakers of the cards played this turn, added up. */
   noise: number;
-  /** The times more every Loud number counts this turn (Louder!), and the Megaphones played: each set to 0 at the turn's start (B3, B4: copies add). */
+  /** The times more every Loud number counts this turn (Louder!), and the Star Powers played: each set to 0 at the turn's start (B3, B4: copies add). */
   louder: number;
   megaphone: number;
   powers: Powers;
   /**
-   * Spooked things, by uid (8.5): a mark of the cage's, drawn as a chip from `observe`. A uid stands once for each
-   * Spooked on it (B7: Spooked stacks), so `includes` reads whether a thing is Spooked and its count how many.
+   * Jumpy things, by uid (8.5): a mark of the cage's, drawn as a chip from `observe`. A uid stands once for each
+   * Jumpy on it (B7: Jumpy stacks), so `includes` reads whether a thing is Jumpy and its count how many.
    */
   spooked: number[];
   /** Things holding a prize, by uid (8.5): core's `hesitate` takes the move; the cage keeps the mark for the chip and Never Seen Anything Like It. */
@@ -612,7 +615,7 @@ export type CageState = {
   through?: number[];
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
-  /** Cards drawn this turn beside the deal's five, whatever drew them: the port's `draw` counts them (Previously On). */
+  /** Cards drawn this turn beside the deal's five, whatever drew them: the port's `draw` counts them (Extra! Extra!). */
   drawn: number;
   /** Cards played this turn whose Loud landed at Party Popper's size or more (`popperLoud`): it draws at the `popperNth`. */
   popperCount: number;
@@ -747,7 +750,7 @@ export type ThingView = {
   readonly bonus: number;
   /** Starstruck on it now (core `dealsLess` under `STARSTRUCK`): Never Seen Anything Like It counts it. */
   readonly star: boolean;
-  /** Its Starstruck stacks (B6: they stack, and Short Circuit reads them). */
+  /** Its Starstruck stacks (B6: they stack, and Meet and Greet reads them). */
   readonly stars: number;
   /** The move it shows, by its name; absent for none, and for one it loses. */
   readonly move?: string;
@@ -758,7 +761,7 @@ export type ThingView = {
 /**
  * The card a port is made for, as the rules read it: its uid, its kind's key, whether it is used up (core `exhaust`) or
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
- * Megaphone's Fright lands before the card's own). Absent: none that do.
+ * Star Power's Fright lands before the card's own). Absent: none that do.
  */
 export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true; /** One nobody can play, like Buffering (core `JunkCardDef`). */ readonly junk?: true };
 
@@ -809,6 +812,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
+  /** What one attack of `amount` from a thing comes to now before Block, as the sign over its head says it: Hard, its count, Cornered and Starstruck in it. */
+  readonly lands: (uid: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -817,7 +822,7 @@ export type CagePort = {
   readonly firstCard: () => boolean;
   /** `loseNerve` with another card named as the Fright's source (LN115): Creeped Out's tick credits the card that gave each stack (synthesis 9.1). Null: no card. */
   readonly loseNerveFrom: (uid: number, n: number, card: number | null) => number;
-  /** Set a thing's Starstruck stacks to n (0 takes it off: Short Circuit's `unstar`). */
+  /** Set a thing's Starstruck stacks to n (0 takes it off: Meet and Greet's `unstar`). */
   readonly setStars: (uid: number, n: number) => void;
   /** A thing's count now (core `hitBonus` under `COUNTED`). */
   readonly counted: (uid: number) => number;
@@ -825,7 +830,7 @@ export type CagePort = {
   readonly uncount: (uid: number, n: number) => void;
   /** The card this port is made for is used up as its play finishes, whatever its face says (core `useUpAsPlayed`: Squeeze In). */
   readonly useUpCard: () => void;
-  /** His Block now, and take n of it off (Carry the Set); `loseBlock` returns what it took. */
+  /** His Block now, and take n of it off (Barricade); `loseBlock` returns what it took. */
   readonly blockNow: () => number;
   readonly loseBlock: (n: number) => number;
   /** Cards used up this fight (box.ts `usedUp`; the Giveaway's count). */
@@ -853,6 +858,8 @@ export type CagePort = {
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
    */
   readonly remake: (card: number, to: Remade, n: number) => boolean;
+  /** The biggest number on a card of his hand, as its words read now (cage/words.ts `biggestOn`). */
+  readonly biggestOn: (card: number) => number;
   /** Cards things took go back to his hand, or past a full hand to his discard pile. */
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
@@ -916,7 +923,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
  * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
-export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype"] as const;
+export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype", "shutStays"] as const;
 export type IdleWhy = (typeof IDLE_WHY)[number];
 
 // ---- the things that ask a question of their own (cage/foes; 2026-12-22) ----------------------------------------------
@@ -927,6 +934,11 @@ export type IdleWhy = (typeof IDLE_WHY)[number];
  */
 /** SCP-049's slip: the signs his cards are to fit, first to last, and how many of them are filled. */
 export type Slip = { readonly signs: readonly ("quiet" | "loud")[]; readonly filled: number };
+
+/** A card by its uid and its name, and the number the fire takes from it. */
+export type Burns = { readonly card: number; readonly name: string; readonly n: number };
+/** The fire in the Doorman's furnace: the numbers it has burned (`fed`), the last card he played that it can burn, null until he has played one, and each card of his hand it can burn, left to right. */
+export type Fire = { readonly fed: number; readonly last: Burns | null; readonly hand: readonly Burns[] };
 
 export type FoeState = {
   /** Its key: whose question it is. */
@@ -945,10 +957,20 @@ export type FoeState = {
   lostBy?: "watched" | "fell" | "writes";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
+  /** The steps it still has to go to be right behind him, where it strikes (cage/foes/scp_1471.ts). */
+  away?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
+  /** The times it has halved, an egg each time: its push is halved as often (cage/foes/scp_3199.ts). */
+  halved?: number;
+  /** It is still an egg (cage/foes/scp_3199.ts). */
+  egg?: true;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
+  /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
+  chains?: { readonly off: number; readonly of: number; readonly each: number };
+  /** The fire he feeds with his cards (cage/foes/gate_fire.ts), from his first turn with it on. */
+  fire?: Fire;
   /** It slips a door in this room (`CaseData.slips`). */
   slips?: true;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
@@ -975,6 +997,7 @@ export const ACT_KINDS = [
   "noBars",
   "walksIn",
   "rams",
+  "strikes",
   "cuts",
   "sits",
   "types",
@@ -1004,10 +1027,17 @@ export const ACT_KINDS = [
   "refines",
   "doubles",
   "wrecks",
+  "feeds",
   "halves",
   "leaves",
   "winds",
   "windsLong",
+  "lays",
+  "hatches",
+  "learns",
+  "chainOff",
+  "leans",
+  "breaksIn",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 
@@ -1124,7 +1154,7 @@ export type CageTuning = {
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
   readonly firstHandBlock: boolean;
-  /** The Biscuit Tin's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Spare Key's door price (3.1, 3.2, 8.4). */
+  /** The Biscuit Tin's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Doorstop's door price (3.1, 3.2, 8.4). */
   readonly tin: number;
   readonly bullhorn: number;
   readonly chalk: number;

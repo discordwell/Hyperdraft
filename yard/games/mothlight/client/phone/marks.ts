@@ -6,7 +6,7 @@ export type Mark = { readonly glyph: string; readonly n: string };
 const LATER = /^(if|while|when|whenever|after|at the|next turn|end your turn)\b/i;
 const SIGNS: readonly (readonly [RegExp, string])[] = [
   [/\bgain (\d+) block/i, "guard"],
-  [/\bgain (\d+) flame/i, "grit"],
+  [/\b(?:gain|give a foe) (\d+) flame/i, "grit"],
   [/\b(\d+) bleeding/i, "bleeding"],
   [/\b(\d+) exposed/i, "exposed"],
   [/\b(\d+) shaken/i, "shaken"],
@@ -19,10 +19,10 @@ export function marksOf(text: string): readonly Mark[] {
   let from = 0;
   for (const said of text.split(/(?<=\.)\s+/)) {
     if (!LATER.test(said)) {
-      const hit = /\bdeal (\d+) damage([^.]*)/i.exec(said);
+      const hit = /\bdeal (\d+)(?:(?:, \d+)* or (\d+))? damage([^.]*)/i.exec(said);
       if (hit !== null) {
-        const times = /\btwice\b/i.test(hit[2]!) ? 2 : Number(/\b(\d+) times\b/i.exec(hit[2]!)?.[1] ?? 1);
-        marks.push({ at: from + hit.index, mark: { glyph: "hit", n: times > 1 ? `${times}×${hit[1]}` : hit[1]! } });
+        const times = /\btwice\b/i.test(hit[3]!) ? 2 : Number(/\b(\d+) times\b/i.exec(hit[3]!)?.[1] ?? 1);
+        marks.push({ at: from + hit.index, mark: { glyph: "hit", n: hit[2] !== undefined ? `${hit[1]}–${hit[2]}` : times > 1 ? `${times}×${hit[1]}` : hit[1]! } });
       }
       for (const [re, glyph] of SIGNS) {
         const m = re.exec(said);

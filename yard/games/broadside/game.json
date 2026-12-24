@@ -1,6 +1,7 @@
 {
   "id": "broadside",
   "title": "Ponderous",
+  "icon": { "picture": "yard/games/broadside/client/title.webp", "crop": [1240, 430, 300], "ground": "#05060a" },
   "hook": "You command a heavy spaceship that turns one turn late, against captains who command one like it.",
   "pack": { "module": "yard/games/broadside/content/index.ts", "export": "run" },
   "rules": "own",

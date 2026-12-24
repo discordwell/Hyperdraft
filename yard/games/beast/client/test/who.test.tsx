@@ -71,7 +71,7 @@ const sentences = (lines: readonly string[]): readonly string[] => [...new Set(l
 describe("who a thing is", () => {
   it("is taken from its own words", () => {
     const who = (w: Who) => THINGS.filter((d) => whoOf(d) === w).map((d) => d.name).sort();
-    expect(who("he")).toEqual(["Clerk", "Gatehouse Guard", "Masked Man", "Night Guard", "Office Security", "SCP-049", "SCP-106", "The Doorman", "The Doorman Unlocked", "The Grey Man"]);
+    expect(who("he")).toEqual(["Clerk", "Gatehouse Guard", "Masked Man", "Night Guard", "Office Security", "SCP-049", "SCP-106", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
     expect(who("she")).toEqual(["O-5"]);
     expect(whoIs("Night Guard 2")).toBe("he");
     expect(whoIs("Hall Moth 2")).toBe("it");

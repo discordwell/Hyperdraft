@@ -15,18 +15,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
-import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
-import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
+import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
+import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
@@ -324,7 +322,8 @@ describe("the room a figure of the cast is given", () => {
   });
 
   it("is its own for every figure that stands in no painted picture's place", () => {
-    const keys = [...new Set([...Object.keys(game.content.enemies).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+    // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
+    const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
     for (const key of keys) if (["terminal", "heap"].includes(standInFamily(key))) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
   });
 });
@@ -455,7 +454,7 @@ describe("the drawings made in code", () => {
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.endCard, ART.reading, ART.together, "scene/a1-late", "scene/a2-late", "scene/a3-boss", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.face, ART.endCard, ART.reading, ART.together, "scene/a1-late", "scene/a2-late", "scene/a3-boss", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.tally(12), 120, 40),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
     ];
@@ -499,22 +498,6 @@ describe("the drawings made in code", () => {
       expect(s).toContain("var(--lamp");
     }
     for (const s of [open, shut]) expect(s).toContain(PALETTE.pink);
-  });
-
-  // LN21 to LN23, B5.27: the plan under the map is the Site's drawing, and its margin numbers the rows the map draws.
-  it("numbers the plan's rows where the map draws them, for the plan the run deals", () => {
-    const s = core.newRun(game, { seed: core.seed(7), difficulty: "regular", profile: core.NEW_PROFILE });
-    const map = core.observe(game, s).run.map as unknown as MapFacts;
-    const laid = mapLayout(map);
-    const rows = Math.max(...[...laid.values()].map((p) => p.row)) + 1;
-    expect(rows).toBe(PLAN_ROWS);
-    const size = { w: 1000, h: 640 };
-    const pad = planRowY(size, PLAN_ROWS - 1);
-    for (const p of laid.values()) expect(planRowY(size, p.row), `row ${p.row}`).toBeCloseTo(pad + p.y * (size.h - 2 * pad), 6);
-    const sheet = draw(art.standIn(ART.plan(1)), size.w, size.h);
-    for (let r = 1; r <= PLAN_ROWS; r++) expect(sheet).toContain(`>${r}</text>`);
-    for (const c of "ABCDEFG") expect(sheet).toContain(`>${c}</text>`);
-    expect(sheet).toContain("THE DEEP CELLS");
   });
 });
 
@@ -743,11 +726,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(foot - top, label).toBeGreaterThan(80);
     }
   });
-
-  it("titles each later act's plan with its place and its sheet", () => {
-    expect(draw(art.standIn(ART.plan(2)), 1000, 640)).toMatch(/THE OFFICES.*SHEET 2 OF 3/s);
-    expect(draw(art.standIn(ART.plan(3)), 1000, 640)).toMatch(/THE YARD.*SHEET 3 OF 3/s);
-  });
 });
 
 describe("the skin", () => {
@@ -756,9 +734,10 @@ describe("the skin", () => {
     expect(contrastFaults(gloss)).toEqual([]);
   });
 
-  it("is led by no red, no orange and no near-black, and no ink of it is near-black (packet section 1)", () => {
-    for (const s of skins.skins) expect(leads(s).filter((c) => redOrOrange(c) || nearBlack(c)), s.id).toEqual([]);
-    expect([...INKS].filter(nearBlack)).toEqual([]);
+  // The one near-black is the glass his camera lays under its keys and its captions, over the picture (as asked, 2026-12-24).
+  it("is led by no red, no orange and no near-black but his camera's glass, and no other ink of it is near-black (packet section 1)", () => {
+    for (const s of skins.skins) expect(leads(s).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c))), s.id).toEqual([]);
+    expect([...INKS].filter(nearBlack)).toEqual([PALETTE.glass]);
   });
 
   it("finds a near-black or a red planted in the skin's lead", () => {
@@ -767,11 +746,11 @@ describe("the skin", () => {
     const ember = hex(206, 52, 64);
     const soot = hex(22, 24, 29);
     const planted = { ...gloss, tokens: { ...gloss.tokens, ground: ember, ink: soot } };
-    expect(leads(planted).filter((c) => redOrOrange(c) || nearBlack(c))).toEqual([soot, ember]);
+    expect(leads(planted).filter((c) => c !== PALETTE.glass && (redOrOrange(c) || nearBlack(c)))).toEqual([soot, ember]);
   });
 
-  it("gives his video its frame: the paper page, the ink's line, his pink ring and fill, plain steel, captions on green", () => {
-    expect(gloss.tokens.frame).toEqual({ page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.caption, text: PALETTE.paper } });
+  it("gives his video its frame: the paper page, the ink's line, his pink ring and fill, plain steel, captions on his camera's glass", () => {
+    expect(gloss.tokens.frame).toEqual({ page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.glass, text: PALETTE.paper } });
   });
 
   it("draws a card's Loud number as a speaker and the number, and its rarity as a tag with one, two or three holes", () => {

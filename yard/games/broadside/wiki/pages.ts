@@ -50,7 +50,7 @@ const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefi
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [f.great ? `As much hull as he had left when he broke. One turn takes at most ${PARTS.bulkheads.most} of it.` : `Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id), later = ROAD.again[id], then = later === undefined ? undefined : run.captain(later);
-  return page({ id: captainId(id), kind: "foe", title: calledOf(id), shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act when the run before this one was lost."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+  return page({ id: captainId(id), kind: "foe", title: calledOf(id), shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act as soon as you have lost a run, and comes with the last ship you lost, however long ago that was."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
 /** The captains of an act, him at its end with them. */
@@ -60,7 +60,7 @@ const HIS = [...new Set(ACTS.flatMap((_, act) => captainsOf(act).flatMap((id) =>
 
 /** Every sign that stands beside a number, from the table the game itself draws and explains them by, and the places a card is laid. */
 export const SIGNS: readonly { readonly id: string; readonly name: string; readonly says: string }[] = [
-  ...Object.entries(ICONS).map(([id, { name, says }]) => ({ id, name, says })),
+  ...Object.entries(ICONS).filter(([, q]) => !("old" in q)).map(([id, { name, says }]) => ({ id, name, says })),
   ...Object.entries(LIES).map(([id, [name, says]]) => ({ id, name, says: says("so many") })),
 ].filter((q, i, all) => drawn(q.id) !== "" && all.findIndex((p) => p.id === q.id) === i);
 
