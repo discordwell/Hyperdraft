@@ -10,6 +10,7 @@ import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
+import { stageNow } from "./fight/board.tsx";
 import { FightPage, board } from "./fight.tsx";
 import { AT_HER } from "./frame.ts";
 import { Handbook } from "./handbook/over.tsx";
@@ -186,13 +187,14 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled((props) => (wanted && !isPhone(props.box) ? <FieldPage {...props} /> : <GraveyardPage {...props} />)), signal: styled(wanted ? CallPage : SignalPage), seam: styled(wanted ? CrossingPage : SeamPage) },
+    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(wanted ? FieldPage : GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(wanted ? CrossingPage : SeamPage) },
     ending: styled(wanted ? LastPage : EndPage),
     drawers: {},
     route,
     layer: () => ({ passed: [], open: [] }),
     over: (model) => (model.local.meeting ? { name: "scene", view: OverPage } : model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
     stage: () => null,
+    waits: () => stageNow()?.awaits === true,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const key = e.key.toLowerCase();

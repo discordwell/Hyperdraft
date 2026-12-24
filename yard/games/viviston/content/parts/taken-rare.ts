@@ -142,13 +142,13 @@ const fires = (c: C, f: SeenFoe): void => {
   c.firesAt(f);
 };
 export const captainsChair = part({
-  id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 5, places: 2, n: {},
+  id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 2, n: {},
   text: "A caught ship it holds still strikes: the ship with the least hull, which can be itself.",
   job: "the worse they are the better to hold",
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
-  own: { name: "General Override", grip: 6, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
+  own: { name: "General Override", grip: 7, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
-    name: "Last Command", grip: 6, text: "Each turn, a wreck it holds strikes the ship with the least hull, with the blows it last had as a ship.",
+    name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with the blows it last had as a ship.",
     on: {
       foesDone: (c, a) => {
         for (const id of c.held(a)) {
@@ -201,7 +201,7 @@ export const paperweight = part({
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
   },
-  own: { name: "Stowed", n: { x: 18 }, text: "While it is held, it takes no place." },
+  own: { name: "Hung Outside", n: { x: 18 }, text: "While it is held, it takes no place." },
   metal: { name: "Gathers Iron", text: "Each time it breaks or is thrown, it comes back {more} larger." },
 });
 
@@ -237,23 +237,26 @@ export const politeCough = part({
   metal: { name: "Passing Cuts", grip: 3, text: "Each of those squeezes goes to a different ship, held or not." },
 });
 
-/** The first shot of the turn at this goes back where it came from, and costs the hand grip there and then: with none left it sends back no more. */
-const mirrors = (c: C, a: Hand, n: { readonly more: number }, h: Hit): void => {
+/** The first `times` blows of the turn at this go back where they came from. */
+const mirrors = (c: C, a: Hand, times: number, h: Hit): void => {
   const x = c.thing(h.id) ?? c.foe(h.id);
-  if (!x || a.grip <= 0 || h.by[0] !== "f" || x.memo["mirror"] === c.s.turn) return;
+  if (!x || a.grip <= 0 || h.by[0] !== "f") return;
+  const had = x.memo["mirror"] === c.s.turn ? Number(x.memo["mirrored"] ?? 1) : 0;
+  if (had >= times) return;
   c.memo(x, "mirror", c.s.turn);
+  c.memo(x, "mirrored", had + 1);
   h.loss = h.through = 0;
   const f = c.foe(h.by);
   if (f) c.hurt(f, h.n, a);
-  if (!has(a, "sundayBest", "own")) c.tire(a, n.more);
 };
 export const sundayBest = part({
-  id: "sundayBest", name: "Rebuttal", family: "taken", rarity: "rare", looks: "plate", grip: 2, places: 1, n: { more: 1 },
-  text: "The first blow each turn on what it holds goes back to the ship that struck. This hand tires {more} more for it.",
+  // It tired one more for it, which was no price: a tired hand goes and a fresh one comes (asked for so, 2026-12-23).
+  id: "sundayBest", name: "Rebuttal", family: "taken", rarity: "rare", looks: "plate", grip: 2, places: 1, n: { times: 1 },
+  text: "The first blow each turn on what it holds goes back to the ship that struck.",
   job: "the only mirror",
-  on: { stop: (c, a, n, h) => mirrors(c, a, n, h) },
-  own: { name: "Free Return", grip: 3, text: "Instead: the first blow each turn on what it holds goes back to the ship that struck, and costs this hand nothing." },
-  metal: { name: "Full Rebuttal", grip: 3, text: "So does the first blow on what each of her other hands holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
+  on: { stop: (c, a, n, h) => mirrors(c, a, n.times, h) },
+  own: { name: "Second Reply", grip: 3, n: { times: 2 }, text: "So does the second." },
+  metal: { name: "Full Rebuttal", grip: 3, text: "So does the first blow on what each of her other hands holds.", on: { stopOther: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, 1, h); } } },
 });
 
 /** Hurts this turn of the foe it holds, counted since it held it. */

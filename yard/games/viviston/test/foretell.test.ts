@@ -15,7 +15,7 @@ import { BOOK, K, board, end } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
-const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), blunt: () => false, rain: () => "[shot]", act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
+const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), blunt: () => false, rain: (_n, _bays, _blunt, flies) => (flies === true ? "[lob]" : "[shot]"), act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
 test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
@@ -25,6 +25,12 @@ test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
   expect(says(board({ hand: ["palm"], foes: [4, 6].map((n) => ({ acts: [{ t: "shot" as const, n, rib: 2 }] })), wounds: { 2: 5 } }), "w2")).toBe("Bleeds 5 as the turn ends. Then blows open it by 10, to 15.");
   const card = rules.tell(s as unknown as Fight, "w2");
   expect(`${card?.words} ${card?.now}`).toBe(" The hand closes 3 of it. Bleeds 2 as the turn ends.");
+});
+
+// In the lesson a ship that never strikes said that it would, for 15, in the turn after (2026-12-23).
+test("a ship that is kept still for longer than it takes to get ready says nothing of it", () => {
+  const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "load", n: 15, in: 1 }] }] }), kept = (still: number): string => { s.foes[0]!.still = still; return says(s, "f1"); };
+  expect([kept(0), kept(1)]).toEqual(["[load]", "[load]"]); expect(kept(2)).toBe("Does nothing this turn.");
 });
 
 test("whatever has been done, the cards say what the end of the turn then does", () => {
