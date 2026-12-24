@@ -124,6 +124,8 @@ ${CARD} .card-window img { width: 100% !important; height: 100% !important; obje
 ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
 /* What it adds stands at the strip's end, and the name keeps clear of it, in another ink: white and gold are the number's (signs.tsx). */
 ${CARD} [data-card-name] { color: var(--game-pearl); }
+/* 2026-12-24, the owner: "Little + next to the card title!" Thicker than the letters before it, so that it is seen at the size a card has in the hand; an outline takes no room, and the name fits as it did. */
+.card [data-plus] { color: var(--game-pearl); -webkit-text-stroke: 0.07em currentColor; }
 ${CARD}:has(> [data-card-points]) .card-bar { padding-right: calc(4.5cqw + var(--points, 0px)) !important; }
 ${CARD} > [data-card-points] { right: 5cqw; z-index: 2; }
 ${CARD}[data-upgraded] > [data-card-points] { right: 7cqw; }
