@@ -173,7 +173,8 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
     if (e.t === "stow" && e.arm !== undefined) more.push({ at: at + own(e) * pace, e: { ...e, t: "stowed" }, takes: 0 });
     for (const { arm, n, more: again, step, after: then, stays } of hands?.parts ?? []) {
       const one = { ...(e.id === undefined ? {} : { id: e.id }), ...(arm === null ? {} : { arm }), n, ...(again ? { why: "more" } : {}) };
-      more.push({ at: from + then * pace, e: { ...one, t: "grips", ...(step === null ? {} : { at: step }) }, takes: CLENCH * pace });
+      const after_ = events[events.indexOf(e) + 1]?.left, rest = hands!.parts.slice(hands!.parts.findIndex((q) => q.after === then) + 1).reduce((sum, q) => sum + q.n, 0);
+      more.push({ at: from + then * pace, e: { ...one, t: "grips", in: CLENCH * pace, ...(after_ == null ? {} : { left: after_ + rest }), ...(step === null ? {} : { at: step }) }, takes: CLENCH * pace });
       if (stays > 0) more.push({ at: from + (then + CLENCH) * pace, e: { ...one, t: "gives" }, takes: stays * pace });
     }
     const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at: from, e, takes: (far ?? hands?.takes ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
