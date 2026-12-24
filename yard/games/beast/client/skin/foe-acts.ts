@@ -79,11 +79,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
   // ---- Act 2
-  // Law's Left Hand goes up with his stamp over his head and brings it down as it lands on each card left.
-  cuts: {
-    ms: 760, aim: "none",
-    at: (t) => ({ up: leap(t, 30, L, 0.42) + leap(t, L + 100, 700, 0.12), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
-  },
+  // SCP-7416 has three of its feelers up and taps the cards left with them, one after another (scps/grub.ts; it was Law's Left Hand's until 2026-12-24,
+  // who brought a stamp down on them).
+  cuts: { ms: 760, aim: "none", at: (t) => ({ tall: 1 + 0.06 * swell(t, 40, 180, 280) - 0.07 * swell(t, L - 40, L + 20, 480), wide: 1 + 0.05 * swell(t, L - 30, L + 20, 480), attack: trip(t, 170, L, L + 90, 560), own: t / 760 }) },
   // The Sound Man clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
   types: {
     ms: 900, aim: "none",
@@ -113,8 +111,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   forgets: { ms: 1150, aim: "none", at: (t) => ({ own: min(1, t / 1150), up: leap(t, 90, L + 80, 0.09), tall: 1 + 0.06 * trip(t, 0, 120, 380, 640) }) },
   // The White one turns its back on him until tomorrow.
   tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
-  // The Fire Eater goes to the cell and leans his torch into its bars.
-  burns: { ms: 1100, aim: "on", at: (t, to) => ({ attack: trip(t, 100, 240, 700, 900), across: short(to, 0.8, -0.35) * trip(t, 0, 240, 720, 1100) + 0.02 * sin(t / 14) * trip(t, 200, 280, 640, 720), tip: (to !== null && to.across > 0 ? -0.18 : 0.18) * trip(t, 60, 260, 700, 900) }) },
+  // SCP-8647 goes to the cell and lays its head against the bars, and the lock falls out (scps/snake.ts; it was the Fire Eater's until 2026-12-24, who
+  // leaned his torch into them).
+  burns: { ms: 1100, aim: "on", at: (t, to) => ({ own: t / 1100, attack: trip(t, 100, 240, 700, 900), across: short(to, 0.8, -0.35) * trip(t, 0, 240, 720, 1100) }) },
 
   // ---- Act 3
   // SCP-2662 rolls in front of the one he aims at, stands there for the card, and goes back.
@@ -603,8 +602,8 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
-  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: "tilts", hawk: "cocks", hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: "tilts",
-  squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: "crouches", truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },
+  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: { "Read You the Rules": "braced", "All Four Feelers": "braced_2" }, hawk: "cocks", hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: { "Slam, Slam": "braced", "Every Door at Once": "braced_2", "Come Unlocked": "braced" },
+  squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: { "Up Out of the Puddle": "braced", "Roll Over": "braced_2" }, truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */

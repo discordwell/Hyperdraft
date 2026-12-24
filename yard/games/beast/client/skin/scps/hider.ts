@@ -107,7 +107,7 @@ function props(kit: Kit, on: Piece) {
   plant.shape(pot, new THREE.CylinderGeometry(7.4, 5.4, 12, 26), 0, 6, 0); plant.shape(pot, new THREE.CylinderGeometry(8.4, 8.2, 2.4, 26), 0, 12, 0); plant.shape(soil, new THREE.CylinderGeometry(7.4, 7.4, .6, 20), 0, 13, 0);
   for (let k = 0; k < 11; k++) {
     const a = k * 2.4, tall = 18 + 13 * chance(k, 2), out = 6 + 9 * chance(k, 3), top: V3 = [cos(a) * out, 13 + tall, sin(a) * out * .6];
-    plant.cord(stalk, .5, [cos(a) * 1.5, 13, sin(a)], [top[0] * .35, 13 + tall * .6, top[2] * .35], top);
+    plant.cord(stalk, .5, [cos(a) * 1.5, 13, sin(a)], [top[0] * .35, 13 + tall * .6, top[2] * .35], [...top]);
     // A long leaf that hangs over at its end.
     const g = new THREE.PlaneGeometry(1, 1, 4, 8), p = g.getAttribute('position'), long = 13 + 5 * chance(k, 4);
     for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getY(i) + .5, w = 3.1 * sin(PI * min(1, v * .94 + .05)) ** .8; p.setXYZ(i, u * w, long * (v - .55 * v * v), -long * .62 * v * v + 1.1 * abs(u) * w * .3); }
@@ -153,7 +153,8 @@ export const hider: Build = kit => {
   kit.reaches(-84);
 
   const clock = new Clock(), aside = new Spring();
-  let was = 0, behind: 'chair' | 'plant' | 'basket' | 'bar' = 'chair', wants = behind, swaps = -9;
+  type Thing = 'chair' | 'plant' | 'basket' | 'bar';
+  let was = 0, behind = 'chair' as Thing, wants = 'chair' as Thing, swaps = -9;
   kit.move((raw, attack, hit) => {
     const time = clock.at(raw), dt = max(0, min(.1, time - was)); was = time;
     const first = kit.stands('braced', raw), second = kit.stands('braced_2', raw), penned = kit.stands('penned', raw) * (1 - mood.down), shoves = kit.stands('shoves', raw) * (1 - mood.down), sleeps = kit.stands('sleeps', raw), down = mood.down, lost = kit.wears('order', raw);
@@ -168,7 +169,7 @@ export const hider: Build = kit => {
 
     // Left to itself it leans a little further out, and back again, faster, as if somebody had turned round.
     const lap = (t % 7.4) / 7.4, leans = smooth(lap, .12, .62) * (1 - smooth(lap, .68, .74)), peers = smooth(lap, .4, .6) * (1 - smooth(lap, .68, .74)), heaves = sin(t * 1.5), shakes = sin(time * 34);
-    const at: Record<typeof behind, V3> = { chair: [-10, 0, 46], plant: [16, 0, 46], basket: [-6, 0, 46], bar: [-26, 0, 44] }, [px, , pz] = at[behind], over = behind === 'plant' ? 1 : -1;
+    const at: Record<Thing, V3> = { chair: [-10, 0, 46], plant: [16, 0, 46], basket: [-6, 0, 46], bar: [-26, 0, 44] }, [px, , pz] = at[behind], over = behind === 'plant' ? 1 : -1;
     const hold = (so: Stand<P>, y: number, wide: number, grip: V3 = [0, 0, -5]): Stand<P> => armed(armed(so, 'L', [px - wide + grip[0], y, pz + grip[2]], [.3, 1, .1], [-1, -.75, .5]), 'R', [px + wide + 2, y, pz + grip[2]], [-.3, 1, .1], [1, -.75, .5]);
     let so = hold(risen(REST, 1.4 * heaves + 5 * peers, over * (3 + 13 * leans)), behind === 'plant' ? 9 : 42, behind === 'plant' ? 9 : 13);
     const to = (goal: Stand<P>, k: number): void => { if (k > 0) so = between(so, goal, k); };

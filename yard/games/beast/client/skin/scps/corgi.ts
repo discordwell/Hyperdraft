@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import type { Build, Kit, Piece } from '../kit.ts';
+import type { Build, Kit, Piece, Point } from '../kit.ts';
 import { coat, sides } from '../kit.ts';
 import { heave } from '../foe-pose.ts';
 import { block, flat, shown, strap } from '../man.ts';
 import { Clock } from '../fodder/nap.ts';
 import type { BoneOf, Lump, Place, Rgb, Stand, V3 } from './flesh.ts';
-import { Bones, Spring, between, bump, chance, cloud, fur, hairy, knee, lensOf, lin, locks, lump, mix, mixed, moved, plain, sculpt, shifted, skinAt, smooth, wet, worn } from './flesh.ts';
+import { Bones, Spring, between, bump, chance, cloud, fur, hairy, knee, lensOf, lin, locks, lump, mix, mixed, moved, plain, repainted, sculpt, shifted, skinAt, smooth, wet, worn } from './flesh.ts';
 
 // SCP-3097 (2026-12-24): a Welsh corgi, true in every proportion and as big as a delivery van. It has noticed. Three are told apart by
 // their coats: red and white with a whole alder in its mouth, sable, black and tan. The Foundation has them haul bricks, in a
@@ -81,20 +81,24 @@ const painted = (who: number) => (p: Place): Rgb => {
   return mixed(COATS[who]!(p, white(p), fine), who === 2 ? BLACK : RUST, .9 * (1 - smooth(eye, 2, 3)));
 };
 const bare = ({ x, y, z, nx, of }: Place): number => (of.tint === EAR && nx < -.2 && y > 60 ? .16 : max(0, of.tint === MUZZLE ? mix(.42, .12, smooth(-x, 42, 54)) : of.tint === PAW ? .3 : of.tint === EAR ? .35 : mix(.32, 1, smooth(min(abs(x + 7), abs(x - 17), x < -8 ? abs(y - 32.4) : 9), 1.8, 3.6))) * smooth(hypot(x - EYE[0], y - EYE[1], abs(z) - 6.4), 1.9, 5));
-const skin = (who: number): THREE.BufferGeometry => sculpt(`corgi ${who}`, () => ({
-  lumps: FLESH, cell: 1.7, stiff: .34, coat: [-.7, .03, -.2], paint: painted(who),
+const BARE = (): THREE.BufferGeometry => sculpt('corgi', () => ({
+  lumps: FLESH, cell: 1.7, stiff: .34, coat: [-.7, .03, -.2], paint: painted(0),
   hair: { wide: .92, long: bare, lies: ({ x, y, z, nx, of }) => (of.tint === EAR ? [.2, 1, 0] : of.tint === PAW ? [-.7, -.6, 0] : x < -33 ? [1, .25 * smooth(y, 50, 58), (z > 0 ? 1 : -1) * .3] : y < 24 && abs(z) > 5 ? [.2, -1, 0] : [1, -.55 - .5 * smooth(-nx, .2, .8), 0]) },
 }));
+const skin = (who: number): THREE.BufferGeometry => (who === 0 ? BARE() : repainted(`corgi ${who}`, BARE(), painted(who)));
 /** Where it is long: its ruff, its breast, its breeches, along its belly and on its tail. */
-const long = (who: number): THREE.BufferGeometry => locks(`corgi long ${who}`, skin(who), () => ({
-  many: 1500, wide: 2.5, steps: 4, lifts: .3, falls: [.5, -1.1, 0], seed: who * 11,
+/** A lock's colour: its coat's where it grows, and lighter. */
+const longer = (who: number) => (p: Place): Rgb => { const at = { ...p, of: FLESH[0]! }, c = COATS[who]!(at, white(at), p.open); return [c[0] * 1.3, c[1] * 1.3, c[2] * 1.3]; };
+const RUFF = (): THREE.BufferGeometry => locks('corgi long', BARE(), () => ({
+  many: 1500, wide: 2.5, steps: 4, lifts: .3, falls: [.5, -1.1, 0],
   long: ({ x, y, z, n }) => {
-    const ruff = smooth(-x - .62 * (y - 40), 6, 14) * (1 - smooth(-x - .5 * (y - 47), 27, 32)) * smooth(y, 24, 30), breech = smooth(x, 34, 40) * smooth(y, 15, 22) * (1 - smooth(y, 42, 46)), belly = smooth(-n[1], .3, .7) * smooth(y, 12, 15) * (1 - smooth(y, 26, 30)) * smooth(x, -26, -10), tail = smooth(x - .4 * (y - 44), 44, 48);
+    const ruff = smooth(-x - .62 * (y - 40), 6, 14) * (1 - smooth(-x - .5 * (y - 47), 27, 32)) * smooth(y, 24, 30), breech = smooth(x, 34, 40) * smooth(y, 19, 27) * (1 - smooth(y, 42, 46)), belly = smooth(-n[1], .3, .7) * smooth(y, 12, 15) * (1 - smooth(y, 26, 30)) * smooth(x, -26, -10), tail = smooth(x - .4 * (y - 44), 44, 48);
     return y < 12 ? 0 : 9.4 * smooth(min(abs(x + 7), abs(x - 17), x < -8 ? abs(y - 32.6) * 1.2 : 9), 1.6, 5.4) * max(ruff * .95, breech, belly * .8, tail * .8) * (x < -33 && abs(z) > 4 && y > 48 ? .4 : 1);
   },
   lies: ({ x, y, z }) => (x > 46 ? [.5, 1, 0] : x < -14 && y > 34 ? [.75, -.9, z * .02] : x > 32 ? [.7, -1, 0] : [.35, -1, 0]),
-  paint: ({ x, y, z, n, own }) => { const c = COATS[who]!({ x, y, z, nx: n[0], ny: n[1], nz: n[2], open: 1, of: FLESH[0]!, along: 0 }, white({ x, y, z, nx: n[0], ny: n[1], nz: n[2], open: 1, of: FLESH[0]!, along: 0 }), own); return [c[0] * 1.3, c[1] * 1.3, c[2] * 1.3]; },
+  paint: ({ x, y, z, n, own }) => longer(0)({ x, y, z, nx: n[0], ny: n[1], nz: n[2], open: own, of: FLESH[0]!, along: 0 }),
 }));
+const long = (who: number): THREE.BufferGeometry => (who === 0 ? RUFF() : repainted(`corgi long ${who}`, RUFF(), longer(who)));
 
 // ---- how it stands -----------------------------------------------------------------------------------------------------
 /** Its head from the nape on: nodded, turned to the lens, tilted on one side, its mouth open, its ears laid back. */
@@ -155,12 +159,12 @@ const LEAVES = [0x7f9a35, 0x97a83c, 0x5f7d2c, 0xb0ad45].map(c => coat(c, .06, .0
 
 /** Its harness: two straps round it, one before its breast, a cloth over its back that has torn, and an end that hangs. */
 function harness(on: Piece, cloth: THREE.Material): void {
-  const out = (x: number, a: number, off: number): V3 => skinAt(FLESH, [x, 32, 0], [0, cos(a), sin(a)], off), loop = (x: number, lean: number, from = 0, to = 2 * PI, many = 26): V3[] => Array.from({ length: many + 1 }, (_, k) => { const a = from + (to - from) * k / many; return out(x + lean * cos(a), a, 1.3); });
+  const skinned = (from: V3, way: V3, off: number): Point => [...skinAt(FLESH, from, way, off)], out = (x: number, a: number, off: number): Point => skinned([x, 32, 0], [0, cos(a), sin(a)], off), loop = (x: number, lean: number, from = 0, to = 2 * PI, many = 26): Point[] => Array.from({ length: many + 1 }, (_, k) => { const a = from + (to - from) * k / many; return out(x + lean * cos(a), a, 1.3); });
   strap(on, band, loop(-7, -2), 4.4, .9, [-7, 32, 0]); strap(on, band, loop(17, 2), 4.4, .9, [17, 32, 0]);
   for (const s of sides) {
-    strap(on, band, Array.from({ length: 9 }, (_, k): V3 => out(mix(-7, 17, k / 8), s * 1.45, 1.9)), 3.4, .9, [5, 32, 0]);
+    strap(on, band, Array.from({ length: 9 }, (_, k): Point => out(mix(-7, 17, k / 8), s * 1.45, 1.9)), 3.4, .9, [5, 32, 0]);
     // Before its breast.
-    strap(on, band, Array.from({ length: 12 }, (_, k): V3 => { const a = k / 11 * PI / 2; return skinAt(FLESH, [mix(-7, -20, smooth(k, 0, 7)), 32.4, 0], [-sin(a), 0, s * cos(a)], 1.2); }), 4, .9, [-14, 32, 0]);
+    strap(on, band, Array.from({ length: 12 }, (_, k): Point => { const a = k / 11 * PI / 2; return skinned([mix(-7, -20, smooth(k, 0, 7)), 32.4, 0], [-sin(a), 0, s * cos(a)], 1.2); }), 4, .9, [-14, 32, 0]);
     for (const [x, a] of [[-7, 1.45], [17, 1.45], [-7, .62], [17, .62]] as const) { const p = out(x, s * a, 2.8), g = new THREE.TorusGeometry(2.4, .5, 6, 4).rotateZ(PI / 4); on.shape(iron, g.rotateY(s * a * .9), p[0], p[1], p[2]); on.shape(iron, block(.7, 4, .7, .15), p[0], p[1], p[2]); }
     on.cord(iron, .55, out(5, s * 1.45, 2.4), out(6, s * 1.5, 4.6), out(8, s * 1.52, 4.8), out(9, s * 1.45, 2.4));
   }
@@ -208,6 +212,9 @@ function alder(kit: Kit, on: Piece): Piece {
   };
   for (let k = 0; k < 11; k++) { const u = k / 10, a = k * 2.5; leafy([mix(-20, -41, u), mix(1.6, 7.6, u), 0], [-.7, .74 * cos(a) + .15, .74 * sin(a)], 17 - k * .5, 1, k * 13 + 1); }
   leafy([-42, 8, 1], [-.85, .5, .1], 12, 1, 171);
+  // It sticks out over whoever stands beside it: the row makes room for three dogs, and not for a tree.
+  const { finish } = it;
+  it.finish = material => { finish.call(it, material); it.traverse(m => { if (m instanceof THREE.Mesh) m.getVertexPosition = (_i, v) => v.set(0, 0, 0); }); };
   return it;
 }
 
@@ -271,7 +278,7 @@ export const corgi: Build = kit => {
     }
     to(moved(LIES, { loin: [0, .5 * breath, 0], withers: [0, .4 * breath, 0] }), { nods: -.12, turns: .45, tilts: .12 + .25 * wonders, jaw: .16 * quiet + .04 * pants * quiet, ears: .15 }, .2, penned);
     const h = heave(raw * 1000);
-    to(shifted(PUSHES, [-6 * h, 1.4 * h, 0], ['hip', 'loin', 'withers', 'nape', 'shN', 'shF', 'thN', 'thF', 'dock']), { nods: -.42 - .06 * h, turns: .06, jaw: 0, ears: .75 }, .7, shoves);
+    to(shifted<P>(PUSHES, [-6 * h, 1.4 * h, 0], ['hip', 'loin', 'withers', 'nape', 'shN', 'shF', 'thN', 'thF', 'dock']), { nods: -.42 - .06 * h, turns: .06, jaw: 0, ears: .75 }, .7, shoves);
     to(moved(SITS, { nape: [0, .4 * breath, 0] }), { nods: -.02, turns: .8, tilts: .42, jaw: 0, ears: 0 }, -.2, down);
     const run = gallops(phase);
     to(run, { nods: .08 - .06 * cos(phase), turns: 0, jaw: gape(.34), ears: .55 }, .5, runs);

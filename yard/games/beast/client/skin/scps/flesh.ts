@@ -52,25 +52,35 @@ export type Lump = {
 };
 export const lump = (on: number, a: V3, b: V3, r: number, s = r, more: { readonly soft?: number; readonly wide?: number; readonly low?: number; readonly slim?: number; readonly cut?: boolean; readonly tint?: number } = {}): Lump => ({ on, a, b, r, s, soft: more.soft ?? min(r, s) * .6, wide: more.wide ?? 1, low: more.low ?? 1, slim: more.slim ?? 1, cut: more.cut ?? false, tint: more.tint ?? 0 });
 
+/** A lump as it is asked about a hundred thousand times: its line and its measures, worked out once. */
+type Ready = { readonly of: Lump; readonly ax: number; readonly ay: number; readonly az: number; readonly bx: number; readonly by: number; readonly bz: number; readonly per: number; readonly r: number; readonly more: number; readonly o: number; readonly h: number; readonly w: number; readonly least: number; readonly soft: number; readonly cut: boolean };
+const ready = (l: Lump): Ready => {
+  const bx = (l.b[0] - l.a[0]) / l.slim, by = (l.b[1] - l.a[1]) / l.low, bz = (l.b[2] - l.a[2]) / l.wide, bb = bx * bx + by * by + bz * bz;
+  return { of: l, ax: l.a[0], ay: l.a[1], az: l.a[2], bx, by, bz, per: bb < 1e-9 ? 0 : 1 / bb, r: l.r, more: l.s - l.r, o: 1 / l.slim, h: 1 / l.low, w: 1 / l.wide, least: min(1, l.wide, l.low, l.slim), soft: l.soft, cut: l.cut };
+};
 /** How far a place is from a lump, below 0 in it. */
-function farFrom(l: Lump, x: number, y: number, z: number): number {
-  const w = l.wide, h = l.low, o = l.slim, bx = (l.b[0] - l.a[0]) / o, by = (l.b[1] - l.a[1]) / h, bz = (l.b[2] - l.a[2]) / w, px = (x - l.a[0]) / o, py = (y - l.a[1]) / h, pz = (z - l.a[2]) / w, bb = bx * bx + by * by + bz * bz;
-  const t = bb < 1e-9 ? 0 : min(1, max(0, (px * bx + py * by + pz * bz) / bb)), dx = px - bx * t, dy = py - by * t, dz = pz - bz * t;
-  return (sqrt(dx * dx + dy * dy + dz * dz) - (l.r + (l.s - l.r) * t)) * min(1, w, h, o);
+function farFrom(l: Ready, x: number, y: number, z: number): number {
+  const px = (x - l.ax) * l.o, py = (y - l.ay) * l.h, pz = (z - l.az) * l.w;
+  let t = (px * l.bx + py * l.by + pz * l.bz) * l.per;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = px - l.bx * t, dy = py - l.by * t, dz = pz - l.bz * t;
+  return (sqrt(dx * dx + dy * dy + dz * dz) - l.r - l.more * t) * l.least;
 }
 /** How far a place is from all of them run into one another. */
-export function whole(lumps: readonly Lump[], x: number, y: number, z: number): number {
+function whole(lumps: readonly Ready[], x: number, y: number, z: number): number {
   let d = 1e3;
-  for (const l of lumps) {
-    const e = farFrom(l, x, y, z);
-    if (l.cut) { const h = l.soft === 0 ? 0 : max(l.soft - abs(d + e), 0) / l.soft; d = max(d, -e) + h * h * l.soft * .25; }
-    else { const h = l.soft === 0 ? 0 : max(l.soft - abs(d - e), 0) / l.soft; d = min(d, e) - h * h * l.soft * .25; }
+  for (let i = 0; i < lumps.length; i++) {
+    const l = lumps[i]!, e = farFrom(l, x, y, z), k = l.soft;
+    if (l.cut) { const h = d + e < 0 ? k + d + e : k - d - e; d = d > -e ? d : -e; if (h > 0 && k > 0) d += h * h / k * .25; }
+    else { const h = d < e ? k - e + d : k - d + e; if (e < d) d = e; if (h > 0 && k > 0) d -= h * h / k * .25; }
   }
   return d;
 }
-
+const READY = new WeakMap<readonly Lump[], readonly Ready[]>();
 /** Where the skin is, going out from a place in it: for a wart, a buckle, a strap. */
-export function skinAt(lumps: readonly Lump[], from: V3, way: V3, out = 0): V3 {
+export function skinAt(all: readonly Lump[], from: V3, way: V3, out = 0): V3 {
+  let lumps = READY.get(all);
+  if (lumps === undefined) READY.set(all, (lumps = all.map(ready)));
   const l = hypot(...way) || 1, [x, y, z] = [way[0] / l, way[1] / l, way[2] / l];
   let t = 0;
   for (let k = 0; k < 60; k++) { const d = whole(lumps, from[0] + x * t, from[1] + y * t, from[2] + z * t); if (d > -.02) break; t += max(.05, -d * .8); }
@@ -101,17 +111,17 @@ const SHAPED = new Map<string, THREE.BufferGeometry>();
 export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
   const had = SHAPED.get(name);
   if (had !== undefined) return had;
-  const it = make(), { lumps, cell, relief, paint, hair, morph, stiff = .3 } = it, solid = lumps.filter(l => !l.cut);
+  const it = make(), { cell, relief, paint, hair, morph, stiff = .3 } = it, lumps = it.lumps.map(ready), solid = it.lumps.filter(l => !l.cut);
   const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9];
   for (const l of solid) for (const [p, r] of [[l.a, l.r], [l.b, l.s]] as const) for (let k = 0; k < 3; k++) { const far = r * (k === 2 ? l.wide : 1) + cell * 3; low[k] = min(low[k]!, p[k]! - far); high[k] = max(high[k]!, p[k]! + far); }
   const B = 4, blocks = [0, 1, 2].map(k => Math.ceil((high[k]! - low[k]!) / cell / B)) as [number, number, number], [nx, ny, nz] = blocks.map(b => b * B + 1) as [number, number, number];
-  const field = new Float32Array(nx * ny * nz).fill(NaN), half = B * cell * .87, most = max(...lumps.map(l => l.soft));
-  const near: (readonly Lump[] | undefined)[] = [], put = (i: number, j: number, k: number): number => (k * ny + j) * nx + i;
-  const out = (list: readonly Lump[], x: number, y: number, z: number): number => { const d = whole(list, x, y, z); return relief === undefined || abs(d) > cell * 2.6 ? d : d - relief(x, y, z); };
+  const field = new Float32Array(nx * ny * nz).fill(NaN), half = B * cell * .87;
+  const near: (readonly Ready[] | undefined)[] = [], put = (i: number, j: number, k: number): number => (k * ny + j) * nx + i;
+  const out = (list: readonly Ready[], x: number, y: number, z: number): number => { const d = whole(list, x, y, z); return relief === undefined || abs(d) > cell * 2.6 ? d : d - relief(x, y, z); };
   for (let c = 0; c < blocks[2]; c++) for (let b = 0; b < blocks[1]; b++) for (let a = 0; a < blocks[0]; a++) {
     const x = low[0]! + (a + .5) * B * cell, y = low[1]! + (b + .5) * B * cell, z = low[2]! + (c + .5) * B * cell, d = whole(lumps, x, y, z);
     if (abs(d) > half * 1.35 + cell) continue;
-    const list = lumps.filter(l => farFrom(l, x, y, z) < (l.cut ? 0 : abs(d)) + 2 * half + most);
+    const list = lumps.filter(l => farFrom(l, x, y, z) < (l.cut ? 0 : abs(d)) + 1.9 * half + max(l.soft, 1.5));
     near[(c * blocks[1] + b) * blocks[0] + a] = list;
     for (let k = 0; k <= B; k++) for (let j = 0; j <= B; j++) for (let i = 0; i <= B; i++) {
       const n = put(a * B + i, b * B + j, c * B + k);
@@ -119,7 +129,7 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
     }
   }
   // One place in each little box the skin goes through, in the middle of where it goes through its edges.
-  const spots = new Int32Array(nx * ny * nz).fill(-1), points: number[] = [], lists: (readonly Lump[])[] = [], index: number[] = [];
+  const spots = new Int32Array(nx * ny * nz).fill(-1), points: number[] = [], lists: (readonly Ready[])[] = [], index: number[] = [];
   const EDGES = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]] as const, corner = new Float64Array(8);
   for (let c = 0; c < blocks[2]; c++) for (let b = 0; b < blocks[1]; b++) for (let a = 0; a < blocks[0]; a++) {
     const list = near[(c * blocks[1] + b) * blocks[0] + a];
@@ -154,21 +164,14 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
   const many = points.length / 3, normals = new Float32Array(many * 3), places: Place[] = [], e = cell * .6;
   for (let v = 0; v < many; v++) {
     const list = lists[v]!;
-    let x = points[v * 3]!, y = points[v * 3 + 1]!, z = points[v * 3 + 2]!, gx = 0, gy = 1, gz = 0;
-    for (let turn = 0; turn < 2; turn++) {
-      const p = out(list, x + e, y - e, z - e), q = out(list, x - e, y - e, z + e), r = out(list, x - e, y + e, z - e), s = out(list, x + e, y + e, z + e);
-      gx = p - q - r + s; gy = r + s - p - q; gz = q + s - p - r;
-      const l = hypot(gx, gy, gz) || 1;
-      gx /= l; gy /= l; gz /= l;
-      if (turn === 1) break;
-      const off = max(-cell, min(cell, out(list, x, y, z)));
-      x -= gx * off; y -= gy * off; z -= gz * off;
-    }
-    points[v * 3] = x; points[v * 3 + 1] = y; points[v * 3 + 2] = z;
+    const x = points[v * 3]!, y = points[v * 3 + 1]!, z = points[v * 3 + 2]!, p0 = out(list, x + e, y - e, z - e), p1 = out(list, x - e, y - e, z + e), p2 = out(list, x - e, y + e, z - e), p3 = out(list, x + e, y + e, z + e);
+    let gx = p0 - p1 - p2 + p3, gy = p2 + p3 - p0 - p1, gz = p1 + p3 - p0 - p2;
+    const steep = hypot(gx, gy, gz) || 1;
+    gx /= steep; gy /= steep; gz /= steep;
     normals.set([gx, gy, gz], v * 3);
-    let of = list[0]!, least = 1e9;
-    for (const l of list) if (!l.cut) { const d = farFrom(l, x, y, z); if (d < least) { least = d; of = l; } }
-    const open = min(1, max(0, .5 * out(list, x + gx * cell * 1.6, y + gy * cell * 1.6, z + gz * cell * 1.6) / (cell * 1.6) + .5 * out(list, x + gx * cell * 4, y + gy * cell * 4, z + gz * cell * 4) / (cell * 4)));
+    let on1 = list[0]!, least = 1e9;
+    for (const l of list) if (!l.cut) { const d = farFrom(l, x, y, z); if (d < least) { least = d; on1 = l; } }
+    const of = on1.of, open = min(1, max(0, out(list, x + gx * cell * 2.4, y + gy * cell * 2.4, z + gz * cell * 2.4) / (cell * 2.4)));
     const ax = of.b[0] - of.a[0], ay = of.b[1] - of.a[1], az = of.b[2] - of.a[2], aa = ax * ax + ay * ay + az * az;
     places.push({ x, y, z, nx: gx, ny: gy, nz: gz, open, of, along: aa < 1e-9 ? 0 : min(1, max(0, ((x - of.a[0]) * ax + (y - of.a[1]) * ay + (z - of.a[2]) * az) / aa)) });
   }
@@ -179,7 +182,7 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
     const p = places[v]!, by = new Map<number, number>();
     let least = 1e9;
     const far = lists[v]!.filter(l => !l.cut).map(l => { const d = farFrom(l, p.x, p.y, p.z); least = min(least, d); return [l, d] as const; });
-    for (const [l, d] of far) { const w = exp(-(d - least) / (stiff * .5 * (l.r + l.s))); if (w > .02) by.set(l.on, max(by.get(l.on) ?? 0, w)); }
+    for (const [l, d] of far) { const w = exp(-(d - least) / (stiff * .5 * (l.of.r + l.of.s))); if (w > .02) by.set(l.of.on, max(by.get(l.of.on) ?? 0, w)); }
     const best = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = best.reduce((s, [, w]) => s + w, 0);
     best.forEach(([n, w], k) => { on[v * 4 + k] = n; share[v * 4 + k] = w / sum; });
   }
@@ -187,7 +190,7 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
   // The hair goes round each lump and along it: where two lumps meet, a place stands there once for either.
   let from = Array.from({ length: many }, (_, v) => v), strands: number[] = [];
   if (hair !== undefined) {
-    const seen = new Map<string, number>(), next: number[] = [], pitch = hair.wide;
+    const seen = new Map<number, number>(), next: number[] = [], pitch = hair.wide, nameOf = new Map(it.lumps.map((l, n) => [l, n]));
     from = [];
     const angleOf = (l: Lump, p: Place): number => {
       const ax = l.b[0] - l.a[0], ay = l.b[1] - l.a[1], az = l.b[2] - l.a[2], long = hypot(ax, ay, az);
@@ -198,9 +201,9 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
       return Math.atan2(qx * tx + qy * ty + qz * tz, qx * sx + qy * sy + qz * sz);
     };
     for (let t = 0; t < index.length; t += 3) {
-      const abc = [index[t]!, index[t + 1]!, index[t + 2]!], ofs = abc.map(v => places[v]!.of), l = ofs[0] === ofs[1] || ofs[0] === ofs[2] ? ofs[0]! : ofs[1] === ofs[2] ? ofs[1]! : ofs[0]!, first = angleOf(l, places[abc[0]!]!), name = lumps.indexOf(l);
+      const abc = [index[t]!, index[t + 1]!, index[t + 2]!], ofs = abc.map(v => places[v]!.of), l = ofs[0] === ofs[1] || ofs[0] === ofs[2] ? ofs[0]! : ofs[1] === ofs[2] ? ofs[1]! : ofs[0]!, first = angleOf(l, places[abc[0]!]!), name = nameOf.get(l)!;
       for (const v of abc) {
-        const p = places[v]!, a = angleOf(l, p), wraps = Math.round((first - a) / (2 * PI)), key = `${v} ${name} ${wraps}`;
+        const p = places[v]!, a = angleOf(l, p), wraps = Math.round((first - a) / (2 * PI)), key = (v * 1024 + name) * 4 + wraps + 1;
         let n = seen.get(key);
         if (n === undefined) {
           n = from.length;
@@ -235,6 +238,18 @@ export function sculpt(name: string, make: () => Sculpt): THREE.BufferGeometry {
   if (hair !== undefined) { g.setAttribute('strand', new THREE.Float32BufferAttribute(strands, 2)); g.setAttribute('lies', new THREE.BufferAttribute(lies, 3)); }
   if (morph !== undefined) g.setAttribute('goes', new THREE.BufferAttribute(goes, 3));
   strands = [];
+  g.userData['places'] = from.map(v => ({ ...places[v]!, dark: .42 + .58 * smooth(places[v]!.open, .02, .75) }));
+  SHAPED.set(name, g);
+  return g;
+}
+/** The same skin in another one's colours: all but those is one and the same on the graphics card. */
+export function repainted(name: string, skin: THREE.BufferGeometry, paint: (p: Place) => Rgb): THREE.BufferGeometry {
+  const had = SHAPED.get(name);
+  if (had !== undefined) return had;
+  const places = skin.userData['places'] as readonly (Place & { readonly dark: number })[], colors = new Float32Array(places.length * 3), g = new THREE.BufferGeometry();
+  places.forEach((p, i) => { const c = paint(p); colors[i * 3] = c[0] * p.dark; colors[i * 3 + 1] = c[1] * p.dark; colors[i * 3 + 2] = c[2] * p.dark; });
+  g.setIndex(skin.index);
+  for (const word of Object.keys(skin.attributes)) g.setAttribute(word, word === 'color' ? new THREE.BufferAttribute(colors, 3) : skin.getAttribute(word));
   SHAPED.set(name, g);
   return g;
 }
@@ -440,6 +455,7 @@ export function fur(kit: Kit, bones: { hang(g: THREE.BufferGeometry, m: THREE.Ma
   return { mesh, reach };
 }
 
+const NONE = lump(0, [0, 0, 0], [0, 0, 0], 1);
 /** Locks of long hair on a sculpted skin, each a ribbon of strands that hangs from its root: `many` of them, as long and as wide as said at a place. */
 export type Locks = {
   readonly many: number;
@@ -462,7 +478,7 @@ export function locks(name: string, geometry: THREE.BufferGeometry, make: () => 
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
   let sum = 0;
   for (let t = 0; t < sums.length; t++) { a.fromBufferAttribute(p, index.getX(t * 3)); b.fromBufferAttribute(p, index.getX(t * 3 + 1)).sub(a); c.fromBufferAttribute(p, index.getX(t * 3 + 2)).sub(a); sums[t] = sum += b.cross(c).length(); }
-  const position: number[] = [], normal: number[] = [], color: number[] = [], coat: number[] = [], lock: number[] = [], skin: number[] = [], weight: number[] = [], out: number[] = [];
+  const places: (Place & { readonly dark: number })[] = [], position: number[] = [], normal: number[] = [], color: number[] = [], coat: number[] = [], lock: number[] = [], skin: number[] = [], weight: number[] = [], out: number[] = [];
   for (let k = 0; k < many; k++) {
     const goal = (k + chance(k, seed)) / many * sum;
     let low = 0, high = sums.length - 1;
@@ -489,7 +505,7 @@ export function locks(name: string, geometry: THREE.BufferGeometry, make: () => 
         const nx = up.x * .7 + d.x * .5 + across.x * side * .5, ny = up.y * .7 + d.y * .5 + across.y * side * .5, nz = up.z * .7 + d.z * .5 + across.z * side * .5, nl = hypot(nx, ny, nz) || 1;
         normal.push(nx / nl, ny / nl, nz / nl);
         const lit = .5 + .62 * t;
-        color.push(tint[0] * lit, tint[1] * lit, tint[2] * lit); coat.push(-.55, .03, -.35);
+        color.push(tint[0] * lit, tint[1] * lit, tint[2] * lit); places.push({ x: place.x, y: place.y, z: place.z, nx: d.x, ny: d.y, nz: d.z, open: own, of: NONE, along: t, dark: lit }); coat.push(-.55, .03, -.35);
         lock.push(side * .5 + .5, t, own * 37 + k % 7, l);
         out.push(d.x, d.y, d.z);
         for (let i = 0; i < 4; i++) { skin.push(si.getComponent(q, i)); weight.push(sw.getComponent(q, i)); }
@@ -504,6 +520,7 @@ export function locks(name: string, geometry: THREE.BufferGeometry, make: () => 
   g.setIndex(index_.splice(0));
   for (const [word, array, size] of [['position', position, 3], ['normal', normal, 3], ['color', color, 3], ['coat', coat, 3], ['lock', lock, 4], ['stands', out, 3], ['skinWeight', weight, 4]] as const) g.setAttribute(word, new THREE.Float32BufferAttribute(array, size));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skin, 4));
+  g.userData['places'] = places;
   SHAPED.set(name, g);
   return g;
 }

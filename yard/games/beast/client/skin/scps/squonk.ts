@@ -37,7 +37,7 @@ const FLESH = lin(0xa1877a), PALE = lin(0xbaa393), DARK = lin(0x67504a), PINK = 
 /** What a lump is painted as. */
 const SKIN = 0, WARTS = 1, MOLES = 2, HOOFS = 3, WEBS = 4, EARS = 5, SNOUT = 6;
 
-function flesh(who: number): Lump[] {
+function flesh(): Lump[] {
   const l: Lump[] = [
     lump(0, [16, 11.4, 0], [9, 12.4, 0], 11.6, 12.2, { wide: 1.05 }), lump(0, [9, 12, 0], [2, 13, 0], 11.4, 10.6, { soft: 5 }),
     lump(1, [4, 15.4, 0], [-5.6, 22.6, 0], 12, 11.4, { soft: 5 }), lump(2, [-6.4, 23, 0], [-11, 28, 0], 11, 9.4, { soft: 5 }),
@@ -71,7 +71,7 @@ function flesh(who: number): Lump[] {
   const body = [...l], spots: V3[] = [];
   for (let k = 0; k < 70; k++) {
     // Along its back from its brow to its rump, and round it.
-    const u = chance(k, 1 + who * 20), a = mix(-.5, 1.7, chance(k, 2 + who * 20)) * (k % 3 === 0 ? -1 : 1), [on, x, y] = u < .3 ? [SKULL, mix(-25, -11, u / .3), 30] as const : u < .45 ? [2, mix(-11, -6, (u - .3) / .15), 26] as const : u < .7 ? [1, mix(-5, 4, (u - .45) / .25), mix(22, 15.6, (u - .45) / .25)] as const : [0, mix(5, 20, (u - .7) / .3), 12] as const, r = .55 + .95 * chance(k, 3) ** 3, lean = on === SKULL ? 0 : .5;
+    const u = chance(k, 1), a = mix(-.5, 1.7, chance(k, 2)) * (k % 3 === 0 ? -1 : 1), [on, x, y] = u < .3 ? [SKULL, mix(-25, -11, u / .3), 30] as const : u < .45 ? [2, mix(-11, -6, (u - .3) / .15), 26] as const : u < .7 ? [1, mix(-5, 4, (u - .45) / .25), mix(22, 15.6, (u - .45) / .25)] as const : [0, mix(5, 20, (u - .7) / .3), 12] as const, r = .55 + .95 * chance(k, 3) ** 3, lean = on === SKULL ? 0 : .5;
     const at = skinAt(body, [x, y, 0], [cos(a) * lean, cos(a), sin(a)], .1 * r);
     if (at[1] < 6 || abs(at[2]) > 13 || hypot(at[0] - EYE[0], at[1] - EYE[1]) < 4.4 || spots.some(p => hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 3.4)) continue;
     spots.push(at);
@@ -90,8 +90,8 @@ function creased(x: number, y: number, z: number): number {
   const down = folded((.8 * x + .62 * (y - 12) + warp) / 5.2), across = folded((y + .2 * x * front + .5 * warp) / 2.3), round = folded(eye / 1.55 + .1 * warp), lips = folded((x - .5 * y + .4 * warp) / 1.9);
   return (1 - ear) * feet * ((down - .62) * 2.2 * hangs * (1 - legs) * (1 - face) + (across - .6) * .85 * legs + face * ((round - .6) * .75 * (1 - smooth(eye, 5.6, 8)) * smooth(eye, 1.7, 2.4) + (lips - .6) * .55 * smooth(-hx, 7, 10) * (1 - smooth(-hx, 14.6, 15.8)))) + fine;
 }
-const skinned = (who: number) => (p: Place): Rgb => {
-  const { x, y, z, of } = p, patch = smooth(cloud(x * .16 + 7 + who * 9, y * .16, z * .16), .42 - .06 * who, .7 - .1 * who), fine = cloud(x * .8, y * .8, z * .8), eye = hypot(x - EYE[0], y - EYE[1], abs(z) - 5.6);
+function skinned(p: Place): Rgb {
+  const { x, y, z, of } = p, patch = smooth(cloud(x * .16 + 7, y * .16, z * .16), .42, .7), fine = cloud(x * .8, y * .8, z * .8), eye = hypot(x - EYE[0], y - EYE[1], abs(z) - 5.6);
   // In its mouth.
   const lip = 24.2, within = x < -11.4 && x > -27.6 && abs(y - lip) < 2.3 && abs(z) < 4.6 && (p.ny < -.2 && y > lip || p.ny > .2 && y < lip);
   if (within) return mixed(MOUTH, RAW, smooth(-x, 21, 27) * .8 + .2 * fine);
@@ -107,12 +107,12 @@ const skinned = (who: number) => (p: Place): Rgb => {
   const nose = hypot(x + 30.4, y - 29.5, abs(z) - 2.2);
   c = mixed(c, MOUTH, 1 - smooth(nose, 1.1, 1.9));
   const crease = 1 - smooth(p.open, .1, .6);
-  return mixed(who === 1 ? [c[0] * .9, c[1] * .96, c[2] * 1.02] : c, DARK, .4 * crease);
-};
-const shape = (who: number): THREE.BufferGeometry => sculpt(`squonk ${who}`, () => ({
-  lumps: flesh(who), cell: .78, relief: creased, paint: skinned(who), coat: [-.1, .035, .3], stiff: .42,
+  return mixed(c, DARK, .4 * crease);
+}
+const shape = (): THREE.BufferGeometry => sculpt('squonk', () => ({
+  lumps: flesh(), cell: .88, relief: creased, paint: skinned, coat: [-.1, .035, -.25], stiff: .42,
   // Full of tears: every fold of it out, and its belly round.
-  morph: ({ x, y, z, nx, ny, nz, open }) => { const body = smooth(x, -20, -5) * smooth(y, 4, 9) * (1 - smooth(abs(z), 12, 14)), k = (.62 - creased(x, y, z)) * .9 * (1 - .8 * smooth(-x, 12, 17)) * smooth(y, 3, 8) * (1 - smooth(abs(z), 13, 15)) + 3 * body * mix(.3, 1, smooth(open, .15, .6)); return [x + nx * k, y + ny * k * .9, z + nz * k]; },
+  morph: ({ x, y, z, nx, ny, nz, open }) => { const body = smooth(x, -20, -5) * smooth(y, 4, 9) * (1 - smooth(abs(z), 12, 14)), k = (.62 - creased(x, y, z)) * .9 * (1 - .8 * smooth(-x, 12, 17)) * smooth(y, 3, 8) * (1 - smooth(abs(z), 13, 15)) + 3 * body * mix(.3, 1, smooth(open, .15, .6)) * (1 - smooth(16 - y, 0, 4) * smooth(abs(z), 5, 9)); return [x + nx * k, y + ny * k * .9, z + nz * k]; },
 }));
 
 // ---- how it stands -----------------------------------------------------------------------------------------------------
@@ -124,7 +124,7 @@ function headed(so: Stand<P>, { nods, turns, jaw, swing }: Head): Stand<P> {
   const put = (x: number, y: number, z: number): V3 => { const u = x * c - y * s, v = x * s + y * c; return [nx + u * d - z * -e, ny + v, nz - u * e + z * d]; };
   const of = (n: P): V3 => { const p = REST[n]; return put(p[0] - NAPE[0], p[1] - NAPE[1], p[2]); }, hx = REST.hinge[0] - NAPE[0], hy = REST.hinge[1] - NAPE[1], cx = REST.chin[0] - REST.hinge[0], cy = REST.chin[1] - REST.hinge[1], jc = cos(jaw), js = sin(jaw);
   // They hang, whichever way it holds its head.
-  const ear = (side: number): Partial<Record<'root' | 'lobe' | 'tip', V3>> => { const root = put(1.6, 6, side * 6.4), out = side * d * 5.6, across = side * e * 5.6; return { root, lobe: [root[0] + across + swing * 2.4 + 1.2, root[1] - 6.2, root[2] + out], tip: [root[0] + across * 1.22 + swing * 7 + 1.6, root[1] - 16.4, root[2] + out * 1.22] }; };
+  const ear = (side: number): Partial<Record<'root' | 'lobe' | 'tip', V3>> => { const root = put(1.6, 6, side * 6.4), out = side * d * 8.6, across = side * e * 8.6; return { root, lobe: [root[0] + across + swing * 2.4 - 1.4, root[1] - 5.4, root[2] + out], tip: [root[0] + across * 1.16 + swing * 8 - 2.6, root[1] - 19, root[2] + out * 1.16] }; };
   const n = ear(1), f = ear(-1);
   return { ...so, snout: of('snout'), crown: of('crown'), hinge: of('hinge'), chin: put(hx + cx * jc - cy * js, hy + cx * js + cy * jc, 0), earN: n.root!, lobeN: n.lobe!, tipN: n.tip!, earF: f.root!, lobeF: f.lobe!, tipF: f.tip! };
 }
@@ -186,7 +186,7 @@ function puddle(kit: Kit, on: Piece) {
     normal: `float ring3 = 0.; for (int k = 0; k < 3; k++) { vec2 c = k == 0 ? vec2(-.72, .22) : k == 1 ? vec2(-.6, .5) : vec2(-.72, -.12); float d = distance(vPool.xz, c), t = fract(poolTime * (.62 + .13 * float(k)) + float(k) * .37); ring3 += sin((d - t * .5) * 46.) * exp(-pow((d - t * .5) / .07, 2.)) * (1. - t); }
       ${bump('(fleshCloud(vec3(vRest.xz * .16, poolTime * .6)) * 2.4 + fleshCloud(vec3(vRest.xz * .42, poolTime * .9 + 4.)) * .8 + 2.6 * sqrt(max(0., 1. - pow(vPool.w, 9.))) + .55 * ring3)', '.8')}`,
     light: 'float brim = smoothstep(.93, .985, vPool.w) * (1. - smoothstep(.985, 1., vPool.w)); outgoingLight += vec3(.34,.46,.5) * brim; diffuseColor.a = max(diffuseColor.a, brim * .8);',
-  }, '.16', '.55 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .16, poolTime * .35, vRest.z * .34)) - 1.), 12.) * (1. - .6 * vPool.w)');
+  }, '.16', '(.55 - .4 * poolPig) * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .16, poolTime * .35, vRest.z * .34)) - 1.), 12.) * (1. - .6 * vPool.w)');
   const mesh = new THREE.Mesh(g, material);
   mesh.frustumCulled = false; mesh.renderOrder = -1;
   on.add(mesh);
@@ -199,23 +199,23 @@ const white = coat(0xe9ddcf, .1, .05), pupil = coat(0x1a0d0c, .35, .02), glint =
 const THREADS = `.75 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .34, vRest.y * .13 + clock4 * .5, vRest.z * .2)) - 1.), 14.) + .5 * pow(1. - abs(2. * fleshCloud(vec3(vRest.x * .8 + 9., vRest.y * .3 + clock4 * .8, vRest.z * .4)) - 1.), 16.)`;
 
 export const squonk: Build = kit => {
-  const { mood } = kit, TURN = .42, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = shape(kit.who % 2);
+  const { mood } = kit, TURN = .42, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = shape(), other = kit.who % 2;
   kit.turn(TURN);
-  const melts = { fill: { value: 0 }, melt: { value: 0 }, squash: { value: 0 }, clock4: { value: 0 } };
+  const melts = { fill: { value: 0 }, melt: { value: 0 }, squash: { value: 0 }, clock4: { value: 0 }, tint4: { value: new THREE.Color(...(other === 1 ? [.84, .93, 1.04] as const : [1, 1, 1] as const)) } };
   const { material } = wet(kit, 'squonk', { pores: 2.6, fine: .11, shine: 1.15 }, {
     uniforms: melts,
-    head: 'attribute vec3 goes; uniform float fill, melt, squash, clock4; varying float vWater; float waters = 0.;',
+    head: 'attribute vec3 goes; uniform vec3 tint4; uniform float fill, melt, squash, clock4; varying float vWater; float waters = 0.;',
     place: 'transformed += goes * fill;',
-    leans: 'objectNormal.y /= max(.08, 1. - squash);',
+    leans: 'objectNormal.y /= 1. - squash * .42;',
     // It goes to water from its feet and its behind on; what is water sinks, and its outline swims a little always, as every film of it does.
     posed: `float low4 = (1. - clamp(transformed.y / 34., 0., 1.)) * .34 + clamp((transformed.x + 34.) / 60., 0., 1.) * .66; vWater = low4 + melt * 1.35 - 1.;
-      float gone4 = smoothstep(-.05, .45, vWater); transformed.y *= (1. - .22 * gone4) * (1. - squash * .8); transformed.xz *= 1. + squash * .1;
+      float gone4 = smoothstep(-.05, .45, vWater); transformed.y *= (1. - .22 * gone4) * (1. - squash * .42); transformed.xz *= 1. + squash * .1;
       transformed.x += (.22 + .5 * gone4) * sin(transformed.y * .5 + clock4 * 5.); transformed.y += .3 * gone4 * sin(transformed.x * .4 + clock4 * 6.);`,
     both: true,
-    tone: 'if (!gl_FrontFacing && vWater > .02) discard; waters = smoothstep(-.03, .07, vWater + .2 * (fleshCloud(vRest * .22) - .5) + .06 * (skinFine - .5));',
+    tone: 'if (!gl_FrontFacing && vWater > .02) discard; diffuseColor.rgb *= tint4; waters = smoothstep(-.03, .07, vWater + .2 * (fleshCloud(vRest * .22) - .5) + .06 * (skinFine - .5));',
     still: 'waters',
     rough: 'roughnessFactor = mix(roughnessFactor, .16, waters);',
-    light: `vec3 totalSpecular2 = reflectedLight.directSpecular; ${WATERY('waters', '1. - .85 * squash', THREADS)} outgoingLight += vec3(.3,.42,.46) * (1. - abs(waters * 2. - 1.)) * .35;
+    light: `vec3 totalSpecular2 = reflectedLight.directSpecular; ${WATERY('waters', '1.', `(1. - .6 * squash) * (${THREADS})`)} outgoingLight += vec3(.3,.42,.46) * (1. - abs(waters * 2. - 1.)) * .35;
       // Two ripples where its eyes were, and the line of its mouth.
       float eye5 = length(vRest.xy - vec2(${EYE[0]}, ${EYE[1]})); outgoingLight += squash * vec3(.7,.86,.92) * (.8 * exp(-pow((eye5 - 1.9 - .5 * sin(clock4 * 2.)) / .3, 2.)) + .55 * exp(-pow((eye5 - 3.8 - .5 * sin(clock4 * 2. - 1.)) / .34, 2.)) + .3 * exp(-pow((eye5 - 6. - .5 * sin(clock4 * 2. - 2.)) / .36, 2.)));`,
   });
@@ -226,8 +226,8 @@ export const squonk: Build = kit => {
   // Its eyes: small, sore and never quite shut; the lids come down over them as it howls.
   const skull = bones.piece(SKULL), jaw = bones.piece(JAW), lids: Piece[] = [];
   for (const s of sides) {
-    const at: V3 = [EYE[0], EYE[1], s * 5.35];
-    skull.ball(white, ...at, 1.4, 1.2, 1.4); skull.ball(pupil, at[0] - .35, at[1] + .05, at[2] + s * .5, 1.12, 1, 1.05); skull.ball(glint, at[0] - .8, at[1] + .55, at[2] + s * 1.3, .2);
+    const at: V3 = [EYE[0], EYE[1] - .25, s * 5.4];
+    skull.ball(white, ...at, 1.62, 1.5, 1.5); skull.ball(pupil, at[0] - .35, at[1], at[2] + s * .5, 1.3, 1.25, 1.12); skull.ball(glint, at[0] - .8, at[1] + .55, at[2] + s * 1.3, .2);
     skull.cord(rim, .42, [at[0] - 1.7, at[1] - .1, at[2] + s * .7], [at[0], at[1] - 1.35, at[2] + s * 1.05], [at[0] + 1.7, at[1], at[2] + s * .6]);
     const lid = kit.joint(skull, ...at);
     lid.shape(brow, new THREE.SphereGeometry(1.75, 18, 10, 0, PI * 2, 0, PI * .5), 0, 0, 0);
@@ -272,36 +272,37 @@ export const squonk: Build = kit => {
     if (lens > 0) as(so, { nods: .05, turns: .95, jaw: .1, swing: 0 }, lens * (1 - waters) * (1 - down));
     // It fills as it gets ready, and is empty once it has let go.
     const fill = max(.5 * first, third, .35 * second) * (1 - blow) + .5 * hit * (1 - waters);
-    melts.fill.value = fill * (1 + .05 * quivers);
+    melts.fill.value = max(fill * (1 + .05 * quivers), .55 * waters, .24 * other);
     const melted = max(waters, .29 + .05 * sin(t * .8) - .3 * max(ready, blow * .7) - .2 * max(shoves, out) - .1 * hit + .08 * howls);
     melts.melt.value = melted; melts.squash.value = smooth(waters, .25, 1); melts.clock4.value = time === 0 ? 0 : t;
     if (w3 > .3 && blow > .6) wept = time;
-    bones.stand(so, n => (n < 3 ? 1 + .022 * sin(t * 2.1) + .05 * sob : 1));
+    // The second of two is the fatter one, with the longer ears.
+    bones.stand(so, n => (n < 3 ? 1 + .022 * sin(t * 2.1) + .05 * sob + .05 * other : n > 5 && n < 10 ? 1 + .16 * other : 1));
     // Round to the lens, seen a little from above; what runs goes along the floor, and out of a burst cage the other way.
     bones.steady(TURN * (1 - lens) * (1 - out) + PI * out * .92, .24);
     stage.position.set(-2 * blow, flees * .6 + (w2 > .3 ? 0 : 1.6 * second), 0);
 
-    lids.forEach((lid, k) => { const open = min(1, max(0, (1 - max(shutEyes * (1 - lens), blow, 1.4 * hit, .8 * second) + .8 * (mood.eyes - 1)))); lid.rotation.set(0, 0, (k === 0 ? 1 : 1) * .2); lid.rotation.x = (k === 0 ? 1 : -1) * mix(-.12, -.85, open); lid.scale.setScalar(1); });
+    lids.forEach((lid, k) => { const open = min(1, max(0, (1 - max(shutEyes * (1 - lens), blow, 1.4 * hit, .8 * second) + .8 * (mood.eyes - 1)))); lid.rotation.set(0, 0, (k === 0 ? 1 : 1) * .2); lid.rotation.x = (k === 0 ? 1 : -1) * mix(-.02, -.75, open); lid.scale.setScalar(1); });
     skull.visible = jaw.visible = melted < .8;
 
     // Its puddle: about as wide as itself, all of it once it is water; a wave goes out over it to him.
-    pool.poolTime.value = t; pool.poolPig.value = lies; pool.poolRuns.value = flees; pool.poolHigh.value = 1 + .8 * waters;
-    pool.poolSize.value = mix(.92 + .04 * sin(t * .7) - .12 * third + (time - wept < 2 ? .16 * (1 - (time - wept) / 2) : 0), 1.1 + .012 * sin(t * 5.4), waters) * (1 - .3 * max(penned, shoves));
+    pool.poolTime.value = t; pool.poolPig.value = lies; pool.poolRuns.value = flees; pool.poolHigh.value = 1;
+    pool.poolSize.value = mix(.92 + .04 * sin(t * .7) - .12 * third + (time - wept < 2 ? .16 * (1 - (time - wept) / 2) : 0), 1.16 + .012 * sin(t * 5.4), waters) * (1 - .3 * max(penned, shoves));
     if (blow > .35 && last <= .35) { fell = time; if (w2 > .3) spray(time, 9, toe(bones, lip).x, 2, lip.z, 13, 34, -10); }
     pool.poolWave.value = time > 0 && time - fell < .8 ? (time - fell) * 2.1 : attack > .3 && time === 0 ? .8 : -1;
     if (hit > .6 && time - fell > .2 && last >= 0) { fell = time - .1; spray(time, 9, eyeN.x || -20, 26, 4, 14, 26, 10); }
     last = blow;
 
     // Tears down from its eyes, in strings.
-    bones.at(SKULL, [EYE[0] - .4, EYE[1] - 1, 6.4], eyeN); bones.at(SKULL, [EYE[0] - .4, EYE[1] - 1, -6.4], eyeF);
+    bones.at(SKULL, [EYE[0] - .8, EYE[1] - 3.4, 7.4], eyeN); bones.at(SKULL, [EYE[0] - .8, EYE[1] - 3.4, -7.4], eyeF);
     const cries = (1 - waters) * (1 - .8 * fill), fast = 1 + .8 * howls + 2 * blow;
     const jets = w3 > .3 ? blow : .3 * blow;
     for (let k = 0; k < 28; k++) {
       const near = k % 4 !== 3, eye = near ? eyeN : eyeF, u = (t * (1.27 + .3 * chance(k, 8)) + k * .137 + chance(k, 9)) % 1, v = (t * 2.6 + k / 28) % 1, side = k % 2 === 0 ? 0 : 1.7;
-      const falls = cries * (.4 + .24 * chance(k, 10)) * (u < .06 ? u / .06 : 1) * (k < 14 * fast ? 1 : 0);
+      const falls = cries * (.26 + .16 * chance(k, 10)) * (u < .06 ? u / .06 : 1) * (k < 20 * fast ? 1 : 0);
       // As it lets go it is one jet from each eye, over to him.
       if (jets > .5) tears.put(k, eye.x - 44 * v, max(.5, eye.y + 40 * v * (1 - 1.5 * v)), eye.z + 3 * v * (near ? 1 : -1) + sin(k * 9) * 1.4 * v, (.7 + 1.1 * v) * (.7 + .5 * chance(k, 10)), 2.6, Math.atan2(40 - 120 * v, -44));
-      else tears.put(k, eye.x - side, max(.4, eye.y * (1 - u * u)), eye.z + .8 + (near ? .7 : -.7) * side, falls, 1.6 + 4.6 * u);
+      else tears.put(k, eye.x - side, max(.4, eye.y * (1 - u * u)), eye.z + .8 + (near ? .7 : -.7) * side, falls, 3 + 9 * u);
     }
     flung.forEach((d, k) => { const s = time - d.at, y = d.y + d.v * s - 70 * s * s; tears.put(28 + k, d.x + d.u * s, y, d.z + d.w * s, s < 0 || s > 1.2 || y < .2 || time === 0 ? 0 : .55 + .5 * chance(k, 6), 1.5, Math.atan2(d.v - 140 * s, d.u)); });
     // Asleep, what it breathes comes up through it.
