@@ -559,7 +559,9 @@ def test_after_hours():
     f = table(["Fox"], hand=["After Hours"])
     attack(f, "Fox")
     after = capital(f)[1]
+    f.log = []
     do(f, "play", "After Hours", "Fox")
+    assert [e["id"] for e in f.log if e["what"] == "ready"] == [at(f, "Fox").id]      # or no picture can say why it may attack again
     attack(f, "Fox")
     assert capital(f)[1] < after
 

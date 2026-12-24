@@ -14,6 +14,7 @@ import { House, HouseLight, useLooked, wonBy } from './House';
 import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
 import { site, unit, type Site } from './plan';
+import { Peek } from './Peek';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
@@ -23,7 +24,7 @@ import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName
 import { CURTAIN, STOLEN, wayUp } from './tempo';
 import { useLeaving } from './useLeaving';
 import { useHired } from './Water';
-import { SAYS, sayAnswer, type Shown } from './words';
+import { SAYS, sayAnswer, type Looked, type Shown } from './words';
 import { Uses } from './Uses';
 
 function useSite(): [React.RefObject<HTMLDivElement>, Site] {
@@ -42,15 +43,18 @@ function useSite(): [React.RefObject<HTMLDivElement>, Site] {
   return [own, s];
 }
 
+const stands = (board: Scp, id: string) => placesOf(board).some((c) => c.card === id || c.doors.includes(id)) || [board.you, board.foe].some((side) => side.hand.includes(id) || side.table.includes(id));
+
 /** What a card asks of you, when the cards to choose from are on the board: the card, and what it does in its signs. */
 function Asks() {
   const { board, table } = usePlay<Scp>(), q = board.question;
   if (q?.who === 'you' && table.yours) {
+    if (q.cards.length && !q.cards.some((id) => stands(board, id))) return null; // the panel holds them out, with the card itself: The Archive Sprint showed itself three times (2026-12-24)
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
       <div className="scp-asks t-stuff" data-look={q.card} data-small="">
         <span><Face id={q.card} card={card} size="tiny" /></span>
-        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} twice className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
+        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
           : known(card) && <span className="scp-card-n"><Uses of={card} /></span>}
       </div>
     );
@@ -170,6 +174,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const seen = useMemo(() => (gone && after ? { ...sent.seen, cells: emptied(gone.place, sent.seen, after) } : sent.seen), [sent.seen, gone, after]);
   const arrived = useArrived(board.run, table);
   const scene = useLeaving<Run>(useOut(reveal !== null, table) ? null : arrived, BACK_MS), veil = useLeaving(reveal, 470);
+  const peek = useLeaving(beat?.kind === 'look' ? (beat as Looked) : null, 260);
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
   usePaintings(table.steps);
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
@@ -207,13 +212,14 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <Sends s={s} flight={flight} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} told={told} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
-          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} />}
+          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} shown={placesOf(board).map(({ card }, p) => !guards && (p ? card !== null && known(board.cards[card]) : board.foe.hand.length > 0))} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}
       {run && <Corridor run={run} s={s} gone={scene.gone} hall={hall} />}
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
+      {peek.shown && <Peek key={`${peek.shown.place} ${peek.shown.card}`} looked={peek.shown} gone={peek.gone} s={s} inside={board.run !== null} />}
       <Asks />
     </div>
   );

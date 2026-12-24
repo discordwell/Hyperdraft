@@ -12,13 +12,13 @@ import { LessonSlip, Taught } from './Lesson';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
-import { endsIn, type GameModule } from './module';
-import type { Board } from './types';
+import { endsIn, turnIn, turnOf, type GameModule } from './module';
+import type { Step } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
-import { pointedAt } from './pointed';
+import { onTable } from './pointed';
 import { useTable, type Table } from './useTable';
 import { setSeasoned, useSeasoned } from './seasoned';
 import { isAside } from './aside';
@@ -35,7 +35,6 @@ import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
 const STRIP = 100; // letters the strip has room for on a phone
-const turnIn = (game: GameModule, board: Board): string => game.turnName?.(board) ?? `Turn ${board.turn}`;
 
 export default function MatchPage() {
   const { matchId = '' } = useParams();
@@ -118,7 +117,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   const { wait } = table, wiki = useWikiHere();
   useWikiSoon();
-  wiki.points.current = () => pointedAt(game, table.board!);
+  wiki.page.current = () => onTable(game, table.board!, table);
   const turned = !useCovered(), covered = empty || panel === 'intro' || wiki.over || !turned; // nothing is told, dealt or heard behind the page before; a game that deals by itself looks for `.t-covered`
   const [dealing, setDealing] = useState(false); // the first hand is still leaving the deck: they do not begin before that, and you are not called
   useLayoutEffect(() => wait(covered || dealing), [wait, covered, dealing]);
@@ -208,14 +207,17 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
 }
 
 const ASKED: ReadonlySet<string> = new Set(['choice', 'target']); // a question of a card or of the rules, in whoever's turn: Kindling's bar said "Their turn ends" over "Who comes to the front?"
+/** The step whose words a further part of it ("part", which has none) goes on under. */
+const begunBy = (steps: readonly Step[], step: Step): Step => (step.kind === 'part' && step.n > 0 ? begunBy(steps, steps[step.n - 1]) : step);
 /** The frame's one line: what game, whose turn, what is happening; the log and the menu. Looking back, it is the way through the steps. */
 function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   table: Table; game: GameModule; tell: ReturnType<typeof teller>; panel: Panel; setPanel: (p: Panel) => void; onEnd?: () => void;
 }) {
   const { page, step, steps, coming, board } = table, wiki = useWikiHere();
   const lines = useMemo(() => standing(steps), [steps]);
-  const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
-  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board, STRIP) : null;
+  const next = steps[(step?.n ?? -1) + 1], own = !table.lookingBack && !page!.watch && next?.by === 'you', mine = own && next.kind === 'part'; // a spell of one's own is still doing what it does
+  const say = mine ? null : coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
+  const said = say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
@@ -259,7 +261,8 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
+  const goesOn = own && turnOf(board!, game) === 'you'; // an answer that the table gives by itself comes: their name stood there meanwhile
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers || mine || goesOn ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (

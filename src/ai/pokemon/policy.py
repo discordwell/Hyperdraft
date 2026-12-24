@@ -18,7 +18,7 @@ from operator import itemgetter
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from src.ai.pokemon.facts import FACTS, LORE, Stores, bite, damage_now, fact_names, facts, known, lack, might
+from src.ai.pokemon.facts import FACTS, Dues, Stores, bite, damage_now, fact_names, facts, given, known, might
 from src.engine.pokemon_core import Game, Mon
 
 ROWS = Path(__file__).with_name("policy.bin")
@@ -28,14 +28,12 @@ Mark = tuple
 # ---------------------------------------------------------------- what a move is called
 def _gain(g: Game, m: Mon, letter: str) -> int:
     """What one Energy of this kind does for it: nothing, a step, or it pays for an attack it could not pay before."""
-    have = known(g, m).have
-    n = g.cards[m.cards[-1]].n
-    main = LORE.main[n]
-    if main:
-        before, after = lack(have, main), lack(have + letter, main)
+    have, dues = known(g, m).have, Dues(g, g.owner(m.id), m)
+    if dues.main:
+        before, after = dues.left(have, dues.main), dues.left(have + letter, dues.main)
         if after < before:
             return 3 if after == 0 else 2
-    return 1 if any(lack(have + letter, cost) < lack(have, cost) for cost in LORE.costs[n]) else 0
+    return 1 if dues.nearer(have, letter) else 0
 
 
 class Eyes:
@@ -174,9 +172,8 @@ class Eyes:
             front = m is g.seats[me].active
             if a.kind in ("promote", "switch"):
                 return [("in", known(g, m).card.name, self.strike(pick)), ("send", source)]
-            letter = {"Infernal Reign": "R", "Electric Generator": "L"}.get(source, "")
             if a.kind == "attach":
-                letter = letter or (g.cards[a.data[0]].type if a.data and a.data[0] in g.cards else "")
+                letter = given(g, a)
                 return [("to", source), ("on", known(g, m).card.name, front, _gain(g, m, letter), 0)]
             return [("mine", source, known(g, m).card.name, front)]
         if a.where == "energy":

@@ -7,9 +7,10 @@ import { toldAt } from '../../kit/signs';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
-import { forecast } from './Board';
+import { forecast, savedBy, type Looks } from './forecast';
 import type { DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board-state';
+import type { Held } from './scene/stage';
 
 vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
@@ -131,14 +132,46 @@ it('does not call their turn yours while you are asked who guards', async () => 
 it('what a torpedo of yours will do stands beside the hull until it hits, and goes when another boat takes it', () => {
   const [me, them] = [dealt.you.flagship, dealt.foe.flagship];
   const board = { ...dealt, shot: { from: me, to: them, power: 2, damage: 2, hull_left: { [them]: 23 }, seen: true, look: 1, guards: {} } } as DepthsBoard;
-  const held = { move: { kind: 'fire' }, board: { ...dealt, shot: null }, change: () => null, fate: () => null } as unknown as Parameters<typeof forecast>[0]['preview'];
-  const left = (beat: Partial<DepthsBeat> | null) => forecast({ board, aim: null, preview: held }, null, beat as DepthsBeat | null).get(them);
+  const held = { move: { kind: 'fire' }, from: dealt, board: { ...dealt, shot: null }, change: () => null, fate: () => null } as unknown as Looks['preview'];
+  const left = (beat: Partial<DepthsBeat> | null) => forecast({ board, aim: null, preview: held, table: { coming: null, step: null, steps: [] } }, null, beat as DepthsBeat | null).get(them);
   expect(left(null)).toBe(23);
   expect(left({ kind: 'guard', from: them })).toBe(23);
   expect(left({ kind: 'guard', from: 'f9' })).toBeUndefined();
   // On 2026-12-23 a boat saved like that wore "25 to 23", or a skull, again as soon as the guard was hit.
   expect(left({ kind: 'hurt', to: 'f9' })).toBeUndefined();
   expect(left({ kind: 'sunk', to: 'f9' })).toBeUndefined();
+});
+
+// On 2026-12-24 a silent shot at a Flagship said "12 to 12" and did 1: another boat had just taken the shot before it, and the Flagship counted as saved
+// for the next one too. Every shot of a played match, right after each thing that can have come before it.
+it('the number over the target is what the torpedo does if nobody steps in, whatever has come before', () => {
+  const boards = (recorded as unknown as { board: DepthsBoard }[]).map((r) => r.board);
+  let shots = 0;
+  for (const board of boards) {
+    for (const from of board.you.boats) {
+      for (const [to, aim] of Object.entries(board.cards[from].aims ?? {})) {
+        const held = { id: from, card: board.cards[from], target: to, sent: false } as unknown as Held;
+        const hung = { ...board, shot: { from, to, power: 1, damage: 1, hull_left: {}, seen: true, look: 0, guards: {} } } as DepthsBoard;
+        const by = board.foe.boats.find((id) => id !== to) ?? 'f9';
+        const was = { from: hung, move: { kind: 'fire' }, board, change: () => null, fate: () => null } as unknown as Looks['preview'];
+        for (const kind of ['fire', 'let', 'guard', 'alone', 'look']) {
+          const steps = [{ n: 0, board: hung, beats: [] }, { n: 1, kind, board, beats: kind === 'guard' ? [{ kind: 'guard', source: by, target: from }] : [] }] as unknown as Looks['table']['steps'];
+          const table = { coming: null, step: steps[1], steps };
+          const looks: Looks = { board, aim: `thing:${to}`, preview: null, table };
+          expect([...forecast(looks, held, null)]).toEqual(Object.entries(aim.hull_left));
+          expect(savedBy(looks, held)).toBeNull();
+          // And once the server has looked at it too: what it says of a hull stands, also where a boat sinks.
+          const sees = { ...was, from: board, change: (path: string) => { const left = aim.hull_left[path.split('.')[0]]; return path.endsWith('.left') && left ? { to: left } : null; }, fate: (id: string) => (aim.hull_left[id] === 0 ? { kind: 'dies' } : null) } as unknown as Looks['preview'];
+          expect(forecast({ ...looks, preview: sees }, held, null)).toEqual(new Map(Object.entries(aim.hull_left)));
+          expect(savedBy({ ...looks, preview: sees }, null)).toBeNull(); // an order in the hand, or End turn
+          // With nothing in the hand the one that was saved is well.
+          if (kind === 'guard') expect(savedBy({ ...looks, preview: was }, null)).toBe(to);
+          shots++;
+        }
+      }
+    }
+  }
+  expect(shots).toBeGreaterThan(50);
 });
 
 // On 2026-12-23 five numbers and a cross stood under the thumb that aimed, and what stood free above said only what the distance took.

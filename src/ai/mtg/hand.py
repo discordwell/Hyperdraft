@@ -95,7 +95,7 @@ class HandPort(P.MTGPort):
         if base.kind in ("main", "respond"):
             moves += _by_hand(game, words, legal)
         moves += [replace(a, label=words.move(a, seat)) for a in why.refused(game, seat, base.kind, moves)]
-        return apart(moves) + _settings(me)
+        return apart(_side_by_side(moves)) + _settings(me)
 
     # -- applying ------------------------------------------------------------
 
@@ -172,6 +172,23 @@ class HandPort(P.MTGPort):
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
 
 
+def _side_by_side(moves: list[Action]) -> list[Action]:
+    """Where a card can be cast in two ways that are aimed at nothing, the table is the plain one, and the other (its warp, its
+    kicker, its Adventure) has a place of its own beside the card, "use:warp": the hand says which is meant, and what that one
+    costs and leaves there is seen before it is let go (2026-12-24)."""
+    ways: dict[str, list[Action]] = {}
+    for a in moves:
+        if a.source and a.kind in ("cast", "act") and a.disabled_reason is None:
+            ways.setdefault(a.source, []).append(a)
+    beside = {}
+    for some in ways.values():
+        if len(some) == 2 and some[0].kind == "cast" and not any(a.targets or a.modes or a.x is not None or a.placement for a in some):
+            plain, other = sorted(some, key=lambda a: "|ab:" in a.id)
+            if "|ab:" not in plain.id:
+                beside[other.id] = "use:" + (other.id.rpartition(":")[2] if other.kind == "cast" else "other")
+    return [replace(a, placement=beside[a.id]) if a.id in beside else a for a in moves]
+
+
 def _pairs(placed: list) -> str:
     return ",".join(f"{a}>{b}" for a, b in placed)
 
@@ -217,6 +234,7 @@ def _sending(game: Any, words: Words, seat: str) -> list[Action]:
     at = dict(P.placed(game, seat))
     out = [_send(game, words, c, t) for c in can for t in aims if at.get(c) != t]
     out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c, placement="home") for c in at]
+    out += why.kept_home(game, seat)
     if len(can) - len(at) > 1:
         out.append(Action("send_all", "Attack with everything", "send_all"))
     if at:

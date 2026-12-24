@@ -57,7 +57,8 @@ export interface Play<B extends Board = Board> {
   /** The move that letting go now would make. */
   aimed: Move | null;
   /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
-  preview: Preview | null;
+  /** `from`: the board it was asked on; another than the one that stands, once its move has been made. */
+  preview: (Preview & { from?: Board }) | null;
   /** How long the blow this board has come with is still on its way, in ms: what comes of it is seen then. Null: the board does not
    * follow from the one before (one looks back), and all of it is there at once. */
   lands: number | null;
@@ -75,6 +76,9 @@ export interface Play<B extends Board = Board> {
    * have not been made yet. `laying`: how far that is, null when nothing is asked so; `going`: they are being made. */
   laid: ReadonlyMap<string, number>;
   laying: (Laying & { going: boolean }) | null;
+  /** How many fewer than the most of a thing go along with a move (`GameModule.brings`), for as long as it is held. */
+  fewer: ReadonlyMap<string, number>;
+  takeFewer: (id: string, fewer: number) => void;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
   /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
@@ -87,7 +91,7 @@ export interface Play<B extends Board = Board> {
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
-  pressedAt: MutableRefObject<{ x: number; y: number }>;
+  pressedAt: MutableRefObject<{ x: number; y: number; at?: number }>;
   /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
   landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 

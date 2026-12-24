@@ -80,19 +80,35 @@ const APART_MOST = 115;
 export const leavesDeck = (nth: number, of: number): number => nth * Math.min(APART_MOST, (DEALT_MS - DRAWN_MS) / Math.max(1, of - 1));
 
 const PARTS = 12;
-/** Drawn: out of the deck in a bow, its back first, and halfway it turns over. `back` is seen for the first half of the time, `face` after it. */
-export function drawn(x: number, y: number, grown: number): { face: Keyframe[]; back: Keyframe[]; ms: number } {
+/** Drawn: out of the deck in a bow, its back first, and halfway it turns over. `back` is seen for the first half of the time, `face` after it.
+ * `open`: it lay there face up already, and there is nothing to turn over. */
+export function drawn(x: number, y: number, grown: number, open = false): { face: Keyframe[]; back: Keyframe[]; ms: number } {
   const bow = 70 * Math.min(1, Math.hypot(x, y) / 500);
   const at = (i: number, turn: number, offset: number): Keyframe => {
     const t = i / PARTS, left = (1 - t) ** 2.2;
     return { translate: `${x * left}px ${y * left - bow * Math.sin(Math.PI * t)}px`, scale: String(1 + (grown - 1) * left), rotate: `0 1 0 ${turn}deg`, offset, zIndex: 40 };
   };
+  if (open) return { ms: DRAWN_MS, back: [], face: Array.from({ length: PARTS + 1 }, (_, i) => at(i, 0, i / PARTS)) };
   const half = PARTS / 2, steps = Array.from({ length: half + 1 }, (_, i) => i);
   return {
     ms: DRAWN_MS,
     back: steps.map((i) => at(i, (i / half) * 90, i / half)),
     face: [{ ...at(half, -90, 0), opacity: 0, easing: 'step-end' }, ...steps.map((i) => ({ ...at(half + i, (i / half) * 90 - 90, 0.5 + i / PARTS), opacity: 1 }))],
   };
+}
+
+/** A hand's row: `mid` is the card that lies in the middle of the hand (between two, a half), `step` px and `deg` degrees from one to the next. */
+export interface Row { n: number; mid: number; step: number; deg: number; closed: boolean }
+
+/**
+ * The row while one's own turn runs. A card that goes leaves those on its left where they lie, and the others close up to them: centred again
+ * after each, the next card of a chain of four was never where one had looked (Kindling, 2026-12-24). What is drawn meanwhile comes on
+ * at the right, and moves the row no further than it must. `fresh` is the row in the middle, `room` how far from there its first and its last may lie.
+ */
+export function rowOf(was: Row | null, fresh: Row, room: number): Row {
+  const { n } = fresh;
+  if (!was?.step || (n > was.n && !was.closed) || (n - 1) * was.step > 2 * room + 0.5) return fresh;
+  return { ...was, n, closed: was.closed || n < was.n, mid: Math.max(was.mid, n - 1 - room / was.step) };
 }
 
 /** Where a hand's cards make room beside the one that is up: px to the side for a card `i`, `up` being the raised one. */

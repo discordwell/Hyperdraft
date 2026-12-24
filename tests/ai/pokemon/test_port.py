@@ -266,6 +266,17 @@ def test_a_plate_of_a_pokemon_that_puts_counters_says_how_many_and_who_falls():
     assert "bench_counters" not in plate(position([("Dragapult ex", "RP")], ["Iron Hands ex"]), 0, "Phantom Dive")
 
 
+def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thrown():
+    """"Up to 180" stood on Chien-Pao ex with one Energy of four thrown, where 240 could still come (2026-12-24)."""
+    g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], ["Charizard ex"])
+    C.make(g, ("attack", "0"))
+    for thrown in range(4):
+        a = plate(g, 0, "Hail Blade")
+        assert (a["now"], a["now_most"], GAME.board(g, SEATS[0])["ask"]["comes_to"]) == (60 * thrown, 240, 60 * thrown) and "made_of" not in a
+        C.make(g, next(m for m in C.moves(g) if m[0] == "pick"))
+    assert g.asked is None and g.seats[1].active.damage == 240
+
+
 def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
     arrow = lambda *theirs: plate(position([("Fezandipiti ex", "DDD")], theirs), 0, "Cruel Arrow")
     assert arrow("Mimikyu", "Ralts")["now_most"] == 100 and "nothing" not in arrow("Mimikyu", "Ralts")
@@ -370,6 +381,7 @@ def alone(g: C.Game) -> list[str]:
     """What the table answers by itself from here, in the words the person reads."""
     said = []
     while (only := GAME.only(g)) is not None:
+        assert only[1] in GAME.board(g, SEATS[g.asked.seat])["cards"]  # by this the table knows that it is not the other side's to see
         said.append(next(m.label for m in PORT.legal(g, PORT.decision(g)) if m.id == "|".join(only)))
         C.make(g, only)
     return said
@@ -449,6 +461,28 @@ def test_no_question_is_asked_whose_every_answer_leads_to_the_same_table():
                     pass
             C.make(g, listed[0] if len(listed) == 1 else policy.best(g, seat, listed))
     assert seen["alone"] > 20 and seen["asked"] > 200, seen
+
+
+@pytest.mark.parametrize("hurt, gives", [
+    ((60, 0, 0), {0: 3}),
+    ((60, 10, 20), {0: 3, 1: 1, 2: 2}),
+    ((0, 20, 20), {1: 2}),  # the same to the last point: the rules take the first
+])
+def test_the_page_knows_whose_damage_counters_stand_ready_and_how_many(hurt, gives):
+    """It answers from whom and how many with the press on whom they are for: what it says must be what is asked."""
+    g = position([("Munkidori", "D", hurt[0]), ("Mimikyu", "", hurt[1]), ("Mimikyu", "", hurt[2])], ["Miraidon ex"])
+    mine, theirs = [m.id for m in g.seats[0].mons()], g.seats[1].active.id
+    ready = {mine[i]: n for i, n in gives.items()}
+    giver, most = next(iter(ready.items()))
+    assert GAME.board(g, "p1")["cards"][mine[0]]["gives"] == ready
+    C.make(g, ("ability", mine[0], theirs))
+    if len(ready) > 1:
+        assert GAME.board(g, "p1")["ask"]["gives"] == ready and set(g.asked.options) == set(ready)
+        C.make(g, ("pick", giver))
+    assert g.asked.options == tuple(str(n) for n in range(most, 0, -1))
+    C.make(g, ("pick", str(most)))
+    after = GAME.board(g, "p1")["cards"]
+    assert after[theirs]["damage"] == 10 * most and "gives" not in after[mine[0]]
 
 
 def test_who_is_seen_to_fall_at_a_question_is_knocked_out_whatever_is_answered():

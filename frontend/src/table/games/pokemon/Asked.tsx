@@ -3,8 +3,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
+import { between } from './gives';
 import { Tray } from './lay';
-import { Bead } from './signs';
+import { Bead, Counters } from './signs';
 import { Scan } from './Mon';
 import type { Card, PokemonBoard, Question } from './types';
 
@@ -84,6 +85,7 @@ const WORDS: [RegExp, string][] = [
   [/^Discard .*: (\d+) more$/, 'Discard it: +$1'],
   [/^Put .+ on the Bench$/, 'Bench it'],
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
+  [/^Take from .+$/, 'Take them'], // the counters stand on whom they come from
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
 ];
 export const pickWord = ({ label, kind }: Move, { ask }: PokemonBoard) => {
@@ -126,7 +128,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   useWayFor(box);
   const { ask } = board;
   const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
-  if (table.lookingBack) return null;
+  if (table.lookingBack || (between(board) && !table.yours)) return null; // answered with the press before it: nothing lies over what flies
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;
@@ -148,7 +150,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
     )}
     {ask.lay ? <Tray board={board} /> : <div ref={box} className="pk-asked" data-asks="" data-big={ask.where === 'words' ? '' : undefined} data-place={ask.where === 'words' ? undefined : !board.you.active ? 'active' : board.phase === 'setup' ? 'bench' : undefined}
       onClickCapture={(e) => setAnswer((e.target as Element).closest<HTMLElement>('[data-move]')?.dataset.move ?? null)}>
-      <strong>{ask.words}</strong>
+      {typeof ask.comes_to === 'number' ? <span className="pk-comes-to" role="img" aria-label={`${ask.comes_to} damage`} data-own-touch="" data-say={`${ask.words}.`}><Counters n={ask.comes_to} /></span> : <strong>{ask.words}</strong>}
       {words.map((m) => (answered ? <button key={m.id} type="button" className="t-button t-main" disabled data-answer={m.id === answer ? '' : undefined}>{said(m)}</button> : <MoveButton key={m.id} move={m} className="t-main">{said(m)}</MoveButton>))}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
     </div>}

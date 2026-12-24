@@ -8,10 +8,10 @@ import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent-ways';
-import { TERMS, aboutCard, asksFor, cause, tell } from './words';
+import { TERMS, aboutCard, asksFor, cause, headOf, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
-import { elsewhere, leads } from './leads';
+import { elsewhere, leads, moves } from './leads';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
@@ -37,6 +37,7 @@ export default defineGame<Scp>({
   line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
   credit: <Credit />,
   wiki: true,
+  heads: headOf,
   theme: {
     '--t-ground': '#d9d5c8', '--t-ink': '#35342f', '--t-ink-2': '#6b685d', '--t-panel': '#f6f2e6', '--t-panel-ink': '#2b2a25', '--t-line': '#b9b4a3',
     '--t-accent': '#2f6d63', '--t-accent-ink': '#f6f2e6', '--t-can': '#f0d64a', '--t-aim': '#f0d64a', '--t-good': '#2f6d63', '--t-bad': '#c2183a', '--t-radius': '5px',
@@ -57,9 +58,10 @@ export default defineGame<Scp>({
   uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
   calmDeck: true,
   leads,
+  moves,
   elsewhere,
   asksFor,
-  atOnce: (move, _board, touch) => !touch && move.kind === 'heat', // more than twenty times a match: the +1 has stood there since the mouse came, and Undo takes it back
+  atOnce: (move, _board, touch) => !touch && /^(heat|lock)$/.test(move.kind), // more than twenty times a match: the +1 or the lock has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
     { title: 'Lock it up, or steal it', text: 'The guards put heat on a monster until they can lock it up. The thieves break in before that. At each door the guards may pay to close it, and the thieves pay to break it or turn back.', picture: <BreakScreen /> },

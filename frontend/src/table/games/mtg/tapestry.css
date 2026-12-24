@@ -39,8 +39,8 @@
 .ty-fig .ty-tuft { inset: auto; left: 50%; bottom: calc(var(--u) * -14); transform: translateX(-50%); }
 .ty-fig[data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)); }
 .ty-cloud { position: absolute; left: 4%; width: 92%; bottom: calc(var(--u) * -10); }
-.ty-fig[data-tapped] .ty-lift { transform: rotate(11deg); }
-.ty-fig[data-tapped][data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
+.ty-fig:is([data-tapped], [data-pays]) .ty-lift { transform: rotate(11deg); }
+.ty-fig:is([data-tapped], [data-pays])[data-air] .ty-lift { transform: translateY(calc(var(--u) * -28)) rotate(11deg); }
 .ty-fig[data-doom=''] .ty-on { opacity: 0; }
 .ty-fig[data-doom=''] .ty-off { opacity: 1; }
 .ty-fig[data-doom=away]:not(.t-moving > *) .ty-lift { opacity: .5; filter: grayscale(.8); } /* exiled: it grows pale, and stays whole */
@@ -112,6 +112,10 @@
 .ty-loose { position: absolute; left: 0; top: 0; font-size: calc(var(--u) * 25); color: var(--cream); } .ty-loose > * { position: absolute; translate: -50% -50%; } .ty-loose .mx-pip { font-family: Grenze, serif; }
 .ty-land[data-pays] > svg { transform: rotate(90deg) scale(.88); opacity: 1; } .ty-land[data-pays] { box-shadow: 0 0 calc(var(--u) * 6) calc(var(--u) * 1) #ffe9a9, 0 0 calc(var(--u) * 14) calc(var(--u) * 3) #ffdf8dcc; } .ty-land[data-pays] .ty-petals { transform: scale(.7); opacity: .3; }
 .ty-land[data-can=spot], .ty-land[data-aimed] { box-shadow: 0 0 calc(var(--u) * 5) calc(var(--u) * 1) #fff, 0 0 calc(var(--u) * 13) calc(var(--u) * 3) #ff9a7acc; }
+/* Pointed out, and yes not yet said to it: it alone is lit (the critic, 2026-12-24: of two flowers 34 px wide both glowed alike beside "This one"). */
+.ty:has([data-can=spot][data-aimed]) .ty-land[data-can=spot]:not([data-aimed]) { box-shadow: none; }
+.t-play:not([data-holding]) .ty:has([data-can=spot][data-aimed]) .ty-fig[data-can=spot]:not([data-aimed], [data-struck]) [data-for=spot] { visibility: hidden; }
+.ty-land[data-can=spot][data-aimed] { z-index: 6; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), 0 0 0 calc(var(--u) * 5) #fff, 0 0 calc(var(--u) * 16) calc(var(--u) * 7) #ff9a7a; } .ty-land[data-can=spot][data-aimed] > svg { scale: 1.16; }
 .ty-life { border-radius: 0; }
 .ty-pole { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
 /* None left: the pole snaps, leans over with what is nailed to it, and the rest of the banner falls (`Standard`). */
@@ -230,6 +234,7 @@
 .ty .mx-asked { left: 50%; top: calc(var(--u) * 372); bottom: auto; width: max-content; translate: none; transform: translate(-50%, -50%); z-index: 15; background: var(--cream); border-radius: 0; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 4) var(--cream), inset 0 0 0 calc(var(--u) * 5.4) #b99a63, 0 10px 34px #0d061399; }
 @media (min-width: 701px) { .ty:not([data-asks=middle]) .mx-asked { left: auto; right: calc(var(--u) * 14); top: calc(var(--u) * 336); max-width: calc(var(--u) * 344); transform: translateY(-50%); } .ty:not([data-asks=middle]) .mx-asked:not(.mx-ends) > div { display: grid; gap: calc(var(--u) * 8); } }
 .ty .mx-asked p { font: 700 calc(var(--u) * 25)/1.15 Grenze, serif; }
+.ty .mx-asked[data-about] { padding: calc(var(--u) * 14); animation-delay: .3s; } .ty .mx-asked[data-about] > span { flex: none; width: calc(var(--u) * 128); } .ty .mx-asked[data-about] :is(.mx-face, .ty-face) { width: 100%; } /* the card it asks about lies in it, once whoever asks stands */
 .ty .mx-asked .t-button { border-radius: 0; background: #e2d3ae; font: 700 calc(var(--u) * 22)/1.1 Grenze, serif; box-shadow: 0 0 0 1.5px var(--ink); } .ty .mx-asked .t-main { background: var(--gold); }
 .ty .mx-use { border-radius: 0; background: var(--cream); font: 700 calc(var(--u) * 21)/1.1 Grenze, serif; box-shadow: 0 0 0 2px var(--ink), 0 6px 22px #0d0613aa; } .ty .mx-use[data-aimed] { background: #ffe9a9; }
 .ty .mx-again { --w: calc(var(--u) * 84); left: calc(var(--u) * 250); bottom: calc(var(--u) * 12); flex-direction: column; } /* left of a full hand is room for one card: they lie on one another there, each with its name in view */
@@ -361,7 +366,7 @@
   .ty-through { right: calc(var(--u) * 14); top: calc(var(--u) * 8); font-size: calc(var(--u) * 27); } .ty-through .ty-blade { width: calc(var(--u) * 18); } .ty-through[data-big] { font-size: min(calc(var(--u) * 44), 44cqw); } .ty-through[data-big] .ty-blade { width: min(calc(var(--u) * 32), 30cqw); }
   .ty-through[data-down] { bottom: calc(var(--u) * 18); } .ty-through[data-big][data-down] { bottom: calc(var(--u) * 26); }
   .ty .mx-asked { top: 40%; max-width: 94%; } .ty:not([data-asks=middle]) .mx-asked { top: auto; bottom: calc(var(--u) * 58); transform: translateX(-50%); } .ty[data-asks=above] .mx-asked { bottom: calc(var(--u) * 190); }
-  .ty .mx-asked p { font-size: calc(var(--u) * 18); } .ty .mx-asked .t-button { font-size: calc(var(--u) * 18); }
+  .ty .mx-asked p { font-size: calc(var(--u) * 18); } .ty .mx-asked .t-button { font-size: calc(var(--u) * 18); } .ty .mx-asked[data-about] > span { width: calc(var(--u) * 88); }
   .ty[data-first] .ty-hand { --t-card-w: calc(var(--u) * 90); width: 100%; } .ty[data-first] .mx-asked p { font-size: calc(var(--u) * 19.5); }
   .ty[data-first] :is(.mx-answers, .ty-buttons) { width: calc(100% - var(--u) * 24); } .ty[data-first] :is(.mx-answers, .t-controls) { gap: calc(var(--u) * 9); }
   .t-table .ty[data-first] :is(.mx-answers, .t-controls) > :is(.t-button, .t-undo.t-button) { flex: 1 1 0; width: auto; min-height: calc(var(--u) * 68); padding: 0 calc(var(--u) * 6); font-size: calc(var(--u) * 24); }

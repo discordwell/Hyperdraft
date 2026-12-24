@@ -34,6 +34,8 @@ const POISED = 0.45;
 const FAR = { drive: 1.7, hold: 1.7, home: 2 };
 /** The blow that ends the match: whoever struck stays in the cloth for so long and nothing moves; then the banner falls, and he goes home (2026-12-24). In ms, at any pace. */
 export const BREATH = 480;
+/** What never sprang comes out of its envelope when the match is over: so long after the last board is there, for in the breath nothing moves and then all look at the banner. In ms, at any pace. */
+export const OPENS_AFTER = 1000, OPENS_MS = 520;
 
 export function timing(weight: Weight, beatMs: number, poised = false, far = false): Timing {
   const k = Math.max(0.5, Math.min(1.15, beatMs / EASY)), { drive, hold, home } = far ? FAR : { drive: 1, hold: 1, home: 1 };
@@ -90,6 +92,13 @@ export function takenAt(beat: Beat | null | undefined, beatMs: number, at: (id: 
 
 /** What an order throws has got there after this long at the usual pace. */
 export const FLIES_MS = 350;
+/** All others are painted looking to the right. */
+export const LOOKS_LEFT = /^(hedgehog|bear-cub)$/;
+
+/** How long the page waits for one who is woken, and for one who is told that he may not block; the end of it goes on beside what comes next. */
+export const WAKES_MS = 470, BARS_MS = 380;
+/** So long the clock rings beside him. */
+export const RINGS_MS = 420;
 /** How long a Trader that comes is filled with air, by what it costs; and from when on it hangs there and may act, its way down with it. */
 export const fillsMs = (cost: number): number => 430 + 60 * Math.min(7, cost);
 export const comesMs = (cost: number): number => 300 + 0.62 * fillsMs(cost);

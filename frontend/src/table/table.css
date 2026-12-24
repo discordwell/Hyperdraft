@@ -76,7 +76,7 @@
 .t-lesson > p { grid-column: 2; align-self: start; padding: 11px 34px 13px; border-radius: 0 0 var(--t-radius) var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 5px 16px rgb(0 0 0 / .28); font: 700 23px/1.15 var(--t-display); text-align: center; text-wrap: balance; transform-origin: 50% 0; animation: t-lesson-said .38s cubic-bezier(.2, .9, .3, 1.15); }
 .t-lesson > p:empty { visibility: hidden; }
 .t-lesson[data-ticked] > p { filter: brightness(.86); transition: filter .3s; }
-.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; } .t-lesson > .t-button:not(.t-main) { background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
+.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
 .t-lesson-steps { display: flex; gap: 8px; }
 .t-lesson-steps i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--t-ink) 28%, transparent); transition: background .3s, scale .3s; }
 .t-lesson-steps i[data-is=done] { background: var(--t-ink); }
@@ -271,7 +271,6 @@
   .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--t-ground); } /* it takes its own room, so nothing stays under it */
   .t-lesson { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; height: 64px; padding: 0 6px 6px; }
   .t-lesson > p { grid-column: 1; align-self: stretch; align-content: center; padding: 14px 10px 3px 12px; font-size: 16.5px; line-height: 1.1; text-align: left; }
-  .t-table .t-lesson.t-lesson > p[data-long] { padding-block: 14px 0; font-size: 13.5px; line-height: 1.02; }
   .t-lesson-steps { position: absolute; z-index: 1; left: 19px; top: 6px; gap: 6px; }
   .t-lesson-steps i { width: 7px; height: 7px; background: color-mix(in srgb, var(--t-panel-ink) 25%, transparent); }
   .t-lesson-steps i[data-is=done] { background: var(--t-panel-ink); }
@@ -304,7 +303,11 @@
 .t-guest-wait i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: t-guest-wait 1.4s ease-in-out infinite; }
 .t-guest > .t-button { align-self: flex-start; }
 .t-watch { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
-.t-watch input { width: 20px; height: 20px; accent-color: var(--t-accent); }
+.t-watch input { appearance: none; display: grid; place-content: center; flex: none; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 2px solid color-mix(in srgb, currentColor 62%, transparent); border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; cursor: pointer; } /* in the hand of each door, and not the browser's own */
+.t-watch input::before { content: ''; width: 12px; height: 6px; border: solid currentColor; border-width: 0 0 3px 3px; translate: 0 -2px; rotate: -45deg; scale: 0; transition: scale .12s cubic-bezier(.3, 1.6, .5, 1); }
+.t-watch:hover input { border-color: currentColor; }
+.t-watch input:checked { border-color: var(--t-accent); background: var(--t-accent); color: var(--t-accent-ink); }
+.t-watch input:checked::before { scale: 1; }
 .t-said { position: absolute; z-index: 49; top: calc(var(--t-strip) + 10px); left: 12px; max-width: min(340px, 60%); padding: 10px 14px; border: 0; border-radius: 4px 16px 16px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .3); font: inherit; font-size: 15px; text-align: left; overflow-wrap: anywhere; cursor: pointer; animation: t-rise .2s cubic-bezier(.2, .8, .25, 1); }
 .t-said[data-side=you] { top: auto; bottom: 30%; }
 @keyframes t-guest-wait { 50% { opacity: .2; } }

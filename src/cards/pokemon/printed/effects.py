@@ -252,10 +252,10 @@ def _hail(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> Non
     if not options:
         g.hit(me, 60 * thrown)
         return
-    target = foe(g, me).active
-    g.ask(me, "energy", f"Hail Blade: {60 * thrown} damage so far", options, _hailed, thrown, floor, where="energy",
-          stop=f"Strike for {g.dealt(me, g.seats[me].active, target, 60 * thrown)}", label="Discard {}: 60 more",
-          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade")
+    now, then, most = (g.dealt(me, g.seats[me].active, foe(g, me).active, 60 * n) for n in (thrown, thrown + 1, thrown + hail_most(g, me, mons[0]) // 60))
+    g.ask(me, "energy", f"Hail Blade does {now} damage now. Each Water Energy you discard adds {then - now}", options, _hailed, thrown, floor,
+          where="energy", stop=f"Strike for {now}", label=f"Discard {{}}: {then - now} more",
+          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade", comes_to=(now, most))
 
 
 def _hailed(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> None:
@@ -568,14 +568,18 @@ def brain_can(g: Game, me: int, m: Mon) -> Optional[str]:
     return None if any(x.damage for x in g.seats[me].mons()) else "None of yours has damage"
 
 
+def brain_gives(g: Game, me: int) -> dict[str, int]:
+    """From whom Adrena-Brain may take damage counters, and how many at most."""
+    return {m.id: min(3, counters_on(m)) for m in g.seats[me].mons() if m.damage}
+
+
 def adrena_brain(g: Game, me: int, mid: str, target: str) -> None:
-    hurt = [x.id for x in g.seats[me].mons() if x.damage]
-    g.ask(me, "target", "Adrena-Brain: take damage counters from", hurt, _brain_from, target, label="Take from {}",
+    g.ask(me, "target", "Adrena-Brain: take damage counters from", brain_gives(g, me), _brain_from, target, label="Take from {}",
           source="Adrena-Brain")
 
 
 def _brain_from(g: Game, me: int, pick: str, target: str) -> None:
-    most = min(3, counters_on(g.mon(pick)))
+    most = brain_gives(g, me)[pick]
     g.ask(me, "count", "Adrena-Brain: how many?", tuple(str(n) for n in range(most, 0, -1)), _brain_move, pick, target,
           where="words", words=tuple(f"Move {n} damage counter{'s' if n > 1 else ''}" for n in range(most, 0, -1)),
           source="Adrena-Brain")

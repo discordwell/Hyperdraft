@@ -74,6 +74,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); }); // the page's own test world has none; some tests lend it one
 
 /** Told of every picture there is: this page's MutationObserver goes by a timer, and on a busy machine passes some over. */
 let drawn: (() => void) | null = null;
@@ -92,6 +93,12 @@ async function sit(ready = 'Bolt') {
 const under = (el: Element) => { document.elementFromPoint = () => el; };
 const point = (type: string, on: Element | Window, x: number, y: number, pointerType = 'mouse', pointerId = 1) =>
   fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType, pointerId }));
+/** A button pressed as a mouse does it: down, up and the click. */
+const pushButton = (on: Element, x = 600, y = 500) => {
+  point('pointerdown', on, x, y);
+  point('pointerup', on, x, y);
+  fireEvent.click(on, { detail: 1, clientX: x, clientY: y });
+};
 const moves = () => sent.filter((s) => s.path.endsWith('/move')).map((s) => s.body.move);
 
 describe('a match in the page', () => {
@@ -400,7 +407,7 @@ describe('a match in the page', () => {
 
   // The release never came to the page (the window lost the mouse), and the next click was taken for it (2026-12-22).
   it('a drag whose end the page never saw is over at the next press', async () => {
-    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
     await sit('Rock');
     const rock = screen.getByLabelText('Rock');
     const table = document.querySelector('.t-board')!;
@@ -416,7 +423,7 @@ describe('a match in the page', () => {
 
   // A thumb resting on the board was lifted, and the card the other finger held over the hand was played (2026-12-22).
   it('on a phone another finger neither lets go of a card nor moves it', async () => {
-    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
     await sit('Rock');
     const rock = screen.getByLabelText('Rock');
     const table = document.querySelector('.t-board')!;
@@ -502,7 +509,7 @@ describe('a match in the page', () => {
       await sit('Ant');
       for (const name of ['Ant', 'Imp']) click(name);
       await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the click that brought it up
-      fireEvent.click(screen.getByText('End turn'), { detail: 1 });
+      pushButton(screen.getByText('End turn'));
       expect(moves()).toEqual(['a-imp']);
       moved = hand(1, []);
       await back();
@@ -664,6 +671,30 @@ describe('a match in the page', () => {
       expect(sent.filter((x) => x.path.endsWith('/undo'))).toEqual([]);
     });
 
+    // "+1/+1 counter on up to two creatures", and two cards to throw away, were asked one after the other (Magic's draft, 2026-12-24).
+    it('where each takes one, a second press takes it back, and fewer than could be are ended with "no more"', async () => {
+      const none = move('none', { kind: 'choose' }), upTo = (b: Board & { due?: number }, laid: ReadonlyMap<string, number>) => (b.due ? { due: b.due, ready: true, once: true, stop: 'none', word: laid.size ? `Put ${laid.size}` : 'None' } : null);
+      vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, Board: Laid, lays: upTo } as unknown as Parameters<typeof defineGame>[0]));
+      first = page([step(0, asks(2))], { moves: [put('imp'), put('orc'), none] });
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/move')) moved = moves().length ? page([step(2, board({}, { units: ['imp', 'orc'] }))], { moves: [MOVES[2]] }) : page([step(1, asks(1))], { moves: [put('orc'), none] });
+        return answer(url, init);
+      });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await screen.findByRole('button', { name: 'None' });
+      await act(() => new Promise((done) => { setTimeout(done, 20); }));
+      touch('Orc');
+      touch('Imp');
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '1']);
+      await act(() => new Promise((done) => { setTimeout(done, 400); })); // two quick ones on one thing are one
+      touch('Orc');
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '0']);
+      expect(screen.queryByRole('button', { name: 'none' })).toBeNull(); // the big button says that, and no choice with one answer comes up
+      fireEvent.click(screen.getByRole('button', { name: 'Put 1' }));
+      await waitFor(() => expect(moves()).toEqual(['put imp', 'none']));
+    });
+
     it('is made as it lies once the rest can change nothing', async () => {
       await start();
       touch('Orc');
@@ -674,14 +705,51 @@ describe('a match in the page', () => {
     });
   });
 
-  it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
+  // Munkidori's damage counters were four presses, and the last answer was three as good as always (Pokémon, a critic, 2026-12-24).
+  it('an answer that stands ready goes with the press, less if so wanted, is foreseen with it, and Undo takes both back', async () => {
+    const asks = board({ asks: true }), hurt = board({}, { life: 7 });
+    const Ready = () => { const { takeFewer, fewer } = usePlay(); return <><Small /><button type="button" onClick={() => takeFewer('imp', 1)}>{`one fewer than ${3 - (fewer.get('imp') ?? 0)}`}</button></>; };
+    vi.mocked(loadGame).mockResolvedValue(defineGame({
+      ...small, Board: Ready, brings: (m, _, fewer) => (m.id === 'bolt-imp' ? [`count ${3 - (fewer.get('imp') ?? 0)}`] : []), between: (b) => 'asks' in b,
+    } as Parameters<typeof defineGame>[0]));
+    let at = 0;
+    const answer = fetch, can = { can: true, why: null }, count = [3, 2, 1].map((n) => move(`count ${n}`, { kind: 'pick' }));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (/\/(move|undo)$/.test(url)) {
+        at++;
+        moved = url.endsWith('/undo') ? (at === 3 ? page([step(3, asks, { kind: 'undo', undoes: 1 })], { moves: count, undo: can }) : page([step(4, board(), { kind: 'undo', undoes: 0 })]))
+          : at === 1 ? page([step(1, asks)], { moves: count, undo: can }) : page([step(2, hurt)], { undo: can });
+      }
+      return answer(url, init);
+    });
+    await sit();
+    under(screen.getByLabelText('Bolt'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointerup', window, 10, 200);
+    fireEvent.click(screen.getByRole('button', { name: 'one fewer than 3' }));
+    expect(screen.getByRole('button', { name: 'one fewer than 2' })).toBeTruthy(); // it is still held
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(sent.filter((x) => x.path.endsWith('/preview')).map((x) => x.body.move)).toContain('bolt-imp\ncount 2'));
+    point('pointerdown', screen.getByLabelText('Imp'), 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'count 2']));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Undo/ })).not.toHaveAttribute('aria-disabled'), { timeout: 4000 });
+    expect(screen.getByRole('button', { name: 'one fewer than 3' })).toBeTruthy(); // the most stands ready again
+    fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
+    await waitFor(() => expect(sent.filter((x) => x.path.endsWith('/undo'))).toHaveLength(2));
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'), { timeout: 4000 });
+  });
+
+  // Turning a monster up took three touches: on it, on the only button there was, and on that again (Yu-Gi-Oh! on a phone, 2026-12-24).
+  it('the only line of a touched thing\'s menu shows at once what it does, and the next touch takes it', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
     const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
     touch(screen.getByLabelText('Cub'));
     const line = await screen.findByRole('button', { name: /^Roar/ });
     await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
-    touch(line);
+    await waitFor(() => expect(sent.filter((s) => s.path.endsWith('/preview')).map((s) => s.body.move)).toEqual(['roar']));
     expect(moves()).toEqual([]);
     touch(line);
     await waitFor(() => expect(moves()).toEqual(['roar']));
@@ -975,6 +1043,22 @@ describe('a match in the page', () => {
       expect(sheet()).toHaveTextContent('It goes out without oil.');
     });
 
+    // "Up to 3 doors can stand here" lay over the last page of SCP and did not go, the mouse at rest where it had pressed (2026-12-24).
+    it('says nothing over the last page of what lay under a mouse at rest', async () => {
+      await sit();
+      const lamp = screen.getByText('3');
+      under(lamp);
+      point('pointermove', lamp, 320, 120);
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
+      fireEvent.click(screen.getByRole('button', { name: 'End turn' }));
+      expect(await screen.findByText('You lost', undefined, { timeout: 5000 })).toBeInTheDocument();
+      point('pointermove', lamp, 323, 121); // the hand that pressed is not quite still
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      expect(sheet()).toBeNull();
+    });
+
     // Depths' shields stand only while a boat is taken up, and no mouse could ask them (depths-9 and cats-9, 2026-12-24).
     it('asked by a mouse at rest with a card taken up by a click, it is told, and nothing else is', async () => {
       await sit();
@@ -1029,7 +1113,6 @@ describe('a match in the page', () => {
     // "Day next" told of the table that lies under it, and a mob's number of the one beside it (a critic, 2026-12-23).
     describe('of what lies on each other the uppermost is told, also where it lets the pointer through', () => {
       const drawn = (...all: Element[]) => { document.elementsFromPoint = () => all; };
-      afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); });
 
       it('a sign over a card, to a finger and to a mouse, and the card again beside it', async () => {
         await sit();
@@ -1131,6 +1214,103 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
     point('pointercancel', window, 40, 120, 'touch');
     expect(moves()).toEqual([]);
+  });
+
+  // Depths on a phone, 24 December 2026: a boat of the hand had been read, then their Flagship; pulled from its plate, the boat came along and stayed
+  // held, and the finger that went down on "Put back" came up on "End turn".
+  it('what was read before does not come along with a later finger', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt');
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await waitFor(() => expect(document.querySelector('.t-read')).not.toBeNull());
+    point('pointerup', window, 10, 200, 'touch');
+    const plate = document.querySelector('.t-read')!;
+    under(plate);
+    point('pointerdown', plate, 30, 150, 'touch');
+    point('pointermove', window, 60, 60, 'touch');
+    expect(bolt.dataset.held).toBeUndefined();
+    point('pointerup', window, 60, 60, 'touch');
+  });
+
+  it('a button that comes up under a finger already down is not pressed by it, however long that stays', async () => {
+    const { useState } = await import('react');
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Turns() {
+      const [back, setBack] = useState(true);
+      return <><Small />{back ? <button type="button" onPointerDown={() => setBack(false)}>Back</button> : <MoveButton move={move('roar', { kind: 'power' })}>Roar</MoveButton>}</>;
+    } });
+    await sit();
+    point('pointerdown', screen.getByText('Back'), 5, 5, 'touch');
+    await act(() => new Promise((done) => { setTimeout(done, 400); }));
+    const roar = screen.getByText('Roar');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    expect(moves()).toEqual([]);
+    point('pointerdown', roar, 5, 5, 'touch');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+
+  // The draft on a phone, 24 December 2026: under the hand there is a free strip, and Mulldrifter, let go there to be put back, was cast.
+  it.each([['on the table', 300, ['rock']], ['on the hand', 640, []], ['under the hand', 740, []]])('a card let go %s', async (_, y, made) => {
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
+    await sit();
+    const rock = screen.getByLabelText('Rock');
+    const sizes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return this.matches('[data-hand]') ? new DOMRect(0, 600, 390, 100) : new DOMRect(0, 0, 0, 0); });
+    under(rock);
+    point('pointerdown', rock, 195, 640, 'touch');
+    point('pointermove', window, 195, 400, 'touch');
+    expect(rock.dataset.held).toBe('drag');
+    under(document.querySelector('.t-board')!);
+    point('pointermove', window, 195, y, 'touch');
+    point('pointerup', window, 195, y, 'touch');
+    sizes.mockRestore();
+    await act(() => new Promise((done) => { setTimeout(done, 40); }));
+    expect(moves()).toEqual(made);
+  });
+
+  // Whoever read one card and went on along the hand to the next aimed with the first, all the way across (SCP and Nine Fires on a phone, 2026-12-24).
+  it('a finger that reads a card and goes on along the hand reads the next, and up out of it takes that one', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt'), rock = screen.getByLabelText('Rock'), read = () => document.querySelector('.t-read')?.getAttribute('aria-label');
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await waitFor(() => expect(read()).toBe('Bolt'));
+    under(rock);
+    point('pointermove', window, 60, 196, 'touch');
+    expect([read(), bolt.dataset.held]).toEqual(['Rock', undefined]);
+    under(bolt);
+    point('pointermove', window, 12, 198, 'touch');
+    expect(read()).toBe('Bolt');
+    point('pointermove', window, 14, 120, 'touch');
+    expect([read(), bolt.dataset.held]).toEqual([undefined, 'drag']);
+    point('pointercancel', window, 14, 120, 'touch');
+    expect(moves()).toEqual([]);
+  });
+
+  // One's own figure, no card: rested on, its number was explained, and from then on it stayed where it was however far the finger went (Minecraft, 2026-12-24).
+  it('what is no card comes along too when it is pulled while a sign on it is explained', async () => {
+    const strike = move('strike', { kind: 'attack', source: 'me', targets: ['imp'] });
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Figure() {
+      const { bind } = usePlay();
+      return <><Small /><div ref={bind('thing:me')} data-thing="me"><i className="fist" data-say="You strike for 1">1</i></div></>;
+    } });
+    first = page([step(0, board())], { moves: [...MOVES, strike] });
+    await sit();
+    const fist = document.querySelector('.fist')!;
+    under(fist);
+    document.elementsFromPoint = () => [fist];
+    point('pointerdown', fist, 200, 400, 'touch');
+    await waitFor(() => expect(document.querySelector('.t-read')).toHaveTextContent('You strike for 1'));
+    under(document.querySelector('.t-board')!);
+    point('pointermove', window, 190, 300, 'touch');
+    expect(document.querySelector('.t-read')).toBeNull();
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 180, 200, 'touch');
+    point('pointerup', window, 180, 200, 'touch');
+    await waitFor(() => expect(moves()).toEqual(['strike']));
   });
 
   // Taken up on a phone, the first card of the hand lay over one's own life, and the reason why another cannot be played over the button beside it (2026-12-23).
@@ -1676,7 +1856,7 @@ describe('a match in the page', () => {
   });
 
   it('a card let go on its own ghost, where it is shown to go, is played', async () => {
-    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
     preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['rock'] } }) };
     await sit('Rock');
     under(document.querySelector('.t-board')!);
@@ -1950,7 +2130,7 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
     await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
     expect(screen.queryByText('Next')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    pushButton(screen.getByRole('button', { name: 'End turn' }));
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
@@ -1977,7 +2157,7 @@ describe('a match in the page', () => {
     expect(screen.getByLabelText('Rock').dataset.can).toBe('use');
     expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(false);
     expect([screen.queryByText('Thinking'), screen.queryByText('Beta is thinking')]).toEqual([null, null]);
-    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    pushButton(screen.getByRole('button', { name: 'End turn' }));
     await pause(60);
     expect(moves()).toEqual(['bolt-imp']);
     answer();
@@ -2002,6 +2182,23 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
   });
 
+  // Minecraft on a phone: "Loses Spider" lay over the "-2" of the blow before it, a number that game draws in its own world (2026-12-24).
+  it('what is said of a move stands under a number that still floats there, whoever drew it', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    const number = Object.assign(document.createElement('span'), { className: 't-float', textContent: '−2' }), y = window.innerHeight * 0.42;
+    Object.assign(number.style, { left: `${window.innerWidth / 2 + 20}px`, top: `${y + 4}px` });
+    document.querySelector('.t-play')!.append(number);
+    moved = page([step(1, board(), { source: 'bolt', targets: [], beats: [{ kind: 'lose', words: 'Loses Spider', lasts: 2 }] as unknown as Beat[] })]);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    const said = await screen.findByText('Loses Spider');
+    expect(parseFloat(said.style.top)).toBeGreaterThanOrEqual(y + 4 + 40);
+    number.remove();
+  });
+
   // The button that ends the turn comes back when the card has been let go. Who was on it by then and pressed at once was
   // not heard: only a second press where the first one was is not meant for it (2026-12-22, Finance).
   it('a press on End turn counts, however soon after the card it comes', async () => {
@@ -2019,7 +2216,7 @@ describe('a match in the page', () => {
     const end = document.querySelector('.t-end')!;
     point('pointerdown', end, 600, 500);
     point('pointerup', end, 600, 500);
-    fireEvent.click(end, { detail: 1, clientX: 600, clientY: 500 });
+    pushButton(end);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
@@ -2080,7 +2277,7 @@ describe('a match in the page', () => {
 
   // The key's own repeat was the second act (2026-12-22).
   it('Enter held down on a card takes it up and does not play it', async () => {
-    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
     await sit('Rock');
     const rock = screen.getByLabelText('Rock');
     act(() => rock.focus());
@@ -2131,7 +2328,7 @@ describe('a match in the page', () => {
       return <><Small />{table.moves.some((m) => m.kind === 'strike') && table.moves.filter((m) => m.kind === 'end_turn').map((m) => <MoveButton key={m.id} move={m}>Not yet</MoveButton>)}</>;
     };
     vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Beside, endMove: (list) => list.find((m) => m.kind === 'strike') ?? list.find((m) => m.kind === 'end_turn') } as typeof small);
-    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
     moved = page([step(1, board())], { moves: [move('strike', { kind: 'strike' }), MOVES[2]] });
     await sit('Rock');
     const table = document.querySelector('.t-board')!;

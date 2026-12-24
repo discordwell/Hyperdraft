@@ -40,6 +40,31 @@ def test_a_door_in_the_hand_says_what_closing_it_will_take(deck):
     assert (told["cost"] != told["printed"]) == bool(told["cost_by"]) and set(told["cost_by"]) <= {s.cards[s.table[GUARDS][0]].name}
 
 
+# "Close it -1" stood before a door Marshal Rane Cross then broke for nothing, and he stood hidden behind two others (2026-12-24).
+@pytest.mark.parametrize("crew", [["Marshal Rane Cross", "Chief Sato"], ["Chief Sato"], []])
+@pytest.mark.parametrize("kind", ["wall", "shot"])
+def test_the_guards_are_told_who_breaks_the_door_they_may_close_and_for_what(kind, crew):
+    s = site("blackfiles")
+    door = hold(s, GUARDS, is_door(kind))
+    s.money = [20, 20]
+    laid(s, hold(s, GUARDS, lambda card: card.kind != MONSTER and not card.door), 3, 0, door)
+    for name in crew:
+        in_play(s, THIEVES, name)
+    s.do(("run", 3))
+    assert s.to_move() == (GUARDS, "close")
+    told = seen(s)["run"]["closed"]
+    assert seen(s, "thieves")["run"]["closed"] is None
+    s.do(("close",))
+    assert seen(s)["run"]["closed"] is None  # it is their turn to choose
+    before, ways = s.money[THIEVES] + s.run.purse, []
+    for m in s.moves():
+        if m[0] == "break":
+            then = s.clone()
+            then.do(m)
+            ways.append((before - then.money[THIEVES] - (then.run.purse if then.run else 0), m[1]))
+    assert told == ({"by": f"k{min(ways)[1]}", "for": min(ways)[0]} if ways else {"by": None, "for": None})
+
+
 # A lie at no heat burned nothing at all, and nothing on the table said why (The Crowded Safehouse, 2026-12-23).
 def test_a_lie_says_what_it_takes_and_who_changed_that():
     for name, by in (("The Crowded Safehouse", {"cards": -1}), ("The Hostile Benefactor", {"pays": C.BAIL})):
@@ -162,3 +187,45 @@ def test_the_board_sends_the_other_reading_only_with_cards_of_the_other_side():
         assert any("across" in c for c in known if c["side"] != seat)
         for c in known:
             assert c.get("across", "") == (across(c["text"], SEATS.index(c["side"])) if c["side"] != seat else "")
+
+
+# The Midnight Directive gave them seven actions, and their dots said "0 left" (2026-12-24).
+@pytest.mark.parametrize("late, side", [(3, GUARDS), (-1, GUARDS), (-9, GUARDS), (0, GUARDS), (-2, THIEVES), (0, THIEVES)])
+def test_the_board_says_how_many_actions_the_next_turn_begins_with(late, side):
+    s = site()
+    if side == GUARDS:
+        pass_turn(s)
+    s.flags[C.LATE[side]] = late
+    told = seen(s, SEATS[1 - side])
+    assert told["you"]["actions_next"] == 0 < told["you"]["actions"], "their turn is on"
+    assert f"{told['foe']['actions_next']} actions next turn" in GAME.tell(told)
+    pass_turn(s)
+    assert s.acts == told["foe"]["actions_next"]
+
+
+def test_a_card_that_gives_actions_next_turn_is_on_the_board_at_once():
+    s = site()
+    s.cards = (*s.cards, next(c for c in C.BOOK.values() if c.name == "The Midnight Directive"))
+    directive = len(s.cards) - 1
+    s.hand[GUARDS].append(directive)
+    s.money[GUARDS] = 20
+    s.do(next(m for m in s.moves() if m[:2] == ("play", directive)))
+    pass_turn(s)
+    assert seen(s, "thieves")["foe"]["actions_next"] == C.ACTIONS[GUARDS] + 3
+
+
+@pytest.mark.parametrize("seat", SEATS)
+def test_when_the_match_is_over_nothing_is_hidden_any_more(seat):
+    """The doors, what lay behind the curtains and the other hand: they turn over as in the other games (2026-12-24)."""
+    s = site()
+    laid(s, hold(s, GUARDS, lambda card: card.kind == ORDER), 2, 1, hold(s, GUARDS, is_door("wall")))
+    pass_turn(s)
+    laid(s, hold(s, GUARDS, lambda card: card.kind == MONSTER), 3, 0)
+    s.finish(GUARDS, "burned out")
+    before, game = seen(s, seat), Game(s)
+    end = GAME.at_end(game, seat)
+    assert before["foe"]["hand_size"] > len(before["foe"]["hand"])
+    assert not any(card.get("hidden") for card in end["cards"].values())
+    assert len(end["foe"]["hand"]) == end["foe"]["hand_size"] == before["foe"]["hand_size"]
+    assert [bool(c["card"]) for c in end["cells"]] == [bool(c["card"]) for c in before["cells"]]
+    assert seen(s, seat) == before, "the match itself is as it was"

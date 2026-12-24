@@ -103,6 +103,18 @@ it('who struck last comes out of where it stood to the last page, number and all
   expect(await out()).toEqual(['g']);
 });
 
+// Two struck one after another, and the second "−1" lay on the first: one blow was read where there were two (2026-12-24).
+it('of two blows on a player the second number takes the place of the first', async () => {
+  const seen: string[] = [], there: number[] = [], numbers = () => [...document.querySelectorAll<HTMLElement>('.t-float')];
+  new MutationObserver((all) => { for (const n of all.flatMap((m) => [...m.addedNodes])) if (n instanceof HTMLElement && n.matches('.t-float')) { seen.push(n.textContent!); there.push(numbers().length); } }).observe(document.body, { childList: true, subtree: true });
+  await open(page);
+  const after = { ...world, you: { ...world.you, health: 18 } }, beats = [19, 18].map((left) => ({ is: 'player', side: 'you', n: 1, left }));
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, steps: [{ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: after, beats }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(seen).toEqual(['−1', '−1']), { timeout: 6000 });
+  expect(there).toEqual([1, 1]);
+});
+
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
   const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
   const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
@@ -511,4 +523,89 @@ it('lights the place that gives what the card one looks at still lacks', async (
   document.elementFromPoint = () => card;
   for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
   await waitFor(() => expect(lit()).toEqual([['ground2', 'redstone']]));
+});
+
+// A Ratman's diamond was one number less on one side and "+1 diamond" on the other, and a card a Whispering Wraith tore slid under the edge (2026-12-24).
+it.each([['foe', 'you'], ['you', 'foe']] as const)('what %s takes is seen leaving, with whoever takes it, and is theirs only then', (by, from) => {
+  const mob = (name: string) => ({ name, kind: 'monster' as const, side: by, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const wall = (side: 'you' | 'foe', square: number) => ({ name: 'Wall', kind: 'block' as const, side, health: 4, max_health: 4, square, keywords: [], says: '', text: '' });
+  const lanes = (torch: boolean) => world.lanes.map((l) => (l.name === 'hills' ? { ...l, torch, [by]: { ...l[by], mobs: ['r'] } } : l));
+  const base = (side: Side, piece: string | null) => side.base.map((s, q) => (q === 1 ? { ...s, piece } : s));
+  const stuff = (diamond: number) => ({ ...world.you.materials, diamond });
+  const before: McBoard = { ...world, lanes: lanes(true), [from]: { ...world[from], materials: stuff(3), hand: from === 'you' ? ['c'] : [], hand_size: 1, base: base(world[from], 'w') }, cards: { ...world.cards, r: mob('Ratman'), w: wall(from, 1), c: mob('Zombie') } };
+  const { w: _, ...cards } = before.cards;
+  const then: McBoard = { ...before, lanes: lanes(false), [from]: { ...before[from], materials: stuff(1), hand: [], hand_size: 0, graveyard: ['c'], base: base(world[from], null) }, [by]: { ...before[by], materials: stuff(2), base: base(before[by], 'n') }, cards: { ...cards, n: wall(by, 1) } };
+  const heard: string[][] = [];
+  const told = (...beats: Record<string, unknown>[]) => {
+    const step = { ...page.steps[0], n: 1, by, kind: 'end_turn', board: then, beats } as unknown as Step<McBoard>;
+    let was = before;
+    heard.length = 0;
+    return played(step, before, minecraft.beat as never).map(({ beat, board }) => {
+      heard.push((sound.hears({ is: 'beat', step, beat, before: was, after: board as McBoard, theirs: by === 'foe', usual: [] }) ?? []).map((c) => c.voice));
+      was = board as McBoard;
+      return { beat, at: board as McBoard };
+    });
+  };
+  const [rob, gain, ...more] = told({ is: 'rob', by: 'r', side: from, mats: { diamond: 2 } }, { is: 'gain', side: by, mats: { diamond: 2 } });
+  expect([rob.beat, gain.beat]).toMatchObject([{ kind: 'rob', source: 'r' }, { kind: 'gain', source: 'r', words: '+2 diamond' }]);
+  expect([rob, gain].map(({ at }) => [at[from].materials.diamond, at[by].materials.diamond])).toEqual([[1, 0], [1, 2]]);
+  expect([more, heard]).toEqual([[], [['snatch'], ['pocket']]]);
+
+  const [tears] = told({ is: 'discard', id: 'c', name: 'Zombie', side: from, by: 'r' });
+  expect([tears.beat, tears.at.cards.c.name, tears.at.you.hand]).toMatchObject([{ kind: 'discard', source: 'r', card: 'c' }, 'Zombie', before.you.hand]); // yours leaves its gap until it is torn
+
+  const [carries, ...then2] = told({ is: 'carry', id: 'w', by: 'r' }, { is: 'die', id: 'w', name: 'Wall', side: from }, { is: 'come', id: 'n', name: 'Wall', side: by, place: by === 'you' ? 'sq1' : 'foe1' });
+  expect([carries.beat, then2]).toMatchObject([{ kind: 'carry', source: 'r', block: 'w', lands: 'n' }, []]); // one and the same block, which nobody breaks
+  expect([carries.at[from].base[1].piece, carries.at[by].base[1].piece]).toEqual([null, 'n']);
+
+  const [breath, dark, ...rest] = told({ is: 'gust', id: 'r' }, { is: 'die', id: 'w', name: 'Wall', side: from }, { is: 'die', id: 't1', name: 'Bed', side: 'you' }, { is: 'snuff' });
+  expect(breath.beat).toMatchObject({ kind: 'gust', source: 'r', blows: ['w', 't1', 'torch1'] });
+  expect([dark.beat.kind, dark.at[from].base[1].piece, dark.at.you.bed, dark.at.lanes.some((l) => l.torch), rest]).toEqual(['dark', null, null, false, []]); // and all goes out at once
+});
+
+// Four of each in one lane: ten numbers in a row, and nothing said whose they were (2026-12-24).
+it('whoever is pointed at, by figure or by numbers, stands out with both, and nobody else', async () => {
+  const mob = (side: 'you' | 'foe') => ({ name: 'Zombie', kind: 'monster' as const, side, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const board: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['a', 'b'] }, foe: { ...l.foe, mobs: ['c'] } } : l)), cards: { ...world.cards, a: mob('you'), b: mob('you'), c: mob('foe') } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const lit = () => [...document.querySelectorAll<HTMLElement>('.mc [data-lit]')].map((e) => e.dataset.thing);
+  const over = (e: Element, type = 'pointerover') => fireEvent(e, new PointerEvent(type, { bubbles: type === 'pointerover', pointerType: 'touch' }));
+  const body = (id: string) => document.querySelector(`.mc-body[data-thing=${id}]`)!;
+  over(body('b').querySelector('.mc-health')!);
+  await waitFor(() => expect(lit()).toEqual(['b']));
+  over(body('c').querySelector('.mc-hit')!);
+  await waitFor(() => expect(lit()).toEqual(['c']));
+  over(document.querySelector('.mc')!, 'pointerleave');
+  await waitFor(() => expect(lit()).toEqual([]));
+});
+
+// Wolf Pack came back with 1 of 3, and nothing had said so while it hung over the Zombie (the critic, 2026-12-24).
+it('whoever is held over somebody who strikes back has what that costs with it: a mob, and you too, also when the armor takes it all', async () => {
+  const mob = (side: 'you' | 'foe', health = 3) => ({ name: 'Zombie', kind: 'monster' as const, side, attack: 2, health, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const lanes = world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['a'] }, foe: { ...l.foe, mobs: ['z'] } } : l));
+  const armor = { name: 'Iron Armor', kind: 'gear' as const, side: 'you' as const, health: 9, keywords: [], says: '', text: '' };
+  const board = { ...world, lanes, you: { ...world.you, gear: { ...world.you.gear, armor: 'g' }, armor: 9 }, cards: { ...world.cards, a: mob('you'), z: mob('foe'), g: armor } } as unknown as McBoard;
+  const strikes = [move('strike', { kind: 'strike', source: 'a', targets: ['z'] }), move('hit', { kind: 'hit', source: 'p1', targets: ['z'] })];
+  const after: Record<string, McBoard> = {
+    strike: { ...board, cards: { ...board.cards, a: mob('you', 1), z: mob('foe', 1) } },
+    hit: { ...board, you: { ...board.you, health: 18 }, cards: { ...board.cards, z: mob('foe', 2) } },
+    held: { ...board, you: { ...board.you, armor: 7 }, cards: { ...board.cards, z: mob('foe', 2) } },
+  };
+  const costs = async (id: string, then: McBoard) => {
+    show({ ...page, steps: [{ ...page.steps[0], board }], moves: [...page.moves, ...strikes] });
+    const served = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board: then })) : served(url, init)));
+    await waitFor(() => expect(document.querySelector(`[data-thing=${id}]`)?.getAttribute('data-can')).toBe('use'));
+    const own = document.querySelector(`[data-thing=${id}]`)!, theirs = document.querySelector('[data-thing=z]')!;
+    const point = (type: string, at: Element | Window, clientX: number, clientY: number) => fireEvent(at, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX, clientY }));
+    document.elementFromPoint = () => theirs;
+    point('pointerdown', own, 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(theirs.querySelector('.t-then')).not.toBeNull());
+    const said = own.querySelector('.mc-plate .mc-health .t-then')?.textContent;
+    cleanup();
+    return said;
+  };
+  expect([await costs('a', after.strike), await costs('p1', after.hit), await costs('p1', after.held)]).toEqual(['1', '18', '20']);
 });

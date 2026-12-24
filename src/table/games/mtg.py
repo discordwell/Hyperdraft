@@ -26,8 +26,10 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              (the draft adds, where something is still open: lanes most, maybe, open; result between, maybe, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
-    Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
-             options: [{id, label, card}], picked: [option id], least, most}
+    Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null, about: id (the card it asks about, which lies nowhere on the table),
+             options: [{id, label, card}], picked: [option id], least, most,
+             (the draft adds, where one question takes several answers) lay: {of: how many, got: [id], again: they are counters, and one creature
+             may be given several, more: and gets so many besides}}
 
 Kinds of move (``src/ai/mtg/hand.py`` says what each does): keep, mulligan | land, cast, act, mana (and special, adventure,
 left, right, crew, cycle) | send, home, send_all, attack, combat, end | guard, unguard, block | pass | choose, pick,
@@ -35,14 +37,17 @@ drop, done, first | stop, hold. A ``pick`` names its option after the colon, as 
 creature as its source. Its target is the planeswalker or attacker it is put before; one sent at the player goes to the
 place ``front``, and one called back to ``home``.
 
-Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, attack, block, damage, turn. A
+Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, part (the next thing a spell of several
+does, with no words: its ``resolve`` has said it all), attack, block, damage, turn. A
 ``damage`` has a beat for each attacker: {kind: "blow", source, targets, blows: [[from, to, amount]]}, with what strikes back.
+A step that leaves a creature on the table which nobody cast ends with {kind: "comes", shows: id}.
 """
 from __future__ import annotations
 
 import json
 import random
 import re
+from dataclasses import replace
 from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat
@@ -55,10 +60,13 @@ from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
-from src.engine.types import EventLog
+from src.engine.mana import mana_value
+from src.engine.queries import is_creature
+from src.engine.types import EventLog, ZoneType
 from src.table import telling
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
+from src.table.games._comes import shown_first
 from src.table.games._ladder import deal_from
 from src.table.games._mtg_outcome import came_of
 from src.table.games._mtg_tell import tell
@@ -71,6 +79,7 @@ AHEAD = 1.5         # won tries that Hard's own line starts with when the lines 
 KEEPS = 3.0  # and its rule about the opening hand: of 470 sevens it sends back with two to four lands as many were won kept
 _UNSAID = frozenset({*"WUBRGC", "pool", "land_drop", "tapped", "library", "sick", "cost", "printed"})  # of what a move changes
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
+_UNPLAYED = (ZoneType.LIBRARY, ZoneType.HAND, ZoneType.GRAVEYARD)
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
@@ -94,6 +103,27 @@ DECKS = {
 }
 
 
+def _one_by_one(happens: Happening, parts: list[dict[str, Any]]) -> list[Happening]:
+    """A spell of several parts, a step for each: the first says it all, the others ("part") have no words. ``parts`` are the
+    boards after each but the last. Whom it kills lies there from the first on, and so does its own card. One that ends the
+    match is told at once."""
+    end = happens.board
+    if not parts or min(end["you"]["life"], end["foe"]["life"]) <= 0:
+        return [happens]
+    fell = {(who, pile): end[who][pile] for who in ("you", "foe") for pile in ("graveyard", "exile")}
+    for board in parts:
+        stood = {i for who in ("you", "foe") for row in ("creatures", "lands", "others") for i in board[who][row]} | {happens.source}
+        for (who, pile), lie in fell.items():
+            gone = stood.intersection(lie)
+            for side in (board["you"], board["foe"]):
+                side.update({row: [i for i in side[row] if i not in gone] for row in ("creatures", "lands", "others")})
+            board[who][pile] = [i for i in lie if i in gone or i in board[who][pile]]
+            board["cards"].update({i: end["cards"][i] for i in gone})
+    first, *rest = [*parts, end]
+    return [replace(happens, board=first), *(
+        Happening("part", "", board, happens.by, beats=({"kind": "part"},)) for board in rest)]
+
+
 class _Watched:
     """A port that, on the match's own game, keeps what happens inside a move for ``during``, as each reader sees it. A
     copy is not watched."""
@@ -106,13 +136,20 @@ class _Watched:
         moves, asks, ids = dict(said), game.state.pending_choice, _chosen(game, a, mover)
         chosen = [game.state.objects[i].name.removesuffix(" Token") for i in ids or () if isinstance(i, str) and i in game.state.objects]
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
+        parts: dict[str, list[dict[str, Any]]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
-        since = len(game.state.event_log)
+        since, lay = len(game.state.event_log), [i for i, o in game.state.objects.items() if o.zone in _UNPLAYED]
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
             for seat in said:
+                if kind == "part":
+                    parts[seat].append(view.board(g, seat))
+                    continue
                 if kind != "did":
-                    told[seat].append(view.happening(g, seat, kind, source, facts))
+                    happens = view.happening(g, seat, kind, source, facts)
+                    told[seat] += _one_by_one(happens, parts[seat]) if kind == "resolve" else [happens]
+                    if kind == "resolve":
+                        parts[seat] = []
                     continue
                 if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or ids == [] or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
@@ -125,12 +162,16 @@ class _Watched:
 
         with P.watching(tell):
             result = super().apply(game, a)
+        played = {a.source, *(h.source for things in told.values() for h in things if h.kind == "cast")}
+        came = [i for i in lay if i not in played and (o := game.state.objects.get(i)) is not None and o.zone == ZoneType.BATTLEFIELD
+                and is_creature(o, game.state) and not o.state.face_down]
         for seat, things in told.items():
             first = things[0] if things else None
             if first is not None and _is_the_move(a, first):
                 things[0] = Happening("move", first.label if first.kind in ("attack", "block") else said[seat], first.board)
             else:
                 things.insert(0, Happening("move", said[seat], own.get(seat) if things else None))
+            told[seat] = shown_first(things, came, lambda i: mana_value(game.state.objects[i], game.state))
         object.__setattr__(game, _TOLD, told)
         return result
 
@@ -199,7 +240,7 @@ class MagicTable(TableGame):
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
-        return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
+        return "mono_red_netdeck", "sc32_2026_02_03_4th_izzet_lessons_netdeck"  # Regular's red wins 35 of 40, against Golgari 17
 
     def printed(self) -> dict[str, Any]:
         return CARDS

@@ -15,6 +15,7 @@ import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Known, Loose, Under, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, knownBy, outOfIt, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useAir, useFelt, useForetold } from '../../magic/clock';
+import { Rises } from '../../magic/rises';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
@@ -28,6 +29,7 @@ import { Back, Blade, Blossom, DoesSign, Flag, Palm, Standard, doesSays } from '
 import { Bare, Grain, Ground, Ribs, Tree, u } from './Cloth';
 import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
+import { standsIn } from './comings';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
 import { amid, banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot, type Taken } from './layout';
@@ -517,9 +519,10 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   );
 }
 
-/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from. Then at a desk between the trees on
+/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from, or it is no more than
+ * a line and its answers and somebody stands there (the critic, 2026-12-24: it lay over what had just come). Then at a desk between the trees on
  * the right, and on a phone over the hand, or above it when the answer is a card in it. */
-const askedAt = ({ stack, ask, you, combat }: MagicBoard) => (!combat?.lanes.length && !stack.length ? 'middle' : ask?.options.some((o) => o.card && you.hand.includes(o.card)) ? 'above' : 'aside');
+const askedAt = ({ stack, ask, you, foe, combat }: MagicBoard, laid: boolean) => (!combat?.lanes.length && !stack.length && (laid || ![...you.creatures, ...foe.creatures].length) ? 'middle' : ask?.options.some((o) => o.card && you.hand.includes(o.card)) ? 'above' : 'aside');
 
 /** What comes of it if this one of theirs, alone, blocks the attacker in the hand. */
 function Could({ could, at, tall }: { could: Combat['could'][number]; at: Spot; tall: number }) {
@@ -568,13 +571,13 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   }).sort((a, b) => a.at.x - b.at.x);
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
   // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
-  const asks = askedAt(board), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
+  const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
   const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
   const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);
   const foeName = page.guest?.side === 'foe' ? page.guest.name ?? 'Your AI' : page.decks.foe.name;
   return (
-    <Grain.Provider value={l.phone ? 1.4 : 2}><InAir>
+    <Grain.Provider value={l.phone ? 1.4 : 2}><InAir><Rises lands={standsIn}>
       <div ref={own} className="ty" data-own-light="" data-busy={table.busy ? '' : undefined} data-phone={l.phone ? '' : undefined} data-mode={mode} data-striking={striking ? '' : undefined} data-active={board.active} data-dye={dyes.you[0]} data-asked={board.ask?.kind} data-yours={table.yours && board.active === 'foe' ? '' : undefined} data-asks={asks} data-first={first ? (l.first.aside ? 'aside' : '') : undefined}
         style={{ '--free': u(free), ...(first && { '--foot': u(l.first.foot), '--says': u(l.first.says), '--answers': u(l.first.answers) }) } as CSSProperties}>
         <div className="ty-woven">
@@ -626,6 +629,6 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Ask l={l} aside={asks !== 'middle'} free={free} />
         <Uses />
       </div>
-    </InAir></Grain.Provider>
+    </Rises></InAir></Grain.Provider>
   );
 }

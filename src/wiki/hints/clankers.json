@@ -93,7 +93,11 @@
     "in what order should i weld",
     "what order should i put parts on",
     "guns or armour first",
-    "what is armour good for"
+    "what is armour good for",
+    "which part should be on the outside",
+    "which part goes outside",
+    "armour inside or outside",
+    "which part should i put on first"
    ]
   },
   {
@@ -103,7 +107,18 @@
     "when should i attack",
     "is it good to attack",
     "attack or stay home",
-    "should i attack"
+    "should i attack",
+    "attack or keep my only robot at home",
+    "when is the right time to attack",
+    "should i attack this turn",
+    "should i attack now",
+    "attack now or wait",
+    "should i wait with the attack",
+    "is it a good time to attack",
+    "how do i know if i should attack",
+    "when is it safe to attack",
+    "should i keep a cheap robot at home",
+    "should somebody stay at home"
    ]
   },
   {
@@ -112,7 +127,9 @@
    "also": [
     "when should i block",
     "should i block",
-    "block or let them through"
+    "block or let them through",
+    "should i block with my best robot",
+    "which robot do i block with"
    ]
   },
   {
@@ -122,7 +139,17 @@
     "how do i beat a robot with many parts",
     "how do i beat a robot with 28 health",
     "their robot is too strong",
-    "beat a big robot"
+    "beat a big robot",
+    "how do i stop a big robot",
+    "their big robot keeps hitting me",
+    "they have a huge robot",
+    "how do i kill something that big",
+    "i cant get rid of their big robot",
+    "what to do against a giant robot",
+    "one big robot is killing me",
+    "how do i stop a robot with a big cannon",
+    "how do i beat a robot with forge cannon",
+    "how do i beat their best robot"
    ]
   },
   {
@@ -131,7 +158,10 @@
    "also": [
     "one big robot or lots of small ones",
     "how many robots should i build",
-    "how many robots do i need"
+    "how many robots do i need",
+    "how many blockers do i need",
+    "should i put all parts on one robot",
+    "one huge robot or many little ones"
    ]
   },
   {
@@ -139,8 +169,25 @@
    "answer": "Put back what costs 5 or more. Keep a cheap chassis for your first turn.",
    "also": [
     "which cards should i swap at the start",
+    "which cards to throw back at the start",
+    "what do i keep in my first hand",
+    "mulligan",
     "should i keep my hand",
-    "which hand should i keep"
+    "which hand should i keep",
+    "can i change my first hand",
+    "my first hand is bad",
+    "redraw at the start",
+    "throw back cards at the beginning",
+    "get new cards at the start",
+    "trade in my opening hand",
+    "good starting hand",
+    "what to keep in the opening hand",
+    "what do i mulligan",
+    "which cards do i want first",
+    "what is a good first hand",
+    "which cards to throw back",
+    "is my first hand good",
+    "which cards do i keep"
    ]
   },
   {
@@ -151,7 +198,12 @@
     "best deck for first game",
     "easiest deck",
     "which deck is easiest",
-    "which deck should i start with"
+    "which deck should i start with",
+    "good deck for new players",
+    "i am new which deck",
+    "simple deck to learn",
+    "which deck do i take first",
+    "recommended deck for first time"
    ]
   },
   {

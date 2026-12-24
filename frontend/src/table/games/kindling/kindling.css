@@ -93,8 +93,9 @@
 .kin-form:is([data-aimed], [data-grows]) .kin-shade { opacity: 1; filter: drop-shadow(0 0 12px #fff2c0); }
 
 .t-place.kin-frame { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: conic-gradient(from 210deg, #8a5f2a, #ffe9a8, #b98a43, #7d5520, #dda84a, #8a5f2a); box-shadow: 0 6px 14px #1c26304d; padding: calc(9 * var(--u)); }
-.t-place.kin-frame { transform-origin: 50% -30%; } /* it hangs */
+.t-place.kin-frame { transform-origin: 50% -30%; z-index: 2; } /* it hangs, and before whoever is vast: his wing lay over it, and what was let go there was his (2026-12-24) */
 .kin-frame[data-empty] { background: none; box-shadow: none; }
+.kin-frame[data-empty]:not([data-can]) { pointer-events: none; } /* nothing is there: whoever stands behind it is meant */
 .kin-frame[data-empty] .kin-cord { display: none; }
 .kin-frame[data-empty][data-can=spot] { box-shadow: inset 0 0 0 calc(4 * var(--u)) #fff6e0aa; }
 .kin-cord { position: absolute; left: 50%; bottom: 92%; width: 62%; height: calc(60 * var(--u)); transform: translateX(-50%); background: linear-gradient(to top right, transparent 49%, #3a2f28 49.2%, #3a2f28 50.6%, transparent 51%) left / 50% 100% no-repeat, linear-gradient(to top left, transparent 49%, #3a2f28 49.2%, #3a2f28 50.6%, transparent 51%) right / 50% 100% no-repeat; }
@@ -143,6 +144,7 @@
 .kin-ring[data-behind] { opacity: 0; transition: opacity .3s; } /* nobody stands in it: whoever is that large stands behind the table */
 .t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
 .kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
+.kin-over-bench { position: absolute; inset: calc(-150 * var(--u)) 0 100%; } /* the candles behind it: between those who sit there a creature has little room to be laid */
 .kin-front { transform: translate(-50%, -88%); border-radius: 50%; z-index: 8; }
 .kin .t-place[data-struck]::after { display: none; } /* what comes to a place is seen coming */
 .kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
@@ -196,14 +198,21 @@
 .kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
 /* The heart, the paws and the marks say what they mean themselves (`data-own-touch`, kit/signs.ts); a press goes through them to the creature. */
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
+.kin-hit { position: absolute; inset: 0; }
+.kin-being:has(> .kin-hit) { pointer-events: none; }
+.kin-being > :is(.kin-hit, .kin-cups, .kin-part, .kin-reach) { pointer-events: auto; }
 /* The finger stands over the head, where nothing of the creature is: this lies under it and is pressed as the creature is. */
 .kin-reach { position: absolute; z-index: 1; width: max(calc(var(--s) * 1.5), 38px); height: max(calc(var(--s) * 1.5), 38px); translate: -50% -50%; border-radius: 50%; }
 .kin-mouth, .t-place.kin-mouth { position: absolute; left: 0; top: calc(var(--down) * var(--u)); width: calc(var(--wide) * var(--u)); translate: -50% 0; }
 .kin-mouth > .kin-part { left: 0; bottom: 0; width: 100%; height: calc((var(--up) + var(--down)) * var(--u)); translate: none; }
 .kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
 .kin-verb[data-shut] { opacity: .45; }
+button.kin-verb { position: relative; border: 0; cursor: pointer; pointer-events: auto; animation: kin-comes .12s both; }
+button.kin-verb::before { content: ''; position: absolute; inset: -12px -14px; } /* a finger's room */
+button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
+.kin-cast { position: absolute; z-index: 4; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); pointer-events: auto; }
 /* Letting go does it, or, on a shadow that was clicked once, clicking again. */
-.kin-verb[data-on], .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
+.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
@@ -256,6 +265,7 @@
   content: 'Play'; position: absolute; z-index: 5; inset: auto auto 100% 50%; translate: -50% 24%; width: auto; padding: .1em .7em .2em; border-radius: 3px; background: #a8363c; color: #fff6e2;
   font: 400 calc(var(--word, 20) * var(--u) / var(--drawn, 1.12))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
 .t-table[data-game=kindling]:has(.kin[data-lets=feed]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Feed'; }
+.t-table[data-game=kindling]:has(.kin[data-lets=lay]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Lay'; }
 .t-table[data-game=kindling] .t-held[data-aimed] { --drawn: .52; }
 .kin-hand .t-hand-card[data-held=tap] { --drawn: 1.28; }
 /* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
@@ -502,7 +512,6 @@
   .kin-pins > span::after { width: 5px; height: 5px; top: 1px; }
   .kin-piles[data-who=you] { left: calc(8 * var(--u)); bottom: calc(126 * var(--u)); gap: calc(8 * var(--u)); }
   .kin-piles[data-who=foe] { right: calc(6 * var(--u)); top: calc(100 * var(--u)); gap: calc(6 * var(--u)); z-index: 2; } /* over the wings of a vast one, or it can neither be seen nor touched */
-  .kin-frame { z-index: 2; }
   .kin-piles .t-pile { width: calc(30 * var(--u)); height: calc(40 * var(--u)); }
   .kin-piles[data-who=foe] .t-pile { width: calc(20 * var(--u)); height: calc(27 * var(--u)); }
   .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: calc(12 * var(--u)); min-width: calc(18 * var(--u)); padding: 0 3px; }
@@ -590,6 +599,11 @@
 .kin-walks > span[data-turned] { transform: scaleX(-1); }
 .kin-walks i { position: absolute; background: #1d1736; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .85; } 78% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+/* And back again: the one that stood there goes dark, and the shadow goes to where it hangs, or fades there. */
+.kin-walks[data-back] { animation: kin-walks var(--goes) reverse both, kin-fades .2s var(--goes) forwards; }
+.kin-darkens { position: absolute; transform-origin: 50% 100%; animation: kin-darkens .07s both; }
+.kin-darkens[data-turned] { --m: -1; }
+@keyframes kin-darkens { from { transform: scale(var(--m, 1), 1); filter: brightness(2.2); } 60% { transform: scale(var(--m, 1), 1); filter: brightness(.3); opacity: 1; } 100% { transform: scale(var(--m, 1), 1); filter: brightness(.08); opacity: 0; } }
 .kin-rises { position: absolute; transform-origin: 50% 100%; animation: kin-rises .93s linear both; }
 .kin-rises > .kin-paper { animation: none; }
 /* its shadow swells, the light falls on it, it stands, and it goes down */
@@ -657,10 +671,8 @@
 @media (max-width: 700px) { .t-table[data-game=kindling] .t-float { font-size: 20px; } }
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=kindling] .t-float[data-way=bad][data-of$='.health'] { visibility: hidden; } }
 /* An attack ends the turn: the bell stirs while one is aimed. */
-/* A strike rings the bell: while one is aimed it is lit and swings, and "Put back" is not said, though a press there still does it. */
+/* A strike rings the bell: while one is aimed it is lit and swings, and a press there makes it. */
 .kin[data-aims=attack] .kin-tools .kin-bell { opacity: 1; animation: kin-rung 1s infinite cubic-bezier(.3, 0, .6, 1); filter: drop-shadow(0 0 calc(5 * var(--u)) #fff3c4) drop-shadow(0 0 calc(16 * var(--u)) #ffd257); }
-.kin[data-aims=attack] .t-end[data-quiet] { visibility: hidden; }
-.kin[data-aims=attack] .t-end[data-quiet]::before { content: ''; visibility: visible; position: absolute; inset: 0; }
 .kin-says { position: absolute; z-index: 14; translate: -50% calc(26 * var(--u)); padding: .3em .8em .36em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; font: 500 max(calc(18 * var(--u)), 14px)/1.2 var(--t-font); white-space: nowrap; box-shadow: 0 3px 10px #2a224066; pointer-events: none; animation: kin-asks .16s ease-out; }
 .kin-says[data-touch] { translate: calc(-100% - 44px) -64px; } /* beside the finger */
 .kin-comet { position: absolute; animation: kin-to-them both cubic-bezier(.5, 0, .9, .6); }

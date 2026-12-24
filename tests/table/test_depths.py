@@ -510,6 +510,15 @@ def _all_answers(game: DepthsGame, seat: str):
                 assert (answer is None) == (not shown["cards"][guard]["known"])
                 if answer is not None:
                     yield answer["hull_left"], _changes(game, seat, fire, f"guard:{guard}"), (fire, guard)
+            silent = Move("fire", boat, (target,), dark=True)
+            if silent not in C.moves(game.sea):
+                continue
+            yield aim["hull_left"], _changes(game, seat, f"{fire}:dark", "let"), (fire, "dark")
+            hung = game.sea.copy()
+            C.do(hung, silent)
+            for guard, answer in aim["guards"].items():
+                if answer is not None and hung.shot is not None:  # they can pay to see who fired
+                    yield answer["hull_left"], _changes(game, seat, f"{fire}:dark", f"look:{boat}", f"guard:{guard}"), (fire, "dark", guard)
 
 
 @pytest.mark.parametrize("seed", range(24))
@@ -518,6 +527,53 @@ def test_what_is_shown_of_a_guard_is_what_the_board_shows_afterwards(seed):
     for game, d in _walk(seed, 90):
         for said, happens, how in _all_answers(game, d.seat):
             assert said == happens, how
+
+
+@pytest.mark.parametrize("seed", [4, 5, 11, 13])  # the four fleets, and a Black Sea Doctrine in three of them
+def test_every_number_on_the_page_before_a_move_is_what_the_move_then_does(seed):
+    """2026-12-24, the class of a "12 to 12" over a Flagship that then lost 1: what a shot does if nobody steps in, what a look and a dive
+    cost, what is left when a card is paid, and what lies there and strikes by itself at the end of the turn."""
+    seen = {"damage": 0, "look": 0, "dive": 0, "price": 0, "hits": 0}
+
+    def after(sea: C.Sea, move: Move) -> C.Sea:
+        now = sea.copy()
+        now.events = []
+        C.do(now, move)
+        if now.shot is not None and now.winner is None:
+            C.do(now, Move("let"))
+        return now
+
+    for game, d in _walk(seed, 200):
+        side = 0 if d.seat == "p1" else 1
+        s, page = game.sea, board(game, d.seat)
+        if s.shot is not None:
+            continue
+        for move in C.moves(s):
+            then = after(s, move)
+            if move.kind == "fire":
+                hit = sum(e["n"] for e in then.events if e["kind"] == "hurt" and e["target"] == move.targets[0] and "by" not in e)
+                assert page["cards"][move.source]["aims"][move.targets[0]]["damage"] == hit, move
+                seen["damage"] += 1
+            elif move.kind in ("look", "dive"):
+                gained = sum(e["sonar"] for e in then.events if e["kind"] == "charge" and e["side"] == side)
+                price = page["cards"][move.targets[0]]["look"] if move.kind == "look" else page["cards"][move.source]["dive"]
+                assert s.sides[side].sonar - then.sides[side].sonar + gained == price, move
+                seen[move.kind] += 1
+            elif move.kind in ("launch", "play"):
+                gained = [sum(e[what] for e in then.events if e["kind"] == "charge" and e["side"] == side) for what in ("torpedoes", "sonar")]
+                paid = [s.sides[side].torpedoes - then.sides[side].torpedoes + gained[0], s.sides[side].sonar - then.sides[side].sonar + gained[1]]
+                assert paid == page["cards"][move.source]["price"], move
+                seen["price"] += 1
+            elif move.kind == "end" and then.winner is None:
+                for order in page["you"]["standing"]:
+                    says = page["cards"][order].get("next", {})
+                    if "hits" in says:
+                        flag = page["foe"]["flagship"]
+                        did = sum(e["n"] for e in then.events if e["kind"] == "hurt" and e["target"] == flag and e.get("by") == page["cards"][order]["name"])
+                        alike = [i for i in page["you"]["standing"] if page["cards"][i]["name"] == page["cards"][order]["name"]]
+                        assert says["hits"] * len(alike) == did, move
+                        seen["hits"] += 1
+    assert all(seen[what] for what in ("damage", "look", "dive", "price") + (("hits",) if seed != 11 else ())), seen
 
 
 def test_what_goes_through_a_sinking_guard_is_shown_and_said():
@@ -733,6 +789,20 @@ def test_a_flagship_goes_up_to_fire_and_not_after_it_has_fired():
         s.boats["f0"].loaded = loaded
         assert ("rise", "f0") in {(m.kind, m.source) for m in C.moves(s)}, "the rules let it either way"
         assert (("rise", "f0") in {(m.kind, m.source) for m in weighed(s)}) is loaded
+
+
+def test_hard_does_not_bring_its_flagship_up_for_next_to_nothing():
+    """On 2026-12-24 it went up to Periscope and fired for 1 in eleven of fifteen first turns, and later up to the Surface to sink one of
+    three Drones, and lay there in sight through the whole of my turn."""
+    first = C.new_sea((FLEETS["deep"], FLEETS["carrier"]), 351933863)
+    later = _stands(("deep", "carrier"), 6, SURFACE, ((2, 1), (0, 3)), (("Charge Pattern", "Implosion"), ("Crash Boat", "Hunter-Killer", "Air Cover", "Fleet Admiral")),
+                    ((), ()), ((0, "f0", PERISCOPE, 20, "dark"), (0, "Salvage Diver", MID, 1, "dark"), (0, "Bathyscaphe", PERISCOPE, 2, "dark"),
+                               (0, "Black Demon", MID, 1, "dark spent"), (1, "f1", DEEP, 14, "dark"), *[(1, "Drone", SURFACE, 1, "seen spent")] * 3))
+    for s in (first, later):
+        depth = s.boats["f0"].depth
+        for seed in range(3):
+            after = _turn_of("hard", s, seed)[0]
+            assert after.boats["f0"].depth >= depth or not after.seen(after.boats["f0"])
 
 
 @pytest.mark.parametrize("decks", [("wolfpack", "deep"), ("carrier", "silent"), ("deep", "carrier")])

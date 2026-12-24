@@ -32,4 +32,6 @@ export type Draw = {
   readonly Placed?: ComponentType<{ readonly card: string }>;
   /** Pages of what stands large on every page and says by itself what it is. */
   readonly bare?: readonly string[];
+  /** What its pages leave free at their right, px, for signs of the game's that stand there over the frame. */
+  readonly right?: Readonly<Record<"desk" | "phone", number>>;
 };

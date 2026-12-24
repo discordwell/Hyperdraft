@@ -111,6 +111,10 @@ export interface Laying {
   ready: boolean;
   /** What the big button says. */
   word: string;
+  /** Each thing takes one, and a second press takes it back. */
+  once?: boolean;
+  /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
+  stop?: string;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -175,6 +179,13 @@ export interface GameModule<B extends Board = Board> {
   calmDeck?: boolean;
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
+  /** Under which words what lies at a path of the board ("yard", "cells.2.doors") stands in the wiki's list of this table ("As a list"). What is
+   * named so is told there also where the table does not draw it. Default: a `Pile` by its label, anything else "Yours" or "Theirs" by its side (lies.ts). */
+  heads?: (zone: string, board: B) => string | undefined;
+  /** Whether this move, refused, answers "Why can't it attack?" there (why.ts). Default: by its kind (attack, send, fire, strike, run). */
+  strikes?: (move: Move, board: B) => boolean;
+  /** What the board tells you of by name and not as a card of its own (the Prize cards you know), for the same list: `About.wiki` of each. */
+  toldOf?: (board: B) => { name: string; cards: string[] }[];
 
   /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
    * verb for "You". Empty for what is no news: the log leaves it out. After "· " it has
@@ -231,6 +242,9 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
+   * would do anyhow. Default: none does, and the button puts back what is held. */
+  endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
@@ -259,6 +273,11 @@ export interface GameModule<B extends Board = Board> {
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
   lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
+  /** Answers that stand ready with a move and are given with it in one press: how many damage counters an Ability takes along. What the move
+   * comes to is foreseen with them. `fewer`: how many fewer than the most of a thing are wanted (`play.takeFewer`). Default: none, each is asked. */
+  brings?: (move: Move, board: B, fewer: ReadonlyMap<string, number>) => readonly string[];
+  /** Whether the question that is open stands between two answers of such a press: Undo takes back all of it. */
+  between?: (board: B) => boolean;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
@@ -272,6 +291,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
+   * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
+  moves?: (all: Move[], board: B) => Move[];
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */
@@ -296,6 +318,9 @@ export interface GameModule<B extends Board = Board> {
 export const saysOf = (game: Pick<GameModule, 'says'>, card: Board['cards'][string], where: Way): readonly string[] => game.says?.(card, where) ?? [];
 export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][string], id: string, board: Board): About =>
   game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
+
+/** What this turn is called: "Turn 4", "Day 3". */
+export const turnIn = <B extends Board>(game: Pick<GameModule<B>, 'turnName'>, board: B): string => game.turnName?.(board) ?? `Turn ${board.turn}`;
 
 /** How long the last blow is seen before the end is told, ms: then the last page comes, and with it what the end sounds like. */
 export const endsIn = (game: Pick<GameModule, 'ends'>, steps: Table['steps']): number => game.ends?.(steps) ?? 1300;
