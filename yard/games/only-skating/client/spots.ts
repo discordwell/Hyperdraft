@@ -102,6 +102,8 @@ export const SPOTS = {
   gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
   // The square before the same gate, with a clock tower standing in the way out.
   "gate-clock": { in: "holy-ground", fights: ["a1-clock"], rides: "the beam that barred the gate", hour: "clock-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.7, y: 0.69 }], sign: null, moves: [] },
+  // The same gate, and whoever sits in it: the way out leads between his feet.
+  "gate-giant": { in: "holy-ground", set: "gate-clock", fights: ["a1-giant"], rides: "the beam that barred the gate", hour: "gate-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.765, y: 0.733 }], sign: null, moves: [] },
 
   // ---- The undercity.
 

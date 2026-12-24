@@ -1,7 +1,7 @@
 // What the end of a build says of the page's first scripts (node/weigh.ts).
 
 import { describe, expect, it } from "vitest";
-import { TITLE_KB, folderOf, said, titleSaid } from "../node/weigh.ts";
+import { TITLE_KB, folderOf, kbIn, said, titleSaid } from "../node/weigh.ts";
 
 describe("what a page's first scripts weigh", () => {
   const files = new Map([["client/phone", [["hand.tsx", 9.2], ["top.tsx", 4]] as const], ["shell/ui", [["card.tsx", 6]] as const]]);
@@ -28,6 +28,22 @@ describe("what a page's first scripts weigh", () => {
     expect(of("/y/node_modules/.pnpm/x/node_modules/@a/b/index.js")).toBe("@a/b");
     expect(of("\0yard-terms")).toBe("other");
   });
+});
+
+// The early page reckons by it how long the title's pictures hold the scripts up (app/early.ts `takes`).
+it("weighs a file as it goes over the line, by its address in the page", () => {
+  const code = "export const said = 'the same words'; ".repeat(2000);
+  const bundle = {
+    "assets/page.js": { type: "chunk", code },
+    "assets/hero.webp": { type: "asset", source: new Uint8Array(150 * 1024) },
+    "assets/sheet.css": { type: "asset", source: "é".repeat(512) },
+  } as unknown as Parameters<typeof kbIn>[0];
+  const kb = kbIn(bundle);
+  expect(kb("./assets/hero.webp")).toBe(150);
+  expect(kb("assets/sheet.css")).toBe(1);
+  expect(kb("./assets/page.js")).toBeGreaterThan(0);
+  expect(kb("./assets/page.js")).toBeLessThan(1);
+  expect(kb("./assets/elsewhere.webp")).toBe(0);
 });
 
 describe("what a title is drawn with", () => {

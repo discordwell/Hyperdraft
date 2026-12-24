@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/text.ts";
 import { ACT_THREE_THINGS, DOOR_SWINGS } from "../../content/act3/things.ts";
+import { risenBlowOf } from "../../content/hard.ts";
 import { heatOf, litIn } from "../../mechanics/cage/foes/gate_fire.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -49,6 +50,16 @@ describe("the Doorman and the fire", () => {
     const second = asShown(first.after);
     expect(second.lost).toBe(SIZE + 9);
     expect(fireOf(second.after).fed).toBe(9);
+  });
+
+  it("lands harder on Hard by what his second form's hits grow by there, on his sign and in his hit", () => {
+    const { blow = 0 } = risenBlowOf("fire");
+    expect(blow).toBeGreaterThan(0);
+    const hit = (hard: boolean): readonly number[] => {
+      const next = asShown(playIn(facing(["surprise", "hello"], { room: "a3_gate_fire", hard }), 1)).after;
+      return [sign(next) - heatOf(fireOf(next)), asShown(next).lost - heatOf(fireOf(next))];
+    };
+    expect([hit(false), hit(true)]).toEqual([[SIZE, SIZE], [SIZE + blow, SIZE + blow]]);
   });
 
   it("takes its pick of the hand where nothing was played, so a turn of nothing feeds it most", () => {

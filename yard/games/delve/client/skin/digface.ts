@@ -124,6 +124,21 @@ function dish(r: Raster, x: number, y: number, is: Find["is"]) {
 }
 const DISHES: ReadonlySet<Find["is"]> = new Set(["bread", "goblet", "silver", "dish", "knife"]);
 
+/** One of a site's own finds, where it lies. */
+function find(r: Raster, x: number, y: number, is: Find["is"]) {
+  if (is === "chest") chest(r, x, y);
+  else if (is === "lamp") heart(r, x, y);
+  else if (is === "star") star(r, x, y);
+  else dish(r, x, y, is);
+}
+
+/** And by itself, with none of the rock or the table round it: a dish stands on the lower half of its picture. */
+export function findAlone(is: Find["is"]): Raster {
+  const r = new Raster(SIDE, SIDE);
+  find(r, 0, DISHES.has(is) ? -5 : 0, is);
+  return r;
+}
+
 /** A loose stone: three lumps with the dark between them. */
 function loose(r: Raster, x: number, y: number, ink: string, near: boolean, seed: number) {
   const light = near ? 1 : -1;
@@ -276,7 +291,7 @@ export function cut(c: Cut): Raster {
       if (!b.open) {
         r.box(x + 2, y, -1, 5, 4, DEEP, I.granite, "rock", 0, seed + 1);
         r.box(x + 17, y, -1, 5, 4, DEEP, I.granite, "rock", 0, seed + 2);
-        dish(r, x, y, b.is);
+        find(r, x, y, b.is);
       }
       continue;
     }
@@ -291,9 +306,7 @@ export function cut(c: Cut): Raster {
     joint(r, x, y, g.course, b.near);
     if (b.kind === "arrow") arrow(r, x, y);
     if (b.kind === "gold") gold(r, x, y, b.near, b.rich ?? 0.5, seed);
-    if (b.is === "chest") chest(r, x, y);
-    if (b.is === "lamp") heart(r, x, y);
-    if (b.is === "star") star(r, x, y);
+    if (b.is !== undefined) find(r, x, y, b.is);
   }
   // The ring of stones round a shaft's mouth.
   for (const [at, b] of c.blocks.entries())

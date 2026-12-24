@@ -257,7 +257,8 @@ export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blo
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;
 
-type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown. It lies there until it is gone. */ readonly thrown?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown, and how far down the stage. It lies there until it is gone. */ readonly thrown?: Thrown; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+export type Thrown = { readonly x: number; readonly y: number };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
 type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start, or from so much of the act on (`after`): it comes up out of the ground. */ readonly there?: true; readonly after?: number; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
@@ -287,7 +288,10 @@ export class Foes {
   /** How far from its own place a thing it does by itself has `who` at `t`, across and down. */
   off(who: FigureId, t: number): { readonly x: number; readonly y: number } {
     const a = this.acts.get(who);
-    if (a?.thrown !== undefined) return { x: a.thrown*out(Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down)), y: 0 };
+    if (a?.thrown !== undefined) {
+      const u = Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down);
+      return { x: a.thrown.x*out(u), y: a.thrown.y*u };
+    }
     if (a?.from !== undefined) {
       const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));
       return { x: a.from.way.x*left, y: a.from.way.y*left };
@@ -311,8 +315,8 @@ export class Foes {
     a.contacts[a.landed++] = t;
   }
 
-  /** The blow that lands at `t` fells it: `ms` until it lies still, `thrown` back by it. */
-  falls(who: FigureId, blow: BlowName, t: number, ms: number, thrown: number) {
+  /** The blow that lands at `t` fells it: `ms` until it lies still, `thrown` so far by it. */
+  falls(who: FigureId, blow: BlowName, t: number, ms: number, thrown: Thrown) {
     this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms, thrown });
   }
   /** How far one that is felled has come to the ground at `t`, 0 to 1, where it then lies; null for any other. */

@@ -61,6 +61,7 @@ import { saidAt } from "../slice.tsx";
 import { HITS } from "../foe-signs.ts";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
+import { Once } from "../once.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import { lossLine } from "../end.tsx";
 import { DESK_PAGES } from "../views.tsx";
@@ -456,11 +457,14 @@ describe("the pages between fights", () => {
     const m = store.getSnapshot().model;
     const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
     if (!phoneBox.ok) throw new Error("no phone box");
-    const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
+    const props = (b: typeof box1024) => ({ model: m, send: () => undefined, box: b });
+    const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, props(b)));
+    // As the game lays a page (laid.tsx): its moves are each made once.
+    const paged = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(Once, null, createElement(v, props(b))));
     for (const name of ["reward", "rest"] as const) {
       const laid = viewsOf(null)[name] as ComponentType<ViewProps<Shape>>;
-      expect(at(laid, phoneBox.box), name).toBe(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
-      expect(at(laid, box1024), name).toBe(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
+      expect(at(laid, phoneBox.box), name).toBe(paged(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
+      expect(at(laid, box1024), name).toBe(paged(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
       expect(at(laid, box1024), name).not.toBe(at(laid, phoneBox.box));
     }
   });
