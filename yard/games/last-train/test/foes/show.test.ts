@@ -79,8 +79,8 @@ describe("the bottles he hands out", () => {
     const one = drink(s);
     expect(encOf(one)!.player.energy).toBe(energy + BOTTLES.horsepower.played[0][0].n);
     expect(handOf(drink(one))).toHaveLength(hand - 2 + BOTTLES.eye_opener.played[0][0].n);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[bottle("horsepower")]!, 0)).toBe("Play: Gain 2 energy. Doctor Sulfur does this turn's act once more. Leave it, and he drinks it.");
-    expect(cardTextAt({ game, combat: null }, game.content.cards[bottle("eye_opener")]!, 0)).toBe("Play: Draw 3 cards. Doctor Sulfur does this turn's act once more. Leave it, and he drinks it.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[bottle("horsepower")]!, 0)).toBe("Play: Gain 2 energy. Doctor Sulfur does this turn's act once more. If you don't play it, he drinks it and gains Strength.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[bottle("eye_opener")]!, 0)).toBe("Play: Draw 3 cards. Doctor Sulfur does this turn's act once more. If you don't play it, he drinks it and gains Strength.");
   });
 
   it("are gone as the turn ends, drunk or left, though the hand is kept, and are never coupled", () => {
