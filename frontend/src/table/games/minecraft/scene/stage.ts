@@ -122,6 +122,7 @@ interface Flash { at: P3; born: number; lasts: number; r: number; col: number[];
 interface Bit { at: P3; v: P3; born: number; lasts: number; size: number; fig: Fig; spin: number; falls: number; /** Once it is up it goes there, and in. */ to?: P3 }
 
 const RIM = 1.7; // so many pixels of a figure's edge the moon lights, on the side it comes from
+const POINTED = { col: [1, 0.96, 0.8], px: 2.4 }; // the line round whoever is pointed at: its own colours stay as they are
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const mix = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const near = (a: P3, b: P3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
@@ -1116,9 +1117,8 @@ export class Stage {
       if (float && pose.wingL && sways) this.beat(pose, s);
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
       const air = !!hand || (((!!l.let && !l.let.thrown) || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
-      const drawn = fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: l.front ? undefined : a.tint, flash: flash ?? (pointed ? BRIGHT(0.24) : undefined), fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air || !!goesOut, rim: a.as !== 'thing' });
+      const drawn = fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: l.front ? undefined : a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air || !!goesOut, rim: a.as !== 'thing', edge: pointed ? POINTED : undefined });
       items.push(...drawn);
-      if (pointed) (items === still.items ? still : stirs).glows.push({ at: [at[0], at[1] + up + 0.5 * size, at[2] - 0.12], r: 0.95 * size, col: [1, 0.96, 0.8], a: 0.75 });
       const stares = Math.max(burns, roars);
       if (stares && a.as !== 'thing' && !l.down) for (const { vox, M } of drawn) for (const e of lightsOf(vox!)) {
         const eye = mat.apply(M, e.at.map((v) => v / U)), { cam } = places;

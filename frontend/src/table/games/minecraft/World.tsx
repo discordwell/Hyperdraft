@@ -126,7 +126,7 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
     );
   }
   return (
-    <span className="mc-plate" data-quiet={!mob ? '' : undefined}>
+    <span className="mc-plate" data-asks="" data-quiet={!mob ? '' : undefined}>{/* a slip that explains somebody keeps off it (`data-asks`) */}
       {mob && <Stat of={`${id}.attack`} className="mc-num mc-attack" floats={false} label="Attack">{blade}</Stat>}
       <span className="mc-hp" data-hurt={hurt}><Stat of={`${id}.health`} className="mc-num mc-health" label="Health"><Sign of="heart" /></Stat></span>
     </span>
