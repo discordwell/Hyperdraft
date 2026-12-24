@@ -8,6 +8,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -39,7 +40,7 @@ async function table(s: BeastState) {
   const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn)));
   const model = (): Model => store.getSnapshot().model as Model;
   const hand = (): readonly number[] => encounterOf(model().obs!)!.hand.map((h) => h.uid as unknown as number);
-  return { page, model, hand, lies: () => page.styles("data-tip-through").filter((x) => "translate" in x).map((x) => [x["left"], x["width"], x["translate"]]) };
+  return { page, model, hand, /** How many cards stand up out of the row. */ raised: () => page.styles("data-up").length, lies: () => page.styles("data-tip-through").filter((x) => "translate" in x).map((x) => [x["left"], x["width"], x["translate"]]) };
 }
 
 it.each([["is played on the room", "put_up_bars"], ["is aimed at a thing", "surprise"]] as const)("lies at once where it stays, as a card taken out of it by the mouse %s", async (_, kind) => {
@@ -57,4 +58,28 @@ it.each([["is played on the room", "put_up_bars"], ["is aimed at a thing", "surp
   await page.tells("pointerup", mouse(goes.x, goes.y, { buttons: 0, timeStamp: 400 }));
   expect(hand()).toHaveLength(4);
   expect(lies()).toEqual(l.slots(4).map((x) => [`${x.x}px`, `${x.w}px`, "0px 0"]));
+});
+
+// Regression (2026-12-24): SURPRISE! taken up by a click and played by a click on a foe, the mouse left where it was: the card
+// beside it came into its place in the row, and stood up with its forecast as if it were pointed at, 400 px under the pointer.
+it("reads no card once one has gone from it to a foe by two clicks, wherever the mouse is left", async () => {
+  setInputKind("mouse");
+  const { s, things } = foeFight([{ key: "moth" }], ["duck", "surprise", "duck", "hello"]);
+  const { page, model, hand, raised } = await table(s as BeastState), uid = hand()[1]!, l = fightLayout(DRESS, model(), box)!;
+  const mouse = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 0, clientX: x, clientY: y, movementX: 9, movementY: 0, timeStamp: 0, detail: 1, ...more });
+  const click = async (attr: string, value: string, x: number, y: number) => {
+    await page.press(attr, value, mouse(x, y, { buttons: 1, movementX: 0 }));
+    await page.tells("pointerup", mouse(x, y, { movementX: 0, timeStamp: 80 }));
+    await page.point(attr, value, mouse(x, y, { movementX: 0 }));
+    await page.click(mouse(x, y, { movementX: 0, timeStamp: 80 }));
+  };
+  const on = l.hand.x + l.slots(4)[1]!.x + 30, foe = l.stands.get(thingFigure(things[0]!))!, goes = { x: foe.feet.x, y: foe.feet.y - foe.height / 2 };
+  await page.move("data-card-uid", String(uid), mouse(on, l.hand.y + 40));
+  expect(raised()).toBe(1);
+  await click("data-card-uid", String(uid), on, l.hand.y + 40);
+  expect(drags.get()).toMatchObject({ uid, carried: true });
+  for (const y of [l.hand.y - 20, goes.y]) await page.tells("pointermove", mouse(goes.x, y));
+  await click("data-region", "fight", goes.x, goes.y);
+  expect([hand().includes(uid), hand().length, drags.get()]).toEqual([false, 3, null]);
+  expect(raised()).toBe(0);
 });

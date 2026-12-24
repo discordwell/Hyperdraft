@@ -32,7 +32,7 @@ const FEEDING: OneHand = {
 
 /**
  * The Canteen, Act 2's. Its smallest asks 9 Fright, and one careful hand in seven had not so much and left with nothing, so
- * it comes in with 2 on it. At the back is the Thing in the White Room, soon frightened and the hardest push of the four:
+ * it comes in with 2 on it. At the back is D-9341, soon frightened and the hardest push of the four:
  * with seven bars up, all four in one cage is the daring player's step. Counted over 96 dealt hands (2026-12-22): one, two,
  * three and four in 90, 54, 29 and 9 of a hundred for a careful player, and 93, 61, 39 and 21 for a daring one, who pays 15
  * health for the fourth where he pays. With a guard at the back and ten bars it was 85, 57, 29 and 15, and 85, 58, 33 and 18.
@@ -41,7 +41,7 @@ const CANTEEN: OneHand = { ...FEEDING, bars: 7, dreams: 2 };
 
 /**
  * Three asleep on what they found, each on another prize, and the trophy under the one that takes the best hand. With a
- * trophy under both big ones the Thing in the Wall gave its own to 12 of 20 boards of real runs for no health at all,
+ * trophy under both big ones SCP-650 gave its own to 12 of 20 boards of real runs for no health at all,
  * which is a gift (counted 2026-12-22).
  */
 const LOST: readonly RungPay[] = [{ pays: "money", n: PURSE }, { pays: "off" }, { pays: "trophy", of: 1 }];

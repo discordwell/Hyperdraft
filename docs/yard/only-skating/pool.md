@@ -479,7 +479,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 
 - `coming` is the Incoming number the screen shows, before your Block and without the closing-in hit. Use the one function for both. A hidden move counts as nothing. The forecast plays the turn ahead, so it needs a guard against asking itself.
 - Dominoes takes the most health the fallen foe had, not what was left of it. A foe who gets back up has not fallen yet. A foe felled by the dominoes sets them off again.
-- Chicken's foes lose the move they show, and it is only put off. They still close in. A Bailiff's hit goes on doubling.
+- Chicken's foes lose the move they show, and it is only put off. Nobody closes in on that ride either, until they have had enough. What they would have closed in for goes on doubling, and so does a Bailiff's hit.
 - The More the Merrier brings the Bailiffs that Sign Here brings, at the act's size. They are no debt and pay nothing. There is room for six, and past that the card cannot be played.
 
 **Coin**

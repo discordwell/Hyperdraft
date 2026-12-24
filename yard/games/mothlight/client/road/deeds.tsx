@@ -25,6 +25,7 @@ import type { Marks } from "./marks.ts";
 import { marksNow } from "./marks.ts";
 import type { Into, Spot, Spots } from "./spots.ts";
 import { PLAIN, SPOTS } from "./spots.ts";
+import { grows } from "../skin/grows.ts";
 
 /** A card as the page draws it before it is sent on its way, and a relic. */
 const CARD = { w: 168, h: 235 } as const, RELIC = 92;
@@ -38,7 +39,7 @@ export function Deeds({ deed, act, pace, send }: { readonly deed: Deed; readonly
   }, []);
   return (
     <div ref={ref} aria-hidden="true" className="deeds" style={{ "--rim": rimOf(act) } as CSSProperties}>
-      <style>{deedStyle}</style>
+      <style>{grows(deedStyle)}</style>
       {deed.parts.map((part, i) => part.kind === "relic" ? <div key={i} data-part={i}><div style={sized(RELIC, RELIC)}><RelicPicture relic={part.relic!} size={RELIC} /></div></div>
         : part.kind === "ahead" ? <div key={i} data-part={i}><div className="deed-mark" data-cost={part.gives ? "" : undefined} style={sized(54, 54)}><Glyph name={GLYPH[part.icon]} size={30} /></div></div>
         : part.cards.map(card => <div key={card.uid} data-part={i}><div style={sized(CARD.w, CARD.h)}><Card face={faceOf(card)} w={CARD.w} h={CARD.h} />{part.kind === "better" && <span className="deed-shine"><i /></span>}</div></div>))}

@@ -60,6 +60,7 @@ export const OBJECTS = {
   drop: "M0 -13c4 8 8 12 8 16a8 8 0 0 1 -16 0c0 -4 4 -8 8 -16z",
   arrowsIn: "M-17 0h10 M-11 -4l4 4l-4 4 M17 0h-10 M11 -4l-4 4l4 4 M0 -13v8 M-4 -9l4 4l4 -4",
   lowBlow: "M-4 -14v15 M-9 -4l5 7l5 -7 M-17 7h34 M-17 11h34",
+  candlestick: "M0 -16c3 4 3 6 0 7c-3 -1 -3 -3 0 -7z M-3 -9h6v10h-6z M-9 1h18v3h-18z M-2 4v7 M2 4v7 M-8 11h16v3h-16z",
   door: "M-8 -14h16v28h-16z M4 0a1 1 0 1 0 0.01 0z M8 14l9 -3v-22l-9 -3",
   star: "M0 -13l3 8h9l-7 5l3 9l-8 -6l-8 6l3 -9l-7 -5h9z",
   crossed: "M-13 13l24 -24 M7 -11h4v4 M13 13l-24 -24 M-11 -7v-4h4",
@@ -110,6 +111,7 @@ export type ObjectName = keyof typeof OBJECTS;
 /** Words in a name, first match wins; more particular words come first. */
 const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/lit stick/, "dynamite"],
+  [/murder weapon/, "candlestick"],
   [/company credit/, "ticket"],
   // The doubled pool's names (2026-12-20), before the words they would else fall to: a Fight Card is no calling card, a
   // Shot Glass and a Bar Napkin no bar tab, a Roll of Nickels no coin.
@@ -172,7 +174,7 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/spit|blood|bleed/, "drop"],
   [/closing in|cornered/, "arrowsIn"],
   [/low blow/, "lowBlow"],
-  [/throw him out|door/, "door"],
+  [/throw him out|door|come on in/, "door"],
   [/double cross/, "crossed"],
   [/knuckle/, "knuckles"],
   [/tacks/, "tacks"],

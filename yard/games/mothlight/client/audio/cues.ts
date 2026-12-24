@@ -29,7 +29,7 @@ import { deedAsks } from "./answers.ts";
 import { biteOf } from "./bites.ts";
 import { COMING } from "./blows.ts";
 import { climb, struck } from "./light.ts";
-import { hz } from "./kit.ts";
+import { hz, semitones } from "./kit.ts";
 import { mixed } from "./mix.ts";
 import type { SoundName } from "./table.ts";
 import { BITE, CLAP, GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
@@ -48,7 +48,6 @@ const PLAN: ReadonlyMap<string, Plan> = new Map((Object.keys(plans) as (keyof ty
 const JUNK: ReadonlySet<string> = new Set(cards.filter((c) => c.type === "junk").map((c) => c.id));
 
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
-const semitones = (n: number): number => 2 ** (n / 12);
 const fightOf = (o: MothObs | null | undefined) => (o?.screen.view === "encounter" ? o.screen : null);
 const blockOf = (within: Within, kind: Block<GameEvent>["block"]) => within.find((b) => b.block === kind) ?? null;
 
@@ -324,6 +323,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       if (e.by === "foes" && e.ev === "ebbs") return [{ sound: "blow.comes", rate: semitones(-4), gain: -3 }, { sound: "card.gulp", rate: semitones(-6), after: 580, real: true }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
+      if (e.by === "foes" && e.ev === "sleeps") return e.about?.foe === undefined || speaks(e.about.foe, at) ? [] : call(foeOf(e.about.foe, at) ?? "", -7, semitones(-5));
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];
       if (e.by !== "wick") return [];
       // It comes, and goes by.

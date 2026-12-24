@@ -12,6 +12,7 @@ import type { ActionKey, Point, Rect } from "../../../packages/shell/src/game.ts
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
+import { untilTakenAway } from "../../../packages/shell/src/ui/taken-away.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
@@ -120,17 +121,24 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
     if (e.button !== 0 || !e.isPrimary) return;
     const from = designPoint(e.clientX, e.clientY);
     let moved = false;
+    let at = from;
     const stop = (): void => {
+      kept();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", stop, true);
       setCarried(null);
+      setNear(null);
+    };
+    const home = (): void => {
+      stop();
+      if (moved) sent({ colour, from: about(at, size), to: homeOf(colour), into: "row", hole: -1 });
     };
     const move = (ev: globalThis.PointerEvent): void => {
       const p = designPoint(ev.clientX, ev.clientY);
       if (!moved && Math.hypot(p.x - from.x, p.y - from.y) < 6) return;
       if (!moved) sayTouch("lift", { kind: "control", id: `stone:${colour}` });
       moved = true;
+      at = p;
       setCarried({ colour, at: p });
       setNear(inRect(p, pool, NEAR) ? colour : null);
     };
@@ -139,13 +147,12 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
       if (!moved) return;
       swallowReleaseClick();
       const p = designPoint(ev.clientX, ev.clientY);
-      setNear(null);
       if (inRect(p, pool, NEAR)) return take(colour, about(p, size));
       sent({ colour, from: about(p, size), to: homeOf(colour), into: "row", hole: -1 });
     };
+    const kept = untilTakenAway({ pointerId: e.pointerId, held: () => moved, lost: home });
     window.addEventListener("pointermove", move, true);
     window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", stop, true);
   };
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
