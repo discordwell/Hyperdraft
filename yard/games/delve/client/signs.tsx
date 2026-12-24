@@ -537,7 +537,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
 }
 
 /** A phone's hand stands close under the course: a line's number there lies over the top edge of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
-const OVER_HAND = "calc(var(--z-live) + 1)";
+export const OVER_HAND = "calc(var(--z-live) + 1)";
 /**
  * How far under a block's foot a number there hangs, of its own height: on a phone no further than where the names of the
  * hand's cards begin (2026-12-24, seen at 844x390 and 667x331: a Lake Eel's "20" lay on "Drystone Wall").
