@@ -23,7 +23,7 @@ const hunt: Record<string, Animal> = {
   // Act 1's other boss and his pack.
   hunter_boss_1b: 'gloves', kin_silky: 'silky',
   hunter_boss_1c: 'sea_lion',
-  hunter_boss_1d: 'war_sail', kin_mouth: 'war_mouth', kin_tentacle: 'war_sting', kin_brood: 'war_brood',
+  hunter_boss_1d: 'war_sail', kin_mouth: 'war_mouth', kin_tentacle: 'war_sting', kin_brood: 'war_brood', kin_half: 'fire_half',
   hunter_a3_brisinga: 'brisinga', hunter_a3_goosebeak: 'goosebeak', hunter_a3_phantom: 'phantom_jelly', kin_waver: 'waver', kin_sponge: 'sponge',
 }
 

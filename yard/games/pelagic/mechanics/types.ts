@@ -470,9 +470,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "steals"; readonly at: number }
   | { readonly word: "parts"; readonly each: number }
   | { readonly word: "blinds"; readonly at: number }
+  | { readonly word: "splits"; readonly at: number; readonly kin: string }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp", "whale", "inks", "steals", "parts", "blinds"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "lamps", "tires", "holds", "barrels", "cannibal", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "feeds", "wards", "curls", "carries", "tall", "hooks", "slimes", "sword", "mouth", "smallest", "blood", "clasp", "whale", "inks", "steals", "parts", "blinds", "splits"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -615,6 +616,7 @@ export const FALL_EV = {
   steals: "steals", // he takes a card out of her hand: `who`; n: how many he has
   drops: "drops", // he drops every card he took; n: how many. A `back` each follows: at once in her turn, else as his begins
   partFell: "part-fell", // one of the bodies the hunter is has fallen: `who`; about.foe: the hunter; n: how much harder each strike of the others is from now on than it was written
+  splits: "splits", // the hunter breaks in two; n: the health each half has
   broods: "broods", // the brood makes every strike of the others harder for good; n: how much harder each is from now on than it was written
   blinds: "blinds", // she blinds Maren to a colour, which gives no mana next turn: about.colour; n: how many of her sources and stones that is
   secondLamp: "second-lamp", // her second lamp opens: from the next turn on she blinds Maren to two colours; n: 0

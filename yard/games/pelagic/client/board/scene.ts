@@ -1458,6 +1458,21 @@ export class Scene {
         this.after(secs, () => (a.play = a.gone ? a.play : null));
         return;
       }
+      case "splits": {
+        // It draws itself together, and comes apart in the middle.
+        a.tween = null;
+        a.play = { hit: 0.6, coil: 1, strike: 0, tense: 0 };
+        this.after(this.calm ? 0 : secs * 0.3, () => {
+          this.counted = 1;
+          a.play = a.gone ? a.play : { hit: 1, coil: 0, strike: 0.3, tense: 0 };
+          a.shake = this.calm ? 0 : 1.3;
+          this.mood.quake = Math.max(this.mood.quake, 1);
+          this.burst(a.x + a.w * 0.06, a.y, WATER.theirs, 34, 420);
+          for (let i = 0; i < 3; i++) this.after(this.calm ? 0 : i * 0.1, () => this.ring(a.x + a.w * 0.06, a.y, a.w * (0.3 + 0.2 * i)));
+        });
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
       case "steals": {
         // The card is at his mouth, and it shuts on it.
         this.counted = n;

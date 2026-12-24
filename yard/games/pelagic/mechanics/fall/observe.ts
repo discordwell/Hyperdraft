@@ -20,7 +20,7 @@ import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsake
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
+import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownParts, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn, uncast } from "./mana.ts";
@@ -565,7 +565,7 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     growsNext: foe === null ? 0 : growsNow(s, foe, es.enc.turn + 1),
     sooner: foe?.turned?.frenzy === true && own?.turned === null && turn < frenzies,
     second: second === null ? null : { ...second, now: risesAt(es, s, uid, second) },
-    body: own?.word === "parts" ? { power: shownStrikes(es).find((x) => x.foe === uid)?.amount ?? 0, left: bodyOf(es, s) } : null,
+    body: ownParts(es, s) ? { power: shownStrikes(es).find((x) => x.foe === uid)?.amount ?? 0, left: bodyOf(es, s) } : null,
     dark: fallIntentHidden(es, s, uid),
     own,
   };
