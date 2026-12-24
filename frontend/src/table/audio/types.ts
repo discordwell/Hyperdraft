@@ -71,6 +71,8 @@ export interface Moment<B extends Board = Board> {
   before: B;
   after: B;
   theirs: boolean;
+  /** Not made here but told: theirs, and in a match that is watched yours too. Default: `theirs`. */
+  told?: boolean;
   /** What the frame would let be heard, by the names above: to add to, `[...m.usual, { voice: 'weld' }]`. */
   usual: Cue[];
 }

@@ -78,3 +78,28 @@ it('finds open water for both Flagships at the door: no part of one lies behind 
     expect(apart(lie[0], lie[1])).toBe(true);
   }
 });
+
+// In a match of 2026-12-24 (seed 33) a boat's box ended 4 px past the right edge of a phone; over kept matches it was up to 66 px, of one that came last into a full row, or was longer than its shape had been.
+it('no boat ends past an edge of the page: not one that comes last into a full row, nor one that is found and longer than its shape was', () => {
+  const m = measure(390, 844), long = '/pressure_hull_veteran.png';
+  const edges = (berths: Berths, foe: Record<string, Partial<Card>>) => {
+    const mine = { y0: {}, y1: {}, y2: {} }, cards = Object.fromEntries(Object.entries({ ...mine, ...foe }).map(([id, card]) => [id, { ...boat(id, 3), art: long, ...card }]));
+    const all = berths.lay({ round: 3, active: 'you', light: 0, you: { boats: Object.keys(mine) }, foe: { boats: Object.keys(foe) }, cards } as unknown as DepthsBoard, m);
+    return [...all.values()].flatMap((b) => [b.x - b.long / 2, b.x + b.long / 2]);
+  };
+  const dark: Partial<Card> = { kind: 'dark', seen: false, known: false, paid: [1, 0] };
+  const berths = new Berths(), seen = [edges(berths, { t0: dark }), edges(berths, { t0: dark, t1: dark }), edges(berths, { t0: dark, t1: {} }), edges(berths, { t0: {}, t1: {}, t2: {} })];
+  expect(Math.min(...seen.flat())).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...seen.flat())).toBeLessThanOrEqual(m.W);
+});
+
+// critic-14e, 2026-12-24: "5>3 0" and "5>3 0" of two boats beside each other were read as one, and a neighbour's number lay under the ring "tap again".
+it.each(SIZES)('at %i by %i there is water between the numbers of two boats, and none lie under the ring of the one that is tapped again', (w, h) => {
+  const m = measure(w, h), wide = m.phone ? 92 : 128, high = m.phone ? 27 : 38, step = m.boat * 0.3;
+  const all = [0, 1, 2].map((i) => { const b = { ...boat(`${i}`, 2), art: '/escort_frigate.png' }; return { id: `${i}`, who: 'you' as const, card: b, seen: 'hull' as const, x: w / 2 + (i - 1) * step, y: m.band[2] + (i % 2) * m.pitch * 0.2, long: m.boat, high: m.boat * 0.3, k: 1, depth: 2, grip: m.boat }; });
+  const tags = all.map((b) => ({ b, at: b, w: wide, h: high, tall: tall(b, m), grip: b.grip, rank: 2 })), box = (o: Map<string, { x: number; y: number }>, i: number) => ({ x: all[i].x + o.get(`${i}`)!.x, y: all[i].y + o.get(`${i}`)!.y, w: wide, h: high });
+  const plain = spread(tags, m, []);
+  for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) expect(covers({ ...box(plain, i), w: wide + (m.phone ? 6 : 12) }, box(plain, j))).toBe(0);
+  const s = m.phone ? 27 : 38, ring = { x: all[1].x, y: all[1].y - tall(all[1], m) / 2 - s * 0.72, w: s * 1.9, h: s * 1.9 }, ringed = spread(tags, m, [], { id: '1', by: 'ring' });
+  for (const i of [0, 2]) expect(covers(box(ringed, i), ring)).toBe(0);
+});

@@ -96,9 +96,9 @@ describe('the first hand', () => {
   });
 
   it('waits for a board that is still being painted, but not for ever: what the game begins with has its whole time from then on', () => {
-    for (const paints of [600, 4000]) {
+    for (const [paints, says] of [[600, 'data-arriving'], [600, 'data-begins'], [4000, 'data-arriving']] as const) {
       const { view, page, waits } = table({ opening: 1000 }), late = document.createElement('canvas');
-      late.setAttribute('data-arriving', '');
+      late.setAttribute(says, '');
       view.container.querySelector('.t-play')!.append(late);
       view.rerender(page(false));
       vi.advanceTimersByTime(paints);

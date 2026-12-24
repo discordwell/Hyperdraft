@@ -121,14 +121,16 @@ export function camera({ target, yaw = 0, pitch, dist, px, cx, cy, w, h }) {
 }
 
 
-/** Whether this browser draws without a graphics card. */
+/** Whether this browser draws without a graphics card. Asked once: a phone has few drawings to give. */
+let softly = null;
 function isSoft() {
+  if (softly !== null) return softly;
   const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
-  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return /swiftshader|llvmpipe|software/i.test(name);
+  return name ? softly = /swiftshader|llvmpipe|software/i.test(name) : false;
 }
-/** A painter for one canvas, or null where there is no WebGL2. */
+/** A painter for one canvas, or null where the browser gives it no drawing (`useCanvasKey` asks again). */
 export function makePainter(canvas) {
   const soft = isSoft();
   // The browser smooths the whole canvas for every picture it shows: too much without a graphics card, where only what is kept is smoothed.
