@@ -30,12 +30,9 @@ export type Room = {
   readonly tints: Readonly<Record<string, string>>;
   /** The middle of the sign a scene hangs up, a boss's name; the hall's place for it where a room says none. */
   readonly name?: readonly [x: number, y: number];
-} & (
   /** What moves in it (moves.ts), the farthest first. */
-  | { readonly moves: readonly Part[] }
-  /** Adds what moves, and says how it is at a time in seconds; at 0 the room is held still and looks its best. */
-  | { readonly lives: (stand: Stand) => (time: number) => void }
-);
+  readonly moves: readonly Part[];
+};
 
 /** Where the floor meets the wall, in its px down. */
 export const FLOOR = 708;
@@ -122,7 +119,7 @@ export function makeRoom(room: Room, onWall: (paint: (pen: Pen) => void) => THRE
     },
     picture,
   };
-  const move = "moves" in room ? movesOf(room.moves, stand) : room.lives(stand);
+  const move = movesOf(room.moves, stand);
   move(0);
   return { root, animate(time) { clock.value = time; move(time); } };
 }

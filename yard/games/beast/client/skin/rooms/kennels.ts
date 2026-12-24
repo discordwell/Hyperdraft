@@ -105,11 +105,6 @@ function wall(pen: Pen): void {
   dusk(pen, "9 18 30", { x: HIS.x, y: 380, w: 380, h: 400 }, { top: 0.36, low: 0.44, side: 0.26, most: 0.88 });
   seventh(b, pen, random);
   pen.save();
-  pen.translate(HIS.x - 40, FLOOR - 40);
-  pen.rotate(0.12);
-  b.form("#3f1414b8", TAIL, 0, 0, 1.36);
-  pen.restore();
-  pen.save();
   pen.translate(LAMP.x, HIS.top - 22);
   heat(b, LAMP.y - HIS.top + 22);
   pen.restore();

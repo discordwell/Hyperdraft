@@ -7,7 +7,7 @@ import type { Part, Pose } from "../skin/moves.ts";
 import { ROOMS } from "../skin/rooms/index.ts";
 
 const FPS = 60, FRAMES = 60 * FPS;
-const parts: readonly (readonly [string, Part])[] = Object.entries(ROOMS).flatMap(([name, room]) => ("moves" in room ? room.moves.map((p, k) => [`${name} ${k}`, p] as const) : []));
+const parts: readonly (readonly [string, Part])[] = Object.entries(ROOMS).flatMap(([name, { moves }]) => moves.map((p, k) => [`${name} ${k}`, p] as const));
 
 /** How fast the middle of any of its four sides goes at its fastest while it is seen, in the wall's px a second. */
 function fastest({ w, h, hold = [w / 2, h / 2] }: Part, poses: readonly Pose[]): number {
