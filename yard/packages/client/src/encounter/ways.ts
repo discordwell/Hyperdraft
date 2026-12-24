@@ -41,19 +41,22 @@ const CHIP_W = 84;
 const CHIP_GAP = 6;
 /** The next turn's move against this turn's. */
 export const AHEAD = 0.8;
-/** What rule 54's just-in mark adds to a row at u = 1 (half of it lies over the first chip's edge; ChipRow). */
-const MARK_W = 22;
+/** The pause a just-in row leads with at u = 1 (ChipRow). */
+const PAUSE_W = 42;
+
+/** Chips of the turn after, at u = 1, with the arrow before them. */
+const behindW = (chips: number): number => AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
 /**
- * About how wide an arrival's row is drawn at u = 1: its chips and the just-in mark before them, never under a door's.
+ * About how wide an arrival's row is drawn at u = 1: its chips, of one just in small behind his pause, never under a door's.
  * Placed as a door's 120, a Guest from Below's two chips behind the mark (about 190) reached over a fighter's chips.
  */
 export function arrivalW(chips: number, justIn: boolean): number {
-  return Math.max(DOOR_W, chips * CHIP_W + Math.max(0, chips - 1) * CHIP_GAP + (justIn ? MARK_W : 0));
+  return Math.max(DOOR_W, justIn ? PAUSE_W + behindW(chips) : chips * CHIP_W + Math.max(0, chips - 1) * CHIP_GAP);
 }
 
 /** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
-export const doorAheadW = (door: number, chips: number): number => door + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
+export const doorAheadW = (door: number, chips: number): number => door + behindW(chips);
 
 /** A door's row behind the one whose fall opens it: a glyph and a face. */
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;

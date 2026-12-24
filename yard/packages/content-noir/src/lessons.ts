@@ -142,7 +142,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   {
     // who comes in when, and Block
     asks: `The number at the heart is the health this turn will cost you. Play ${name(DUCK)} until it's gone.`,
-    answer: "Block stopped him. And his friend came in, as the sign at the door said.",
+    answer: "Block stopped him. And his friend came in, as the sign at the door said. He does nothing this turn: the small grey sign is for the next.",
     wrong: "Not enough Block: he hit you for the rest.",
     start: () => spot(game, { steps: inOrder(theBottle(3)), foes: [goon], next: GOON, hand: [DUCK, JAB, DUCK, JAB] }),
     wants: { closed: null, lost: 0 },

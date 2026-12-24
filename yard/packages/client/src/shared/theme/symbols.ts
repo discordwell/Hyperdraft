@@ -344,7 +344,7 @@ export const SYMBOLS = {
     svg: `<circle cx="10.8" cy="3.9" r="3.3"/><path d="M7.6 8.4h4.8c1.6 0 2.4.8 2.4 2.4v3h3.4c1.5 0 2.4.9 2.4 2.4v6.2h-3.4v-5H10.2c-2.2 0-3.4-1.2-3.4-3.4V9.2c0-.5.3-.8.8-.8Z"/><path d="M1.6 7.8H4v11.2h9.6v3.4h-2.4v-1H4v1H1.6Z"/>`,
     name: "Just in",
     title: "Just in",
-    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
+    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. What it does next turn stands behind this, small.",
   },
   // --- the case
   advance: {

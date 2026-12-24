@@ -50,7 +50,7 @@ import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { CalledIn } from "./targeting.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalSpec, arrivalW, arriving, bareOf, doorCallW, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
+import { AHEAD, arrivalSpec, arrivalW, arriving, bareOf, doorCallW, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -214,7 +214,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slot} u={u} of={r.key} />
       ))}
       {drawn.map(({ r, slot }) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} door={r.spec.coming} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={r.justIn === true ? u * AHEAD : u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} door={r.spec.coming} />
       ))}
     </>
   );

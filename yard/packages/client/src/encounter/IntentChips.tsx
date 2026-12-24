@@ -14,8 +14,8 @@
 // presented. What stops a move stands at the end of its chips from the first
 // moment it is shown (IntentView.stop): the slot a card goes in, or, for a move
 // he makes only next turn, the same in grey, which takes the card now and stands filled then. A move on the case is shown a turn
-// ahead, small and grey behind what he does now (`Ahead`). An enemy just in (rule 54) shows his move for the turn after,
-// staged or not while he stands to make it, behind the just-in mark. A row too
+// ahead, small and grey behind what he does now (`Ahead`). An enemy just in (rule 54) does nothing now, which is the pause,
+// and his move for the turn after stands behind it as anybody's does, staged or not while he stands to make it. A row too
 // wide for its stretch is drawn smaller, never over a face
 // (layout/encounter.ts `chips`).
 
@@ -29,13 +29,12 @@ import { overlaps } from "../shared/layout/screens.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
 import { StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
-import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes, pinChip } from "./chips.ts";
+import { HIDDEN_CHIP, countFirst, intentChips, justInTip, nextTurnChips, passes, pinChip } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -158,6 +157,16 @@ export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presente
     return [...goes(now, r.justIn), ...goes(r.next, true)];
   }).concat((m.enc.scene.tell?.arrivals ?? []).flatMap((a) => (a.first === undefined ? [] : [{ intent: a.first, by: a.name, later: true }])));
 
+/** What somebody does the turn after, behind what he does in this one: smaller, in grey, after the arrow that says next turn. */
+function Next(props: { readonly u: number; readonly children: ReactNode }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 * props.u, marginLeft: 2 * props.u }}>
+      <Then size={18 * props.u} />
+      {props.children}
+    </span>
+  );
+}
+
 /** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */
 function Then(props: { readonly size: number }) {
   return (
@@ -187,12 +196,13 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const struck = next.answered === true || (dragged?.zone === "ahead" && dragged.target === uid);
   return (
-    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${countFirst(next.text)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
-      <Then size={18 * u} />
+    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${countFirst(next.text)}`} style={{ display: "inline-flex" }}>
+      <Next u={u}>
       {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike(uid === null ? "" : m.enemyName(uid), true) : (c) => c).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
       ))}
       <Later m={m} uid={uid} move={next} u={u} reduced={props.reduced} />
+      </Next>
     </span>
   );
 }
@@ -230,7 +240,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const chips = pinned === undefined ? moves : [pinChip(pinned, props.pin !== undefined), ...moves];
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;
-  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
+  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u * AHEAD} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
   const bribe = !justIn && acts && bribeFor(m, uid) !== null ? <BribeSlot m={m} uid={uid} reduced={props.reduced} /> : null;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
@@ -243,7 +253,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       slot={slot}
       reduced={props.reduced}
       justIn={justIn}
-      stopped={stopped ? stoppedTip(who, justIn) : undefined}
+      stopped={stopped}
       row={{
         "data-intent-of": uid,
         ...along(uid),
@@ -280,19 +290,21 @@ function bandRects(el: HTMLElement): Rect[] {
  * edge, and drawn smaller (down to `MIN_FIT`) when its stretch is narrower, never taller (`placeRow`).
  *
  * `justIn` (rule 54; BRIEF 5.8: those who come in "should not attack right away"): the row is the move of one who sits
- * the coming enemy turn out, so it leads with the just-in mark, each chip is drawn as the turn after's and says so,
+ * the coming enemy turn out, so it leads with the pause, each chip stands behind it as the turn after's and says so,
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; /** Said at the just-in mark in its own words' place, of one stopped before he acts. */ readonly stopped?: TipWords | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string; /** Of somebody who is not here yet: under the case's file and the rule's slip, which are read first. */ readonly door?: boolean }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; /** Of one just in: his next move is stopped already, and its chips say by what. */ readonly stopped?: boolean; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string; /** Of somebody who is not here yet: under the case's file and the rule's slip, which are read first. */ readonly door?: boolean }) {
   const { m } = props;
   const justIn = props.justIn === true;
-  const chips = justIn && props.stopped === undefined ? nextTurnChips(props.chips) : props.chips;
+  // What he does this turn and what he does the turn after: of one just in only what is nothing he does (`stays`) is this turn's.
+  const chips = justIn ? props.chips.filter((c) => c.stays === true) : props.chips;
+  const after = justIn ? props.chips.filter((c) => c.stays !== true) : [];
   const u = m.layout.u;
   const row = useRef<HTMLDivElement>(null);
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
-  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${props.slot.x},${props.slot.w},${props.slot.foot},${u}|${fonts}`;
+  const key = `${justIn ? "just-in|" : ""}${props.tail === undefined ? "" : `tail${props.tailKey ?? ""}|`}${props.chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${props.slot.x},${props.slot.w},${props.slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<(RowPlace & { readonly key: string }) | null>(null);
   const own = useRef<HTMLSpanElement>(null), behind = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -300,7 +312,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     if (el === null) return;
     const mine = own.current, tail = behind.current;
     const gap = GAP * u, high = mine?.offsetHeight ?? 0, over = tail?.offsetHeight ?? 0;
-    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over, loose: props.tail === undefined };
+    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over, loose: props.tail === undefined && after.length === 0 };
     // A row at a door is placed by its one line's height (ways.ts), whatever follows in it.
     const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), m.layout.runBar], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
     if (fit === null || fit.key !== key || fit.lines !== now.lines || fit.slot.x !== now.slot.x || fit.slot.foot !== now.slot.foot || Math.abs(fit.left - now.left) > 0.5 || Math.abs(fit.k - now.k) > 0.001) setFit({ ...now, key });
@@ -308,9 +320,17 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const placed = fit !== null && fit.key === key;
   const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
-  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn && c.stays !== true} acts={props.acts} presses={presses} />;
+  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} acts={props.acts} presses={presses} />;
   // The last of several is what goes over the others where they are too many for one line.
-  const first = props.tail === undefined && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
+  const first = props.tail === undefined && !justIn && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
+  const tail = after.length === 0 ? props.tail : (
+    <Next u={u * AHEAD}>
+      {(props.stopped !== true ? nextTurnChips(after) : after).map((c, i) => (
+        <IntentChip key={i} chip={c} u={u * AHEAD} act={m.act} reduced={props.reduced} later acts={props.acts} presses={presses} />
+      ))}
+      {props.tail}
+    </Next>
+  );
   return (
     <div
       ref={row}
@@ -336,22 +356,19 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
       }}
     >
       <span ref={own} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>
-        {justIn && <JustInMark u={u} tip={props.stopped ?? JUST_IN_TIP} reduced={props.reduced} presses={presses} />}
         {chips.slice(0, first).map(drawn)}
+        {justIn && <JustInMark u={u} first={m.enc.turn <= 1 && props.door !== true} reduced={props.reduced} presses={presses} />}
       </span>
-      {(props.tail !== undefined || first < chips.length) && <span ref={behind} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>{props.tail ?? chips.slice(first).map((c, i) => drawn(c, first + i))}</span>}
+      {(tail !== undefined || first < chips.length) && <span ref={behind} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>{tail ?? chips.slice(first).map((c, i) => drawn(c, first + i))}</span>}
     </div>
   );
 }
 
-/** Rule 54's mark at the head of a just-in row: the arrow of a move that is next turn's, with the words why on hover, focus and long-press. */
-function JustInMark(props: { readonly u: number; readonly tip: TipWords; readonly reduced: boolean; readonly presses: boolean }) {
-  const tip = useTip(props.tip, { reduced: props.reduced, holderClicks: props.presses });
-  return (
-    <span {...tip} data-just-in-mark="true" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignSelf: "center" }}>
-      <Then size={26 * props.u} />
-    </span>
-  );
+/** Rule 54's mark in a just-in row: the pause of whoever does nothing this turn, as large as any blow of this turn, so the heart's number and the man's say one thing. */
+function JustInMark(props: { readonly u: number; /** The case has only just opened: nobody acts yet. */ readonly first: boolean; readonly reduced: boolean; readonly presses: boolean }) {
+  const words = justInTip(props.first);
+  const tip = useTip(words, { reduced: props.reduced, holderClicks: props.presses });
+  return <SymChip family="none" sym="hesitate" label={`${words.title}. ${words.line}`} scale={props.u} attrs={{ ...tip, "data-just-in-mark": "true" }} />;
 }
 
 /** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54); `presses`: its row opens a panel on a click. */

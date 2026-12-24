@@ -63,16 +63,18 @@ const boxW = (u: number, gold: number | null): number => Math.max(38 * u, 6 + 36
 function rowOf(m: EncounterModel, i: number, lids: readonly Rect[]): { readonly row: Rect; readonly box: Rect | null; readonly k: number } {
   const l = m.layout, u = l.u, slot = l.chips[i]!, e = m.enc.enemies.find((x) => x.uid === m.pv.enemies[i]!.uid)!;
   const ctx = { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  const own = row([...(e.justIn ? [26 * u] : []), ...(e.intent === null ? [4 + 42 * u] : intentChips(e.intent, ctx).map((c) => chipW(c, u)))], 6 * u);
+  // One just in does nothing now, the pause, and has his move behind it as the turn after's (ChipRow).
+  const own = row(e.justIn || e.intent === null ? [4 + 42 * u] : intentChips(e.intent, ctx).map((c) => chipW(c, u)), 6 * u);
+  const next = e.justIn ? e.intent : (e.next ?? null);
   const parts: number[] = [];
   let box: { readonly at: number; readonly w: number } | null = null;
-  const now = e.justIn ? (e.intent?.stop ?? null) : answerFor(m, e.uid);
+  const now = e.justIn ? null : answerFor(m, e.uid);
   if (now !== null) {
     parts.push(boxW(u, now.gold));
     box = { at: 0, w: parts[0]! };
   }
-  if (!e.justIn && e.next != null) {
-    const s = u * AHEAD, before = 26 * s + row(intentChips(e.next, ctx).map((c) => chipW(c, s)), 3 * s), stop = e.next.stop === undefined ? 0 : boxW(s, e.next.stop.gold);
+  if (next !== null) {
+    const s = u * AHEAD, before = 26 * s + row(intentChips(next, ctx).map((c) => chipW(c, s)), 3 * s), stop = next.stop === undefined ? 0 : boxW(s, next.stop.gold);
     if (box === null && stop > 0) box = { at: before, w: stop };
     parts.push(before + stop);
   }

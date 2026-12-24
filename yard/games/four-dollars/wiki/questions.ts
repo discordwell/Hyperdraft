@@ -271,7 +271,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "intent-more", q: "Why did an enemy hit me for more than it showed?", a: "The number is what each hit takes, so 2×8 is 16. Other enemies, the Scene and Bleeding take HP too. The number by the broken heart adds all of it up, after your Block.", also: ["why did he hit me for more than it said", "why did I take more damage than the number", "the attack did more than it showed"] },
   ],
   "t:just-in": [
-    { id: "justin-arrow", q: "Why is an enemy's number gray, with an arrow in front?", a: "That is what he does next turn. If it is all he shows, he has only just come in, and he does nothing as this turn ends.", also: ["why is his number gray", "what is the arrow beside the number", "why didn't he do what it said"] },
+    { id: "justin-arrow", q: "Why is an enemy's number gray, with an arrow in front?", a: "That is what he does next turn. The large sign before it is what he does as this turn ends: the pause, if he has only just come in.", also: ["why is his number gray", "what is the arrow beside the number", "why didn't he do what it said"] },
     { id: "justin-acts", q: "Does an enemy that comes in on my turn attack right away?", a: "No. It sits out the enemy turn that follows and acts on the one after.", also: ["do new enemies attack straight away", "just in enemy attack"] },
   ],
   "t:hesitate": [

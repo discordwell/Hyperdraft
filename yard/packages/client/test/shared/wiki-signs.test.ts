@@ -269,11 +269,12 @@ describe("the questions the wiki answers about what is on the screen", () => {
       store.load(session);
       return hp - session.obs().run.hp;
     };
-    // The case opens: an arrow before each one's moves, and every move gray.
+    // The case opens: each one does nothing, the pause, and behind an arrow his moves, every one gray.
     const foes = enc(store).enemies.length;
     const arrow = /d="([^"]+)"/.exec(SYMBOLS.chevron.svg)![1]!;
     expect(marks()).toBe(foes);
-    expect(markup().split('data-just-in-mark="true"')[1]!.split("</span></span>")[0]).toContain(arrow);
+    const [pause, behind] = markup().split('data-just-in-mark="true"')[1]!.split('data-chip-later="true"')[0]!.split(arrow);
+    expect([pause!.includes(/<rect[^>]*>/.exec(SYMBOLS.hesitate.svg)![0].slice(0, 20)), behind !== undefined]).toEqual([true, true]);
     expect(gray().length).toBeGreaterThanOrEqual(foes);
     for (const chip of gray()) expect(chip).toContain("grayscale");
     const shows = moves();
