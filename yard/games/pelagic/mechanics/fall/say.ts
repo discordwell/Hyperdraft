@@ -498,7 +498,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.drops:
       return n === 0 ? `${hunterName(es)} has nothing to drop, and takes no more` : `${hunterName(es)} drops all he took: ${n === 1 ? "it costs" : `${numberWord(n)} cards that cost`} you nothing`;
     case FALL_EV.partFell:
+      if (n === 0) return "one half is down, and the other goes on alone";
       return `${t.who !== undefined && "e" in t.who && t.was === undefined ? "its sail" : who} is down, and every strike of the others is ${n} harder by now`;
+    case FALL_EV.splits:
+      return `${hunterName(es)} breaks in two, and each half has the ${n} health that was left`;
     case FALL_EV.broods:
       return `the brood makes every strike of the others harder: ${n} by now`;
     case FALL_EV.blinds:

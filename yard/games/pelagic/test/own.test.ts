@@ -7,6 +7,7 @@ import { narrate, renderObservation } from "../../../packages/protocol/src/index
 import { game } from "../content/index.ts";
 import type { Turn } from "../content/foes.ts";
 import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
+import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
@@ -1062,6 +1063,81 @@ describe("The Flasher", () => {
     expect([heard.filter((x) => /second lamp opens/.test(x)).length, blind(w).now, own(w).turned]).toEqual([1, [], w.es.enc.turn]);
     w.cast("krill").cast("sea-cucumber");
     expect([blind(w).next, next(w)]).toEqual([["glow", "drift"], { glow: 0, drift: 0, heat: 0, any: 0 }]);
+  });
+});
+
+describe("The Fire Body", () => {
+  const HALF = "kin-half-2";
+  const at = own(new Water({ hunt: "boss-2d" })).at!;
+  /** It has so much health as her turn stands. */
+  function has(w: Water, hp: number): Water {
+    (w.es.enc.enemies.find((e) => e.uid === w.foe("hunter")) as { hp: number }).hp = hp;
+    return w;
+  }
+  const open = (over: number, more: Partial<Given> = {}): Water => has(new Water({ hunt: "boss-2d", floor: ["sperm-whale", "wreckfish"], health: 2 * at, ...more }), at + over);
+  const bodies = (w: Water): readonly number[] => [bodyOf(w.es, w.s), ...w.es.enc.enemies.filter((e) => e.enemy === idOf(HALF)).map((e) => e.hp)];
+
+  it("breaks as a turn ends that leaves it half its health or less, and each half has what was left; the turn says so before", () => {
+    const w = open(2);
+    const breaks = (payload: string): readonly number[] => ahead(w.game, w.state, { t: "endTurn", payload })!.told.filter((t) => t.ev === FALL_EV.splits).map((t) => t.n);
+    expect([breaks(""), breaks(`${w.follower("sperm-whale").id}:s`)]).toEqual([[], [at + 2 - 9]]);
+    const heard = saidAs(w, () => w.end([["sperm-whale", "s"]]));
+    expect([bodies(w), own(w).turned, own(w).at]).toEqual([[at - 7, at - 7], w.es.enc.turn, null]);
+    expect(heard.filter((x) => x === `The Fire Body breaks in two, and each half has the ${at - 7} health that was left.`)).toHaveLength(1);
+  });
+
+  it("does not break in the middle of a turn, and all that the turn does counts first", () => {
+    const w = open(2, { hand: ["jet"] }).cast("jet", { at: "hunter" });
+    expect(bodies(w)).toEqual([at - 2]);
+    w.end([["sperm-whale", "s"], ["wreckfish", "s"]]);
+    expect(bodies(w)).toEqual([at - 2 - 9 - 4, at - 2 - 9 - 4]);
+  });
+
+  it("one that has nothing left does not break, and the hunt is won", () => {
+    const w = open(1, { floor: ["sperm-whale^90"] });
+    w.end([["sperm-whale", "s"]]);
+    expect(w.state.screen.screen).not.toBe("encounter");
+  });
+
+  // The class of the Flasher's fault with Blot: her plate says that it breaks at so much health, whatever hangs on her cord.
+  it("breaks as its plate says whichever keepsake she holds, on a turn she inks too", () => {
+    // The Fishing Float asks its question before the first turn, and does nothing after it.
+    const whole = Object.keys(SLICE_KEEPSAKES).filter((k) => k !== "fishing-float").filter((k) => {
+      const w = open(1, { keepsakes: [k], hand: ["krill"] }).ink("krill");
+      return own(w.end([["sperm-whale", "s"]])).turned === null;
+    });
+    expect(whole).toEqual([]);
+  });
+
+  it("in the turn it breaks strikes as the page showed it before, and the half that is new from the next one on", () => {
+    const w = open(1).end();
+    w.es.run.hp = 200;
+    const shown = strikesOn(w.es, w.s, [{ follower: w.follower("sperm-whale").id, kind: "s" }]).map((x) => x.amount);
+    const before = w.state.run.hp;
+    w.end([["sperm-whale", "s"]]);
+    expect([shown.length > 0, before - w.state.run.hp]).toEqual([true, shown.reduce((n, x) => n + x, 0)]);
+    const next = strikesOn(w.es, w.s, []);
+    const then = w.state.run.hp;
+    w.end();
+    expect([next.some((x) => typeof x.ref === "number"), then - w.state.run.hp]).toEqual([true, next.reduce((n, x) => n + x.amount, 0)]);
+  });
+
+  it("broken, both halves strike, each strike of hers goes at the half it is sent at, and both must fall", () => {
+    const w = open(1).end([["sperm-whale", "s"]]);
+    const whose = (): readonly string[] => [...new Set(strikesOn(w.es, w.s, []).map((x) => w.es.enc.enemies.find((e) => e.uid === x.foe)!.enemy as string))].sort();
+    expect(whose()).toEqual(["hunter_boss_2d", "kin_half_2"]);
+    const [front, back] = bodies(w) as [number, number];
+    w.end([["wreckfish", `s@${HALF}`]]);
+    expect(bodies(w)).toEqual([front, back - 4]);
+    // The front one falls: only the other still strikes, and what is told no more is at it.
+    const { uid, hp } = w.es.enc.enemies.find((e) => e.uid === w.foe("hunter"))!;
+    (w.es.enc.enemies.find((e) => e.uid === uid) as { hp: number }).hp = hp - bodyOf(w.es, w.s) + 3;
+    w.end([["wreckfish", "s"]]);
+    expect([bodies(w)[0], whose()]).toEqual([0, ["kin_half_2"]]);
+    (w.es.enc.enemies.find((e) => e.enemy === idOf(HALF)) as { hp: number }).hp = 4;
+    (w.es.enc.enemies.find((e) => e.uid === uid) as { hp: number }).hp = 4;
+    w.end([["wreckfish", "s"]]);
+    expect(w.state.screen.screen).not.toBe("encounter");
   });
 });
 

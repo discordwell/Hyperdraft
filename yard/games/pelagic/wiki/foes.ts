@@ -64,6 +64,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in.",
   "boss-2b": "An octopus longer than a boat, right at the bottom of the canyon. In her arms she holds Whisk, a yellow jelly.",
   "boss-2c": "A Dana octopus squid, longer than a tall man. The lamps on two of her arms are the biggest lights any animal has, and she flashes them to blind whatever she is about to eat.",
+  "boss-2d": "A giant pyrosome, which means fire body: a tube as long as a bus, open at one end, made of thousands of small animals that swim and glow as one. Touch it, and a wave of light runs from end to end.",
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
   "a3-first-frozen": "Squid of Carmine's pack, pale with cold, who do not leave until he says.",
@@ -95,6 +96,7 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-mouth": "The part of the Man o' War that eats for all four.",
   "kin-tentacle": "The part of the Man o' War that fishes. It can be longer than a ship, and stings whatever touches it.",
   "kin-brood": "The part of the Man o' War that makes more of it.",
+  "kin-half": "The back half of the Fire Body, once it is broken in two.",
   "kin-silky": "One of the smooth grey sharks that follow Gloves everywhere.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
@@ -235,6 +237,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",
   blinds: "From the turn after she is down to that she takes two colours at a time and frenzies, whatever turn it is",
+  splits: "From the turn after it has broken both halves strike and it frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -321,6 +324,11 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
     return [
       "Its health is that of all four together: its sail, its mouth, its tentacle and its brood. You choose which of them each of your strikes goes at. One you do not send at any of them goes at the sail, and once the sail is down at the one with least health. What a strike has over once its target is down is lost, unless it has Through.",
       `What is on the page is what counts: how hard the others strike goes up by ${own.each} at once as one of them falls, in the turn you do it. Each does its own until it is down: the sail's strike goes through your guards, the mouth's is the hardest, the tentacle stings what it strikes and what strikes it, and the brood makes all the strikes harder every turn. None of them blocks, and their wounds do not close.`,
+    ];
+  if (own.word === "splits")
+    return [
+      "It breaks as your turn ends, once your followers have struck and its Sting has been taken. So everything you do to it in that turn counts before the break, and nothing you do in the middle of a turn breaks it. If you take all its health in one turn, it does not break at all.",
+      "Each half then has the health that was left, so there is twice as much still to do. You choose which half each of your strikes goes at. One you do not send at either goes at the front half, and once that is down at the back one. What a strike has over once its target is down is lost, unless it has Through. Neither half blocks, and their wounds do not close.",
     ];
   if (own.word === "blinds")
     return [

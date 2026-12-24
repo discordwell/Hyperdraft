@@ -308,12 +308,13 @@ export function arrive(es: EncSim, s: FallState): void {
 /** Whether there is room for one kin more on the hunt's side: it has as many places as her floor is written with. */
 export const kinRoom = (es: EncSim): boolean => es.enc.enemies.filter((e) => isKin(es, e)).length < fallTuning(es.game).floor;
 /** A kin joins the hunt, while there is room for one: `of`, that one of hers was. Returns whether there was. */
-export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly who: Who; readonly was: Was }): boolean {
+export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly who: Who; readonly was: Was }, health?: number): boolean {
   if (!kinRoom(es)) return false;
   const kind = enemyId(idOf(key));
   const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
   const e = enemyByUid(es, uid);
   if (e !== null) e.justIn = false;
+  if (e !== null && health !== undefined) (e as { maxHp: number }).maxHp = e.hp = health;
   const mark = foeMark(s, uid);
   if (e !== null && foeData(es, e)?.part === true) mark.part = true;
   if (of !== undefined) mark.was = of.was.key;
@@ -368,7 +369,7 @@ function shows(es: EncSim, e: EnemyState, a: ActionDef | undefined): void {
 }
 
 /** What an action's id ends in after its turn's own: the form of the turn it is ("turn_4_x3", "turn_4_dry"). */
-const turnOf = (id: string): string => /^(?:turn|frenzy)_\d+/.exec(id)?.[0] ?? id;
+const turnOf = (id: string): string => /^(?:turn|turned|frenzy)_\d+/.exec(id)?.[0] ?? id;
 /** Shows the turn in the form the hunter's own rule picks, where it picks one. Once the hunt's turn has begun it stays as it is. */
 export function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
   const form = e.intent === null || s.flags[HUNTS] === 1 ? undefined : ownForm(es, s);
@@ -380,15 +381,17 @@ export function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
 /**
  * What the hunt shows for this round. Core drew each foe's next act as the hunt's last turn ended; on turn 1 each kin waits
  * instead, and its order begins the round after. A foe shows an Eat only over food: a kin shows its next act in its place,
- * and a hunter the same turn without its Eat, since its turns are the plate's. Then its own rule picks the form. Once the
- * hunt has turned the hunter has its other turns, one after another, round and round.
+ * and a hunter the same turn without its Eat, since its turns are the plate's. Once the hunt
+ * has turned the hunter has its other turns, one after another, round and round. Then its own rule picks the form.
  */
 export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    if (!isKin(es, e) && turnsSince(s, es.enc.turn) > 0) shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
-    else if (!isKin(es, e)) {
+    if (!isKin(es, e) && turnsSince(s, es.enc.turn) > 0) {
+      shows(es, e, writtenFor(es, s, e, es.enc.turn) ?? undefined);
+      takesForm(es, s, e);
+    } else if (!isKin(es, e)) {
       const a = shownAction(es, e);
       if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));
       takesForm(es, s, e);

@@ -141,6 +141,8 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "glims-rod": boss("boss-2", "Glim's Rod", "As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.", "starts: dazzle(big_kin)", "static dazzles_kin: 1"),
   "black-eyelid": boss("boss-2c", "Black Eyelid", "It holds up to two mana you leave unspent, for your next turn.", "static hold: 2"),
   "lemon-lamp": boss("boss-2c", "Lemon Lamp", "Each turn your first Glow card, your first Drift card and your first Heat card cost 1 less.", "static colour_less: 1"),
+  "torn-ring": boss("boss-2d", "Torn Ring", "The first turn you start with the hunter at half its health or less, a copy of your biggest follower joins.", "starts if hunterhalf>0 oncefight: copyjoin(big,1)"),
+  "stray-spark": boss("boss-2d", "Stray Spark", "If the hunter lost 20 health or more last turn, gain 2 mana of any colour and draw a card.", "starts if lasthunterbled>=20: mana(2); draw(1)"),
   "rolled-up-arm": boss("boss-2b", "Rolled-Up Arm", "Your biggest follower to wait each turn strikes twice the next.", "ends: coil()", "static coils: 1"),
   "yellow-bell": boss("boss-2b", "Yellow Bell", "The first of your followers to sink each turn does again what it did as it joined.", "sinks yours once: rejoins(it)", "static rejoins: 1"),
 };

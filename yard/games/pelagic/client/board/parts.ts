@@ -12,10 +12,12 @@ import type { G } from "./skin-paint.ts";
 import { strand } from "./skin-paint.ts";
 import { FIG } from "../shape.tsx";
 
-/** Where each hangs: the two that strike in front, the brood behind them under the hunter's life. `stem`: where its stalk leaves the sail and where it comes to its picture, in halves of either's width. */
-const HANGS: Readonly<Record<string, { readonly at: (m: Measure) => Pt; readonly stem: readonly [from: number, to: number]; readonly ink: string }>> = {
+/** Where each hangs (or swims, with no stem): the two that strike in front, the brood behind them under the hunter's life. `stem`: where its stalk leaves the sail and where it comes to its picture, in halves of either's width. */
+const HANGS: Readonly<Record<string, { readonly at: (m: Measure) => Pt; readonly stem?: readonly [from: number, to: number]; readonly ink?: string }>> = {
   war_mouth: { at: (m) => ({ x: m.front - 196, y: m.y(436) }), stem: [-0.34, 0.7], ink: "#7a7ce6" },
   war_sting: { at: (m) => ({ x: m.front - 22, y: m.y(476) }), stem: [-0.04, 0.12], ink: "#5f68dc" },
+  // Broken off, the back half swims by itself under the front one.
+  fire_half: { at: (m) => ({ x: m.front - 30, y: m.y(500) }) },
   war_brood: { at: (m) => ({ x: m.W - 176, y: m.y(560) }), stem: [0.36, 0.04], ink: "#6f74e0" },
 };
 const hangOf = (k: Pick<Kin, "art">) => HANGS[subjectOf(k.art)?.id ?? ""];
@@ -38,7 +40,7 @@ export function paintStalks(g: G, s: Scene): void {
   for (const k of b.kin) {
     const hang = hangOf(k);
     const a = s.actor(k.fig);
-    if (hang === undefined || a === undefined || a.gone) continue;
+    if (hang?.stem === undefined || a === undefined || a.gone) continue;
     const alpha = clamp(a.fade) * (1 - 0.7 * clamp(a.dead)) * clamp(H.fade);
     if (alpha < 0.02) continue;
     const from = { x: H.x + H.w * 0.5 * hang.stem[0], y: H.y + H.h * 0.4 };
@@ -50,7 +52,7 @@ export function paintStalks(g: G, s: Scene): void {
     g.globalAlpha = alpha;
     g.lineCap = "round";
     g.lineJoin = "round";
-    for (const [ink, wide] of [[C.ink, 13], [hang.ink, 8.5], ["rgba(214,222,255,.55)", 2]] as const) {
+    for (const [ink, wide] of [[C.ink, 13], [hang.ink!, 8.5], ["rgba(214,222,255,.55)", 2]] as const) {
       g.strokeStyle = ink;
       g.lineWidth = wide;
       g.stroke(way);
