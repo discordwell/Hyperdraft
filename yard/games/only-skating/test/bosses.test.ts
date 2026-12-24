@@ -436,7 +436,7 @@ describe("the Prizefighter", () => {
     for (let i = 0; i < 3; i++) s = landed(having(s, 14, 100));
     expect([he(s).maxHp - he(s).hp, s.run.hp]).toEqual([300, 90]);
   });
-  // LAND said the whole blow (20) where Yank had him hit her for half of it.
+  // LAND said the whole blow (20) where Disarm had him hit her for half of it.
   it("has LAND say the blow as it comes, halved by a card that halves it as she lands or before", () => {
     for (const card of ["yank", "hush_money"] as const) {
       const dealt = plantHand(game, fightOf(game, fight("a2-ring"), [card, ...Array.from({ length: 11 }, () => "brace")], { hp: 90, difficulty: "hard" }), [card]);
