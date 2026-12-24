@@ -448,7 +448,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
   if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {
     s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);
-    emitMech(es, LINE, LINE_EV.grip, s.grip);
+    emitMech(es, LINE, LINE_EV.grip, s.grip, () => `${hit.source.src === "enemy" ? foeName(es, hit.source.enemy) : "The hit"} takes 1 Grip.`);
   }
 }
 

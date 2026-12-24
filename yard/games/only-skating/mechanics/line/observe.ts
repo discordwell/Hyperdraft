@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { debtsOwed, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotMoved, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { barCounted, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
@@ -189,7 +189,8 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
   // One that wins the fight keeps whoever was coming away (The Flyover: "nobody else comes" and "who steps in hits you" stood in one hover).
-  const next = cleared && !landing.endsFight ? nextIn(es, s, landing) : null;
+  // Who steps in takes his coin out of her purse as this landing leaves it, with what the golden hand gave her for it.
+  const next = cleared && !landing.endsFight ? nextIn(withPurse(es, run().purse), s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does;
   if (lets !== null && lets.says !== "") words.push(lets.says);
@@ -290,6 +291,9 @@ function firstTurnHits(es: EncSim, s: LineState): number | null {
   return n > 0 ? n : null;
 }
 
+/** The fight with so much coin in her purse, to be read and not changed. */
+const withPurse = (es: EncSim, gold: number): EncSim => (gold === es.run.gold ? es : encSim({ game: es.game, state: { ...es.state, run: { ...es.state.run, gold } }, log: es.log }));
+
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody, and each after it; and what they do as they come. */
 function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextThen" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextComes"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
@@ -340,6 +344,8 @@ type EndCopy = {
   readonly comes: ReadonlyMap<number, number>;
   /** The health each of them who has not fallen has then, by uid; or, where her turn goes on, once this is done. */
   readonly stands: ReadonlyMap<number, number>;
+  /** Her coin at that moment. */
+  readonly purse: number;
 };
 
 /** A log that hears the line's events on the copy, and where in the turn each came, and who fell; it keeps nothing else. */
@@ -352,7 +358,8 @@ function listening(heard: SpotHeard[], fell: Set<number>): EventLog {
       if (e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.letGo) heard.push({ ev: e.ev, n: e.n, told: "", at });
       if (e.e !== "mech" || e.by !== LINE) return;
       const thing = e.ev === LINE_EV.spotMoved ? (e.about?.own as SpotMoved | undefined)?.thing : undefined, off = e.ev === LINE_EV.decayed ? (e.about?.own as Decayed | undefined)?.off : undefined;
-      heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at, ...(e.about?.foe === undefined ? {} : { foe: e.about.foe as number }), ...(thing === undefined ? {} : { thing }), ...(off === undefined ? {} : { off }) });
+      const pays = e.ev === LINE_EV.spotDone ? (e.about?.own as SpotDone | undefined)?.pays : undefined, part = e.about?.relic;
+      heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at, ...(e.about?.foe === undefined ? {} : { foe: e.about.foe as number }), ...(thing === undefined ? {} : { thing }), ...(pays === undefined ? {} : { pays }), ...(off === undefined ? {} : { off }), ...(part === undefined ? {} : { part: String(part) }) });
     },
     open(block) {
       if (block === "enemyTurn") at = "foes";
@@ -376,7 +383,9 @@ function endCopy(es: EncSim, payload: string): EndCopy {
   // A move hidden now is made by no one on the copy, as on core's forecast: the price counts only what she can see.
   for (const e of copy.enc.enemies) if (intentHidden(es, e.uid)) e.intent = null;
   const comes = new Map<number, number>(), stands = new Map<number, number>();
+  let purse = es.run.gold;
   const stand = (): void => {
+    purse = copy.run.gold;
     for (const e of copy.enc.enemies) if (e.hp > 0 && !fell.has(e.uid)) stands.set(e.uid, e.hp);
   };
   const ends = endTurnThroughEnemyTurn(copy, payload, undefined, () => {
@@ -389,10 +398,10 @@ function endCopy(es: EncSim, payload: string): EndCopy {
   if (!ends) stand();
   const mid = copyOf(lineOf(copy));
   const collected = (): number => heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
-  if (copy.enc.outcome !== null || !ends) return { mid, after: null, hpAfter: copy.run.hp, energy: null, collected: collected(), nextBlow: null, heard, comes, stands };
+  if (copy.enc.outcome !== null || !ends) return { mid, after: null, hpAfter: copy.run.hp, energy: null, collected: collected(), nextBlow: null, heard, comes, stands, purse };
   startPlayerTurn(copy);
   const who = copy.enc.outcome === null ? atHer(copy) : undefined;
-  return { mid, after: copyOf(lineOf(copy)), hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), heard, comes, stands };
+  return { mid, after: copyOf(lineOf(copy)), hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), heard, comes, stands, purse };
 }
 
 /** A price that says only `words`: no end of the turn now, or a ride she may not take. */
@@ -445,10 +454,13 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // And what comes of it before her next turn, where the ride is what brings that about.
   // With a move of theirs hidden, what their turn brings about is not known to her: nothing is promised of it.
   const sure = comesHidden(es) ? c.heard.filter((h) => h.at === "end") : c.heard;
-  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, sure);
+  // What the ride itself would do there is said where it does: whoever it is about may have fallen to her as she rides (Noise Complaint).
+  const does = would(es, s, { t: "ride" }), comes = does !== null && c.heard.some((h) => h.ev === LINE_EV.spotDone || h.ev === LINE_EV.spotMoved || h.told === does.says);
+  const did = (comes ? does : null) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, sure);
   // Regression (2026-12-24, the wiki's answers played again): Kick Out lands the feat as they hit, the debt was gone, and the ride said
-  // nothing of it. What the place lets go comes before any landing, and is in the place's own words.
-  const lands = sure.findIndex((h) => h.ev === LINE_EV.landed), paid = lands < 0 ? [] : sure.slice(lands).flatMap((h) => (h.ev === DEBT_EV.letGo ? [h.n] : [])), pays = letGoWords(es, paid);
+  // nothing of it. A debt the place lets go is in the place's own words.
+  const feats = sure.flatMap((h) => (h.ev === LINE_EV.landed ? settle(featsInput(es, unpackBar(h.n))).letGo.map((x) => x.debt) : []));
+  const paid = sure.flatMap((h) => (h.ev === DEBT_EV.letGo && feats.includes(h.n) ? [h.n] : [])), pays = letGoWords(es, paid);
   const words: string[] = [];
   const hit = takes - more;
   const health = s.cards.length === 0 && closing > 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
@@ -465,7 +477,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
   if (s.cards.length > 0 && rideTimes(es.game) > 1) words.push(`Your line triples: ${s.trickPoints + s.plainPoints} points to ${(s.trickPoints + s.plainPoints) * rideTimes(es.game)}.`);
   if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `Tearing loose takes ${lineTuning(es.game).tearLoose.grip} Grip and you have ${s.grip === 0 ? "none" : s.grip}, so you wipe out.`);
-  if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
+  // They pay for the hit as it comes: what her tricks spend as they ride may make it a bigger one.
+  const pit = c.heard.find((h) => h.ev === LINE_EV.fired && h.part === "pit_pass" && h.at === "end");
+  if (pit !== undefined) words.push(`Every foe takes ${pit.n}.`);
   if (tricks > 0) words.push(`Your tricks spend ${tricks} Grip.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));

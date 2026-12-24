@@ -172,6 +172,15 @@ describe("a landing is said as the Block that comes before it leaves things", ()
   });
 });
 
+it("who steps in is said to take his coin out of what this landing leaves in her purse", () => {
+  // She has none, and the golden hand gives her some for a best line of five.
+  const s = edit(game, tricksFor(unhurt(spotFight("a3-lost", { gold: 0 })), Array.from({ length: 5 }, () => [90, "spin"] as const)), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)));
+  const l = viewOf(s).lands[0]!, { state } = endTurn(game, s, `land:${l.foe}`), each = Number(/Each of those who step in takes (\d+) coin\./.exec(l.words)?.[1]);
+  expect(l.words).toMatch(/A (high five|fist bump) and 20 coin\./);
+  expect(state.run.gold).toBe(20 - each * read(game, state).enc.enemies.length);
+  expect(state.run.hp).toBe(s.run.hp);
+});
+
 it("whoever has only just come in and gets up again still sits their turn out, as is said of him", () => {
   const encore = gameForRun(game, { tuning: "deal-encore" });
   const s = edit(encore, tricksFor(unhurt(spotFight("a1-first-boots")), [[900, "spin"]]), (es) => {
@@ -180,6 +189,43 @@ it("whoever has only just come in and gets up again still sits their turn out, a
   const { state } = endTurn(encore, s, `land:${read(encore, s).enc.enemies[0]!.uid}`);
   expect(read(encore, state).enc.enemies.length).toBe(read(encore, s).enc.enemies.length);
   expect(state.run.hp).toBe(s.run.hp);
+});
+
+describe("what a ride brings about at the place is said as it comes, whatever of hers goes off with it", () => {
+  const rides = (s: GameState) => ({ says: viewOf(s).ride.words, ...endTurn(game, s, "ride") });
+
+  it("not of those who have fallen to her by then", () => {
+    // Noise Complaint takes half the points in her line off each of them: 20 here.
+    const line = wears(tricksFor(unhurt(spotFight("a1-first-boots", {}, withStyle("noise_complaint"))), [[40, "spin"]]), "noise_complaint");
+    const [at, s] = [30, 20].map((hp) => edit(game, line, (es) => es.enc.enemies.forEach((e) => void Object.assign(e, { hp, maxHp: 30 })))) as [GameState, GameState];
+    expect(viewOf(at).ride.words).toContain("fall down the stairs");
+    expect(rides(s).says).not.toContain("fall down the stairs");
+  });
+
+  it("and what one of her Styles brings about before it", () => {
+    // Only where one of them is left does he go home: here On Guard's Block fells the other, by Gravel Rash.
+    const at = wears(tricksFor(unhurt(spotFight("a3-lost", owes("foresight"), withStyle("gravel_rash"))), [[4, "spin"]]), "gravel_rash");
+    const s = edit(game, at, (es) => {
+      lineIn(game, es.state).grip = 2;
+      es.enc.enemies = es.enc.enemies.slice(0, 2);
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const { says, state, events } = rides(s);
+    expect(mechEvents(events).some((e) => e.ev === LINE_EV.spotDone)).toBe(true);
+    expect(state.screen.screen).not.toBe("encounter");
+    expect(says).toContain("the fight is over.");
+  });
+
+  it("and what they pay for the hit they close in with goes by the hit that comes", () => {
+    // At a place of hand tricks each Grip takes 1 off it, and Chicken spends two as she rides.
+    const has = plantHand(game, unhurt(spotFight("a2-hunt", { parts: ["pit_pass"] }, ["chicken", ...Array.from({ length: 8 }, () => "ollie")])), ["chicken"]);
+    const s = edit(game, play(game, has, inHand(game, has, "chicken")[0]!).state, (es) => {
+      Object.assign(lineIn(game, es.state), { grip: 2, closing: 2 });
+      for (const e of es.enc.enemies) Object.assign(e, { justIn: false, hp: 400, maxHp: 400 });
+    });
+    const him = read(game, s).enc.enemies[0]!.uid as number, { says, state } = rides(s);
+    expect(says).toContain(`Every foe takes ${400 - healthIn(state, him)}.`);
+  });
 });
 
 it("Grip a trick of hers spends in their turn is not said to be taken off her", () => {
