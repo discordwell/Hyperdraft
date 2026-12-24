@@ -23,7 +23,7 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Press the finger over a creature to use its power', at: '2026-12-24T05:58:15Z' } },
+    news: { said: 'A held charm says whether you play or feed it', at: '2026-12-24T06:08:27Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Hard sends a hurt Pokémon back in time', at: '2026-12-24T05:52:58Z' } },
@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'Hard plays every turn to its end now', at: '2026-12-24T06:09:24Z' } },
+    news: { said: 'Aim a spell: its target shows what it does', at: '2026-12-24T06:17:48Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'See how many cats yours beats', at: '2026-12-24T02:35:26Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
