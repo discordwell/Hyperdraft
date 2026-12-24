@@ -29,6 +29,8 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 export const HEAT_LINE: string = term("heat").short;
 /** The ash pan's: the owner's own words (wiki/terms.ts). */
 export const PAN_LINE: string = term("ash-pan").short;
+/** Said under it while it hangs aslant. Regression (a stranger's look, 2026-12-24): it tipped, and its explanation was the level pan's. */
+export const PAN_TIPS = "It tips now: your next hand needs a shuffle.";
 
 const TRAIN = trainTuning(game);
 

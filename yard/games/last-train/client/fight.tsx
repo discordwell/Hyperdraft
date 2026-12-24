@@ -70,7 +70,7 @@ import { PlusAlone } from "./plus.tsx";
 import type { LaidPlace } from "./laid.tsx";
 import { LumpGhost, LumpPlaces, liftLump, lumpKey, lumpOf, useLumpDragged } from "./fling.tsx";
 import type { AshPanProps } from "./pan.tsx";
-import { AshPan, PAN, usePanAir } from "./pan.tsx";
+import { AshPan, PAN, tipped, usePanAir } from "./pan.tsx";
 import { LaidGhost, laidHeld as laidOver, liftLaid, useLaidHeld } from "./laid.tsx";
 import type { NotchFace } from "./lever.tsx";
 import { BILL } from "./road.tsx";
@@ -93,7 +93,7 @@ import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey, takesNone } from "./touch.ts";
 import type { SignName } from "./foe-signs.ts";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, PAN_LINE, SIGHT_LESSON, SIGHT_LINE, burnsLine, fellsLine, givesLine, highballLine, throwsLine, wideLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, PAN_LINE, PAN_TIPS, SIGHT_LESSON, SIGHT_LINE, burnsLine, fellsLine, givesLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
@@ -1322,7 +1322,7 @@ function Pan(props: PanShown) {
   const labels = useSnap().shell.settings.labels;
   const phone = useForm() === "phone";
   const can = lump.lump.spots.length > 0;
-  const tip = useTip({ title: "Ash pan", line: can ? `${PAN_LINE}\n${FLING_LINE}` : PAN_LINE });
+  const tip = useTip({ title: "Ash pan", line: [PAN_LINE, ...(tipped(props) ? [PAN_TIPS] : []), ...(can ? [FLING_LINE] : [])].join("\n") });
   const { box } = PAN[phone ? "phone" : "desk"];
   const k = labels ? NAMED_PAN : 1;
   return (
