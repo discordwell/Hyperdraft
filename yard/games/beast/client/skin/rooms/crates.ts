@@ -3,8 +3,8 @@ import { light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
-// The deep store (2026-12-23): crates to the ceiling, every one shut and marked, under one lamp that has been knocked and
-// still swings. Something in here hides in a crate: one lid is up, and the lace of a left shoe hangs out of it.
+// The deep store (2026-12-24, asked for so): crates to the ceiling, every one shut and marked, under one lamp that has been
+// knocked and still swings. One lid is up, and four long claw marks go over that crate's lip.
 
 const { deep, light, signal } = ROOM_INKS.crates;
 
@@ -16,6 +16,8 @@ const OPEN = { x: -470, y: 318, w: 330, h: 196 } as const;
 /** The paints a crate comes in: its light side, its face, its dark, and what is printed on it. */
 const PAINTS = [["#7f8c52", "#66723f", "#3d4727", "#e9e3bd"], ["#6f7b48", "#586337", "#343d22", "#e9e3bd"], ["#c39a5c", "#a57d45", "#6a4c28", "#4a2f16"], ["#b18a50", "#94703d", "#5d4324", "#4a2f16"], ["#8a8f80", "#6e7366", "#42463d", "#2a2d26"]] as const;
 
+/** For a crate with nothing printed on it. */
+const NOTHING = 4;
 /** What is printed on a crate: this way up, a glass, an umbrella, a number, or how many there are. */
 function mark(b: Brush, pen: Pen, kind: number, x: number, y: number, s: number, ink: string, n: number): void {
   pen.save();
@@ -43,8 +45,8 @@ function crate(b: Brush, pen: Pen, x: number, y: number, w: number, h: number, k
     b.rect(side, y + 4, rail, h - 8, b.across(side, side + rail, lit, face));
     for (const [dx, dy] of [[8, 12], [18, 12], [8, h - 20], [18, h - 20]] as const) disc(pen, side + dx, y + dy, 2.6, dark);
   }
-  // No numbers low on the wall, where the fight has its own.
-  mark(b, pen, what === 3 && y + h / 2 > 400 ? 2 : what, x + w / 2, y + h / 2, Math.min(1.5, h / 150), ink, n);
+  // No numbers low on the wall, where the fight has its own; and nothing printed under the claw marks.
+  if (what !== NOTHING) mark(b, pen, what === 3 && y + h / 2 > 400 ? 2 : what, x + w / 2, y + h / 2, Math.min(1.5, h / 150), ink, n);
 }
 
 /** The lamp about where it hangs from, its cord straight down. */
@@ -69,20 +71,25 @@ function wall(pen: Pen): void {
       const h = own ? (y === FLOOR ? FLOOR - OPEN.y - OPEN.h : y > OPEN.y + 10 ? OPEN.h : 170) : 128 + Math.floor(random() * 4) * 30;
       if (own && y <= OPEN.y) break;
       const kind = Math.floor(random() * PAINTS.length);
-      crate(b, pen, x, y - h, wide, h, own && y !== FLOOR ? 2 : kind, turn++ % 4, n++);
+      crate(b, pen, x, y - h, wide, h, own && y !== FLOOR ? 2 : kind, own && y !== FLOOR ? (turn++, NOTHING) : turn++ % 4, n++);
       y -= h;
     }
     x += wide;
   }
-  // The one that is open: its lid on its back edge, the dark in it, and a lace over its side.
+  // The one that is open: its lid on its back edge, the dark in it, and the claw marks over its lip.
   const { x, y, w } = OPEN;
   b.rect(x, 0, w, y, b.shade(0, y, "#14170e", "#0a0b07"));
   b.shape(b.shade(y - 120, y, "#d7ad6c", "#8b6838"), [x + 10, y - 34], [x + w - 34, y - 122], [x + w - 6, y - 104], [x + 14, y - 8]);
   b.stroke("#5d4324", 5, [x + 14, y - 8], [x + w - 6, y - 104]);
-  b.stroke("#fff4d2", 7, [x + 92, y - 14], [x + 78, y + 34], [x + 96, y + 78], [x + 74, y + 120]);
-  b.stroke("#fff4d2", 7, [x + 108, y - 16], [x + 124, y + 26], [x + 110, y + 56]);
-  b.form("#4a2415", "M-40 0C-42 -34 -12 -44 8 -34C30 -22 58 -20 62 0Z", x + 122, y + 4, 1.5);
-  b.form("#8f4d2b", "M-32 -10C-32 -30 -10 -36 6 -28C20 -20 34 -18 42 -12Z", x + 122, y + 2, 1.5);
+  for (const [dx, long, bow] of [[104, 140, -30], [152, 172, -34], [200, 166, -32], [246, 128, -24]] as const) {
+    const gash = (w: number): string => `M${-w} 0C${-w + 7} ${long * 0.34} ${bow * 0.3 - w} ${long * 0.66} ${bow} ${long}C${bow * 0.3 + w * 1.1} ${long * 0.7} ${w + 9} ${long * 0.34} ${w} 0Z`;
+    // It goes through the lip; the wood is bare along it on the side the light falls on, and stands up in two splinters.
+    b.form("#ffe6ac", gash(11), x + dx + 7, y + 2, 1);
+    b.form("#1c0f07", gash(11), x + dx, y + 2, 1);
+    b.form("#0d0f0a", "M-17 -1H17L9 15H-9Z", x + dx, y - 1, 1);
+    b.form("#ffe6ac", `M0 0C8 -12 12 -20 13 -34C20 -20 18 -4 8 12Z`, x + dx + 12, y + long * 0.44, 1);
+    b.form("#d7ad6c", `M0 0C-10 -8 -15 -16 -18 -28C-6 -24 2 -12 4 6Z`, x + dx - 6 + bow * 0.2, y + long * 0.62, 1);
+  }
   // A net thrown over the far stack, and the tape that says what may not be moved.
   for (let k = 0; k < 12; k++) { b.stroke("#d8c98a55", 4, [1090 + k * 46, 0], [960 + k * 46, 420]); b.stroke("#d8c98a55", 4, [960 + k * 46, 0], [1090 + k * 46, 420]); }
   dusk(pen, "12 14 16", { x: LAMP.x + 20, y: 270, w: 560, h: 300 }, { top: 0.5, low: 0.38, side: 0.24, most: 0.88 });
