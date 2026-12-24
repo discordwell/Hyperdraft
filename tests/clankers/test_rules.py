@@ -472,6 +472,33 @@ def test_a_part_in_the_yard_says_what_it_costs_on_each_robot_and_a_card_played_w
     assert seen
 
 
+def test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now():
+    """Three parts in the yard said 1 each beside a Salvager-7, and cost nothing (a critic, 2026-12-24). Every card, in the hand
+    and in the yard, against each way to pay for it."""
+    met, below = set(), 0
+    for seed in range(24):
+        rng = random.Random(seed)
+        s = begun(seed, *rng.sample(list(C.decks()), 2))
+        for i in (0, 1):
+            stand(s, i, rng.choice(("Salvager-7", "Ironclad Foreman", "Vault Chassis", "Tinkerling")))
+        while s.phase != "over" and s.turn < 16:
+            if s.phase == "main" and not s.asks:
+                me, paid = s.active, {}
+                for m in C.moves(s):
+                    if m[0] in ("build", "weld", "run", "set up", "yard"):
+                        t = C.clone(s)
+                        C.do(t, m)
+                        assert t.paid and t.paid[0] == m[1]
+                        paid.setdefault(m[1], []).append(t.paid[1])
+                told = Clankers().board(ClankersGame(s), C.SEATS[me])
+                for x, all_paid in paid.items():
+                    assert told["cards"][x]["cost"] == min(all_paid), (seed, s.turn, told["cards"][x])
+                    met.add((told["cards"][x]["name"], x in told["yard"]))
+                    below += x in told["yard"] and min(all_paid) < C.YARD_PRICE
+            C.do(s, rng.choice(C.moves(s)))
+    assert len(met) > 100 and below
+
+
 def test_what_can_be_let_go_on_the_floor_asks_nothing_more():
     """A drone let go on open floor asked "Build Scout Drone alone" in a box with one choice: what can be aimed at robots
     and also done without one needs a place of its own on the floor."""
