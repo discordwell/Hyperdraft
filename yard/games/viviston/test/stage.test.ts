@@ -2806,6 +2806,19 @@ test("a ship that is dragged past her bays is heard to fall off each rib as its 
   }
 });
 
+test("a stone of the Court is heard to fall or to slide as it does, and to go up again only where it is seen to", async () => {
+  const { heftIn, waysIn } = await import("../look/ships.ts"), { sealed } = await import("../look/moves.ts");
+  for (const [kind, by, says] of [["bosun", "order", "seals"], ["lightsOutAtNine", "order", "seals"], ["thankYouForWaiting", "state", "seals"], ["weDontDoThatHere", "state", "seals"], ["monitor", "order", "slides"], ["monitor", "state", "slides"], ["wipeYourFeet", "order", "slides"], ["duellist", "state", "slides"], ["oyster", "state", "seals"]] as const) {
+    const s = board({ hand: ["palm"], foes: [{ kind, acts: [] }], turn: 2 }), stage = up(1728, 934, false, false), it = stage as unknown as { hulls: unknown; o: { say: (e: Ev) => void } }, heard: Ev[] = []; let now = 1000, landed: { id: string; piece: number; in?: number }[] = [];
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set() }); await opens(stage);
+    it.hulls = { draw: () => undefined, breaks: () => null, dispose: () => undefined, heft: heftIn, ways: waysIn, landed: () => { const all = landed; landed = []; return all; } }; it.o.say = (e) => { if (e.t === "seals" || e.t === "slides") heard.push(e); };
+    for (let i = 0; i < 80; i++) { if (i === 20) { if (by === "order") stage.orders("f1", 0.2, 0); else landed = [{ id: "f1", piece: 0, ...(says === "slides" ? { in: 0.2 } : {}) }]; } frame?.((now += 16)); }
+    expect(heard.map((e) => [e.t, e.n]), kind).toEqual([[says, heftIn(kind, 0)]]); const { up: rises, in: there } = heard[0]!;
+    if (says === "slides") expect(there, kind).toBeCloseTo(200); else if (by === "state") expect(rises, kind).toBeUndefined(); else expect([sealed(rises! / 1000 - 0.02), sealed(rises! / 1000 + 0.2) < 0.95], kind).toEqual([1, true]);
+    stage.dispose();
+  }
+});
+
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;

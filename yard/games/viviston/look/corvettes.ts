@@ -14,7 +14,7 @@ import { HAULED, hauledTo, HAULS, STANDS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
 import { AT_ONCE, bends, bentTo, BREAKS, BURSTS, COUGHS, CRACKS, DRIFTS, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { brokenOf, forPage, isBeaten, isPainted, type P, type Ship, shipOf, wholeOf } from './ships.ts';
-import { lands, lasts, onWay, placeOf, type Stone, type Trip } from './stone.ts';
+import { lands, lasts, onWay, placeOf, slides, type Stone, type Trip } from './stone.ts';
 
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
 const TURN = -0.24, /** So it stands in her once it is down: its bow first. */ DOWN = -STANDS, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
@@ -168,7 +168,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   /** So many times as large it is about its bow, as it strikes, rears or gapes. */
   const swells = (q: Hull, s: Ship): number => q.blow?.p.large ?? 1 + 0.34 * (q.rears?.near ?? 0) + (s.great === undefined ? 0 : 0.10 * soft(0.3, 0.8, jaws.get(q.id) ?? 0) * (q.gapes ?? 0));
   /** Of one of the Court (stone.ts): the way each of its pieces is on where they stand as the board says, by ship; and how much of its light is on: caught there is none, and it comes back slowly. */
-  const trips = new Map<string, readonly Trip[]>(), kindled = new Map<string, number>(); /** Those that came down since the board last asked. */ let landed: { readonly id: string; readonly piece: number }[] = [];
+  const trips = new Map<string, readonly Trip[]>(), kindled = new Map<string, number>(); /** Those that came down since the board last asked. */ let landed: { readonly id: string; readonly piece: number; readonly in?: number }[] = [];
   /** Seconds since the last moment at which its `i`th piece came down, or was to; less than 0 until the next; null: there is none. */
   const told = (q: Hull, i: number): { readonly was: number | null; readonly next: number | null } => { const all = (q.orders ?? []).filter((o) => (o.piece ?? i) === i).map((o) => o.t), past = all.filter((t) => t >= 0), next = all.filter((t) => t < 0); return { was: past.length === 0 ? null : Math.min(...past), next: next.length === 0 ? null : Math.max(...next) }; };
   /** Seconds for which a piece stays where a moment of the play took it, and those between two that go at once. */
@@ -177,7 +177,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (made.by !== 'state') return; const had = trips.get(q.id), stands = q.gripped >= 1 && made.always !== true; let late = 0;
     trips.set(q.id, made.pieces.map((it, i): Trip => {
       const old = had?.[i], here = old === undefined ? null : onWay(old, now), { was, next } = told(q, i), end = it.goes[0]!, on = here !== null && ((was !== null && was < STANDS) || (next !== null && -next <= lasts({ from: here, to: end, t: 0 }))), to = on ? end : placeOf(it, q.down?.[i] ?? 0);
-      if (old === undefined || here === null || calm) return { from: to, to, t: -9 }; const there = old.t + lasts(old); if (/* a moment of the play is told by whoever plays it */ was === null && lands(old) && before < there && now >= there) landed.push({ id: q.id, piece: i }); if (stands || (old.to[0] === to[0] && old.to[1] === to[1])) return old; return { from: here, to, t: now + (on ? 0 : EACH * late++) };
+      if (old === undefined || here === null || calm) return { from: to, to, t: -9 }; const there = old.t + lasts(old); if (/* a moment of the play is told by whoever plays it */ was === null && lands(old) && before < there && now >= there) landed.push({ id: q.id, piece: i }); if (stands || (old.to[0] === to[0] && old.to[1] === to[1])) return old; const goes: Trip = { from: here, to, t: now + (on ? 0 : EACH * late++) }; if (!on && slides(it) !== undefined && it.goes.some(([x, y]) => x === to[0] && y === to[1])) landed.push({ id: q.id, piece: i, in: goes.t - now + lasts(goes) }); return goes;
     }));
   }
   /** So far each of its pieces is from where it hangs. */

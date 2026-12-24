@@ -2563,7 +2563,7 @@ export class Stage {
     const id = e.id; if (this.busy && (e.t === "hurt" || e.t === "break") && id != null && this.pos.has(id)) this.happens = { at: () => this.p(id), until: this.now + 0.9 };
     // What grows on its way to a hand is heard as the hand has it (`grows`).
     // A hand that is brought to something is heard to touch it as it is seen to, however fast the turn plays, and by how large that is (asked for so, 2026-12-24).
-    const on_ = e.t === "grab" || e.t === "pass" ? (e.to ?? e.id) : null, says: Ev = on_ != null && this.pos.has(on_) ? { ...e, in: this.o.calm ? 0 : (1000 * SHUTS) / this.rate, large: this.radius(on_) / this.z } : (e.t === "grips" || e.t === "down" || e.t === "haul") && typeof e.in === "number" ? { ...e, in: e.t !== "grips" && this.o.calm ? 0 : e.in / this.rate } : e;
+    const on_ = e.t === "grab" || e.t === "pass" ? (e.to ?? e.id) : null, says: Ev = on_ != null && this.pos.has(on_) ? { ...e, in: this.o.calm ? 0 : (1000 * SHUTS) / this.rate, large: this.radius(on_) / this.z } : (e.t === "grips" || e.t === "down" || e.t === "haul" || e.t === "slides") && typeof e.in === "number" ? { ...e, in: e.t !== "grips" && this.o.calm ? 0 : e.in / this.rate } : e;
     if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(says);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
     if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now); }
@@ -3348,13 +3348,16 @@ export class Stage {
   /** Whether what it does to a hand is seen on the ship itself, in a piece that comes down. */
   caps(id: string): boolean { return this.heft(id) !== undefined; }
   /** Of the playing turn: in `lead` seconds all its pieces are down, because another one strikes for which it gave the order, or one of them, because it does what that is for. */
-  orders(id: string, lead: number, piece?: number): void { const heft = this.heft(id, piece); if (!this.o.calm && heft !== undefined) this.weights.push({ id, at: this.now + lead, by: "order", ...(piece === undefined ? {} : { piece }), heft, felt: false }); }
+  orders(id: string, lead: number, piece?: number): void { const heft = this.heft(id, piece); if (!this.o.calm && heft !== undefined) this.arrivesIn(id, lead, "order", heft, piece); }
+  /** Such a piece is at its place in `secs`: one that slides is heard on its way there (asked for so, 2026-12-24). */
+  private arrivesIn(id: string, secs: number, by: "order" | "state", heft: number, piece?: number): void { this.weights.push({ id, at: this.now + secs, by, ...(piece === undefined ? {} : { piece }), heft, felt: false }); if (this.waysOf(id, piece).slides !== undefined) this.voice({ t: "slides", id, n: heft, in: 1000 * this.lasts(secs) }); }
+  private waysOf(id: string, piece?: number): { readonly slides?: number; readonly rises?: number } { return this.hulls?.ways?.((this.view === null ? undefined : foeOf(this.view, id))?.kind ?? "", piece) ?? {}; }
   /** So many points a second everything else is pushed down that hangs right beside a weight that lands; less further off, and least where hands have it. */
   private lands_(): void {
-    for (const { id, piece } of this.hulls?.landed?.() ?? []) this.weights.push({ id, at: this.now, by: "state", piece, heft: this.heft(id, piece) ?? 1, felt: false });
+    for (const { id, piece, in: secs = 0 } of this.hulls?.landed?.() ?? []) this.arrivesIn(id, secs, "state", this.heft(id, piece) ?? 1, piece);
     if (this.weights.length === 0) return; this.weights = this.weights.filter((q) => this.now - q.at < 4);
     for (const q of this.weights) if (!q.felt && this.now >= q.at) {
-      q.felt = true; const from = this.pos.get(q.id); if (from === undefined || this.view === null) continue; if (q.by !== "own") this.voice({ t: "seals", id: q.id, n: q.heft }); this.jolt(0.55 * q.heft ** 2);
+      q.felt = true; const from = this.pos.get(q.id); if (from === undefined || this.view === null) continue; const { slides, rises } = this.waysOf(q.id, q.piece); if (q.by !== "own" && slides === undefined) this.voice({ t: "seals", id: q.id, n: q.heft, ...(rises === undefined ? {} : { up: Math.round((1000 * this.lasts(rises)) / this.rate) }) }); this.jolt(0.55 * q.heft ** 2);
       for (const f of this.view.foes) { const p = f.id === q.id ? undefined : this.pos.get(f.id); if (p !== undefined) p.vy += 420 * q.heft ** 2 * this.z * Math.exp(-Math.hypot(p.x - from.x, p.y - from.y) / (420 * this.z)); }
     }
   }
