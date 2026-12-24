@@ -349,9 +349,9 @@ describe("Midwife", () => {
 });
 
 describe("Bad Blood", () => {
-  it("every foe loses twice what she bleeds, all wounds together", () => {
+  it("every foe loses what she bleeds, all wounds together", () => {
     const s = night(board({ hand: ["badBlood"], foes: [{}, { hull: 9, acts: [shot(0, 5)] }], crates: 1, wounds: { 1: 5, 3: 4 }, on: { a0: "c0" } }));
-    expect([s.blood, s.foes.map((f) => f.hull), wound(s, 0)]).toEqual([61, [82], 0]);
+    expect([s.blood, s.foes.map((f) => f.hull), wound(s, 0)]).toEqual([61, [91], 0]);
   });
   it("only while it holds", () => {
     expect(hull(night(board({ hand: ["badBlood"], foes: [{}], wounds: { 1: 5 } })))).toBe(100);
@@ -365,7 +365,7 @@ describe("Bad Blood", () => {
     expect([at("badBlood+metal").over, at("badBlood+metal").blood]).toEqual(["won", 5]);
     expect([at("badBlood").over, at("badBlood").blood]).toEqual(["won", 1]);
     const lives = night(board({ hand: ["badBlood+metal"], foes: [{}], crates: 1, wounds: { 1: 5 }, on: { a0: "c0" } }));
-    expect([lives.blood, hull(lives)]).toEqual([65, 90]);
+    expect([lives.blood, hull(lives)]).toEqual([65, 95]);
   });
 });
 

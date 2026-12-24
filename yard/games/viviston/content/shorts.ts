@@ -11,7 +11,7 @@ type Short = string | { readonly as: string; readonly own?: string; readonly met
 
 export const SHORTS: Readonly<Record<string, Short>> = {
   afterYou: { as: "Held a turn, its gift stops a ship", own: "A large gift stops a ship for longer", metal: "Held a turn, its gift stops a ship" },
-  badBlood: "Her bleeding hurts ships {x:times}",
+  badBlood: "Her bleeding hurts every ship",
   bagOfBolts: { as: "Grabs a bayful, or all that drifts", metal: "Throws a bayful at every ship" },
   bigLoudOne: { as: "Lands late, adds all other throws", own: "Hits all ships, adds other throws" },
   bilgePump: "A container saves her while it holds",
