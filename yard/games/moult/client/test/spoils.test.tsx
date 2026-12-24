@@ -36,7 +36,7 @@ describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("the relics a
   });
   it.each([["hard", "eliteRelic", ["sinkers"]], ["last", "bossRelic", ["sinkers", "steel", "aniseed"]]])("and nowhere else: %s", (kind, choice, options) => {
     const page = spoils(form, { w, h }, kind, choice, options);
-    expect(page).toContain("Lead Weights");
+    expect(page).toContain("Lead Sinkers");
     expect(page).not.toContain("chest-");
   });
 });

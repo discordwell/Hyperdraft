@@ -4,10 +4,11 @@
 
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { DIFFICULTIES, DIFFICULTY_NAME } from "../../../../packages/shell/src/session/past.ts";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
@@ -64,8 +65,8 @@ export function Ending(props: Props & { readonly under: boolean }) {
           {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
         </section>
         <nav>
-          <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
-          <ChooseButton send={props.send} className="m-way" />
+          {/* How hard is chosen here, with no page between (the owner, 2026-12-24): the one just played first. */}
+          {[difficulty, ...DIFFICULTIES.filter((d) => d !== difficulty)].map((d, i) => <AgainButton key={d} label="New run" difficulty={d} send={props.send} className={i === 0 ? "m-way m-main" : "m-way"}>{DIFFICULTY_NAME[d]}</AgainButton>)}
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
         </nav>
       </div>
