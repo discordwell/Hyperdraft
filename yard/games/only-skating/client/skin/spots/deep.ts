@@ -42,7 +42,7 @@ const set: SpotSet = {
     const mark = (c: CanvasRenderingContext2D, n: number): void => {
       c.fillStyle = '#23505f'; c.fillRect(6, 6, 148, 100); c.strokeStyle = 'rgba(9,24,32,.75)'; c.lineWidth = 1.4;
       for (let i = 0; i<=9; i++) { c.beginPath(); c.moveTo(6+i*148/9, 6); c.lineTo(6+i*148/9, 106); c.stroke(); } for (let i = 0; i<=6; i++) { c.beginPath(); c.moveTo(6, 6+i*100/6); c.lineTo(154, 6+i*100/6); c.stroke(); }
-      c.globalAlpha = .82; letters(c, `×${n}`, 80, 61, 104, 140, '#dfe9e4'); c.globalAlpha = 1;
+      c.globalAlpha = .82; letters(c, `×${n}`, 80, 60, 86, 140, '#dfe9e4'); c.globalAlpha = 1;
       for (let i = 0; i<7; i++) { c.fillStyle = 'rgba(16,34,42,.6)'; c.fillRect(6+((i*53)%9)*148/9, 6+((i*31)%6)*100/6, 148/9, 100/6); }
     };
     const steps = Array.from({ length: BUILT }, (_, i) => {
@@ -69,7 +69,7 @@ const set: SpotSet = {
     for (const u of [.3, .47, .75, .97]) { const c = new T.Group(); rim.add(c); c.position.set(across(u)*.56, RISE+42, -28); c.scale.setScalar(.46); cart(c, 0, true); }
 
     // ---- his cart, on a beam that goes down with them ----
-    const rig = k.pin(.236, .15, 2.3), body = k.part(rig); cart(body, 0, false); const load = k.part(body); loft(load, SAND, [[70, 82, 42], [88, 60, 34], [104, 30, 20], [110, 6, 6]], .9, .05, 0, 9);
+    const rig = k.pin(.262, .2, 2.3), body = k.part(rig); cart(body, 0, false); const load = k.part(body); loft(load, SAND, [[70, 82, 42], [88, 60, 34], [104, 30, 20], [110, 6, 6]], .9, .05, 0, 9);
     for (const s of [-1, 1]) for (const d of [-34, 34]) rod(rig, P.iron, [s*70, -22, d], [s*46, 460, d], 3);
     for (const s of [-1, 1]) box(rig, P.iron, s*76, -30, 0, 12, 12, 96);
     // The sand of it, coming down on her, and what lies there after.

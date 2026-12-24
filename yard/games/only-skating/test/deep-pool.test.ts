@@ -37,9 +37,9 @@ describe("The Deep Pool", () => {
         expect([stepOf(up), viewOf(up).lands[0]!.landing.deals], `${difficulty}, step ${step}`).toEqual([step, 100 * step]);
         // What stands over his head is his blow if she rides on now, and the button has it with their closing in.
         expect(shown(up)).toBe(BLOW[difficulty] * (step + 1));
-        const { takes, wipeOut } = viewOf(up).ride, before = up.run.hp;
-        expect(takes).toBe(BLOW[difficulty] * (step + 1) + viewOf(up).closing.next + (wipeOut ? 4 : 0));
-        s = ride(step % 2 === 0 ? s : up);
+        const from = step % 2 === 0 ? s : up, { takes, wipeOut } = viewOf(from).ride, before = from.run.hp;
+        expect(takes).toBe(BLOW[difficulty] * (step + 1) + viewOf(from).closing.next + (wipeOut ? 4 : 0));
+        s = ride(from);
         expect(before - s.run.hp).toBe(takes);
         s = lineFor(s, 0);
       }
