@@ -27,6 +27,7 @@ import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
 import { FALL as ADDER_FALL } from "./skin/adder-falls.ts";
 import { DIGS as BADGER_DIGS, FALL as BADGER_FALL } from "./skin/badger-falls.ts";
+import { FALL as KING_GOLD_FALL } from "./skin/king-gold.ts";
 import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
@@ -138,6 +139,11 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
 /** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `goesDown`): it is heard there, and not again at its fall. */
 const begun = (ms: number, sound: DelveSound, rate: number): readonly Ask[] => (ms > 0 ? [] : [ask(sound, { rate })]);
 
+/**
+ * How far a boss's weight coming down is over a hall wall's fall, dB. 2026-12-24, as asked: a boss's fall "stands level with
+ * that boss's loudest blow or a little over it, never more than 2 dB over: it ends a fight, it does not frighten".
+ */
+const FALLS_OVER = 2.5;
 /** From one armful of the Great Tor's rocks to the next (ms), as its second blow lands after its first. */
 const HAILS_AGAIN = 360;
 /**
@@ -147,7 +153,7 @@ const HAILS_AGAIN = 360;
  */
 const TOR_FALLS: readonly Ask[] = [
   ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.broke", { after: 60, rate: 1.4, gain: -7 }), ask("course.broke", { after: TOR_FALL.cracked - 40, rate: 1.1, gain: -3 }),
-  ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7 }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7 }),
+  ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7, gain: FALLS_OVER }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7, gain: 2 }),
   ask("move.roll", { after: TOR_FALL.small - 520, rate: 0.85, gain: -5 }), ask("night.lamp", { after: TOR_FALL.out - 40 }),
 ];
 /**
@@ -168,16 +174,27 @@ const BADGER_FALLS: readonly Ask[] = [
  */
 const ADDER_FALLS: readonly Ask[] = [
   ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { rate: 2, gain: 2 }),
-  ask("foe.fall", { after: ADDER_FALL.lands, rate: 0.8 }), ask("blow.deep", { after: ADDER_FALL.lands, rate: 0.75 }), ask("foe.fall", { after: ADDER_FALL.again, rate: 1, gain: -8 }),
+  ask("foe.fall", { after: ADDER_FALL.lands, rate: 0.8 }), ask("blow.deep", { after: ADDER_FALL.lands, rate: 0.75, gain: 1 }), ask("foe.fall", { after: ADDER_FALL.again, rate: 1, gain: -8 }),
   ask("move.drag", { after: ADDER_FALL.again + 40, rate: 1.4, gain: -7 }), ask("wind.breath", { after: ADDER_FALL.slack + 60, rate: 1.2, gain: -8 }),
 ];
 /** The Gas Toad's, as skin/toad-falls.ts draws it: the blow that ends it, all of its gas out of it in one long breath, its skin on the ground, and the last of its breath. */
 const TOAD_FALLS: readonly Ask[] = [
-  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { after: TOAD_FALL.full, rate: 0.5, gain: 4 }), ask("wind.breath", { after: TOAD_FALL.full + 420, rate: 0.7, gain: 1 }),
-  ask("foe.fall", { after: TOAD_FALL.flat - 60, rate: 1.4, gain: -5 }), ask("wind.breath", { after: TOAD_FALL.last[0], rate: 1.5, gain: -7 }),
+  ask("blow.deep", { rate: 0.7, gain: 5, dip: 10 }), ask("wind.breath", { after: TOAD_FALL.full, rate: 0.5, gain: 7 }), ask("wind.breath", { after: TOAD_FALL.full + 420, rate: 0.7, gain: 3 }),
+  ask("foe.fall", { after: TOAD_FALL.flat - 60, rate: 1.2, gain: -1 }), ask("wind.breath", { after: TOAD_FALL.last[0], rate: 1.5, gain: -7 }),
+];
+/**
+ * The King's in gold, as skin/king-gold.ts draws it (2026-12-24, as asked: he "falls with his gold"): the blow that ends him,
+ * what he still has on coming down round him piece by piece, each a little higher, as a won fight's gold is heard to land
+ * (won.tsx), his weight as he sits down in it, and his crown last.
+ */
+const GOLD_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }),
+  ...[0, 1, 2, 3, 4, 5].map((i) => ask("gold.lands", { after: Math.round(KING_GOLD_FALL.gold[0] + (i * (KING_GOLD_FALL.gold[1] - KING_GOLD_FALL.gold[0])) / 6 + GOLD_MS.falls), rate: 1 + 0.045 * i, gain: 3 })),
+  ask("course.toppled", { after: KING_GOLD_FALL.sits, rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: KING_GOLD_FALL.sits, rate: 0.7 }),
+  ask("gold.lands", { after: KING_GOLD_FALL.crown[1], rate: 0.8 }),
 ];
 /** The bosses whose fall is heard as their own, by their content ids. */
-const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS };
+const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS, delve_kinggold: GOLD_FALLS };
 
 /** Gold on gold as it flies up to him, each piece a little higher than the last. */
 const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));
@@ -247,7 +264,7 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [GOLD_GILDS]: () => HANGS(4),
   [GOLD_PATCHED]: () => HANGS(7),
   // He goes down in his own few seconds: the blow that ends him, then his weight.
-  [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
+  [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75, gain: FALLS_OVER }), ask("blow.deep", { after: 900, rate: 0.7 })],
   // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).
   [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };

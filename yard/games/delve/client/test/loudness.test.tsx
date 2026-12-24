@@ -9,16 +9,19 @@ import { LOUD, integrated, loudest, mix, moments, truePeak, type Call, type Sess
 import type { Beat, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, type DelveSound } from "../../audio/cues.ts";
+import { game } from "../../content/index.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
 import { laidDown } from "../beats.tsx";
 import { heard, type Heard } from "../blow-sounds.ts";
+import { BOSS_FALLS } from "../foe-looks.ts";
 import type { DelveEvent } from "../shape.tsx";
 import { knocks, takeBeds } from "../skin/quiet.ts";
 import { KNOCK } from "../skin/title.ts";
 
 const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
 
+const BOSSES = Object.entries(game.content.enemies).filter(([, e]) => e.role === "boss").map(([id]) => id);
 const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));
 
 it("is as loud as every game's, and never over its peak", async () => {
@@ -80,6 +83,25 @@ it("hears the Gas Toad's blast over every blow of its fight and every block of h
   for (const blast of [loud.blast, loud.itself]) for (const other of [loud["his of 60"], loud["hers of 100"], loud["last of 8"], loud.breath]) expect(blast - other).toBeGreaterThan(2);
   expect(loud["his of 16"] - loud.breath).toBeGreaterThan(1);
   for (const small of [loud.spreads, loud.burns]) expect(loud.breath - small).toBeGreaterThan(3);
+});
+
+// 2026-12-24, as asked: a boss's fall "stands level with that boss's loudest blow or a little over it, never more than 2 dB
+// over: it ends a fight, it does not frighten". The Gas Toad's was 4 dB under its own blows, the King's and the Mason's 3. The
+// loudest any of them strikes comes through her wall and breaks the block under it.
+it("lets every boss fall as loud as the loudest blow of a boss, and no more than 2 dB over it", async () => {
+  const at = (foe: string): Heard => ({ event: null, foe: () => foe, lands: "edge", after: 0, run: null, walled: false, off: false });
+  const falls = Object.fromEntries(BOSSES.map((id) => [id, heard([{ beat: "own", move: BOSS_FALLS, who: "foe:1", ms: 0 }], at(id))]));
+  const hit = { e: "hit", taken: 30 } as unknown as DelveEvent, lands = 460;
+  const blow = [
+    ...heard([{ beat: "attack", who: "foe:1", at: ["hero"], hits: 1, swing: "blow", weight: "boss" }], at("delve_maren")),
+    ...[...heard([{ beat: "hit", who: "hero", amount: 30, blocked: false, by: "boss" }], { ...at("delve_maren"), event: hit }), { sound: "course.broke" } as const].map((a) => ({ ...a, after: lands })),
+  ];
+  const loud = await moments(AUDIO, { ...falls, blow } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const id of BOSSES) {
+    expect(loud[id]! - loud["blow"]!, id).toBeGreaterThan(-1.5);
+    expect(loud[id]! - loud["blow"]!, id).toBeLessThan(2);
+    expect(loud[id]!, id).toBeLessThan(-12);
+  }
 });
 
 // 2026-12-23, as asked of the knock on the title, which was hardly heard: "at least 6 dB over the title's bed in the eighth of a
