@@ -19,7 +19,7 @@ import { KING } from "./king.ts";
 const made = { ...HANGER, ...HASP, ...KING };
 export type BedName = keyof typeof made;
 /** Whose first stroke is to be heard: they begin on the ground's next beat. Every other part joins where the ground stands. */
-const ENTER: readonly BedName[] = ["chase", "ratchet", "galliard", "stag", "wallfish", "hornet", "dor", "forty", "nine", "robber", "victualler", "upholsterer", "tongue", "dowager", "nineteen", "loy", "hauled", "lodged", "dressed", "bolting", "home", "lost"];
+const ENTER: readonly BedName[] = ["chase", "ratchet", "galliard", "stag", "wallfish", "hornet", "dor", "forty", "nine", "robber", "victualler", "upholsterer", "porter", "tongue", "dowager", "nineteen", "loy", "hauled", "lodged", "dressed", "bolting", "home", "lost"];
 export const BEDS: Readonly<Record<BedName, Drawn>> = { ...made, ...Object.fromEntries(ENTER.map((id) => [id, { ...made[id], enters: BEAT }])) };
 
 /** The parts of an act's music, by what brings each in. */
@@ -38,13 +38,13 @@ const ACTS: Readonly<Record<1 | 2 | 3, Parts>> = {
 };
 const partsOf = (act: number | null): Parts => ACTS[act === 2 || act === 3 ? act : 1];
 /** The bosses, by foe id, and the part each has of his own. */
-const FIGURES = [["stag", "stag"], ["wallfish", "wallfish"], ["hornet", "hornet"], ["dor", "dor"], ["forty_legs", "forty"], ["number_nine", "nine"], ["robber", "robber"], ["victualler", "victualler"], ["upholsterer", "upholsterer"], ["kings_tongue", "tongue"], ["dowager", "dowager"], ["king_at_nineteen", "nineteen"], ["loy", "loy"]] as const satisfies readonly (readonly [string, BedName])[];
+const FIGURES = [["stag", "stag"], ["wallfish", "wallfish"], ["hornet", "hornet"], ["dor", "dor"], ["forty_legs", "forty"], ["number_nine", "nine"], ["robber", "robber"], ["victualler", "victualler"], ["upholsterer", "upholsterer"], ["porter", "porter"], ["kings_tongue", "tongue"], ["dowager", "dowager"], ["king_at_nineteen", "nineteen"], ["loy", "loy"]] as const satisfies readonly (readonly [string, BedName])[];
 /** Over Forty-legs' part: a layer from five pairs of legs on, and one more from ten. */
 const LEGS = [[5, "forty9"], [10, "forty15"]] as const satisfies readonly (readonly [number, BedName])[];
 const whole = (part: BedName, legs: number): readonly BedName[] => (part === "forty" ? [part, ...LEGS.slice(0, legs).map(([, id]) => id)] : [part]);
 
 /** What Loy is in, by what is heard: the King's; a beast's (its own part, and he over it); hers; her cast; nothing, and running; nothing, and sitting there. */
-const LOY = [["loy_king", ["hauled"]], ["loy_number_nine", ["nine", "lodged"]], ["loy_robber", ["robber", "lodged"]], ["loy_victualler", ["victualler", "lodged"]], ["loy_stag", ["stag", "lodged"]], ["loy_wallfish", ["wallfish", "lodged"]], ["loy_hornet", ["hornet", "lodged"]], ["loy_dor", ["dor", "lodged"]], ["loy_forty_legs", ["forty", "lodged"]], ["loy_upholsterer", ["upholsterer", "lodged"]], ["loy_porter", ["lodged"]], ["loy_her", ["dressed"]], ["loy_you", ["dressed"]], ["loy_squire", ["lodged"]], ["loy_dressed", ["dressed"]], ["loy_cast", ["lodged"]], ["loy_open", ["bolting"]], ["loy", []]] as const satisfies readonly (readonly [string, readonly BedName[]])[];
+const LOY = [["loy_king", ["hauled"]], ["loy_number_nine", ["nine", "lodged"]], ["loy_robber", ["robber", "lodged"]], ["loy_victualler", ["victualler", "lodged"]], ["loy_stag", ["stag", "lodged"]], ["loy_wallfish", ["wallfish", "lodged"]], ["loy_hornet", ["hornet", "lodged"]], ["loy_dor", ["dor", "lodged"]], ["loy_forty_legs", ["forty", "lodged"]], ["loy_upholsterer", ["upholsterer", "lodged"]], ["loy_porter", ["porter", "lodged"]], ["loy_her", ["dressed"]], ["loy_you", ["dressed"]], ["loy_squire", ["lodged"]], ["loy_dressed", ["dressed"]], ["loy_cast", ["lodged"]], ["loy_open", ["bolting"]], ["loy", []]] as const satisfies readonly (readonly [string, readonly BedName[]])[];
 
 /** Where a fight stands, as the music reads it. */
 type Now = {
