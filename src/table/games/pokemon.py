@@ -160,6 +160,7 @@ def printed(card: Card) -> dict[str, Any]:
 class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
     looks = 8  # three coins fall alike one time in four, and a preview would call it sure
+    tells = True
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
@@ -198,9 +199,6 @@ class Pokemon(TableGame):
     def forced(self, game: Game, decision: Decision, moves: list[Action]) -> Optional[Action]:
         only = self.only(game)
         return None if only is None else next(m for m in moves if m.id == "|".join(only))
-
-    def tells(self, move: Action) -> bool:
-        return True
 
     def quiet(self, action: Action) -> bool:
         """One of several still being picked, or a card nobody is shown: what they are picked for is the news."""
