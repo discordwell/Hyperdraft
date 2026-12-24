@@ -13,7 +13,7 @@ export type Run = { readonly x1: number; readonly y1: number; readonly x2: numbe
 
 /** What stays clear on every side of a thing one reads, and the shortest piece still drawn between two of them, at u = 1. */
 const CLEAR = 9;
-const SHORT = 26;
+const SHORT = 44;
 
 /** What is left of a frame's four sides beside `boxes`. */
 export function runsOf(frame: Rect, boxes: readonly Rect[], u: number): Run[] {
@@ -49,7 +49,7 @@ export function RoomFrame(props: { readonly m: EncounterModel; /** The card is o
   });
   const frame = (inset: number): Rect => ({ x: stage.x + inset, y: stage.y + inset, w: stage.w - 2 * inset, h: stage.h - 2 * inset });
   const dash = props.hot ? undefined : `${14 * u} ${10 * u}`;
-  const lines = (inset: number, stroke: string, width: number, dashed: string | undefined) => runsOf(frame(inset), boxes, u).map((r) => <line key={`${inset}${stroke}${r.x1},${r.y1},${r.x2}`} data-room-run="true" {...r} style={{ stroke, strokeWidth: width * u, strokeDasharray: dashed }} />);
+  const lines = (inset: number, stroke: string, width: number, dashed: string | undefined) => runsOf(frame(inset), boxes, u).map((r) => <line key={`${inset}${stroke}${r.x1},${r.y1},${r.x2}`} data-room-run="true" {...r} style={{ stroke, strokeWidth: width * u, strokeDasharray: dashed, strokeLinecap: dashed === undefined ? "square" : "butt" }} />);
   return (
     <div className="enc-room" data-zone="play" data-hot={props.hot ? "true" : undefined} data-strong={props.strong ? "true" : undefined}>
       <svg aria-hidden="true" width={backdrop.w} height={backdrop.h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>

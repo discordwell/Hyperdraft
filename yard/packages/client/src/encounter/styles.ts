@@ -314,6 +314,8 @@ button.enc-block { --tick: 1.05; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
 /* As far over its tile as the page's edge leaves it (--over: what lies above a tile). */
 .enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-1 * min(21 * var(--u), var(--over))); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* It ends over the step's name, which stands a little lower under it. */
+.enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(3 * var(--u)); }
 /* Yellow is for what is done for you: longer, or something off it, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
