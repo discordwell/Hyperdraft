@@ -25,9 +25,6 @@ const rows: readonly Row[] = [
   { case: "after_hours_at_lindauers", who: "dummy_in_the_door", move: "stands_in_the_doorway", answer: "lens", step: "the_night_gate", more: 2 },
   { case: "the_funhouse", who: "", move: "turns_the_glass_round", answer: "lens", step: "which_one_is_the_door", turned: ["book", "boot", "lips"] },
   { case: "the_undertaker", who: "", move: "nails_it_shut", answer: "key", step: "the_one_thats_nailed_shut", more: 2 },
-  { case: "the_other_mr_sloane", who: "", move: "signs_your_name", answer: "boot", step: "which_of_us_signed_it", left: 0 },
-  { case: "the_other_mr_sloane", who: "", move: "shuts_the_drawer", answer: "boot", step: "the_open_drawer", left: 0, last: true },
-  { case: "the_other_mr_sloane", who: "", move: "sits_back_down", answer: "boot", step: "defeat_the_other", left: 0, last: true },
   { case: "the_ashworth_house_bell_candle", who: "", move: "shuts_a_window", answer: "lips", step: "open_the_windows", left: 0, last: true },
 ];
 
@@ -134,7 +131,7 @@ describe("a man who goes for the case is answered in the turn he shows it", () =
     throw new Error(`nobody shows ${r.move}`);
   };
 
-  // Mr. Sloane and Ashworth turn to their last moves as a step fills at the turn's end, and show them only then; Crale is at the first of his as you walk in.
+  // Ashworth turns to his last move as a step fills at the turn's end, and shows it only then; Crale is at the first of his as you walk in.
   for (const row of rows.filter((x) => x.last !== true)) it(`${row.case}: ${row.move}`, () => {
     const r = row.move === "nails_it_shut" ? { ...row, move: "nails_it_shut_again" } : row;
     const { s, uid } = shows(r);
@@ -159,10 +156,13 @@ describe("a man who goes for the case is answered in the turn he shows it", () =
   });
 
   it("a man who makes such a move every turn is answered for either, each for its own card", () => {
-    const { s, uid } = shows({ case: "the_other_mr_sloane", who: "", move: "signs_your_name", answer: "boot", step: "which_of_us_signed_it" });
-    const keys = new Set<string>(legalActions(game, s).map((l) => l.key));
-    const card = enc(s).piles.hand[0]!.uid;
-    expect([keys.has(`answer:e${uid}:${card}:ahead`), keys.has(`answer:e${uid}:${card}`)]).toEqual([true, of(s, uid).answer !== undefined]);
+    const sergeant = game.content.enemies["raid_sergeant" as never]!, then = sergeant.pattern.then;
+    if (then.kind !== "cycle") throw new Error("he goes round");
+    const twice = { ...game, content: { ...game.content, enemies: { ...game.content.enemies, [sergeant.id]: { ...sergeant, pattern: { ...sergeant.pattern, then: { ...then, order: [then.order[0]!, ...then.order] } } } } } };
+    const s = start(twice, { case: "the_raid_wagon_act2", deck: Array<string>(60).fill("one_lips") });
+    const { uid } = him(s, "raid_sergeant"), card = enc(s).piles.hand[0]!.uid;
+    const keys = new Set<string>(legalActions(twice, s).map((l) => l.key));
+    expect([keys.has(`answer:e${uid}:${card}:ahead`), keys.has(`answer:e${uid}:${card}`)]).toEqual([true, true]);
   });
 
   it("nothing hidden is told by it: behind Smoked Glasses he takes no card for a move nobody sees", () => {
@@ -222,25 +222,4 @@ it("Benny's sign says what taking it costs while he holds it out, and is struck 
   expect(sign(end(game, told)).sign.off).toBe(true);
   // Taken, it is the slow turn's.
   expect(sign(end(game, s)).sign.off).toBeUndefined();
-});
-
-// He was easily let be on most boards, and on five of twelve there was no answering him at all (2026-12-23): now there is, two turns of three.
-describe("the Other Mr. Sloane's sign", () => {
-  for (const [move, step] of [["signs_your_name", "which_of_us_signed_it"], ["shuts_the_drawer", "the_open_drawer"], ["sits_back_down", "defeat_the_other"]] as const) it(`${move}: let, two of your cards hit you and the step is bare; stopped, it costs a card and one of the turn's pitches, and neither happens`, () => {
-    const { s, who } = about({ case: "the_other_mr_sloane", who: "", move, answer: "boot", step, last: true });
-    const told = act(game, s, { t: "answer", enemy: him(s, who).uid, card: enc(s).piles.hand[0]!.uid }).state;
-    const coming = board(s).incoming.total;
-    const [let_, stopped] = [end(game, s), end(game, told)];
-    expect(coming).toBe(2 * 8);
-    expect([s.run.hp - let_.run.hp, stepOf(let_, step).placed]).toEqual([coming, 0]);
-    expect([s.run.hp - stopped.run.hp, stepOf(stopped, step).placed]).toEqual([0, 3]);
-    expect([enc(told).piles.hand.length - enc(s).piles.hand.length, board(told).spendLimit - board(s).spendLimit]).toEqual([-1, -1]);
-  });
-
-  it("is there two turns running, and the turn after he only plays your cards, all three", () => {
-    let s = start(game, { case: "the_other_mr_sloane", deck: Array<string>(60).fill("one_lens"), hp: 500 });
-    const order: string[] = [];
-    for (let i = 0; i < 6; i++) { order.push(him(s, "the_other_sloane").intent!.action); s = end(game, s); }
-    expect(order).toEqual(["signs_your_name", "signs_your_name", "does_what_youd_do", "signs_your_name", "signs_your_name", "does_what_youd_do"]);
-  });
 });

@@ -3,7 +3,7 @@
 // played on the pack through the engine and read as the text game narrates it. Each fails on the lane's head b7bf2483c
 // for the reason its name gives.
 
-import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { caseId, economyValue, legalActions, observe, panelsOf, step, moduleRelicText } from "../../../packages/core/src/index.ts";
@@ -78,14 +78,14 @@ describe("T5 r9: the defects this round's lookers found", () => {
 
   // Looker-rules 2 (LN297, LN139): Party Popper's lead over The Old Padlock was the kept Hello, Everybody! (Loud 4, a big
   // card every deck holds): +9.0 points of runs won with no card taken, -10.5 with Popper deaf to it. The kept card is
-  // now under the big line, so no trophy or reader of the big noise pays for it.
-  it("R2: the kept Hello, Everybody! makes no big noise, and Party Popper draws nothing from it", () => {
+  // now under the big line, so no trophy that reads a Loud of 3 or more pays for it.
+  it("R2: the kept Hello, Everybody! is under Loud 3, and Party Popper draws nothing from it", () => {
     // The Surprise! before it takes the card a fight's first loud one draws (2026-12-23).
     const s = playKind(handOf(packFight([...STARTER, "air_horn"], { relics: ["popper"], fight: "monitor" }), ["surprise", "hello", "air_horn"]), "surprise").state;
     const after = playKind(s, "hello");
     expect(after.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     expect(read(after.state, pack).enc.piles.hand.length).toBe(read(s, pack).enc.piles.hand.length - 1);
-    expect(screen(after.state)).toContain("  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.");
+    expect(screen(after.state)).toContain("  Loud this turn: 3, the numbers on the cards you played, added up.");
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
     expect(words("hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing. Loud 2.");
@@ -93,22 +93,22 @@ describe("T5 r9: the defects this round's lookers found", () => {
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
   // every turn, a big card for Party Popper: with Popper and no card taken a run won 164 of 200.
-  // A3 r1 (synthesis 3, B14): every big card as printed, and a card aimed after one; never a Surprise! before one.
-  it("R3: The Bullhorn lifts a big card, never the starter's Surprise! before one", () => {
-    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"], fight: "monitor" }), ["surprise", "jump_scare"]);
+  // 2026-12-24: every Loud is 1 more, which leaves the starter's Surprise! under Party Popper's 3.
+  it("R3: The Bullhorn makes every loud card 1 louder, the starter's Surprise! still under Loud 3, and a quiet card stays quiet", () => {
+    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"], fight: "monitor" }), ["surprise", "jump_scare", "put_up_bars"]);
     const first = playKind(s, "surprise");
-    expect(first.lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
+    expect(first.lines).toContain(`The Bullhorn: this card is Loud ${1 + CAGE_TUNING.bullhorn}.`);
+    expect(1 + CAGE_TUNING.bullhorn).toBeLessThan(CAGE_TUNING.bigLoud);
+    expect(playKind(s, "put_up_bars").lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
     expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`As each fight starts, every loose thing takes 6 Fright. Cards printed Loud 3 or more get Loud +${CAGE_TUNING.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`);
   });
 
-  // A3 r2 (judge-true-text TT-1): The Bullhorn read the Loud the families had lifted, so Up to Eleven made Hello,
-  // Everybody! (printed Loud 2) a card it lifted, where its words say "printed".
-  it("The Bullhorn lifts only a card of Loud 3 or more as printed: not a card Up to Eleven made big", () => {
+  it("The Bullhorn's 1 comes on top of what Up to Eleven gives a card", () => {
     const s = handOf(packFight([...STARTER, "eleven"], { relics: ["bullhorn"] }), ["eleven", "hello"]);
     const lifted = playKind(s, "eleven");
     expect(lifted.lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(playKind(lifted.state, "hello").lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
+    expect(playKind(lifted.state, "hello").lines).toContain(`The Bullhorn: this card is Loud ${2 + 3 + CAGE_TUNING.bullhorn}.`);
   });
 
   // Looker-rules 5 (LN319, LN77): Ruth read one card's page at a Rest, and on Hard, where nothing heals between fights,
@@ -142,8 +142,8 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // Scare by +8.5 points of runs won and Lean on It at 5 and 4 by +7.5. Priced at 8, and 4 and 4, each read level. The
   // cards round (2026-12-22) gave both a job of their own: Block that stays, and a count of the turn's cards.
   it("R7: Take Cover and Lean on It are priced at what a plain scare's place buys", () => {
-    expect(words("take_cover")).toBe("Gain 7 Block, and Block stays for next turn. Quiet.");
-    expect(words("lean_on_it")).toBe("Gain 1 Block and put up 1 bar for each card played this turn, this too. Quiet.");
+    expect(words("take_cover")).toBe("Gain 7 Block, and what is left of your Block stays for next turn. Quiet.");
+    expect(words("lean_on_it")).toBe("Gain 1 Block and 1 bar for each card played this turn, this one too. Quiet.");
   });
 
   // Looker-screen S1: with a hold and a burst on the control, Incoming read the burst ("15, 10 after Block") and did not
@@ -173,7 +173,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // A3 r1 (B6): it lasts until the thing is caged.
   it("S4: Starstruck says how long it lasts, never its next attack", () => {
     expect(words("selfie")).not.toContain("attack");
-    expect(pack.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/its hits are a quarter softer until it is caged(?!.*attack)/);
+    expect(pack.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/its hits are a quarter softer until a door shuts on it(?!.*attack)/);
   });
 
   // Looker-screen S5: four effects changed a number and did not name themselves (round 7's S3 class).
@@ -220,10 +220,10 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(playKind(s, "hundred_days").lines.some((l) => /is shut in a cell of its own for one hundred days\.$/.test(l))).toBe(true);
   });
 
-  // Looker-first-timer F3 (LN172): "Big noise this turn: 3." never said what makes it.
-  it("F3: the big noise line says what makes it", () => {
+  // Looker-first-timer F3 (LN172): the line of the turn's noise never said what makes it.
+  it("F3: the line of this turn's Loud says what makes it", () => {
     const s = ed(handOf(packFight([...STARTER, "air_horn"]), ["air_horn"]), (_es, c) => void (c.noise = 4));
-    expect(screen(s)).toContain("  Big noise this turn: 4, the Loud of your cards of Loud 3 or more.");
+    expect(screen(s)).toContain("  Loud this turn: 4, the numbers on the cards you played, added up.");
   });
 
   // Looker-first-timer F4: with the push meeting the bars, the forecast said "the cell takes every bar (The Old Padlock
@@ -249,6 +249,6 @@ describe("T5 r9: the defects this round's lookers found", () => {
   it("F5: the Stunt Mat is never spent, and no line says it is", () => {
     const taken = playKind(handOf(packFight([...STARTER, "last_to_leave"], { relics: ["stunt_mat"] }), ["last_to_leave"]), "last_to_leave").state;
     expect(screen(taken).filter((l) => /Stunt Mat (is spent|takes the first)/.test(l))).toEqual([]);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("stunt_mat")]!)).toMatch(/halved/);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("stunt_mat")]!)).toMatch(/half as much/);
   });
 });

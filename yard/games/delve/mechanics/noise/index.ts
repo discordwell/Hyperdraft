@@ -16,8 +16,8 @@
 // points (keepsakes.ts). At the search's leaf a told arrival is priced as the leaf prices the same enemy standing
 // (`value`), and its events have words of their own (`tell`).
 
-import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RunState, Words } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, FlagId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RunState, Words } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, dealtAct, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { placeOf } from "../course/foes/arrive.ts";
@@ -185,6 +185,12 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
   return es.enc.enemies.some((e) => !came.has(e.uid));
 }
 
+/** Whether something the run holds keeps who sleeps by the seam from coming at all (the horn, in two of The King's fights). */
+function heldBack(es: EncSim): boolean {
+  const data = caseNoise(caseDef(es.game.content, es.enc.caseId));
+  return !("fault" in data) && data.unless !== undefined && es.run.flags.includes(data.unless as FlagId);
+}
+
 /**
  * Whether nobody sleeps by the seam any more: who did is up, or one from an earlier fight is here in his place (waits.ts).
  * One a fight (2026-12-22, dig in a fight), so the mark that wakes him is the one to weigh, and what is left in the seam
@@ -195,7 +201,7 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
  * price: a mark lifts every card a tier for the fight, and past the first it woke nobody.
  */
 const emptied = (es: EncSim, n: NoiseFight): boolean =>
-  holds(es.run, "echostone") ? (n.came ?? []).length > 0 && !ownFoesLeft(es, n) : (n.came ?? []).length + n.told.length + (n.owed === null ? 0 : 1) > 0;
+  heldBack(es) || (holds(es.run, "echostone") ? (n.came ?? []).length > 0 && !ownFoesLeft(es, n) : (n.came ?? []).length + n.told.length + (n.owed === null ? 0 : 1) > 0);
 
 /**
  * The A3 r2 fixer (the referee's F3; LN291, B5.29-fights-end, LN154): while only foes the noise woke stand, at the start
@@ -284,11 +290,12 @@ export function caseNoise(def: CaseDef): NoiseCaseData | { readonly fault: strin
   const raw = def.mech?.[NOISE];
   if (raw === undefined) return { fault: "has no `mech.noise`: the kind its place sends when the noise wakes something" };
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { fault: "has a `mech.noise` that is not a record" };
-  const extra = Object.keys(raw).filter((k) => k !== "sends");
+  const extra = Object.keys(raw).filter((k) => k !== "sends" && k !== "unless");
   if (extra.length > 0) return { fault: `has \`mech.noise\` fields the noise does not read: ${extra.join(", ")}` };
-  const sends = (raw as { readonly sends?: Json }).sends;
+  const { sends, unless } = raw as { readonly sends?: Json; readonly unless?: Json };
   if (typeof sends !== "string" || sends === "") return { fault: "has a `mech.noise.sends` that is not a kind's id" };
-  return { sends };
+  if (unless !== undefined && typeof unless !== "string") return { fault: "has a `mech.noise.unless` that is not a flag" };
+  return { sends, ...(unless === undefined ? {} : { unless }) };
 }
 
 /** The kind most of an act's plain fights send, for what wakes with no fight at hand: at an event, on the map. */
@@ -563,7 +570,7 @@ const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   arrived: (n) => (n > 1 ? "It comes out of the dark, heavier for all the noise." : "It comes out of the dark."),
   forward: () => "What waited here steps in front of the boss.",
   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
-  waits: () => "What stirred in the dark goes on ahead. It waits with the act's boss.",
+  waits: () => "What stirred in the dark goes on ahead. It joins the boss of this act.",
 };
 
 /**
@@ -585,18 +592,18 @@ function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
 }
 
 /** The fight of the boss of the act the run is in: where what a won fight leaves behind it waits. */
-export const bossOf = (game: Game, run: Pick<RunState, "act">): CaseDef | undefined => {
+export const bossOf = (game: Game, run: Pick<RunState, "act" | "deal">): CaseDef | undefined => {
   const act = game.content.acts.find((a) => a.act === run.act);
-  return act === undefined ? undefined : game.content.cases[act.boss.fallback];
+  return act === undefined ? undefined : game.content.cases[dealtAct(act, run).boss.fallback];
 };
 
 const inSentence = (name: string): string => name.replace(/^The /, "the ");
 
-/** That boss as a sentence says him: "the Great Tor". */
-export const bossName = (game: Game, run: Pick<RunState, "act">): string => inSentence(bossOf(game, run)?.name ?? "the act's boss");
+/** That boss as a sentence says him before his fight: by no name, since she has not met him yet (2026-12-23). */
+export const THE_BOSS = "the boss of this act";
 
 /** The foe he is, whose head the pages show. */
-export const bossFoe = (game: Game, run: Pick<RunState, "act">): string => bossOf(game, run)?.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy ?? "";
+export const bossFoe = (game: Game, run: Pick<RunState, "act" | "deal">): string => bossOf(game, run)?.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy ?? "";
 
 /** What the noise had told or owed, and not brought in. */
 const unmet = (n: NoiseState): readonly Wait[] => [...n.told.map(({ kind, level, more }) => ({ kind, level, ...(more === undefined ? {} : { more }) })), ...(n.owed === null ? [] : [{ kind: n.sends, level: n.owed }])];
@@ -625,7 +632,7 @@ export type OneMore = { readonly who: ArrivalView; readonly was: ArrivalView | n
 /** He who waits, before one more joined him and after. */
 export type Heavier = { readonly who: ArrivalView; readonly was: ArrivalView };
 
-/** That in words, his health, and his hits where they grow too: "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4". */
+/** That in words, his health, and his hits where they grow too: "The Lake Eel waiting with the boss of this act comes with 213 health, not 196, and each hit 6 harder, not 4". */
 export const heavierWords = ({ who, was }: Heavier, where: string): string =>
   `The ${was.name} waiting ${where} comes with ${who.hp} health, not ${was.hp}${who.rise === was.rise ? "" : `, and each hit ${who.rise} harder${was.rise === 0 ? "" : `, not ${was.rise}`}`}`;
 
@@ -635,10 +642,10 @@ export const oneMore = (game: Game, run: RunState, w: Wait, grows: number, room:
   return { who: arrivalView(game, run, then), was: waitsView(game, run, room) };
 };
 
-/** That in words: "A Starving Wolf (16 health) goes to wait with the Great Tor", or how the one who waits grows: his health, and his hits where they do. */
+/** That in words: "A Starving Wolf (16 health) joins the boss of this act", or how the one who waits grows: his health, and his hits where they do. */
 export const oneMoreWords = (game: Game, run: RunState, m: OneMore, room: WaitRoom = "boss"): string => {
-  const where = room === "boss" ? `with ${bossName(game, run)}` : "in the next fight";
-  return m.was === null ? `${cap(weightText(m.who))} goes to wait ${where}` : heavierWords({ who: m.who, was: m.was }, where);
+  const boss = room === "boss";
+  return m.was === null ? `${cap(weightText(m.who))} ${boss ? `joins ${THE_BOSS}` : "goes to wait in the next fight"}` : heavierWords({ who: m.who, was: m.was }, boss ? `with ${THE_BOSS}` : "in the next fight");
 };
 
 /**
@@ -684,12 +691,8 @@ function noiseSaid(units: number): string {
 
 const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
 const listed = (are: readonly string[]): string => (are.length === 1 ? are[0]! : `${are.slice(0, -1).join(", ")} and ${are.at(-1)}`);
-/** Which mark of a fight wakes who sleeps there, the acts of one mark together: "the first in the first act and the third in the second and third acts". */
-export const wakingWords = (wakesAt: readonly number[]): string =>
-  listed([...new Set(wakesAt)].map((k) => {
-    const acts = wakesAt.flatMap((at, a) => (at === k ? [NTH[a + 1]!] : []));
-    return `the ${NTH[k]} in the ${listed(acts)} act${acts.length === 1 ? "" : "s"}`;
-  }));
+/** At what noise of a fight who sleeps there wakes, act by act: "at 3 noise in Act 1, 9 in Act 2 and 12 in Act 3". */
+export const wakingWords = ({ wakesAt, mark }: Pick<NoiseTuningAll, "wakesAt" | "mark">): string => `at ${listed(wakesAt.map((k, a) => `${k * mark}${a === 0 ? " noise" : ""} in Act ${a + 1}`))}`;
 
 const RULES: readonly MechRule[] = [
   // A1 r1 verifier finding 16: the noise of an ore and of a ring read off the tuning (`ore`, `ring` over `unit`).
@@ -699,7 +702,7 @@ const RULES: readonly MechRule[] = [
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard you: a mark.` },
   {
     id: "noise.bill",
-    text: `One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: ${wakingWords(T.wakesAt)}. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.`,
+    text: `One thing sleeps in the rock beside each fight's seam. It wakes ${wakingWords(T)}. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It does not act on the turn it comes in.`,
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
@@ -707,9 +710,9 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (the players' reading: a fight that stood still for ever): `drawsIn`.
   {
     id: "noise.draws-in",
-    text: `There is no safe place to wait. When ${T.drawsInAfter} Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer once it has lost a quarter of its full health since that last happened, or it falls. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.`,
+    text: `There is no safe place to wait. When ${T.drawsInAfter} Works pass and no foe has fallen in that time, or lost a quarter of its full health, the dark draws in. Each turn then starts with Rise for every foe standing: 1, then 2, then 4, twice as much each turn, until one does. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.`,
   },
-  { id: "noise.level", text: `It comes at the first size, and one size bigger for each other mark the fight has had by then. The act's count can add more. Each size above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.` },
+  { id: "noise.level", text: `It wakes at ${listed(T.wakesAt.map((k, a) => `size ${k} in Act ${a + 1}`))}, and one size bigger for each further mark its Work passes. The act's count can add more. Each size above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.` },
   // 2026-12-22 (Brace the Door): `Told.held`.
   { id: "noise.held-back", text: "Brace the Door holds what its own Work wakes until the next turn starts, and what waits with the boss for one turn, if it activates before he has stepped in. Nothing is held back twice." },
   {
@@ -724,7 +727,7 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (dig on; noise/waits.ts).
   {
     id: "noise.waits",
-    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come one size bigger instead. The boss's fight shows him from its first turn, and he steps in front of the boss ${stepsInWords(T)}. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes bigger by all of his sizes, or he waits there himself. He does not wait past his act.`,
+    text: `Only one waits with an act's boss, the first to go ahead. Each after him that a fight's noise woke makes him one size bigger instead. The boss's fight shows him from its first turn, and he steps in front of the boss ${stepsInWords(T)}. What is left of that Work lands on him, and he does not act that turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. If that is the boss's own fight, he waits there, or makes the one who does bigger by as many sizes as he has. Nobody waits past the act.`,
   },
   {
     id: "noise.act-count",
@@ -786,7 +789,7 @@ export const noise: Mechanic = {
     carried: (game, _r, fight, run) => {
       if (fight !== undefined || run === undefined) return null;
       const [next, boss] = [waitsView(game, run, "next"), waitsView(game, run)];
-      const lines = [...(next === null ? [] : [`waiting in the next fight: ${weightText(next)}`]), ...(boss === null ? [] : [`waiting with ${bossName(game, run)}: ${weightText(boss)}`])];
+      const lines = [...(next === null ? [] : [`waiting in the next fight: ${weightText(next)}`]), ...(boss === null ? [] : [`waiting with ${THE_BOSS}: ${weightText(boss)}`])];
       return lines.length === 0 ? null : lines.join(", ");
     },
     init: (_game, run) => ({ act: run.act, count: 0 }) satisfies NoiseRun,
@@ -867,7 +870,7 @@ export const noise: Mechanic = {
       owed: n.owed === null ? null : at(n.owed),
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x), turns: Math.max(1, comesAt(x) - es.enc.turn), ...(x.waited === undefined ? {} : { waited: x.waited }), ...lowView(es, x) })),
       forward: n.forward?.turn === es.enc.turn ? n.forward.uid : null,
-      ahead: leadsOn(es) ? bossName(es.game, es.run) : null,
+      ahead: leadsOn(es) ? THE_BOSS : null,
       joins: goesOn(es, n).map((x, k, on) => {
         const was = joined(waitsIn(es.run), on.slice(0, k));
         return was === null ? null : { who: arrivalView(es.game, es.run, joined(was, [x])!), was: arrivalView(es.game, es.run, was) };

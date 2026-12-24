@@ -16,10 +16,11 @@ import type { DelveState } from "../shape.tsx";
 import { HERO, HERO_OUT, KEY } from "../shape.tsx";
 import { ACTS, SETS, moveOf } from "../skin/acts.ts";
 import { Actor, type Ground } from "../skin/actor.ts";
+import { INK, ramp } from "../skin.tsx";
 import { modelOf } from "../skin/cast.ts";
 import { MOTIONS, poseAt } from "../skin/motions.ts";
-import { Model } from "../skin/voxels.ts";
-import { REST, wren } from "../skin/wren.ts";
+import { Model, type Raster } from "../skin/voxels.ts";
+import { REST, wren, type Body } from "../skin/wren.ts";
 import { firstFight } from "./first-fight.tsx";
 
 const pool = Object.keys(game.content.cards);
@@ -234,5 +235,47 @@ describe("her body in motion", () => {
     expect(Math.abs(idle.y - rest.y)).toBeLessThanOrEqual(1);
     expect(Math.abs((idle.raster.h - idle.y) - (rest.raster.h - rest.y))).toBeLessThanOrEqual(3);
     expect(Math.abs(idle.x - rest.x)).toBeLessThanOrEqual(4);
+  });
+});
+
+// The first stranger who played Delve! took Wren for a man (2026-12-23): a dark block stood under her nose, her scarf
+// covered her chin and her hair was one box. She is drawn twice, standing and in motion, and is read as herself in both.
+describe("Wren is read as a young woman who digs", () => {
+  const body = (p: Partial<Body>) => {
+    const m = new Model();
+    wren(m, { ...REST, ...p }, { lead: { kind: "pick" }, off: null });
+    return m.stand(true).raster;
+  };
+  const drawn: readonly (readonly [string, Raster])[] = [
+    ...["idle", "attack", "hit", "recover"].map((p) => [p, modelOf("hero", p).stand(true).raster] as const),
+    ["in motion", body({})],
+  ];
+  const cells = (r: Raster, ink: string) => {
+    const inks = new Set(ramp(ink));
+    return r.pixels.flatMap((p, i) => (inks.has(p) ? [{ x: i % r.w, y: Math.floor(i / r.w) }] : []));
+  };
+
+  it.each(drawn)("has a small mouth on her bare face, and her chin under it (%s)", (_, r) => {
+    const skin = new Set(ramp(INK.skin)), lips = new Set(ramp(INK.lips)), mouth = cells(r, INK.lips);
+    expect(mouth.length).toBeGreaterThan(0);
+    expect(mouth.length).toBeLessThanOrEqual(4);
+    for (const { x, y } of mouth) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      const beside = r.pixels[(y + dy) * r.w + x + dx]!;
+      expect(skin.has(beside) || lips.has(beside), `beside her mouth at ${x + dx} ${y + dy}`).toBe(true);
+    }
+    const [red, green] = [1, 3].map((at) => parseInt(INK.lips.slice(at, at + 2), 16));
+    expect(red, "a warm red-brown, and no hair's brown").toBeGreaterThan(green! * 1.6);
+  });
+
+  it.each(drawn)("has a braid that hangs beside her face to below her chin (%s)", (_, r) => {
+    const mouth = cells(r, INK.lips), chin = Math.max(...mouth.map((c) => c.y)) + 1, cheek = Math.min(...mouth.map((c) => c.x));
+    const hangs = cells(r, INK.braid).filter((c) => c.y > chin && c.x < cheek);
+    expect(Math.max(...hangs.map((c) => c.y)) - chin).toBeGreaterThanOrEqual(3);
+    expect(hangs.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it("swings her braid with her scarf", () => {
+    const tip = (r: Raster) => Math.max(...cells(r, INK.braid).map((c) => c.y)) - Math.max(...cells(r, INK.lips).map((c) => c.y));
+    expect(tip(body({ s1: REST.s1 - 60, s2: REST.s2 - 60 }))).toBeLessThan(tip(body({})) - 2);
   });
 });

@@ -36,12 +36,12 @@ describe("the Kennel Dog", () => {
 
   // Regression (the foes' critic, 2026-12-22): added to the card's Loud, three dogs made every Loud 1 card a Loud 7, and a
   // deck that is paid for loud cards won Loose Dogs on turn 1.
-  it("a small noise stays small for what is paid for a loud card or a big noise", () => {
+  it("a small noise stays small for what is paid for a loud card or for this turn's Loud", () => {
     const row = ["kennel_dog", "kennel_dog", "kennel_dog"] as const;
     const f = foeFight(row, ["surprise", "lights_out"], { hard: true, trophies: ["popper", "whistle"] });
     const small = playIn(f, 0, 0);
     const alone = playIn(foeFight(["monitor"], ["surprise", "lights_out"], { hard: true, trophies: ["popper", "whistle"] }), 0, 0);
-    expect([hand(small), cageIn(small.s, small.game).noise, cageIn(small.s, small.game).bars]).toEqual([hand(alone), 0, cageIn(alone.s, alone.game).bars]);
+    expect([hand(small), cageIn(small.s, small.game).noise, cageIn(small.s, small.game).bars]).toEqual([hand(alone), 1, cageIn(alone.s, alone.game).bars]);
     expect(cageIn(playIn(f, 1).s, f.game).noise).toBe(5);
   });
 

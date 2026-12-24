@@ -77,6 +77,7 @@ export const PLAIN = {
   rerun: [-26, 38, (a) => { a.ship('torpedoOurs', { at: [20, 0, 0], run: 0.2 }); a.ship('torpedoOurs', { at: [-22, 0, 0], run: 0.2 }) }],
   ahead: [-58, 24, (a) => { a.her({ run: 1 }); for (const [x, y, z, r] of slabs.engines) a.flame([x, y, z], [x - 130, y, z], r * 1.3) }],
   seal: [28, 26, (a) => { a.steel(bays(1)); a.steel((g) => { for (let i = 0; i < 4; i++) hue(g, P).box(0, 0.4 + i * 4.1, 15.4 + (i % 2) * 1.2, 38.6, 3.6, 2.4, { bev: 0.8 }) }) }],
+  roll: [40, 40, (a) => { const q = 1.1, p = (x, y, z) => [x, Math.cos(q) * y - Math.sin(q) * z, Math.sin(q) * y + Math.cos(q) * z]; a.her({ turn: [q, 0, 0], run: 0.5 }); for (const [x, , z] of slabs.jets) for (const s of [-1, 1]) a.flame(p(x, 8 * s, -54 * s), p(x, 84 * s, -64 * s), 11) }, { perspective: true, fov: 46, eye: [250, 60, 150], target: [50, 0, 10], sun: [0.9, 0.3, 0.1] }],
   hold: [42, 26, (a) => { a.steel(turret(2, 4.2, 12, 30)); for (const z of [-6.5, 6.5]) a.burst([28.4, 7, z], 8) }],
   // ---- what stays when he is beaten: the crew of his yard, and it mends her
   hisCrew: [30, 22, (a) => { a.steel(mended); for (const [x, y] of [[-17, 3], [0, 6]]) a.ship('tug', { his: true, at: [x, y, 40], turn: -PI / 2, k: 1.5, run: 0.35 }); a.burst([-27, 20, 22], 17); a.burst([12, 22, 22], 17) }],

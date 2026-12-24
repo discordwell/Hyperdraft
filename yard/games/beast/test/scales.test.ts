@@ -112,11 +112,11 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 38 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 36 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(38); // 2026-12-22: the better faces of the two prizes, Take Cover, Put Up Bars, Duck, Hello, Everybody! and Slam the Door, and three cards that read this turn and hand; Bump in the Night no more
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(36); // 2026-12-24: two fewer, their faces shorter; 2026-12-22: the better faces of the two prizes, Take Cover, Put Up Bars, Duck, Hello, Everybody! and Slam the Door, and three cards that read this turn and hand; Bump in the Night no more
   });
 
   // Regression (2026-12-22): four rebuilt cards said a count in words the plan did not know, or stated one they no longer said.
@@ -156,14 +156,14 @@ describe("scales: what each cage card grows with (LN14)", () => {
     }
   });
 
-  it("the phrases an adder could say by accident are said by none: Slam the Door's condition at its plain face and A Hundred Days' hardest pusher", () => {
+  it("the phrases an adder could say by accident are said by none: Slam the Door's condition at its plain face and A Hundred Days' what pushes hardest", () => {
     const g = wordsGame();
     for (const k of ["slam", "hundred_days", "last_one", "bump"] as const) {
       // Slam the Door's better face grows with the heads it shuts in (2026-12-22).
       const words = wordsAt(g, g.content.cards[kindId(k)]!).slice(0, k === "slam" ? 1 : 2);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
     }
-    expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/hardest pusher/);
+    expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/what pushes hardest/);
     expect(wordsAt(g, g.content.cards[kindId("slam")]!)[0]).toMatch(/if the bars hold/i);
   });
 
@@ -196,7 +196,7 @@ describe("breaks of the cage's statement and words", () => {
 
   it("break: a scaler's statement dropped (Peer Pressure states nothing), caught by the agreement example and by mechanic.scales-said", async () => {
     const dropped = planted({ scales: dropPeer });
-    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says heads in the cage, states nothing", "Peer Pressure at tier 1: says heads in the cage, states nothing"]);
+    expect(disagreements(dropped)).toEqual(["Peer Pressure at tier 0: says things in the cage, states nothing", "Peer Pressure at tier 1: says things in the cage, states nothing"]);
     const v = await saidCheck.run(dropped, ctx);
     expect([v.state, v.faults?.map((f) => `${f.code} ${f.path}`)]).toEqual(["fail", [`mechanic.scales-missed cards.${kindId("peer_pressure")}`]]);
   });
@@ -212,13 +212,13 @@ describe("breaks of the cage's statement and words", () => {
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${kindId("crowd_wild")}`]);
   });
 
-  it("break: a scaler worded as an adder (Head Count's \"for each head in the cage\" dropped), caught by the agreement example and by mechanic.scales-said", async () => {
+  it("break: a scaler worded as an adder (Head Count's \"for each thing in the cage\" dropped), caught by the agreement example and by mechanic.scales-said", async () => {
     const flat: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
       const text = cageCardText(g, c, tier);
-      return c.id === kindId("head_count") && text !== null ? text.replace(" for each head in the cage", "") : text;
+      return c.id === kindId("head_count") && text !== null ? text.replace(" for each thing in the cage", "") : text;
     };
     const worded = planted({ cardText: flat });
-    expect(disagreements(worded)).toEqual(["Head Count at tier 0: states heads in the cage, says nothing", "Head Count at tier 1: states heads in the cage, says nothing"]);
+    expect(disagreements(worded)).toEqual(["Head Count at tier 0: states things in the cage, says nothing", "Head Count at tier 1: states things in the cage, says nothing"]);
     const v = await saidCheck.run(worded, ctx);
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-stray cards.${kindId("head_count")}`]);
   });

@@ -476,7 +476,7 @@ export const stage: StageTable = {
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet, a beast on its haunches (the owner's pitch, BRIEF 5.37).
   // To strike the train a dog leaps up at it, one in the air goes up to it, and a man springs from his handcar and back onto it; a machine stays on its
   // rail, and what it strikes with crosses to it (beats.tsx, rail/drives.ts). A blow painted as it lands is seen from its contact on, and gone before he turns home.
-  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs", "air"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" || key.startsWith("car_") ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), ...(starred(key) ? { star: true as const } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "hooves", "legs"].includes(gaitOf(key) ?? "") ? { passes: true as const } : {}), ...(gaitOf(key) === "trolley" ? { leaps: "springs" as const } : ["paws", "legs", "air"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : gaitOf(key) === "wheels" || key.startsWith("car_") ? { rigid: true as const } : {}), ...(isBurst(key) ? { bursts: ropes(key) ? ROPES_MS : BURSTS_MS } : {}), ...(starred(key) ? { star: true as const } : {}), plateStays: PLATE_STAYS_MS + PLATE_FALLS_MS, ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,
@@ -489,8 +489,10 @@ export const stage: StageTable = {
   pool: null,
 };
 
-/** The alpha boxes of the two cars that are no finals: the bare flatcar's (gear/flatcar.webp) and the menu's. */
-const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: { w: 1144, h: 255 }, [ART.menu]: MENU_BOX };
+/** The bare flatcar's alpha box (gear/flatcar.webp). */
+export const FLAT_BOX = { w: 1144, h: 255 } as const;
+/** The alpha boxes of the two cars that are no finals: the bare flatcar's and the menu's. */
+const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: FLAT_BOX, [ART.menu]: MENU_BOX };
 
 /** A figure's idle box in its own pixels: what its sheet holds, or null for a figure with no picture. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {

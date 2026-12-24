@@ -1,6 +1,7 @@
 // The sign on a card that is offered, for what it works with that a deck can have none of (mechanics/train/needs.ts): lit
-// where her deck has the other side of it, dark where it has not. It stands in the painting's lower right corner, on
-// offers alone: after a fight, in the shop, among Buck's cards. Pointed at, or held by a finger, it names the cards.
+// where her deck has the other side of it, dark where it has not and the card does little without. It stands in the painting's
+// lower right corner, on offers alone: after a fight, in the shop, among Buck's cards. Pointed at, or held by a finger, it
+// names the cards.
 
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";

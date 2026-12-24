@@ -56,7 +56,7 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
  * page (compose-away.ts). It is asked for and comes back some frames later, others being drawn meanwhile: a canvas copied at
  * once waits for all the card has to do, the fight's own frames too (seconds, where the card is a program).
  */
-async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number }> {
+async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number; readonly image: HTMLImageElement }> {
   await idle();
   const { face, eye } = timed("pose", () => pose(set, card, shot));
   const coming = timed("render", () => {
@@ -68,11 +68,12 @@ async function draw({ renderer, plate, set }: Studio, card: string, shot: Shot, 
   });
   const pixels = (await coming) as Uint8Array<ArrayBuffer>;
   if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
-  // Decoded before a card has it, so its window is never empty for a frame.
+  // Decoded before a card has it, and held with it, so its window is never empty for a frame. Regression (filmed,
+  // 2026-12-24): let go, the browser had forgotten it when a card first came up some seconds later.
   const url = URL.createObjectURL(await composed({ name: card, shot, face, pixels }, idle)), image = new Image();
   image.src = url;
   await image.decode();
-  return { url, face: face > 0 ? shot.face[0] : 1 - shot.face[0] };
+  return { url, face: face > 0 ? shot.face[0] : 1 - shot.face[0], image };
 }
 
 /** Draws each card's picture by its key in the pool, as `shotOf` says it is taken, in the queue's order (queue.ts). */

@@ -233,6 +233,19 @@ describe("the replayer", () => {
     expect(got.every((d) => !d.snap)).toBe(true);
   });
 
+  // Regression (2026-12-24): a game that pays a fight won on the fight's own page shows no cut as it ends, so the board that
+  // was to stay was folded past the end, and nobody stood on it. Here the hero's guard is what comes after the fight.
+  it.each([["turns the page", "won"], ["is told by nothing the page shows", "hp"]] as const)("ends a replay whose page stays before the event the fight is over by, where that %s", (_, by) => {
+    const { clock, r, got, settled } = make();
+    const over: FxEvent = by === "won" ? { e: "won" } : { e: "hp", who: "e1", hp: 0 };
+    const log: Log<FxEvent> = [...act("hero", "e1", { amount: 6 }), over, { e: "hp", who: "hero", hp: 1 }];
+    r.play({ shown: log, expected: endOf(log), kind: "own", panels: [], stays: (e) => e === over });
+    for (let i = 0; i < 400 && r.busy(); i++) clock.advance(16);
+    expect(settled).toEqual([{ replay: 1, foldOk: true, mismatch: null }]);
+    expect(r.view()).toEqual(endOf(act("hero", "e1", { amount: 6 })));
+    expect(got.some((d) => d.cue.t === "event" && d.cue.event === over)).toBe(false);
+  });
+
   it("plays the rest at 4 times speed on a first skip and jumps to the end, as snaps, on a second", () => {
     const { clock, r, got } = make();
     const log = [...act("e1", "hero", { hits: 3 }), ...act("e2", "hero", { hits: 3 })];

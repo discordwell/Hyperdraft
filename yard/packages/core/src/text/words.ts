@@ -358,7 +358,7 @@ type MoneyWords = Pick<Words, "money" | "sums">;
 export const sumSaid = (w: MoneyWords, g: Gold): string => (w.sums === "dollars" ? dollars(g) : `${goldText(g)} ${moneyWord(w)}`);
 
 /** The same where what is counted has been said already: "5 more", "$5 more". */
-const sumShort = (w: MoneyWords, g: Gold): string => (w.sums === "dollars" ? dollars(g) : goldText(g));
+export const sumShort = (w: MoneyWords, g: Gold): string => (w.sums === "dollars" ? dollars(g) : goldText(g));
 
 /** What you spend or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
 export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: MoneyWords): string =>

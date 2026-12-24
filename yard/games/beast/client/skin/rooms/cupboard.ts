@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, twitch } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { ball, disc, dusk, placed } from "./strokes.ts";
 
@@ -155,18 +155,10 @@ export const cupboard: Room = {
     color += lamp * .06 * exp(-over*over*.1);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const box = { x: HOPS.x - 76, y: HOPS.y - 82, w: 152, h: 84 };
+  moves: [
     // The shelf without its shoe, and the shoe over it.
-    patch({ x: box.x + 6, y: box.y, w: box.w - 12, h: box.h }, 1, new THREE.MeshBasicMaterial({ color: "#211a3c" }));
-    const hops = patch(box, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(box.w, box.h, (pen) => { pen.translate(-box.x, -box.y); shoe(brush(pen, ROOM_INKS.cupboard), HOPS.x, HOPS.y, 1.2, "#b8452f", 0); }) }));
-    const mid = CUP.x + CUP.w / 2, glint = patch({ x: mid - 130, y: 100, w: 170, h: 170 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: "#fff6d0", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const ground = hops.position.y;
-    return (time) => {
-      const t = time % 6.4, hop = [1, 1.42, 3.9].reduce((up, at) => Math.max(up, t > at && t < at + 0.36 ? Math.sin(((t - at) / 0.36) * Math.PI) : 0), 0);
-      hops.position.y = ground + 0.3 * hop;
-      hops.rotation.z = 0.16 * hop;
-      glint.material.opacity = 0.3 + 0.12 * Math.sin(time * 1.3);
-    };
-  },
+    { w: 140, h: 84, at: [HOPS.x, HOPS.y - 40], fine: 0.1, paint(pen) { pen.fillStyle = "#211a3c"; pen.fillRect(0, 0, 140, 84); } },
+    { w: 152, h: 84, at: [HOPS.x, HOPS.y], hold: [76, 82], does: twitch({ turn: 0.13, down: -26, every: 8, times: 2, about: true }), paint(pen) { pen.translate(76 - HOPS.x, 82 - HOPS.y); shoe(brush(pen, ROOM_INKS.cupboard), HOPS.x, HOPS.y, 1.2, "#b8452f", 0); } },
+    { w: 170, h: 170, at: [CUP.x + CUP.w / 2 - 45, 185], color: "#fff6d0", lit: true, does: shines({ seen: 0.3, by: 0.1, every: 4.8 }) },
+  ],
 };

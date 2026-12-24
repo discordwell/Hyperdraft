@@ -22,6 +22,7 @@ import { Token } from "../token.tsx";
 import { paceOf } from "../pace.ts";
 import { pressOf, topOf } from "../table.tsx";
 import { useTurning } from "../turning.ts";
+import { stopPage, thingPage } from "../wiki.tsx";
 import { useCalm } from "./calm.ts";
 import { overWindow, windowIn } from "./edges.ts";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
@@ -175,7 +176,7 @@ function Stop(props: { readonly stop: MapStopView; readonly word: string; /** Th
   // The lighthouse is the last stop: all of it is pressed.
   const place = boss === null ? { left: props.at.x - side / 2, top: props.at.y - side / 2, width: side, height: side } : { left: props.at.x - 34, top: props.at.y - TALL, width: 76, height: TALL + 18 };
   return (
-    <button type="button" className="ph-stop" {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
+    <button type="button" className="ph-stop" data-thing={thingPage(boss ?? props.word) ?? stopPage(s.kind) ?? undefined} {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
       aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? (open ? 0.62 : 0.32) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
       {(gone || met) && <span className="road-lamp" style={{ width: 54, height: 54, margin: -27, opacity: gone ? 1 : 0.6 }} />}
       {(open || props.picked) && <span className="road-ring" data-picked={props.picked ? "" : undefined} style={boss === null ? { inset: 1 } : { inset: "auto auto 0 12px", width: 44, height: 44 }} />}

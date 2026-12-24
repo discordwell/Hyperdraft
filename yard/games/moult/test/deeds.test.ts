@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { actionId, createLog, encSim, legalActions, newRun, observe, seed, showMove, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { costAfter, endCost } from "../mechanics/ends.ts";
 import { beastsIn } from "../mechanics/beasts.ts";
@@ -50,6 +50,34 @@ function cost(state: GameState, which: Which): { readonly said: number; readonly
   expect(said.least).toBe(said.most);
   return { said: said.most, is: state.run.hp - ended(does(state, which)).run.hp };
 }
+
+describe("The Stag", () => {
+  /** In the turn it throws her, with so much Shell on. */
+  const thrown = (shell: number): GameState => {
+    const state = facing("a1_stag", ["plate", "plate", "plate", "plate"], shell);
+    const stag = foe(state, "stag");
+    // Its third move, as its order has it.
+    stag.cursor.taken = 3;
+    showMove(encSim({ game, state, log: createLog(false) }), stag.uid, actionId("throws"));
+    return state;
+  };
+  const cast = (state: GameState): number => (enc(state).mech!["moult"] as unknown as { cast: number }).cast;
+
+  it("throws at her the shell she has moulted out of, and it hits for what is in it", () => {
+    const worn = thrown(20), out = moult(worn);
+    expect([shows(worn, "stag"), shows(out, "stag"), cast(out)]).toEqual(["throws", "tosses", 20]);
+    expect(cost(worn, MOULTS)).toEqual({ said: 20, is: 20 });
+    // New Shell stops it as it stops any blow, and the old one is gone.
+    const least = cost(out, card(out, "plate"));
+    expect([least.is, least.said]).toEqual([20 - enc(play(out, "plate")).player.block, least.is]);
+    expect(cast(ended(out))).toBe(0);
+  });
+
+  it("throws her when she wears as much as lies there", () => {
+    const out = moult(thrown(12)), dressed = play(play(out, "plate"), "plate"), on = enc(dressed).player.block;
+    expect([on >= 12, shows(dressed, "stag"), dressed.run.hp - ended(dressed).run.hp]).toEqual([true, "throws", on]);
+  });
+});
 
 describe("Barber-Surgeon", () => {
   const start = (shell: number) => facing("a3_chair", ["cut", "plate", "plate"], shell);

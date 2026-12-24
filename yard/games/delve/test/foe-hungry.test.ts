@@ -66,6 +66,12 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     }
   });
 
+  it("creeps in, eating nothing and striking nobody, whatever burns, and Feeds the turn after", () => {
+    const f = fight([{ stands: "lamp" }], { foes: [{ ...EATER, move: "Creep In" }] }), t = asShown(f);
+    expect([eaten(t), t.lost]).toEqual([[], 0]);
+    expect(eaten(asShown({ ...f, s: t.next, payload: "" }))).toEqual([f.uids[0]]);
+  });
+
   it("a light does its work in the turn it is set: Light the Room lifts the row, and it eats the Lampstone set after it", () => {
     const f = fight(["lightroom", "lamp", "pick"]);
     const t = asShown(f);

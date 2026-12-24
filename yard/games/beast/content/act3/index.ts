@@ -33,7 +33,7 @@ import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSays, EndingSl
 import { HERO, caseId, caseSlots, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
-import type { CaseData } from "../../mechanics/types.ts";
+import type { CaseData, GateWay } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
@@ -44,6 +44,7 @@ import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { THINGS, windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
+import { WAYS } from "./ways.ts";
 import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
@@ -132,6 +133,8 @@ export type Piece = {
   readonly hardDoor?: true | NonEmpty<Foe>;
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
+  /** At the Front Gate, the way he fights as he comes back (content/act3/ways.ts). */
+  readonly comes?: GateWay;
   /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
   readonly says?: string;
   /** Who stands in the picture and is never in the fight. */
@@ -238,7 +241,11 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
-  { key: "a3_gate", scene: "a3-boss", kind: "boss", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_gate", scene: "a3-boss", kind: "boss", comes: "queue", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
+  // The other two ways he fights, one of the three a run (2026-12-24, asked for so): the same gate, the same first form and
+  // the same door behind him. Until each has its second form of its own, it stands on the first way's.
+  { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_gate_fire", scene: "a3-boss", kind: "boss", comes: "fire", things: ["gate_one"], calls: ["gate_guard", "fence_walker"], people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
@@ -289,6 +296,9 @@ const GATE_CHAIN = {
   kept: KEPT,
 } as const;
 
+/** The Front Gate's own case, whose picture all three ways stand before. */
+const GATE = caseId(`${PREFIX}a3_gate`);
+
 /** What the gate's chain brings in beyond its first wave, for the art plan's rooms (`ACT_THREE_CAST`). */
 const GATE_CHAIN_KINDS: readonly EnemyId[] = [GATE_CHAIN.risen, GATE_CHAIN.door, GATE_CHAIN.part, GATE_CHAIN.terminal, GATE_CHAIN.portal, GATE_CHAIN.spider];
 
@@ -326,20 +336,21 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.kind === "boss" ? { queue: true as const, waited: WAITED, gate: GATE_CHAIN } : {}),
+    ...(p.comes === undefined ? {} : { queue: true as const, waited: WAITED, gate: { ...GATE_CHAIN, comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
   const hard = hardWaveOf(atDoor.map(foeId));
   const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map((k, i) => ({ ...slot(k), ...waits(k, behind(w.hitFirst, i)) })), `${p.key}'s wave`), turn: null, via: w.via.id }));
+  const way = p.comes === undefined ? null : WAYS[p.comes].room;
   return {
     id,
-    name: s.title,
+    name: way === null ? s.title : `${s.title}: ${way}`,
     ...(data === null ? {} : { mech: { [CAGE]: data } }),
     act: 3,
     tier: TIER[p.kind],
     street: false,
-    place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
+    place: { plate: `bg/case/${p.comes === undefined ? id : GATE}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values(), ...hard.ways] },
     opening: saidIn(p, foeId(p.things[0])),
     people: p.people ?? [],
     enemies: p.things.map((k, i): EnemySlot => ({ ...slot(k), ...opens(k, i) })),
@@ -358,6 +369,9 @@ function caseOf(p: Piece): CaseDef {
 export const ACT_THREE_CASES: readonly CaseDef[] = ACT_THREE_PIECES.map(caseOf);
 
 export const actThreeCasesOf = (kind: PieceKind): CaseId[] => ACT_THREE_PIECES.filter((p) => p.kind === kind).map(pieceCaseId);
+
+/** The Front Gate's case for each way the Doorman fights there (ways.ts). */
+export const GATES = Object.fromEntries(ACT_THREE_PIECES.flatMap((p) => (p.comes === undefined ? [] : [[p.comes, pieceCaseId(p)]]))) as Readonly<Record<GateWay, CaseId>>;
 
 /** Each case of the act with the bible's scene it plays and its kind: the fight's captions read the room's lines by it. */
 export const ACT_THREE_ROOMS: readonly { readonly case: CaseId; readonly scene: string; readonly kind: PieceKind }[] = ACT_THREE_PIECES.map((p) => ({ case: pieceCaseId(p), scene: p.scene, kind: p.kind }));
@@ -489,7 +503,7 @@ function boardLead(key: string, kind: LeadKind, target: CaseId): LeadDef {
 }
 
 const COLD_OPENS = nonEmpty(actThreeCasesOf("open"), "Act 3's cold opens");
-const GATE = nonEmpty(actThreeCasesOf("boss"), "Act 3's boss")[0];
+const [, ...OTHER_GATES] = actThreeCasesOf("boss");
 
 const LEADS: readonly [LeadDef, LeadDef, LeadDef] = [
   boardLead("middle", "midpoint", nonEmpty(actThreeCasesOf("middle"), "Act 3's middle room")[0]),
@@ -503,6 +517,8 @@ const ACT: ActDef = {
   name: sceneOf("a3-open").title,
   coldOpens: COLD_OPENS,
   boss: { variants: [], fallback: GATE },
+  // A run saved before 2026-12-24 was dealt none of them and goes on with the one above (core run/deal.ts `dealtAct`).
+  others: { bosses: OTHER_GATES.map((fallback) => ({ variants: [], fallback })) },
   midpoint: LEADS[0].id,
   elites: [LEADS[1].id],
   pool: [],

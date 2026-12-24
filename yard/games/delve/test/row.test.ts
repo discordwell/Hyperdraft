@@ -29,7 +29,7 @@ describe("what makes a row legal (2.2)", () => {
     const v = viewOf([true, false, true, true], 3, hand);
     expect(rowProblem(v, [{ uid: 2, at: 2 }])).toBeNull();
     expect(rowProblem(v, [{ uid: 2, at: 0 }])).toBe("card #2 is 2 blocks wide, and block 2 is not free");
-    expect(rowProblem(viewOf([true, true, false, true], 3, hand), [{ uid: 2, at: 3 }])).toBe("card #2 is 2 blocks wide, so from block 4 it runs past the course's 4 blocks");
+    expect(rowProblem(viewOf([true, true, false, true], 3, hand), [{ uid: 2, at: 3 }])).toBe("card #2 is 2 blocks wide, so from block 4 it runs past the last of 4 blocks");
     expect(grown(v, []).filter((r) => r[0]!.uid === 2)).toEqual([[{ uid: 2, at: 2 }]]);
   });
 
@@ -40,7 +40,7 @@ describe("what makes a row legal (2.2)", () => {
     expect(rowProblem(v, [{ uid: 1, at: 2 }, { uid: 3, at: 0 }])).toBe("card #3 on block 1 is left of card #1, which ends on block 3: a row is laid left to right");
     expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 1 }])).toBe("card #2 on block 1 is 2 blocks wide, so it takes block 2 too");
     expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 0 }])).toBe("card #2 is already on block 1");
-    expect(rowProblem(v, [{ uid: 1, at: 4 }])).toBe("the course has 4 blocks, so there is no block 5 for card #1");
+    expect(rowProblem(v, [{ uid: 1, at: 4 }])).toBe("there are 4 blocks, so there is no block 5 for card #1");
     expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 3 }])).toBeNull();
   });
 

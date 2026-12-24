@@ -9,17 +9,16 @@ import { game } from "../../content/index.ts";
 import { PLATE, art } from "../art.tsx";
 import type { Box } from "../framing.ts";
 import { FIGURE_KEPT, PAGE_KEPT } from "../framing.ts";
-import { BLOCK_W } from "../grid.tsx";
 import { INTRO } from "../intro.ts";
-import { PHONE_BLOCK } from "../phone/views.tsx";
+import { PHONE_BLOCK, PHONE_CONTRACT } from "../phone/views.tsx";
 import { NEAR_FOOT } from "../sets.ts";
 import { ART } from "../shape.tsx";
 import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 import { HIS, seats } from "../skin/back_in.ts";
 
 /** The picture's own place on each page, as the page lays it out (measured in the browser, 2026-12-23): on a desk of 1728 by 934, on one of 1440 by 900, and on a phone of 844 by 390 lying down. */
-const STORY: readonly Size[] = [{ w: 1705, h: 699 }, { w: 1418, h: 674 }, { w: 488, h: 340 }, { w: 421, h: 340 }];
-const ENDING: readonly Size[] = [{ w: 1705, h: 661 }, { w: 1705, h: 623 }, { w: 1418, h: 636 }, { w: 1418, h: 598 }, { w: 488, h: 340 }];
+const STORY: readonly Size[] = [{ w: 1705, h: 677 }, { w: 1418, h: 652 }, { w: 488, h: 340 }, { w: 421, h: 340 }];
+const ENDING: readonly Size[] = [{ w: 1705, h: 639 }, { w: 1705, h: 601 }, { w: 1418, h: 614 }, { w: 1418, h: 576 }, { w: 488, h: 340 }];
 /** And every shape between a square and one more than three times as wide as it is tall. */
 const SHAPES: readonly Size[] = Array.from({ length: 23 }, (_, i) => ({ w: 1200, h: Math.round(1200 / (1 + i * 0.1)) }));
 
@@ -115,7 +114,16 @@ describe("what a story page names stays in its picture", () => {
     for (const size of [{ w: 488, h: 340 }, { w: 386, h: 263 }]) {
       const [x0, , wide] = /viewBox="(\S+) (\S+) (\S+) \S+"/.exec(art.standIn(ART.lost)(size))!.slice(1).map(Number) as [number, number, number];
       const face = ((PAGE_KEPT[ART.lost]!["his head"]![2] - x0) * size.w) / wide;
-      expect(face, `${size.w} by ${size.h}`).toBeLessThan(size.w - PHONE_BLOCK.pad - BLOCK_W);
+      expect(face, `${size.w} by ${size.h}`).toBeLessThan(size.w - PHONE_BLOCK.pad - PHONE_BLOCK.w);
+    }
+  });
+
+  it("keeps his face behind the lost run's bars clear of the contract at the picture's foot on a phone", () => {
+    // Regression (2026-12-23): the contract stood at the picture's left, as tall as the picture, over all of him.
+    for (const size of [{ w: 488, h: 340 }, { w: 386, h: 263 }]) {
+      const [, y0, , tall] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/.exec(art.standIn(ART.lost)(size))!.slice(1).map(Number) as [number, number, number, number];
+      const face = ((PAGE_KEPT[ART.lost]!["his head"]![3] - y0) * size.h) / tall;
+      expect(face, `${size.w} by ${size.h}`).toBeLessThan(size.h - PHONE_BLOCK.pad - PHONE_CONTRACT.h);
     }
   });
 

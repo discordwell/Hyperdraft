@@ -4,7 +4,7 @@
 
 import type { CourseCardData, CourseTuning } from "../mechanics/types.ts";
 import type { FaceWords } from "../mechanics/course/words.ts";
-import { faceWords } from "../mechanics/course/words.ts";
+import { digFace, faceWords } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import type { Struck } from "../mechanics/course/forecast.ts";
 import type { LaidCounts } from "./table.tsx";
@@ -20,13 +20,20 @@ export type Stands = {
   readonly counted: LaidCounts | undefined;
   readonly dealt: readonly Struck[] | undefined;
   readonly guards: readonly number[] | undefined;
+  /** The ore it digs there; 0 for a card that digs none, and for one not laid. */
+  readonly dug: number;
 };
 
 export function wordsNow(c: Stands): FaceWords {
   const data = c.rise === 0 ? c.data : { ...c.data, ops: c.data.ops.map((op) => withRise(op, c.rise)) };
+  // A card that digs instead of hitting says that alone, and the hit of a time that finds the seam empty after it. Regression (a stranger, 2026-12-23): a Pick laid on the ore still said "Hit 5".
+  if (c.dug > 0 && data.digs !== undefined) {
+    const dig = digFace(data, c.dug, c.tier, c.t, c.own);
+    return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hits(c.dealt, { first: "", rest: [] })}.`, ...dig.rest] };
+  }
   const said = standing(data, c), { first } = said;
-  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Pay Dirt with too little ore). A digger on the face digs instead, and keeps its words.
-  if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) return c.dealt.length > 0 ? turned(said, `Hit ${hits(c.dealt, said)}`) : data.digs === undefined ? turned(said, "Hit 0") : said;
+  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Pay Dirt with too little ore).
+  if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) return turned(said, c.dealt.length > 0 ? `Hit ${hits(c.dealt, said)}` : "Hit 0");
   // None of the kind its first thing names is there (Ambush with nobody new, Dazzle in the dark).
   const kind = data.ops[0] === undefined ? null : kindNamed(data.ops[0]);
   if (kind !== null && c.counted?.[kind] === 0) return { ...said, first: first.replace(/\d+/, "0") };
@@ -34,7 +41,7 @@ export function wordsNow(c: Stands): FaceWords {
   return first.startsWith("Guard ") && guard > 0 ? turned(said, `Guard ${guard}`) : said;
 }
 
-/** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number (Light the Room under three lights). */
+/** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number. */
 function standing(data: CourseCardData, { tier, t, own, counted, rise }: Stands): FaceWords {
   const printed = faceWords(data, tier, t, own);
   const now = counted === undefined ? printed : faceWords(data, tier, t, own, { ...counted, rise });

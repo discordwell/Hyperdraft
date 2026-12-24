@@ -17,6 +17,7 @@ import { goOn } from "./saved.ts";
 import type { Deed, PartKind } from "./road/deed.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
+import { BOSS_STARTS } from "./trial.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
 import { undoable, walk } from "./undo.ts";
@@ -95,12 +96,23 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
+/**
+ * What an action is called, on its own control and by Undo ("Back to turn 3: before you played Cocoon"): what a board asks for it
+ * stands on the board, and what End turn brings on its sign.
+ */
+function named(obs: MothObs, key: string): string {
+  const spoken = spokenName(obs, key), choice = obs.road.choice, does = "hub" in obs.screen ? obs.screen.hub?.find((h) => (h.key as string) === key)?.name : undefined;
+  if (does !== undefined) return choice !== null && does.startsWith(`${choice.name}: `) ? does.slice(choice.name.length + 2) : does;
+  return key.startsWith("endTurn") ? "End turn" : key === "offDuty:study" ? "Practise" : spoken;
+}
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   migrateSave: (state) => goOn(state as GameState),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: BOSS_STARTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state) => {
@@ -124,8 +136,7 @@ export const engine: Engine<Shape> = {
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
-  // An answer by its own words, which Undo names it by too: what it costs is on its board, a sentence of its own.
-  name: (obs, key) => obs.road.choice === null || obs.screen.view !== "board" ? spokenName(obs, key as string) : (obs.screen.hub?.find((h) => (h.key as string) === key)?.name ?? spokenName(obs, key as string)),
+  name: (obs, key) => named(obs, key as string),
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
   undoable: (action, log, before) => undoable(action, asBlocks(log), before),

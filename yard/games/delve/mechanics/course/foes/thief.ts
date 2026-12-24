@@ -60,10 +60,11 @@ function loseOne(x: FoeCtx): void {
 
 export const thief: Foe = {
   says: (hard) => `He takes your brightest light each turn. The first card each Work to do ${asksFirst(hard)} shakes one loose${hard ? `, each time ${THIEF.step[1]} more` : ""}.`,
+  brief: (hard) => `He takes your brightest light each turn; the first card each Work to do ${asksFirst(hard)} shakes one loose.`,
   more: [
     `His sack holds ${opens(true)} lights as he comes in, ${opens(false)} on Regular. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${THIEF.snatch[0]} each, ${THIEF.most[0]} times at most. He slips in first. From turn two every other move of his on Hard is the Snatch.`,
-    "He makes his move first. Then he takes the light that counts as most lights, on the course or beside it, and of two alike the one you set last. With no light of yours lit he only makes his move.",
-    `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks is marked beside him. One a Work, however many do as much. The one he took last falls first. It stands beside your course, lit at once.`,
+    "He makes his move first. Then he takes the light that counts as most lights, on the blocks or beside them, and of two alike the one you set last. With no light of yours lit he only makes his move.",
+    `The first card, or thing that stands, whose hits take ${THIEF.shakes[1]} health and Guard from him in a Work (${THIEF.shakes[0]} on Regular) shakes one light out. On Hard each light shaken loose this fight makes the next take ${THIEF.step[1]} more from one card: ${[0, 1, 2].map((k) => THIEF.shakes[1] + k * THIEF.step[1]).join(", ")}. The number he asks is marked beside him. One a Work, however many do as much. The one he took last falls first. It stands beside your blocks, lit at once.`,
     "A light that is part of a wall goes dark while he has it, and burns again on that wall. The light a fight is lit by he cannot take.",
     "When he falls, every light in his sack is yours for the rest of the fight.",
   ],

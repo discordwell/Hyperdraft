@@ -75,7 +75,7 @@ describe("rare relics", () => {
     s = end(s, [1]);
     expect(placed(s)).toEqual(["done", 0, 0]);
   });
-  it("Little Black Book: a book counts as no symbol for Theory (rule 151): one hit and one for the boot", () => {
+  it("Little Black Book: a book counts as no symbol for Hit Him with Everything (rule 151): one hit and one for the boot", () => {
     const s = play(begin("v4_post", ["theory", "f_book", "f_boot", "f_none", "f_none"], { relics: ["little_black_book"] }), 1, 1);
     expect(hp(s, 1)).toBe(192);
   });

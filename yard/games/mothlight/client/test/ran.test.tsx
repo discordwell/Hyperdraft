@@ -16,7 +16,7 @@ import { memoryStore, writePast } from "../../../../packages/shell/src/session/s
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { NewRun, Title, givesOf } from "../pages/title.tsx";
+import { DealsPage, Title } from "../pages/title.tsx";
 
 it("says on a lost run's ending what beat Pip and what it did to his wins in a row, and starts the next on its difficulty", () => {
   const storage = memoryStore();
@@ -44,7 +44,7 @@ it("says on a lost run's ending what beat Pip and what it did to his wins in a r
   expect(m).toContain("Your light went out.");
   expect(m).toContain("Your 3 in a row ends here.");
   expect(m).toContain(`aria-label="${run.by} beat you"`);
-  for (const c of ["again", "to-title"]) expect(m).toContain(`data-control="${c}"`);
+  for (const c of ["again", "new-regular", "to-title"]) expect(m).toContain(`data-control="${c}"`);
 });
 
 // Over a run that is won, Continue stood first and only played its ending again (yardkit, 2026-12-22).
@@ -53,23 +53,15 @@ it("begins a run from the title itself, with Continue before that while a run go
   const b = boxFor({ w: 1440, h: 900 }, "desk");
   if (!b.ok) throw new Error("no box");
   const buttons = (save: object) => {
-    const model = store.getSnapshot(), props = { box: b.box, model: { ...model, shell: { ...model.shell, save } }, send: () => {} };
-    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Title, props as never))));
-    return [...html.matchAll(/<button\b[^>]*data-control="(continue|new-regular|new-hard|lesson)"[^>]*>(.*?)<\/button>/g)].map(([tag, , words]) => `${words!.replace(/<[^>]+>/g, "")}${/class="[^"]*\bfirst\b/.test(tag) ? ", lit" : ""}`);
+    const now = store.getSnapshot(), model = { ...now, shell: { ...now.shell, save } }, props = { box: b.box, model, send: () => {} };
+    const saved = Object.assign(Object.create(store) as object, { page: undefined, getSnapshot: () => model });
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: saved as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Title, props as never))));
+    return [...html.matchAll(/<button\b[^>]*data-control="(continue|new-regular|new-hard|lesson)"[^>]*>(.*?)<\/button>/g)].map(([tag, , words]) => `${words!.split("<small")[0]!.replace(/<[^>]+>/g, "")}${tag.includes("data-lit") ? ", lit" : ""}`);
   };
   // The owner, 2026-12-24: every title starts a run in one press, Regular or Hard, and has a Tutorial; that one is lit for somebody who has never played.
   expect(buttons({ kind: "none" })).toEqual(["Regular", "Hard", "Tutorial, lit"]);
   expect(buttons({ kind: "ok" })).toEqual(["Continue, lit", "Regular", "Hard", "Tutorial"]);
-  expect(buttons({ kind: "ok", won: true })).toEqual(["Regular, lit", "Hard, lit", "Tutorial", "See the ending"]);
-});
-
-it("asks once more, on the board that was pressed, before a run that goes on is given up, and says which", () => {
-  const storage = memoryStore(), open = () => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-  open().newRun("hard", { seed: 1, intro: false });
-  const store = open();
-  expect(store.getSnapshot().shell.save.kind).toBe("ok");
-  expect(givesOf(store as unknown as Store<GameShape>)).toMatch(/^Your run .+ ends\.$/);
-  expect(givesOf(new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer }) as unknown as Store<GameShape>)).toBeNull();
+  expect(buttons({ kind: "ok", won: true })).toEqual(["Regular", "Hard", "Tutorial, lit", "See the ending"]);
 });
 
 // Pressed at once, this page opened on another coast with its buttons elsewhere, and all of it moved as the sea was drawn (seen 2026-12-23).
@@ -81,7 +73,7 @@ it("lays the deals over the title's own picture until the sea is drawn", () => {
     if (!b.ok) throw new Error("no box");
     const draw = (page: typeof Title) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(page, { box: b.box, model: store.getSnapshot(), send: () => {} } as never))));
     const picture = (html: string) => /<div class="title-still".*?class="title-pip"[^>]*>/s.exec(html)?.[0];
-    const html = draw(NewRun as typeof Title);
+    const html = draw(DealsPage);
     expect(html).toMatch(/data-region="new-run"[^>]* data-sea=""/);
     expect(picture(html)).toBeDefined();
     expect(picture(html)).toBe(picture(draw(Title)));

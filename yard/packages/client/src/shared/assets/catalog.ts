@@ -207,8 +207,6 @@ const ACT_PLATE: Readonly<Record<number, string>> = { 1: "bg_alley", 2: "bg_alle
 
 /** Cards with their own stand-in art, by act recolour (SPEC §10: Haymaker and Shot of Rye only). */
 const CARD_STANDIN: Readonly<Record<string, string>> = { haymaker: "card_haymaker", shot_of_rye: "card_rye" };
-/** A card with no painting of its own that shows another's. */
-const CARD_LIKE: Readonly<Record<string, string>> = { chalked_hat: "chalked_palm" };
 
 function standinFacing(name: string | null): Facing {
   return name !== null && name.startsWith("detective") ? "right" : "left";
@@ -372,7 +370,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const o of OVERLAYS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
   for (const o of STAGE_PROPS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: o.act }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));
-  for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${CARD_LIKE[c.id] ?? c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));

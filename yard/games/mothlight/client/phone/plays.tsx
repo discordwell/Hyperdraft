@@ -18,19 +18,13 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): Play[] {
   return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
 }
 
-/** Whether a card's plays are each at a target. */
+/** Whether a card's plays are each at a target: it is aimed there with the arrow, and never carried (the owner, 2026-12-24). */
 export const aims = (plays: readonly Play[]): boolean => plays.length > 0 && plays.every((x) => x.target !== null);
 
-/**
- * The play a card dropped on `target` (a `data-drop`) takes: a card with no target wherever on the stage it is dropped;
- * a card with one on the target it is dropped on, or anywhere on the stage when one target is all it can be for. Null
- * for a drop that plays nothing.
- */
+/** The play a card let go on `target` (a `data-drop`) takes: a card with no target anywhere on the stage, a card for a foe on that foe alone. Null where it plays nothing. */
 export function playAt(plays: readonly Play[], target: string | null): ActionKey | null {
   if (target === null) return null;
-  const on = plays.find((x) => (x.target === null ? true : enemyId(x.target) === target));
-  if (on !== undefined) return on.key;
-  return target === "stage" && plays.length === 1 ? plays[0]!.key : null;
+  return plays.find((x) => x.target === null || enemyId(x.target) === target)?.key ?? null;
 }
 
 /** An enemy's move while the card held would change it. */

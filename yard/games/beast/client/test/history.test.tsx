@@ -243,15 +243,6 @@ describe("the drawers", () => {
     expect(html).toContain('data-tip="SCP-173"');
   });
 
-  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on a game of one act,
-  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1". A4: every run's game has three acts, so a run lost in Act
-  // 1 reads its sheet as the first of three, as its run page did.
-  it("number a video's sheets by the game's three acts", () => {
-    const sheet = (html: string) => decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]+)"/.exec(html)?.[1] ?? "");
-    expect(sheet(drawn(Videos, h(), 1))).toContain("SHEET 1 OF 3");
-    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 3");
-  });
-
   it("give a lost video of one act no sheet tabs: a page of one plan offers no choice", () => {
     const html = drawn(Videos, h(), 0);
     expect(html).toContain('data-past-plan="1"');

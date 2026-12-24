@@ -58,8 +58,28 @@ export type V3 = readonly [number, number, number];
 export type Frame = { readonly o: V3; readonly axes: readonly [V3, V3, V3] };
 const through = (f: Frame, [x,y,z]: V3, o: V3 = [0,0,0]): V3 => [0,1,2].map(k => o[k]! + f.axes[0][k]!*x + f.axes[1][k]!*y + f.axes[2][k]!*z) as unknown as V3;
 type Light = { x: number; y: number; z: number; radius: number; most: number };
-/** A thing in a picture that lives (lives.ts), and the cells it takes there, from the left and the top. A `light` is a lamp of another picture, laid over this one. */
-export type Lives = { readonly what: "lamp" | "light" | "breath" | "window" | "fire" | "smoke" | "star" | "tuft" | "dust" | "drip" | "runs" | "pool" | "mole" | "beetle" | "cloth" | "glint" | "moth"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: (x: number, y: number) => boolean };
+type Cells = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Open = (x: number, y: number) => boolean;
+/** What lives by its box alone, as lives.ts reads it off the painting. */
+export type Kind = "lamp" | "light" | "breath" | "window" | "fire" | "smoke" | "star" | "tuft" | "dust" | "drip" | "runs" | "pool" | "mole" | "beetle" | "cloth" | "glint" | "moth";
+/** How a thing goes to and fro: all of it by a cell to each side but its uppermost `holds` rows, the rope; one that is `blown` lies on the wind from its right, and its free side goes up and down. */
+export type Hangs = { readonly what: "hangs"; readonly holds: number; readonly blown?: true };
+/** How a wheel goes round (places/rig.ts): as it was painted, and what lit it then. */
+export type Turns = { readonly what: "turns"; readonly wheel: Wheel };
+export type Wheel = { readonly at: V3; readonly radius: number; readonly deep: number; readonly turn: number };
+/** How a part of a picture lives. `dims`: the light about a point of the picture sinks by so many tones at most, as far as it reaches (places/light.ts `glow`), and never rises. `glints`: flecks of it, `long` cells each and `by` tones lighter, one in `apart` cells of a row, go a cell in every `each` steps, along it, every second row the other way or `one` way all, or `down`. `drifts`: `many` specks, of one cell to `size` across, go through it, a cell in every `each` steps, down or `up`, between two columns at its top and two at its foot. `falls`: grains of an ink run down it, or one `drop` gathers and falls. */
+export type Stirs =
+  | { readonly what: "dims"; readonly most: number; readonly about: readonly [x: number, up: number]; readonly reach: number; readonly flat?: number }
+  | { readonly what: "glints"; readonly long: number; readonly apart: number; readonly by: number; readonly each: number; readonly goes?: "one" | "down" }
+  | { readonly what: "drifts"; readonly many: number; readonly ink: string; readonly size: number; readonly each: number; readonly sways: number; readonly top: readonly [number, number]; readonly foot: readonly [number, number]; readonly up?: true }
+  | { readonly what: "falls"; readonly ink: string; readonly drop?: true };
+/** One that says how it lives, all of it plain data, since a picture may be painted in a worker. `seen`: what the picture showed in its box when that was said, row by row; where it shows another ink in the end, something stands before it. `bare`: what is behind each of its own cells, and "" beside them. */
+export type Moves = Cells & { readonly seen: string[] } & (Stirs | ((Hangs | (Turns & { readonly lit: readonly Light[]; readonly view: View })) & { readonly bare: string[] }));
+/** One that its box says all of. A `light` is a lamp of another picture, laid over this one. */
+export type ByBox = { [K in Kind]: Cells & { readonly what: K; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: Open } }[Kind];
+/** A thing in a picture that lives (lives.ts), and the cells it takes there, from the left and the top. */
+export type Lives = ByBox | Moves;
+export const moving = (o: Lives): o is Moves => "seen" in o;
 
 export class Raster {
   private readonly view?: View;
@@ -102,7 +122,7 @@ export class Raster {
   // At an inside corner the nearer return blocks the sky. The depth of a
   // flat top changes by less than two per sample, so open faces stay clean.
   contact(): this {
-    const { w, depth, pixels } = this;
+    const { w, depth, pixels } = this, moves = this.living.filter(moving), was = moves.length > 0 ? pixels.slice() : pixels;
     for (let i = 0; i < depth.length; i++) {
       const here = depth[i]!;
       if (!Number.isFinite(here)) continue;
@@ -113,15 +133,49 @@ export class Raster {
       if (depth[i+w]! < here-2) steps++;
       if (steps) pixels[i] = this.occluded[i]!;
     }
+    for (const o of moves) this.each(o, (at, i) => { if (was[at] === o.seen[i]) o.seen[i] = pixels[at]!; });
     return this;
   }
 
   /** What was painted in this box lives. */
-  lives(what: Lives["what"], x: number, y: number, z: number, w: number, h: number, d: number) {
+  lives(what: Kind, x: number, y: number, z: number, w: number, h: number, d: number) {
     const { x: ox, y: oy } = this.view ?? { x: 0, y: 0 }, [turn, tilt, rise] = this.view ? [5/8, .25, .5] : [.5, 0, 3/8];
     const left = Math.max(0, Math.floor(ox+x+z*turn)), right = Math.min(this.w, Math.ceil(ox+x+w+(z+d)*turn));
     const bottom = Math.max(0, Math.floor(oy+y-(x+w)*tilt+z*rise)), top = Math.min(this.h, Math.ceil(oy+y+h-x*tilt+(z+d)*rise));
     if (left < right && bottom < top) this.living.push({ what, x: left, y: this.h-top, w: right-left, h: top-bottom });
+  }
+
+  /** Each cell of a box that the picture has, by where it is in the picture and in the box. */
+  private each({ x, y, w, h }: Cells, of: (at: number, i: number) => void) {
+    for (let j = Math.max(0, -y); j < h && y+j < this.h; j++) for (let i = Math.max(0, -x); i < w && x+i < this.w; i++) of((y+j)*this.w+x+i, j*w+i);
+  }
+  private cells(box: Cells, from: readonly string[]): string[] {
+    const cells = new Array<string>(box.w*box.h).fill("");
+    this.each(box, (at, i) => { cells[i] = from[at]!; });
+    return cells;
+  }
+  /** This part of the picture lives, `w` by `h` cells with the lowest left one at (`x`, `up`). What is painted there from now on stands before it. */
+  stirs(how: Stirs, x: number, up: number, w: number, h: number) {
+    const [left, foot] = [Math.round(x), Math.round(up)], box = { x: left, y: this.h-Math.round(up+h), w: Math.round(x+w)-left, h: Math.round(up+h)-foot };
+    this.living.push({ ...box, seen: this.cells(box, this.pixels), ...how });
+  }
+  /** What `paint` paints is one thing, which hangs or turns. It is painted here as it always was. */
+  moves(how: Hangs | Turns, paint: () => void) {
+    const { w, h, pixels, depth } = this, was = pixels.slice();
+    pixels.fill("");
+    paint();
+    let [left, right, top, foot, near] = [w, -1, h, -1, Infinity];
+    pixels.forEach((ink, at) => {
+      if (ink === "") { pixels[at] = was[at]!; was[at] = ""; return; }
+      const x = at%w, y = Math.floor(at/w);
+      [left, right, top, foot, near] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(foot, y), Math.min(near, depth[at]!)];
+    });
+    if (right < 0) return;
+    // Room for it to move in, and one cell empty all round that.
+    const box = { x: left-3, y: top-3, w: right-left+7, h: foot-top+7 }, bare = this.cells(box, was), seen = this.cells(box, pixels);
+    // What stood nearer already stands before it, wherever it goes.
+    this.each(box, (at, i) => { if (bare[i] === "" && depth[at]! < near) seen[i] = ""; });
+    this.living.push(how.what === "hangs" ? { ...box, seen, bare, ...how } : { ...box, seen, bare, ...how, lit: [...this.lights], view: this.view ?? { x: 0, y: 0, cell: 0 } });
   }
 
   // Intersect the viewing ray with all three near planes. At depth t it
@@ -197,12 +251,13 @@ export class Raster {
       return Math.round((y > 0 ? 2*y : 3*y) + (x > 0 ? -4*x : -x));
     });
     const cell = view?.cell ?? 0;
+    // One list for the whole box, as one made for each cell took a quarter of the time.
+    const start = [0, 0, 0];
     for (let j = bottom; j < t; j++) {
       let at = (this.h-j-1)*this.w+left;
       for (let i = left; i < r; i++, at++) {
         const sx = i+.5-ox, sy = j+.5-oy+sx*tilt;
         let near = -Infinity, far = Infinity, by = 0;
-        const start = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
           const a = axes[k]!, h = half[k]!, f = speed[k]!;
           const e = a[0]*(sx-c[0]) + a[1]*(sy-c[1]) - a[2]*c[2];
@@ -216,11 +271,11 @@ export class Raster {
           if (q < far) far = q;
         }
         if (near >= far || near > this.depth[at]!) continue;
-        const l = [0, 1, 2].map(k => start[k]! + near*speed[k]! + half[k]!);
-        const u = Math.max(0, Math.floor(by === 0 ? l[2]! : l[0]!)), v = Math.max(0, Math.floor(by === 1 ? l[2]! : l[1]!));
+        const across = by === 0 ? 2 : 0, up = by === 1 ? 2 : 1;
+        const u = Math.max(0, Math.floor(start[across]! + near*speed[across]! + half[across]!)), v = Math.max(0, Math.floor(start[up]! + near*speed[up]! + half[up]!));
         let level = light + shade[by]! + texels[skins[by]! + (v%TILE)*TILE + u%TILE]!;
         if (cell && grain !== "glass") {
-          const seam = 2*half[by === 0 ? 2 : 0]! >= cell && u%cell === 0 || 2*half[by === 1 ? 2 : 1]! >= cell && v%cell === 0;
+          const seam = 2*half[across]! >= cell && u%cell === 0 || 2*half[up]! >= cell && v%cell === 0;
           if (seam) level -= cell < 8 ? 1 : 3;
         }
         const X = sx-near*turn, Y = sy-near*climb;

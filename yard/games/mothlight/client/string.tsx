@@ -204,8 +204,8 @@ export function Quay({ box, cards, map, back }: { readonly box: DesignBox; reado
 function backAt(box: DesignBox, deal: boolean): CSSProperties {
   const { quay, press } = lineOf(box);
   return box.form === "phone"
-    ? { top: 0, left: quay - box.size.w + (deal ? press : 0) + 4, width: 62, height: 48, padding: "8px 0 0", fontSize: 13 }
-    : { top: topOf(box) - 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 };
+    ? { position: "absolute", top: 0, left: quay - box.size.w + (deal ? press : 0) + 4, width: 62, height: 48, padding: "8px 0 0", fontSize: 13 }
+    : { position: "absolute", top: topOf(box) - 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 };
 }
 
 /** The run's deal, or the tuning it plays where that is not the game's own, on the line's far end. */

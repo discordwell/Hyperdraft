@@ -1,0 +1,91 @@
+// The pages between fights as she meets them: what she has stands in one place on all of them, what is given for nothing
+// is chosen by one press and taken by the next or by the tail, and a click never spends what she cannot get back.
+
+import { createElement } from "react";
+import type { ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import client from "../index.tsx";
+import { route } from "../laid.tsx";
+import { PHONE_PAGES } from "../phone/pages.tsx";
+import type { Shape } from "../shape.tsx";
+import { DESK_PAGES } from "../views.tsx";
+
+type Form = "desk" | "phone";
+const boxOf = (form: Form, w: number, h: number) => {
+  const b = boxFor({ w, h }, form);
+  if (!b.ok) throw new Error(`${w}x${h} draws no box`);
+  return b.box;
+};
+const BOX = { desk: boxOf("desk", 1728, 934), phone: boxOf("phone", 844, 390) } as const;
+const frame = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
+
+/** The page a saved state stands on, as an element, and the store behind it. */
+function stands(id: string, form: Form) {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(frame(id) as Shape["state"]);
+  store.settleNow();
+  const model = store.getSnapshot().model, to = route(model), view = (to.view === "service" ? to.service : to.view) as keyof typeof DESK_PAGES, box = BOX[form];
+  const Page = (form === "phone" ? PHONE_PAGES : DESK_PAGES)[view] as ComponentType<ViewProps<Shape>>;
+  const at = createElement(Page, { box, model, send: (msg) => store.send(msg) });
+  return { store, node: createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, at)) };
+}
+
+describe("what she has, on the kerb", () => {
+  const PAGES = ["reward", "reward-part", "rest", "shop", "run", "fix"];
+  for (const form of ["desk", "phone"] as const)
+    it(`stands in the same place on every page between fights, and the tail with it (${form})`, () => {
+      const where = (id: string) => {
+        const html = renderToStaticMarkup(stands(id, form).node);
+        const style = (mark: string): string => new RegExp(`${mark}[^>]* style="([^"]*)"`).exec(html)?.[1] ?? `no ${mark} on ${id}`;
+        const px = (of: string, ...names: string[]) => names.map((n) => new RegExp(`(?:^|;)${n}:([^;]*)`).exec(of)?.[1]);
+        return { health: px(style('data-region="health"'), "left", "bottom"), kerb: px(style('data-region="kerb"'), "top", "height"), tail: px(style('data-region="tail"'), "right", "bottom", "width", "height") };
+      };
+      const first = where(PAGES[0]!);
+      expect(first.health[0]).toMatch(/^\d/);
+      // The map has no way on but its stops.
+      for (const id of PAGES) expect(where(id), id).toEqual(id === "run" ? { ...first, tail: [undefined, undefined, undefined, undefined] } : first);
+    });
+});
+
+describe("a card a fight pays", () => {
+  for (const form of ["desk", "phone"] as const)
+    it(`is chosen by the first press, and taken by the tail (${form})`, async () => {
+      const heard = new Map<string, (e: object) => void>();
+      vi.stubGlobal("addEventListener", (kind: string, on: (e: object) => void) => void heard.set(kind, on));
+      vi.stubGlobal("removeEventListener", () => undefined);
+      const { store, node } = stands("reward", form), on = await mounted(node);
+      const deck = () => store.getSnapshot().model.obs!.run.deck.map((c) => c.card as string), had = deck();
+      const keys = store.getSnapshot().model.legal.filter((l) => l.action.t === "takeCard").map((l) => l.key as string);
+      const up = () => on.of("span").filter((x) => x["data-raised"] !== undefined).map((x) => x["data-raises"]);
+      const press = async (key: string) => {
+        await on.point("data-control", on.of("button").find((x) => x["data-control"]?.includes(key))!["data-control"]!);
+        await on.click();
+      };
+      expect(on.says()).toContain("Skip");
+      await press(keys[0]!);
+      expect([up(), deck().length]).toEqual([[keys[0]], had.length]);
+      expect(on.says()).toContain("Take it");
+      expect(on.says()).not.toContain("Skip");
+      // Another one is another choice, and Escape is none.
+      await press(keys[1]!);
+      expect([up(), deck().length]).toEqual([[keys[1]], had.length]);
+      await on.after(() => heard.get("keydown")!({ key: "Escape", defaultPrevented: false, preventDefault() {} }));
+      expect([up(), deck().length]).toEqual([[], had.length]);
+      expect(on.says()).toContain("Skip");
+      await press(keys[2]!);
+      await on.point("data-control", "take-it");
+      await on.click();
+      expect(deck().length).toBe(had.length + 1);
+      expect(keys[2]).toContain(deck().find((c) => !had.includes(c)) ?? "a new card");
+    });
+});

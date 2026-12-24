@@ -326,7 +326,7 @@ function move(game: Game, s: GameState, key: string): { readonly s: GameState; r
     told(d.events);
     if (said === null) throw new Error("the page says nothing of an end the train takes");
     const sure = hold("", said, d);
-    holdFire(game, "", said, s, d);
+    holdFire(game, "", said, d);
     return { s: d.state, sure };
   }
   const said = l.action.t === "play" || key.startsWith(`mech:${TRAIN}:cinder:`) ? playAhead(game, s, key, "") : null;

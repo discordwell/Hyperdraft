@@ -11,7 +11,8 @@ const SHELL = join(import.meta.dirname, "../../../packages/shell/node_modules");
 
 export default defineConfig({
   root: import.meta.dirname,
-  resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
+  // three by its own module: what reads a figure's file (three/examples) takes that one, and there is to be one of it.
+  resolve: { alias: [{ find: /^three$/, replacement: `${SHELL}/three/build/three.module.js` }, { find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
     include: ["test/**/*.test.{ts,tsx}"],

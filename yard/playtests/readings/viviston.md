@@ -1,9 +1,10 @@
-# HOLD FAST: Hard with the new worths of the parts (5d3559daa9; the live build of 06:00 plays the same but for one ship of Act 2, which is easier), read by 06:04 UTC on 24 December 2026
+# HOLD FAST: Ram Head and Override with their new rules (the live build 21aa53d23), read by 07:37 UTC on 24 December 2026
 
-- **Hard is a little under an even chance for a strong player who goes by looks:** 21 of 48 runs won. One who knows what each part is worth won 46 of 48.
-- **Whoever knows the worths builds the same deck nearly every time.** 34 of 47 such decks hold Parting Blow, Twin Lance, Squeeze Engine and Chain Stopper together. Decks chosen by looks are as different from each other as before.
-- **Two Parting Blows and two Twin Lances are all a deck needs of them.** Without either it loses 13 of 105 hard fights and bosses, with two of each 3, with four of each 2. The two parts do the same job: four of one kind alone are nearly as good.
-- **Bulging Forearm is the part that still pays by the fourth copy.** Squeeze Engine adds nothing to these decks.
-- **The three bosses of Act 2 ask about the same:** 17 to 22 blood from a deck chosen by looks, and each ends three or four of some forty. In Act 3 Absolute costs the most, 34, and has become the hard one for whoever knows the worths too.
-- **What to change first:** what a second and third copy of Parting Blow counts, so that the good decks part again. Nothing in the parts themselves.
-- How: 48 whole runs on Hard by each of the game's own two test players. Then the decks of the one who knows the worths, with no copy to four copies of a part in place of plain Palms, in up to 105 hard fights and bosses of Acts 2 and 3.
+- **On Hard a strong player who goes by looks should win about two runs in three:** 67 of 96, where it was 45. One who knows what each part is worth won 90 of 96.
+- **Two parts make most of that difference,** 19 of the 26 runs in a hundred. Ram Head now hits for the grip of every hand that holds, and a ship under an Override strikes once for each hand on it. So a turn has an order: first lay hold with all she has, then hit.
+- **Going by looks wins no more than taking parts by chance,** 67 and 70 of 96. What looks good on a part is not what wins with it.
+- **Long Lance and Perch look better than they are in a grown deck.** Both save next to nothing there. Chain Stopper is the part to look for: each copy up to the fourth still saves blood.
+- **The three bosses of Act 2 cost whoever goes by looks about the same,** 21 to 23 blood. In Act 3 Absolute is the dearest, 28.
+- **Act 3 a step harder changed nothing that could be measured,** so Hard stays as it is.
+- **What to change first:** nothing in the numbers. If anything, what Long Lance and Perch do in a grown deck.
+- How: 96 whole runs on Hard for each way of choosing, counted by the game's own builder on 11d7fcec5c, whose rules are in the live build. The bosses and the parts were counted on 31fb99bf7e, before the two new rules. The test player hits after it has laid hold now: the rest of the rise comes from that.

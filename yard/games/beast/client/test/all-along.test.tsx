@@ -12,20 +12,28 @@ import { game } from "../../content/index.ts";
 import { gameOf } from "../acts.ts";
 import { GREY_MAN, HIS_SIGN, comesInDark, darkAt } from "../all-along.ts";
 import { cues } from "../beats.tsx";
+import { lastCaseOf } from "../behind.ts";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
-import type { BeastEvent, BeastState, Model, Shape } from "../shape.tsx";
+import type { BeastEvent, BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { ALL_ALONG, ROOM_ACTS } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneWith } from "../table.tsx";
 
+/** Act 1 as a run starts it, on the first seed from 11 on that has him behind its last door: the act has other bosses too. */
+function hisAct() {
+  for (let n = 11; n < 60; n++) {
+    const state = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
+    delete state.run.map;
+    const g = gameOf(state), map = ensureMap({ game: g, state, log: createLog(false) });
+    if (lastCaseOf(g, client.engine.observe(state as BeastState) as BeastObs)?.id === "beast_boss") return { state, g, map };
+  }
+  throw new Error("no seed from 11 to 59 ends Act 1 on the Grey Man");
+}
+
 /** Act 1 walked to its last door. */
 function beforeHim(): GameState {
-  const state = newRun(game, { seed: seed(11), difficulty: "regular", profile: NEW_PROFILE });
-  const { run } = state;
-  delete run.map;
-  const g = gameOf(state);
-  const map = ensureMap({ game: g, state, log: createLog(false) });
+  const { state, g, map } = hisAct(), { run } = state;
   const at = (id: StopId) => map.stops.find((s) => s.id === id);
   const way = [map.stops.reduce((a, b) => (b.row < a.row ? b : a))];
   for (let next = at(way[0]!.to[0]!); next !== undefined; next = next.to.map(at).find((s) => s !== undefined)) way.push(next);

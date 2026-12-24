@@ -33,7 +33,7 @@ export const ACT2: Readonly<Record<string, Beast>> = {
       feels: quiet({ wind: 420, stay: 420, draw: { reach: 0.06, lean: 0.04 }, hit: { reach: 0.1, lean: 0.06, shake: 0.004 }, limbs: [[-0.25, -0.3, -0.35], [0.75, 0.2, 0.55]] }),
       // The needle comes over her head and stands in the plate for as long as she leans on it.
       drill: point({ wind: 460, wait: 120, go: 170, stop: 130, stay: 300, back: 520, step: 0.95, draw: { x: -0.05, sy: 0.95, rear: 0.06 }, hit: { sy: 1.04, lean: 0.05, shake: 0.014 }, poses: ["rest", "drill"], at: 0.55, force: 0.75 }),
-      lunge: point({ wind: 70, wait: 0, go: 100, draw: {}, hit: { reach: 0.16, lean: 0.12, rot: 0.05 }, poses: ["rest", "strike"], force: 0.5 }),
+      lunge: point({ wind: 70, wait: 0, go: 100, draw: {}, hit: { sy: 1.02, lean: 0.05 }, poses: ["rest", "drill"], force: 0.5 }),
     },
   },
   // Out from under something and on her. Hit flat, a slap and nothing; full, it rocks; dead, it bursts once.

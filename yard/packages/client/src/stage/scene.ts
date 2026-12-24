@@ -6,7 +6,7 @@
 // screen).
 
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, StepKey, View } from "@yard/core";
-import { windowsLit } from "@yard/core";
+import { everyBeat, windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
 import { drawnPose, isReal, manifestOpenings, morePoses, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
@@ -191,7 +191,8 @@ const ON_THEM: ReadonlySet<AugiePose> = new Set(["boot", "force", "lips"]);
 const LOOKS_AT = { lens: 0.08, else: 0.5 } as const;
 
 function doneTo(i: SceneInput, people: readonly StagePerson[]): { readonly to?: DoneTo } {
-  const step = i.content.cases[i.enc.case.id]?.beats.flatMap((b) => b.steps).find((s) => s.key === i.step);
+  const kase = i.content.cases[i.enc.case.id];
+  const step = kase === undefined ? undefined : everyBeat(kase).flatMap((b) => b.steps).find((s) => s.key === i.step);
   if (step?.subject !== undefined && "thing" in step.subject) {
     const { x, y, scale } = standAt(i.layout.picture, step.subject.at);
     return { to: { thing: { x, y: y - (i.pose === "lens" ? LOOKS_AT.lens : LOOKS_AT.else) * i.layout.augie.height * scale }, hand: i.pose === "boot" || i.pose === "force" || i.pose === "key" } };

@@ -246,10 +246,10 @@ export const PROOFS: Proofs = {
 
   // ---- against a captain -----------------------------------------------------------------------------------------------
   "half-and-far": {
-    says: "no", shows: "he at a sixth of his hull: as far apart as a match lasts, a space further, and that same place as turn twelve ends",
+    says: "no", shows: "he at a sixth of his hull with a Corvette out: as far apart as a match lasts, a space further, and that same place as turn twelve ends; and a space further with none of his ships out",
     run() {
-      const play = (off: number, now: number) => { const s = duel([0, -14, 0]); Object.assign(s, { x: 8, y: 22, face: 0, turn: now }); Object.assign(s.him, { x: 8 + off, y: 22, face: 0, lights: 2, lightsMax: 12 }); return turn(s).over; };
-      expect(play(RULES.apart, 5)).toBe(null); expect(play(RULES.apart + 1, 5)).toBe("away"); expect(play(RULES.apart + 1, RULES.lasts)).toBe("won");
+      const play = (off: number, now: number, ship = true) => { const s = duel([0, -14, 0]); Object.assign(s, { x: 8, y: 22, face: 0, turn: now }); Object.assign(s.him, { x: 8 + off, y: 22, face: 0, lights: 2, lightsMax: 12 }); if (ship) out(s, s.him, "corvette", at(s.him, -5, 0)); return turn(s).over; };
+      expect(play(RULES.apart, 5)).toBe(null); expect(play(RULES.apart + 1, 5)).toBe("away"); expect(play(RULES.apart + 1, RULES.lasts)).toBe("won"); expect(play(RULES.apart + 1, 5, false)).toBe("won");
     },
   },
   "his-lost-ships": {
@@ -296,6 +296,13 @@ export const PROOFS: Proofs = {
       const s = duel([0, -7, 0]), pod = out(s, s.him, "boat", at(s, 0, -2), "him"); let q = turn(s, `his:send:${pod}:him:1`); expect(shuts(q)[1]).toBe("boarded"); q = turn(q); expect(shuts(q)[1]).toBe("taken");
       q = copy(q); q.him.ships = []; for (let i = 0; i < 4; i++) { q = turn(q); expect(shuts(q)[1]).toBe("taken"); } expect(q.over).toBeNull();
       const c = first(captainHere), won = fought({ ...c, fight: q as unknown as NonNullable<Run["fight"]> }), next = on(won, (r) => r.place === "fight")!; expect(shuts(board(next))).toEqual(none());
+    },
+  },
+  "roll-and-pod": {
+    says: "yes", shows: "his Pod at a bay for one turn, and then a Barrel Roll, and none",
+    run() {
+      const s = duel([0, -7, 0]), pod = out(s, s.him, "boat", at(s, 0, -2), "him"), held = turn(s, `his:send:${pod}:him:1`); expect(shuts(held)).toEqual([null, "boarded", null, null, null, null]);
+      const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
     },
   },
   "his-escorts": {

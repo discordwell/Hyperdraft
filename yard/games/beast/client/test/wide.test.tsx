@@ -12,6 +12,7 @@ import { guidePlace } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { corners } from "../corners.ts";
 import { wrap } from "../phone/rect.tsx";
 import { READ, readsAt } from "../skin.tsx";
 import { trophyFace } from "../trays.tsx";
@@ -24,10 +25,10 @@ const boxAt = (w: number, h: number): DesignBox => {
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 };
-/** The fight's page under the game's own bar and its window's frame, three things in the room. */
+/** The fight's page in his camera's picture, which fills the window, three things in the room. */
 const fightAt = (box: DesignBox): FightLayout => {
   const { w, h } = box.size;
-  return layoutFrom({ box, framed: { bar: 56, window: { x: 10, y: 66, w: w - 20, h: h - 76 } }, roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
+  return layoutFrom({ box, framed: { bar: 0, window: { x: 0, y: 0, w, h } }, roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
 };
 
 describe("the hand in a wide window", () => {
@@ -42,15 +43,17 @@ describe("the hand in a wide window", () => {
       for (const [i, s] of slots.entries()) {
         expect([s.x >= 0, s.x + s.w <= l.hand.w + 0.5, s.h <= l.hand.h], `card ${i + 1} of ${n} inside the row`).toEqual([true, true, true]);
         if (i > 0 && n <= 7) expect(s.x, `card ${i + 1} of ${n} clear of the one before it`).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
-        expect({ w: s.w, h: s.h }).toEqual({ w: large.w, h: large.h });
+        // Seven side by side give a few px each, so that the one that is up has its room beside the others.
+        expect(s.w, `card ${i + 1} of ${n}`).toBeGreaterThanOrEqual(n === 7 ? large.w - 6 : large.w);
+        expect(s.h).toBe(large.h);
       }
     }
   });
 
-  it("stands under the lines and inside the window's frame, the buttons beside it", () => {
+  it("stands under the lines and over the tape's running line, the buttons beside it", () => {
     const line = Math.max(...[...l.lines.values()].map((r) => r.y + r.h));
     expect(l.hand.y).toBeGreaterThanOrEqual(line);
-    expect(l.hand.y + l.hand.h).toBeLessThanOrEqual(box.size.h - 10);
+    expect(l.hand.y + slotOf(box.size).h).toBeLessThan(corners(box.size).route.y);
     expect(l.hand.x + l.hand.w).toBeLessThanOrEqual(l.ends.x);
     expect(l.ends.x + l.ends.w).toBeLessThanOrEqual(box.size.w - 10);
   });
@@ -74,31 +77,36 @@ describe("the hand in a wide window", () => {
 // Regression (the owner, of his first fight, 2026-12-22): "Click a card, then click a thing to frighten it." stood on the
 // numbers of two of the three things. What each step keeps clear, on the page as drawn: test/wiki.test.tsx.
 describe("the first fight's words in a wide window", () => {
-  it("stand on no thing, no number and no card, whichever card they point at", () => {
+  it("stand on no thing, no number, no card and not on the cage, whichever card they point at", () => {
     const box = boxAt(1728, 934);
     const l = fightAt(box);
     const cards: Rect[] = l.slots(5).map((s) => ({ x: l.hand.x + s.x, y: l.hand.y + s.y, w: s.w, h: s.h }));
     const intents: Rect[] = l.things.map((t) => l.stands.get(t.figure)!.intent).map((p) => ({ x: p.x - INTENT_REACH, y: p.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
-    const fight = [...l.things.map((t) => t.box), ...l.lines.values(), ...intents, l.heroPlate, l.plate, l.piles.draw, l.piles.discard, l.exhausted];
+    const fight = [l.cage, ...l.things.map((t) => t.box), ...l.lines.values(), ...intents, l.heroPlate, l.plate, l.piles.draw, l.piles.discard, l.exhausted];
     for (const [i, card] of cards.entries()) {
-      const at = { ...guidePlace(card, { w: 260, h: 62 }, { x: 182, y: 16, w: 66, h: 28 }, box.size, cards, fight), w: 260, h: 62 };
+      const at = { ...guidePlace(card, { w: 270, h: 86 }, box.size, cards, fight), w: 270, h: 86 };
       for (const r of [...fight, ...cards]) expect(at.x < r.x + r.w && r.x < at.x + at.w && at.y < r.y + r.h && r.y < at.y + at.h, `from card ${i + 1}, over ${JSON.stringify(r)}`).toBe(false);
     }
   });
 });
 
 describe("a trophy in the Shop's machine", () => {
-  // As a hatch of six holds it at 1728 by 934.
-  const [w, h] = [177, 254];
-  it("says every word of every trophy it sells at a size that is read, under a picture", () => {
-    for (const r of Object.values(game.content.relics)) {
-      if (r.rarity === "boss") continue;
-      const t = { name: r.name, text: relicText({ game, combat: null }, r) };
-      const s = trophyFace(t, w, h, READ);
-      expect(Math.min(s.name, s.text), t.name).toBeGreaterThanOrEqual(READ);
-      // The face's lines as it draws them, and its margins.
-      const tall = wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + wrap(t.text, s.text, w - 20).lines * s.text * 1.3;
-      expect(tall, `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 24);
+  const sold = Object.values(game.content.relics).filter((r) => r.rarity !== "boss").map((r) => ({ name: r.name, text: relicText({ game, combat: null }, r) }));
+  /** The face's lines as it draws them. */
+  const tall = (t: (typeof sold)[number], w: number, s: ReturnType<typeof trophyFace>): number =>
+    wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + (s.text === null ? 0 : wrap(t.text, s.text, w - 20).lines * s.text * 1.3);
+
+  it("says every word of every trophy it sells at a size that is read, under a picture, at 1728 by 934", () => {
+    for (const t of sold) {
+      const s = trophyFace(t, 177, 254, READ);
+      expect(Math.min(s.name, s.text ?? 0), t.name).toBeGreaterThanOrEqual(READ);
     }
+  });
+
+  // Regression (seen 2026-12-23): at 1024 by 768 the words of all, and at 1366 by 768 of two in three, were taller than
+  // the face, and the name lay over them.
+  it.each([[1024, 768, 105, 151], [1366, 768, 141, 203], [1440, 900, 160, 230], [1728, 934, 177, 254]])("lays no name over its words at %i by %i", (_w, _h, w, h) => {
+    // What its margins and the gaps between its three parts leave.
+    for (const t of sold) expect(tall(t, w, trophyFace(t, w, h, READ)), `${t.name}: ${t.text}`).toBeLessThanOrEqual(h - 24);
   });
 });

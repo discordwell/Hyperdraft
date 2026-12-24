@@ -12,6 +12,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { CardInstance, RewardRoll, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom } from "../rng.ts";
+import { kindSaid } from "../engine/label.ts";
 import { cardDef, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
 import { removable, removableAt } from "./fence.ts";
 import { setFlag } from "./flags.ts";
@@ -103,7 +104,7 @@ function canPay(game: Game, run: RunState, p: CallerPrice): boolean {
   if ("maxHp" in p) return run.maxHp > p.maxHp;
   if ("hp" in p) return run.hp > p.hp;
   if ("relic" in p) return wanted(game, run) !== undefined;
-  if ("card" in p) return bestCard(game, run) !== undefined;
+  if ("card" in p) return p.card === "any" ? removable(game, run).length > 0 : bestCard(game, run) !== undefined;
   if ("favor" in p) return favorsOf(run).length > 0;
   // The act's last two days are its own.
   if ("days" in p) return run.day + p.days <= game.content.economy.daysPerAct - 2;
@@ -209,7 +210,7 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   if ("card" in p) {
     if (p.card === "any") return "a card of yours, whichever comes up";
     const best = run === null ? undefined : bestCard(game, run);
-    return best === undefined ? "your best card" : `your ${cardDef(game.content, best.card).name}`;
+    return best === undefined ? "your best card" : `your ${kindSaid(game, best.card, best.tier)}`;
   }
   if ("favor" in p) {
     const who = run === null ? undefined : favorsOf(run)[0];
@@ -226,7 +227,7 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
 
 export function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
   if (owedInstead(game, g)) return "somebody owes you one";
-  if ("cuts" in g) return `remove ${run === null ? "the oldest card in your deck and the newest" : and(oldAndNew(game, run).map((c) => a(cardDef(game.content, c.card).name)))}`;
+  if ("cuts" in g) return `remove ${run === null ? "the oldest card in your deck and the newest" : and(oldAndNew(game, run).map((c) => a(kindSaid(game, c.card, c.tier))))}`;
   if ("gold" in g) return sumSaid(wordsOf(game), g.gold);
   if ("heal" in g) return g.heal === "all" ? "all your health back" : `heal ${g.heal}`;
   if ("maxHp" in g) return `${g.maxHp} more max health`;
@@ -242,7 +243,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("work" in g) return (g.n ?? 1) === 1 ? WORK[g.work] : `${g.work} ${g.n} cards`;
   if ("cards" in g) return `1 of 3 ${g.cards === "rare" ? "rare " : ""}cards${g.better === true ? ", upgraded" : ""}`;
   if ("relics" in g) return `1 of ${g.relics} relics`;
-  if ("card" in g) return `${cardDef(game.content, g.card).name}${g.up === true ? ", upgraded" : ""}`;
+  if ("card" in g) return kindSaid(game, g.card, g.up === true ? topTier(game) : 0);
   if ("betters" in g) return `every ${g.betters.map((c) => cardDef(game.content, c).name).join(" and ")} you have, upgraded`;
   if ("waits" in g) return `every lead that can wait stays open ${g.waits === 1 ? "a day" : `${g.waits} days`} longer`;
   if ("bossRelics" in g) return "1 of 3 boss relics";

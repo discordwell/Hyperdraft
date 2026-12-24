@@ -147,6 +147,17 @@ describe("a lift that waits behind a busy page", () => {
     expect(click(), "the hold's release presses nothing").toBe(false);
   });
 
+  // Found 2026-12-24 where the stage is drawn in software: every timer ran 100 ms late, and a press held for four seconds was no hold.
+  it("tells a hold on a page whose every timer runs late", () => {
+    const told: string[] = [];
+    whenHeld(0, TIP_PRESS_MS, () => told.push("held"));
+    for (let i = 0; i < 6; i++) {
+      now += TIP_PRESS_MS + 100;
+      vi.advanceTimersByTime(TIP_PRESS_MS);
+    }
+    expect(told).toEqual(["held"]);
+  });
+
   it("tells a hold once and on time on a page that is not busy, and never one called off", () => {
     const told: string[] = [];
     whenHeld(0, TIP_PRESS_MS, () => told.push("held"));

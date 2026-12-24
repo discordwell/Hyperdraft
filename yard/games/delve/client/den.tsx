@@ -1,5 +1,5 @@
 // Who sleeps in the rock beside the seam (2026-12-22; skin/den.ts) on the page: his hollow past the course's last block, the
-// marks between the seam and him, his health, and the words over him. While a Work is replayed the rings of its noise run
+// marks between the seam and him, and his health; what this Work does to him is a sign over him, its words in his hover. While a Work is replayed the rings of its noise run
 // from their blocks to the marks they light (heard.ts), over the course.
 
 import { type CSSProperties, useEffect, useRef } from "react";
@@ -7,9 +7,9 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { grownWords } from "../mechanics/noise/index.ts";
 import { look } from "./art.tsx";
 import { type HeardNow, RING, type Ringing, WAKE, heardBefore, heardNow } from "./heard.ts";
 import { keptAt } from "./keeps.tsx";
@@ -22,11 +22,17 @@ import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
-/** What the Work as laid does to who sleeps by the seam, in a word on his hollow. */
-const DOES = { sleeps: "Sleeps", stirs: "Stirs", wakes: "Wakes" } as const;
+/** How wide his health is with the heart before it and his sleep after it, of three figures. */
+export const HEALTH_W = 72;
+/** How far that stands in from his hollow's right edge: out of a phone's narrow one toward Work, so it leaves the seam's ore beside him in sight. */
+export const healthRight = (l: FightLayout): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - HEALTH_W, l.den.x + l.den.w + 2 - l.work.x)) : 2);
 
-/** What the Work as laid does to who sleeps by the seam; null with nothing laid, nobody asleep, or the fight won by it and him not woken. */
-export function denDoes(o: DelveObs, wakes: Wakes | null): keyof typeof DOES | null {
+/**
+ * What the Work as laid does to who sleeps by the seam. As asked (2026-12-23) it is no word on his hollow: his sleep after his
+ * health, the waves and his health's broken frame show it, and the three words are in his hover. Null
+ * with nothing laid, nobody asleep, or the fight won by it and him not woken.
+ */
+export function denDoes(o: DelveObs, wakes: Wakes | null): "sleeps" | "stirs" | "wakes" | null {
   const now = noiseOf(o), after = o.turn?.after;
   if (wakes !== null) return "wakes";
   if (now === null || now.next === null || o.row.length === 0 || after === undefined || after.won || after.noise === null) return null;
@@ -40,34 +46,24 @@ function cameUp(m: Model, kind: string): boolean {
   return (m.view?.inner.encounter?.enemies ?? []).some((e) => !were.has(e.uid) && (now.get(e.uid) ?? kind) === kind);
 }
 
-const TIMES = ["", "Once", "Twice", "Three times"];
-/** So many times more the dark must hear her. */
-const more = (n: number): string => `${TIMES[n] ?? `${n} times`} more, and it wakes`;
-const weight = (a: NonNullable<NoiseView["next"]>): string => `with ${a.hp} health${a.rise > 0 ? ` and each hit ${a.rise} harder` : ""}`;
-
-/** What one noise fills of a wave of `of`, in words. */
-const PART: Readonly<Record<number, string>> = { 1: "a wave", 2: "half a wave", 3: "a third of a wave", 4: "a quarter of a wave" };
-/** Which full wave from now, for those past the next. */
-const NTH_FROM_NOW = ["", "next", "second", "third", "fourth", "fifth", "sixth"];
-
 /**
- * The words over who sleeps by the seam: what he is, and what the marks between them are. 2026-12-23 (a fresh player): the
- * line never said how much noise fills a wave, and with four or more to go it named only "the last from now".
+ * How many waves are left and what they wake, then what makes one. As asked (2026-12-23), word for word: "3 more waves wake it:
+ * 61 health, each hit 4 harder. Digging and noise make waves." What a wave holds is drawn by the seam, and why he is heavier
+ * is in the wiki.
  */
-export function sleeperWords(n: NoiseView): { readonly title: string; readonly line: string } {
+const wavesLeft = (n: number, he: NonNullable<NoiseView["next"]>): string => `${n} more ${n === 1 ? "wave wakes" : "waves wake"} it: ${he.hp} health${he.rise > 0 ? `, each hit ${he.rise} harder` : ""}.`;
+
+/** The words over who sleeps by the seam: what he is, and what wakes him. `laid`: a Work is laid that lets him sleep. */
+export function sleeperWords(n: NoiseView, laid = false): { readonly title: string; readonly line: string } {
   if (n.next === null) return { title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." };
   // Where the first the dark hears wakes him, each noise is a wave of its own (skin/den.ts `marksOf`).
-  const each = n.wakesAt === 1, left = each ? Math.ceil(n.of - n.heard) : n.wakesAt - n.marks;
-  const last = left === 1 ? `The next ${each ? "" : "full wave "}wakes it` : `${each ? "T" : "Each full wave stirs it, and t"}he ${NTH_FROM_NOW[left] ?? `${left}th`} from now wakes it`;
-  return {
-    title: `${n.next.name}, ${n.marks === 0 ? "asleep" : "stirring"}`,
-    line: `Each ore you dig fills ${each ? PART[1] : (PART[n.of] ?? `one part in ${n.of} of a wave`)} toward it, and so does the noise of some cards. ${last}, ${weight(n.next)}.${n.grown === null ? "" : ` ${grownWords(n.grown)}`}`,
-  };
+  const left = n.wakesAt === 1 ? Math.ceil(n.of - n.heard) : n.wakesAt - n.marks;
+  return { title: laid ? "This Work lets it sleep" : `${n.next.name}, ${n.marks === 0 ? "asleep" : "stirring"}`, line: `${wavesLeft(left, n.next)} Digging and noise make waves.` };
 }
 
 /** The words over one the Work as laid stirs. */
 export function stirWords(now: NoiseView, after: NoiseView): { readonly title: string; readonly line: string } {
-  return { title: "This Work stirs it", line: `It turns over and sleeps on. ${more(now.wakesAt - after.marks)}${now.next === null ? "" : ` ${weight(now.next)}`}.` };
+  return { title: "This Work stirs it", line: `It turns over and sleeps on.${now.next === null ? "" : ` ${wavesLeft(now.wakesAt - after.marks, now.next)}`}` };
 }
 
 const px = (n: number): string => `${Math.round(n * 10) / 10}px`;
@@ -127,8 +123,8 @@ function takes(rings: readonly Ringing[], marks: number, u: number, played: (ms:
 
 /**
  * The one asleep in the rock beside the seam as the turn stands: the marks heard, those the Work as laid would fill, and him
- * uneasy where it would stir him or wake him. While a card is laid, or held over a block, a word says which of the three this
- * Work does (`denDoes`). As the Work is replayed its rings light the marks. Once he is up the hollow is empty.
+ * uneasy where it would stir him or wake him. While a card is laid, or held over a block, his hover says which of the three
+ * this Work does (`denDoes`). As the Work is replayed its rings light the marks. Once he is up the hollow is empty.
  */
 export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l: FightLayout; readonly place: Place }) {
   const { m, o, l } = props;
@@ -136,7 +132,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
   const noise = noiseOf(o)!, wakes = wakesOf(o.turn?.after), up = wakes !== null && cameUp(m, wakes.kind);
   const now: NoiseView = up ? { ...noise, next: null } : noise, after = up ? noise : (o.turn?.after.noise ?? noise);
   const passed = after.level - now.level, does = up ? null : denDoes(o, wakes);
-  const words = up || now.next === null ? sleeperWords({ ...now, next: null }) : wakes !== null ? wakeWords(wakes, { waves: passed, more: wakes.hp - now.next.hp }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
+  const words = up || now.next === null ? sleeperWords({ ...now, next: null }) : wakes !== null ? wakeWords(wakes, { waves: passed, more: wakes.hp - now.next.hp }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now, does === "sleeps");
   const tip = useTip(words, { focusable: false });
   const who = up ? null : now.next;
   const answers = who !== null && m.aim == null;
@@ -147,6 +143,8 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
     place: props.place, who: who?.kind ?? null, waves: now.wakesAt, of: now.of, wakes: false, grown: now.carried,
     full, heard: from - full * now.of, more: Math.max(0, (now.marks + passed) * now.of + after.heard - from), uneasy: does === "stirs" || does === "wakes",
   };
+  /** Where his health stands, from his hollow's top. */
+  const chipTop = phone ? -l.course.marks : -30;
   const u = cellOf(r), box = { x: 0, y: 0, w: r.w, h: r.h };
   const depth = (d: "rock" | "head" | "marks", style: CSSProperties = {}, drawn: DenLook = asleep) => <span aria-hidden="true" data-den-depth={d} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...style }} dangerouslySetInnerHTML={{ __html: look.den(drawn, d)({ w: r.w, h: r.h }) }} />;
   const moves = heard !== null && played !== null, comes = heard?.comes ?? null;
@@ -165,7 +163,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
   }, [dreams, u]);
   return (
     <>
-      <div ref={hollow} {...tip} data-touched={answers ? foeTouched(who.kind, "den") : undefined} data-den={who?.kind ?? ""} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
+      <div ref={hollow} {...tip} data-touched={answers ? foeTouched(who.kind, "den") : undefined} data-den={who?.kind ?? ""} data-den-does={does ?? undefined} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
         {(heard !== null || leaves) && <style>{RINGS_CSS + WAKES_CSS}</style>}
         {depth("rock", comes === null || played === null ? {} : winds(played, comes.from, u * .35))}
         {who !== null && comes === null && depth("head", moves ? takes(heard.rings, asleep.waves * asleep.of, u, played) : {})}
@@ -176,14 +174,15 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {who !== null && depth("marks")}
         {answers && <span data-catches="" aria-hidden="true" style={{ lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: headEdge(asleep)(box) }} />}
         {heard !== null && <Lit den={r} look={asleep} from={Math.floor(from)} heard={heard} played={played} />}
+        {/* As asked (2026-12-23): his press reaches over his health, which stands above his hollow. */}
+        {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
-            <ChipFace glyph={wakes === null ? "asleep" : "arrive"} u={0.8} dashed={wakes !== null} label={`${(wakes ?? who).hp} health`}><span>{(wakes ?? who).hp}</span></ChipFace>
-          </span>
-        )}
-        {does !== null && (
-          <span aria-hidden="true" data-den-does={does} className="display" style={{ position: "absolute", right: 2, bottom: phone ? -5 : 2, padding: "1px 4px", borderRadius: 4, fontSize: phone ? 13 : 16, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", background: does === "wakes" ? "var(--hot)" : "var(--game-ink-coal)", color: "var(--paper)" }}>
-            {DOES[does]}
+          <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, pointerEvents: "none" }}>
+            {/* As asked (2026-12-23): his health by the heart, as everybody's, and after it that he sleeps. */}
+            <ChipFace glyph="health" u={0.8} dashed={wakes !== null} label={`${(wakes ?? who).hp} health`}>
+              <span>{(wakes ?? who).hp}</span>
+              {wakes === null && <span style={{ display: "inline-flex", marginLeft: 3 }}><Glyph name="asleep" size={16} /></span>}
+            </ChipFace>
           </span>
         )}
       </div>

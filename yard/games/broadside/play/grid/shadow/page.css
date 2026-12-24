@@ -18,6 +18,7 @@
 .tb.wins .tb-first{display:none}
 .tb-way{margin-left:-8px;padding:6px 8px 4px;--plate:#0b1424c7;--lit:#4a5b78;--seam:transparent;--cut:9px}
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
+.tag.cominto{font-size:34px;line-height:0}.phone .tag.cominto{font-size:17px}.tag.cominto.spent{opacity:.45}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
 .tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}
 
@@ -29,7 +30,7 @@
 .tag.hit{white-space:nowrap}.tag.hit i{font:600 max(15px,var(--least))/1 Barlow;margin-left:6px}.tag.chip{padding:3px 6px;translate:0 0}.tag.chip.gone i>span{text-decoration:line-through}.tag.fullside{font:700 26px/1 "Barlow Condensed"}
 .phone .tag.work{min-width:17px;height:17px;border-radius:9px;padding:0 4px;font-size:13px;line-height:17px}.phone .tag.runs{font-size:14px;padding:1px 4px;translate:0 -14px}.phone .tag.runs i{font-size:12px}.phone .tag.own{translate:0 15px}.phone .tag.own em{font-size:16px}.phone .tag.own b{font-size:12px}.phone .tag.own u s{width:4px;height:7px}.phone .tag.needs b{padding:0 6px}.phone .tag.hit i{font-size:12px}
 .tag.hit.held{background:#8d0f1e;color:#fff;font-size:19px}
-.tag:is(.needs,.line,.adds) s.lead{display:block!important;position:absolute;z-index:-1;height:1.5px;background:var(--his);transform-origin:0 50%;pointer-events:none}.tag.adds s.lead{height:2px;background:#8ff0c8}
+.tag:is(.needs,.line,.adds,.then,.does) s.lead{display:block!important;position:absolute;z-index:-1;height:1.5px;background:var(--his);transform-origin:0 50%;pointer-events:none}.tag:is(.adds,.then,.does) s.lead{height:2px;background:#8ff0c8}
 .tag.armor{display:flex;align-items:center;gap:3px;font:700 22px/1 "Barlow Condensed";color:#fff;padding:3px 6px;border-radius:6px;background:#0b1424d9}.tag.armor b{color:#8ff0c8}.tag.armor.hers b{color:#ff8b95}
 .tag.armor i{font-style:normal;min-width:20px;height:23px;line-height:21px;text-align:center;color:#0b1424;background:#e8f0fb;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}.tag.armor.through i{background:#8a99b3}.tag.armor.bare i{background:none;color:#8ff0c8;clip-path:none}.tag.armor em{font-style:normal;color:#8ff0c8;font-size:26px}.tag.armor.hers em{color:#ff5a78}.tag.armor u{text-decoration:none;color:#8ff0c8;font-size:17px}.tag.armor.hers u{color:#ff5a78}.phone .tag.armor u{font-size:12px}
 .tag.work.theirs{background:var(--harm);color:#fff}.phone .tag.armor{font-size:15px;padding:2px 4px}.phone .tag.armor em{font-size:18px}.phone .tag.armor i{min-width:14px;height:17px;line-height:15px}
@@ -61,6 +62,9 @@
 /* One of his is pointed at, or a side of his hull: what each of hers would do there, and at that side the one sum. */
 .tag.work.adds{display:flex;align-items:center;justify-content:center;gap:7px;min-width:34px;height:32px;padding:0 9px;border-radius:16px;font-size:26px;line-height:32px;border:2px solid #fff;z-index:3}.tag.work.adds .ic{font-size:inherit;color:inherit;--a:#06231a;--b:#2f7a62;--c:#8ff0c8}.tag.work.adds .ic-pic{width:.92em;height:.92em}.tag.work.adds .ic.harm{--a:#a30d22}.tag.work.gun.adds .ic{--b:#8a6a1c;--c:#ffe39a}.tag.work.stops{background:#0b1424;color:#f2f6fc;box-shadow:inset 0 0 0 2px #cfdeee}
 .phone .tag.work.adds{gap:4px;min-width:24px;height:22px;padding:0 6px;border-radius:11px;font-size:17px;line-height:21px;border-width:1px}
+/* what is held over a space does from there: at itself this turn, and dashed the next; and dashed at whom it could get to then */
+.tag:is(.then,.does.signs){display:flex;align-items:center;gap:7px;font:700 26px/1 "Barlow Condensed"}.tag:is(.then,.does.signs) .ic{font-size:inherit;color:inherit;--a:#eafff6;--b:#5fae92;--c:#8ff0c8}.tag:is(.then,.does.signs) .ic-pic{width:.92em;height:.92em}.tag:is(.then,.does.signs) .ic.harm{--a:#ff6b78}
+.tag.then,.tag.does i.then{display:flex;padding:3px 8px;border:2px dashed #8ff0c8;border-radius:16px;background:#0b1424d0;color:#c9f7e4;font-style:normal;z-index:3}.tag.does i.then{margin:0;font:inherit}.phone .tag:is(.then,.does.signs){gap:4px;font-size:17px}.phone .tag.then,.phone .tag.does i.then{padding:1px 6px;border-width:1px;border-radius:11px}
 .tag.armor.asked{gap:6px;font-size:28px;padding:5px 11px;z-index:4;border:1px solid var(--his)}.tag.armor.asked em{font-size:34px;margin-left:3px}.phone .tag.armor.asked{font-size:18px;padding:3px 7px}.phone .tag.armor.asked em{font-size:22px}
 .tag.sinkable{font:700 20px/1 "Barlow Condensed";color:#fff;background:var(--his);padding:4px 9px;border-radius:5px}.phone .tag.sinkable{font-size:14px;padding:3px 6px}
 .phone .tag.runs s{display:block;font-size:12px;min-width:13px;line-height:14px;padding-bottom:2px}

@@ -311,8 +311,8 @@ export type EnemyDef = {
   readonly getsUp?: {
     readonly after: number;
     readonly healthBps: Bps;
-    /** On Hard, with none of these standing, he is up with your next turn whatever `after` says. */
-    readonly soonWithout?: EnemyId;
+    /** On Hard, he is up with your next turn whatever `after` says, if as your turn ends one of these stands (`stands`), or none of them does. */
+    readonly soon?: { readonly who: EnemyId; readonly stands: boolean };
   };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;
@@ -364,8 +364,9 @@ export type Deed =
   | { readonly did: "downOn"; readonly enemy: EnemyId; readonly turn: number }
   | { readonly did: "busy"; readonly cards: number }
   | { readonly did: "rule" };
-/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"). */
-export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string };
+/** A deed as a way of a step, done `count` times. `says` is it in words ("one blow of 18 on Magnus"), `mark` what fits on the step's tile ("18+"), and where that would be a word, the `pic` a screen draws for it, named as on the sign of a case's odd rule, with its number. */
+export type DeedGoal = { readonly goal: "deed"; readonly deed: Deed; readonly count: number; readonly says: string; readonly mark: string; readonly pic?: DeedPic };
+export type DeedPic = { readonly pic: string; readonly n?: number };
 export type Goal = SymbolsGoal | DefeatGoal | DeedGoal;
 
 /**
@@ -596,6 +597,8 @@ export type BeatDef = {
   readonly panel?: string;
   /** Rule 183: done as the beat opens, before its line is chosen and said; the caseEffect slot (summon, flee, swapAction). Absent: nothing. */
   readonly onOpen?: Effect;
+  /** It opens as a turn starts, never in the middle of one: whatever fills the beat before it, nothing goes on this one that turn, nor waits for it. "hard": on Hard alone. */
+  readonly nextTurn?: true | "hard";
 };
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
@@ -649,6 +652,8 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** On Hard, those in place of `opensWith`; empty, his order from its start (only-skating, 2026-12-24). Absent, the same on both. */
+  readonly hardOpensWith?: readonly ActionId[];
   /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
   readonly hp?: number;
   /**
@@ -700,6 +705,10 @@ export type WaveDef = {
   readonly afterTurnEnd?: true;
   /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
   readonly onItsTurn?: true;
+  /** On Hard it does not leave you alone: with nobody standing who would ever hit you, it is in with your next turn. */
+  readonly ifQuiet?: true;
+  /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). */
+  readonly hardFromTheStart?: true;
 };
 
 /**
@@ -715,7 +724,16 @@ export type PayWay = { readonly when: readonly Condition[]; readonly says: strin
   /** Its gold is counted from the room as the case closes (a pot, a bet that shrinks): no less and no more than `gold`, which is what the lead says. */
   readonly counts?: Amount;
   /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
-  readonly upFront?: true };
+  readonly upFront?: true;
+  /** The way as a picture and a number, for a screen that says it so. */
+  readonly mark?: WayMark };
+
+/**
+ * A way of ending a case that a thing and a number say whole: by turn 4 is the clock and at most 4, a boat at 4 or less
+ * the boat and at most 4. `pic` is named as on the sign of a case's odd rule. A way that they do not say has none, and is
+ * named in words.
+ */
+export type WayMark = { readonly pic: string } & ({ readonly atMost: number } | { readonly atLeast: number } | { readonly just: number });
 
 /** The ordinary cases a run has closed by beating everybody (RunState `byFists`), counted as at least and at most so many. */
 export type Grudges = { readonly atLeast: number; readonly atMost: number };
@@ -792,6 +810,8 @@ export type CaseDef = {
   readonly waves: readonly WaveDef[];
   /** Waves only Hard has, after `waves` (run/difficulty.ts `onDifficulty`). */
   readonly hardWaves?: NonEmpty<WaveDef>;
+  /** Beats only Hard has, after the case's own; each asks what it prints. Absent: the same on every setting. */
+  readonly hardBeats?: NonEmpty<BeatDef>;
   readonly scene: SceneDef;
   /**
    * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is
@@ -806,8 +826,11 @@ export type CaseDef = {
   readonly onClose: Effect;
   /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
   readonly windows?: NonEmpty<StepKey>;
-  /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
-  readonly faceUp?: number;
+  /**
+   * So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp), or `"his"`: as many as somebody here
+   * plays at you as this turn ends (ops.ts PlaysYoursOp), and none on a turn he plays none. Absent: only what you scry.
+   */
+  readonly faceUp?: number | "his";
   /** Only this many cards of the deck are in the fight, the top of its shuffle: once they are out nothing is shuffled back, so nothing more is drawn. */
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
@@ -876,6 +899,8 @@ export type BossDef = {
   readonly fallback: CaseId;
   /** Rule 192: the names of the pieces a thin kit is topped up with as the boss case starts, one for each kind but the book (pictures: `piece/<kind>`). Absent: no top-up. */
   readonly topUp?: Readonly<Record<Exclude<PieceKind, "book">, string>>;
+  /** One of an act's `others.bosses` no new run is dealt yet: a run whose deal names him ends at him all the same (a pack's own start). */
+  readonly undrawn?: true;
 };
 
 export type ActDef = {
@@ -1437,8 +1462,12 @@ export type MapSpacing = {
 export type MapRules = {
   /** The game's kinds of stop, by its ids. `LAST_STOP` is the core's and is not listed here. */
   readonly kinds: Readonly<Record<StopKind, StopKindDef>>;
-  /** The act's last fight in the game's words: its label and tooltip ("The gate"). */
-  readonly last: { readonly word: string };
+  /**
+   * The act's last fight in the game's words: its label and tooltip ("The gate"). `told`: who this run was dealt stands on
+   * the act's map from its first step, by name and by case (`MapStopView.case`), so a deck can be built towards him; and
+   * who ends each act of `ahead` stands on the maps before it too (`MapView.bosses`). Absent: the stop is unnamed.
+   */
+  readonly last: { readonly word: string; readonly told?: { readonly ahead: readonly ActNo[] } };
   /** The word a stop hidden on purpose says. Absent: "Unknown". */
   readonly unknown?: string;
   /** Rows of stops before the last fight. */
@@ -1512,12 +1541,14 @@ export type MapRules = {
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
    * "acts": the first stop of an act a run comes to from the one before, so a new act opens on its map (last-train,
    * 2026-12-23); the run's own first stop is still taken as it opens, in whichever act that is.
+   * "start": the run's own first stop as well, for a player who has started a run before (`RunSetup.profile`), so who waits
+   * is seen before the first fight; the very first run, and one started with no profile, still opens in its fight.
    * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
    * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted" | "start")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals

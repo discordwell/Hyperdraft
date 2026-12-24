@@ -32,6 +32,7 @@ import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, heldAt, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
+import type { CagedScene } from "../skin/theatre.tsx";
 import { sceneOf } from "../table.tsx";
 
 const NAMES = [...Object.keys(FOE_ACTS), ANSWERS];
@@ -114,7 +115,7 @@ describe("how a thing stands while its rule holds it so", () => {
   };
   const BEFORE_A_BLOW = new Set<Stance>(Object.values(READY).flatMap((x) => (typeof x === "string" ? [x] : Object.values(x))));
   /** How each thing stands by its rule, and how it stands before a blow of its own. */
-  const stance = (f: Pick<FoeFight, "s" | "things">, m = modelOf(f)) => drawn(f, m).map((x) => unstanced(x.art)[1].find((so) => !BEFORE_A_BLOW.has(so)) ?? null);
+  const stance = (f: Pick<FoeFight, "s" | "things">, m = modelOf(f)) => drawn(f, m).map((x) => unstanced(x.art)[1].find((so) => !BEFORE_A_BLOW.has(so) && !so.startsWith("eye_")) ?? null);
   const ready = (f: Pick<FoeFight, "s" | "things">, m = modelOf(f)) => drawn(f, m).map((x) => unstanced(x.art)[1].find((so) => BEFORE_A_BLOW.has(so)) ?? null);
 
   it("is what the fight says of it now", () => {
@@ -125,6 +126,10 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([h, playIn(h, 0, 1), playIn(playIn(h, 0, 1), 1)].map((g) => stance(g)[0])).toEqual([null, "order", null]);
     const v = foeFight(["vents", "monitor"], ["surprise", "duck"]);
     expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => stance(g)[0])).toEqual([null, null, "hides"]);
+    // Each card shuts an eye of its two, and the card held the one it would take (2026-12-23).
+    const shut = (g: FoeFight, m = modelOf(g)) => unstanced(drawn(g, m)[0]!.art)[1].filter((so) => so.startsWith("eye_")).length;
+    expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => shut(g))).toEqual([0, 1, 2]);
+    expect(shut(v, { ...modelOf(v), play: `play:${v.hand[1]}` as never })).toBe(1);
     expect(stance(foeFight(["hands", "monitor"], ["duck"]))).toEqual(["holds", null]);
     expect(stance(foeFight(["monitor", "hands"], ["duck"]))).toEqual([null, null]);
     // The arm on the floor is as long as the next one is far off, and lets go while a card is held that sends the Hands in (2026-12-23).
@@ -153,6 +158,10 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([40, 2].map((bars) => stance(crowd(bars)))).toEqual([[null, null, "snaps"], ["shoves", "shoves", "snaps"]]);
     const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
     expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
+    // His eyes are on it for as long, and on it or off it before the card that does so is let go (2026-12-23).
+    const looked = playIn(statue, 0, 0), gazes = (g: FoeFight, play?: string) => (sceneOf({ ...modelOf(g), ...(play === undefined ? {} : { play: play as NonNullable<Shape["model"]["play"]> }) }, box.box) as CagedScene).gaze === true;
+    expect([statue, looked, playIn(looked, 1)].map((g) => gazes(g))).toEqual([false, true, false]);
+    expect([gazes(statue, `play:${statue.hand[0]}:e${statue.things[0]}`), gazes(statue, `play:${statue.hand[0]}:e${statue.things[1]}`), gazes(looked, `play:${looked.hand[1]}`)]).toEqual([true, false, false]);
     // SCP-096 sits with its back to him until a card is aimed at it.
     const shy = foeFight(["scp_096", "clerk"], ["surprise", "hello"], { bars: 0 });
     expect([shy, playIn(shy, 1), playIn(shy, 0, 1), playIn(shy, 0, 0)].map((g) => stance(g)[0])).toEqual(["sobs", "sobs", "sobs", "seen"]);
@@ -432,7 +441,7 @@ describe("how a thing stands while its rule holds it so", () => {
 // ---- as the replay plays them ------------------------------------------------------------------------------------------
 
 const STATUSES = statusTableOf(game);
-const obsOf = (s: FoeFight["s"]): BeastObs => ({ ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+const obsOf = (s: FoeFight["s"]): BeastObs => ({ ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
 /** The cues of one press, as the replay lays them out at Normal speed. */
 function cuesOf(f: FoeFight, key: string, level: MotionLevel = "light"): readonly Laid<Shape>[] {
   const l = legalAction(game, f.s, key);

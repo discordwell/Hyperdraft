@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import type { DeckWork, ThingView } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { numberWord } from "../mechanics/line/say.ts";
@@ -38,7 +39,7 @@ const SEEN: Readonly<Record<DeckWork | "gold", { readonly art: string; readonly 
 };
 const CARD_TALL = 356;
 const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
-const TAKE = "Take it";
+const TAKE = { word: "Take it" } as const;
 
 /** What stands under the ledge, on a desk's page and at the least: the words, and the page's edge. */
 const UNDER = { word: 110, wordLeast: 46, edge: 12 } as const;
@@ -56,9 +57,9 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
   const fits = (px: number): number => Math.round(Math.min(px * at.k, slot, at.ledge - EDGE_TOP));
   const find = (key: string): CloseUp | null => {
     const i = things.findIndex((_, n) => keyOf(n) === key), t = things[i];
-    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)] }, take: TAKE };
+    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)] }, take: TAKE, free: true };
     if (t?.gives !== "gold") return null;
-    return { key, show: { picture: <ThingPicture art={SEEN.gold.art} px={fits(280)} />, name: `+${t.n}`, text: COIN.tip(t.n).line }, take: TAKE };
+    return { key, show: { picture: <ThingPicture art={SEEN.gold.art} px={fits(280)} />, name: `+${t.n}`, text: COIN.tip(t.n).line }, take: TAKE, free: true };
   };
   return (
     <WithCloser
@@ -78,7 +79,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
               if (t.gives === "card") {
                 const tall = Math.round(Math.min(CARD_TALL * at.k, slot * 0.9 * 1.4, at.ledge - EDGE_TOP));
                 return (
-                  <PlacedThing key={i} {...place} tall={tall} label={t.card.name} tip={null} does={does}>
+                  <PlacedThing key={i} {...place} tall={tall} label={cardLabel(t.card)} tip={null} does={does}>
                     <span style={{ transform: "rotate(-4deg)", transformOrigin: "50% 100%" }}>
                       <PageCard face={faceOf(t.card, 1000 + i)} size={{ w: Math.round(tall / 1.4), h: tall }} zone={ZONE.reward} />
                     </span>

@@ -107,6 +107,17 @@ describe("the check of a foe's moves on its page", () => {
     expect(faults({ foldsFrom: 2 }, [growing], (html) => html.replaceAll("up to 16", "up to 13"))).toEqual([expect.stringContaining("does not print “Pistol 16”")]);
   });
 
+  // Regression (2026-12-24): what the pattern says once for several moves, and those it only names, stand in their own lines.
+  it("takes a move by its name where its line says what it does, and fails it where no line does", () => {
+    const junk = Object.values(c.cards).find((x) => x.type === "junk")!;
+    const move = (id: string, name: string, amount: number): ActionDef => ({ id: actionId(id), name, effect: [{ op: "attack", amount, times: 1 }, { op: "addJunk", card: junk.id, to: "drawTop" }] });
+    const actions = [move("m1", "Mind the Door", 5), move("m2", "After You", 6), move("m3", "Closing Time", 7)] as const;
+    const doorman: EnemyDef = { ...dummy, pattern: { ...dummy.pattern, actions, opener: [], then: { kind: "cycle", order: [actions[0].id, actions[1].id, actions[2].id] } } };
+    expect(faults({ foldsFrom: 2 }, [doorman])).toEqual([]);
+    expect(faults({ foldsFrom: 2 }, [doorman], (html) => html.replace("6 damage", "9 damage"))).toEqual([expect.stringContaining("does not print “After You: 6 damage")]);
+    expect(faults({ foldsFrom: 2 }, [doorman], (html) => html.replaceAll("After You", "Him"))).toEqual([expect.stringContaining("does not print “After You: 6 damage")]);
+  });
+
   it("holds the moves of a foe met later, and of what one comes back as, behind the press", () => {
     const back = { foldsFrom: 2, comesBack: { [later.id]: [shape.id] } };
     expect(faults(back, [later, shape])).toEqual([]);

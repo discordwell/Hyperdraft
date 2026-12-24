@@ -74,7 +74,8 @@ const landsFor = ({ es, s }: SpotAt): number => landsNow(es, s)?.deals ?? 0;
 const framedBy = (s: LineState, uid: number): LineCard | undefined => s.cards.find((c) => c.framed === uid);
 
 /** What the two bidders hold up, left to right. */
-const BIDS: readonly SpotPay[] = [{ pays: "coin", n: 35 }, { pays: "fixed" }];
+// A second card and not one already Fixed: in Act 3 every card offered is that (content/index.ts `upgradedOfferByAct`, 2026-12-24).
+const BIDS: readonly SpotPay[] = [{ pays: "coin", n: 35 }, { pays: "card" }];
 
 /** The kind of trick a Bailiff has come about, and whether she has played it this turn. */
 const cameFor = (es: EncSim, uid: number): Kind | null => godOf(es.game.content.enemies[enemyByUid(es, uid as EnemyUid)!.enemy]);
@@ -285,7 +286,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-review": {
     says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
     rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
-    more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, all but one.`,
+    more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, and leaves you one card.`,
     name: "A good review",
     thing: "stars",
     sign: (h, at) => {
@@ -389,8 +390,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-bids": {
     says: "Your first landing: the one you don't land on pays his bid and leaves.",
-    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a card of your reward already Fixed. Whoever steps in after them takes the Block you have left, and wears it.",
-    more: "One pays 35 coin, the other a card of your reward already Fixed. Whoever steps in after them takes the Block you have left.",
+    rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left, and wears it.",
+    more: "One pays 35 coin, the other a second card after the fight. Whoever steps in after them takes the Block you have left.",
     name: "Sold",
     thing: "paddle",
     sign: () => figure(null, [{ does: "out", n: "1" }]),
@@ -403,7 +404,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land" || s.landings > 0 || !now.on.includes(end.foe)) return null;
       const other = now.on.find((uid) => uid !== end.foe && leftUp(es, end).includes(uid));
       const pay = other === undefined ? undefined : BIDS[now.on.indexOf(other)];
-      return other === undefined || pay === undefined ? null : { n: 1, foe: other, name: `Sold: ${pay.pays === "coin" ? `${pay.n} coin` : "a Fixed card"}`, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a card Fixed for you"}, and goes.`, pays: [pay] };
+      return other === undefined || pay === undefined ? null : { n: 1, foe: other, name: `Sold: ${pay.pays === "coin" ? `${pay.n} coin` : "a second card"}`, says: `Sold: the other one ${pay.pays === "coin" ? `pays ${pay.n} coin` : "has a second card for you"}, and goes.`, pays: [pay] };
     },
     did: ({ es }, _, did) => goes(es, did.foe!),
     ended: ({ now }, end) => {
@@ -412,7 +413,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     stands: ({ now }, uid) => {
       const pay = BIDS[now.on.indexOf(uid)];
       if (pay === undefined) return [];
-      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays it, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a Fixed card", says: "Land on the other one first and leave this one up: a card of your reward is already Fixed, and he goes." }];
+      return pay.pays === "coin" ? [{ id: "bids_coin", name: `Bids ${pay.n} coin`, says: "Land on the other one first and leave this one up: he pays it, and goes.", n: pay.n }] : [{ id: "bids_card", name: "Bids a second card", says: "Land on the other one first and leave this one up: you choose a second card after the fight, and he goes." }];
     },
   },
   "a3-early": {

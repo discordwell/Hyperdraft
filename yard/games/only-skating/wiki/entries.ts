@@ -268,21 +268,30 @@ const signs: readonly SignEntry[] = [
   { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or his Bailiff.", to: "t:the-kick" },
 ];
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  land: "c:big_spin", line: "c:ollie_180", grip: "c:white_knuckles", spin: "c:three_sixty", ride: "c:let_it_ride", "wipe-out": "c:drop_in", bar: "c:powerslide", "closing-in": "c:hangtime", blessing:
+  "c:say_your_prayers", debt: "c:pay_them_back", bailiff: "c:say_yes", health: "c:take_the_hit", trick: "c:slow_grind", style: "c:sparks", roped: "e:attendant", coin: "c:lunch_money", block:
+  "c:brace", energy: "c:energy_drink", grind: "c:five_o", hands: "c:nose_grab", flip: "c:kickflip", "seven-twenty": "c:blur", "up-late": "e:bedtime", exhaust: "c:duck", scry: "c:long_game", spot:
+  "c:when_in_rome", stale: "c:primo", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
     acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/pool", "bg/park/last"][i]! })),
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
-    helper: { name: "Wheels", pic: "char/mentor/idle" },
-    examples: ["why did my line do nothing", "a name, a number, a word", "skeleton with a spear", "how do I stop wiping out", "720", "what do I owe"],
+    helper: { name: "Wheels", pic: "person/mentor" },
+    examples: ["why did my line do nothing", "when should I land", "skeleton with a spear", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
     how: { pic: "char/player/idle" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
-    hints: { line: "Decks that win often mix two of these.", pic: "char/mentor/idle" }, plan: { pic: "glyph:map" },
+    hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "glyph:map" },
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["line", "land", "ride", "bar", "grip", "closing-in", "block"],
   wordGroups: [
     { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "style"] },
@@ -298,8 +307,6 @@ export const entries: OwnEntries = {
   groupOf,
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
   pairsBy: PAIRS,
-  without: { "u:undercity": "it is told as a stop" },
-  questionsOn: { "u:undercity": "s:undercity" },
   asks: {
     "t:block": ["armour", "armor", "shield", "defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["retain", "keep a card"], "t:rest": ["campfire", "heal"], "t:hard-fight": ["elite"], "t:stash": ["treasure", "chest", "event"], "t:energy": ["mana"], "t:bar": ["multiplier", "combo"], "t:style": ["power"], "t:land": ["attack", "hit"], "t:ride": ["end turn", "wait"],
     "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],

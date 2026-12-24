@@ -29,6 +29,13 @@ describe("an intent you can answer with a card", () => {
     expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(15);
   });
 
+  // Regression (2026-12-24): "Whenever you spend a card with a lens" was said of a card given him too, and nothing came of it.
+  it("is a spend for whatever you hold that waits for one", () => {
+    const deck = ["duck", "jab", "gumshoe", "duck", "snoop", ...Array<string>(6).fill("jab")];
+    const next = (relics: string[], card: number): number => enc(end(noir, answer(start(noir, { case: "last_call_at_the_gilded_bell", deck, relics }), 1, card))).piles.hand.length;
+    expect([next(["monocle"], 3), next(["monocle"], 1), next([], 3)]).toEqual([6, 5, 5]);
+  });
+
   it("is gone with the pitches: with every one used, no card is taken", () => {
     let t = s;
     for (const card of [1, 3, 4]) if (answers(t).includes(`answer:e1:${card}`)) t = edit(answer(t, 1, card), (x) => void (enc(x).enemies[0]!.intent = enc(s).enemies[0]!.intent));
@@ -90,5 +97,22 @@ describe("Nobody Move", () => {
     const down = play(noir, edit(s, (x) => void (enc(x).enemies[0]!.hp = 1)), 2, 1);
     expect(pays(s)).toContain("eliteRelic");
     expect(pays(down)).not.toContain("eliteRelic");
+  });
+});
+
+// Regression (a player, 2026-12-24): "Each lens you spend holds one still" at Lindauer's, where a lens given to the one in
+// the Doorway holds nobody; the Wire Chief hears a key spent on the case, and not one you give to him.
+describe("a room's rule about the symbols you spend", () => {
+  it("says 'on the case' wherever a man there takes a symbol too", () => {
+    const takes = (enemy: string): boolean => {
+      const { pattern } = noir.content.enemies[enemy as never] as { readonly pattern: unknown };
+      return /"answer":\{"symbol":"(?!wild)/.test(JSON.stringify(pattern));
+    };
+    const rules = Object.values(noir.content.cases).flatMap((c) => {
+      const line = (c.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says?.line ?? "";
+      return /(symbol|lens|key|boot|lips|book)[^.]* spen[dt]/.test(line) && [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => takes(s.enemy)) ? [line] : [];
+    });
+    expect(rules.length).toBeGreaterThanOrEqual(2);
+    expect(rules.filter((line) => !line.includes("on the case"))).toEqual([]);
   });
 });

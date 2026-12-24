@@ -3,7 +3,7 @@
 
 import type { EncSim, EnemyId, EnemyUid } from "@yard/core";
 import { emitMech } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** How much candle there is, and who eats it. */
@@ -42,8 +42,8 @@ export const candleRule: RoomRule<Candle | null> = {
   },
   observe: (es, s) => {
     const { left, dark } = candle(es, s);
-    return { left: { n: left, of: dataOf(es).tallow }, short: dark ? "Dark: every rat bites twice" : "Each rat eats 1 of the candle" };
+    return { left: { n: left, of: dataOf(es).tallow, says: `Candle left: ${left}` }, ...(dark ? { short: "Dark: every rat bites twice" } : {}) };
   },
-  narrate: (now) => [`Candle left: ${(now as { readonly left: { readonly n: number } }).left.n}.`],
+  narrate: saysLeft,
   value: (es, s) => LIGHT * candle(es, s).left,
 };

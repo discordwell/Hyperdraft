@@ -4,6 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { begin } from "../drive.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
@@ -37,8 +38,7 @@ async function stopped(page: Page): Promise<{ readonly saved: unknown; readonly 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(plantAhead);
   await page.goto("index.html");
-  await page.click('[data-control="new-run"]');
-  await page.click('[data-control="start"]');
+  await begin(page);
   await expect.poll(() => run(page)).not.toBeNull();
   await expect.poll(() => kind(page)).not.toMatch(/title|newRun/);
   await page.evaluate(plant);

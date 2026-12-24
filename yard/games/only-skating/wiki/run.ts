@@ -4,11 +4,11 @@
 // (./plan.ts), they are not said here.
 
 import type { ActNo, CaseId, RelicId } from "../../../packages/core/src/index.ts";
-import { andList, initialRun, seed } from "../../../packages/core/src/index.ts";
+import { andList, bossesOf, initialRun, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { part } from "../content/keys.ts";
+import { part, wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtPrice } from "../mechanics/debt/price.ts";
@@ -93,6 +93,13 @@ function tricks(act: ActNo): readonly string[] {
   });
 }
 
+/** Whoever may end an act, a line each: his name, and what his place's sign says, which tells two ways of one man apart. */
+const bosses = (act: ActNo): readonly string[] => bossesOf(game.content.acts[act - 1]!).map((b) => {
+  const key = caseLineOf(game, b.fallback)?.trick, says = key === undefined ? null : spotSays(key, false);
+  const way = wayOf(b.fallback);
+  return `${game.content.cases[b.fallback]!.name}${way === null ? "" : `, ${way}`}${says === null ? "" : `: ${says.says}`}`;
+});
+
 const [under] = MAP.detours!;
 
 export const runParts: readonly OwnPart[] = [
@@ -106,6 +113,10 @@ export const runParts: readonly OwnPart[] = [
   },
   { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his Bailiff is standing there or not.", ...KINDS.map(pays)] },
   { title: "What comes later", lines: later(), act: 2 },
+  ...ACTS.flatMap((act): OwnPart[] => {
+    const names = bosses(act);
+    return names.length < 2 ? [] : [{ title: `Who waits at the end of Act ${act}`, lines: [`One of ${numberWord(names.length)}, dealt as the run starts: whoever you have not met for longest. The map says who from the first step.`, ...names], act }];
+  }),
   { title: PAGES.find((p) => p.id === "undercity")!.title, lines: [...page("undercity"), `It is one of ${andList(under!.holds!.map((h) => nameOf(h.relic)))}, and not the same one every run.`] },
   ...ACTS.flatMap((act): OwnPart[] => {
     const lines = tricks(act);

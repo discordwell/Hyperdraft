@@ -39,6 +39,7 @@ import type { ActionDef, EnemyDef, Op } from "../../../../packages/core/src/inde
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import { RUNS, SOBS } from "../../mechanics/cage/foes/scp_096.ts";
 import { STANDS } from "../../mechanics/cage/foes/scp_173.ts";
+import { EACH_LOUD } from "../../mechanics/cage/foes/scp_939.ts";
 import type { ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
@@ -46,7 +47,7 @@ import type { Thing } from "../things.ts";
 import { windUpOf } from "../things.ts";
 
 /** Act 1's own kinds, by key: the enemy id is `beast_<key>`. */
-export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear"] as const;
+export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939"] as const;
 export type ActOneThingKey = (typeof ACT_ONE_THING_KEYS)[number];
 export const actOneThingId = (k: ActOneThingKey) => enemyId(`${PREFIX}${k}`);
 
@@ -56,7 +57,7 @@ const move = (name: string, how: Move["how"], hit: number, times = 1): Move => (
 const builds = (name: string, nth: number): Move => ({ name, how: "fist", hit: 0, times: 1, cage: { ev: "call", n: nth } });
 
 /** A thing of Act 1: content/things.ts's shape, with an opener run once before the cycle, and `besides`, the moves only its own rule puts in (mechanics/cage/foes `puts`). */
-type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly besides?: readonly Move[] };
+type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly besides?: readonly Move[]; /** Each of its moves hits once for each of these. */ readonly each?: typeof EACH_LOUD };
 
 /** Each thing as content/things.ts writes the eight: nerve, push, class, its moves in order. Draft numbers (A6). */
 export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
@@ -90,11 +91,14 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   },
   // A bear SCP-1048 built: a small soft thing, a squeeze, then a hug. 3, 5.
   bear: { name: "Little Bear", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Squeeze", "fist", 3), move("Hug", "fist", 5)] },
+  // SCP-939, the act's second boss (2026-12-24): as big as the Grey Man, and it bites once for each Loud card he plays in the
+  // turn (mechanics/cage/foes/scp_939.ts), so what is written here is one bite.
+  scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */
-function effectOf(m: Move): Op[] {
-  const out: Op[] = m.hit > 0 ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
+function effectOf(m: Move, each?: string): Op[] {
+  const out: Op[] = m.hit > 0 ? [{ op: "attack", amount: m.hit, times: m.times, ...(each === undefined ? {} : { flags: [each] }) }] : [];
   if (m.cage !== undefined) out.push({ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op);
   return out;
 }
@@ -103,7 +107,7 @@ function effectOf(m: Move): Op[] {
 export function actOneThingDef(key: ActOneThingKey): EnemyDef {
   const t = ACT_ONE_THINGS[key];
   const all = [...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])];
-  const order = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.hit > 0 ? { how: m.how } : {}) }));
+  const order = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}${key}_${i + 1}`), name: m.name, effect: effectOf(m, t.each), ...(m.hit > 0 ? { how: m.how } : {}) }));
   const [first, ...rest] = [...order, ...windUpOf(key, t)];
   if (first === undefined) throw new Error(`content/act1/things.ts: ${key} has no move`);
   const opened = t.opener?.length ?? 0;

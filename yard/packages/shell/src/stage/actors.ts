@@ -85,10 +85,14 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
         caches.get(art)?.delete(id);
         return null;
       });
+    const mine = p;
+    void mine.then((a) => a !== null && arrived.set(mine, a));
     cache.set(id, p);
   }
   return p;
 }
+/** The drawings that are here, by the load that brought each: one is drawn in the very frame it is asked for. */
+const arrived = new WeakMap<Promise<PoseArt | null>, PoseArt>();
 
 /**
  * Readies every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may
@@ -247,7 +251,9 @@ export class ActorView {
       if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
     };
     const get = async (pose: string): Promise<void> => {
-      const a = await loadPose(art, key, pose, faces);
+      // Regression (filmed, 2026-12-24): one whose drawing changed was not there for the next frame, and its keyline stood alone, a grey shape.
+      const load = loadPose(art, key, pose, faces);
+      const a = arrived.get(load) ?? (await load);
       if (!mine()) return;
       if (a !== null) {
         this.arts.set(pose, a);
@@ -330,6 +336,8 @@ export class ActorView {
   draw(r: Rig, s: Sample, fills: Fills, pool: StageTable["pool"]): void {
     const art = this.arts.get(s.pose) ?? this.idle;
     const k = this.scaleOf(r);
+    // With no drawing of it here nothing round it is drawn either.
+    this.fig.visible = art !== null && k !== 0;
     if (art === null || k === 0) {
       this.body.visible = false;
       this.floor.visible = false;

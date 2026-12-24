@@ -38,9 +38,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
               <span key={i} style={{ width: pip.w, height: pip.h, boxSizing: "border-box", borderRadius: 2, ...(c.lit ? { background: c.kind === null ? "var(--paper)" : KIND_INK[c.kind] } : { border: "1px solid currentColor", opacity: 0.35 }) }} />
             ))}
           </span>
-          <span className="display" style={{ fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
-            {fit.lit} of {fit.each.length} cards
-          </span>
+          <InDeck lit={fit.lit} of={fit.each.length} phone={props.phone === true} />
         </>
       )}
       {fit.now !== null && <NowMark now={fit.now} phone={props.phone === true} />}
@@ -48,12 +46,23 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
   );
 }
 
+/** How many cards of her deck it goes by. */
+function InDeck(props: { readonly lit: number; readonly of: number; readonly phone: boolean }) {
+  const tip = useTip({ title: "Your deck", line: `It works with ${props.lit} of your ${props.of} cards.` }, { focusable: false });
+  return (
+    <span {...tip} className="display" style={{ ...MARK, fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
+      <Glyph name="deck" size={props.phone ? 15 : 20} /> {props.lit}/{props.of}
+    </span>
+  );
+}
+
+const MARK = { display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" } as const;
 /** What it would do as she stands: the picture of what it gives, and how much. */
 function NowMark(props: { readonly now: NonNullable<Fit["now"]>; readonly phone: boolean }) {
   const { mark, shown, says } = props.now;
   const tip = useTip({ title: shown, line: says }, { focusable: false });
   return (
-    <span {...tip} data-now={mark} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-now={mark} className="display" style={{ ...MARK, fontSize: props.phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
       <Glyph name={mark} size={props.phone ? 15 : 20} /> {shown}
     </span>
   );

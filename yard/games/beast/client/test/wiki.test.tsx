@@ -3,11 +3,12 @@
 // step done by the player's own act and aimed at a control both forms draw; a status's tooltip ending on one stop.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wiki.test.tsx
 
+import { createHash } from "node:crypto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
@@ -33,14 +34,17 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { terms } from "../../wiki/terms.ts";
+import { T, terms } from "../../wiki/terms.ts";
+import { bagTip } from "../bag.tsx";
 import { likes, watching } from "../dress.tsx";
+import { lastCaseOf } from "../behind.ts";
+import { engine } from "../engine.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { CONTROL, TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
-import { deadLine, whyReason } from "../fight.tsx";
+import { asksWhy, deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
 import { PALETTE } from "../skin.tsx";
 import { cardFace, foePage, tipPage, tutorial, upgradesFor, upgradesOf } from "../wiki.tsx";
@@ -69,8 +73,7 @@ describe("the beast's terms where its pages draw them", () => {
     expect(client.words.terms).toBe(terms);
   });
 
-  // The desk's hand shows each card's words; a phone's hand shows names, and its read band draws the same words through
-  // the same RulesText (phone/play.tsx `ReadBand`).
+  // The desk's hand shows each card's words; a phone's hand shows names, and a card picked there stands large with them.
   it("marks terms on the fight page", () => {
     const s = moths();
     for (const [size, form] of [[{ w: 1440, h: 900 }, undefined]] as const) {
@@ -114,11 +117,10 @@ describe("the beast's terms where its pages draw them", () => {
   });
 
   // Regression (2026-12-21): asked "what does a Hard fight pay?", the wiki said it does not cover it: no page named it.
-  it("says on prize money's page what a Hard fight and a floor's boss pay on top of the cells", () => {
+  it("says on prize money's page what a Hard fight and an act's boss pay on top of the cells", () => {
     const page = terms.terms.find((t) => t.id === "prize-money")!.page.join(" ");
     const { elite, boss } = game.content.economy.gold;
-    expect(page).toContain(`A Hard fight pays ${goldText(elite)} more`);
-    expect(page).toContain(`the boss of each floor but the last ${goldText(boss)} more`);
+    expect(page).toContain(`On top of the cells, a Hard fight pays ${goldText(elite)}, and the boss of each act but the last ${goldText(boss)}.`);
   });
 
   it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {
@@ -214,7 +216,10 @@ describe("a thing's wiki page", () => {
     }
     expect(foePage("beast_nothing")).toBeNull();
     // The boss stop of each act names its boss's page.
-    for (const a of game.content.acts) expect(open.has(bossThing(game, a.act)!) || later.get(bossThing(game, a.act)!) === a.act, `act ${a.act}`).toBe(true);
+    for (const a of game.content.acts) for (const b of bossesOf(a)) {
+      const page = bossThing(game, game.content.cases[b.fallback])!;
+      expect(open.has(page) || later.get(page) === a.act, `act ${a.act}: ${b.fallback}`).toBe(true);
+    }
   });
 
   // Regression (beast-wiki verify r1, 2026-12-20): on a phone a thing's column carried no page and its popout no way to
@@ -283,10 +288,28 @@ function signOver(markup: string, fig: string): { readonly glyph: string | undef
 }
 const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
 
+/** The signs over a thing as they were drawn when the wiki's words of them were last read. */
+const DIGESTS = { hit: "061ae4e8", winds: "098c77fe", lost: "ca8fc496", mend: "97f28cd8", cut: "15b8886d", call: "220abce3", unread: "737676e6" };
+
 // The client's half of the answers that say what a sign means (wiki/questions.ts): what the page draws for it. What the
 // thing then does, test/wiki-questions.test.ts plays, by the same question's id.
 describe("the signs the answers name, as the pages draw them", () => {
-  it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
+  // Regression (2026-12-23): the hit's, the wind-up's and three more signs were drawn anew, and the wiki went on for a day
+  // with "a spiky mark", "an hourglass" and "an arrow going up". A sign drawn anew fails here until its words are read again.
+  it("are the signs as they are drawn now", () => {
+    const drawn = (name: keyof typeof glyphs): string => createHash("sha1").update(glyphs[name].svg).digest("hex").slice(0, 8);
+    const signs = ["hit", "winds", "lost", "mend", "cut", "call", "unread"] as const;
+    expect(Object.fromEntries(signs.map((n) => [n, drawn(n)])), "read what t:intent and its questions say of the sign that changed (wiki/terms.ts, wiki/questions.ts), then set its digest here").toEqual(DIGESTS);
+    // The hit's, the wind-up's and the lost move's are one fist: whole, in outline, struck through.
+    const fist = (name: "hit" | "winds" | "lost"): string | undefined => / d="([^"]+)"/.exec(glyphs[name].svg)?.[1];
+    expect([fist("winds"), fist("lost")]).toEqual([fist("hit"), fist("hit")]);
+    const page = terms.terms.find((t) => t.id === T.intent)!.page.join(" ");
+    expect(answerOf("next-move")).toContain("A fist with a number is a hit");
+    expect(answerOf("winds-up")).toContain("the number beside the hollow fist");
+    for (const said of ["two bars with a cross between them cut", "a burst with an arrow down takes that much Fright off", "a fist struck through is a move lost"]) expect(page).toContain(said);
+  });
+
+  it("next-move: a hit's fist has its number, and 2×4 is what two hits of 4 say", () => {
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
       expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
       expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
@@ -294,8 +317,8 @@ describe("the signs the answers name, as the pages draw them", () => {
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
   });
 
-  it("winds-up: the hourglass has beside it what the thing then hits for on the next turn", () => {
-    const s = roomWith("guards", FIVE("put_up_bars"));
+  it("winds-up: the hollow fist has beside it what the thing then hits for on the next turn", () => {
+    const s = roomWith("showers", FIVE("put_up_bars"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
@@ -381,7 +404,7 @@ describe("the popouts that open the run's own pages", () => {
 
   it("opens the map's page from a room's sign, and Rest's, the Shop's and the boss's own from theirs", () => {
     expect(held.has("t:map")).toBe(true);
-    const boss = bossThing(game, 1);
+    const boss = bossThing(game, lastCaseOf(game, engine.observe(between() as BeastState)));
     expect(boss).not.toBeNull();
     const own: Readonly<Record<string, string>> = { rest: "t:rest", shop: "t:shop", [LAST_STOP]: boss! };
     for (const [on, markup] of drawnOn(between())) {
@@ -407,6 +430,8 @@ describe("the popouts that open the run's own pages", () => {
       forgetPages();
     }
     expect(["t:cell", "t:hard"].every((p) => held.has(p))).toBe(true);
+    // Regression (2026-12-23): the deck's count at the top led to no page, and its words are all of the last boss.
+    for (const over of [0, 3]) expect(tipPage(bagTip({ cards: 25 + over, free: 25, over }).title)).toBe("t:bag");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const setup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(NewRun)));
     for (const tip of ["Regular", "Hard"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(setup)?.[0], tip).not.toContain("data-thing");
@@ -427,7 +452,7 @@ describe("the first fight's guide", () => {
     store.setSettings({ speed: "instant" });
     store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
     let at = 0;
-    const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as Seen["obs"], page: "encounter" as never, step: store.lastStep() as Seen["step"], input, again: false });
+    const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as Seen["obs"], page: "encounter" as never, step: store.lastStep() as Seen["step"], input });
     const act = (is: (a: Action) => boolean) => store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => is(l.action as Action))!.key });
     return {
       pick: (i: number) => store.send({ kind: "local", msg: { t: "aim", card: hand[i]!.uid as unknown as number } }),
@@ -511,8 +536,7 @@ describe("the first fight's guide", () => {
     expect(names("data-region")).toContain("cage");
     expect(names("data-open-cage")).toHaveLength(1);
     expect(names("data-pile-count")).toHaveLength(3);
-    for (const s of tutorial) for (const part of ["[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
-    expect(tutorial.find((x) => x.id === "door")!.clear).toContain("[data-open-cage]");
+    for (const s of tutorial) for (const part of ["[data-open-cage]", "[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
   });
 
   // The owner, 2026-12-22 (BRIEF 5.99): every card is free, and "a short reminder stays by the button".
@@ -576,10 +600,16 @@ describe("the first fight's guide", () => {
 
 describe("a refused play's Why", () => {
   // Regression (beast-wiki verify r1, 2026-12-20): Creeped Out's Why read "WHY NOT? nothing plays it", the pack's
-  // fragment, where its card said "This card can't be played. It does nothing in your hand."
+  // fragment, where its card said "This card can't be played."
   it("opens on a never-played card's whole line, and on any other refusal's engine reason unchanged", () => {
     expect(whyReason({ type: "junk", why: game.words?.junkRefused ?? "nothing plays it" })).toBe(deadLine({ type: "junk", why: null }).line);
     expect(whyReason({ type: "attack", why: "it needs a target, and none can be aimed at now" })).toBe("it needs a target, and none can be aimed at now");
+  });
+
+  // Regression (a first fight by finger, 2026-12-23): WHY? stood beside the reason and opened a page that said it again.
+  it("is offered only where the card's own line gives no reason", () => {
+    for (const card of [{ type: "junk", why: null }, { type: "attack", why: "it needs a target, and none can be aimed at now" }] as const) expect(asksWhy(deadLine(card))).toBe(false);
+    expect(asksWhy(deadLine({ type: "skill", why: "some rule of the room" }))).toBe(true);
   });
 });
 

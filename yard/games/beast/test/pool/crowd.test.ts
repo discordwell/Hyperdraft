@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import type { CrowdState } from "../../mechanics/cage/ops/crowd.ts";
-import { CROWD_TROPHIES, crowd, guestTip, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
+import { CROWD_TROPHIES, crowd, guestTitle, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
 import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, cagePush, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
@@ -86,7 +86,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     const end = endOfTurn(r.s, r.port, "press", r.ctx);
     expect(end.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 7 });
     expect(r.s.cells.map((c) => c.heads)).toEqual([2]);
-    expect(cellPay(r.s.cells[0]!, false)).toBe(4);
+    expect(cellPay(r.s.cells[0]!)).toBe(4);
     // It pushes as itself, and the state keeps no guest for a thing gone into its cell.
     expect(r.said("taken")).toEqual([{ ev: "taken", n: 10 }]);
     expect(r.s.fam?.crowd?.guests).toEqual({});
@@ -141,11 +141,11 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     const r = fakeRoom([{ nerve: 8, push: 3 }, { nerve: 8, push: 3 }]);
     guest(r.s, 1);
     const [a, b] = r.port.things();
-    expect([crowd.marks!.names, crowd.marks!.on(r.s, a!), crowd.marks!.on(r.s, b!)]).toEqual([["Special Guest"], ["Special Guest"], []]);
-    // Its chip's tip says the heads each counts, as the trophies held make it.
-    expect([guestTip(ctxOf().r), guestTip(ctxOf({}, ["collector_shelf"]).r)]).toEqual([
-      "Special Guest: in the cage it counts one more head, at its door, in its cell and in a dare.",
-      "Special Guest: in the cage it counts two more heads, at its door, in its cell and in a dare.",
+    expect([crowd.marks!.names, crowd.marks!.on(r.s, a!), crowd.marks!.on(r.s, b!)]).toEqual([["counting as 2 in the cage"], ["counting as 2 in the cage"], []]);
+    // Its chip's title says what it counts as, as the trophies held make it.
+    expect([guestTitle(1, ctxOf().r), guestTitle(1, ctxOf({}, ["collector_shelf"]).r)]).toEqual([
+      "Counts as 2 in the cage",
+      "Counts as 3 in the cage",
     ]);
   });
 
@@ -335,9 +335,9 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
 
   it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
     expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
-      "The first thing to run in each turn pushes half as hard in the cage, as does each Special Guest.",
-      "Each turn, what runs in after the first becomes a Special Guest.",
-      "The first of each kind you shut in pays 2 prize money. Special Guests count as three heads.",
+      "The first thing to run in each turn pushes half as hard, as does each that counts as 2.",
+      "Each turn, what runs in after the first counts as 2 in the cage.",
+      "The first of each kind you shut in pays 2 prize money. What counts as 2 counts as 3.",
       "Things push a quarter less in the cage. Price: holding the door costs twice as much.",
     ]);
     for (const k of ["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const) expect([k, trophyRule(k)!.worth(game) > 0]).toEqual([k, true]);
@@ -360,30 +360,30 @@ describe("the Crowd's words, worth and what they grow with", () => {
       at("runAll", 50),
       at("runAll", 33),
     ]).toEqual([
-      "make it a Special Guest",
-      "gain 2 Block for each head in the cage",
-      "gain 2 Hype for each head in the cage",
-      "put up 4 bars for each head in the cage",
+      "it counts as 2 in the cage",
+      "gain 2 Block for each thing in the cage",
+      "gain 2 Hype for each thing in the cage",
+      "put up 4 bars for each thing in the cage",
       "this fight, what runs in puts up half its push in bars",
       "this fight, what runs in puts up ¾ of its push in bars",
-      "frighten it 3 for each head in the cage",
+      "frighten it 3 for each thing in the cage",
       "frighten every loose thing of its class 5",
-      "all its Fright also lands on its right, on past each that runs in",
-      "every loose thing at half the Fright it breaks at or more runs in",
-      "every loose thing at ⅓ of the Fright it breaks at or more runs in",
+      "all its Fright also lands to its right, and on past what breaks",
+      "every loose thing at least halfway to breaking runs in",
+      "every loose thing at least ⅓ of the way to breaking runs in",
     ]);
   });
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Frighten a thing 5. Make it a Special Guest.", "Make a thing a Special Guest. Frighten it 5, +4 for each Special Guest."],
-      ["lean_in_hard", "for each head in the cage", "for each head in the cage"],
-      ["group_photo", "for each head in the cage", "for each head in the cage"],
-      ["packed_house", "for each head in the cage", "for each head in the cage"],
-      ["help_me_out", "what runs in puts up half its push in bars, +4 now.", "what runs in puts up ¾ of its push in bars, +4 now."],
-      ["peer_pressure", "Frighten a thing 2, +3 for each head in the cage.", "Frighten a thing 2, +5 for each head in the cage."],
-      ["bring_friend", "Frighten every loose thing of its class 5.", "Frighten every loose thing of its class 9."],
-      ["domino", "All its Fright also lands on its right, on past each that runs in.", "All its Fright also lands on both sides, on past each that runs in."],
+      ["plus_one", "Frighten a thing 5. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 5, +4 for each such thing."],
+      ["lean_in_hard", "for each thing in the cage", "for each thing in the cage"],
+      ["group_photo", "for each thing in the cage", "for each thing in the cage"],
+      ["packed_house", "for each thing in the cage", "for each thing in the cage"],
+      ["help_me_out", "what runs in puts up half its push in bars. Put up 4 now.", "what runs in puts up ¾ of its push in bars. Put up 4 now."],
+      ["peer_pressure", "Frighten a thing 2, +3 for each thing in the cage.", "Frighten a thing 2, +5 for each thing in the cage."],
+      ["bring_friend", "Frighten a thing 5, then every loose thing of its class 5.", "Frighten a thing 5, then every loose thing of its class 9."],
+      ["domino", "All its Fright also lands to its right, and on past what breaks.", "All its Fright also lands on both sides, and on past what breaks."],
       ["conga_line", "Frighten every loose thing 5. If one runs in, do it again. Loud 3.", "Frighten every loose thing 5. If one runs in, do it again, 3 harder each time. Loud 3."],
       ["squeeze_in", "Put up as many bars as the cage pushes, +3. Used up. Quiet.", "Put up as many bars as the cage pushes, +3. Used up the second time. Quiet."],
     ];
@@ -396,17 +396,16 @@ describe("the Crowd's words, worth and what they grow with", () => {
 
   it("each reader grows with the count it names", () => {
     expect(crowd.grows).toEqual({
-      blockByHeads: "heads in the cage",
-      hypeByHeads: "heads in the cage",
-      barsByHeads: "heads in the cage",
+      blockByHeads: "things in the cage",
+      hypeByHeads: "things in the cage",
+      barsByHeads: "things in the cage",
       barsOnRun: "the push of each runner",
-      scareByHeads: "heads in the cage",
+      scareByHeads: "things in the cage",
       passOn: "its Fright",
       passBoth: "its Fright",
       scareByLoose: "loose things",
-      scareByGuests: "Special Guests",
-      creepByGuests: "Special Guests",
-      scareByShut: "heads in the cage",
+      scareByGuests: "things that count as 2",
+      scareByShut: "things in the cage",
     });
   });
 

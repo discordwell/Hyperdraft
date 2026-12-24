@@ -85,22 +85,17 @@ describe("who is called next", () => {
 });
 
 describe("a run as a witness tells it", () => {
-  it("begins on Hard at one press, on black and then in its first case, and leaves the page the game's own", () => {
+  it("begins on Hard at one press, straight in its first case, and leaves the page the game's own", () => {
     for (const d of deals) {
       const { store } = open();
       store.callWitness(d.tuning);
       const { obs, prologue, variant, screen } = store.getSnapshot();
       expect(obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: d.tuning, deal: d.face } });
-      expect(prologue).toMatchObject({ phase: "black", straight: true });
+      expect(prologue).toBeNull();
       expect(variant).toBe("as-told");
-      // A browser that never saw the four panels still sees them; no act's card stands after.
-      for (let i = 0; i < 8 && store.getSnapshot().prologue !== null; i++) {
-        expect(store.getSnapshot().prologue!.phase).not.toBe("act");
-        store.advancePrologue();
-      }
       expect(screen).toBe(d.id === "june" ? "reward" : "encounter");
       expect(render(store)).toContain(`data-teller="${d.id}"`);
-      store.callWitness(null);
+      store.next("hard");
       expect(store.getSnapshot().obs!.run).toMatchObject({ act: 1, tuning: { name: "as-told", isDefault: true } });
     }
   });
@@ -108,7 +103,6 @@ describe("a run as a witness tells it", () => {
   it("takes a page of June's draft at one press, five cards at once, and stands on the first morning of Act 3 after six", () => {
     const { store, clock } = open();
     store.callWitness("deal-june");
-    for (let i = 0; i < 5; i++) store.advancePrologue(true);
     for (const [pages, take, picks] of [[4, "takeCard", 5], [1, "takeRelic", 3], [1, "takeRelic", 1]] as const) {
       for (let p = 0; p < pages; p++) {
         clock.advance(400);
@@ -142,7 +136,7 @@ describe("a run as a witness tells it", () => {
     expect(page.indexOf('data-control="again"')).toBeLessThan(page.indexOf('data-witness="augie"'));
     expect(page).not.toContain('data-witness="dot"');
     store.again();
-    expect(store.getSnapshot()).toMatchObject({ screen: "encounter", prologue: { phase: "black" } });
+    expect(store.getSnapshot()).toMatchObject({ screen: "encounter", prologue: null });
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", day: 1, tuning: { name: "deal-dot" } });
   });
 
