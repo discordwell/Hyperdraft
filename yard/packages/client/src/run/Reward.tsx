@@ -585,7 +585,8 @@ export function Reward(props: { readonly frame: Frame }) {
           </div>
         </div>
         <div className="reward-foot">
-          <DeckStrip deck={obs.run.deck} ghost={pointed === null ? null : (places[pointed]?.symbols ?? null)} />
+          {/* On a phone it ends before UNDO (2026-12-24: beside what somebody gives him, its fifth count lay under it). */}
+          <DeckStrip deck={obs.run.deck} ghost={pointed === null ? null : (places[pointed]?.symbols ?? null)} {...(phone ? { style: { maxWidth: `calc(100% - ${props.frame.size.w - undoPlace(props.frame).x - RUN_PHONE.pad + 6}px)` } } : {})} />
           {phone && !some && many}
           {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} left={left} some={some} />}
           {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
