@@ -95,7 +95,7 @@ function PhonePage(props: Props & { readonly region: string; readonly her?: OnPa
         {props.children}
         {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
       </div>
-      <Frame model={model} send={props.send} size={size} />
+      <Frame model={model} send={props.send} size={size} here={props.region === "run"} />
     </>
   );
 }
@@ -190,7 +190,7 @@ export function PhoneRun(props: Props) {
     <PhonePage {...props} region="run" her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
       <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} rock={rock} />
-      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} />
+      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />

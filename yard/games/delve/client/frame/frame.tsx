@@ -1,7 +1,6 @@
 // Delve!'s own frame round every page of a run, in place of a strip on top (2026-12-23, as asked): her belt along the foot
 // with her purse, her tin of ore and her keepsakes on it and her pack at its end, which is the deck; the layers of the rock
-// at the right edge, her lamp at the one she has reached; the question mark and the settings as two loose stones on top of
-// it. What it says of each is bar.tsx's. Her health stands where she stands: in a fight as in one, on every other page
+// at the right edge, her lamp at the one she has reached; the corner's signs as loose stones on top of it (corner.tsx). What it says of each is bar.tsx's. Her health stands where she stands: in a fight as in one, on every other page
 // herself.tsx.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
@@ -11,9 +10,8 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
-import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { OPENS_ONLY, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { OPENS_ONLY } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { GOLD_LINE, Nugget, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreItems, oreWords } from "../bar.tsx";
 import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
@@ -36,8 +34,9 @@ import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
 import { handTop } from "../table.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
-import { LAYERS, belt, lip, pack, purse, stone, tin, under, wall, type Rock } from "./draw.ts";
-import { BELT, LIP, STONE, WALL, pilesEnd } from "./room.ts";
+import { Stones } from "./corner.tsx";
+import { LAYERS, belt, lip, pack, purse, tin, under, wall, type Rock } from "./draw.ts";
+import { BELT, LIP, STONE, WALL, cornerFoot, pilesEnd } from "./room.ts";
 
 /** A number on her belt. */
 const NUMBER: CSSProperties = { display: "inline-block", fontSize: 20, lineHeight: 1, color: "var(--paper)", textShadow: "0 1px 0 #13293B, 0 0 3px #13293B" };
@@ -239,40 +238,29 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
 export const bottomAt = (s: Size, form: "desk" | "phone"): Rect => (form === "phone" ? { x: s.w - 44, y: s.h - 98, w: 44, h: 48 } : { x: s.w - 60, y: handTop(s) + 4, w: 60, h: 72 });
 
 /** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over `bottomAt`; on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
-function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
+export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = (phone ? 1 : 6) + 2 * STONE[form].h - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - bottomAt(props.size, form).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
-  return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-region="depth" data-control={CONTROL.stats} data-depth={`${act}.${row}`} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.min(H - BELT[form], props.to) - top - under, cursor: "pointer", zIndex: props.fight && !phone ? 1 : "var(--z-live)" }}>
+  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - bottomAt(props.size, form).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const free = Math.min(H - BELT[form], props.to) - top - under, at = { "data-region": "depth", "data-depth": `${act}.${row}` };
+  const style: CSSProperties = { all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.max(0, free), zIndex: props.fight && !phone ? 1 : "var(--z-live)" };
+  const drawn = (
+    <>
       <span aria-hidden="true" style={{ position: "absolute", right: 0, top: -under, pointerEvents: "none" }}>
         <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}:${cells(bed)}`)} cell={cell} />
       </span>
       <span aria-hidden="true" style={{ position: "absolute", right: w * 0.49 - (phone ? 11 : 17), top: lampAt - under - (phone ? 20 : 22), pointerEvents: "none", filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` }}>
         <Glyph name="lamp" size={phone ? 22 : 34} />
       </span>
+    </>
+  );
+  // Where a phone's fight leaves less of it than a finger needs it is only looked at; over the open map it is all there (map-over.tsx).
+  if (phone && free < STONE.phone.h) return <span aria-hidden="true" {...at} style={{ ...style, pointerEvents: "none" }}>{drawn}</span>;
+  return (
+    <button type="button" {...tip} {...OPENS_ONLY} {...at} data-control={CONTROL.stats} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ ...style, cursor: "pointer" }}>
+      {drawn}
     </button>
   );
-}
-
-/** The settings' stone over her open workbench: it is lit, and a second press shuts the bench (as asked, 2026-12-23). */
-const LitStone = (props: { readonly shuts: () => void; readonly style: CSSProperties; readonly children: ReactNode }) => (
-  <button type="button" {...useTip(CLOSE_TIP)} data-control="settings-close" aria-label="Settings" aria-expanded="true" className="display" style={props.style} onClick={props.shuts}>{props.children}</button>
-);
-
-/** The two loose stones over it: the settings and the rules. `shuts`: they stand on her open workbench (bench.tsx). */
-export function Stones(props: { readonly w: number; readonly phone: boolean; readonly shuts?: () => void }) {
-  const { phone, shuts } = props, cell = cellAt(usePixels(), phone), { w, h } = STONE[phone ? "phone" : "desk"], cells = (d: number) => Math.round(d / cell);
-  const look: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
-  const signed = (sign: string) => <span style={{ fontSize: phone ? 22 : 25, fontWeight: 700, lineHeight: 1, position: "relative", left: phone ? 1 : -2 }}>{sign}</span>;
-  return ([["settings", SettingsButton, "≡"], ["rules", RulesButton, "?"]] as const).map(([k, Button, sign], i) => (
-    <span key={k} data-region="stone" style={{ position: "absolute", left: props.w - w - (i === 0 && !phone ? 5 : 0), top: (phone ? 1 : 6) + i * h, width: w, height: h, zIndex: "var(--z-live)" }}>
-      <span aria-hidden="true" style={{ position: "absolute", right: 0, bottom: phone ? 2 : 0, ...(shuts !== undefined && i === 0 ? { filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` } : {}) }}>
-        <Cells of={stone(`${cells(phone ? 40 : w)}:${cells(phone ? 40 : h)}:${i + 2}${shuts !== undefined && i === 0 ? ":lit" : ""}`)} cell={cell} />
-      </span>
-      {shuts !== undefined && i === 0 ? <LitStone shuts={shuts} style={look}>{signed(sign)}</LitStone> : <Button className="display" style={look}>{signed(sign)}</Button>}
-    </span>
-  ));
 }
 
 /** Her pack at the belt's end, which is the deck: it bulges with the cards in it. In a fight it rises no higher than the stone under her cards. */
@@ -293,8 +281,8 @@ function Pack(props: { readonly n: number; readonly w: number; readonly h: numbe
 /** How wide the pack is with `n` cards in it. */
 const packWidth = (n: number, phone: boolean): number => Math.min(phone ? 70 : 104, (phone ? 54 : 76) + n * (phone ? 0.7 : 1.1));
 
-/** The belt, the rock at the right edge and the two stones, over any page of a run. */
-export function Frame({ model, send, size, depthTo = size.h }: FrameProps): ReactNode {
+/** The belt, the rock at the right edge and the stones on it, over any page of a run. */
+export function Frame({ model, send, size, here = false, depthTo = size.h }: FrameProps): ReactNode {
   const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs;
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
@@ -308,7 +296,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
       <Flights model={model} />
       {won.air}
       <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
-      <Stones w={w} phone={phone} />
+      <Stones w={w} phone={phone} here={here} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Lip w={w} rock={PLACE[run.act - 1]!} phone={phone} feet={[]} />

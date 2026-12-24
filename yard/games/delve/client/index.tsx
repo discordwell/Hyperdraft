@@ -67,7 +67,7 @@ export const words: GameWords = {
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
   credits: CREDIT_PARTS,
   // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
-  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
+  drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {

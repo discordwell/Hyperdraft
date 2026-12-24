@@ -150,7 +150,7 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
-  /** Between fights: the stops she has made in this act, for its map (mechanics/course/dug.ts, 2026-12-23); absent in a fight and on the run's last page. */
+  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24); absent on the run's last page. */
   readonly dug?: readonly DugStop[];
   /**
    * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
@@ -748,6 +748,9 @@ export const DROP = { block: (at: number) => `block:${at}`, near: (at: number) =
 export const CONTROL = {
   work: "work",
   deck: "deck",
+  // The corner's two of the game's own (2026-12-24; frame/corner.tsx): the deck by its sign, and the act's map over any page.
+  deckSign: "deck-sign",
+  map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
@@ -760,7 +763,7 @@ export const CONTROL = {
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
-export const DRAWER = { deck: "deck", draw: "draw", discard: "discard", stats: "stats" } as const;
+export const DRAWER = { deck: "deck", map: "map", draw: "draw", discard: "discard", stats: "stats" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -867,6 +870,8 @@ export const GLYPHS = [
   "trade",
   // This browser keeps nothing of the run (2026-12-23)
   "unkept",
+  // The act's map, in the corner of every page (2026-12-24)
+  "map",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -1079,7 +1084,7 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
-export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; /** The page is the act's map itself. */ readonly here?: boolean; readonly depthTo?: number };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];
