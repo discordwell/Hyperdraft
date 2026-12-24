@@ -27,6 +27,8 @@ const parted = (title: string): string => title.split(" ").map((word) => PARTED[
 const LIP = 12;
 /** How a key that is dealt goes down and comes up: so far, all of it in so long, and this share of that on the way down. */
 const DIPS = { by: 14, ms: 270, down: 0.22 } as const;
+/** The keys on their way to the hand, and when each came down in it. Kept here, for the shell draws the whole hand anew once the last is dealt (the last never dipped, and the one before it stopped half way). */
+const inAir = new Set<number>(), landed = new Map<number, number>();
 /** The black keys end here, whatever the picture gives way. */
 const BLACK = 0.27;
 /** A covered key lower than this lies in a phone's hand, or is held as small: its name takes two lines of 12 px, and its picture what is left. */
@@ -48,11 +50,15 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const phone = useForm() === "phone";
   const text = useRef<HTMLDivElement>(null);
   const key = useRef<HTMLDivElement>(null);
-  const flew = useRef(flying);
   // Come down in the row it goes down under its own weight, as its note sounds (sound.ts `DEALT`), and up again. None flies with motion off.
   useLayoutEffect(() => {
-    if (flew.current && !flying && zone === "hand") key.current?.animate([{ translate: "0 0" }, { translate: `0 ${DIPS.by}px`, offset: DIPS.down, easing: "ease-out" }, { translate: "0 0" }], { duration: DIPS.ms, easing: "ease-in" });
-    flew.current = flying;
+    if (zone !== "hand") return;
+    if (flying) return void inAir.add(face.uid);
+    if (inAir.delete(face.uid)) landed.set(face.uid, performance.now());
+    const since = performance.now() - (landed.get(face.uid) ?? -Infinity);
+    if (since >= DIPS.ms) return;
+    const dip = key.current?.animate([{ translate: "0 0", easing: "ease-in" }, { translate: `0 ${DIPS.by}px`, offset: DIPS.down, easing: "ease-out" }, { translate: "0 0" }], DIPS.ms);
+    if (dip !== undefined) dip.currentTime = since;
   }, [flying]);
   const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
