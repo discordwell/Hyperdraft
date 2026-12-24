@@ -54,6 +54,8 @@ export type BarNeeds = {
   readonly owed: boolean;
   /** Bars a won dare puts up in the next fight. Absent: none. */
   readonly cells: boolean;
+  /** Between fights: there is something to take back. Absent: nothing. */
+  readonly undo?: boolean;
   readonly map: boolean;
   /** The run's variant's mark (the shell's `VariantMark`). */
   readonly variant: boolean;
@@ -64,10 +66,10 @@ export type BarNeeds = {
 /**
  * What gives way, in order, while the row is wider than the picture: who subscribed and the likes, which the watchers' own
  * words say then; REC's word (its light stays); who is watching, which changes nothing in a run; the deal's mark; the hard
- * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; on the narrowest his
- * cells, and last that the browser keeps no save.
+ * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; and last that the browser
+ * keeps no save.
  */
-export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "cells", "unsaved"] as const;
+export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "unsaved"] as const;
 export type Fold = (typeof FOLDS)[number];
 
 type Name = keyof typeof BAR_ITEM;
@@ -76,7 +78,7 @@ const item = (name: Name, kind: PartKind = "explain"): Item => ({ name, kind });
 /** The width a row of things takes with its gaps. */
 const span = (xs: readonly Item[]): number => xs.reduce((a, x) => a + BAR_ITEM[x.name] + BAR_GAP, 0);
 
-/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds. UNDO's place is kept free while there is nothing to take back. */
+/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds. */
 export function rightCorner(w: number): { readonly cells: Rect; readonly undo: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
   let x = w - SIDE;
   const next = (width: number): Rect => {
@@ -111,9 +113,9 @@ function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
 export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: readonly Fold[] } {
   const right = rightCorner(size.w);
   const made = new Set<Fold>();
-  const cells = (): boolean => !need.fight && need.cells && !made.has("cells");
+  const room = (before: Rect): boolean => span(leftOf(need, made)) <= before.x - BAR_GAP - SIDE;
   for (const f of FOLDS) {
-    if (span(leftOf(need, made)) <= (cells() ? right.cells : right.undo).x - BAR_GAP - SIDE) break;
+    if (room(right.undo)) break;
     made.add(f);
   }
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
@@ -123,8 +125,11 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: r
     stand(it.name === "bag" ? "deck" : it.name === "light" ? "rec" : it.name, it.kind, { x, y: 0, w: BAR_ITEM[it.name], h: BAR_H });
     x += BAR_ITEM[it.name] + BAR_GAP;
   }
-  if (cells()) stand("cells", "explain", right.cells);
-  stand("undo", "control", right.undo);
+  // Where the row has no room for both, his cells stand in UNDO's place while there is nothing to take back (as asked,
+  // 2026-12-24): nothing is given up for an empty place.
+  const undo = need.fight || need.undo === true;
+  if (!need.fight && need.cells && (room(right.cells) || !undo)) stand("cells", "explain", room(right.cells) ? right.cells : right.undo);
+  if (undo) stand("undo", "control", right.undo);
   if (need.map) stand("map", "control", right.map);
   stand("rules", "control", right.rules);
   stand("settings", "control", right.settings);

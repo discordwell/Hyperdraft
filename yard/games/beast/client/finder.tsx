@@ -288,7 +288,7 @@ export function PhoneFinder(props: {
   /** A drawn thing `h` high in the middle of its place, which is a finger high. */
   const drawn = (r: Rect, h: number): Rect => ({ ...r, y: (r.h - h) / 2, h });
   const right = rightCorner(size.w);
-  const deck = rect("deck");
+  const deck = rect("deck"), cells = props.bar.parts.find((p) => p.name === "cells");
   const unsaved = useSnap().shell.saveError !== null && !folds.has("unsaved");
   const spot = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: 0, width: r.w, height: r.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto", color: PALETTE.paper });
   return (
@@ -313,7 +313,7 @@ export function PhoneFinder(props: {
           {unsaved && <span style={{ width: BAR_ITEM.unsaved, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>{NOT_SAVING}</span>}
         </div>
         {props.undo !== undefined && <div style={{ ...spot(right.undo), justifyContent: "flex-end" }}>{props.undo}</div>}
-        {!folds.has("cells") && <div style={{ ...spot(right.cells), justifyContent: "flex-end" }}>{props.cells}</div>}
+        {cells !== undefined && <div style={{ ...spot(cells.r), justifyContent: "flex-end" }}>{props.cells}</div>}
         <span data-battery="" style={{ pointerEvents: "auto" }}>
           <Battery plate={props.plate} rect={drawn(right.health, 44)} u={PHONE.u} />
         </span>
