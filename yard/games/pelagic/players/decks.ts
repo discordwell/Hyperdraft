@@ -54,6 +54,12 @@ const DRAFTED = {
 /** Who comes to the whale with most runs: the piece each has, and those of two fights of Act 3. */
 const KIT_OF_MOST: readonly KitPiece[] = ["kit-first", "kit-deserter-late", "kit-unfed"];
 
+/** Two decks built on the twelve new cards of 2026-12-24, for Act 3 and without keepsakes, each beside the same deck with the old cards that do nearest the same (`-old`). They were bought by no run: they are held beside `hand-3.1` and `hand-3.3`. */
+const TWELVE = {
+  pays: "grouper wreckfish chum chum stargazer stargazer remora tongue-louse sea-cucumber feather-star punch it-grows-back what-falls ocean-sunfish",
+  "pays-old": "grouper wreckfish marine-snow marine-snow elephant-seal elephant-seal remora tongue-louse sea-cucumber feather-star punch sixgill-shark what-falls ocean-sunfish",
+} as const;
+
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
 
 /** What the bold player held in whole runs on Hard (made from the runs' logs): six decks from the middle of each act, `mid-1.1` to `mid-3.6`, and six as its boss's fight opens, `end-1.1` to `end-3.6`.
@@ -68,6 +74,7 @@ const OF_RUNS: Readonly<Record<string, Deck>> = Object.fromEntries(
 
 export const DECKS: Readonly<Record<string, Deck>> = {
   starter: starterWith([]),
+  ...Object.fromEntries(Object.entries(TWELVE).map(([name, cards]) => [name, { cards: words(cards), keepsakes: [], act: 3 }])),
   ...OF_RUNS,
   ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
   ...Object.fromEntries(Object.entries(DRAFTED).flatMap(([build, d]) => [
