@@ -332,6 +332,13 @@ def test_hard_does_not_end_its_turn_with_a_weak_monster_before_a_king(hand):
         assert not kings or all(m.pos != Y.ATK or m.card.name != "The White Stone of Legend" for m in d.mons(0))
 
 
+def test_hard_does_not_end_its_turn_before_an_empty_field_with_a_monster_in_hand():
+    """It held Stealth Bird back before a dragon and took the whole blow (seen in a match, 2026-12-24)."""
+    s = Scene(hand=["Stealth Bird"], backs=["Torrential Tribute"], theirs=["Blizzard Dragon", "Ojama Token/def"], their_backs=["Call of the Haunted"], their_hand=["Luster Dragon"] * 3,
+              deck=DECKS["burn"].main[:25], their_deck=DECKS["dragon"].main[:25], life=(7500, 4700), plain=False)
+    assert [len(turn_of_hard(s, n).mons(0)) for n in range(4)] == [1] * 4
+
+
 def test_a_monster_that_struck_on_its_own_turn_may_strike_for_whoever_takes_it():
     """Taken by Snatch Steal after it had attacked, it was refused: "It has attacked"."""
     s = Scene(theirs=["Luster Dragon"], hand=["Snatch Steal"], first=1).do("attack", "their Luster Dragon").do("end")
