@@ -21,7 +21,7 @@ import { BELOW, lastOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { besideShown, cellAt, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
+import { besideShown, cellAt, courseNow, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { signsOf } from "../signs.tsx";
 
@@ -62,6 +62,15 @@ describe("what the foes have on the course", () => {
     };
     expect(hit(90)).toEqual([[undefined, "cracks"], undefined]);
     expect(hit(20)).toEqual([[undefined, "cracks", "falls"], undefined]);
+  });
+
+  // Regression (2026-12-24, seen on the page): the wall One Last Job had thrown down stood on its block, whole and at 24
+  // health, as both foes hit her past it.
+  it("has what One Last Job throws down off its block from then on, before a foe hits her", () => {
+    const f = foeFight([{ key: "hallminer" }], [{ stands: { kind: "wall", health: 9 } }, "lastjob"], { lit: true }), [wall, job] = f.uids as unknown as [number, number];
+    const s: DelveState = { inner: f.s, row: [{ uid: job, at: 0 }] }, o = engine.observe(s), { laid } = flights(s);
+    const stands = laid.map((c) => courseNow({ obs: o, shown: o, view: c.view })!.blocks[0]!.stands?.uid), hurt = laid.findIndex((c) => c.view.inner.hp < laid[0]!.view.inner.hp);
+    expect([[...new Set(stands)], hurt > 0, stands[hurt]]).toEqual([[wall, undefined], true, undefined]);
   });
 
   it("draws nothing for a foe with no block of its own", () => {
