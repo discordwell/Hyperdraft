@@ -4,6 +4,7 @@
 
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/words.ts";
+import type { Chance } from "./chance.ts";
 import type { Left } from "./counted.ts";
 import { heldWords } from "./counted.ts";
 import type { SkateObs } from "./shape.tsx";
@@ -16,7 +17,7 @@ export const NEW_ROAD: Road = { act: 0, rest: null, shop: false, hard: null, fro
 const WORTH_A_SHOP = 200;
 const TOO_MUCH = 300;
 
-type Step = { readonly key: unknown; readonly before: SkateObs; readonly after: SkateObs; /** Whether the place's trick was done in it. */ readonly came?: boolean };
+type Step = { readonly key: unknown; readonly before: SkateObs; readonly after: SkateObs; /** Whether the place's trick was done in it. */ readonly came?: boolean; /** What would have kept her up (chance.ts), in one that lost the run. */ readonly chance?: Chance | null };
 
 export function roadAfter(step: Step, was: Road): Road {
   const { before: b, after: a } = step;
@@ -65,7 +66,7 @@ export function hindsight(step: Step, left: Left | null, road: Road): string | n
       const on = b.screen.view === "encounter" ? b.screen.enemies.find((e) => (e.uid as number) === other.foe)?.name : undefined;
       if (on !== undefined) return `Landing on ${inside(on)} was the one. You'd still be up.`;
     }
-    const chance = a.chance ?? null;
+    const chance = step.chance ?? null;
     if (chance !== null && chance.card !== null) return `You still had ${chance.card}.`;
     if (chance !== null && chance.block !== null) return `${capitalize(numberWord(chance.block))} more Block and you're still up.`;
   }
@@ -73,12 +74,4 @@ export function hindsight(step: Step, left: Left | null, road: Road): string | n
   if (road.shop && a.run.gold >= TOO_MUCH) return `You went past a Shop with ${a.run.gold} coin.`;
   if (road.hard !== null) return `${road.hard.name} had ${road.hard.took} health off you.`;
   return null;
-}
-
-/** Read back from a save, each part checked. */
-export function roadRead(raw: unknown): Road {
-  const x = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Record<keyof Road, unknown>>;
-  const hard = x.hard as { readonly name?: unknown; readonly took?: unknown } | null | undefined;
-  const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
-  return { act: num(x.act) ?? 0, rest: num(x.rest), shop: x.shop === true, hard: typeof hard?.name === "string" && typeof hard.took === "number" ? { name: hard.name, took: hard.took } : null, from: num(x.from), came: Array.isArray(x.came) ? x.came.filter((id): id is string => typeof id === "string") : [] };
 }
