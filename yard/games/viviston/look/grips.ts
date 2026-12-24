@@ -69,10 +69,15 @@ const BARE = new Set(['shared-tendon', 'relay-muscle', 'clot', 'callus', 'bleedi
 /** The name of the picture of the hand that is this part, empty; null: it is a plain one, or it keeps a part that was taken. */
 export function ownOf(part: string | undefined): string | null { const name = part === undefined ? null : partOf(part); if (name === null || !name.startsWith('arm-')) return null; const it = name.slice('arm-'.length); return has(`fight-${it}`) ? `fight-${it}` : BARE.has(it) && has(name) ? name : null; }
 /** Such a hand, its forearm coming from the left as with the others. `knuckles`: how wide it is over them. */
-export type Own = Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'> & { readonly knuckles: number };
+export type Own = Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'> & { readonly knuckles: number; /** What of it is at the edge of a ship that it holds, where that is not the middle of its palm. */ readonly over?: At };
+/** That place, in dots of its picture as it stands at a dock: a flat hand has the ship lying on it, Handover has it between its two hands, and only the tip of Finger touches it. */
+const OVER: Readonly<Record<string, At>> = {
+  'arm-sling': [450, 95], 'arm-offering-hand': [320, 85], 'arm-growth-gland': [290, 165], 'arm-wound-lifter': [150, 255], 'arm-cradle': [215, 250], 'arm-great-arm': [190, 175], 'arm-mimic-bud': [268, 190], 'arm-finger': [316, 160], 'arm-lash': [130, 200], 'arm-handover': [120, 415], 'arm-linked-shoulder': [166, 330],
+  'arm-bleeding-bud': [207, 180], 'arm-storing-tendon': [175, 215], 'arm-budding-palm': [235, 200], 'arm-nerve-block': [255, 190], 'arm-constrictor': [279, 115], 'arm-bone-plate': [250, 110], 'arm-shed-limb': [140, 120], 'arm-shared-tendon': [294, 290], 'arm-feeder-artery': [165, 150], 'arm-pain-reflex': [123, 160], 'arm-spasm': [150, 220], 'arm-slender-hand': [96, 110],
+};
 export async function ownIn(part: string): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> {
-  const { hand } = partIn(part)!, { ends, whole } = cutOf(hand), { h, wrist, half, heel, knuckles } = hand;
-  return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, ...(hand.set === true ? { set: true } : {}) });
+  const { hand } = partIn(part)!, at = OVER[partOf(part)!], { ends, whole } = cutOf(hand), { h, wrist, half, heel, knuckles } = hand;
+  return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, ...(at === undefined ? {} : { over: turned(hand, at[0], at[1]) }), ...(hand.set === true ? { set: true } : {}) });
 }
 /** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
 export const HOLDS = 1.12;
