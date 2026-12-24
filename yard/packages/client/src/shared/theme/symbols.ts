@@ -560,7 +560,7 @@ export const SYMBOLS = {
   // The draw pile's own shape with its top card turned up: the cards on it you know.
   window: {
     family: "table",
-    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8Z"/><path d="M4.6 7.8H15v6.4H4.6Z" fill="var(--cut)"/><circle cx="9.8" cy="10.4" r="1.5"/><path d="M6.8 14.2c.2-1.8 1.2-2.6 3-2.6s2.8.8 3 2.6Z"/><path d="M5.4 17h8.8M5.4 19.8h5.6" ${CUT(1.5)}/>`,
+    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8ZM4.6 7.8V14.2H15V7.8ZM9.8 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6.8 14.2c.2-1.7 1.2-2.5 3-2.5s2.8.8 3 2.5ZM5.2 16.3v1.5h9.2v-1.5ZM5.2 19.1v1.5h6v-1.5Z"/>`,
     name: "Window",
     title: "Window, {n}",
     line: "The cards you've seen on top of your draw pile, drawn left to right.",
