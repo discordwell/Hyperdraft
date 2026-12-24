@@ -231,7 +231,7 @@ describe("the blessings the debt acts on (promise 43)", () => {
     const next = endTurn(quiet, after, "ride").state;
     expect(costs(next)).toEqual(printed(next).map((c) => Math.max(0, c - 1)));
     // Regression (2026-12-23, a fresh player): every card showed one less until the first was played, and then all went up.
-    // What the page has is each card's price without it, and that there is one off the first (client/fight.tsx `plannedCost`).
+    // What there is to read is each card's price without it, and that there is one off the first; the page has it on the others while one is up (client/would.ts `costWith`).
     const once = (s: GameState) => (observe(quiet, s).screen as unknown as { mech: { line: LineView } }).mech.line.once;
     const full = (s: GameState) => read(quiet, s).enc.piles.hand.map((h, i) => once(s).full[String(h.uid)] ?? costs(s)[i]);
     expect([once(on).first, full(on)]).toEqual([1, printed(on)]);

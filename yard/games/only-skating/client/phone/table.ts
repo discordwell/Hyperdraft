@@ -26,6 +26,7 @@ import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
 import { unitOf } from "../unit.ts";
 import { SLOT, apart as spread, clearOfSigns, crestOf, roomOf, scaleOf } from "../table.tsx";
+import { bareHead } from "../hammers.ts";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -393,6 +394,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         plate,
         intent: intentAt(p),
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, kerb.y) - LAND_HALF) },
+        ...(bareHead(f.enemy) ? { holds: true as const } : {}),
       };
     }),
     line,

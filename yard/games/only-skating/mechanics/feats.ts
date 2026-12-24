@@ -288,7 +288,8 @@ export function counterWords(s: Settlement, owed: number): string | null {
   return `Land ${symbols} to clear ${debts}`;
 }
 
-const wayWords = (w: Way, god: Kind): string => {
+/** One way to pay a debt to this god, as a person says it: "4 flips". */
+export const wayWords = (w: Way, god: Kind): string => {
   const [one, more] = KIND_WORD[god];
   if (w.feat === "ultimate") return `${w.needs[god]} ${more}`;
   if (w.feat === "hatTrick") return `a ${one} and ${numberWord(w.others)} other kinds`;

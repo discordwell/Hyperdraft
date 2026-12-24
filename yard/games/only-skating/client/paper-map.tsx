@@ -112,7 +112,7 @@ export function Planned(props: { readonly size: number; readonly stop: number })
   const k = props.stop / 80, w = 124 * k, h = 54 * k;
   return (
     <svg aria-hidden="true" data-planned="" viewBox="0 0 124 54" style={{ position: "absolute", zIndex: -2, left: `calc(50% - ${w / 2}px)`, top: `calc(50% + ${props.size * BASE.feet - props.stop * BASE.up - h / 2}px)`, width: w, height: h, overflow: "visible", pointerEvents: "none" }}>
-      <path d="M18 14C40 -2 92 -1 113 15C130 32 98 52 58 51C20 50 -6 34 9 19C22 8 60 1 88 6" fill="none" stroke={COSTS.hers} strokeWidth={8} strokeLinecap="round" />
+      <path d="M18 14C40 -2 92 -1 113 15C130 32 98 52 58 51C20 50 -6 34 9 19C22 8 60 1 88 6" fill="none" stroke={MAP.mark} strokeWidth={8} strokeLinecap="round" />
     </svg>
   );
 }
