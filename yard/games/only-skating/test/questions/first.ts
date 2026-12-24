@@ -569,8 +569,12 @@ export const PROOFS: Proofs = {
   // ---- the place's sign --------------------------------------------------------------------------------------------------------------
   "sign-not-done": {
     says: "fact",
-    shows: "at each spot of Act 1 with a trick that pays, a plain landing that does none of it costs her no more health, coin or cards than with the sign gone, and hits as hard; at the Licensed of Act 2 each landing takes health until she has done what the sign says, and none after; and wherever landing takes health, the sign has its mark",
+    shows: "at each spot of Act 1 with a trick that pays, a plain landing that does none of it costs her no more health, coin or cards than with the sign gone, and hits as hard; at the Licensed of Act 2 each landing takes health until she has done what the sign says, and none after; and wherever landing takes health, the sign has its mark; from turn 2 the Town Clock takes health whether she did a trick or not, and the Reading Room a card that is left in her hand",
     run: () => {
+      const clock = blockIs(rides(at("a1-clock", STARTER, { keep: true })), 900);
+      for (const x of [clock, plays(clock, ["ollie"])]) expect(hp(x) - hp(rides(x))).toBeGreaterThan(0);
+      const room = at("a1-under-hush", STARTER, { keep: true }), gone = (x: GameState): number => read(game, x).enc.piles.exhausted.length;
+      expect(gone(rides(room))).toBe(gone(room) + 1);
       const paying = spotKeys().filter((k) => FIGHTS[k]!.act === 1 && rowOf(k)!.place !== true && rowOf(k)!.pays.length > 0);
       expect(paying.length).toBeGreaterThan(5);
       for (const k of paying) {

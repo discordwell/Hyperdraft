@@ -17,7 +17,7 @@ const WATERS: Readonly<Record<number, Partial<Record<"sea" | "contour" | "land" 
 /** The act's own place names, set by hand clear of the string of lights, the title, the key and the lantern's line. */
 export const PLACES: Readonly<Record<number, readonly { readonly text: string; readonly x: number; readonly y: number; readonly turn?: number }[]>> = {
   1: [{ text: "Saltgate", x: 1330, y: 104 }, { text: "The Teeth", x: 940, y: 106, turn: -2 }, { text: "Old Slip", x: 1100, y: 862 }],
-  2: [{ text: "St. Brine", x: 900, y: 106 }, { text: "The Sunken Nave", x: 1100, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 104 }],
+  2: [{ text: "St. Brine", x: 900, y: 106 }, { text: "The Sunken Nave", x: 1196, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 104 }],
   3: [{ text: "No bottom found", x: 1100, y: 862 }, { text: "The Quiet", x: 900, y: 106 }, { text: "Ice", x: 1290, y: 104 }],
 };
 
@@ -49,8 +49,8 @@ function rough(points: readonly Point[], roll: () => number, by: number, times: 
 const away = (p: Point, from: readonly Point[]): number => from.reduce((least, q) => Math.min(least, Math.hypot(p.x - q.x, p.y - q.y)), Infinity);
 
 type Ink = { readonly ink: string; readonly sea: string };
-export function chartArt(act: number, seed: number, w: number, h: number, keep: readonly Point[], beacon: Point): string {
-  const roll = rolls(seed * 31 + act * 977), ink = { ...CHART, ...WATERS[act] };
+/** The act's land, each piece as its own coast: the long shores above and below, the beacon's headland, then the islands. */
+export function landOf(act: number, w: number, h: number, keep: readonly Point[], beacon: Point, seed: number, roll: () => number): Point[][] {
   const land: Point[][] = [];
   // The long coasts above and below, as far out as the courses let them come.
   for (const side of [0, 1]) {
@@ -83,6 +83,12 @@ export function chartArt(act: number, seed: number, w: number, h: number, keep: 
     }), roll, r * 0.5, 3));
     n++;
   }
+  return land;
+}
+
+export const landRolls = (act: number, seed: number): (() => number) => rolls(seed * 31 + act * 977);
+export function chartArt(act: number, seed: number, w: number, h: number, keep: readonly Point[], beacon: Point): string {
+  const roll = landRolls(act, seed), ink = { ...CHART, ...WATERS[act] }, land = landOf(act, w, h, keep, beacon, seed, roll);
   const d = land.map(l => path(l)).join("");
   const shores = land.flat();
   // Depth lines: the land's own edge drawn wide, wide over wider, so each keeps its distance from the shore.

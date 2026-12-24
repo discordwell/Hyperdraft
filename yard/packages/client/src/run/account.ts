@@ -80,7 +80,7 @@ export function dayLine(events: readonly LogEntry[], content: Content): DayNews[
         out.push({ title: x.title, why: "vanish", line: "went cold." });
         break;
       case "sour":
-        out.push({ title: x.title, why: "sour", line: "went sour: it is back, harder, and you choose from 3 cards, not 5." });
+        out.push({ title: x.title, why: "sour", line: "went sour: it is back, harder, with 2 fewer cards to choose from." });
         break;
       case "consequence": {
         const cold = content.leads[x.lead as LeadId]?.cold;
