@@ -77,11 +77,12 @@ class Knot {
   }
   getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
-  /** What react-dom listens for here, and what it hears first, on the way down (its capture). */
-  readonly hears = new Map<string, (e: unknown) => void>();
-  readonly first = new Map<string, (e: unknown) => void>();
-  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { (how === true || (typeof how === "object" && how.capture === true) ? this.first : this.hears).set(type, on); }
-  removeEventListener() {}
+  /** What listens here, react-dom among them, and what hears first, on the way down (its capture). */
+  readonly hears = new Map<string, Set<(e: unknown) => void>>();
+  readonly first = new Map<string, Set<(e: unknown) => void>>();
+  private of(how?: boolean | { capture?: boolean }) { return how === true || (typeof how === "object" && how.capture === true) ? this.first : this.hears; }
+  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { this.of(how).set(type, (this.of(how).get(type) ?? new Set()).add(on)); }
+  removeEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { this.of(how).get(type)?.delete(on); }
 }
 
 /** Stands `node` on a page of its own until the test is over. */
@@ -89,6 +90,7 @@ export async function mounted(node: ReactNode) {
   const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
     createElement: (name: string) => new Knot(doc, 1, name), createElementNS: (_: string, name: string) => new Knot(doc, 1, name),
     createRange: () => ({ selectNodeContents() {}, getClientRects: () => [] }),
+    getElementById: () => null,
     createTextNode: (words: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: words }),
   });
   const hears = new Map<string, Set<(e: unknown) => void>>(), early = new Set<(e: unknown) => void>();
@@ -118,10 +120,10 @@ export async function mounted(node: ReactNode) {
   let under: Knot | null = null;
   const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: { readonly down?: boolean } & object = {}) => act(async () => {
     if (target === null) return;
-    let stopped = false;
-    const e = { type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() { stopped = true; }, ...how };
-    if (how.down === true) body.first.get(type)?.(e);
-    if (!stopped) body.hears.get(type)?.(e);
+    let [stopped, prevented] = [false, false];
+    const e = Object.defineProperties({ type, target, relatedTarget, bubbles: true, preventDefault() { prevented = true; }, stopPropagation() { stopped = true; }, ...how }, { cancelBubble: { get: () => stopped }, defaultPrevented: { get: () => prevented } });
+    if (how.down === true) for (const on of [...(body.first.get(type) ?? [])]) on(e);
+    if (!stopped) for (const on of [...(body.hears.get(type) ?? [])]) on(e);
   });
   return {
     /** The mouse goes onto the first element with this attribute, or off the page where there is none. `how`: what else the browser says of it. */
@@ -141,6 +143,8 @@ export async function mounted(node: ReactNode) {
     moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */
+    move: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */
     styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
@@ -162,7 +166,8 @@ export async function mounted(node: ReactNode) {
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */
     tells: async (kind: string, e: object) => {
       const all = [...(hears.get(kind) ?? [])];
-      await act(async () => all.forEach((on) => on(e)));
+      // As in a browser, one that another took away meanwhile hears it no more.
+      await act(async () => all.forEach((on) => hears.get(kind)?.has(on) === true && on(e)));
       return all.length;
     },
     /** A key pressed on the page: those who listen on its window hear it, first those who asked for it first, until one stops it; then `then`. */

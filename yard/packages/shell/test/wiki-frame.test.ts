@@ -10,18 +10,19 @@ import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
 import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
-import { costOf } from "../src/wiki/frame/pages/cards.tsx";
+import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
 import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import type { LitThing } from "../src/wiki/lit.ts";
-import { cardsIn, moreLit, standsAt, standsIn, together } from "../src/wiki/lit.ts";
+import { cardsIn, moreLit, pilesIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
 import { readOn } from "../src/wiki/lit-read.ts";
+import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
 import { planSheet } from "../src/wiki/Planned.tsx";
-import { WikiFrameView } from "../src/wiki/frame/Frame.tsx";
+import { WikiFrameView, stepAmong } from "../src/wiki/frame/Frame.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import type { CardFace, WikiFrame } from "../src/game.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -29,6 +30,16 @@ import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+describe("a card on the page", () => {
+  // Regression (2026-12-24): Delve! deals its cards at tier 1, and the wiki showed the hand as if each card were raised once.
+  it("is read with the face it has there, in a game that counts its tiers from 1 too", () => {
+    const from = (first: number) => [0, 1, 2, 3].map((n) => ({ tier: first + n }));
+    expect([1, 2, 4].map((tier) => stepAmong(from(1), { upgraded: false, tier }))).toEqual([0, 1, 3]);
+    expect([0, 1].map((tier) => stepAmong(from(0), { upgraded: tier > 0, tier }))).toEqual([0, 1]);
+    expect([false, true].map((upgraded) => stepAmong([{}, {}], { upgraded }))).toEqual([0, 1]);
+  });
+});
 
 describe("the names on the lit page", () => {
   const room = { w: 1400, h: 800 };
@@ -311,6 +322,17 @@ describe("the cards on a page", () => {
     expect([...cardsIn(obs)]).toEqual([["3", { id: "brace", title: "BRACE", upgraded: true, tier: 1 }], ["4", { id: "graze", title: "GRAZE", upgraded: false, tier: 0 }]]);
     expect(cardsIn(null).size).toBe(0);
   });
+
+  it("lie in the piles the game lets one look into, by name and never in the order they are drawn", () => {
+    const card = (uid: number, id: string, tier = 0) => ({ uid, card: id, name: id.toUpperCase(), tier });
+    const deck = [card(1, "wall"), card(2, "graze"), card(3, "brace", 1), card(4, "brace"), card(5, "bite")];
+    const seen = (screen: object) => ({ run: { deck }, screen: { view: "encounter", hand: [card(5, "bite")], window: [card(1, "wall")], unseenCount: 2, discard: [card(3, "brace", 1)], exhausted: [], habits: [], ...screen } });
+    const names = { deck: "Deck", draw: "Draw pile", discard: "Discard pile" }, told = (at: unknown, by: Readonly<Record<string, string>> = names) => pilesIn(at, by).map((p) => [p.name, p.things.map((t) => `${t.to} ${t.tier}`)]);
+    expect(told(seen({}))).toEqual([["Draw pile", ["c:brace 0", "c:graze 0", "c:wall 0"]], ["Discard pile", ["c:brace 1"]]]);
+    // A card that was put out of the fight in a way nobody tells of here: the draw pile is not guessed at.
+    expect(told(seen({ unseenCount: 1 }))).toEqual([["Discard pile", ["c:brace 1"]]]);
+    expect([told(seen({}), { deck: "Deck" }), told(seen({ view: "map" })), told(null)]).toEqual([[], [], []]);
+  });
 });
 
 describe("a list of the wiki's", () => {
@@ -337,6 +359,17 @@ describe("a list of the wiki's", () => {
     }
     expect(listWide(316, 168, false)).toBeGreaterThan(168);
     expect(listWide(2000, 168, false)).toBeLessThanOrEqual(168 * 1.25);
+  });
+});
+
+describe("a card's own page on a phone", () => {
+  // Regression (Delve!'s, 2026-12-24): beside a card's four faces its words had a column of 40 px.
+  it("has its faces side by side where they can be read, and is never wider than the page", () => {
+    for (const leaf of [517, 694]) {
+      const wide = pageWide(leaf, "phone", 4), inRow = Math.floor((leaf + 36) / (wide + 36));
+      expect([leaf, wide >= 140, inRow >= 3, inRow * wide + (inRow - 1) * 36 <= leaf]).toEqual([leaf, true, true, true]);
+    }
+    expect(pageWide(694, "phone", 4)).toBe(146);
   });
 });
 
@@ -415,6 +448,41 @@ describe("what a game draws in the wiki itself", () => {
     expect(tagsWith(m, { "data-own-card": "Brace" }).length).toBeGreaterThan(0);
     expect(tagsWith(m, { "data-own-pic": "r:cup" }).length).toBeGreaterThan(0);
     expect(m).not.toContain('data-art="relic/cup"');
+  });
+
+  // Regression (the Starving Wolf's page, 2026-12-24): the row of a foe that picks its moves was empty, and "If you stop none
+  // of it" counted the other foe alone.
+  it("shows what a foe picks its moves from once, in its row where that has room and else under the table, and counts it", () => {
+    const hits = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
+    const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
+    const then = { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] };
+    const table = (bear: readonly unknown[]) => {
+      const wolf = { foe: "wolf", regular: { turns: [], then } };
+      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: bear } }, wolf] }];
+      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights } as unknown as Entries, "e:wolf");
+      return { told: m.split("as the luck falls").length - 1, under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
+    };
+    expect(table([hits(7), hits(6), hits(5)])).toEqual({ told: 1, under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
+    expect(table([hits(7), hits(6)])).toEqual({ told: 1, under: true, sum: ["17 to 19", "16 to 18"] });
+  });
+
+  // Regression (Fieldstone's page, 2026-12-24): the sum of turn 1 counted a foe that comes in once nobody else is standing.
+  it("adds up only who is there: nobody that something else brings, and on Regular nobody that only Hard has", () => {
+    const bite = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
+    const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
+    const rows = [
+      { foe: "bear", regular: { turns: [bite(7), bite(6)] } },
+      { foe: "wolf", when: "Once nobody else is standing", regular: { turns: [bite(20), bite(20)] } },
+      { foe: "crow", when: "Only on Hard", from: 2, regular: { turns: [bite(3)] } },
+    ];
+    const den = { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf"), foe("crow", "Crow")], fights: [{ id: "den", name: "The Den", act: 1, kind: "plain", rows }] } as unknown as Entries;
+    const sum = (hard: boolean) => {
+      reading.set({ hard });
+      return /class="wk-tsum">(.*?)<\/div>/.exec(drawn({}, den, "e:bear"))?.[1]!.match(/\d+/g);
+    };
+    expect(sum(false)).toEqual(["7", "6"]);
+    expect(sum(true)).toEqual(["7", "9"]);
+    reading.set({ hard: null });
   });
 
   it("is what stands for a section on the shelf, by the section's name: a picture as it is, where a card is the first of a pile", () => {

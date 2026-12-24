@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
+import { lanterns } from "../content/relics.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -10,7 +11,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Does } from "./skin/light.ts";
-import { AHEAD, AT, DEED, DOES, PACE, PLACES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, AT, DEED, DOES, HOLDS, PACE, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -30,6 +31,7 @@ import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
+import { phoneCoast } from "./phone/chart.tsx";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
@@ -38,7 +40,10 @@ import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
+import { coastOf } from "./road/chart.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
+import { wideOf } from "./road/place.tsx";
+import { useReliefAhead } from "./road/relief.tsx";
 import { LightString, Quay } from "./string.tsx";
 import { HERO, encounterOf, enemyId, foesOn, layoutOf, tellerOf, topOf, weightOf } from "./table.tsx";
 
@@ -47,6 +52,13 @@ type Props = ViewProps<Shape>;
 const pageObs = (m: Model) => m.shown ?? m.obs;
 
 type Dressed = Props & { readonly dress: Dress | null };
+
+/** The sea under the act's chart is made while another page is looked at. */
+function ChartAhead({ box, run: { act, map }, road }: { readonly box: DesignBox; readonly run: Observation["run"]; readonly road: MothObs["road"] }) {
+  const { w, h } = box.size;
+  useReliefAhead(`${act}-${road.drawn.seed}-${w}-${h}`, () => (box.form === "phone" ? phoneCoast(map!, road.drawn, act, box) : coastOf(map!, road.drawn, act, wideOf(box))).coast);
+  return null;
+}
 
 /** What is over every page of a run and beside it: the string of lights, and Pip's boat with what is owned in it. */
 function Bar({ box, model, send }: Dressed) {
@@ -59,6 +71,7 @@ function Bar({ box, model, send }: Dressed) {
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>
+      {o.run.map !== undefined && <ChartAhead box={box} run={o.run} road={o.road} />}
       <LightString box={box} o={kept} />
       <Boat box={box} send={send} gold={gold} health={{ hp, most }} />
     </>
@@ -123,6 +136,13 @@ export function route(m: Model): Route {
 /** The page is the chart itself, and no dark water that asks something. */
 const onChart = (m: Model): boolean => route(m).view === "run" && pageObs(m)?.road.choice === null;
 
+const BEGINS: ReadonlySet<string> = new Set(lanterns.map((r) => r.id));
+/** What Pip holds on the sea: the lantern this run began with, or its own (null). */
+const inHand = (o: Observation | null): Readonly<Record<string, string>> => {
+  const taken = o?.run.relics.find((r) => BEGINS.has(r.relic));
+  return taken === undefined ? {} : { [HOLDS]: taken.relic };
+};
+
 export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
   const o = pageObs(m);
   const enc = encounterOf(o);
@@ -142,6 +162,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,
+    scenery: inHand(o),
   };
 }
 
@@ -163,6 +184,7 @@ function lostSea(m: Model, box: DesignBox): StageScene | null {
     figures: lostFigures(box, left).map((f, i) => ({ id: f.id, art: i === 0 ? "hero" : `enemy/${left[i - 1]!.enemy}`, faces: i === 0 ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: i === 0 ? "medium" : weightOf(left[i - 1]!.enemy), kind: "fighter", dark: false, ...(i === 0 ? { mood: healthOf(o, 0) } : {}) })),
     acting: null,
     bandTop: sea.h,
+    scenery: inHand(o),
   };
 }
 
@@ -178,6 +200,7 @@ function wonSea(m: Model, box: DesignBox): StageScene | null {
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
     acting: null,
     bandTop: sea.h,
+    scenery: inHand(o),
   };
 }
 
@@ -200,7 +223,7 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
     scenery: {
-      [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "),
+      ...inHand(o), [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "), ...(o?.screen.view === "reward" ? { [WARES]: o.screen.choice?.options.flatMap((x) => ("relic" in x ? [x.relic] : [])).join(" ") ?? "" } : {}),
       ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
     },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
