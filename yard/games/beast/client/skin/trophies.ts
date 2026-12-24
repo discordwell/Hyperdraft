@@ -424,11 +424,11 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
     studio ??= open();
     const { renderer } = studio, stands = relic in ROOM_THINGS, pixels = await shoot(studio, buildTrophy(relic, studio.material)!, stands);
     if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
-    // Decoded before a page has it, so its place is never empty for a frame.
+    // Decoded before a page has it, and held with it (stills.ts), so its place is never empty for a frame.
     const url = URL.createObjectURL(await composed({ name: `trophy/${relic}`, side: stands ? BAY_SIDE : SIDE, pixels }, pause)), image = new Image();
     image.src = url;
     await image.decode();
-    return { url };
+    return { url, image };
   });
   const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
   return {

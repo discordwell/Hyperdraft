@@ -20,7 +20,7 @@ import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER, atAct, comesBy, gameOf } from "../acts.ts";
 import { corners, underCorners } from "../corners.ts";
 import { engine, goesOn } from "../engine.tsx";
-import { layerOf, sheetOf } from "../grid.tsx";
+import { layerOf, overLastRooms, sheetOf } from "../grid.tsx";
 import { comesTip, lastRooms, placeOnLine, placeOnPlan, wayOf } from "../how-he-comes.tsx";
 import client from "../index.tsx";
 
@@ -131,7 +131,13 @@ describe("his sign on a run's maps", () => {
       const at = placeOnPlan(plan, lastRooms(map).map((s) => g.drawnAt(s.row ?? 0, 3)))!;
       expect(inside(at, plan)).toBe(true);
       expect(at.h, `at ${size.w}`).toBeGreaterThan(60);
-      for (const r of [rows - 2, rows - 1]) expect(meet(at, g.drawnAt(r, 3))).toBe(false);
+      // And over the same two rooms the act's own boss (2026-12-24).
+      const over = overLastRooms(plan.w, lastRooms(map).map((s) => g.drawnAt(s.row ?? 0, 3)).map((r) => ({ ...r, x: r.x - plan.x, y: r.y - plan.y })));
+      const boss = { ...over, x: over.x + plan.x, y: over.y + plan.y };
+      expect(inside(boss, plan)).toBe(true);
+      expect(boss.h, `at ${size.w}`).toBeGreaterThan(50);
+      expect(meet(boss, at)).toBe(false);
+      for (const r of [rows - 2, rows - 1]) for (const spot of [at, boss]) expect(meet(spot, g.drawnAt(r, 3))).toBe(false);
       for (const col of [0, 2, 4, 6]) expect(meet(at, g.drawnAt(rows - 4, col))).toBe(false);
     }
     const sheet = sheetOf(map, 320, 794);

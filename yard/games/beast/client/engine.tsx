@@ -24,7 +24,7 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { BOSSES_LATER, gameAt, gameOf, runOf } from "./acts.ts";
+import { gameAt, gameOf, runOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
@@ -249,12 +249,12 @@ function observed(state: BeastState, ahead = true): BeastObs {
 export const counted = (state: BeastState): BeastObs => observed(state, false);
 
 /**
- * The run each case was last met in: a run's last fight is one of the three not met yet (core `dealFor`). Regression
- * (2026-12-24): a page opened again forgot them all. One who played before there were three has met the first.
+ * The run each case was last met in: an act ends on a boss not met yet (core `dealFor`). Regression (2026-12-24): a page
+ * opened again forgot them all. One who played while every act had one boss has met those.
  */
 function metOf(r: Partial<Profile>): Readonly<Record<string, number>> {
   if (typeof r.met === "object" && r.met !== null) return Object.fromEntries(Object.entries(r.met).filter(([, run]) => typeof run === "number"));
-  return typeof r.runsPlayed === "number" && r.runsPlayed > 0 ? { [BOSSES_LATER.cases.gate]: 1 } : {};
+  return typeof r.runsPlayed === "number" && r.runsPlayed > 0 ? Object.fromEntries(game.content.acts.map((a) => [a.boss.fallback, 1])) : {};
 }
 
 export const engine: Engine<Shape> = {

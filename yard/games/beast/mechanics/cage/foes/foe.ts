@@ -5,7 +5,7 @@
 // copy, before his play or his turn's end, and the text game says them, so what is shown is what happens and no file
 // words or draws a thing's rule a second time.
 
-import type { FoeAttack } from "../../../../../packages/core/src/index.ts";
+import type { FoeAttack, SizedAttack } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CardInfo, Cell, FoeSign, FoeState, OutKind, ThingView } from "../../types.ts";
 import type { FoldCtx, PointCtx, Points } from "../ops/family.ts";
 
@@ -170,7 +170,7 @@ export type Foe = {
    */
   readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
-  readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
+  readonly blow?: (x: FoeCtx, as: FoeAttack) => SizedAttack;
   /** Before its move; true when this is in its move's place. */
   readonly acts?: (x: FoeCtx) => boolean | void;
   /** After its move. */

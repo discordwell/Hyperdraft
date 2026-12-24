@@ -136,11 +136,10 @@ describe("the Doorman lets himself out", () => {
 
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
-      // At Instant no bubble came up, so his line stands with the fight's; at Normal one has said it, and it is not said again.
-      // Over the picture it is laid in as many rows as its room between the corners asks for.
-      const words = (page: string): string => page.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-      expect(words(then.page), name).toContain(line);
-      expect(words(at.settled({ speed: "normal", motion: "lively" }).page), name).not.toContain(line);
+      // At Instant no bubble came up, so his line stands with the fight's, in short rows beside the corner; at Normal one has said it, and it is not said again.
+      const read = (page: string) => page.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+      expect(read(then.page), name).toContain(line);
+      expect(read(at.settled({ speed: "normal", motion: "lively" }).page), name).not.toContain(line);
       expect(then.page, name).toContain(`data-intent-of="${is}"`);
       expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, is]);
     }
