@@ -83,7 +83,7 @@ function plants(at: SpotAt, played: Bar): void {
 export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // He can't lie down while there is a sign up: somebody might skate.
   "a1-under-last": {
-    says: "He gets up as long as one of his signs stands.",
+    says: "While one of his signs stands he gets back up. Land on the signs first.",
     rule: "He opens with a sign against the kind of trick your deck has most of. As each of your turns starts he puts up one more, against the kind you did most in your last that has none yet: four at the most. A trick with a sign against it hits you. While one of them stands he gets back up with half his health, every time he falls. A landing on a sign goes on through it, so one that takes the last of them down and then him keeps him down.",
     more: "Each turn he puts up one more, against the kind you did most. Do a trick with a sign against it and it hits you; a landing on a sign goes on through it.",
     name: "One more sign",
@@ -152,9 +152,9 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   // The statue their order swore on, as big as a bus. It let go of its sword before they let go of their oath; what she does
   // on the sword it wants back.
   "a3-oath": {
-    says: (h) => `Five tricks on your bar make a fist: ${fist(h)} a turn. Block can't stop the second.`,
+    says: (h) => `Every five tricks on your bar hit you for ${fist(h)} at the end of each turn.`,
     rule: (h) => `The place does this by itself, all fight. The stone hand shuts a finger for each trick on your bar, and every five make a fist. As your turn ends, landed or ridden, the fists come down on you, and each hits you for ${fist(h)}. Block stops all of them but the second, which goes through it. A landing that wins the fight comes before them. Four knights come, one after another. The second hits you as he steps in. The third steps in behind his sword, and no landing reaches him until he has struck. The last takes the Block you have left, and wears it.`,
-    more: "They come down as your turn ends, whether you land or ride. A landing that wins the fight comes before them.",
+    more: "Each five are a fist, and it comes down whether you land or ride. Block stops all but the second; a landing that wins comes before them.",
     name: "The fists",
     thing: "hand",
     sign: (h, at) => {
@@ -200,7 +200,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   },
   // What the guests were asked to see: a looking-glass, so that they could look at themselves. Bare, it has her line in it.
   "a3-private": {
-    says: (h) => `The mirror throws back each ×${EACH} you land: you lose ${stares(h)} health.`,
+    says: (h) => `Landing costs you ${stares(h)} health for each full ×${EACH} of your multiplier.`,
     rule: (h) => `The place does this by itself, all fight. When you land, you lose ${stares(h)} health for each whole ×${EACH} your line is multiplied by, and Block doesn't stop it. Under ×${EACH} the cloth stays on the mirror and a landing costs nothing. Nor does the one that wins the fight.`,
     more: `Under ×${EACH} it costs nothing, and nor does the landing that wins the fight. Block doesn't stop it.`,
     name: "The mirror",
