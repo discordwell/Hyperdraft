@@ -46,7 +46,7 @@ import { slotOn } from "../turn-one.ts";
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
 /** The Old Country's foes, by key: `delve_<key>` is each one's content id. */
-export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe";
+export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe" | "kinghouse" | "kinggold";
 /** A foe an act-three fight holds: one of the act's, or the Mason's hod-carrier, whom act two states (content/act2/foes.ts). */
 export type InActThree = Act3Key | "hod";
 
@@ -59,6 +59,8 @@ type Part =
   | { readonly k: "rise"; readonly n: Num }
   /** What a foe's own rule does beside its move, for the move's words alone (the course's `enemyOp`). */
   | { readonly k: "own"; readonly ev: "eats" }
+  /** The King's menders patch him, unless the kit holds their bucket (course/index.ts `enemyOp`). */
+  | { readonly k: "mends"; readonly n: Num }
   /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (core summon; B5.13-summons: one a call). */
   | { readonly k: "call"; readonly foe: Act3Key; readonly upTo: number }
   /** A part one way while the kit holds `piece`, the other way while it does not. */
@@ -130,6 +132,26 @@ export const KING = {
   deeper: [8, 15],
   held: 10,
 } as const;
+
+/**
+ * The King in his walking house (mechanics/course/foes/kinghouse.ts), Regular and Hard: what a foot strikes for in its first
+ * turn of steps, and how many times as much in each after it; how much more health than that a piece has which falls on her
+ * blocks, one at each notch of its health bar, which is cut in `parts`; and what his menders patch as it gets up.
+ */
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 45], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
+/** What a foot of it strikes for in its turn of steps number `turn`, from 0. */
+export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
+/** The moves of the house its rule names. */
+export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up" } as const;
+/**
+ * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
+ * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
+ * with nothing taken off it his number on Hard is 8, 16, 40, 112, 328: his first blow, on turn two, is no harder than The
+ * King's of the other fight, and nobody stands before the fifth turn's who takes nothing off. With twice as much each time
+ * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
+ * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
+ */
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 8], grows: [2, 3], parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -234,11 +256,28 @@ const FOES = {
     // In his order until 2026-12-22: a fight saved then may be on it.
     asides: [STANDS_IN_THE_DARK],
   },
+  // The King in his walking house (2026-12-24). It strikes nobody on turn one, and from then on steps, unless it lies.
+  kinghouse: {
+    name: "The King", hp: HOUSE.hp, role: "boss",
+    opener: [move(HOUSE_MOVES.nears, null)],
+    moves: [move(HOUSE_MOVES.step, "club", hit(HOUSE.step, 2))],
+    asides: [move(HOUSE_MOVES.rises, null, { k: "mends", n: HOUSE.patch })],
+  },
+  // The King in gold (2026-12-24). Every blow of his is as hard as the number on his breastplate, whatever is written here:
+  // no blow on turn one, and the shield she carries takes the first one.
+  kinggold: {
+    name: "The King", hp: GOLD.hp, role: "boss",
+    opener: [move("Put On the Gold", null), move("First Blow", "fist", unless("warmth", hit(GOLD.starts)))],
+    moves: [move(GREAT_BLOW, "reach", reach(GOLD.starts)), move("Two Blows", "fist", hit(GOLD.starts, 2))],
+  },
 } as const satisfies Record<Act3Key, Foe>;
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 
 /** An Act 3 foe's content id: `delve_<key>`, as foes.ts names every foe. */
 export const act3FoeId = (key: InActThree): EnemyId => enemyId(`delve_${key}`);
+
+/** The King, by the ways he fights at the end: whom his Hall Miners stand in front of and fall on. */
+export const KINGS: readonly EnemyId[] = ACT3_FOE_KEYS.filter((k) => FOES[k].name === FOES.stowe.name).map(act3FoeId);
 
 /** The foes of one wave, front first, each on the move it opens on. */
 export function act3Slots(keys: readonly InActThree[], turnOne: TurnOne = {}): readonly EnemySlot[] {
@@ -263,6 +302,8 @@ function ops(parts: readonly Part[], on: Difficulty): Op[] {
         return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "own":
         return [{ op: "mech", id: COURSE, ev: p.ev, n: 1 }];
+      case "mends":
+        return [{ op: "mech", id: COURSE, ev: "mends", n: onEither(p.n, on) }];
       case "call":
         return [{ op: "summon", enemy: act3FoeId(p.foe), count: 1, upTo: p.upTo, before: true }];
       case "kit":
@@ -326,4 +367,6 @@ export const ACT3_CAST: readonly { readonly id: string; readonly name: string; r
   { id: "delve_hallminer", name: "Hall Miner", looks: "A miner of the King's own hall, in his colours, a pick held across the chest.", isNew: true },
   { id: "delve_delver2", name: "Great Digger", looks: "The Great Digger of the meadow, bigger, with the King's cloth on a pole at his back.", isNew: true },
   { id: "delve_stowe", name: "The King", looks: "The King under the stone sky: tall, crowned, slow, and much bigger than his folk.", isNew: false },
+  { id: "delve_kinghouse", name: "The King", looks: "Three stolen houses hung together on two long legs, a rose on the wall of one, and the King at its round window.", isNew: true },
+  { id: "delve_kinggold", name: "The King", looks: "The King in gold from head to foot, plate over plate, with a small old man inside it.", isNew: true },
 ];

@@ -836,7 +836,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "gas",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "foot", "gold-off", "gold-on", "wakes", "gas",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
   "hit-later",
   // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
@@ -1024,9 +1024,11 @@ export type BlockLook = { readonly index?: number; readonly place: Place; readon
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
  * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
  */
-export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook;
+export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook | HouseLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
+/** What fell off The King's walking house, by its name there (skin/walker.ts `PIECES`). */
+export type HouseLook = `house:${string}`;
 
 /** The look's parts the fight and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {

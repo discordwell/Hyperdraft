@@ -3,13 +3,12 @@
 // what a deck of 100 to 500 a turn dealt went into Miners and never reached him, and it won 8 of 56.
 
 import type { EnemyState } from "../../../../../packages/core/src/index.ts";
-import { act3FoeId } from "../../../content/act3/foes.ts";
+import { KINGS } from "../../../content/act3/foes.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { armsEmpty, giveBack, heldSaid } from "./holds.ts";
 
 const RANKS = "Close Ranks";
-const THE_KING = act3FoeId("stowe");
-const kingOf = ({ es }: FoeCtx): EnemyState | undefined => es.enc.enemies.find((e) => e.enemy === THE_KING);
+const kingOf = ({ es }: FoeCtx): EnemyState | undefined => es.enc.enemies.find((e) => KINGS.includes(e.enemy));
 
 export const hallminer: Foe = {
   says: () => "He carries what the King took. Fell him: it is yours again, and he falls on the King for his full health.",
