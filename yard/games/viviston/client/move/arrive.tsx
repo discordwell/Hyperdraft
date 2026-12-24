@@ -14,7 +14,7 @@ import { Box, Face, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
 import type { Counted, Steps } from "./numbers.ts";
 import { numbers } from "./numbers.ts";
-import { FLIGHT, lands, leaves, pace, sails } from "./pace.ts";
+import { FLIGHT, lands, leaves, opening, sails } from "./pace.ts";
 import type { Lay, Pressed, Spot } from "./press.ts";
 import { onPress, pressed } from "./press.ts";
 
@@ -164,7 +164,7 @@ function journey(was: Purse, purse: Purse, k: number): Partial<Record<Counted, S
 /** The lights of the city go out, or come on, where they are seen (`look/city/burns.ts`): after a journey as she lies still, else at once. Nothing is seen to change where a step is taken back, or where this is another run. */
 function kindles(before: Observation | null, obs: Observation, was: Purse | null, purse: Purse, undo: boolean): void {
   const days = Math.max(0, purse.day - (was?.day ?? 0)), sailed = before === obs && days > 0;
-  if (before === null || was === null || pace() === 0 || undo || before.city !== obs.city || obs.day < before.day) return burns.set(purse.lights);
+  if (before === null || was === null || opening() === 0 || undo || before.city !== obs.city || obs.day < before.day) return burns.set(purse.lights);
   if (purse.lights === burns.goal()) return;
   const { out, on } = between(burns.goal(), purse.lights, sailed ? days : 0);
   burns.go(out, on, sailed ? sailing(burns.goal(), purse.lights, days).wait : 0);
@@ -174,7 +174,7 @@ export function useNumbers(obs: Observation, purse: Purse): Purse {
   const shown = useSyncExternalStore(numbers.subscribe, numbers.get, numbers.get);
   const now = fighting(obs), lights = useBurning(purse.lights);
   useLayoutEffect(() => {
-    const before = last, was = numbers.get(), press = pressed(), k = pace();
+    const before = last, was = numbers.get(), press = pressed(), k = opening();
     last = { obs, purse };
     kindles(before?.obs ?? null, obs, was, purse, press?.undo === true);
     // Time goes back only where a step is taken back: this is another run.

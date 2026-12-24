@@ -11,7 +11,7 @@ import { faceOf, linesOf } from '../client/face.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { boxPart, cardPart } from '../client/her.ts';
 import { calm, her, placeOf } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
@@ -153,7 +153,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
   useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
   useLayoutEffect(() => {
     if (obs === null || page === null) return;
-    const dock = `${obs.act}:${obs.chart.at}`, was = before?.dock === dock ? before : null, paid = new Map(was?.paid), racks = obs.racks.all, k = pace(), still = k === 0 || calm(); let rest = obs.containers;
+    const dock = `${obs.act}:${obs.chart.at}`, was = before?.dock === dock ? before : null, paid = new Map(was?.paid), racks = obs.racks.all, k = pace(), still = opening() === 0 || calm(); let rest = obs.containers;
     // She is somewhere else: what was on its way there is over.
     if (before !== null && was === null) { due.current = []; crew.current?.recalls(); setOwed(0); setAway(NOTHING); setEmpty(new Map()); }
     // Who stands somewhere stays there; whose place a part has taken is carried over into another one first.
