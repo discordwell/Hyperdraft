@@ -16,6 +16,18 @@ it('what a spell does is read from what happens, not from its costs, its moment 
   expect(does('', 'Look at target opponent\'s hand. You may exile a nonland card from it until this creature leaves the battlefield.')).toBeNull();
 });
 
+// The critic, 2026-12-23: a red skull lay on their Vivien Reid while she was cast, for what she could do turns later.
+it('of what comes to stay only what it does as it arrives is told while it is cast', () => {
+  const cast = (line: string, text: string, targets: string[] = []) => doesOf({ kind: 'spell', text: '', targets } as unknown as Item, { line, text } as Card);
+  expect(cast('Legendary Planeswalker — Vivien', '+1: Look at the top four cards of your library.\n−3: Destroy target artifact, enchantment, or creature with flying.')).toBeNull();
+  expect(cast('Creature — Devil', '{T}: This creature deals 1 damage to any target.')).toBeNull();
+  expect(cast('Artifact Creature — Construct', 'When this creature dies, destroy target creature.')).toBeNull();
+  expect(cast('Creature — Zombie', 'Deathtouch\nWhen this creature enters, destroy target nonblack creature. It can\'t be regenerated.')).toBe('kill');
+  expect(cast('Enchantment — Saga', '(As this Saga enters and after your draw step, add a lore counter. Sacrifice after II.)\nI — Destroy all creatures.\nII — Return a creature card.')).toBe('kill');
+  expect(cast('Enchantment — Aura', 'Enchant creature\nEnchanted creature can\'t attack or block.', ['knight'])).toBe('hold');
+  expect(cast('Sorcery', 'Destroy all creatures.')).toBe('kill');
+});
+
 it('only who comes back at once is seen to leave and come down again', () => {
   const back = (text: string, targets = ['knight']) => blinks({ text: '', targets } as unknown as Item, { text } as Card);
   expect(back('Exile target creature you control, then return it to the battlefield under its owner\'s control.\nRebound (If you cast this spell from your hand, exile it as it resolves.)')).toBe(true);

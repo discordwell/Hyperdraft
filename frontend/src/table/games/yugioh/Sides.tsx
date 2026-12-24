@@ -105,7 +105,7 @@ export function Life({ side }: { side: Side }) {
       {!((loss || taken) && side === 'foe') && <Danger side={side} />}
       {loss && !taken && <span className="yg-loss" data-open={loss.open ? '' : undefined} data-good={loss.by > 0 ? '' : undefined}>{loss.by === 0 ? '?' : `${loss.by > 0 ? '+' : '-'}${Math.abs(loss.by)}`}</span>}
       {board[side].unhurt && (
-        <span className="yg-spared" aria-label={side === 'you' ? 'Your side is spared' : 'Their side is spared'} data-say={`Battle takes no life from ${side === 'you' ? 'you' : 'them'} this turn${board[side].safe ? ', and destroys no monster here' : ''}.`}><Sign name="spared" /></span>
+        <Chip tone="guard" className="yg-spared" label={side === 'you' ? 'Your side is spared' : 'Their side is spared'} say={`Battle takes no life from ${side === 'you' ? 'you' : 'them'} this turn${board[side].safe ? ', and destroys no monster here' : ''}.`}><Sign name="spared" /></Chip>
       )}
     </div>
   );

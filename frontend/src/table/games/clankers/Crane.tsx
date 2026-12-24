@@ -13,7 +13,8 @@ import { programOf } from './beat';
 import { machineSize, standsAt } from './Floor';
 import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
-import { Sign } from './signs';
+import SAID from './said.json';
+import { Hours, Sign, says } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 
 /** Where what hangs on the hook is wanted: at the pointer, or at a place in the hall. */
@@ -440,14 +441,14 @@ const EYES: Record<string, string> = {
 };
 
 /** The sign on its two chains: the shop's face, or the question that is asked. */
-export function Plate({ hall, words, eyes, shop, order }: { hall: Hall; words: ReactNode; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
+export function Plate({ hall, words, tells, eyes, shop, order }: { hall: Hall; words: ReactNode; /** What is told of it where it shows a sign and no words. */ tells: { name: string; says?: string } | null; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
   const { s, phone } = hall, w = phone ? 66 : 128;
   const top = hall.girder * s;
   if (order) return <div className="clk-plate" key={order.id} data-shop={shop} data-order="" data-look={order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
   return (
-    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} style={{ top, left: hall.mid * s, fontSize: (phone ? 13.5 : 19) * s, ...(words ? { maxWidth: (phone ? 250 : 620) * s } : { width: w * s, height: w * 0.42 * s }) }}>
+    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} role={tells ? 'img' : undefined} aria-label={tells?.name} data-say={tells?.says} style={{ top, left: hall.mid * s, fontSize: (phone ? 13.5 : 19) * s, ...(words ? { maxWidth: (phone ? 250 : 620) * s } : { width: w * s, height: w * 0.42 * s }) }}>
       {words ? <span>{words}</span> : (
-        <svg viewBox="-59 -25 118 50" aria-label="[ o_o ]">
+        <svg viewBox="-59 -25 118 50">
           <path d="M-32-14H-41V14H-32M32-14H41V14H32M-6 9H6" />
           <path d={EYES[eyes]} transform="translate(-17 -1)" /><path d={EYES[eyes]} transform="translate(17 -1)" />
         </svg>
@@ -463,9 +464,9 @@ export function Clock({ board, hall }: { board: Clankers; hall: Hall }) {
   const x = across(hall, 'foe', phone ? 62 : 205), y = phone ? 86 : 178;
   return (
     <div className="clk-clock" data-on={left === 0 ? '' : undefined} style={{ left: x * s, top: y * s, fontSize: (phone ? 13 : 27) * s }}
-      title={left > 0 ? `Overtime in ${left} turns: whoever starts a turn then loses workshop` : `Overtime: whoever starts the next turn loses ${loss} workshop`}>
-      <Sign kind="dial" n={left > 0 ? left : `-${loss}`} />
-      <small>{left > 0 ? 'turns to overtime' : 'overtime'}</small>
+      {...(left > 0 ? says(`Overtime in ${left} turn${left > 1 ? 's' : ''}`, SAID.overtime) : says('Overtime', `Whoever starts the next turn loses ${loss} workshop, and more each time.`))}>
+      <Hours n={left > 0 ? left : `-${loss}`} />
+      <small>{left > 1 ? 'turns to overtime' : left ? 'turn to overtime' : 'overtime'}</small>
     </div>
   );
 }

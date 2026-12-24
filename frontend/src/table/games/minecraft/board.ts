@@ -32,6 +32,8 @@ export interface McCard {
   keywords: string[];
   says: string;
   text: string;
+  /** What it says on a card of theirs, to you who read it (kit/sides.ts). */
+  across?: string;
   [key: string]: unknown;
 }
 
@@ -92,6 +94,9 @@ export interface McBoard extends Board {
 export const wakes = (side: Side): boolean => side.bed !== null && typeof side.kept_awake_by !== 'string';
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const MOBS = new Set<Kind>(['folk', 'monster']);
+
+/** A torch has no numbers: one hit puts it out. */
+export const bare = (card: McCard): boolean => card.name === 'Torch';
 
 /** A card a preview may leave half said: only one with a name is drawn. */
 export const known = (card: unknown): card is McCard => typeof (card as McCard | undefined)?.name === 'string';

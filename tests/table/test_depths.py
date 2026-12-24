@@ -151,7 +151,8 @@ def _launched(s: C.Sea, id_: str, depth: int) -> tuple[Any, Any]:
     if id_ not in after.boats:
         return shown["left"], 0
     lies = board(DepthsGame(after), "p1")["cards"][id_]
-    return (shown["power"], shown["left"], shown["loaded"]), (lies["power"], lies["left"], lies["loaded"])
+    told = "power", "left", "loaded", "seen"
+    return tuple(shown[k] for k in told), tuple(lies[k] for k in told)
 
 
 # On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.
@@ -512,6 +513,16 @@ def test_a_boat_held_over_what_it_cannot_fire_at_hears_why():
     game = DepthsGame(s)
     why = {a.targets[0]: a.disabled_reason for a in PORT.legal(game, PORT.decision(game)) if a.source == "Wolf Cub" and a.targets}
     assert "far" in why["Triton"] and "see" in why["Deep Lurker"]
+
+
+def test_a_quick_boat_is_not_told_that_it_has_to_wait():
+    """2026-12-24: launched and with no enemy in sight, Wolf Admiral said "It fires and moves from your next turn on"."""
+    s = sea({"Wolf Admiral": MID, "Wolf Cub": MID}, {"Triton": DEEP})
+    for name in ("Wolf Admiral", "Wolf Cub"):
+        s.boats[name].fresh = True
+    why = {a.source: a.disabled_reason for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.kind == "fire" and a.disabled_reason}
+    assert "see" in why["Wolf Admiral"] and "next turn" not in why["Wolf Admiral"]
+    assert "next turn" in why["Wolf Cub"]
 
 
 def test_no_guards_this_turn_ends_with_the_turn():

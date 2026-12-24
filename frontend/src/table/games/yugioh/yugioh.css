@@ -199,6 +199,7 @@
 /* their whole side, for an attack straight at them */
 .yg-foe { position: absolute !important; z-index: -2; }
 .yg-foe.t-place::after { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(255 70 60 / .34), rgb(255 70 60 / .12)); opacity: 1; }
+.yg-foe.t-place:not([data-can], [data-struck])::after { display: none; } /* nobody can strike there now: it only says why */
 .yg-foe.t-place[data-aimed]::after { background: linear-gradient(rgb(255 60 50 / .5), rgb(255 60 50 / .26)); }
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
@@ -220,12 +221,12 @@
 .yg-loss[data-good] { background: #1c7a5e; box-shadow: 0 .12em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .4); }
 .yg-loss[data-open] { background: var(--yg-chip); color: var(--yg-red); box-shadow: inset 0 0 0 .07em var(--yg-red), 0 .3em .4em rgb(20 20 50 / .4); }
 .yg-loss[data-open][data-good] { color: #1c7a5e; box-shadow: inset 0 0 0 .07em #1c7a5e, 0 .3em .4em rgb(20 20 50 / .4); }
-.yg-danger { position: absolute; left: 3%; bottom: 102%; font-size: calc(40 * var(--s)); pointer-events: auto; }
-.yg-life[data-side=foe] .yg-danger { top: 108%; bottom: auto; }
+:is(.yg-danger, .yg-spared) { position: absolute; left: 3%; bottom: 102%; font-size: calc(40 * var(--s)); pointer-events: auto; }
+.yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { top: 108%; bottom: auto; }
 .yg-danger.yg-late { animation: yg-in .2s .5s backwards; } /* the one who struck is home again first */
 .yg-danger .t-stat[data-change] .t-now { opacity: .5; }
 .yg-danger .t-then { position: static; translate: none; margin-left: .25em; padding: .06em .2em 0; transform: none; }
-.yg-spared { position: absolute; right: 0; top: 0; color: var(--yg-blue); font-size: calc(40 * var(--s)); }
+.yg-danger ~ .yg-spared { margin-left: 5.2em; }
 
 /* ---- decks and graveyards */
 .yg-pile { position: absolute; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; --top: #f3ecdf; --front: #d6cbb8; --side: #b9ad9a; --cut: rgb(28 33 64 / .3); --edge: #fffaf0; }
@@ -548,11 +549,11 @@
 .yg[data-phone] .yg-controls .t-undo { width: 50px; padding: 4px; font-size: 13px; box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
 .yg[data-phone] .yg-corner .yg-controls { height: 100%; gap: 8px; }
 .yg[data-phone] .yg-pile[data-side=foe] > .t-pile .yg-count { bottom: 6%; } /* clear of the monster before it */
-.yg[data-phone] .yg-danger, .yg[data-phone] .yg-life[data-side=foe] .yg-danger { left: 0; top: auto; bottom: -16px; font-size: 20px; }
-.yg[data-phone] .yg-life[data-side=foe] .yg-danger { bottom: -21px; }
+.yg[data-phone] :is(.yg-danger, .yg-spared), .yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { left: 0; top: auto; bottom: -16px; font-size: 20px; }
+.yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { bottom: -21px; }
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; top: auto; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
-.yg[data-phone] .yg-life:has(.yg-danger) { z-index: 3; }
+.yg[data-phone] .yg-life:has(.yg-danger, .yg-spared) { z-index: 3; }
 .yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life[data-side=foe] .yg-loss { left: calc(100% + 4px); top: 12%; }
 .yg[data-phone] .yg-life[data-side=you] .yg-loss { top: 90%; }
@@ -580,10 +581,10 @@
 .yg[data-phone] .yg-question[data-many] .yg-controls:is(*, :has([data-back])) { flex: 0 0 100%; flex-direction: row-reverse; justify-content: center; }
 .yg[data-phone] .yg-question[data-many] .yg-controls .t-button { width: 150px !important; }
 /* What it costs stands behind your piles, where your buttons are gone, and not on the words. */
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-loss, .yg-danger) { left: 57.5vw; top: 0; bottom: auto; font-size: 27px; }
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-danger { font-size: 20px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-loss, .yg-danger, .yg-spared) { left: 57.5vw; top: 0; bottom: auto; font-size: 27px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-danger, .yg-spared) { font-size: 20px; }
 .yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-more { left: auto; right: calc(100% - 100vw + 12px); top: 36px; font-size: 17px; }
-.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:has(.yg-loss, .yg-danger) { z-index: 3; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:has(.yg-loss, .yg-danger, .yg-spared) { z-index: 3; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: min(20cqw, calc(68cqw / max(1, var(--n, 1) - 1))); padding: .16em .14em .08em; } /* as large as what the next card leaves to see */
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
 /* while its weather goes over a phone, the card in the middle steps aside: it would lie over all it is about */

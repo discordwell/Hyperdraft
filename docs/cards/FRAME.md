@@ -47,7 +47,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Hand />` | `you.hand` in a fan that fits. Give it a width; `--t-card-w` sizes the cards. |
 | `<Controls />` | Undo and End turn. **Stand it by your hand.** Without it the frame puts one in the corner. |
 | `<MoveButton move={m}>` | A move that is neither: "Pass", "Draw a card". Resting on it previews it. |
-| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, read by pointing at it, opened by a tap. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). Open, it is a panel beside the pile (see Panels). |
+| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, opened by a tap. Pointing at its picture reads the card on top, pointing at its number says how many lie there and `says`: what lies there, true of a full one as of an empty one. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). Open, it is a panel beside the pile (see Panels). |
 | `<CardFace name art cost left right />`, `<Painting art width />` | A plain face (painting full, `--t-frame` colours it) and a picture: `art` is a path under `/api/pic/`, such as `card/depths/submarine_fleet/x.png`. |
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
@@ -64,7 +64,7 @@ What is told is on a strip of your game's own stuff, in `games/<id>/read.css`: `
 
 What the module says:
 
-- `about(card, id, board)`: `text` (what is printed), `now` (what is on it now), `line` (its kind), `terms` (words it has that its text does not say), `made` (what it is made of, drawn by you).
+- `about(card, id, board)`: `text` (what is printed; where a card is theirs and says "you", its other reading: `toReader(card)` in `kit/sides.ts`), `now` (what is on it now), `line` (its kind), `terms` (words it has that its text does not say), `made` (what it is made of, drawn by you).
 - `says(card, where)`: what the face says already in the `hand`, in a `row`, on the `table`: any of "name", "line", "text". That is not told again.
 - `plain`: words of `terms` that the first two pages explain and the table shows. They are told only when somebody touches them in a card held open.
 
@@ -72,9 +72,11 @@ On an element: `data-small` holds a large thing up with its picture all the same
 
 **A sign that is no card** (an icon, a number, a pile, a place, a button without words) is explained on the same strip by whoever rests a mouse or a finger on where it is drawn. A game has three things to say, on the element that draws it:
 
-- `data-say` (or `title`): what it means, in one or two plain sentences with its number in it. Every word of `terms` in it is explained in turn. No hover handlers and no `note` for that: `note` is only for why something cannot be done.
-- `aria-label`: what it is called, with its number ("Their deck: 23"); it is the strip's heading. A bare number is no name.
-- `data-own-touch` beside `data-say`: a sign on a card that is told of by itself. Every other sign on a card belongs to that card, whose `about().now` says it.
+- `data-say` (or `title`): what it means, in one or two plain sentences with its number in it. That is all that is told: a word of `terms` in it is explained when it is touched (a right click holds the strip open for a mouse). No hover handlers and no `note` for that: `note` is only for why something cannot be done.
+- `aria-label`: what it is called, with its number ("Their deck: 23"). Without a sentence it is told instead, with what `terms` says of the words in it; and its number comes before a sentence that lacks it ("1 money. It pays for cards.", "Matches left: 3. Each breaks into one cell."). A bare number is no name.
+- `data-own-touch` beside `data-say`: a sign on a card that is told of by itself. Every other sign on a card belongs to that card: what it means is a line on the card's strip, and the first one when the sign itself is pointed at.
+
+Of what lies on each other the uppermost is told, a small sign too that lets the pointer through to what lies under it; one that has only a name leaves the answer to a card under it. A plate drawn outside of its card's element wants `data-look` with the card's id. What has been said once (by the card's words, by the sign's name) is not said again, and a word alone on a card's sign is told only if it is one of `terms`, with its meaning.
 
 A finger that has rested as long as one that asks plays, answers and presses nothing when it is lifted, whatever lies under it; a card taken up before stays taken up.
 

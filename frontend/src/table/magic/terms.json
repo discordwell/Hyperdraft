@@ -50,7 +50,7 @@
   "Surveil": "Look at the top cards of your library, and leave each there or put it into your graveyard.",
   "Mill": "Put cards from the top of a library into the graveyard.",
   "Spree": "Choose one or more of its lines, and pay for each.",
-  "Warp": "Cast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.",
+  "Warp": "Cast it for this, and it leaves at the end of the turn. Later you may cast it again from exile.",
   "Harmonize": "Can be cast once more from your graveyard, for this cost. A creature you tap for it pays as much as its power.",
   "Collect evidence": "Exile cards from your graveyard whose mana values add up to this much.",
   "Renew": "From your graveyard: pay this and exile the card, and it does what stands here.",
