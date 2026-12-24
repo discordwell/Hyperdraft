@@ -94,7 +94,7 @@ function storeroom(): EventEntry[] {
   if (firstChoice === undefined || from.length === 0) return [];
   const sure = (firstChoice.sureRelics ?? []).map((id) => relics[id]!.name);
   return [{
-    id: "storeroom", name: "Low security storeroom", kind: "storeroom", act: 1, pic: "glyph:trophy",
+    id: "storeroom", name: "Low security storeroom", kind: "storeroom", act: 1, pic: "section/relics",
     text: `${cap(numberWord(firstChoice.drawRelics ?? from.length))} lockers stand open, with ${numberWord(firstChoice.drawRelics ?? from.length)} of these ${numberWord(from.length)} trophies in them.${sure.length === 0 ? "" : ` At least one of them is ${sure.slice(0, -1).join(", ")} or ${sure.at(-1)}.`}`,
     ways: [...from.map((id): Way => ({ name: relics[id]!.name, gives: relicText({ game, combat: null }, relics[id]!), leads: [`r:${id}`] })), { name: "Leave them", gives: "Nothing" }],
   }];

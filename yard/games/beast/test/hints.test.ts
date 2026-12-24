@@ -6,7 +6,7 @@ import { hintFaults, mistakeOf } from "../../../packages/wiki/src/hints.ts";
 import { game } from "../content/index.ts";
 import { ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
-import { hints } from "../wiki/hints.ts";
+import { HOW, hints } from "../wiki/hints.ts";
 import { enemyParts } from "../wiki/parts.ts";
 
 const foes = Object.values(game.content.enemies);
@@ -30,7 +30,7 @@ describe("the wiki's hints", () => {
   });
 
   it("name nobody where a player reads who has not met it", () => {
-    const early = [...hints.play, ...hints.ways.flatMap((w) => w.lines), ...hints.mistakes].join(" ");
+    const early = [...[...HOW.turn, ...HOW.hard, ...HOW.run].map((s) => `${s.head} ${s.text}`), ...hints.ways.flatMap((w) => w.lines), ...hints.mistakes].join(" ");
     expect(foes.map((f) => f.name).filter((name) => early.includes(name))).toEqual([]);
   });
 

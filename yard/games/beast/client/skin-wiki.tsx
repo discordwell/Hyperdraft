@@ -3,9 +3,16 @@
 // (enamel.tsx) and his pink tape (taped.tsx). A key is pressed, a plate is read, and the tape is on what he has picked. It
 // comes with the wiki and not before it (index.tsx).
 
+import type { ComponentProps, ReactNode } from "react";
+import type { Stills } from "../../../packages/shell/src/cinema/use-still.ts";
+import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import type { WikiFrame } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { GLASS } from "./keys.ts";
+import { Card, useCardPicture } from "./pictured.tsx";
+import { PlaceBehind } from "./room-behind.tsx";
 import { PALETTE } from "./skin/palette.ts";
+import { trophies } from "./skin/site.tsx";
 
 const PLATE = `linear-gradient(${PALETTE.enamelLight}, ${PALETTE.enamel} 55%, ${PALETTE.enamelDark})`;
 /** A plate's ink line and its steel rim. */
@@ -30,7 +37,10 @@ const CSS = `
 .wk .wk-ask:focus-within { box-shadow: inset 0 0 0 4px ${PALETTE.pink}; }
 .wk .wk-ghost { opacity: .72; }
 /* The tape on the section one is in. */
-.wk .wk-tab.wk-on::before { border-radius: 0; transform: rotate(-1.5deg); clip-path: ${TORN}; }
+.wk .wk-tab.wk-on::before { bottom: 4px; border-radius: 0; transform: rotate(-1.5deg); clip-path: ${TORN}; }
+.wk [data-form="phone"] .wk-tab.wk-on::before, .wk[data-form="phone"] .wk-tab.wk-on::before { bottom: 0; }
+/* A floor's wall fills its place, however wide that is. */
+.wk .wk-ground canvas { width: 100% !important; height: 100% !important; }
 /* A key, and the one that is picked. */
 .wk .wk-btn::before { background: ${PALETTE.paper}; }
 .wk.wk-root .wk-btn { color: ${PALETTE.ink}; }
@@ -50,4 +60,32 @@ const CSS = `
 .wk .wk-asks { border-radius: 0; }
 `;
 
-export const DRESS: WikiFrame = { css: CSS };
+// ---- the pictures his pages draw themselves ---------------------------------------------------------------------------
+
+type Look = ComponentProps<NonNullable<WikiFrame["Pic"]>>;
+
+/** A picture drawn on demand; its place is empty until it is there. */
+function Drawn(props: { readonly from: Stills; readonly name: string; readonly otherwise: ReactNode }) {
+  const still = useStill(props.from, props.name);
+  if (still === "none") return props.otherwise;
+  return still === "waiting" ? null : <img alt="" draggable={false} src={still.url} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />;
+}
+
+/** A card's own picture, on its ground until it is drawn. */
+function OfCard(props: Look) {
+  const picture = useCardPicture(props.pic.slice(2));
+  return picture === null ? props.otherwise : <Art artKey={picture} w={props.w} h={props.h} fit="cover" />;
+}
+
+/** Under this height the thing of a section that is a group shows its front one alone (as asked, 2026-12-24). */
+const SMALL = 40;
+
+function Pic(props: Look) {
+  const { pic, w, h, otherwise } = props;
+  if (pic.startsWith("c:")) return <OfCard {...props} />;
+  if (pic.startsWith("r:")) return <Drawn from={trophies} name={pic.slice(2)} otherwise={otherwise} />;
+  if (pic.startsWith("section/")) return <Drawn from={trophies} name={h < SMALL ? `${pic}/small` : pic} otherwise={otherwise} />;
+  return pic.startsWith("bg/") ? <PlaceBehind place={pic} w={w} h={h} /> : otherwise;
+}
+
+export const DRESS: WikiFrame = { css: CSS, Card, Pic };
