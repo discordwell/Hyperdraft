@@ -87,7 +87,7 @@ button.enc-block { --tick: 1.05; }
 .enc-leaves[data-by="right"] { --off: 420px 0; --after: 35ms; }
 .enc-leaves[data-by="bottom"] { --off: 0 320px; --after: 0ms; }
 [data-ends] .enc-leaves { translate: var(--off); visibility: hidden; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--after) * var(--pace)), visibility 0s calc((160ms + var(--after)) * var(--pace)); }
-[data-ends] .enc-leaves [data-enemy-uid] { translate: 0 840px; transition: translate calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
+[data-ends] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
 [data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }

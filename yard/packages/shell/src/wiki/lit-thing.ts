@@ -16,6 +16,8 @@ export type LitThing = {
   readonly says: string;
   /** The words it wears itself, by which it may need no name. */
   readonly wears: string;
+  /** Where those words and numbers stand on it, in shares of its own box, so that no name is written over them. */
+  readonly reads?: readonly Part[];
   /** The card as it is there now. */
   readonly face?: { readonly upgraded: boolean; readonly tier?: number };
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
@@ -23,6 +25,9 @@ export type LitThing = {
   /** Whose it is in the fight, by the plate at its feet (page.ts `data-plate-of`): "e2". */
   readonly who?: string;
 };
+
+/** A part of a box: from its left and its top, how wide and how high, each as a share of the whole. */
+export type Part = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 /** Where a thing stands, in the page's own px, and `seam`: where the plate under a figure begins, which is a place for its name. */
 export type Stands = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly seam?: number };
