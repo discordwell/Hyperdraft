@@ -23,6 +23,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, signOfRule, weightOf } from "./table.tsx";
+import { comersOf, toldMove } from "./stage/comers.ts";
 import { isDeed, isHers } from "./stage/deeds.ts";
 import { CUTS, INTO_HAND, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS, WRITES_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
@@ -47,7 +48,7 @@ function actorOf(block: Block<GameEvent>, within: Within, at: At): number | null
 }
 /** How much of her Shell is still on from last turn. */
 const oldOf = (o: At["obs"] | undefined): number => (viewOf(fightOf(o) ?? {}) as { readonly old?: number } | null)?.old ?? 0;
-const foeAt = (uid: number, at: At) => [at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? []).find((e) => e.uid === uid) ?? null;
+const foeAt = (uid: number, at: At) => [at.before, at.obs].flatMap((o) => ((f) => (f === null ? [] : [...f.enemies, ...comersOf(f)]))(fightOf(o))).find((e) => e.uid === uid) ?? null;
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.uid));
 
@@ -125,7 +126,7 @@ function moveIn(block: Block<GameEvent>, within: Within, at: At): { readonly uid
   const e = uid === null ? null : foeAt(uid, at);
   if (uid === null || e === null) return null;
   const hits = hitsIn(block).filter((h) => h.target.unit === "player" && h.attack);
-  return { uid, move: { foe: e.enemy as string, move: (e.intent?.action as string | undefined) ?? "", hits: hits.length, most: hits.reduce((n, h) => Math.max(n, h.amount), 0), through: hits.some((h) => reached(h) > 0) } };
+  return { uid, move: { foe: e.enemy as string, move: toldMove(fightOf(at.before), uid) ?? (e.intent?.action as string | undefined) ?? "", hits: hits.length, most: hits.reduce((n, h) => Math.max(n, h.amount), 0), through: hits.some((h) => reached(h) > 0) } };
 }
 
 /** What she has hung up until her turn ends, a share of what her shell holds. */
@@ -189,13 +190,6 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     case "busy": return foe === null ? [] : [own("eats", foe, still ? 0 : 240)];
     case "shutIn": return foe === null ? [] : [own("shut", foe, still ? 0 : 160)];
     case "missed": return [own("missed", HERO, 0)];
-    // The same blow once more, though no block of its own says so.
-    case "again": {
-      const it = uid === undefined ? null : foeAt(uid, at);
-      if (foe === null || it === null) return [];
-      const move: Move = { foe: it.enemy as string, move: (it.intent?.action as string | undefined) ?? "", hits: 1, most: e.n, through: false };
-      return [own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
-    }
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0), ...turns(uid, at, 0)];
     case "body": return turns(uid, at, 160);

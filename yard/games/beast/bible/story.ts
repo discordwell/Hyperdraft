@@ -230,6 +230,12 @@ const act1: Scene[] = [
     close: host("He's back in his cell. I can't remember his face, but it's all on camera."),
   },
   {
+    // The act's other boss (2026-12-24): it stands there, and nobody names it before or after. No entry's title for the room.
+    key: "a1-boss-939", act: 1, day: 12, slot: "boss", title: "Quiet, Please", fight: true,
+    opening: host("SCP-939 is at the end of the block. It's blind, and it's listening.", { when: "whispering" }),
+    close: host("SCP-939 is in its cell. You can talk again."),
+  },
+  {
     // 8: the picture is the Beast chalking one mark on the Grey Man's door, his camera set on top of the cage, and Ruth
     // crossing a class out on his page. Beyond them the stair door stands open, and something enormous, all grey hide and
     // eyes, is jammed in the stairwell, trying to get up it. The Doorman has been through already.
@@ -664,6 +670,7 @@ export const story: Bible = {
     { path: "credits/entries/scp-261", text: "\"SCP-261\" (\"Pan-Dimensional Vending\") by Dr Gears, from the SCP Wiki, page scp-261, licensed under CC BY-SA 3.0. The Shop is based on it.", story: false },
     { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
+    { path: "credits/entries/scp-939", text: "\"SCP-939\" (\"With Many Voices\") by Adam Smascher and EchoFourDelta, from the SCP Wiki, page scp-939, licensed under CC BY-SA 3.0. A boss of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     // 2026-12-21, LN709: each famous SCP the game takes is credited as SCP-3125 is, its authors as the research read them
     // (docs/yard/beast/research/entries/entries.json). Act 2's Hard rooms (LN703).

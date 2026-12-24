@@ -122,9 +122,9 @@ function atRest(el: HTMLElement, p: Pose): Pose {
   return { ...p, x: p.x - x, y: p.y - y };
 }
 
-/** Whether an element moves by a style of its own. */
+/** Whether an element moves by a style of its own, or is moved step by step by the page's clock, whose moves stand paused. */
 const movesItself = (el: Element): boolean =>
-  el.getAnimations().some((a) => a !== mine.get(el) && isRunning(a) && a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some((k) => Object.keys(k).some((name) => MOVING.has(name))));
+  el.getAnimations().some((a) => a !== mine.get(el) && (isRunning(a) || a.playState === "paused") && a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some((k) => Object.keys(k).some((name) => MOVING.has(name))));
 
 /** Moves an element, from `by` off where it stands to where it stands: from where a move of now has it, if one has. One that `comes` is seen whole a third of the way there. */
 function move(el: HTMLElement, by: Shift, ms: number, comes = false): Animation {

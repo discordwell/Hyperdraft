@@ -186,10 +186,11 @@ is nothing to read but the cards.
 - **On the stage:** she rides the granite edge of a tram stop. Named first: the press gang's tram, bars on its windows
   and hands out between them. When the Sergeant is down its `doors` open, and the men walk off whistling, and so does
   everybody inside.
-- **The rule:** all fight. When he falls, whatever felled him, every Trooper still up leaves, and the fight is over. For each who leaves, the next Trooper the Pay Wagon calls takes his pay and goes home too: 18 of the
-  Wagon's health spent for nobody.
+- **The rule:** all fight. When he falls, whatever felled him, every Trooper still up leaves, and the fight is over. Each who leaves
+  has been at whoever waits at the act's gate before she gets there, and takes 50 health off him (80 on Regular): the plate he
+  would have pulled off the Pay Wagon and the blow that comes with it, and as much off anybody else who stands there.
 - **Why:** they were pressed. Nobody has paid them, and he is the one who dragged them here.
-- **Pays:** the men she didn't have to fell, and up to two fewer at the act's boss.
+- **Pays:** the men she didn't have to fell, and up to 100 off the act's boss as his fight opens.
 - **There:** a Trooper (18), the Sergeant (39), a Trooper (18), so what runs on from the Sergeant takes a man with it.
   He was to start with 12 Block; the fight is a turn shorter without and costs the same, so he hasn't it.
 - **The turn:** *a spin deck* has 21 with 10 Block: a Trooper down now, or the Sergeant half way. *A grind deck* has 32,
@@ -464,6 +465,9 @@ The rows of what a meeting costs were counted on 23 December while a paid Bailif
 (the same day), and the rooms ask a little more since: on the first 12 boards, by the room alone, Scouts 8.9 health on
 average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. The rest have not been counted again.
 
+(Since 24 December 2026 whoever steps in hits for 3 or 4 on Hard, less than the 11 or 13 told of below, and a man's moves after his
+first hit 2.4 times harder: [level.md](level.md).)
+
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
 > **Landing costs 5 health. Ride on: he takes half the damage, and bites you.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on
@@ -633,7 +637,7 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   is his: 4 health, Block or no Block, unless the landing wins the fight. At the E he is out of
   the fight, and her oldest debt goes with him, as if she had paid it, and its Bailiff with it. If she
   owes nothing he leaves 40 coin. The one who comes last goes down to his own trick alone: a line that ends on another
-  doesn't reach him, he has the rope's sign beside his own, and the board says "Only a landing that ends on his trick
+  doesn't reach him, he has the sign of a man behind a wall beside his own, and the board says "Only a landing that ends on his trick
   reaches him. Else 4 health."
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
@@ -775,7 +779,7 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
   she is over, and two men stand at the edge with their toes in the air. The man over there stands clear of the other
-  two, with the rope's sign on him: the sign of everybody no landing reaches, the Greedygut behind his pots too.
+  two, with the man behind a wall on him: the sign of everybody no landing reaches, the Greedygut behind his pots too.
 - **The rule:** the last of the three stands on the far side. No landing reaches him, nor runs on to him, while another
   of the three is up. Once, before the next two come: a landed line worth 90 to 120, its points times its multiplier, 60 to 80 on Regular, whose
   foes have two thirds of the health, and she is over. It is a long way down and costs her 6 health, Block or no Block;
@@ -1018,7 +1022,8 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
   what he bids. She goes through on one side; the other man's `paddle` goes up, he says it, and then he sees what he has
   bought.
 - **The rule:** her first landing in the fight. If the one it isn't named on still stands, he pays what he holds up, and
-  goes. One holds 35 coin, the other a card already Fixed out of the offer after the fight. Which holds which is over
+  goes. One holds 35 coin, the other a second card after the fight (it was one already Fixed until
+  24 December, when all of Act 3's came to be). Which holds which is over
   their heads.
 - **Why:** she went through one frame and not the other, so it is sold, and the one who has bought it wants it home
   before it rains.
@@ -1207,7 +1212,7 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 **Forks on the map** then read like this:
 - *The Bell Tower or Wanted:* three landings for a tip and a bell on somebody each time, or a fight without your best
   kind.
-- *The Holy Stair or Pressed Men:* a second card for one small landing, or two men fewer at the Pay Wagon for one exact
+- *The Holy Stair or Pressed Men:* a second card for one small landing, or 100 off whoever waits at the gate for one exact
   one.
 - *The Crater or The Larder:* a part, if this deck can stand two rides; or coin for a turn of
   one kind.

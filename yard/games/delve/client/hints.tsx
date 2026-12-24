@@ -14,13 +14,13 @@
 // and the page draws no hint of its own (delve-wiki, 2026-12-21).
 
 import type { Committed } from "../../../packages/shell/src/game.ts";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { Observation } from "../../../packages/core/src/index.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { DelveEvent, DelveObs, Hint, HintId, Model, Shape } from "./shape.tsx";
 import { HINT_IDS } from "./shape.tsx";
-import { pageObs, raisesTo } from "./table.tsx";
+import { pageObs } from "./table.tsx";
 
-/** Each hint's words and where it points, by id (shape.tsx `HINT_IDS`), in the order they show. */
+/** Each hint's words and where it points, by id (shape.tsx `HintId`), in the order they show. */
 export const HINTS: Readonly<Record<HintId, Omit<Hint, "id">>> = {
   lay: { words: "Drag cards onto blocks.", at: { block: 0 } },
   work: { words: "Then press Work.", at: "work" },
@@ -43,11 +43,6 @@ export function firstFightOf(o: Observation): boolean {
   return map.stops.find((s) => s.id === map.at)?.row === 0;
 }
 
-/** The card of a hand whose words say how its raised faces are opened (`PEEK_LINE`): the first that has one, on the first turn of a run's first fight; null on any other. */
-export function peekToldBy(hand: readonly CardFaceView[], o: Observation): CardFaceView | null {
-  return firstFightOf(o) && o.screen.view === "encounter" && o.screen.turn <= 1 ? (hand.find(raisesTo) ?? null) : null;
-}
-
 /** Whether a card laid in the row lies on the seam's face (the course's last block). */
 function faceTaken(o: DelveObs): boolean {
   const turn = o.turn;
@@ -55,6 +50,12 @@ function faceTaken(o: DelveObs): boolean {
   if (turn === null || turn === undefined || face === undefined) return false;
   return o.row.some((l) => l.at <= face.at && face.at <= l.at + (turn.widths[l.uid] ?? 1) - 1);
 }
+
+/**
+ * Whether the row is one to press Work on: two cards lie, or one does and no other fits. As asked, 2026-12-23, after a
+ * stranger whom the lesson told to press Work after one card: its second step waits till then, and nothing is said meanwhile.
+ */
+export const rowReady = (o: DelveObs): boolean => o.row.length > 1 || (o.row.length === 1 && !o.legal.some((l) => l.action.t === "lay"));
 
 /**
  * A hint by its id when this is its moment, else null. `opening`: the first fight's first turn, before any Work (a turn
@@ -65,7 +66,7 @@ function momentOf(id: HintId, o: DelveObs, opening: boolean): Hint | null {
     case "lay":
       return opening && o.row.length === 0 ? { id, ...HINTS.lay } : null;
     case "work":
-      return opening && o.row.length > 0 ? { id, ...HINTS.work } : null;
+      return opening && rowReady(o) ? { id, ...HINTS.work } : null;
     case "dig": {
       // A card in the hand digs the face laid alone (the course's own `reach`: none while the face is covered or frozen;
       // one that needs others laid to its left first is not named), the seam holds ore, and no card laid lies on the face
@@ -84,18 +85,19 @@ function momentOf(id: HintId, o: DelveObs, opening: boolean): Hint | null {
  * The hint the fight's page shows now, or null: the first not done whose moment this is. None while a Work plays, none
  * off a fight's player turn, and none past the run's first fight (screens.json: "Hints inside the first night's fight
  * and the first dig", the first dig being that fight's seam): `lay` and `work` on its first turn, `dig` once a card in
- * the hand can dig. `again`: the player asked for the guide again (Settings), so any fight shows them, done or not.
+ * the hand can dig.
  */
-export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">, again = false): Hint | null {
+export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">): Hint | null {
   const o = pageObs(m);
-  if (o === null || o.turn === null || (m.view?.fired ?? 0) > 0 || (!again && !firstFightOf(o.inner))) return null;
-  const done = again ? [] : (m.hintsDone ?? []);
+  if (o === null || o.turn === null || (m.view?.fired ?? 0) > 0 || !firstFightOf(o.inner)) return null;
+  const done = m.hintsDone ?? [];
   const screen = o.inner.screen;
   const opening = screen.view === "encounter" && screen.turn <= 1;
   for (const id of HINT_IDS) {
     if (done.includes(id)) continue;
     const h = momentOf(id, o, opening);
     if (h !== null) return h;
+    if (id === "work" && opening && o.row.length > 0) return null;
   }
   return null;
 }
@@ -108,6 +110,9 @@ const isDig = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && (
 
 /** The hints done once a step is taken: those done before, and each this step did. */
 export function hintsAfter(step: Pick<Committed<Shape>, "action" | "shown">, done: readonly HintId[]): readonly HintId[] {
-  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" || step.action.t === "move" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
+  const did = (id: HintId): boolean =>
+    id === "lay" ? step.action.t === "lay" || step.action.t === "move"
+    : id === "work" ? step.action.t === "work"
+    : events(step.shown).some(isDig);
   return HINT_IDS.filter((h) => done.includes(h) || did(h));
 }

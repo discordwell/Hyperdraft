@@ -48,7 +48,7 @@ export function withLasting(text: string): Mended {
 const CLOCKED = [
   ["readonly dues: readonly WaveDue[] | null };", "readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };"],
   ["  return underTheWin(v, ", "  v += cameAnyway(ctx.clock, es, w);\n  return underTheWin(v, "],
-  ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es);"],
+  ["v + lastingValue(es)", "v + lastingValue(es) - timeCost(ctx.clock, es)"],
 ] as const;
 
 /** What a won fight's modules are worth, as an open leaf is held under it: before, read of the open fight where a module states none; now lasting.ts's. */
@@ -80,6 +80,32 @@ export function withClock(text: string): Mended {
 export const withWonWorth = (text: string): string =>
   once(text, OPEN_WORTH) ? text.replace(OPEN_WORTH, WON_WORTH).replace('import { lastingValue } from "./lasting.ts";', 'import { lastingValue, wonWorth } from "./lasting.ts";') : text;
 
+const LIVES = /(return es\.enc\.outcome === "loss" \|\| es\.run\.hp <= 0 \? v : )(v \+ lastingValue\(es\)(?: - timeCost\(ctx\.clock, es\))?);/;
+
+/** The text of a build's eval.ts, `withLasting` made, in which a state the run lives in is worth more than a death (loss.ts), or why it cannot be. */
+export function withLossUnder(text: string): Mended {
+  if (text.includes("aboveTheLoss(")) return { text };
+  if (!LIVES.test(text)) return { why: "its leaf is not written as the mend expects" };
+  return { text: `import { aboveTheLoss } from "./loss.ts";\n${text.replace(LIVES, "$1aboveTheLoss($2, w.loss);")}` };
+}
+
+/** The lines of a build's bots.ts where its turn searches begin, and what stands in their place: a death priced under the fight as it stands (loss.ts). */
+const BEGINS = [
+  [
+    "    const result = searchTurn(this.game, sample, this.params, counter);\n    const { ahead } = this.params;\n",
+    "    const params = lossUnder(this.params, (w) => evaluate(es, w));\n    const result = searchTurn(this.game, sample, params, counter);\n    const { ahead } = params;\n",
+  ],
+  ["lookOn(this.game, model, result, this.params, ahead, counter)", "lookOn(this.game, model, result, params, ahead, counter)"],
+  ["takeChoice(es, this.params, counter)", "takeChoice(es, lossUnder(this.params, (w) => evaluate(es, w)), counter)"],
+] as const;
+
+/** The text of a build's bots.ts whose turn searches begin so, or why it cannot be. */
+export function withLossAtRoot(text: string): Mended {
+  if (text.includes("lossUnder(")) return { text };
+  if (!BEGINS.every(([was]) => once(text, was))) return { why: "its turn player is not written as the mend expects" };
+  return { text: `import { evaluate } from "./eval.ts";\nimport { lossUnder } from "./loss.ts";\n${BEGINS.reduce((t, [was, is]) => t.replace(was, () => is), text)}` };
+}
+
 const ROOT = "ctx ?? rootContext(game, root, params, counter);";
 
 /** The text of a build's turn-search.ts whose searches begin with the fight's clock (clock.ts), or why it cannot be. */
@@ -92,7 +118,7 @@ export function withClockAtRoot(text: string): Mended {
 }
 
 /** Files a mend brings that are this checkout's, whatever the build holds; and those the build may have of its own. */
-const LAID = ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts"] as const;
+const LAID = ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts", "loss.ts"] as const;
 const LAID_WHERE_MISSING = ["own-table.ts", "trials.ts", "honest-sample.ts"] as const;
 
 /** The files a mend is made of: a row's kit names them too (kit.ts `kitHash`), since they decide what the search sees. */
@@ -123,7 +149,9 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): { r
   for (const name of LAID) put(name, readFileSync(join(from, name), "utf8"));
   for (const name of LAID_WHERE_MISSING) if (!existsSync(join(src, name))) put(name, readFileSync(join(from, name), "utf8"));
   put("model.ts", model);
-  put("eval.ts", withWonWorth(clock ? timed.text : leaf));
+  put("eval.ts", must("eval.ts", withLossUnder(withWonWorth(clock ? timed.text : leaf))));
+  const bots = withLossAtRoot(text("bots.ts"));
+  if ("text" in bots) put("bots.ts", bots.text);
   if (clock) put("turn-search.ts", root.text);
   return { clock };
 }

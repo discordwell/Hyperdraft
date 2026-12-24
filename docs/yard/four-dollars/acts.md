@@ -63,7 +63,7 @@ The owner's principle, for every deckbuilder: count the acts. In Harrow an act i
 
 The first number is how much a run gains by it, 1 to 5.
 
-1. **5: somebody answers the pitch.** **Done**, in twelve fights of Acts 2 and 3: the table "A man who goes for the case and not for you" in `fights.md` says who does what and what holds him. On the boards of real runs on Hard (about 30 a fight) the Undertaker costs 17 health where he cost 10, Benny 18 for 15, Crates 12 for 9; the Raid Wagon, the Wire Chief and the Mayor cost what they did. The test player gives the answer in 1 turn of 8 that he could. Made to give it every time, he loses less in five of six: the Undertaker 14 for 17, Benny 14 for 18, the Raid Wagon 10 for 13, Glass Plates 16 for 18, Crates 11 for 12, the Wire Chief the same. So an answer is worth a little more than he thinks, and which is right hangs on the board. In four rooms it still made no odds, so more hangs on it there: Benny's drink and his money buy a slow turn, the light in Glass Plates and the doorway at Lindauer's come with a blow, and the Other Mr. Sloane signs a turn sooner and then goes for the drawer. One turn played on both ways by the quick test player, four deals a side, in health for giving him the card (`tools/level/bench.ts worth`): Benny's drink from 23 better to 10 worse, his money 6 better to nothing, the doorway 23 better to 18 worse, Sloane's signature 18 better to nothing, the light 6 better.
+1. **5: somebody answers the pitch.** **Done**, in eleven fights of Acts 2 and 3: the table "A man who goes for the case and not for you" in `fights.md` says who does what and what holds him. On the boards of real runs on Hard (about 30 a fight) the Undertaker costs 17 health where he cost 10, Benny 18 for 15, Crates 12 for 9; the Raid Wagon, the Wire Chief and the Mayor cost what they did. The test player gives the answer in 1 turn of 8 that he could. Made to give it every time, he loses less in five of six: the Undertaker 14 for 17, Benny 14 for 18, the Raid Wagon 10 for 13, Glass Plates 16 for 18, Crates 11 for 12, the Wire Chief the same. So an answer is worth a little more than he thinks, and which is right hangs on the board. In three rooms it still made no odds, so more hangs on it there: Benny's drink and his money buy a slow turn, and the light in Glass Plates and the doorway at Lindauer's come with a blow. The Other Mr. Sloane was the twelfth until 2026-12-24: whoever could answer him was never touched by him, and now he goes for you alone. One turn played on both ways by the quick test player, four deals a side, in health for giving him the card (`tools/level/bench.ts worth`): Benny's drink from 23 better to 10 worse, his money 6 better to nothing, the doorway 23 better to 18 worse, the light 6 better.
 2. **4: a way to save a pitch.** **Done.** The Fix Is In keeps your unused spend limit as well as your Paired cards. The test player gets nothing by it (15 fights a side), because he never leaves a pitch unused; it is for a player who saves for a turn. Where: `cards/fixer.ts`.
 3. **3: Jimmy brings the room back with the cards.** **Done.** "The cards you spent last turn come back to your hand, Paired" gained a deck nothing: 0.0 turns, 0.5 health (60 fights, give or take 0.1 and 1.2). With "Your spend limit is 1 higher this turn" the same fights are over 0.3 turns sooner and cost 2.4 less (give or take 0.1 and 1.6). No other card gives back what was pitched.
 4. **3: the test player's price list.** A card 41, an energy 28, a pitch 28 (`packages/sim/policy/run-policy.json`). Turn it round, near 15, 30 and 45, and count the offers again before any other card is changed for being passed. Every page that says "nobody took it" leans on this list.
@@ -100,7 +100,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Pass the Hat | common | 1 |  |  |  |  | 3.4 > 4.5 | 1.8 > 2.6 | 0 (97) | 31 / 34 / 35 | 11 of 14 | 2 symbols |
 | Throw Him Out | uncommon | 2 | 0.3 > 0.6 |  |  |  | 3.4 | 1.6 > 2 | 0.1 (15) | 35 / 21 / 44 | 1 of 5 | 2 symbols |
 | Talk Him Down | common | 1 | 0 > 1.4 |  |  | 1.6 | 1 | 1.6 > 3 | 0.4, denies 0.7 (109) | 50 / 8 / 42 | 5 of 9 |  |
-| Theory | uncommon | 1 | 0 > 0.3 |  |  |  | 3.2 | 1.6 > 1.9 | 0 (62) | 48 / 10 / 42 | 5 of 7 | 2 symbols |
+| Hit Him with Everything | uncommon | 1 | 0 > 0.3 |  |  |  | 3.2 | 1.6 > 1.9 | 0 (62) | 48 / 10 / 42 | 5 of 7 | 2 symbols |
 | Jack of All Trades | uncommon | 0, Exhaust | 1.9 > 2.1 |  |  |  |  | 1.6 > 1.9 | 2 (25) | 46 / 43 / 11 | 4 of 6 | 2 symbols; pitched: +0.5 |
 | Bathtub Gin | uncommon | 0, Exhaust > 0 | 1.5 |  |  |  | 1 | 1.5 | 1.5 (29) | 63 / 22 / 15 | 2 of 3 | Drink 2; pitched: size 2.1 |
 | Called Shot | common | 1 |  |  |  |  | 3 > 6 | 1.5 > 3.8 | 0 (58) | 66 / 24 / 10 | 3 of 10 | next turn; 2 symbols |
@@ -146,10 +146,10 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Combination | uncommon | 1 |  |  |  |  | 1.8 > 3.8 | 0.6 > 2.1 |  |  | 1 of 2 |  |
 | Pile On | uncommon | 1 |  |  |  |  | 1.8 > 2.3 | 0.6 > 1 |  |  | 0 of 6 | 2 symbols |
 | Brass Tacks | common | 1 | 0.1 |  |  |  | 1.7 > 2.5 | 0.6 > 1.2 | 0.1 (45) | 63 / 8 / 28 | 2 of 14 |  |
-| Inside Man | common | 1 | 0.3 |  |  |  | 1.4 | 0.6 | 0.5 (25) | 24 / 34 / 42 | 7 of 13 | 2 symbols; 3 symbols |
+| Lie Low | common | 1 | 0.3 |  |  |  | 1.4 | 0.6 | 0.5 (25) | 24 / 34 / 42 | 7 of 13 | 2 symbols; 3 symbols |
 | Knock Down, Drag Out | uncommon | 2 > 1 |  |  |  |  | 2.4 | 0.6 > 1.1 | 0.1 (8) | 24 / 33 / 42 | 0 of 7 | 2 symbols |
 | Cheap Shot | common | 1 > 0 |  |  |  |  | 1.8 | 0.6 > 1.1 | 0 (17) | 65 / 27 / 8 | 1 of 5 | 2 symbols |
-| Shake Him Down | common | 1 | 0.6 |  |  |  | 1 > 1.5 | 0.6 > 0.9 | 0.4 (26) | 42 / 24 / 34 | 1 of 5 | 2 symbols |
+| Shake the Truth Out | common | 1 | 0.6 |  |  |  | 1 > 1.5 | 0.6 > 0.9 | 0.4 (26) | 42 / 24 / 34 | 1 of 5 | 2 symbols |
 | Every Angle | uncommon | 1 |  |  |  |  | 1.7 > 2.4 | 0.6 > 1.1 | 0 (24) | 29 / 17 / 54 | 2 of 7 | 2 symbols |
 | Applejack | common | 0 |  | 0 > 0.5 |  |  | 1.4 | 0.5 > 1 | 0 (45) | 56 / 12 / 32 | 3 of 9 | Drink |
 | Big Score | rare | 2, Exhaust | 0 > 0.5 | 0.8 |  |  |  | 0.5 > 1 | 1.2 (27) | 45 / 35 / 20 | 4 of 9 | to the end of the case; 2 symbols |
@@ -167,7 +167,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Marked Bill | uncommon | 0, Exhaust | 0.6 > 1 | 0.1 |  |  |  | 0.4 > 0.9 | 1 (8) |  | 0 of 2 | 2 symbols |
 | Rumor Mill | uncommon | 1 |  |  |  |  | 1.6 > 2.6 | 0.4 > 1.2 |  |  | 0 of 5 | 2 symbols |
 | Two Fingers | common | 0 | 0.9 > 1.2 |  |  |  |  | 0.4 > 0.7 | 1 (36) | 75 / 2 / 23 | 0 of 15 | Drink; pitched: +0.5 |
-| By the Book | common | 1 | 0 > 1 |  |  |  | 1.5 | 0.4 > 1.4 | 0 (48) | 34 / 30 / 36 | 5 of 8 | 3 symbols |
+| Unfinished Business | common | 1 | 0 > 1 |  |  |  | 1.5 | 0.4 > 1.4 | 0 (48) | 34 / 30 / 36 | 5 of 8 | 3 symbols |
 | Kidney Punch | common | 1 |  |  |  |  | 1.5 > 2 | 0.4 > 0.8 |  |  | 0 of 9 | 2 symbols |
 | Sweat Him | uncommon | 1 | 0.4 > 1 |  |  |  | 1 | 0.4 > 1 | 1.3 (11) |  | 0 of 4 |  |
 | Gumshoe | start | 1 |  |  |  |  | 1.5 > 2.6 | 0.4 > 1.2 | 0 (381) | 47 / 27 / 26 |  | 2 symbols |
@@ -247,7 +247,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Red Eye | common | 0 | 0.5 |  |  |  |  | -0.5 > 0 | 0.5 (44) | 79 / 5 / 16 | 4 of 14 | 1 exposed on you; Drink |
 | Blue Pencil | uncommon | 1 | 0.2 |  |  |  |  | -0.5 > -0.6 |  |  | 0 of 3 | thins |
 | Second Look | uncommon | 1 |  |  |  |  |  | -0.7 |  |  | 0 of 8 |  |
-| See Through Him | common | 1 | 0 > 0.8 |  |  |  |  | -0.7 > 0 | 0.7 (20) | 43 / 33 / 24 | 1 of 7 | symbols wild; 3 symbols |
+| Anything Goes | common | 1 | 0 > 0.8 |  |  |  |  | -0.7 > 0 | 0.7 (20) | 43 / 33 / 24 | 1 of 7 | symbols wild; 3 symbols |
 | Stool Pigeon | uncommon | 1 | 2 > 4.1 |  |  |  |  | -0.8 > 1.3 |  |  | 1 of 7 | they get Grit; 2 symbols |
 | Follow the Trail | uncommon | 2 > 1 | 0.1 |  |  |  |  | -1.2 > -0.7 |  |  | 0 of 5 |  |
 | Closing Argument | rare | 1, its place | 0 > 1 |  |  |  | 3.3 | 5.1 > 6.1 | 0 (282) | 35 / 18 / 47 | 6 of 12 | 2 symbols |
@@ -256,7 +256,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | The Long Con | uncommon | 1, its place > 0, its place |  |  |  |  | 2.1 | 2.9 > 3.4 | 0 (407) | 45 / 15 / 39 | 10 of 10 | 2 symbols |
 | Airtight Case | uncommon | 2, its place > 1, its place |  |  |  |  | 2.1 | 2.6 > 3.1 | 0 (772) | 43 / 9 / 48 | 16 of 22 |  |
 | Last Man Standing | rare | 2, its place |  |  |  |  | 2.1 > 4.1 | 2.6 > 6.1 | 0 (298) | 64 / 18 / 18 | 5 of 8 | 2 symbols |
-| Cut Me In | uncommon | 1, its place |  |  |  |  | 1.7 > 3.8 | 2.3 > 6 | 0 (170) | 71 / 9 / 20 | 3 of 3 | 2 symbols |
+| Everybody Gets Theirs | uncommon | 1, its place |  |  |  |  | 1.7 > 3.8 | 2.3 > 6 | 0 (170) | 71 / 9 / 20 | 3 of 3 | 2 symbols |
 | Hothead | uncommon | 2, its place |  |  |  |  | 2 > 2.6 | 2.3 > 3.4 | 0 (363) | 43 / 13 / 44 | 13 of 17 |  |
 | Ricochet | uncommon | 1, its place |  |  |  |  | 1.5 > 2.7 | 1.9 > 4.1 |  |  | 0 of 3 |  |
 | Con Artist | rare | 1, its place > 0, its place |  |  |  |  | 1.5 | 1.9 > 2.4 | 0 (103) | 52 / 10 / 38 | 2 of 24 |  |
@@ -270,7 +270,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | Two-Timer | rare | 2, its place | 0 > 1 | 1 |  |  |  | 1.1 > 2.1 |  |  | 0 of 7 | 2 symbols |
 | Old Partner | rare | 2, its place > 1, its place |  | 1 |  |  |  | 1.1 > 1.6 | 0.1 (52) |  | 1 of 10 | 2 symbols |
 | Double Entry | rare | 2, its place | 0 > 1 | 0.8 |  |  |  | 0.7 > 1.7 |  |  | 0 of 12 | 2 symbols |
-| Word Gets Around | uncommon | 1, its place |  |  |  |  | 0.8 > 2.9 | 0.7 > 4.3 | 0 (17) |  | 1 of 10 |  |
+| Words Cut Deep | uncommon | 1, its place |  |  |  |  | 0.8 > 2.9 | 0.7 > 4.3 | 0 (17) |  | 1 of 10 |  |
 | Working Stiff | uncommon | 1, its place |  |  |  |  | 0.7 > 1.8 | 0.5 > 2.5 | 0 (124) | 75 / 9 / 16 | 2 of 5 | 2 symbols |
 | Case Board | rare | 1, its place |  | 0.5 > 1.2 |  |  |  | 0.5 > 2.1 |  |  | 0 of 4 | 2 symbols |
 | Long Memory | rare | 1, its place |  | 0.5 |  |  | 0 > 4.1 | 0.4 > 7.8 |  |  | 0 of 9 | 2 symbols |

@@ -124,9 +124,9 @@ describe("P-rules: the course's close and the forge (S45)", () => {
       const left = forgeApply({ game: fixture, state: s, log: createLog(false) }, { ore, free }, o.payload);
       return [o.name.replace(/ #\d+/, ""), o.price, s.run.deck[uid]!.tier, left];
     };
-    expect(rise("tor", 1, { 2: 3 })).toEqual(["Forge Keld's Heirloom (stone) to lake-iron", "3 bluesilver ore", 3, { ore: { 2: 0 }, free: 0 }]);
-    expect(rise("salttor", 2, { 3: 4 })).toEqual(["Forge Keld's Heirloom (bluesilver) to roots-metal", "4 lake-iron ore", 4, { ore: { 3: 0 }, free: 0 }]);
-    expect(rise("tor", 1, {}, 1)).toEqual(["Forge Keld's Heirloom (stone) to lake-iron", "no ore", 3, { ore: {}, free: 0 }]);
+    expect(rise("tor", 1, { 2: 3 })).toEqual(["Raise Keld's Heirloom (level 1) to level 3", "3 bluesilver ore", 3, { ore: { 2: 0 }, free: 0 }]);
+    expect(rise("salttor", 2, { 3: 4 })).toEqual(["Raise Keld's Heirloom (level 2) to level 4", "4 lake-iron ore", 4, { ore: { 3: 0 }, free: 0 }]);
+    expect(rise("tor", 1, {}, 1)).toEqual(["Raise Keld's Heirloom (level 1) to level 3", "no ore", 3, { ore: {}, free: 0 }]);
     // The ore is still a harder metal than the card, and nothing rises past the last.
     expect([rise("tor", 2, { 2: 9 }), rise("salttor", 3, { 4: 6 })?.[2]]).toEqual([null, 4]);
   });
@@ -138,7 +138,7 @@ describe("P-rules: the course's close and the forge (S45)", () => {
     expect([freeOf(owed), freeOf({ ore: {} })]).toEqual([1, 0]);
     const menu = forgeMenu(fixture, s.run, owed);
     // Act 1's seams are bluesilver: the stone Pick is raised for nothing; the bluesilver Brace is not.
-    expect(menu.map((o) => [o.payload, o.name.replace(/ #\d+/, ""), o.price])).toEqual([[`raise:${pick}`, "Forge Pick (stone) to bluesilver", "no ore"]]);
+    expect(menu.map((o) => [o.payload, o.name.replace(/ #\d+/, ""), o.price])).toEqual([[`raise:${pick}`, "Raise Pick (level 1) to level 2", "no ore"]]);
     const after = forgeApply({ game: fixture, state: s, log: createLog(false) }, owed, `raise:${pick}`);
     expect([after, s.run.deck[pick]!.tier, forgeMenu(fixture, s.run, after)]).toEqual([{ ore: {}, free: 0 }, 2, []]);
     // In the second act a raise owed reaches lake-iron.

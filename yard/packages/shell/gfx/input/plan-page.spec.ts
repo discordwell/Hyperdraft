@@ -100,6 +100,25 @@ test("a press on the map moves the ring at once, and the chances of the new way 
   expect(bars, "a bar for each stop of the way he set").toBe(stops);
 });
 
+test("the strip stands as the build wrote it, and a thing no stop offers leaves it as it was", async ({ page }) => {
+  const got = await page.goto(`${SUBPATH}plan.html`);
+  test.skip(got?.ok() !== true, "the game has no page to plan a run from");
+  const strip = () => page.evaluate(() => [document.querySelector(".pl-picked")!.textContent, document.querySelector(".pl-bars")!.innerHTML]);
+  const built = await page.evaluate((html) => {
+    const as = new DOMParser().parseFromString(html, "text/html");
+    return [as.querySelector(".pl-picked")!.textContent, as.querySelector(".pl-bars")!.innerHTML];
+  }, await got!.text());
+  expect(built[0]).not.toBe("");
+  expect(await strip()).toEqual(built);
+  // Regression (2026-12-23): a card he starts with, which no stop offers, put its name over the chances of the one before it.
+  const none = page.locator(".pl-list:first-of-type > .pl-row:has(.pl-from)").first();
+  test.skip((await none.count()) === 0, "a stop offers everything in this game's lists");
+  await page.locator(`[data-tab="${await none.evaluate((r) => r.closest<HTMLElement>(".pl-view")!.dataset["view"]!)}"]`).click();
+  await none.click({ position: { x: 4, y: 4 } });
+  await expect(none).toHaveAttribute("data-open", "");
+  expect(await strip()).toEqual(built);
+});
+
 test("what a way pays in all is of the way he has set", async ({ page }) => {
   const got = await page.goto(`${SUBPATH}plan.html`);
   test.skip(got?.ok() !== true, "the game has no page to plan a run from");

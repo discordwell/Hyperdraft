@@ -259,10 +259,10 @@ for (const size of SIZES) {
       const was = await revision(page);
       const at = await centreOf(page, '[data-card-zone="hand"]');
       await hold(page, f, at);
-      // A game that reads a held card only while the finger is down gives both on the sheet of the card a tap picks.
+      // A game that reads a held card only while the finger is down gives both on the sheet a hold on the card picked opens.
       if ((await page.waitForSelector("[data-explain], [data-region=sheet]", { timeout: 1000 }).catch(() => null)) === null) {
         await tap(f, at);
-        await tapOn(page, f, "[data-control=band-face]");
+        await hold(page, f, at);
       }
       const WAY = "[data-explain] [data-tip-wiki], [data-region=sheet] [data-control=card-page]";
       // The game's explanation of the card, or the sheet it reads a held card on.

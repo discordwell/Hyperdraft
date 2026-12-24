@@ -198,6 +198,8 @@ const RULES: Readonly<Record<string, string>> = {
   follows: sign(k("bone", 6, 22, 40, 10, 58, 66, 24, 78), l(18, 32, 38, 25), l(23, 46, 43, 39), k("red", 42, 34, 78, 26, 90, 82, 54, 90), l(54, 46, 74, 42), l(57, 60, 77, 56)),
   // A hand held out, and the shell that goes into it.
   offers: sign(at(24, 0, 0.5, 0, WHOLE), m("bone", 8, 60, 8, 60, 30, 58, 44, 66, 62, 64, 70, 62, 84, 50, 92, 56, 86, 70, 64, 88, 32, 90, 8, 86, 8, 86) + l(40, 76, 56, 76, 68, 66), k("umber", 2, 56, 18, 56, 18, 90, 2, 90)),
+  // The boathook, in at the one place where her shell is open.
+  knows: sign(WHOLE, m("ink", 40, 34, 40, 34, 56, 24, 64, 38, 52, 54, 52, 54), w("umber", 10, 3, 93, 30, 62, 50, 40), star("red", 52, 38, 17), w("bone", 8, 38, 54, 53, 37)),
   // The sand has still to run down.
   inTurns: sign(m("bone", 24, 16, 24, 16, 72, 16, 72, 16, 68, 34, 53, 48, 68, 62, 72, 80, 72, 80, 24, 80, 24, 80, 28, 62, 43, 48, 28, 34), fold("ochre", 28, 24, 28, 24, 68, 24, 68, 24, 64, 34, 48, 47, 32, 34), z("ochre", 4, 48, 46, 48, 66), k("umber", 14, 5, 82, 5, 82, 18, 14, 18), k("umber", 14, 78, 82, 78, 82, 91, 14, 91)),
   // A break, and the stitches over it.

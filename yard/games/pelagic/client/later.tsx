@@ -6,7 +6,7 @@
 // for it again (packages/shell/test/first-script.test.ts).
 
 import { useState } from "react";
-import type { CueTable, Drawn, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { CueTable, Drawn, GameClient, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Later, Now } from "../../../packages/shell/src/app/later.ts";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
@@ -79,6 +79,9 @@ export function SettingsPage(props: ViewProps<Shape>) {
 export const fightKeys: NonNullable<Views<Shape>["keys"]> = (e, m, send) => DEEP.now().it?.fightKeys(e, m, send) ?? false;
 
 export const sceneOf: Views<Shape>["stage"] = (m, box) => DEEP.now().it?.sceneOf(m, box) ?? null;
+
+/** What stands over a foe now, for the wiki (`WikiParts.meant`): it is asked over a fight's own page alone, which is here by then. */
+export const meantBy: NonNullable<NonNullable<GameClient<Shape>["wiki"]>["meant"]> = (o, foe) => DEEP.now().it?.meantBy(o, foe) ?? null;
 
 /** What a step looks and sounds like (beats.tsx). None is taken before the page it is taken on is here. */
 export const cues: CueTable<Shape> = {

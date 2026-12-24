@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { glimpse, light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -34,27 +34,31 @@ function wall(pen: Pen): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#4a4845", "#3f3d3b", "#343230"));
   for (let k = 0; k < 70; k++) { const x = -1920 + random() * 3840, y = random() * FLOOR, r = 60 + random() * 190; b.glow(x, y, r, r * 0.6, random() > 0.5 ? "#8a83761c" : "#5a6a7a18"); }
   // The days, five to a bundle, line under line; some rows by a shorter arm, some by a hand in a hurry.
-  const him = new Path2D(SHAPE);
+  // Six sticks of chalk, each stick's strokes drawn at once: bundle by bundle they took two seconds (2026-12-23).
+  const him = new Path2D(SHAPE), sticks = Array.from({ length: 6 }, (): (readonly [x0: number, y0: number, x1: number, y1: number])[] => []);
   for (let y = 6; y < FLOOR - 20;) {
     const high = 26 + random() * 16;
     let x = -1920 + random() * 40;
     while (x < 1920) {
-      const lean = (random() - 0.5) * 5, strong = 0.42 + random() * 0.5, five = random() > 0.03, step = 8.4;
+      const lean = (random() - 0.5) * 5, stick = sticks[Math.floor(random() * sticks.length)]!, five = random() > 0.03, step = 8.4;
       if (free(x + 20, y + high / 2)) {
-        pen.globalAlpha = strong;
-        pen.strokeStyle = "#efe9dc";
-        pen.lineWidth = 2.6 + random() * 1.2;
-        pen.lineCap = "round";
-        pen.beginPath();
-        for (let k = 0; k < (five ? 4 : 1 + Math.floor(random() * 3)); k++) { pen.moveTo(x + k * step + lean, y + random() * 3); pen.lineTo(x + k * step, y + high - random() * 4); }
-        if (five) { pen.moveTo(x - 7, y + high * 0.76); pen.lineTo(x + 3 * step + 9, y + high * 0.22); }
-        pen.stroke();
-        pen.globalAlpha = 1;
+        for (let k = 0, days = five ? 4 : 1 + Math.floor(random() * 3); k < days; k++) stick.push([x + k * step + lean, y + random() * 3, x + k * step, y + high - random() * 4]);
+        if (five) stick.push([x - 7, y + high * 0.76, x + 3 * step + 9, y + high * 0.22]);
       }
       x += 4 * step + 14 + random() * 7;
     }
     y += high + 9;
   }
+  pen.strokeStyle = "#efe9dc";
+  pen.lineCap = "round";
+  for (const [k, strokes] of sticks.entries()) {
+    pen.globalAlpha = 0.46 + k * 0.085;
+    pen.lineWidth = [3.3, 2.7, 3.7, 2.9, 3.5, 3.1][k]!;
+    pen.beginPath();
+    for (const [x0, y0, x1, y1] of strokes) { pen.moveTo(x0, y0); pen.lineTo(x1, y1); }
+    pen.stroke();
+  }
+  pen.globalAlpha = 1;
   // Him: clean wall, chalk dust lying thick along his edge.
   pen.save();
   pen.translate(HIM.x, FLOOR);
@@ -85,27 +89,13 @@ export const nine: Room = {
     color += shine(pos, vec2(.02,.1)) * .07;
     return color * (.93+.14*grit) * (1. - .62*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const w = 80, h = 190;
-    const hangs = patch({ x: BULB.x - w / 2, y: 0, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2, 0); bulb(pen); }) }));
-    const glow = patch({ x: BULB.x - 520, y: -360, w: 1040, h: 1000 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // As the light comes back from its second dip he is there, a step to the side, and is not.
-    const there = { x: HIM.x + 74, y: FLOOR - HIM.h, w: 190, h: HIM.h };
-    const him = patch(there, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(there.w, there.h, (pen) => {
-      pen.translate(there.w / 2, there.h);
-      pen.scale(HIM.h / 100, HIM.h / 100);
-      pen.fillStyle = "#08080a";
-      pen.fill(new Path2D(SHAPE));
-    }) }));
-    return (time) => {
-      const a = 0.035 * Math.sin(time * 1.6), t = time % 9.3;
-      hangs.rotation.z = a;
-      hangs.position.set((BULB.x + (h / 2) * Math.sin(a)) / 100, (540 - (h / 2) * Math.cos(a)) / 100, hangs.position.z);
-      // It dips, twice, and thinks better of it.
-      const dips = (t > 5 && t < 5.09) || (t > 5.22 && t < 5.36);
-      glow.material.opacity = dips ? 0.05 : 0.22 + 0.015 * Math.sin(time * 11);
-      hangs.material.color.setScalar(dips ? 0.55 : 1);
-      him.visible = t > 5.22 && t < 5.42;
-    };
-  },
+  moves: [
+    { w: 1040, h: 1000, at: [BULB.x, 140], color: light, lit: true, does: shines({ seen: 0.22, by: 0.012, every: 3.9, dips: 9.3 }) },
+    // While the light is down he is there, a step to the side, and then he is not.
+    {
+      w: 190, h: HIM.h, at: [HIM.x + 169, FLOOR], hold: [95, HIM.h], does: glimpse({ seen: 0.9, dips: 9.3 }),
+      paint(pen) { pen.translate(95, HIM.h); pen.scale(HIM.h / 100, HIM.h / 100); pen.fillStyle = "#08080a"; pen.fill(new Path2D(SHAPE)); },
+    },
+    { w: 80, h: 190, at: [BULB.x, 0], hold: [40, 0], does: swing({ by: 0.035, every: 3.9 }), paint(pen) { pen.translate(40, 0); bulb(pen); } },
+  ],
 };

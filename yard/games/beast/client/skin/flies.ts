@@ -68,6 +68,18 @@ const SHAPES: Readonly<Record<Burst['shape'], () => THREE.BufferGeometry>> = {
   note: () => flat([[-.9, -1], [-.2, -1], [-.05, -.7], [-.05, .75], [.8, .45], [.8, .8], [-.2, 1.15], [-.35, 1.15], [-.35, -.35], [-.9, -.45]]),
 };
 
+const plain = (color: number, light = false) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...(light ? { blending: THREE.AdditiveBlending } : {}) });
+const starOf = () => new THREE.Mesh(starred(11, .58), plain(0xffe9a0));
+// A cone of light from his hand to what he points it at.
+const beamOf = () => new THREE.Mesh(flat([[0, .06], [1, .36], [1, -.36], [0, -.06]]), plain(0xfff2b0, true));
+function piecesOf(b: Burst): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(SHAPES[b.shape](), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), b.many), color = new THREE.Color();
+  for (let index = 0; index < b.many; index++) mesh.setColorAt(index, color.setHex(b.colours[index % b.colours.length]!));
+  return mesh;
+}
+/** One of each kind that flies here, for the stage to have drawn beforehand (theatre.tsx `makeAhead`): the rings and the dark are drawn as the star is, and one burst as another. */
+export const eachFly = (): THREE.Object3D => new THREE.Group().add(starOf(), beamOf(), piecesOf(BURSTS.sparks!));
+
 export type Flies = {
   /** Draws `name` at `t` through the act: from his `hand` to the `goal`, he himself at `feet`, facing `face`. */
   readonly show: (name: FlyName, t: number, hand: THREE.Vector3, goal: THREE.Vector3, feet: { readonly x: number }, face: 1 | -1) => void;
@@ -75,7 +87,6 @@ export type Flies = {
 };
 
 export function makeFlies(root: THREE.Object3D): Flies {
-  const plain = (color: number, light = false) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...(light ? { blending: THREE.AdditiveBlending } : {}) });
   const hide = <T extends THREE.Object3D>(thing: T): T => { thing.visible = false; thing.frustumCulled = false; root.add(thing); return thing; };
   // Built when an act first needs them: a figure that never plays a card (the title's, a book's) carries none.
   const bursts = new Map<FlyName, THREE.InstancedMesh>();
@@ -94,9 +105,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
     if (t < starts || u >= 1) return;
     let mesh = bursts.get(name);
     if (mesh === undefined) {
-      mesh = hide(new THREE.InstancedMesh(SHAPES[b.shape](), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), b.many));
-      const color = new THREE.Color();
-      for (let index = 0; index < b.many; index++) mesh.setColorAt(index, color.setHex(b.colours[index % b.colours.length]!));
+      mesh = hide(piecesOf(b));
       bursts.set(name, mesh);
     }
     mesh.visible = true;
@@ -143,7 +152,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
     if (name === 'bang' || name === 'boom' || name === 'clang' || name === 'flash' || name === 'tap') {
       const u = (t - .5) / (name === 'tap' ? .12 : name === 'boom' ? .25 : .17);
       if (u >= 0 && u < 1) {
-        star ??= hide(new THREE.Mesh(starred(11, .58), plain(0xffe9a0)));
+        star ??= hide(starOf());
         star.visible = true;
         star.material.color.setHex(name === 'flash' ? 0xffffff : name === 'tap' ? 0x9ff5ea : 0xffd84a);
         star.position.copy(name === 'flash' ? hand : goal);
@@ -155,8 +164,7 @@ export function makeFlies(root: THREE.Object3D): Flies {
       }
     }
     if (name === 'beam' && t > .44 && t < .82) {
-      // A cone of light from his hand to what he points it at.
-      beam ??= hide(new THREE.Mesh(flat([[0, .06], [1, .36], [1, -.36], [0, -.06]]), plain(0xfff2b0, true)));
+      beam ??= hide(beamOf());
       beam.visible = true;
       beam.position.copy(hand);
       beam.position.z += .5;

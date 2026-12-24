@@ -16,13 +16,13 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, FACES, KEEP_CLEAR, RULE, coveredShare, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
-import type { Tuning } from "@yard/core";
+import type { TellView, Tuning } from "@yard/core";
 import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, knows, notesWanted } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
   /** One plain sentence, in the game's own words (VOICE.md rule 7); one with a rule's number in it reads the rule. */
-  readonly line: string | ((t: Tuning) => string);
+  readonly line: string | ((t: Tuning, s: Snapshot) => string);
   readonly on: (s: Snapshot) => boolean;
   /** The thing it points at: the first element matching, its closest button if it is inside one. */
   readonly at: string;
@@ -33,7 +33,17 @@ const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "boar
 const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
 
 const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && knows(s, id);
+/** Whoever the sign at the door says comes in next turn, or null. */
+const told = (s: Snapshot) => s.encounter?.scene.tell ?? null;
 const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
+
+/** How many the sign tells, in words: "Two more come in next turn." */
+export function comeNext(tell: TellView | null): string {
+  const n = tell?.arrivals.reduce((sum, a) => sum + a.count, 0) ?? 1;
+  if (n === 1) return "Another one comes in next turn.";
+  const more = `${count(n)} more come in next turn.`;
+  return tell!.upTo !== null ? `Up to ${more}` : `${more.charAt(0).toUpperCase()}${more.slice(1)}`;
+}
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
@@ -58,7 +68,8 @@ export const NOTES: readonly Note[] = [
   // At the waiting figure, never a bystander: "[data-stander]" alone found the landlady in Dot's Room, who stands nearer
   // the page's top (the words build's look, 2026-12-09). At a wave's tail, never the room's: "[data-way-tail]" found the
   // Roof's at Section Four, where nobody comes in (the Her Mark 4b look, for the maintainer).
-  { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-wave-tail], [data-stander="waiting"]' },
+  // As many as the sign at the door has. Regression (a player, 2026-12-24): "Another one comes in next turn." beside a door and a 2.
+  { id: "wave", line: (_, s) => comeNext(told(s)), on: (s) => inFight(s) && told(s) !== null, at: '[data-wave-tail="tell"], [data-stander="waiting"][data-due="true"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
@@ -126,7 +137,7 @@ export function Margin() {
       const covers = [...document.querySelectorAll(COVERS)].filter((e) => apart(e) && shown(e)).map(boxOf);
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
-      const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning);
+      const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning, snap);
       const w = box.current?.offsetWidth || line.length * 8 + 24;
       const tilt = tiltOf(w);
       const size = { w, h: (box.current?.offsetHeight || 30) + tilt };

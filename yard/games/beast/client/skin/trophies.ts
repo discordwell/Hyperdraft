@@ -361,22 +361,16 @@ const nameOf = (relic: string): string => relic.replace(/^beast_/, "");
 /** A picture's side, in pixels: the largest a locker shows a trophy at, and a bay of the Rest room its thing, on a sharp screen. */
 const SIDE = 512, BAY_SIDE = 1024;
 
-/** `plate`: where a thing is drawn, read back without a wait, one for each side. */
-type Studio = { readonly renderer: THREE.WebGLRenderer; readonly plate: (side: number) => THREE.WebGLRenderTarget; readonly scene: THREE.Scene; readonly camera: THREE.OrthographicCamera; readonly material: THREE.Material };
+type Studio = { readonly renderer: THREE.WebGLRenderer; readonly scene: THREE.Scene; readonly camera: THREE.OrthographicCamera; readonly material: THREE.Material };
 
 function open(): Studio {
-  const renderer = new THREE.WebGLRenderer({ alpha: true }), plates = new Map<number, THREE.WebGLRenderTarget>();
+  const renderer = new THREE.WebGLRenderer({ alpha: true });
   renderer.debug.checkShaderErrors = false;
   renderer.setClearColor(0x000000, 0);
   renderer.setSize(1, 1, false);
-  const plate = (side: number): THREE.WebGLRenderTarget => {
-    const made = plates.get(side) ?? new THREE.WebGLRenderTarget(side, side, { samples: 4, colorSpace: THREE.SRGBColorSpace });
-    plates.set(side, made);
-    return made;
-  };
   const scene = new THREE.Scene();
   light(scene, { rim: 0x84ffff, key: 0xffdcc8 });
-  return { renderer, plate, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 1000), material: gloss().material };
+  return { renderer, scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 1000), material: gloss().material };
 }
 
 /** A trophy by its id, or a thing of the Rest room by its name, turned as its picture shows it; null for one with no build here. */
@@ -399,10 +393,11 @@ export function buildTrophy(relic: string, material: THREE.Material): THREE.Grou
  * Puts it before the camera, as large as the picture takes it, and draws it; `stands`: on the picture's foot, and not in its
  * middle. What was drawn comes some frames later. Regression (measured 2026-12-23): the canvas itself was written out, which
  * waits for all the graphics card has to do, and the page stood still for it: 8.6 of the 10.2 s in which twelve cards got
- * their pictures, on a machine whose card is a program.
+ * their pictures, on a machine whose card is a program. What it is drawn on goes as soon as it is asked back: the two sizes
+ * of it, some 50 MB of graphics memory, stood for the page's life (measured 2026-12-24).
  */
-function shoot({ renderer, plate, scene, camera }: Studio, root: THREE.Group, stands: boolean): Promise<Uint8Array<ArrayBuffer>> {
-  const side = stands ? BAY_SIDE : SIDE, on = plate(side);
+function shoot({ renderer, scene, camera }: Studio, root: THREE.Group, stands: boolean): Promise<Uint8Array<ArrayBuffer>> {
+  const side = stands ? BAY_SIDE : SIDE, on = new THREE.WebGLRenderTarget(side, side, { samples: 4, colorSpace: THREE.SRGBColorSpace });
   scene.add(root);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root, true), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -413,6 +408,8 @@ function shoot({ renderer, plate, scene, camera }: Studio, root: THREE.Group, st
   renderer.setRenderTarget(on);
   renderer.render(scene, camera);
   const coming = renderer.readRenderTargetPixelsAsync(on, 0, 0, side, side, new Uint8Array(side * side * 4));
+  renderer.setRenderTarget(null);
+  on.dispose();
   scene.remove(root);
   root.traverse((node) => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
   return coming as Promise<Uint8Array<ArrayBuffer>>;
@@ -427,11 +424,11 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
     studio ??= open();
     const { renderer } = studio, stands = relic in ROOM_THINGS, pixels = await shoot(studio, buildTrophy(relic, studio.material)!, stands);
     if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
-    // Decoded before a page has it, so its place is never empty for a frame.
+    // Decoded before a page has it, and held with it (stills.ts), so its place is never empty for a frame.
     const url = URL.createObjectURL(await composed({ name: `trophy/${relic}`, side: stands ? BAY_SIDE : SIDE, pixels }, pause)), image = new Image();
     image.src = url;
     await image.decode();
-    return { url };
+    return { url, image };
   });
   const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
   return {

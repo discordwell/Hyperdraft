@@ -1,0 +1,133 @@
+import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { bubble, drip, light as shines, steam, twitch, type Part } from "../moves.ts";
+import { FLOOR, type Room } from "../room.ts";
+import { TAU, disc, dusk, placed } from "./strokes.ts";
+
+// Feeding Time (2026-12-23): the block's kitchen. The guard who feeds them has nodded off, and nobody has turned the gas down:
+// the big pot is boiling over, and what they get for breakfast is getting out by itself.
+
+const { deep, light, signal } = ROOM_INKS.kitchen;
+
+/** The pot: the middle of its foot, half its width, how tall; the range it stands on. */
+const POT = { x: 884, foot: 488, half: 172, tall: 204 } as const, RANGE = { x0: 540, x1: 1270, top: 506 } as const;
+const RIM = POT.foot - POT.tall, LID = { w: POT.half * 2 + 30, h: 116 } as const;
+
+function tiles(b: Brush, pen: Pen, random: () => number): void {
+  b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#c4848c", "#d8979a", "#8a5660"));
+  pen.fillStyle = "#6a344280";
+  pen.beginPath();
+  for (let y = 0, row = 0; y < FLOOR; y += 44, row++) { pen.rect(-1920, y, 3840, 3); for (let x = -1920 + (row % 2) * 44; x < 1920; x += 88) pen.rect(x, y, 3, 44); }
+  pen.fill();
+  for (let k = 0; k < 60; k++) { const row = Math.floor(random() * 15); b.rect(-1917 + (row % 2) * 44 + Math.floor(random() * 43) * 88, row * 44 + 3, 85, 41, random() > 0.5 ? "#ffe0dc30" : "#4a202c30"); }
+}
+/** Pans on their hooks, from the largest to one for an egg; ladles after them. */
+function pans(b: Brush, pen: Pen): void {
+  const y = 118;
+  b.rect(-1920, y - 14, 2300, 16, "#2a121a"); b.rect(-1920, y - 11, 2300, 8, "#b8a0a0");
+  for (let k = 0, x = -1840; k < 13; k++) {
+    const r = 92 - (k % 7) * 11;
+    pen.strokeStyle = "#2a121a"; pen.lineWidth = 9; pen.lineCap = "round";
+    b.stroke("#2a121a", 13, [x + r, y - 4], [x + r, y + 74]); b.stroke("#a88890", 6, [x + r, y - 2], [x + r, y + 74]);
+    pen.fillStyle = "#2a121a"; pen.beginPath(); pen.arc(x + r, y + 66 + r, r + 5, 0, TAU); pen.fill();
+    pen.fillStyle = b.across(x, x + r * 2, k % 3 === 1 ? "#d88a58" : "#9a8890", k % 3 === 1 ? "#8a4a2c" : "#5c4a54"); pen.beginPath(); pen.arc(x + r, y + 66 + r, r, 0, TAU); pen.fill();
+    pen.strokeStyle = "#2a121a50"; pen.lineWidth = 5; pen.beginPath(); pen.arc(x + r, y + 66 + r, r * 0.74, 0, TAU); pen.stroke();
+    x += r * 2 + 26;
+  }
+}
+/** The bowls it goes into, on their shelf: each its own size, and one of them a bath. */
+function bowls(b: Brush): void {
+  const y = 520;
+  b.rect(-1860, y, 2120, 20, "#2a121a"); b.rect(-1860, y + 2, 2120, 12, "#c89a90");
+  for (const [x, w, h, c] of [[-1660, 150, 74, "#7fa0b8"], [-1440, 76, 40, "#d8c070"], [-1270, 210, 108, "#b8c4c8"], [-1010, 56, 30, "#c86a5a"], [-900, 34, 20, "#7fa0b8"], [-90, 120, 60, "#d8c070"], [80, 190, 96, "#8aa88a"]] as const) {
+    b.form("#2a121a", `M${-w / 2 - 5} ${-h - 5}H${w / 2 + 5}C${w / 2} ${-h * 0.2} ${w * 0.3} 0 ${w * 0.2} 2H${-w * 0.2}C${-w * 0.3} 0 ${-w / 2} ${-h * 0.2} ${-w / 2 - 5} ${-h - 5}Z`, x, y, 1);
+    b.form(b.across(-w / 2, w / 2, c, "#4a3440"), `M${-w / 2} ${-h}H${w / 2}C${w / 2 - 4} ${-h * 0.24} ${w * 0.28} -3 ${w * 0.18} -3H${-w * 0.18}C${-w * 0.28} -3 ${-w / 2 + 4} ${-h * 0.24} ${-w / 2} ${-h}Z`, x, y, 1);
+  }
+}
+
+/** The range: enamel, its doors, its rail with a cloth on it, the ring that burns. */
+function range(b: Brush, pen: Pen): void {
+  const { x0, x1, top } = RANGE;
+  b.round(x0 - 8, top - 8, x1 - x0 + 16, FLOOR - top + 8, 10, "#1c0c14");
+  b.round(x0, top, x1 - x0, FLOOR - top - 14, 8, b.shade(top, FLOOR, "#e8ddd4", "#b8a8a4", "#7a6a6c"));
+  b.rect(x0, top, x1 - x0, 14, "#3a2630"); b.rect(x0, top + 14, x1 - x0, 3, "#ffffff80");
+  for (const [x, w] of [[x0 + 26, 208], [x0 + 260, 208], [x0 + 494, 208]] as const) { b.round(x, top + 74, w, 108, 10, "#2a1a22"); b.round(x + 5, top + 79, w - 10, 98, 8, b.shade(top + 79, top + 177, "#d8ccc6", "#9a8a8a")); b.round(x + 20, top + 91, w - 40, 11, 5, "#5a484e"); }
+  for (let k = 0; k < 7; k++) { const x = x0 + 70 + k * 98; b.oval(x, top + 44, 17, 17, "#2a1a22"); b.oval(x, top + 43, 13, 13, k === 3 ? "#e85a3c" : "#6a585e"); b.rect(x - 2, top + 31, 4, 13, "#f4ecea"); }
+  // The flame, all round under the pot.
+  for (const [n, r, h, c] of [[15, POT.half + 4, 40, "#2f6af0"], [15, POT.half - 4, 30, "#58b0ff"], [13, POT.half - 14, 18, "#dff6ff"]] as const) {
+    pen.fillStyle = c; pen.beginPath();
+    for (let k = 0; k < n; k++) { const x = POT.x - r + (k / (n - 1)) * r * 2, tall = h * (0.7 + 0.5 * Math.abs(Math.sin(k * 2.3))), lean = (x - POT.x) * 0.06; pen.moveTo(x - 11, top); pen.quadraticCurveTo(x - 9, top - tall * 0.5, x + lean, top - tall); pen.quadraticCurveTo(x + 9, top - tall * 0.5, x + 11, top); pen.closePath(); }
+    pen.fill();
+  }
+  for (const dx of [-150, -50, 50, 150]) b.rect(POT.x + dx - 7, POT.foot - 2, 14, 20, "#1c0c14");
+}
+/** The pot, and what comes over its rim. */
+function pot(b: Brush, pen: Pen): void {
+  const { x, foot, half } = POT;
+  for (const s of [-1, 1]) { pen.strokeStyle = "#1c0c14"; pen.lineWidth = 24; pen.beginPath(); pen.ellipse(x + s * (half + 6), RIM + 74, 32, 26, 0, 0, TAU); pen.stroke(); pen.strokeStyle = "#c8845c"; pen.lineWidth = 11; pen.stroke(); }
+  b.round(x - half - 7, RIM - 4, half * 2 + 14, foot - RIM + 10, 26, "#1c0c14");
+  b.round(x - half, RIM, half * 2, foot - RIM, 22, b.across(x - half, x + half, "#8a4a30", "#f0a874", "#c87850", "#7a3c28", "#4c2220"));
+  b.shape(b.shade(foot - 70, foot, "#4a8af000", "#4a9aff90"), [x - half + 4, foot - 70], [x + half - 4, foot - 70], [x + half - 16, foot - 2], [x - half + 16, foot - 2]);
+  for (const dy of [34, 160]) b.rect(x - half + 2, RIM + dy, half * 2 - 4, 6, "#5a2c2060");
+  b.round(x - half - 12, RIM - 14, half * 2 + 24, 24, 11, "#1c0c14"); b.round(x - half - 7, RIM - 10, half * 2 + 14, 14, 7, b.across(x - half, x + half, "#c87850", "#ffd0a0", "#8a4a30"));
+  // Porridge: green, and in no hurry.
+  for (const [grow, color] of [[5, "#1c2c14"], [0, "#b4d848"]] as const) {
+    pen.fillStyle = color; pen.beginPath();
+    pen.moveTo(x - half + 6 - grow, RIM - 10);
+    pen.bezierCurveTo(x - half + 6 - grow, RIM - 40 - grow, x + half - 6 + grow, RIM - 40 - grow, x + half - 6 + grow, RIM - 10);
+    for (const [at, w, long] of [[126, 22, 74], [84, 16, 38], [38, 26, 126], [-14, 15, 46], [-62, 24, 92], [-118, 28, 168], [-152, 12, 58]] as const) { pen.lineTo(x + at + w + grow, RIM + 8); pen.lineTo(x + at + w * 0.7 + grow, RIM + long); pen.arc(x + at, RIM + long, w * 0.78 + grow, 0, Math.PI); pen.lineTo(x + at - w - grow, RIM + 8); }
+    pen.closePath(); pen.fill();
+  }
+  for (const [at, y, l] of [[-126, 20, 110], [30, 16, 74], [118, 14, 40], [-68, 18, 48]] as const) b.stroke("#f0ffa8", 6, [x + at, RIM + y], [x + at - 1, RIM + y + l]);
+  b.oval(x - 130, RANGE.top + 2, 54, 7, "#1c2c14"); b.oval(x - 130, RANGE.top, 48, 6, "#b4d848");
+}
+/** The lid, by the middle of its rim at 0,0; a ladle is caught under it. */
+function lid(b: Brush): void {
+  const h = POT.half - 4;
+  b.form("#1c0c14", `M${-h - 7} 8C${-h * 0.9} -52 ${-h * 0.4} -70 0 -70C${h * 0.4} -70 ${h * 0.9} -52 ${h + 7} 8Z`, 0, 0, 1);
+  b.form(b.across(-h, h, "#8a4a30", "#ffc090", "#c87850", "#5a2c22"), `M${-h} 2C${-h * 0.86} -48 ${-h * 0.4} -63 0 -63C${h * 0.4} -63 ${h * 0.86} -48 ${h} 2Z`, 0, 0, 1);
+  b.round(-26, -94, 52, 34, 14, "#1c0c14"); b.round(-20, -89, 40, 23, 10, "#4a3038"); b.stroke("#ffe8d0", 6, [-h * 0.66, -30], [-h * 0.34, -48]);
+}
+
+function wall(pen: Pen): void {
+  const b = brush(pen, ROOM_INKS.kitchen), random = randomSource(157);
+  tiles(b, pen, random);
+  pans(b, pen);
+  bowls(b);
+  // The hood over the range, black with years of it.
+  b.shape("#1c0c14", [RANGE.x0 + 90, -10], [RANGE.x1 - 90, -10], [RANGE.x1 + 34, 92], [RANGE.x0 - 34, 92]);
+  b.shape(b.shade(0, 90, "#5a444c", "#8a747a"), [RANGE.x0 + 98, -10], [RANGE.x1 - 98, -10], [RANGE.x1 + 20, 84], [RANGE.x0 - 20, 84]);
+  dusk(pen, "28 11 20", { x: POT.x, y: 366, w: 400, h: 290 }, { top: 0.5, low: 0.38, side: 0.13, most: 0.89 });
+  b.glow(POT.x, 366, 470, 310, `${light}34`);
+  range(b, pen);
+  b.form(b.shade(RANGE.top + 20, FLOOR, "#1c0c1420", "#1c0c14a0"), `M${RANGE.x0} ${RANGE.top + 20}H${RANGE.x1}V${FLOOR}H${RANGE.x0}Z`, 0, 0, 1);
+  pot(b, pen);
+  b.glow(POT.x, POT.foot + 8, 260, 70, "#4a9aff70");
+  b.rect(-1920, 620, 3840, 88, b.shade(620, FLOOR, `${deep}00`, `${deep}90`));
+}
+
+export const kitchen: Room = {
+  wall,
+  tints: { tile: "#a87a80", gap: "#1c0c14", lamp: light, gas: "#4a9aff" },
+  // Quarry tiles, laid square, greasy.
+  floor: `vec3 ground(vec2 pos, float near, float grit){
+    vec2 at = pos / vec2(.78,.74), cell = fract(at)-.5;
+    float own = fract(sin(dot(floor(at),vec2(12.99,78.2)))*437.5), seam = min(line(cell.x,.014) + line(cell.y,.024), 1.);
+    vec3 color = mix(tile*(.74+.4*own), gap, .75*seam) * (.07 + .13*near);
+    float from = pos.x - ${(POT.x / 100).toFixed(2)}, down = pos.y + 6.;
+    color += lamp * .07 * exp(-pow(from*.3,2.)) * exp(-.42*down) + gas * .05 * exp(-pow(from*.42,2.)) * exp(-.9*down);
+    color += shine(pos, vec2(.03,.08)) * .16;
+    return color * (.94+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
+  }`,
+  moves: [
+    ...[[-78, 0.34], [70, 0]].map(([dx, late]): Part => ({ w: 200, h: 200, at: [POT.x + dx!, RIM - 50], color: "#f4ffd8", does: steam({ up: 180, sways: 26, every: 5.4, late: late!, seen: 0.17, grows: 1.3 }) })),
+    // It lifts its lid at one side, and lets it down, and lifts it at the other.
+    { w: LID.w, h: LID.h, at: [POT.x, RIM - 30], hold: [LID.w / 2, LID.h - 14], does: twitch({ turn: 0.055, down: -13, every: 2.8, times: 3, about: true }), paint: (pen) => placed(pen, LID.w / 2, LID.h - 14, -0.03, 1, () => lid(brush(pen, ROOM_INKS.kitchen))) },
+    ...[[-104, 17, 2.3, 0.2], [14, 22, 3.1, 0], [98, 15, 2.7, 0.6]].map(([dx, r, every, late]): Part => ({
+      w: 60, h: 60, at: [POT.x + dx!, RIM + 12], hold: [30, 56], does: bubble({ every: every!, late: late! }),
+      paint(pen) { disc(pen, 30, 56 - r!, r! + 4, "#1c2c14"); disc(pen, 30, 56 - r!, r!, "#b4d848"); disc(pen, 30 - r! * 0.35, 56 - r! * 1.4, r! * 0.24, "#f0ffa8"); },
+    })),
+    { w: 20, h: 30, at: [POT.x + 126, RIM + 90], hold: [10, 2], does: drip({ falls: RANGE.top - RIM - 100, every: 3.6 }), paint: (pen) => brush(pen, ROOM_INKS.kitchen).form("#b4d848", "M10 2C12 10 17 15 17 20C17 25 14 28 10 28C6 28 3 25 3 20C3 15 8 10 10 2Z", 0, 0, 1, ["#1c2c14", 4]) },
+    { w: 520, h: 130, at: [POT.x, POT.foot + 5], color: "#4a9aff", lit: true, does: shines({ seen: 0.34, by: 0.07, every: 0.9 }) },
+    { w: 760, h: 620, at: [POT.x, 330], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.014, every: 2.8 }) },
+  ],
+};

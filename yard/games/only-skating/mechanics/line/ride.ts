@@ -177,7 +177,7 @@ function roped(es: EncSim, s: LineState): boolean {
   return true;
 }
 
-/** Pit Pass: they pay for closing in, wherever the hit went. */
+/** Mosh Pit Pass: they pay for closing in, wherever the hit went. */
 function pitPays(es: EncSim, hit: number): void {
   if (hit > 0 && es.enc.outcome === null && holds(es, "pit_pass")) partHitsAll(es, "pit_pass", hit * lineTuning(es.game).parts.pitTimes);
 }
@@ -300,7 +300,7 @@ function fightOpens(es: EncSim, s: LineState): void {
 /** Whether all her Block stays as her turn starts: under Last Rail or Scab Over (promise 13). */
 const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlock;
 
-/** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
+/** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; On Guard's Grip; Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
 export function lineTurnStart(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = false;
@@ -365,7 +365,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     partDid(es, "sponsors_sticker", t.parts.stickerCoin);
   }
   if (holds(es, "toe_caps")) partBlock(es, "toe_caps", partNow(es, "toe_caps"));
-  // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
+  // On Guard (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
   spotTurnStarts(es, s);
@@ -393,7 +393,7 @@ export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): Hit
   return answer;
 }
 
-/** The Crossed Ledger: a foe's hit is written down, Block or no Block, until she lands on it. */
+/** The Hit List: a foe's hit is written down, Block or no Block, until she lands on it. */
 function owes(s: LineState, foe: EnemyUid, n: number): void {
   const before = owedBy(s, foe);
   s.owes = [...(s.owes ?? []).filter((x) => x.foe !== (foe as number)), { foe: foe as number, n: before + n }];

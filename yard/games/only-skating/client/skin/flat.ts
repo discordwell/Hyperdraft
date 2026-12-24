@@ -5,7 +5,8 @@ import { random } from './palette.ts';
 
 // The same path goes to SVG and to the cut in a solid surface.
 export const symbols = {
-  flip:'M-14-9H-6V-3C-6 8 6 8 6-3V-9H14V-5H10V-3C10 14-10 14-10-3V-5H-14Z',
+  // Her board upside down, wheels in the air, and the way it goes over. No hole and nothing over another: a canvas fills it by the other rule.
+  flip:'M-13-4.5Q-10-14 0-14Q6-14 9-9.7L12.6-12L13-1.6L3.2-5.2L5.8-7.2Q4-9.9 0-9.9Q-6-9.9-8.6-4.5ZM-10.8 2.4H-5.6V7H-10.8ZM5.6 2.4H10.8V7H5.6ZM-14 14L-11.5 8H11.5L14 14H9.3L8 12H-8L-9.3 14Z',
   spin:'M11 1A11.5 11.5 0 1 1 6-10L10-14L12-3L1-4L3-7A7.4 7.4 0 1 0 7 1Z',
   grind:'M-14-6L14-10V-5L10-4V9H6V-4L-6-2V11H-10V-1H-14Z',
   hands:'M-5 12L-14 0Q-15-4-11-3L-6 1L-9-8Q-9-12-6-10L-3-3L-4-12Q-2-16 0-12L1-3L3-11Q6-14 7-10L5-2L9-7Q13-9 12-5L8 7L5 12Z',
@@ -64,7 +65,8 @@ export const icons: Record<string, string> = {
   jaw: 'M-13 1Q-16-14 0-14T13 1L9-6 7 1 4-7 1-3-1-7-4-3-6-7-9 1-11-6ZM-13 2Q-11 14 0 14T13 2L10 6 8 1 5 8 2 4 0 8-3 4-5 8-8 1-10 6Z',
   heart: 'M0 12L-11 0C-17-9-6-16 0-8C6-16 17-9 11 0Z',
   cards: 'M-10-7L-5-9L-6 8L7 10L-10 11ZM-3-12L10-9L7 8L-6 5Z',
-  coin: 'M-10-7L0-13L11-7L11 6L0 13L-10 7ZM-6-4V4L0 8L7 4V-4L0-8Z',
+  // Two coins, one behind the other, as the counter's lie on the kerb.
+  coin: 'M-14.75 3.25a11 11 0 1 0 22 0a11 11 0 1 0-22 0ZM-6-2H-1.5V8.5H-6ZM-1.75-9.6A8.4 8.4 0 1 1 9.1 1.9A13 13 0 0 0-1.75-9.6Z',
 };
 export function icon(name: string, x: number, y: number, r: number, c = paper, edge = 'none') {
   return tr(x, y, `<path fill-rule="evenodd" d="${icons[name]}" fill="${c}" stroke="${edge}" stroke-width="2"/>`, r/13);

@@ -35,8 +35,8 @@ export const ringTheBell: Fight = {
     beats: [together(step("ring_the_bell", "Ring the bell", [symbols(7, "key", "boot"), deed(`one blow of ${RINGS} on Magnus`, `${RINGS}+`, { did: "blow", enemy: MAGNUS, atLeast: RINGS })], { at: 0.4, pose: "boot", subject: { thing: "the high striker", at: 0.52 } }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [blow(TOP)], says: `A blow of ${TOP}`, gold: { min: 32, max: 40 }, card: true, relic: true },
-      { when: [blow(TWICE)], says: `A blow of ${TWICE}`, gold: { min: 32, max: 40 }, card: true },
+      { when: [blow(TOP)], says: `A blow of ${TOP}`, mark: { pic: "fist", atLeast: TOP }, gold: { min: 32, max: 40 }, card: true, relic: true },
+      { when: [blow(TWICE)], says: `A blow of ${TWICE}`, mark: { pic: "fist", atLeast: TWICE }, gold: { min: 32, max: 40 }, card: true },
       { when: [], says: "Any other way", gold: { min: 12, max: 20 }, card: true },
     ],
   },

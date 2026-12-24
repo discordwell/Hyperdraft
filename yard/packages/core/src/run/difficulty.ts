@@ -70,10 +70,21 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
 }
 
 const onHard = new WeakMap<CaseDef, CaseDef>();
-/** The case on this difficulty: on Hard with the waves only Hard has (content `hardWaves`) after its own. */
+/**
+ * The case on this difficulty: on Hard with the waves and the beats only Hard has (content `hardWaves`, `hardBeats`) after
+ * its own, and with whoever is there from the start on Hard (`WaveDef.hardFromTheStart`) in the room.
+ */
 export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
-  if (difficulty !== "hard" || def.hardWaves === undefined) return def;
-  const made = onHard.get(def) ?? { ...def, waves: [...def.waves, ...def.hardWaves] };
+  const there = def.waves.filter((w) => w.hardFromTheStart === true);
+  if (difficulty !== "hard" || (def.hardWaves === undefined && def.hardBeats === undefined && there.length === 0 && def.beats.every((b) => b.nextTurn !== "hard"))) return def;
+  // The beats are in with the rest from here on, so what was made says no more of them.
+  const { hardBeats = [], ...own } = def;
+  const made = onHard.get(def) ?? {
+    ...own,
+    enemies: [...def.enemies, ...there.flatMap((w) => w.enemies)],
+    waves: [...def.waves.filter((w) => w.hardFromTheStart !== true), ...(def.hardWaves ?? [])],
+    beats: [...def.beats, ...hardBeats].map((b) => (b.nextTurn === "hard" ? { ...b, nextTurn: true as const } : b)) as unknown as typeof def.beats,
+  };
   onHard.set(def, made);
   return made;
 }
@@ -89,7 +100,10 @@ export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const plain = onDifficulty(caseDef(game.content, caseId), run.difficulty);
   const own = caseSteps(plain).some((s) => asked(game, s, run.difficulty) !== s);
-  const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(game, s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
+  const { optional } = plain;
+  // A bonus on the side with a number of its own for Hard asks the one that counts, as a step does.
+  const side = optional?.goal.hardCount === undefined ? optional : { ...optional, goal: { goal: optional.goal.goal, accepts: optional.goal.accepts, count: run.difficulty === "hard" ? optional.goal.hardCount : optional.goal.count } };
+  const def = own || side !== optional ? { ...plain, optional: side, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(game, s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
   const moved = heldOff(game, run, later === 0 ? def : { ...def, waves: def.waves.map((w) => (w.onItsTurn === true ? w : { ...w, turn: shiftedTurn(w.turn, later) })) });

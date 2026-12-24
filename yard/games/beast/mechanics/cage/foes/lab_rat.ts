@@ -7,7 +7,7 @@ export const labRat: Foe = {
   more: [
     "It forgets once every card of your turn has landed. One in your cage forgets nothing.",
     "One that bursts out keeps the half it has until the end of your next turn.",
-    "What you have put on it stays: Creeped Out, Spooked, Starstruck and the others.",
+    "What you have put on it stays: Chills, Spooked, Starstruck and the others.",
   ],
   overnight: (x) => {
     const { nerve, left } = x.th;

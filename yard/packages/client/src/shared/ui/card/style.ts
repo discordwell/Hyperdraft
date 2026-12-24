@@ -18,14 +18,13 @@ export const CARD_CSS = `
 .enc-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 6px; background: var(--band); color: var(--on-band); border: none; border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
-  min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
+  min-height: 0; min-width: 0; font-size: var(--fs-xs);
 }
+/* On a card too narrow for its name to lie level (Card.tsx TURNED), they stand one under another. */
+.enc-band[data-turned] { padding: 0; justify-content: center; }
+.enc-band[data-turned] > span { flex-wrap: wrap; justify-content: center; }
 /* A symbol the open step takes (encounter/serves.ts). */
 .sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
-div.enc-band { cursor: default; }
-.enc-band-say { visibility: hidden; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); }
-.enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }
-.enc-band:hover { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .enc-paired {
   position: absolute; right: 6px; padding: 1px 4px; display: inline-flex; background: var(--band); color: var(--on-band);
   border-radius: 3px 3px 0 0;

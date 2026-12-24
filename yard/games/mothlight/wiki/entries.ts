@@ -2,7 +2,7 @@
 // without another of the game's words in it, what the cards are about, what a foe looks like and what makes it another
 // than the rest. Tips on play are in hints.ts, the exact rules in terms.ts, and every number here is read from the game.
 //
-// What the dark water holds stands in events.ts, once that file is here.
+// What the dark water holds stands in events.ts.
 
 import type { CardDef, CaseDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
@@ -19,9 +19,10 @@ import { cardKey } from "../content/cards.ts";
 import { MONEY, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
-import { BED, SALE, wreck } from "../content/road.ts";
+import { BED, SALE, road, wreck } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { caseParts } from "./foes.ts";
+import { once } from "./once.ts";
 import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -188,7 +189,6 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
   const fight = content.cases[id as never] as CaseDef, dark = (fight.mech?.["foes"] as { readonly dark?: number } | undefined)?.dark ?? 0;
   return [
     ...caseParts(id).filter((p) => p.title === "More to come").flatMap((p) => p.lines),
-    ...(fight.grows === undefined ? [] : ["The later in the act you meet it, the more health its foes have."]),
     ...(dark === 0 ? [] : [`The numbers are for a dark lantern: every foe starts with ${dark} Flame. With your lantern lit, each of their hits does ${dark} less.`]),
   ];
 };
@@ -200,7 +200,7 @@ const [least, dear] = [eco.gold.normal, eco.gold.elite].map(range);
 /** What a stop pays, heals and asks, under what events.ts says of it. */
 const stop = (id: string, name: string, ...text: readonly string[]): StopEntry => ({ id, name, line: "", text });
 const stops: readonly StopEntry[] = [
-  stop("fight", "Fight", `It pays ${least} ${MONEY} and one of ${eco.offerSize} cards.`),
+  stop("fight", "Fight", `It pays ${least} ${MONEY} and one of ${eco.offerSize} cards.`, "The later in an act you come to a fight, the more health most foes have."),
   stop("hard", "Hard fight", `It pays ${dear} ${MONEY}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`),
   stop("dark", "Dark water", "It is a choice, or foes that lie in wait and pay more than a fight does."),
   stop("cove", "Cove", `Resting heals ${percent(eco.restHeal)} of your health. A warm bed heals you as well, for ${BED.asks} ${MONEY} for each ${BED.for} health.`, "There is a cove before every beacon."),
@@ -263,20 +263,30 @@ const RISES = new Set(Object.keys(content.enemies).flatMap((id) => traitsOf(id))
 
 const starts = new Set(lanterns.map((r) => r.id as string));
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  lantern: "c:moth_keeper", grit: "c:moth_pilot", burn: "c:moth_dust", "wick-catches": "c:moth_spark", wick: "r:moth_wick", block: "c:moth_fold", exposed: "c:moth_prism", mark: "c:moth_buoy", stays:
+  "c:moth_mirror", "costs-nothing": "c:moth_groundswell", energy: "c:moth_feed", "spend-all-but-1": "c:moth_pour", "loses-its-move": "c:moth_hush", "happens-twice": "c:moth_twins", "next-turn":
+  "c:moth_wave", shaken: "c:moth_squid", bleeding: "c:moth_salt", hit: "c:moth_swoop", firefly: "c:moth_openjar", "played-this-turn": "c:moth_comet", light: "r:moth_star", shadow: "c:moth_shadow",
+  junk: "c:moth_shadow", "draw-pile": "c:moth_soundings", upgrade: "r:moth_reading", deck: "r:moth_chart", intent: "e:moth_1_seal", health: "s:cove", buttons: "s:shop", cove: "s:cove", "dark-water":
+  "s:dark", beacon: "s:beacon", shop: "s:shop", wreck: "s:wreck", "hard-fight": "s:hard", fight: "s:fight",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: MONEY,
-    acts: content.acts.map((a, i) => ({ name: a.name, ground: `ground/moth_${i + 1}_shore` })),
+    acts: content.acts.map((a, i) => ({ name: a.name, ground: i === 0 ? "panel/sea" : `panel/sea-${i + 1}` })),
     relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Pip", pic: "panel/pip" },
-    examples: ["what does Flame do", "a name, a number, a word", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
+    examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
   },
   sections: {
-    how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/sea" }, words: { pic: "glyph:lantern" },
+    how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/dark-cat" }, words: { pic: "glyph:lantern" },
     hints: { line: "None of them wins alone. Take the best card on offer, and mix.", pic: "panel/harbour" }, plan: { pic: "glyph:map" },
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["energy", "wick", "grit", "block", "lantern", "burn", "bleeding"],
   wordGroups: [
     { id: "energy", name: "Energy and light", words: ["energy", "wick", "wick-catches", "spend-all-but-1", "costs-nothing", "lantern", "light"] },
@@ -300,7 +310,20 @@ export const entries: OwnEntries = {
   aims: { energy: "the energy you keep", hand: "your cards", flame: "your Flame" },
   fightLines,
   stops,
+  once,
   questions: [
+    { id: "first-lantern", on: "t:relic", q: "Which lantern do I choose at the start?", a: "Any of them can win. [r:moth_flint] helps in every fight, whatever is in your deck. [r:moth_storm] and [r:moth_bullseye] work when you keep 1 energy, and [r:moth_coal] needs cards that burn.", also: ["which starting lantern is best", "best first relic", "what do I pick at the start"] },
+    { id: "take-card", on: "t:deck", q: "Should I take a card after every fight?", a: "You may leave all of them. At first nearly any card is better than the ones you set out with. Later, take one only if you would rather draw it than what you have.", also: ["can I skip a card", "how many cards should I have", "is a small deck better"] },
+    { id: "cant-play", on: "t:energy", q: "Why can't I play this card?", a: "It costs more energy than you have left, or it is a [[t:shadow|Shadow]] or a [[t:soot|Soot]], which nobody can play. A card that spends all but 1 energy needs 2 or more. A foe can lock a card, too: the sign at its feet says how to open it.", also: ["card is grey", "card won't play", "not enough energy"] },
+    { id: "less-damage", on: "t:hit", q: "Why did my card do less damage than it says?", a: "The foe had Block, or you were [[t:shaken|Shaken]], or the foe has a rule that takes part of a hit away. The sign at its feet says which rule.", also: ["why did I do no damage", "my attack only did half", "why is my damage so low"] },
+    { id: "two-numbers", on: "t:intent", q: "What do the numbers over a foe mean?", a: "The large one is how hard a hit is. A small one behind it is how many times it hits: 4 and a small 3 is 4 damage, three times.", also: ["what is the number above the enemy", "how much will it hit me for", "what do the signs over a foe mean"] },
+    { id: "which-first", on: "t:intent", q: "Which foe do I hit first?", a: "One you can beat this turn, because a beaten foe doesn't move. Look at the signs at their feet before you do: some foes still do something as they fall, or when another one does.", also: ["who should I attack first", "kill the small one or the big one"] },
+    { id: "unplayed", on: "t:hand", q: "Do I lose the cards I don't play?", a: "No. They go to the discard pile with the ones you played, and come back once the draw pile is empty.", also: ["what happens to cards left in my hand", "do I have to play all my cards", "why are my cards gone"] },
+    { id: "shadow-from", on: "t:shadow", q: "Where does this Shadow come from?", a: "A foe put it among your cards, or a card of yours did, such as [c:moth_wisp]. It is out of your deck when the fight is over.", also: ["what is this black card", "why is there a card I can't play"] },
+    { id: "run-long", on: "t:chart", q: "How long is a run?", a: `There are ${content.acts.length} charts. On each you sail to ${road.rows} stops and then to the beacon, where the boss waits. You can leave at any time and go on later from where you were.`, also: ["how many acts are there", "how many levels", "is my game saved"] },
+    { id: "which-boss", on: "t:beacon", q: "Can I see which boss is coming?", a: "Yes. The chart shows it from the first stop of the act, so you can choose your cards for it.", also: ["who is the boss", "what boss waits at the beacon"] },
+    { id: "rest-upgrade", on: "t:cove", q: "Do I rest, or make a card better?", a: "If you would live through the next fights as you are, make a card better: it stays so to the end of the run. A warm bed heals you for buttons, and you still have the choice after it.", also: ["should I upgrade or heal", "what is best at a cove"] },
+    { id: "hard-worth", on: "t:hard-fight", q: "Is a hard fight worth it?", a: "It is how you come by most relics: you choose one of two. Go while you have most of your health, and best with a cove soon after it.", also: ["should I fight elites", "why would I take a hard fight"] },
     { id: "keep-or-play", on: "t:wick", q: "Should I play one more card, or keep the energy?", a: `If the foe won't fall this turn and its hit is blocked, keep it. ${spark} Flame counts in every hit you land from then on.`, also: ["is it worth ending on one energy", "when do I keep one energy"] },
     { id: "heal-how", on: "t:health", q: "How do I heal?", a: `Rest at a [[s:cove|cove]] for ${percent(eco.restHeal)} of your health, or pay for the warm bed there. A win that puts your lantern out heals ${warm} for each light in it.`, also: ["get health back", "where can I heal"] },
     { id: "lantern-more", on: "t:lantern", q: "What do more lights give?", a: `Each fight in a row won with 1 energy left starts the next with ${more} Flame more. At a beacon each light gives you ${beacon} max health.`, also: ["how do I get more flame at the start", "winning streak"] },

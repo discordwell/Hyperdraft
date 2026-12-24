@@ -30,7 +30,7 @@ import { Card } from "./card/Card.tsx";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
-import { SORT, lookFace, lookIn, moveTo, sortKey, sortLine, wordsOf } from "./sort.ts";
+import { SORT, lookFace, lookIn, moveTo, sortKey, sortLine, sortLineTip, wordsOf } from "./sort.ts";
 
 /** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
 const DRAG_SLOP = 8;
@@ -239,6 +239,9 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const key = sortKey(order, out);
   const doneTip = useTip(words.doneTip);
   const line = sortLine(store.game, props.choice, snap.obs);
+  const says = sortLineTip(store.game, props.choice, snap.obs);
+  const lineSays = useTip({ title: line, line: says ?? "" });
+  const lineTip = says === null ? {} : lineSays;
 
   // The line's rows as drawn, so the panel lays its cards under all of them and still ends above the hand.
   useLayoutEffect(() => {
@@ -374,13 +377,13 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     >
       {phone ? (
         <div className="row" style={{ width: "100%", minHeight: PHONE.head, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-          <span data-words="prompt" className="display" style={{ flex: "1 1 0", fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "left", textWrap: "balance", paddingLeft: 6 }}>
+          <span {...lineTip} data-words="prompt" className="display" style={{ flex: "1 1 0", fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "left", textWrap: "balance", paddingLeft: 6 }}>
             {line}
           </span>
           {buttons}
         </div>
       ) : (
-        <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
+        <span {...lineTip} ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
           {line}
         </span>
       )}
@@ -460,10 +463,11 @@ function SortSlot(props: {
     a?.(e);
     b(e);
   };
+  // On a phone it is as wide as its card: a look of ten there leaves it no more, and one drawn wider had its first card and its last off the page.
   // The switch says the card's state once marked, lit, and a press keeps it again. Regression (the check of the look,
   // 2026-12-20): marked, it read KEEP, lit, which read as the card being kept.
   const label = out ? words.discarded : words.discard;
-  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
+  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: props.phone ? "4px 2px" : "4px 10px", width: props.phone ? props.card.w : Math.max(props.card.w, 96), minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
     <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center" }}>
       <button

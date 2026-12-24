@@ -275,7 +275,7 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "card/eat": 1.500,
   "card/eatone": 1.500,
   "card/elbow": 1.500,
-  "card/eyes": 1.497,
+  "card/eyes": 1.500,
   "card/first": 1.500,
   "card/four": 1.500,
   "card/front": 1.500,

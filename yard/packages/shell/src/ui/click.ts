@@ -56,6 +56,23 @@ export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "cl
   on.dispatchEvent(click);
 }
 
+/**
+ * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
+ * click after a touch held that long and some send none: where none has come once the lift has been heard, this one is it,
+ * and one that comes later presses nothing more.
+ */
+export function pressAtLift(el: Element, at: { readonly clientX: number; readonly clientY: number }, on: EventTarget = window): void {
+  let came = false;
+  const heard = () => void (came = true);
+  on.addEventListener("click", heard, { capture: true });
+  setTimeout(() => {
+    on.removeEventListener("click", heard, { capture: true });
+    if (came || !el.isConnected) return;
+    clickFor(el, at);
+    swallowReleaseClick(on);
+  }, 0);
+}
+
 const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX ?? 0, y: (e as Partial<MouseEvent>).clientY ?? 0, at: e.timeStamp });
 
 /** The last click on the page, whatever it landed on: what opens over the page asks which press opened it. */
@@ -112,10 +129,21 @@ export const closes = (close: () => void, on?: EventTarget) => (e: Pick<MouseEve
   close();
 };
 
+/** The longest a page takes from a press to what it opens: an older press opened something else. */
+const OPENS_MS = 1500;
+
+/**
+ * The press that opened what has just come over the page: the last one heard, if it was made a moment ago. Regression
+ * (2026-12-24, a game whose fight is a window of its own in the page, where no press is heard here): a drawer opened from
+ * it took its own first quick press for the second of the last one heard, minutes old and made at the same place, and the
+ * button under it did nothing.
+ */
+export const openedBy = (last: PressAt | null, now: number): PressAt | null => (last !== null && now - last.at < OPENS_MS ? last : null);
+
 /** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
 export function useOpenedByPress(): void {
   useEffect(() => {
-    const opened = lastPress();
+    const opened = openedBy(lastPress(), performance.now());
     if (opened !== null) swallowAgain(opened);
   }, []);
 }

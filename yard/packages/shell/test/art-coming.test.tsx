@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
-import { asking, forgetComing, hasLanded, keepStills } from "../src/art/coming.ts";
+import { asking, forgetComing, hasLanded, keep, keepStills } from "../src/art/coming.ts";
 import { useEarlyPainting } from "../src/art/use-coming.ts";
 import type { ArtTable, GameShape, StageTable } from "../src/game.ts";
 import { StageFallback, StageUnder } from "../src/stage/fallback.tsx";
@@ -53,6 +53,25 @@ describe("a picture on its way", () => {
     expect(m).not.toContain("data-art-coming");
     expect(m).not.toContain("background-image");
     expect(m).not.toContain("object-position");
+  });
+
+  // Regression (filmed, 2026-12-23): the first hand of a new run stood a frame with five empty pictures, all of them loaded.
+  it("is decoded within the frame that first draws it once it is here, and in its own time while it comes", () => {
+    expect(shown("card/ram")).not.toContain("decoding=");
+    hasLanded("card/ram.webp");
+    expect(shown("card/ram")).toContain('decoding="sync"');
+  });
+
+  // Regression (filmed, 2026-12-23): seconds after a hand was last seen the browser had let its pictures go.
+  it("is kept once it was drawn, until many others were drawn after it", () => {
+    const got: string[] = [];
+    vi.stubGlobal("Image", class { set src(url: string) { got.push(url); } });
+    for (const url of ["ram.webp", "blob:ewe", "ram.webp", "data:image/png;base64,AA=="]) keep(url);
+    expect(got).toEqual(["ram.webp", "blob:ewe"]);
+    for (let i = 0; i < 100; i++) keep(`${i}.webp`);
+    keep("99.webp");
+    keep("ram.webp");
+    expect(got.slice(102)).toEqual(["ram.webp"]);
   });
 
   it("keeps the picture's own middle in a frame that cuts it, on its way and once it is here", () => {

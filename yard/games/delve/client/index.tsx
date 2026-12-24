@@ -12,8 +12,7 @@ import { game } from "../content/index.ts";
 import MANIFEST from "../game.json" with { type: "json" };
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
-import { numberWord, tierName } from "../mechanics/course/words.ts";
-import { TIER_NAMES } from "../mechanics/types.ts";
+import { digNeeds } from "../mechanics/course/words.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
@@ -22,6 +21,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -33,16 +33,14 @@ import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
-import { GUIDE_CSS, cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads delve's id, and the title from the manifest. */
 const id = env["VITE_YARD_GAME"] ?? "delve";
-
-/** The tiers by name, low to high, and the first past the top, read off the module (ask T4-tier-names). */
-const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, then ${tierName(TIER_NAMES.length)} and on`;
 
 /**
  * Every string here is a player's, held to docs/yard/harness/WORDS.md (LN34, the owner 2026-12-09), in the pack's names
@@ -71,25 +69,25 @@ export const words: GameWords = {
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
   credits: CREDIT_PARTS,
   // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
-  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
+  drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
     "Once a fight": "Once it activates, it is gone for the rest of the fight. It is back in your deck for the next.",
     "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a level for good, once for each card on loan.",
     Guard: GUARD_LINE,
-    level: `From low to high, the levels are ${LADDER}. Most cards' numbers grow with their level.`,
+    level: "Most cards' numbers grow with their level.",
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
-    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
+    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the blocks. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
     // while the seam holds any, and with none left the card does what it does (work.ts `faceOf`: no face on a seam dug
     // out). Said here, the rule every digger follows, since Keld's Heirloom's face has no words to spare.
-    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
-    ore: "Spend ore at the forge between fights to upgrade cards.",
+    seam: `The vein of ore in the last block. A card that digs, laid there, digs in place of what it does while the seam holds ore, if its level is high enough: ${digNeeds(COURSE_TUNING)}. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
+    ore: "Spend ore at the forge between fights to raise cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
     noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it activates, or when it says so. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
@@ -134,14 +132,18 @@ export default defineGame<Shape>({
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
   words: { ...words, terms, hard: hardLine(game) },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
-  wiki: { cardFace, why },
+  wiki: { cardFace, cardPicture, meant: meantBy, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
   tutorial,
   boards,
   engine,
   skin: { skins: [dressed], pick: () => dressed },
   art,
+  // Every picture of it is drawn in code, so there is none to fetch. Left to look for one, the shell had each foe drawn in
+  // every pose, at the title and again after every press (2026-12-23: a quarter of a second of the title standing still).
+  nextPictures: () => [],
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   slice,
   cues,

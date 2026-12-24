@@ -31,7 +31,7 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
 const WALL: Row = [{ stands: { kind: "wall", tier: 4, health: 90 } }];
 /** A Hard fight in the caves at a turn, every foe lit. */
 const at = (puts: readonly FoePut[], turn: number, row: Row = WALL): DelveState => ({ inner: foeFight(puts, row, { hard: true, lit: true, before: (es) => void (es.enc.turn = turn) }).s, row: [] });
-const chips = (s: DelveState) => figuresOf(engine.observe(s).inner)[1]!.intent!.chips.map((c) => [c.glyph, c.n, c.times]);
+const chips = (s: DelveState) => figuresOf(engine.observe(s))[1]!.intent!.chips.map((c) => [c.glyph, c.n, c.times]);
 const line = (s: DelveState): string | null => {
   const o = engine.observe(s);
   return intentLine(bothSides(encounterOf(o.inner)!.enemies[0]!.intent, courseOf(o)), false);
@@ -43,8 +43,8 @@ describe("what comes from behind, on the page", () => {
     expect([chips(at(bite, 1)), chips(at(skitter, 1))]).toEqual([[["hit", 17, 1]], [["hit", 7, 3]]]);
     for (const turn of [2, 3]) expect([chips(at(bite, turn)), chips(at(skitter, turn))]).toEqual([[["hit", 9, 1], ["behind", 8, 1]], [["hit", 4, 3], ["behind", 3, 3]]]);
     expect(line(at(bite, 1))).toBe("Bite: it hits you for 17.");
-    expect(line(at(bite, 3))).toBe("Bite: it hits you for 9. It hits you for 8 more from behind. Your walls do not stop that, your Guard does.");
-    expect(line(at(skitter, 3))).toBe("Skitter: it hits you 3 times for 4. Each time it hits you for 3 more from behind. Your walls do not stop that, your Guard does.");
+    expect(line(at(bite, 3))).toBe("Bite: it hits you for 9 and from behind for 8 more.");
+    expect(line(at(skitter, 3))).toBe("Skitter: it hits you 3 times for 4 and 3 times from behind for 3 more.");
   });
 
   it("wears its own sign and never the one of a hit that reaches past walls, which is not split", () => {
@@ -58,7 +58,7 @@ describe("what comes from behind, on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(at([{ key: "climber", move: "Grab" }], 3), box), head = page.slice(page.indexOf('data-head-of="e'));
       expect([...head.slice(0, head.indexOf("data-marks-of=")).matchAll(/data-chip-glyph="([^"]*)" data-chip-n="(\d+)"/g)].map((m) => [m[1], m[2]]), box).toEqual([["reach", "29"]]);
-      expect(page, box).toContain("it hits you for 29. The hit passes your walls.");
+      expect(page, box).toContain("it hits you past your walls for 29.");
     }
   });
 

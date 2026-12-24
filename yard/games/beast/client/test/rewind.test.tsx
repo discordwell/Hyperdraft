@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,12 +18,14 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { GATE_DECKS } from "../../content/gate-decks.ts";
+import { game } from "../../content/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { look } from "../art.tsx";
 import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
 import { tapeNow } from "../rewind.tsx";
 import { stageScene } from "../room-behind.tsx";
-import { TAPE_WAITS, WINDS, mayRun, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt, wound } from "../run-tape.ts";
+import { TAPE_WAITS, WINDS, mayRun, openedIn, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt, wound } from "../run-tape.ts";
 import type { BeastObs, BlockCell, KeptPlan, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { lostIn } from "../slice.tsx";
@@ -64,9 +67,10 @@ const pageOf = (store: Store<Shape>, box = DESK): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
 const controls = (markup: string): readonly string[] => [...markup.slice(markup.indexOf('data-region="scene"')).matchAll(/data-control="([^"]+)"/g)].map((x) => x[1]!);
 
+const stop = (row: number, kind: string, name?: string, been: "taken" | "passed" = "taken") => ({ id: `${row}${been}`, kind, row, col: 0, been, ...(name === undefined ? {} : { name }) });
+const plan = (act: number, ...stops: ReturnType<typeof stop>[]): KeptPlan => ({ act, map: { stops, paths: [], kinds: {}, at: null } });
+
 describe("the stops on the tape", () => {
-  const stop = (row: number, kind: string, name?: string, been: "taken" | "passed" = "taken") => ({ id: `${row}${been}`, kind, row, col: 0, been, ...(name === undefined ? {} : { name }) });
-  const plan = (act: number, ...stops: ReturnType<typeof stop>[]): KeptPlan => ({ act, map: { stops, paths: [], kinds: {}, at: null } });
   const cell = (days: number, ...kinds: string[]): BlockCell => ({ heads: kinds.length, kinds, classes: [], days, hundred: false });
   // The third room of Act 2: rows 1 to 12 are Act 1's.
   const o = { run: { act: 2, day: 3 }, block: [cell(14, "beast_moth"), cell(13, "beast_moth", "beast_hands"), cell(3, "beast_last"), cell(1, "beast_guard")] } as unknown as Pick<BeastObs, "run" | "block">;
@@ -93,6 +97,7 @@ describe("the stops on the tape", () => {
   it("are what is known, in a run an older build saved without the plan of an act", () => {
     expect(tapeOf(o, [acts[1]!]).map((s) => s.act)).toEqual([2, 2]);
     expect(tapeOf(o, [])).toEqual([]);
+    expect(openedIn([acts[1]!])).toBeNull();
   });
 });
 
@@ -157,21 +162,32 @@ describe("a lost run's ending", () => {
       expect(pageOf(store)).toContain('data-tape="halted"');
     });
 
-  // SHOOT IT AGAIN goes on from that picture without a cut: the room he sees there is the one the next run opens in.
+  // Regression (2026-12-23): a run opens in one of three rooms, and every tape halted in the one a player's first run opens
+  // in. SHOOT IT AGAIN then goes on in the next of them.
   for (const [name, box] of [["desk", DESK], ["phone", PHONE]] as const)
-    it(`halts in the very room the next run opens in: ${name}`, () => {
-      const store = fell(saved(LOST), { speed: "instant" });
-      const { quiet, ...halted } = stageScene(modelOf(store), box, "ending")!;
-      expect(quiet).toEqual({ alive: [HERO] });
-      // Each of the three rooms a run may open in.
-      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-        store.newRun(store.obs()!.run.difficulty, { seed, intro: false });
-        expect(modelOf(store).obs!.screen.view).toBe("encounter");
+    it(`halts in the very room that run opened in: ${name}`, () => {
+      const { coldOpens } = game.content.acts[0], rooms = new Set<string>();
+      for (const room of coldOpens) {
+        const profile = { ...NEW_PROFILE, runsPlayed: 1, coldOpensSeen: coldOpens.filter((c) => c !== room) };
+        const run = client.engine.newRun({ seed: 7, difficulty: "regular", variant: null }, profile);
+        expect(run.screen).toMatchObject({ screen: "encounter", enc: { caseId: room } });
+        const store = fell(structuredClone(run) as GameState, { speed: "instant" });
+        const { quiet, ...halted } = stageScene(modelOf(store), box, "ending")!;
+        expect(quiet).toEqual({ alive: [HERO] });
+        store.loadFixture(run);
         const opens = stageScene(modelOf(store), box)!;
         // He is alone there: who runs in, who waits and who lies dead on the floor is another in every run.
         expect(JSON.parse(JSON.stringify({ ...opens, figures: opens.figures.filter((f) => f.id === HERO) }))).toEqual(JSON.parse(JSON.stringify(halted)));
+        rooms.add(halted.backdrop);
       }
+      expect(rooms.size).toBe(coldOpens.length);
     });
+
+  it("halts there in a later act too, by the plan of the first", () => {
+    const m = modelOf(fell(saved(LOST), { speed: "instant" })), { coldOpens } = game.content.acts[0];
+    const halts = (first: string) => stageScene({ ...m, plans: [plan(1, stop(0, "open", first))] }, DESK, "ending")!.backdrop;
+    expect(coldOpens.map((c) => halts(game.content.cases[c]!.name))).toEqual(coldOpens.map((c) => look.backdrop(c)));
+  });
 
   it("says every word it said and has every way on it had, on both its pages, at the desk and on a phone", () => {
     for (const box of [DESK, PHONE]) {
@@ -204,6 +220,16 @@ describe("a lost run's ending", () => {
       expect(route(scripted)).toEqual({ view: "ending" });
       expect(stageScene(scripted, DESK, "ending")).toBeNull();
     }
+  });
+
+  // As asked, 2026-12-23: a press on the place where SHOOT IT AGAIN is about to stand counts from the blow that felled him on, and never before it.
+  it("offers SHOOT IT AGAIN from the blow that felled him on", () => {
+    const store = fell(saved(LOST)), m = modelOf(store), ahead = client.views.ahead!, health = (hp: number) => ({ ...m, view: { ...m.view!, hp } });
+    expect(ahead(health(1))).toBeNull();
+    expect(ahead(health(0))).toBe("again");
+    expect(ahead(m)).toBe("again");
+    for (const box of [DESK, PHONE]) expect(controls(pageOf(store, box))).toContain("again");
+    expect(ahead({ ...health(0), lost: null }), "a run that goes on").toBeNull();
   });
 
   it("leaves a won run's ending alone", () => {

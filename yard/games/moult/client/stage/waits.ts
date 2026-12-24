@@ -12,7 +12,7 @@ import type { ThingView } from "../../mechanics/things.ts";
 const chip = (glyph: string, n: number, title: string, tip: string, state = false): StatusChip => ({ glyph, n, title, tip, ...(state ? { shown: "none" as const } : {}) });
 const more = (n: number, one: string, many: string): string => (n === 1 ? one : many.replace("%", String(n)));
 
-/** Lid to Hide Under, from the start of a fight to its end: whether it will hold, and that it has. */
+/** Number Nine's Lid, from the start of a fight to its end: whether it will hold, and that it has. */
 const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
   shuts: "End your turn now, and nothing can hit you until your next turn.",
   ready: "Ready. End a turn with 2 energy left, and nothing can hit you until your next turn.",
@@ -47,7 +47,7 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the old shell", "Your attacks hit twice while the old shell stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
-  if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Lid to Hide Under", HINGE[v.door], true));
+  if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Lid", HINGE[v.door], true));
   if (enc.nextTurn.length > 0) out.push(chip("wNext", enc.nextTurn.length, "Still to come", enc.nextTurn.join(" ")));
   return out;
 }

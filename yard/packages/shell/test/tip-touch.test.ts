@@ -7,9 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { ActionButton } from "../src/ui/Button.tsx";
 import { swallowAgain } from "../src/ui/click.ts";
+import { BarItem, RulesButton, SettingsButton } from "../src/ui/RunBar.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -54,11 +57,13 @@ describe("a finger on a tooltip's anchor", () => {
     const { tips } = page();
     const count = anchor(tips, "Your deck", false);
     const tap = (when: number) => (tips.touchDown(count.press, { ...at(), timeStamp: when }), tips.touchUp({ ...at(), timeStamp: when + 5 }));
-    swallowAgain({ x: 100, y: 100, at: 5_000 }, new EventTarget());
-    tap(5_070);
+    // Longer after the page began than this file ever runs: at 5 seconds it held off the last test's tap on a slow machine.
+    const first = 5_000_000;
+    swallowAgain({ x: 100, y: 100, at: first }, new EventTarget());
+    tap(first + 70);
     expect(open(tips)).toBeNull();
     expect(count.took.n).toBe(0);
-    tap(5_600);
+    tap(first + 600);
     expect(open(tips)).toBe("Your deck");
   });
 
@@ -233,6 +238,128 @@ describe("a mouse's press on a card of the hand with an explanation held open", 
   });
 });
 
+// Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck, the rules or the
+// settings only closed them. What only opens something takes the tap at once; what acts does not.
+describe("the bar's buttons with an explanation open", () => {
+  it("let a finger's tap through where they only open something, and nowhere else", () => {
+    const { store } = testStore();
+    store.newRun("regular");
+    const through = (node: ReactNode) => tagsWith(render(store, node), { "data-tip-through": "" }).length;
+    const words: TipWords = { title: "Your deck", line: "Every card you own." };
+    const item = { glyph: "deck", valueOf: undefined, label: "Deck", tip: words };
+    expect(through(createElement(BarItem, { ...item, onClick: () => {} }))).toBe(1);
+    expect(through(createElement(SettingsButton, {}))).toBe(1);
+    expect(through(createElement(RulesButton, {}))).toBe(1);
+    expect(through(createElement(BarItem, item))).toBe(0);
+    expect(through(createElement(BarItem, { ...item, onClick: () => {}, here: true }))).toBe(0);
+    expect(through(createElement(ActionButton, { actionKey: "end", children: "END TURN" }))).toBe(0);
+  });
+});
+
+// Regression (a run played by finger, 2026-12-23): a card put down on a place with a slow press was not put down: the
+// place's name opened instead, and the next tap only closed that.
+describe("a hold on a control whose words are its name alone", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("MouseEvent", class extends Event {});
+    vi.stubGlobal("window", undefined);
+  });
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
+
+  /** A page where `line` stands under the name of the control that takes `key`, held by a finger and let go; `sends`: the browser's own click after it, at once or late. */
+  const held = (key: string, line = "", sends: "none" | "now" | "late" = "none") => {
+    const { win, tips } = page();
+    tips.setTakesBack((k) => k.startsWith("play:"));
+    let clicks = 0;
+    // A click on the control goes by the window first, as every one does.
+    const click = (e = new Event("click", { cancelable: true })) => (win.dispatchEvent(e), !e.defaultPrevented && clicks++, true);
+    const el = { isConnected: true, getAttribute: (n: string) => (n === "data-action-key" ? key : null), dispatchEvent: (e: Event) => click(new Event(e.type, { cancelable: true })) } as unknown as HTMLElement;
+    const took = { n: 0 };
+    tips.touchDown({ id: tips.id(), el, from: el, words: () => ({ title: "Block 2", line }), acts: true, took: () => void took.n++ }, at());
+    vi.advanceTimersByTime(TIP_PRESS_MS + 200);
+    const read = open(tips);
+    tips.touchUp(at());
+    if (sends === "now") click();
+    vi.advanceTimersByTime(1);
+    if (sends === "late") click();
+    return { read, clicks, took: took.n, after: open(tips) };
+  };
+
+  it("opens nothing, and its lift presses the control once, whether or not the browser sends a click of its own", () => {
+    for (const sends of ["none", "now", "late"] as const) expect(held("play:1", "", sends), sends).toEqual({ read: null, clicks: 1, took: 0, after: null });
+  });
+
+  it("still reads what has something to say, and never presses what cannot be taken back", () => {
+    expect(held("play:1", "Holds one card.")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
+    expect(held("end")).toEqual({ read: "Block 2", clicks: 0, took: 1, after: "Block 2" });
+  });
+
+  it("knows what can be taken back from the game's own undo, and takes nothing as it asks", () => {
+    const { store } = testStore();
+    expect(store.takesBack("end")).toBe(false);
+    store.newRun("regular");
+    const keys = store.getSnapshot().legal.map((l) => l.key), before = store.obs();
+    expect(keys.filter((k) => store.takesBack(k)).sort()).toEqual(keys.filter((k) => k.startsWith("play:")).sort());
+    expect(keys).toContain("end");
+    expect(store.takesBack("no such action")).toBe(false);
+    expect(store.obs()).toBe(before);
+  });
+});
+
+// Regression (played by finger and mouse, 2026-12-23): Chromium sends no click after a long touch, and the control went on
+// waiting for it: the next mouse click on it did nothing, nor did the next Enter or Space.
+describe("a control held by a finger for its words, then pressed", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** A control as `useTip` draws one: it takes the click it was told to wait for, and every other presses it. */
+  const control = () => {
+    const { win, tips } = page();
+    const said = { presses: 0, waits: false };
+    const el = { isConnected: true } as HTMLElement;
+    const press: Press = { id: tips.id(), el, from: el, words: () => ({ title: "Deck", line: "Every card you own." }), acts: true, took: () => void (said.waits = true), untook: () => void (said.waits = false) };
+    // Every event is stamped by the test's own clock, on which the finger stays down.
+    const send = (type: string, more: object = {}) => void win.dispatchEvent(Object.defineProperty(Object.assign(new Event(type, { cancelable: true }), more), "timeStamp", { value: performance.now() }));
+    const click = () => {
+      const e = new Event("click", { cancelable: true });
+      win.dispatchEvent(e);
+      if (e.defaultPrevented) return;
+      if (said.waits) said.waits = false;
+      else said.presses++;
+    };
+    const hold = (ends: "pointerup" | "pointercancel") => {
+      send("pointerdown", { pointerType: "touch", ...at() });
+      tips.touchDown(press, { ...at(), timeStamp: performance.now() });
+      vi.advanceTimersByTime(TIP_PRESS_MS + 300);
+      send(ends, { pointerType: "touch", ...at() });
+      // Its words stay for it to read: the lift was a hold's, not a tap's.
+      expect(open(tips)).toBe("Deck");
+    };
+    return { said, send, click, hold };
+  };
+
+  it("does what the next mouse click, Enter or Space says, where the browser sent no click for the hold", () => {
+    for (const ends of ["pointerup", "pointercancel"] as const)
+      for (const next of ["mouse", "key"]) {
+        const c = control();
+        c.hold(ends);
+        c.send(next === "mouse" ? "pointerdown" : "keydown", next === "mouse" ? { pointerType: "mouse", clientX: 100, clientY: 100, button: 0 } : { key: "Enter" });
+        c.click();
+        expect(c.said.presses, `${ends}, then ${next}`).toBe(1);
+      }
+  });
+
+  it("presses nothing with the click a browser does send for the hold, late or not, and only that one", () => {
+    const c = control();
+    c.hold("pointerup");
+    vi.advanceTimersByTime(1_500);
+    c.click();
+    expect(c.said.presses).toBe(0);
+    c.click();
+    expect(c.said.presses).toBe(1);
+  });
+});
+
 describe("a finger during a replay, and a peek", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -358,6 +485,10 @@ describe("a finger's open words", () => {
       expect(more).toHaveLength(1);
       expect(more[0]).toMatch(/min-height:44px/);
       expect(markup).toContain(">MORE</button>");
+      // Its title has the room its marks leave, however few words stand under it: held to its longest word, one of a map's
+      // stops with no line under it stood one word wide and as high as the screen (played by thumb, 2026-12-24).
+      expect(markup).toMatch(/flex:1 0 min-content[^>]*>Weak</);
+      expect(markup).not.toMatch(/[";]width:min-content[^>]*>Weak</);
       // Touchable, and never past the box's edges.
       const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
       for (const rule of ["pointer-events:auto", "max-width:min(calc(var(--fs-sm) * 300 / 14), calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);

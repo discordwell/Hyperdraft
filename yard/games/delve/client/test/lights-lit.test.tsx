@@ -115,7 +115,7 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
     expect(rowLights(o)).toBe(true);
     const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(both), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
     expect([lightFired(at(0)), lightFired(at(o.turn!.fires.length))]).toEqual([false, true]);
-    expect(render(both)).toContain("The light on your course lights it when it activates.");
+    expect(render(both)).toContain("The light on your blocks lights it when it activates.");
   });
 });
 
@@ -125,7 +125,7 @@ describe("LN442 fault 1: Light the Room beside the course says what it does", ()
     expect(said.title).toBe("Light the Room");
     expect(said.line).toContain("still lit for the rest of the fight");
     expect(said.line).toContain("one of the lights lit");
-    expect(said.line).toContain("As each Work starts it lifts every card you lay");
+    expect(said.line).toContain("As each Work starts it lifts the card on your first block, and with three lights or more every card you lay");
     expect(said.line).not.toMatch(/grows by one|hits every foe/);
   });
 });

@@ -79,7 +79,7 @@ describe("Two of Everything", () => {
     const at = boxFor({ w: 1440, h: 900 });
     if (!at.ok) throw new Error("no box");
     const html = drawn(createElement(Page, { box: at.box as DesignBox }), paid);
-    expect(html).toContain(">Take a second one of this card<");
+    expect(html).toContain(">Take a second one<");
     expect(html).toContain(">ONE IS ENOUGH<");
     const copies = observe(game, paid).legal.filter((l) => l.action.t === "copyCard");
     expect(copies.map((l) => (l.action as { card: number }).card)).toEqual([(first as { card: number }).card]);

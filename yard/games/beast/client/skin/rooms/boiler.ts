@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { flame, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, ball, disc } from "./strokes.ts";
 
@@ -167,22 +167,20 @@ function wall(pen: Pen): void {
   for (const side of [-1, 1]) b.rect(side < 0 ? -1920 : 1000, 0, 920, 1080, side < 0 ? b.across(-1920, -1000, `${deep}e0`, `${deep}00`) : b.across(1000, 1920, `${deep}00`, `${deep}e0`));
 }
 
-const flames = `
-  varying vec2 tex;
-  uniform sampler2D mouth;
-  uniform float clock;
-  void main(){
-    float x = tex.x * 4.6, y = tex.y * 1.15 - .08, t = clock;
-    float high = .5 + .13*sin(x*2.3+t*2.1) + .1*sin(x*5.1-t*3.3) + .06*sin(x*11.+t*5.7);
-    float heat = 1. - smoothstep(high-.42, high+.12, y + .05*sin(x*9.+y*14.-t*6.));
-    vec3 color = mix(vec3(.24,.012,.004), vec3(.95,.13,.012), smoothstep(0.,.45,heat));
-    color = mix(color, vec3(1.,.46,.05), smoothstep(.35,.75,heat));
-    color = mix(color, vec3(1.,.86,.36), smoothstep(.72,1.,heat));
-    gl_FragColor = vec4(color, texture2D(mouth, tex).a);
-    #include <colorspace_fragment>
-  }`;
-const plain = "varying vec2 tex; void main(){ tex = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }";
-
+/** One tongue of the fire, `h` high on the foot of its picture, `half` to each side. */
+function tongue(pen: Pen, half: number, h: number): void {
+  for (const [s, color] of [[1, "#f2480e"], [0.76, "#ff9420"], [0.48, "#ffd860"]] as const) {
+    const w = half * s, y = h - h * s;
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.moveTo(half, y);
+    pen.bezierCurveTo(half + 0.2 * w, y + 0.34 * h * s, half + w, y + 0.5 * h * s, half + 0.9 * w, h - 0.12 * h * s);
+    pen.quadraticCurveTo(half + 0.7 * w, h, half, h);
+    pen.quadraticCurveTo(half - 0.7 * w, h, half - 0.9 * w, h - 0.12 * h * s);
+    pen.bezierCurveTo(half - w, y + 0.5 * h * s, half - 0.2 * w, y + 0.34 * h * s, half, y);
+    pen.fill();
+  }
+}
 export const boiler_room: Room = {
   wall,
   tints: { iron: "#3a1c14", edge: "#120706", blaze: "#ff7a26" },
@@ -198,25 +196,14 @@ export const boiler_room: Room = {
     float down = pos.y + 7.4, slope = (pos.x + ${-AT / 100}) / down;
     float reach = (1. - smoothstep(.85,1.6,abs(slope))) * exp(-.17*(down-1.4));
     float gap = .5 + .5*cos(slope*21.);
-    color += blaze * reach * (.1 + .5*smoothstep(.12,.7,gap)) * (.9+.1*sin(clock*5.1)*sin(clock*2.3));
+    color += blaze * reach * (.1 + .5*smoothstep(.12,.7,gap)) * (.9+.1*sin(clock*2.166));
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.4,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const clock = { value: 0 };
-    const over = (paint: (pen: Pen) => void) => picture(GRATE.w, GRATE.h, (pen) => { pen.translate(-GRATE.x, -GRATE.y); paint(pen); });
-    const mouth = over((pen) => { pen.fillStyle = "#fff"; pen.fill(new Path2D(arch())); });
-    patch(GRATE, 1, new THREE.ShaderMaterial({ uniforms: { clock, mouth: { value: mouth } }, vertexShader: plain, fragmentShader: flames, transparent: true, depthWrite: false }));
-    patch(GRATE, 2, new THREE.MeshBasicMaterial({ map: over(bars), transparent: true, depthWrite: false }));
-    const glow = patch({ x: AT - 760, y: 150, w: 1520, h: 660 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // Steam at a joint of the fat pipe, now and then.
-    const steam = patch({ x: 170, y: 40, w: 300, h: 200 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: "#ffd9b8", transparent: true, depthWrite: false }));
-    return (time) => {
-      clock.value = time;
-      glow.material.opacity = 0.17 + 0.035 * Math.sin(time * 5.1) * Math.sin(time * 2.3);
-      const u = (time / 7) % 1;
-      steam.material.opacity = u < 0.6 ? 0.3 * Math.sin(Math.PI * u / 0.6) : 0;
-      steam.scale.set(1.4 + 3 * u, 1 + 1.8 * u, 1);
-      steam.position.y = (540 - 150 + 90 * u) / 100;
-    };
-  },
+  moves: [
+    // The fire, each tongue of it at its own pace, and the bars before it.
+    { w: GRATE.w, h: GRATE.h, at: [GRATE.x, GRATE.y], hold: [0, 0], fine: 0.5, paint(pen) { pen.translate(-GRATE.x, -GRATE.y); pen.clip(new Path2D(arch())); pen.fillStyle = brush(pen, ROOM_INKS.boiler).shade(GRATE.y, 600, "#3a0804", "#6a1006", "#e8500c", "#ffb030"); pen.fillRect(GRATE.x, GRATE.y, GRATE.w, GRATE.h); } },
+    ...([[-128, 250, 2.9], [132, 230, 3.3], [-54, 300, 3.7], [62, 320, 2.6], [4, 250, 3.1], [-96, 170, 2.3], [100, 160, 2.7]] as const).map(([dx, h, every]): Part => ({ w: 150, h, at: [AT + dx, 588], hold: [75, h], does: flame({ leans: 0.09, every }), paint: (pen) => tongue(pen, 75, h) })),
+    { w: GRATE.w, h: GRATE.h, at: [GRATE.x, GRATE.y], hold: [0, 0], paint(pen) { pen.translate(-GRATE.x, -GRATE.y); bars(pen); } },
+    { w: 1520, h: 660, at: [AT, 480], color: light, lit: true, does: shines({ seen: 0.17, by: 0.03, every: 2.9 }) },
+  ],
 };

@@ -13,7 +13,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { RULES_TIP, RunBar, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { game } from "../../content/index.ts";
@@ -193,9 +193,9 @@ function Tabbed(props: { readonly tab: Tab; readonly word: string; readonly n?: 
   );
 }
 
-/** The way back, on every page that is no fight: there only while there is something to take back. */
+/** The way back, on every page that is no fight: on Hard only while there is something to take back, on Regular always (the shell's `undoStands`). */
 export function Undo(): ReactNode {
-  return useSnap().shell.undoDepth === 0 ? null : <UndoButton />;
+  return undoStands(useSnap()) ? <UndoButton /> : null;
 }
 
 /** The tabs once more, over a drawer that lies on the leaf: the open one shuts it, another opens its own in its place. */

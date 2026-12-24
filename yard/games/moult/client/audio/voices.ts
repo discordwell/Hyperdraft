@@ -175,10 +175,6 @@ export const VOICES = {
     for (let i = 0; i < 7; i++) t.strike(0.055 * i, hollow(165 + 14 * i, 0.06), 0.85 - 0.07 * i, 0.0012);
     legs(t, 0.1, 0.45, 380, 0.3);
   }),
-  "slater.grows": fx(980, -8, 1, (t) => {
-    t.creak(0, 0.7, { slips: [28, 58], body: hollow(150, 0.06), peak: 0.7, rise: 0.3, fall: 0.3 });
-    for (const at of [0.22, 0.44, 0.7]) t.strike(at, plate(t.between(280, 340), 0.06), 0.8, 0.0016);
-  }),
   /** It does not strike. It goes on walking. */
   "slater.leans": fx(720, -1, 2, (t) => {
     t.strike(0, hollow(98, 0.18), 1, 0.004);

@@ -60,6 +60,9 @@ export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; r
  * on a face a finger presses whole). Regression (shell-mend, 2026-12-20; beast-phone's second player and the bench's
  * `screen.phone-press-size`): on a phone the corner opened its words on a tap with 11 to 14 px of it to press, inside
  * the card's own press, over a wrapped name on a narrow shop face, and under the hand's band where no finger reached it.
+ *
+ * The pointer has the whole square, and only the drawing is cut to the triangle: a card that rises as the mouse comes on
+ * it takes the diamond up from under the mouse, by 18 px in one game's shop, and the mouse is still on the square then.
  */
 export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly words?: boolean }) {
   const m = marked(props.rarity);
@@ -68,8 +71,8 @@ export function RarityCorner(props: { readonly rarity: Rarity; readonly w: numbe
   const L = leg(m, props.w);
   const g = L * 0.42;
   return (
-    <span {...(props.words === false ? {} : tip)} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, clipPath: "polygon(0 0, 100% 0, 100% 100%)", ...(props.words === false ? { pointerEvents: "none" } : {}) }}>
-      <svg width={L} height={L} viewBox={`0 0 ${L} ${L}`} style={{ display: "block" }} aria-hidden="true">
+    <span {...(props.words === false ? {} : tip)} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, ...(props.words === false ? { pointerEvents: "none" } : {}) }}>
+      <svg width={L} height={L} viewBox={`0 0 ${L} ${L}`} style={{ display: "block", clipPath: "polygon(0 0, 100% 0, 100% 100%)" }} aria-hidden="true">
         <path d={`M0 0H${L}V${L}Z`} style={{ fill: `var(--rarity-${m})` }} />
         <path d={`M0 0L${L} ${L}`} style={{ stroke: "var(--card-frame)", strokeWidth: 1.5 }} />
         <path d={GLYPH[m]} transform={`translate(${L - g - L * 0.12} ${L * 0.12}) scale(${g / 10})`} style={{ fill: "var(--card)" }} />

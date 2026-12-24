@@ -37,6 +37,12 @@ export const breathes = (m: Model, after = 0): { readonly "data-breathes"?: stri
 export const WARE: CSSProperties = { position: "absolute", display: "block", padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none", textAlign: "left", overflow: "visible" };
 
 /**
+ * How far an offered thing comes forward under the mouse, px. Less than half the height of a word on it, so a mouse that
+ * goes to the middle of a word or a sign is still on it once it has risen, and what opens is that word's sentence.
+ */
+export const RISES = { desk: 6, phone: 4 } as const;
+
+/**
  * All the room a thing on the car takes, at rest and come forward (`rises` px higher): what its tooltip stands by.
  * Regression (the look at the stops, 2026-12-23): placed by the card as it began to rise, in the shed and by the keys in
  * the shop, the tooltip lay over the card's name.

@@ -71,15 +71,13 @@ cards of the presented view, and `fired` from the slice's `onCue` for core's `tr
 
 The shell counts each finished run by itself. A game says where it stands and what beat it with `runSaid` (`howFar` and
 `whatBeat` in `packages/protocol`), and a page it draws itself places the parts from `src/ui/Past.tsx`: `<StreakLine />` and
-`<LastRuns />` by NEW RUN, `<GivesUp />` where a new run ends a saved one, `<BeatBy />` and `<EndLine />` on an ending. A streak
-ends at a loss; a run given up counts as neither, and the page says so. A browser that finished no run sees none of it.
+`<LastRuns />` on the title, `<BeatBy />` and `<EndLine />` on an ending. A streak ends at a loss; a run given up counts as
+neither, and the question before it is given up says so. A browser that finished no run sees none of it.
 
-## The new-run page
+## How a run starts
 
-The shell draws one, and most games keep it. A game that wants its own ground gives `views.newRun` and puts the shell's parts on
-it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Hard, `difficultyLine(words, difficulty)` says what
-that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
-are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
+The title starts it, in one press, and every title in the same way: [starts.md](starts.md). A game whose `views.newRun` still
+stands has the page of before behind NEW RUN, made of the shell's parts (`src/app/NewRun.tsx`), until its title has taken the ways over.
 
 ## The settings
 
@@ -89,7 +87,7 @@ drawer's place and is opened and shut as it is, Escape too. What there is to set
 - `rows`, one for each thing: its `title`, a `note` where the title does not say it, its `options` with what each does in a
   sentence, the `value` that is on, and `pick(v)`. A volume has `slides` as well: `at` from 0 to 1, `to(n)` as it is moved, and
   `let(n)` as it is let go, which sounds a blow of the game's own. `<Slider>` (`src/ui/Settings.tsx`) is the shell's.
-- `ways`, one for each way out: the rules, the first lesson, the guide again, the credits, the title. Each has its `go()`.
+- `ways`, one for each way out: the rules, the Tutorial, the story on the title, the credits, the title. Each has its `go()`.
 
 Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
 `data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
@@ -100,12 +98,12 @@ link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page o
 
 ## A run begins on the newest build
 
-A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
-way on, first ask which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
+A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now a press that begins a
+run, on the title or an ending, first asks which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
 Where it is a newer one the page loads itself anew and that run begins on it, with the difficulty and the deal he picked: one
 press and one run. Nothing has to be written for it.
 
-- The page asks ahead, on the new-run page and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
+- The page asks ahead, on the title and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
   answer, or a newer page that does not come in 3 s, the run begins where he is.
 - A title he comes back to loads itself anew by itself, once the browser has the newer build. A title with a run to go on with
   does not, for the newer build may not open that run, and an ending stays until he leaves it.
@@ -125,11 +123,11 @@ part of the script that does not come (`src/app/later.ts`), which only says that
 ## The title over a saved run
 
 `goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
-stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won has only its ending left: SEE THE ENDING, after
-NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
-label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
+stands before the ways to a new run. A run that goes on has Continue, first. One that is won has only its ending left: SEE THE
+ENDING, last, and nothing is asked before a new run, for nothing is given up. The shell's title does this by itself; a title a game
+draws has both from `useStarts()` (`onward`, `ending`). The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
 
-Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
+Under Continue stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
 (`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
 `<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
 `[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
@@ -160,6 +158,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- On a card that others cover a part of (`src/ui/hand/NarrowFace.tsx`) `rarity` is drawn over the picture, at the right end of
+  what is in sight. Each part of it that would lie on the cost there stands under the cost.
 - A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its
   explanation says those.
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
@@ -290,11 +290,11 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 
 ## Before the script
 
-A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
-size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
-difficulties answer at once; a press on any other button is kept until the script stands. The script is fetched with the page and
-starts once the title is on the screen. A game does nothing for it. It loses
-it where its title cannot be drawn in Node, and the build says so.
+A game's script takes five seconds and more on a poor line. The build draws the title in Node, for each size and for what a
+browser keeps, and puts it into the page (`node/early.ts`, `src/app/early.ts`). A press on any of its buttons is kept, the button
+lit, and made once the script stands. The title's letters and the script are asked for after the title itself, and the script
+starts once the title is on the screen. `display: "block"` on a `FontFace` has its words wait for it there too; absent they swap.
+A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
 ## Pictures
 
@@ -306,7 +306,7 @@ it where its title cannot be drawn in Node, and the build says so.
 - `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
   `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
-  says the run came to it (`Engine.begins`): behind the new-run page, the introduction or the lesson. Absent: they stand there.
+  says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
 
 ## Looking at a page
 

@@ -59,7 +59,7 @@ export function openNextBeat(es: EncSim, was: number, over: readonly StepKey[] =
   }
   const def = caseHere(es);
   const beat = def.beats[open];
-  if (beat === undefined) return;
+  if (beat === undefined || enc.progress.beats[open]!.nextTurn === true) return;
   enc.stage.augie = beatStart(def, open);
   // Rule 183: what the beat does as it opens (summon, flee, swap an action), run to its end now, before its line is
   // chosen, so a speaker it brings in is in the room to say it (rule 175). Its events come before `beatOpened`.
@@ -68,6 +68,14 @@ export function openNextBeat(es: EncSim, was: number, over: readonly StepKey[] =
   const line = lineSaid(es, def, beatLine(def, open));
   if (line !== null) enc.stage.line = open;
   es.log.emit({ e: "beatOpened", beat: open, ...(over.length === 0 ? {} : { over }), augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
+}
+
+/** As a turn starts: a beat that opens only then (BeatDef `nextTurn`) opens, if every beat before it is full. */
+export function openWithTheTurn(es: EncSim): void {
+  const beat = es.enc.progress.beats[openBeatIndex(es.enc.progress.beats)];
+  if (es.enc.outcome !== null || beat?.nextTurn !== true) return;
+  delete beat.nextTurn;
+  openNextBeat(es, -1);
 }
 
 /** A beat's onOpen, as the case's own effect, on a stack of its own so an effect it interrupts resumes after it. */

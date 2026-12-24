@@ -4,10 +4,13 @@
 // is who is met. A plain fight and an Event keep who is in them to themselves.
 
 import type { CaseId, EnemyId, Game, MapStop, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, caseDef, enemyDef, mapRulesOf, pluralOf } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, caseDef, dealtAct, enemyDef, mapRulesOf, pluralOf } from "../../../../packages/core/src/index.ts";
+import type { KingComes } from "../../content/act3/ways.ts";
+import { KING_COMES } from "../../content/act3/ways.ts";
 import { bossOf } from "../noise/index.ts";
 
-export type Waiting = { readonly foe: EnemyId; readonly name: string };
+/** `comes`: which of his ways The King comes, where it is he. */
+export type Waiting = { readonly foe: EnemyId; readonly name: string; readonly comes?: KingComes };
 
 /** Who a fight is about: its boss or its elite, else whoever stands first in it, and how many of him there are. */
 function whoIn(game: Game, id: CaseId): Waiting {
@@ -21,7 +24,8 @@ function whoIn(game: Game, id: CaseId): Waiting {
 export function waitingAt(game: Game, run: RunState, stop: MapStop): Waiting | null {
   if (stop.kind === LAST_STOP) {
     const boss = bossOf(game, run);
-    return boss === undefined ? null : whoIn(game, boss.id);
+    const comes = KING_COMES.find((k) => k.fight === boss?.id);
+    return boss === undefined ? null : { ...whoIn(game, boss.id), ...(comes === undefined ? {} : { comes }) };
   }
   const does = mapRulesOf(game)?.kinds[stop.kind]?.does;
   return stop.case !== null && does?.does === "fight" && does.tier === "elite" ? whoIn(game, stop.case) : null;
@@ -32,4 +36,10 @@ export function standsAt(game: Game, run: RunState, stop: MapStop): { readonly n
   const behind = run.map?.taken.includes(stop.id) === true || run.map?.passed.includes(stop.id) === true;
   const who = behind ? null : waitingAt(game, run, stop);
   return who === null ? null : { name: who.name, says: "" };
+}
+
+/** How The King comes at the end of this run, which every map of it shows from the first act's on; null in a game without him. */
+export function kingAhead(game: Game, run: Pick<RunState, "deal">): KingComes | null {
+  const last = game.content.acts.at(-1), boss = last === undefined ? undefined : dealtAct(last, run).boss.fallback;
+  return KING_COMES.find((k) => k.fight === boss) ?? null;
 }

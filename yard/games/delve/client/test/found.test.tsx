@@ -158,7 +158,7 @@ describe("the sign on the pages", () => {
         expect(at >= 0, `${id}${phone ? " on a phone" : ""}`).toBe(on);
         if (!on) continue;
         const now = foundNow(o);
-        const sign = page.slice(at, page.indexOf('data-control="deck"'));
+        const sign = page.slice(at, page.indexOf('data-control="pack"'));
         expect(sign.split("data-small=").length - 1, id).toBe(now.per);
         expect(sign.split('data-small="found"').length - 1, id).toBe(now.found % now.per);
         expect(sign, id).toContain(`data-found-hand="${now.hand}"`);

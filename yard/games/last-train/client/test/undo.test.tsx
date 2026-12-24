@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, relicId } from "../../../../packages/core/src/index.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FITTING_KEYS } from "../../content/keys.ts";
@@ -194,6 +195,26 @@ describe("the page UNDO goes back to", () => {
     const page = redrawOver(store, DESK, "desk");
     expect(tagsWith(page, { "data-region": "wreck" }).length).toBe(1);
     expect(page).not.toContain("lt-goes-in");
+  });
+
+  // Regression (played, 2026-12-24): the way back ends at Buck's, a page that lies over the chart, and no key led forward from it.
+  it("leads forward again by the keys from Buck's page, where the way back ends, and back to it", () => {
+    const store = storeOf(standing("find", { difficulty: "regular" }));
+    const run = client.engine.newRun({ seed: 7, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
+    store.loadFixture({ ...run, seam: run.seam.filter((x) => String(x).includes("buck")) } as LtState);
+    store.settleNow();
+    const key = (k: string): boolean => {
+      const took = routeKey(store as never, { key: k, repeat: false, metaKey: false, altKey: false, ctrlKey: true, shiftKey: false, target: null, preventDefault: () => undefined });
+      store.settleNow();
+      return took;
+    };
+    expect(client.views.over?.(modelOf(store) as never)?.bar).toBe(true);
+    const bucks = seen(store);
+    press(store, keyOf(store, "mech", "buck:pass"));
+    const chart = seen(store);
+    expect(chart).not.toBe(bucks);
+    expect([key("z"), seen(store)]).toEqual([true, bucks]);
+    expect([key("y"), seen(store)]).toEqual([true, chart]);
   });
 
   it("has UNDO on its bar, on Hard while there is something to take back, on both forms, and says what", () => {

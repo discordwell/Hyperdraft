@@ -20,8 +20,9 @@ import { wholeSave } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { Chance } from "./chance.ts";
 import { chanceOf } from "./chance.ts";
+import { DOORS } from "./doors.ts";
 import type { Shape } from "./shape.tsx";
-import { undoable, walk } from "./undo.ts";
+import { goesBack, undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
 import { freeInDeck, godsIn, seizedOf, turnIn } from "./turn.tsx";
 
@@ -36,8 +37,9 @@ const played = (state: GameState) => gameForRun(game, state.run);
 /** What a lost run's last step left: what would have kept her up, for the page that says it. */
 const lost = new WeakMap<GameState, Chance>();
 
-/** The fight each observation was read from, for a card played ahead on a copy of it (would.ts). */
+/** The fight each observation was read from, for a card played ahead on a copy of it (would.ts); and what each state is read as. */
 const readFrom = new WeakMap<Shape["obs"], GameState>();
+const readAs = new WeakMap<GameState, Shape["obs"]>();
 export const stateOf = (o: Shape["obs"]): GameState | null => readFrom.get(o) ?? null;
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -50,6 +52,7 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  starts: DOORS,
   newRun: (setup, profile) => newRun(game, runOf(setup, profile)),
   begins: (setup, profile) => {
     const { before, log } = runBegins(game, runOf(setup, profile));
@@ -59,6 +62,8 @@ export const engine: Engine<Shape> = {
   // A run an earlier build saved goes on where this one can still show it and play it (the game says `anyBuild`).
   migrateSave: (state) => continueRetired(game, wholeSave(game, state as GameState)),
   observe: (state) => {
+    const known = readAs.get(state);
+    if (known !== undefined) return known;
     const g = played(state);
     const obs = observe(g, state);
     const trace = traceIn(g, state, obs);
@@ -66,6 +71,7 @@ export const engine: Engine<Shape> = {
     const barred = obs.screen.view === "over" || obs.screen.view === "encounter" ? undefined : lineRunOf(state.run)?.refused;
     const read: Shape["obs"] = { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
     readFrom.set(read, state);
+    readAs.set(state, read);
     return read;
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
@@ -77,7 +83,7 @@ export const engine: Engine<Shape> = {
     if (l === null) return { ok: false, reason: "That is no longer possible." };
     const r = step(g, state, l.action);
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
-    const chance = r.state.screen.screen === "over" ? chanceOf(g, state, key) : null;
+    const chance = r.state.screen.screen === "over" && r.state.screen.result !== "won" ? chanceOf(g, state, key) : null;
     if (chance !== null) lost.set(r.state, chance);
     return { ok: true, state: r.state, action: l.action, log: r.events };
   },
@@ -95,7 +101,11 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
-  undoable,
+  undoable: (action, log, before) => {
+    if (before.screen.screen === "encounter") return undoable(action, asBlocks(log));
+    const take = (from: GameState): GameState | null => ((r) => (r.ok ? r.state : null))(step(played(from), from, action));
+    return goesBack({ before, take, shows: engine.observe });
+  },
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

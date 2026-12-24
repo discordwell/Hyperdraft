@@ -41,12 +41,12 @@ export const ashCards: CardDef[] = [
   card("letters", "Letters Home", "uncommon", 1, () => [],
     ["When this burns, gain $b0 and draw $b1.",
     "When this burns, gain $b0 and $b1, and draw $b2."], { stays: true, burns: true, whenBurns: (up) => [grit(3), ...(up ? [oil(1)] : []), draw(1)] }),
-  // Once a turn and no more: it comes back with the next one, and lies among the burned cards until then. Coming back was all
-  // it did, and it was offered 21 times and never taken (forty runs of the strongest player, 2026-12-24). At 1 energy it was
-  // still a card less than none in any deck but this (measured the same day): it is free to play, and so to have back.
-  card("elmo", "St. Elmo's Fire", "uncommon", 0, () => [hit(8)],
-    ["Deal $0. When this burns, deal $b0. Next turn, take it back.",
-    "Deal $0. When this burns, draw $b2 and deal $b0. Next turn, take it back."], { whenBurns: (up) => [sweep(12), next(does("unburn")), ...(up ? [draw(1)] : [])] }),
+  // Once a turn and no more: it comes back with the next one, and lies among the burned cards until then. It needed another card
+  // to burn it, and lay in the choices: taken once in 32 offers (the strongest player, 2026-12-24). So on 1 energy it burns by
+  // itself. Free to play it was then worth twice any other card, at any numbers; at 1 energy it is as good as its neighbours.
+  card("elmo", "St. Elmo's Fire", "uncommon", 1, (up) => [hit(10), when(up ? exactly(own("near"), 1) : sparked, does("burnThis"))],
+    ["Deal $0. With 1 energy left, it burns. When this burns, deal $b0. Next turn, take it back.",
+    "Deal $0. With 1 or 2 energy left, it burns. When this burns, deal $b0. Next turn, take it back."], { whenBurns: (up) => [sweep(14 + 4 * up), next(does("unburn"))] }),
   card("ashmoths", "Ash Moths", "uncommon", 1, (up) => [does("burnUpTo", 2), does("firefly", just(own("burnt"), 2 + up))],
     ["Burn up to #0 cards. For each, put 2 Fireflies in your hand.",
     "Burn up to #0 cards. For each, put 3 Fireflies in your hand."]),

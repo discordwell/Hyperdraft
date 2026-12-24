@@ -4,7 +4,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Title and character select",
       "mark": "changed",
-      "why": "One detective, Augie Sloane, so no character select and no Ascension. The title is the game's name, place and year, with NEW RUN, CONTINUE, TUTORIAL, THE LAST RUN, WIKI, SETTINGS and CREDITS; the new-run screen picks Regular or Hard and shows what a run starts with: 70 HP, 99 gold and the deck."
+      "why": "One detective, Augie Sloane, so no character select and no Ascension. The title is the game's name, place and year, with CONTINUE where a run is saved, REGULAR, HARD and TUTORIAL, then THE LAST RUN, WIKI, SETTINGS and CREDITS in a small row. One press on REGULAR or HARD and the run begins; over a saved run the button asks in its own place first."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -82,7 +82,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Death and victory",
       "mark": "changed",
-      "why": "No score. A lost run goes to Room 9, where Strand takes Augie's statement in one scene, then to the summary, the run's days in a row with the last one struck through. A won run plays the ending's cutscene, then the same summary. It ends on NEW RUN, AGAIN, FROM THE TOP or TITLE."
+      "why": "No score. A lost run goes to Room 9, where Strand takes Augie's statement in one scene, then to the summary, the run's days in a row with the last one struck through. A won run plays the ending's cutscene, then the same summary. It ends on AGAIN, FROM THE TOP, on HARD after a run won on Regular, or on TITLE."
     },
     {
       "table": "yard/harness/reference/parity.json",

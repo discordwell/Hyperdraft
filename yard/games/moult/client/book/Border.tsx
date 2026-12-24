@@ -50,7 +50,7 @@ function drawn(of: FieldOf, w: number, h: number, gold: string, corners: boolean
 /** A small one with four stops to a side, and what of it is a corner: the rest is one stop, which a browser lays along any side as `along` does. */
 const SMALL = 157, CORNER = 65;
 /** It on a page nothing has measured, the title that stands before the script (packages/shell/src/app/early.ts): one drawing for every size a window has. */
-const unmeasured = (of: FieldOf, k: number): string =>
+export const unmeasured = (of: FieldOf, k: number): string =>
   `url("${svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${SMALL + 2 * OUT}" height="${SMALL + 2 * OUT}"><g transform="translate(${OUT} ${OUT})">${drawn(of, SMALL, SMALL, TRIMS[of].gold, k > 0.8)}</g></svg>`)}") ${CORNER} / ${CORNER * k}px / ${OUT * k}px round`;
 
 /** `k`: how large it is painted; 1 round the miniature of a whole page. `of`: the field it is round. */

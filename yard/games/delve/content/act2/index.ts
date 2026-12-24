@@ -11,6 +11,7 @@
 
 import type { ActDef, CaseDef, CaseId, EnemyDef, LeadDef, LeadId, LeadKind } from "../../../../packages/core/src/index.ts";
 import { leadId } from "../../../../packages/core/src/index.ts";
+import { endsOn } from "../bosses.ts";
 import type { ActTwoFight } from "./fights.ts";
 import { ACT_TWO_CASES, FIGHTS_TWO, fightsIn, nameOf } from "./fights.ts";
 import type { InActTwo } from "./foes.ts";
@@ -44,7 +45,6 @@ const leadOf = (f: ActTwoFight, kind: LeadKind, id: LeadId = leadIdOf(f)): LeadD
 
 const opens = fightsIn("cold-open");
 const middles = fightsIn("midpoint");
-const boss = fightsIn("boss")[0]!;
 const street = leadOf(opens[0]!, "street", leadId("delve_street_2"));
 const midLead = leadOf(middles[0]!, "midpoint");
 const eliteLeads = fightsIn("elite").map((f) => leadOf(f, "elite"));
@@ -54,7 +54,7 @@ const act: ActDef = {
   act: 2,
   name: ACT_TWO_NAME,
   coldOpens: opens.map((f) => f.id) as [CaseId, ...CaseId[]],
-  boss: { variants: [], fallback: boss.id },
+  ...endsOn(fightsIn("boss")),
   midpoint: midLead.id,
   elites: eliteLeads.map((l) => l.id) as [LeadId, ...LeadId[]],
   pool: poolLeads.map((l) => l.id),

@@ -11,6 +11,7 @@ import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
+import { recordsRuns, runlogAt } from "./shared/session/records.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
@@ -21,6 +22,7 @@ import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
 import type { Press } from "./run/TitlePage.tsx";
 import { pressTitle } from "./run/Title.tsx";
+import { BUILD_COMMIT } from "./run/variant.ts";
 
 /** Puts the game in the title's place, and does what was `pressed` on the title before it came. `script`: the page's first script, which says which build it is. */
 export async function start(root: Root, script: string, pressed: () => Press | null): Promise<void> {
@@ -33,39 +35,38 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     document.documentElement.dataset["frozen"] = "";
   }
   const storage = browserStore();
-  const commit = (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null;
-  // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
-  // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
-  // history). A page under test hooks records nothing, unless the address also says `record` (the site's browser check:
-  // docs/yard/site/DESIGN.md 7.3).
-  const runlogUrl = ((): string | null => {
-    const v = import.meta.env["VITE_YARD_RUNLOG"] as string | undefined;
-    const at = v === undefined ? "runlog" : v;
-    return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
-  })();
-  const runlog = params.has("hooks") && !params.has("record")
+  // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting; sent
+  // nowhere, the browser still keeps its history (session/records.ts `runlogAt`, `recordsRuns`).
+  const runlogUrl = runlogAt();
+  const runlog = !recordsRuns(params)
     ? null
     : new RunLogBox({
         storage,
-        url: runlogUrl,
+        url: runlogUrl === null ? null : new URL(runlogUrl, document.baseURI).toString(),
         transport: browserTransport,
-        commit,
+        commit: BUILD_COMMIT,
         now: () => Date.now(),
         randomId: () => crypto.randomUUID(),
         enabled: readSettings(storage).record,
       });
   // The variant the page plays (BUILD.md V1; the named tunings, BRIEF 5.11): `?variant=NAME` in the address, else
-  // the build's `VITE_YARD_TUNING`, else none named (a save loads under its own, and the new-run screen offers each). A
-  // name the game does not have is ignored. A new run under another variant moves the address with it.
+  // the build's `VITE_YARD_TUNING`, else none named (a save loads under its own). A name the game
+  // does not have is ignored. A new run under another variant moves the address with it.
   const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);
   // A page under test hooks is the build it was opened on.
-  const newest = params.has("hooks") ? null : harrowNewest(() => store, { script, commit }, wiki.isOpen);
+  const newest = params.has("hooks") ? null : harrowNewest(() => store, { script, commit: BUILD_COMMIT }, wiki.isOpen);
   const store: Store = new Store({
     game: noir,
     variant,
     onVariant: (name) => {
       const url = new URL(location.href);
       url.searchParams.set("variant", name);
+      history.replaceState(history.state, "", url);
+    },
+    onStart: (name) => {
+      const url = new URL(location.href);
+      if (name === null) url.searchParams.delete("start");
+      else url.searchParams.set("start", name);
       history.replaceState(history.state, "", url);
     },
     clock,
@@ -111,7 +112,10 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   if (hooked) (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;
   const early = pressed();
-  if (!beginLeft(store) && early !== null) pressTitle(store, early);
+  // `?start=NAME`: the page opens at a boss's door, and on the title for a name that is none of theirs.
+  const start = params.get("start");
+  const opened = beginLeft(store) || (start !== null && (await import("./run/boss-doors.ts")).openAt(store, start));
+  if (!opened && early !== null) pressTitle(store, early);
   root.render(
     <StoreContext.Provider value={store}>
       <App />

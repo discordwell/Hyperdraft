@@ -70,8 +70,9 @@ const artFiles = namesIn(artDir).filter((f) => /\.(webp|png)$/.test(f));
 const drawn = testDir("yard-beast-art-");
 for (const f of artFiles) writeFileSync(join(drawn, f), f.endsWith(".png") ? PNG : WEBP);
 afterAll(() => rmSync(drawn, { recursive: true, force: true }));
-// Few seeds: these tests read the pages, not the behaviour sentences' odds.
-const result = buildWiki({ ...beast, finals: finalsIn(drawn), pointers: ["card.left_out", "bg.left_out"] }, { seeds: 4 });
+// Few seeds: these tests read the pages, not the behaviour sentences' odds. A frame stands for each card's shot: all 127 take a minute to draw.
+const stood: pictures.Draw = (key) => (pictures.cardIn(key) === null ? null : '<svg viewBox="0 0 5 3"/>');
+const result = buildWiki({ ...beast, draw: stood, drawSmall: () => null, finals: finalsIn(drawn), pointers: ["card.left_out", "bg.left_out"] }, { seeds: 4 });
 const html = (path: string): string => {
   const h = result.files.get(path);
   if (h === undefined) throw new Error(`no page ${path}`);
@@ -229,10 +230,10 @@ describe("a game's own words", () => {
     expect(shown(html("examples/prize-move.html"))).toContain("Your cards used up:");
   });
 
-  it("link only a thing's own count to Counted, never Hype's or a head's (looker-screen 8)", () => {
+  it("link only a thing's own growing hits to their page, never Hype's or a head's (looker-screen 8)", () => {
     const counted = pages.flatMap(([, h]) => [...h.matchAll(/<a [^>]*data-tip="t:grit"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]));
     expect(counted.length).toBeGreaterThan(0);
-    expect(counted.every((w) => w === "Counted" || w === "counts" || w === "count")).toBe(true);
+    expect(counted.filter((w) => !/^(?:hits? harder (?:each turn|with each move)|growing hits)$/i.test(w!))).toEqual([]);
     for (const [path, h] of pages) expect(h, path).not.toMatch(/A <a [^>]*data-tip="t:grit"[^>]*>count<\/a> you build/);
   });
 
@@ -242,13 +243,13 @@ describe("a game's own words", () => {
 
   it("show the game's parts on fights, things and the manual (looker-rules F9, F10)", () => {
     expect(html("cases/beast-laundry.html")).toContain("<h2>Bonus</h2>");
-    expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/It counts: after each of its moves its count rises by 1/);
+    expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/Each of its moves, even one a prize takes, makes every hit after it 1 harder\./);
     // Regression (2026-12-21): no page of the wiki showed a foe's traits, so what SCP-3125's part and its spiders do to the
     // player (the antimemetic field, what A Hundred Days does to them) stood on their hover in a fight alone.
     for (const e of Object.values(game.content.enemies)) for (const x of e.traits ?? []) expect(shown(section(html(`enemies/${slugOf(e.id)}.html`), "Traits")), `${e.name}: ${x.name}`).toContain(`${x.name}: ${x.says}`);
     const manual = html("manual.html");
     for (const t of ["The map", "The starter deck", "Hard", "Trophies"]) expect(manual, t).toContain(`<h2>${t}</h2>`);
-    expect(shown(section(manual, "Hard"))).toContain("of its nerve, rounded up");
+    expect(shown(section(manual, "Hard"))).toContain("more Fright to break");
   });
 
   it("give a mechanic's page in its glossary entry, and no kind with no term (looker-screen 13, 14)", () => {
@@ -265,24 +266,24 @@ describe("a game's own words", () => {
     const g = shown(html("glossary.html"));
     expect(g).toContain("each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.");
     expect(html("glossary.html")).toContain('id="t-antimemetic-field"');
-    expect(g).toContain("While that thing is on the board, each such card discards a random card from your hand once it is done.");
+    expect(g).toContain("While the thing that has it is on the board, each card you play (every second one, with the Grey Man) discards a random card from your hand.");
   });
 
-  it("raise on Hard only a thing whose own role is Hard fight or Boss (W1 r2, looker-rules F9)", () => {
+  it("say what breaks later on Hard: the big ones all, and many of Acts 2 and 3 (W1 r2, looker-rules F9; content/hard.ts, 2026-12-23)", () => {
     const hard = shown(section(html("manual.html"), "Hard"));
-    expect(hard).toContain("On Hard, a thing whose role is Hard fight or Boss has 110% of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.");
+    for (const l of ["On Hard, each boss and each Hard fight's big thing takes at least a tenth more Fright to break.", "Many things of Acts 2 and 3 take more Fright to break too"]) expect(hard).toContain(l);
     expect(hard).not.toContain("Hard fights and bosses have");
   });
 
-  it("name a Hard fight's thing by its room, not the setting, beside its nerve on Hard (W1 r2, looker-rules F7, looker-first-timer 3)", () => {
+  it("name a Hard fight's thing by its room, not the setting, beside where it breaks on Hard (W1 r2, looker-rules F7, looker-first-timer 3)", () => {
     // The figures are the pack's, so that tuning a thing's nerve does not fail its page (A6 tunes these).
     const { hp, name } = game.content.enemies["beast_scp_173" as EnemyId]!;
     const hard = Math.ceil(hp * 1.1);
     const room = shown(html("cases/beast-room-173.html"));
-    expect(room).toContain(`${name} Hard fight · ${hp} nerve, ${hard} on Hard`);
-    // A moth beside it keeps its nerve on Hard, and says no second figure.
-    expect(room).toContain("Hall Moth Regular · 8 nerve Hit");
-    expect(shown(html("enemies/beast-scp-173.html"))).toContain(`Role Hard fight Nerve ${hp}; on Hard ${hard}`);
+    expect(room).toContain(`${name} Hard fight · ${hp} Fright to break, ${hard} on Hard`);
+    // A moth beside it breaks where it does on Regular, and says no second figure.
+    expect(room).toContain("Hall Moth Regular · 8 Fright to break Hit");
+    expect(shown(html("enemies/beast-scp-173.html"))).toContain(`Role Hard fight Fright to break ${hp}; on Hard ${hard}`);
     // A thing's nerve as its tile says it is its nerve; "nerve left" is how much it has in a fight.
     for (const [path, h] of pages) expect(shown(h), path).not.toMatch(/\bHard · \d|· \d+ nerve left|Nerve left \d/);
   });
@@ -312,7 +313,7 @@ describe("a game's own words", () => {
 
   it("say what more Starstruck does, and what reads it (W1 r2, looker-rules F15)", () => {
     // The page lists every card that counts it, so the list grows with the pool (Selfie's better face counts it since 2026-12-22).
-    const counters = /However much Starstruck a thing holds, its hits are no softer than that\. (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
+    const counters = /More Starstruck makes its hits no softer, but (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
     expect(counters).toContain("Short Circuit");
   });
 
@@ -328,7 +329,7 @@ describe("a game's own words", () => {
     const front = shown(html("differ.html"));
     for (const line of [
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it.",
-      "Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of",
+      "Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Stores, which offer a choice of",
       "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
       "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear.",
       "for each other dare open when you played this one.",
@@ -408,16 +409,24 @@ describe("the site's frame", () => {
 
   it("fills a picture from the art run's finals and carries the file (looker-screen 1)", () => {
     expect(result.art.size).toBeGreaterThan(0);
-    expect(html("cards/beast-prize.html")).toMatch(/<img src="\.\.\/art\/card\.the_prize\.webp" data-art="card\/the_prize"/);
     for (const [path, h] of cases) expect(h, path).toMatch(/<div class="place"><span class="pic[^"]*"><img src="\.\.\/art\/bg\.[a-z_]+\.[a-z_]+\.png" data-art="bg\//);
-    for (const [path, h] of pages) for (const m of h.matchAll(/<img src="(?:\.\.\/)*(art\/[^"]+)"/g)) expect(result.art.has(m[1]!), path).toBe(true);
+    for (const [path, h] of pages) for (const m of h.matchAll(/<img src="(?:\.\.\/)*(art\/[^"]+)"/g)) expect(result.art.has(m[1]!) || result.files.has(m[1]!), path).toBe(true);
+  });
+
+  // 2026-12-23: the wiki showed three cards by paintings the game no longer has, and the other 124 by an empty frame.
+  it("shows each card by the shot the game shows it by", () => {
+    for (const id of Object.keys(game.content.cards)) expect(html(`cards/${slugOf(id)}.html`), id).toContain(`<img src="../art/card.${id}.svg" data-art="card/${id}"`);
+    const [prize, last] = ["beast_prize", "beast_last_to_leave"].map((id) => beast.draw!(`card/${id}`, { w: 480, h: 288 }));
+    expect(prize).toMatch(/^<svg [^>]*viewBox="0 0 210 126"><image width="210" height="126" href="data:image\/png;base64,/);
+    expect(last).not.toBe(prize);
+    expect(beast.draw!("bg/cells/hall", { w: 4, h: 3 })).toBeNull();
   });
 
   it("grows the galleries on a wide screen, and sets an enemy tile's chips at its foot (W1 r2, looker-screen 12, 13)", () => {
     const css = result.files.get("assets/site.css")!;
     expect(css).toMatch(/@media \(min-width: ?1920px\) \{ main\.wide[^}]*max-width: 1760px/);
     expect(css).toMatch(/\.te-chips \{[^}]*margin-top: auto/);
-    expect(html("enemies/index.html")).toContain('<span class="te-meta">Regular · 10 nerve</span>');
+    expect(html("enemies/index.html")).toContain('<span class="te-meta">Regular · 10 Fright to break</span>');
   });
 });
 

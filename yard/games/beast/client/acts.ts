@@ -7,10 +7,11 @@ import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, RelicId } fro
 import { NEW_PROFILE, actKeepsKit, adjusted, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
 import { ACT_TWO, RUTH_HELD } from "../content/act2/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
-import { ACT_THREE } from "../content/act3/index.ts";
+import { ACT_THREE, GATES } from "../content/act3/index.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import type { GateWay } from "../mechanics/types.ts";
 
 export { RUTH_HELD };
 
@@ -19,10 +20,10 @@ export { RUTH_HELD };
  * (LN696, LN697): the gate's fight opens on the Doorman alone; SCP-3125 is behind the door of its room, after him.
  */
 export const BOSSES_LATER: {
-  readonly cases: { readonly director: CaseId; readonly gate: CaseId };
+  readonly cases: { readonly director: CaseId; readonly gate: CaseId; /** The front gate's case for each way the Doorman fights there, `gate` the first (2026-12-24). */ readonly gates: Readonly<Record<GateWay, CaseId>> };
   readonly enemies: { readonly director: EnemyId; readonly doorman: EnemyId; readonly unlocked: EnemyId; readonly door: EnemyId; readonly scp3125: EnemyId; readonly terminal: EnemyId; readonly portal: EnemyId; readonly spider: EnemyId };
 } = {
-  cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback },
+  cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback, gates: GATES },
   enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), door: actThreeThingId("door"), scp3125: actThreeThingId("scp_3125"), terminal: actThreeThingId("terminal"), portal: actThreeThingId("portal"), spider: actThreeThingId("spider") },
 };
 
@@ -65,6 +66,15 @@ export function packRun(setup: { readonly seed: number; readonly difficulty: Dif
   return newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile: NEW_PROFILE, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
 }
 
+/** Has an act of a run end on this boss, whatever it was dealt. */
+export function endsOn(run: GameState["run"], act: ActNo, boss: CaseId): void {
+  const deal = run.deal ?? { places: {}, last: [] };
+  Object.assign(run, { deal: { ...deal, places: { ...deal.places, [act]: { ...deal.places[act], boss } } } });
+}
+
+/** Has the Doorman fight a run's last fight this way. */
+export const comesBy = (run: GameState["run"], way: GateWay): void => endsOn(run, ACT_THREE.act.act, BOSSES_LATER.cases.gates[way]);
+
 /** The Hard rooms of the acts before `act`, in act order: those `atAct`'s `walked` counts from. */
 const hardBefore = (act: ActNo): CaseId[] => HARD.filter((c) => game.content.cases[c]!.act < act);
 
@@ -72,13 +82,14 @@ const hardBefore = (act: ActNo): CaseId[] => HARD.filter((c) => game.content.cas
  * `s` moved to the start of `act` as the core starts an act, with no seam told: the act's plan made from the run's seed
  * (core `makeMap`), its day 1, its first row open; health, deck, prize money, trophies and flags kept. For a page of Act
  * 2 or 3 that no frame needs the acts before it played for. `walked`: Hard rooms walked past in the acts before, the
- * first `walked` of them in order, whose things then wait at the front gate (their flags set).
+ * first `walked` of them in order, whose things then wait at the front gate (their flags set). `way`: how the Doorman
+ * fights there, whatever the run was dealt.
  *
  * The act starts as core's `endDay` starts the next act, less the seam and its heal (core run/days.ts): the act's own
  * counts reset, a card that lasts an act gone, and day 1 started, whose row scenes then show and whose one stop (the
  * cold open) is gone straight on to.
  */
-export function atAct(s: GameState, act: 2 | 3, walked = 0): GameState {
+export function atAct(s: GameState, act: 2 | 3, walked = 0, way: GateWay = "queue"): GameState {
   const before = hardBefore(act);
   if (!Number.isInteger(walked) || walked < 0 || walked > before.length) throw new Error(`acts.ts: Act ${act} has 0 to ${before.length} Hard rooms behind it, not ${walked}`);
   const g = gameOf(s);
@@ -86,6 +97,7 @@ export function atAct(s: GameState, act: 2 | 3, walked = 0): GameState {
   const out = structuredClone(s);
   const run = out.run;
   for (const c of before.slice(0, walked)) if (!run.flags.includes(LOOSE[c]!)) run.flags.push(LOOSE[c]!);
+  comesBy(run, way);
   run.act = act;
   run.day = 1;
   delete run.map;

@@ -4,10 +4,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { audio } from "../audio.ts";
 import { SOUNDS } from "../../audio/cues.ts";
-import type { Gained, Model } from "../shape.tsx";
+import client from "../index.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { DelveObs, DelveState, Gained, Model, Shape } from "../shape.tsx";
+import { script } from "./scripted.ts";
+import { OUT } from "../taken.tsx";
+import { pageObs } from "../table.tsx";
+import { forgeOffers } from "../views.tsx";
 import { cues } from "../beats.tsx";
 import { gainedOf, healedOf } from "../slice.tsx";
-import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
+import { oreWonWords } from "../views.tsx";
+import { BREAKS, DEALT, WON, atParting, dugOnSounds, nextDealtSounds, oreWon, piecesOf, wonSounds } from "../won.tsx";
 
 type Choice = { readonly choice: "card" | "relic"; readonly options: readonly unknown[] };
 /** A page after a fight that gave `gained`, `paid` of it by the map, offering `choice`. */
@@ -32,10 +40,19 @@ describe("what a fight won gives", () => {
     }
   });
 
-  it("brings the ore the map paid from its own mark, apart from what she dug", () => {
+  // Regression (a run filmed, 2026-12-23): at the act's end 65 health was 69 in one frame, and nothing flew from the +4.
+  it("brings the health of an act's end whole before the page goes, however much it is", () => {
+    for (let n = 1; n <= 70; n++) {
+      const all = atParting(n);
+      expect(all.reduce((sum, p) => sum + p.n, 0)).toBe(n);
+      expect(Math.max(...all.map((p) => p.at + p.ms)), String(n)).toBeLessThan(OUT);
+    }
+  });
+
+  it("brings what she dug and what the map paid as one sum, from one mark", () => {
     const m = page({ gold: 11, ore: [{ metal: 1, n: 7 }] }, { paid: { metal: 1, n: 3 } });
-    const ore = (mark: string) => piecesOf(m).flatMap((p) => (p.mark === mark ? [p.n] : [])).reduce((a, b) => a + b, 0);
-    expect([ore('[data-dug-metal="1"]'), ore("[data-paid]")]).toEqual([4, 3]);
+    expect([...new Set(piecesOf(m).flatMap((p) => (p.to === "ore:1" ? [p.mark] : [])))]).toEqual(['[data-won-metal="1"]']);
+    expect([sum(m, "ore:1"), oreWon({ gold: 11, ore: [{ metal: 1, n: 7 }] }, { metal: 1, n: 3, says: "" }).map(oreWonWords)]).toEqual([7, ["You dug 4 stone ore, and the fight paid 3 more."]]);
   });
 
   it("counts the health it gave back, whose sound is the replay's own", () => {
@@ -101,6 +118,27 @@ describe("a dig on", () => {
     const gained: Gained = { gold: 11, ore: [{ metal: 1, n: 4 }] };
     for (const to of ["reward", "map", "encounter"]) expect([healedOf(step("reward", to), { healed: 12 }), gainedOf(step("reward", to), { gained })], to).toEqual([12, gained]);
     expect([healedOf(step("map", "map"), { healed: 12 }), gainedOf(step("map", "map"), { gained })]).toEqual([0, null]);
+  });
+
+  // Regression (a run filmed, 2026-12-23): with too little ore left for another raise, every tile on the ledge went in one
+  // frame as the card was taken, while the page still stood for the card to fly.
+  it("keeps what was raised in its place through the step that leaves the page, and shows it on no page after", () => {
+    const staged = script(null).frames.find((f) => f.id === "reward")!.save as DelveState;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture({ ...staged, inner: { ...staged.inner, run: { ...staged.inner.run, mech: { ...staged.inner.run.mech, course: { ore: { 2: 4 } } } } } });
+    const o = store.obs()!;
+    expect(store.press(forgeOffers(o, o.legal)[0]!.key)).toBeNull();
+    store.settleNow();
+    const raised = store.getSnapshot().model.raised;
+    expect(raised).not.toBeNull();
+    const leaves = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    expect(store.press(leaves.key)).toBeNull();
+    const midway = store.getSnapshot().model;
+    expect([pageObs(midway)!.inner.screen.view, midway.raised]).toEqual(["reward", raised]);
+    store.settleNow();
+    const after = store.getSnapshot().model;
+    expect((after.obs as DelveObs).inner.screen.view).not.toBe("reward");
+    expect(after.raised).toBeNull();
   });
 
   // Regression (heard in a film, 2026-12-23): two cases for gold stood in the beats, the stall's first, so the pay was heard

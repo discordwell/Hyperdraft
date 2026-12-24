@@ -19,7 +19,8 @@ import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
-import { DRESS, windowIn } from "../dress.tsx";
+import { wholePicture } from "../corners.ts";
+import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { cageNow } from "../fight.tsx";
@@ -124,7 +125,7 @@ describe("the page of what a won fight pays", () => {
       const his = (scene: typeof page): string | undefined => scene.figures.find((f) => f.id === HERO)?.art;
       expect([his(fight), fight.won, fight.below]).toEqual([HERO, undefined, undefined]);
       expect([his(page), page.won]).toEqual([HERO, "won_there"]);
-      const window = windowIn(DESK);
+      const window = wholePicture(DESK);
       expect(page.rect.y + page.rect.h + page.below!).toBe(window.y + window.h);
     } finally {
       vi.unstubAllGlobals();
