@@ -155,7 +155,7 @@ const TOLD: { readonly [T in Tells]: (at: At<Of<"told">>) => Sign | null } = {
     const acts = actsOf(h);
     const on = acts.findIndex((a) => a.evs.has("eat")) + 1;
     const n = h.eats?.n ?? acts[on - 1]!.evs.get("eat")!;
-    return b.turn > on ? null : { left: [its("eat", { n: String(n) })], right: [its("strike", { n: plus(n) })], lit: h.eats !== null && n > 0, now: h.eats === null ? null : eatSaid(h.eats, h.uid).replace(`${h.eats.name} ${h.eats.foe}`, h.eats.name) };
+    return b.turn > on ? null : { left: [its("eat", { n: String(n), ...(h.eats === null ? {} : { field: VALUE.foeEats(h.uid) }) })], right: [its("strike", { n: plus(n) })], lit: h.eats !== null && n > 0, now: h.eats === null ? null : eatSaid(h.eats, h.uid).replace(`${h.eats.name} ${h.eats.foe}`, h.eats.name) };
   },
   rest: () => null,
   kin: () => ({ left: [], right: [kin("kin-gannet-1", { n: "+1" }, 1.1)], lit: false, now: null }),

@@ -677,6 +677,9 @@ export const VALUE = {
   takes: (follower: number) => `f${follower}:takes`,
   foeLoses: (uid: number) => `e${uid}:loses`,
   foeEats: (uid: number) => `e${uid}:eats`,
+  /** Of a hunter that is several bodies, its own. */
+  ownPower: "own-power",
+  ownHealth: "own-health",
   foeAfter: (uid: number) => `e${uid}:after`,
   reaches: (ref: StrikeRef) => `${typeof ref === "string" ? ref : `e${ref}`}:reaches`,
   hpAfter: "hp:after",
