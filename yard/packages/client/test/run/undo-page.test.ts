@@ -132,4 +132,38 @@ describe("UNDO between two cases", () => {
       if (difficulty === "regular") expect(gone.now()).toEqual(gone.before);
     }
   });
+
+  it("lists the way back on Regular: a line for each turn, case, reward and morning, and each leads there and forward again", () => {
+    const { store, clock, now, press } = at(won(1, 3, "the_gray_homburg"));
+    store.openWay(true);
+    expect(store.way()).toBeNull();
+    while (store.getSnapshot().screen === "reward") {
+      const { legal } = store.getSnapshot().obs!;
+      press((legal.find((l) => l.action.t === "takeRelic") ?? legal[0]!).action.t);
+      clock.advance(1000);
+    }
+    const morning = now();
+    press("follow");
+    clock.advance(5000);
+    const turn = now();
+    for (const _ of [1, 2]) (press("endTurn"), clock.advance(5000));
+    const last = now();
+    const name = store.currentSession()!.caseTitle();
+    store.openWay(true);
+    const says = () => store.way()!.lines.map((l) => `${l.day ?? ""} ${l.says}${l.where === "here" ? " <" : ""}`.trim());
+    expect(says()).toEqual(["4 Now <", "Turn 2", `${name}: turn 1`, "Morning", "3 Reward"]);
+    const to = (what: string) => store.goTo(store.way()!.lines.find((l) => l.says.endsWith(what))!.at);
+    to("turn 1");
+    expect(now()).toMatchObject({ ...turn, undo: expect.any(String) });
+    to("Morning");
+    expect(now()).toEqual({ ...morning, hub: expect.anything() });
+    expect(says()).toEqual(["4 Where you were", `${name}`, "Morning <", "3 Reward"]);
+    to("Where you were");
+    expect(now()).toEqual(last);
+    // Something else done in the morning, and what lay ahead is gone.
+    to("Morning");
+    store.askDayOff("rest");
+    store.openWay(false);
+    expect(store.getSnapshot().wayOpen).toBe(false);
+  });
 });

@@ -80,6 +80,15 @@ describe("wins in a row", () => {
     lose(store);
     expect(storedPast(storage)).toEqual({ ...counted, last: [{ ...counted!.last[0], at: expect.any(String) }] });
     expect(store.currentSession()!.profile).toEqual(deaths);
+    // And from the page opened again on the lost run.
+    const again = open(storage);
+    again.continueRun();
+    expect(again.undo()).toBe(true);
+    expect(again.getSnapshot()).toMatchObject({ screen: "encounter", runEnd: null });
+    expect(storedPast(storage)!.streaks.regular).toMatchObject({ now: 3, runs: 3 });
+    lose(again);
+    expect(storedPast(storage)!.streaks.regular).toMatchObject({ now: 0, best: 3, runs: 4 });
+    expect(again.currentSession()!.profile).toEqual(deaths);
   });
 
   it("counts a run given up for a new one as lost, saying so first, from the page or from the slot", () => {

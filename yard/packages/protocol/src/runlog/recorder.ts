@@ -120,9 +120,14 @@ export class RunRecorder {
     return this.s;
   }
 
-  /** The folds before each of the last actions, the newest last, for a recorder that was saved without them. */
+  /** The folds before each of the last actions that can be undone, the newest last. */
+  get before(): readonly TallyState[] {
+    return this.folds;
+  }
+
+  /** The folds before the actions that were recorded already when this recorder was opened again: a saved one is without them. */
   refold(before: readonly TallyState[]): void {
-    this.folds = [...before];
+    this.folds = [...before, ...this.folds];
   }
 
   get header(): RunLogHeader {

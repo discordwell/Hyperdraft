@@ -10,7 +10,7 @@ import { assembleLog, replayRunLog, stateHash } from "@yard/protocol";
 import { greedyPolicy, rand } from "@yard/sim";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import type { Envelope } from "../../src/shared/session/save.ts";
+import type { Envelope, KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { RunLogChunk } from "@yard/protocol";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
@@ -93,7 +93,77 @@ function play(n: number, sturdy: boolean, says: Set<string>): { readonly over: b
   return { over: s.obs().screen.view === "over", bosses, far };
 }
 
+/** A run played straight on, and its page before every step since the act's last boss as it stood at each. */
+function straight(n: number) {
+  const store = memoryStore();
+  const s = Session.newRun(noir, { seed: n, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: quiet(store) });
+  let state: GameState = newRun(noir, { seed: seed(n), difficulty: "regular", profile: NEW_CLIENT_PROFILE });
+  const r = rand(n * 17 + 3);
+  const at: { readonly saved: string; readonly page: string; readonly key: string; readonly from: number }[] = [];
+  let from = 0;
+  const now = (key: string) => ({ saved: store.getItem(SAVE_KEY)!, page: whole(s, store.getItem(SAVE_KEY)!), key, from });
+  while (s.obs().screen.view !== "over") {
+    const { key } = greedyPolicy(r, s.obs().legal, state, noir);
+    at.push(now(key));
+    const c = s.act(key);
+    const m = c.ok ? step(noir, state, c.action) : null;
+    if (m === null || !m.ok) throw new Error(`${key} refused`);
+    state = m.state;
+    if (s.undoDepth() === 0) from = at.length;
+  }
+  return [...at, now("")];
+}
+
+const quiet = (storage: KeyValueStore): RunLogBox =>
+  new RunLogBox({ storage, url: null, transport: null, commit: "test0001", enabled: true, now: () => 0, randomId: () => "00000000-0000-4000-8000-000000000001" });
+
 describe("the way back on Regular", () => {
+  it("is there again once the run is opened again, back and forward, over the case it was lost in", { timeout: 200_000 }, () => {
+    let bosses = 0;
+    for (const n of [2, 21]) {
+      const at = straight(n);
+      const last = at.length - 1;
+      const boss = at.findLast((x, i) => i > 0 && x.from !== at[i - 1]!.from)?.from ?? 60;
+      for (const i of new Set([1, Math.floor(last / 3), boss + 3, last])) {
+        const store = memoryStore();
+        store.setItem(SAVE_KEY, at[i]!.saved);
+        const load = readSave(store, noir);
+        if (load.kind !== "ok") throw new Error("no save");
+        const s = Session.resume(noir, load.envelope, store, quiet(store));
+        const seen = () => whole(s, store.getItem(SAVE_KEY)!);
+        const { from } = at[i]!;
+        // He plays on before all of it is there.
+        s.recall(5);
+        let to = i;
+        for (; to < Math.min(i + 3, last - 1) && at[to + 1]!.from === from; to++) expect(s.act(at[to]!.key).ok).toBe(true);
+        for (let k = to - 1; k >= from; k--) {
+          expect(s.undo()).not.toBe(false);
+          expect(seen()).toBe(at[k]!.page);
+        }
+        expect(s.undo()).toBe(false);
+        const way = s.way()!;
+        expect(way).toMatchObject({ at: 0, begins: from === 0 ? "run" : "boss" });
+        if (from > 0) bosses++;
+        // Nothing goes forward into the run's end.
+        const end = Math.min(to, last - 1) - from;
+        expect(way.steps.length).toBe(end);
+        for (const k of [end, Math.floor(end / 2), end - 1, 0, end]) {
+          s.goTo(k);
+          expect(seen()).toBe(at[from + k]!.page);
+        }
+        for (let k = from + end; k < last; k++) {
+          s.act(at[k]!.key);
+          if (s.undoDepth() === 0) break;
+        }
+        if (s.obs().screen.view !== "over") continue;
+        expect(seen()).toBe(at[last]!.page);
+        const replayed = replayRunLog(noir, assembleLog(s.recordLines()!), { commit: "test0001" });
+        expect(replayed.ok && replayed.state.screen.screen).toBe("over");
+      }
+    }
+    expect(bosses).toBeGreaterThan(0);
+  });
+
   it("goes over anything since the act's last boss, and the same comes again", { timeout: 300_000 }, () => {
     const says = new Set<string>();
     const runs = [1, 2, 3, 4, 5, 6].map((n) => play(n, false, says));

@@ -15,6 +15,9 @@ import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { Past, RunEnd } from "../session/past.ts";
+import type { WayList } from "../session/lines.ts";
+import { wayOf } from "../session/lines.ts";
+import type { Gone } from "../session/undo.ts";
 import { firstPast, storedPast, withRun, withoutRun, writePast } from "../session/past.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
@@ -173,6 +176,9 @@ export type Snapshot = {
   readonly undoDepth: number;
   /** What the next UNDO takes back, by name ("Kickflip bought"), or null. */
   readonly undoTakes: string | null;
+  /** He can open the way back as a list (REGULAR), and it is open. */
+  readonly wayThere: boolean;
+  readonly wayOpen: boolean;
   /** Whether he has done anything yet in the turn he is in. */
   readonly turnBegun: boolean;
   /** How often he has gone back a step: a page he comes to by that is heard as nothing (audio/pages.ts). */
@@ -286,6 +292,9 @@ export { wordsIn };
 /** The act's Rest line (story v3 10.1), which Rest's beat shows as it goes dark. */
 export const restLine = (act: number): readonly string[] => noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
 
+/** How much of a page's frame goes to doing over what lies behind a run opened again, in ms. */
+const RECALL_MS = 6;
+
 /** How long the office takes to go dark as he lies down, in ms at Normal. */
 export const REST_DARK_MS = 300;
 
@@ -389,6 +398,7 @@ export class Store {
   private status: string | null = null;
   private noes = 0;
   private wentBack = 0;
+  private wayOpen = false;
   /** His presses, counted: all that one of them did goes back by one UNDO. */
   private presses = 0;
   private announce: readonly string[] = [];
@@ -514,6 +524,8 @@ export class Store {
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       undoTakes: this.session?.undoTakes() ?? null,
+      wayThere: this.session?.wayThere() ?? false,
+      wayOpen: this.wayOpen,
       turnBegun: this.session?.turnBegun() ?? false,
       wentBack: this.wentBack,
       settings: this.settings,
@@ -1117,7 +1129,15 @@ export class Store {
 
   continueRun(): boolean {
     if (this.saveLoad.kind !== "ok") return false;
-    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null), false);
+    const s = SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null);
+    this.begin(s, false);
+    // What lies behind him is done over between the page's frames, so that UNDO has it soon after.
+    this.deps.clock.loop(() => {
+      if (this.session !== s) return false;
+      if (this.timeline.busy() || s.recall(RECALL_MS)) return true;
+      this.emit();
+      return false;
+    });
     return true;
   }
 
@@ -1184,7 +1204,7 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
-    const place: Place = { hub: this.hub, page: this.page, ask: this.ask, mapFrom: this.mapFrom, known: this.known, encounter: this.lastEncounterObs, still: this.still };
+    const place = this.place();
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
     // One sent on the morning of a day with a case of its own is that case's.
@@ -1632,10 +1652,43 @@ export class Store {
    * stands as it stood when he pressed: nothing on it is told, paid or played again.
    */
   undo(): boolean {
+    return this.goes((s) => s.undo(this.place()));
+  }
+
+  /** The way back as a list, or null: none is open. */
+  way(): WayList | null {
+    const way = this.wayOpen ? (this.session?.way() ?? null) : null;
+    return way === null ? null : wayOf(way);
+  }
+
+  /** Opens the way back where a run has one (REGULAR), or shuts it. */
+  openWay(open: boolean): void {
+    const can = open && this.session?.wayThere() === true;
+    if (can === this.wayOpen) return;
+    this.wayOpen = can;
+    this.emit();
+  }
+
+  /** A line of the way back was pressed: he stands there again, and the list stays. */
+  goTo(at: number): void {
+    this.goes((s) => s.goTo(at, this.place()));
+  }
+
+  /** Where on the page he stands. */
+  private place(): Place {
+    return { hub: this.hub, page: this.page, ask: this.ask, mapFrom: this.mapFrom, known: this.known, encounter: this.lastEncounterObs, still: this.still };
+  }
+
+  /** He goes back, or forward again, to another moment of the run, and the page stands as it stood there. */
+  private goes(to: (s: Session) => Gone | false): boolean {
     const s = this.session;
-    const was = s?.obs();
-    const back = s === null ? false : s.undo();
-    if (s === null || was === undefined || back === false) return false;
+    if (s === null) return false;
+    const was = s.obs();
+    const back = to(s);
+    if (back === false) {
+      this.emit();
+      return false;
+    }
     if (back.uncounts !== null) writePast(this.deps.storage, (this.pastNow = withoutRun(storedPast(this.deps.storage) ?? this.pastNow, back.uncounts)));
     const obs = s.obs();
     const sameTurn = was.screen.view === "encounter" && obs.screen.view === "encounter" && was.screen.turn === obs.screen.turn && was.run.day === obs.run.day && was.run.act === obs.run.act;
@@ -1763,5 +1816,6 @@ export class Store {
     this.still = null;
     this.lastEvents = [];
     this.endArm = null;
+    this.wayOpen = false;
   }
 }

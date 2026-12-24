@@ -17,11 +17,13 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observat
 import { isPlayAct, lookOffDuty, observe, publicSample, seed, step } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import type { Place } from "../app/store.ts";
-import type { ClientProfile } from "./profile.ts";
+import type { JournalEntry } from "./journal.ts";
+import type { RunEnd } from "./past.ts";
 import type { CaseReceipt } from "./receipt.ts";
 
 /** One action he can take back, and the run as it stood before it. */
 export type Step = {
+  readonly key: string;
   readonly state: GameState;
   readonly obs: Observation;
   /** The state before that one (Session.prior). */
@@ -38,9 +40,13 @@ export type Step = {
   readonly takes: string;
   /** Where on the page he stood as he took it. */
   readonly place: Place | null;
-  /** For the step he lost the run by: his profile as it was before the run had ended. */
-  readonly lost?: ClientProfile;
 };
+
+/** A step he went back over: it is there to go forward by again until he does something else. */
+export type Ahead = { readonly key: string; readonly press: number; readonly place: Place | null; readonly entry: JournalEntry };
+
+/** Where he has come to by going back or forward: his place on the page, and the count of a run lost that goes on again. */
+export type Gone = { readonly place: Place | null; readonly uncounts: RunEnd | null };
 
 /** Whether a step ends the way back on REGULAR: an act's boss fell to it, or the run was won. */
 export function bossFell(before: GameState, after: GameState, ended: "won" | "lost" | null): boolean {
