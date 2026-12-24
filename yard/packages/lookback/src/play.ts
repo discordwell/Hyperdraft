@@ -9,7 +9,7 @@ import { BOT_DEFAULTS, SearchBot } from "../../sim/src/bots.ts";
 import { publicModel } from "../../sim/src/model.ts";
 import type { T2Params } from "../../sim/src/turn-search.ts";
 import type { Rules } from "./fight.ts";
-import { cameOf, entered, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
+import { asked, cameOf, entered, fightOn, markOf, packOf, playedIn, shuffled } from "./fight.ts";
 
 export const NARROW: T2Params = { ...BOT_DEFAULTS.t2, beam: 4, maxNodes: 16, chanceSamples: 1, maxSteps: 1500, probes: true, distinct: true };
 
@@ -60,7 +60,11 @@ const won = (s: GameState): boolean => {
   return s.screen.screen !== "over" || s.screen.result === "won";
 };
 
-/** The keys taken in order from a state, up to the turn's end or the first thing hidden that comes to light. A key that cannot be taken any more is passed over; `left` counts them. */
+/**
+ * The keys taken in order from a state, up to the turn's end or the first thing hidden that comes to light. A key that cannot
+ * be taken any more is passed over; `left` counts them. At a question the next key does not answer it stops, for what was
+ * done after knew nothing of it: the player goes on from there.
+ */
 export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[]): { readonly state: StateOf<G>; readonly came: "ended" | "shown" | "goes on"; readonly left: number } {
   let state = from, left = 0;
   for (const key of keys) {
@@ -69,6 +73,7 @@ export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: 
     const s = r.engine.step(state, key);
     if (!s.ok) {
       left++;
+      if (asked(r, state)) break;
       continue;
     }
     state = s.state;
@@ -87,11 +92,10 @@ export function playFrom<G extends GameShape>(r: Rules<G>, from: StateOf<G>, key
   return playOn(playedIn(r, at), packOf(r, keys.length === 0 ? at : taken(r, at, keys).state), steps);
 }
 
-/** The player's own turn from a state, as the cards lie: the pack's keys of its actions, up to the turn's end or the first thing hidden. */
-export function ownTurn<G extends GameShape>(r: Rules<G>, from: StateOf<G>): readonly string[] {
-  const game = playedIn(r, from);
-  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: NARROW });
-  let state = packOf(r, from);
+/** The player's own turn from a state of the pack's, as the cards lie, up to its end, or to the first thing hidden (`shown`): the pack's keys of its actions, and where they lead. */
+function own(game: Game, from: GameState, shown: boolean, steps: number): { readonly keys: readonly string[]; readonly state: GameState } {
+  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: { ...NARROW, maxSteps: steps } });
+  let state = from;
   const keys: string[] = [];
   const { turn } = fightOn(state)!;
   const unseen = (s: GameState): string => JSON.stringify([fightOn(s)?.piles.unseen.length, fightOn(s)?.shuffles, fightOn(s)?.arrived.length]);
@@ -99,9 +103,32 @@ export function ownTurn<G extends GameShape>(r: Rules<G>, from: StateOf<G>): rea
     const was = unseen(state), m = moved(game, state, bot);
     keys.push(actionKey(m.action) as string);
     state = m.state;
-    if (over(state) || fightOn(state)!.turn !== turn || unseen(state) !== was) return keys;
+    if (over(state) || fightOn(state)!.turn !== turn || (shown && unseen(state) !== was)) break;
   }
-  return keys;
+  return { keys, state };
+}
+
+/** The player's own turn from a state, up to its end or the first thing hidden: the pack's keys of its actions. */
+export const ownTurn = <G extends GameShape>(r: Rules<G>, from: StateOf<G>): readonly string[] => own(playedIn(r, from), packOf(r, from), true, NARROW.maxSteps!).keys;
+
+/** Where the player's own turn from a state of the pack's ends, `steps` thought ahead for an action. */
+export const turnEnd = <G extends GameShape>(r: Rules<G>, from: StateOf<G>, steps: number): GameState => own(playedIn(r, from), packOf(r, from), false, steps).state;
+
+/** The same turn in the page's own keys, whole: what "Show me" goes on with. */
+export function turnOut<G extends GameShape>(r: Rules<G>, from: StateOf<G>): { readonly keys: readonly ActionKey[]; readonly end: StateOf<G> } {
+  const { turn } = markOf(r, from), keys: ActionKey[] = [];
+  let on = from;
+  for (let n = -1; markOf(r, on).turn === turn && n < keys.length; ) {
+    n = keys.length;
+    const next = ownTurn(r, on);
+    for (const key of r.engine.pack === undefined ? (next as readonly ActionKey[]) : r.engine.pack.route(on, next)) {
+      const s = r.engine.step(on, key);
+      if (!s.ok || markOf(r, on).turn !== turn) break;
+      on = s.state;
+      keys.push(key);
+    }
+  }
+  return { keys, end: on };
 }
 
 /** Health added to a player who is about to fall, so that how far he falls short can be read. */
