@@ -56,6 +56,7 @@ describe("a painting made beside the page", () => {
   ];
   const cart = { from: 40, to: 180, shelves: [120, 70], board: 5, roof: 158, hem: 140, ground: 22, free: [60, 200] as const };
   const pages = ACTS.flatMap((place) => [
+    groundKey("brink", place, 247, 60),
     groundKey("stall", place, 311, 168, cart),
     groundKey("bunk", place, 311, 168, { left: 70, pitch: 56, foot: 30 }, ["lit", "out", "up"], false),
     groundKey("bunk", place, 311, 168, { left: 70, pitch: 56, foot: 30 }, LIT, true),
