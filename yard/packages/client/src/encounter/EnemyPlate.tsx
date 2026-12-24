@@ -39,7 +39,9 @@ import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
 import { along } from "./Along.tsx";
-import { BlockShield, HpBar, HpNumbers, Lock, StatusRow, bare, lockOf } from "./PlateParts.tsx";
+import type { Laid, LaidThen } from "./laid.ts";
+import { useLaid } from "./laid.ts";
+import { BlockShield, HpBar, HpNumbers, Lock, RowChip, StatusRow, bare, lockOf } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
@@ -57,6 +59,8 @@ type PlatesProps = {
   readonly clears: ReadonlyMap<number, IfClearedView>;
   /** The plan the chips draw once the screen is settled (plan.ts). */
   readonly plan: ScreenPlan | null;
+  /** What the page would make of him any symbol goes on (laid.ts). */
+  readonly laidThen: LaidThen | null;
   readonly reduced: boolean;
 };
 
@@ -164,6 +168,18 @@ function Whose(props: { readonly name: string; readonly reduced: boolean; readon
 /** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
 const HP_LEAST = 84;
 
+/** How many symbols more put him down, as his tile has it, among his marks: any symbol, and the number. */
+function LaidSign(props: { readonly laid: Laid; readonly u: number; readonly reduced: boolean }) {
+  const { toGo, then, worth } = props.laid;
+  const after = then !== null && then.toGo !== toGo ? then.toGo : null;
+  const tip = { title: `${toGo} ${toGo === 1 ? "symbol" : "symbols"} to go`, line: `Every ${worth} health you take off him is one less.` };
+  return (
+    <RowChip sym="wild" n={toGo} kind="board" tip={tip} u={props.u} reduced={props.reduced} attrs={{ "data-laid-sign": toGo }}>
+      {after !== null && <span data-preview="true" data-laid-sign-then={after} className="num" style={{ outline: "none", fontSize: 17 * props.u, marginLeft: 3 * props.u }}>→ {after}</span>}
+    </RowChip>
+  );
+}
+
 function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: number }) {
   const store = useStore();
   const snap = useSnap();
@@ -192,6 +208,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}${then === undefined ? "" : `, then ${then} as this turn ends`}`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
   const name = m.enemyName(uid);
+  const on = useLaid(m, props.laidThen);
+  const laid = on?.uid === uid ? on : null;
   const cast = known?.cast ?? null;
   // Not yours to hit: no health to watch, and a trait of theirs says why.
   const untouchable = m.enc.enemies.find((x) => x.uid === uid)?.untouchable === true;
@@ -237,7 +255,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
   const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
   const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
-  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} />;
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} {...(laid?.open === true ? { extra: <LaidSign laid={laid} u={u} reduced={props.reduced} />, extras: `${laid.toGo}>${laid.then?.toGo ?? ""}` } : {})} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -259,7 +277,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
             </span>
           )}
         </HpNumbers>}
-        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (then ?? to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
+        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (then ?? to ?? null)} {...(laid === null ? {} : { laid: { now: laid.placed * laid.worth, then: (laid.then?.placed ?? laid.placed) * laid.worth } })} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
       {(phone && (label !== null || tight)) || swap !== null ? (

@@ -17,6 +17,7 @@ const counts = until("hit", shakedown, action("count_the_money", "Count the Mone
 const callTheBoys = action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]);
 // His Grit is the blood he draws (his case's rule, mechanics rooms/act1/draws-blood.ts).
 const laughItOff = action("laugh_it_off", "Laugh It Off", [gainBlock(12)]);
+const rapTheKnuckles = action("rap_the_knuckles", "Rap the Knuckles", [attack(10), apply("shaken", 2, player)], "club");
 const classIsInSession = action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 1)]);
 
 export const act1Elites: readonly EnemyDef[] = [
@@ -72,11 +73,12 @@ export const act1Elites: readonly EnemyDef[] = [
     // tune-cards (2026-12-06): 62 (x1.4 with the other elites; Big Sal's comment); extra loose 90, Hold Forth's Grit 4.
     id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 90,
     pattern: cycle([], [
-      action("rap_the_knuckles", "Rap the Knuckles", [attack(10), apply("shaken", 2, player)], "club"),
+      rapTheKnuckles,
       // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit (was 1), as Big Sal's count.
       action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 2, self)]),
       classIsInSession,
-    ], [onceFilled("talk_stanley_out", classIsInSession)]),
+      // His boy talked out he has nobody to call, so there is the ruler again.
+    ], [onceFilled("talk_stanley_out", classIsInSession, rapTheKnuckles)]),
     triggers: [],
   },
 ];
