@@ -5,10 +5,12 @@
 // Under the Winter Garden she turns cold and pale from the bow to the stern, her hands go stiff, and it slides in without a
 // sound. Before Absolute the light goes out strip by strip, as shutters fall, and with the last of them it stands there. What
 // is written of it comes as it rests. Before Appeal it is dark, then a blind wall stands there, and one niche of it after the
-// other is light: in each a ship that hurt her in this run, and the blood it took; then the first of them comes out. A press cuts all of it. It is given the board's clock and keeps none of its own.
+// other is light: in each a ship that hurt her in this run, and the blood it took; then the first of them comes out. Sentence is
+// a line first: it is drawn in the dark from the middle to both ends, then the joints of twelve blocks over it, and then the stone is there. A press cuts all of it. It is given the board's clock and keeps none of its own.
 
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
+import type { Drawn } from "./blocks.ts";
 import type { Rises } from "./niches.ts";
 import type { Ev } from "./seam.ts";
 
@@ -19,19 +21,22 @@ const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
 /** The shutters: how many, one after the other by so much, each down in so long; and when the last one is. */
 const STRIPS = 7, APIECE = 0.25, DROPS = 0.2, SHUT = FALLS + (STRIPS - 1) * APIECE + DROPS;
 /** What becomes of the light, when the ship sets out, and when its one sound and its music begin. `stiff`: her hands don't draw in, they stop. */
-type Way = { readonly light: "shadow" | "cold" | "strips" | "ranks" | "niches" | "none"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
+type Way = { readonly light: "shadow" | "cold" | "strips" | "ranks" | "niches" | "lines" | "none"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
 /** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
 const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
-/** The Muster (asked for so, 2026-12-23): one great dark ship slides in over her tail, is there, and hangs still for as long as one takes it for one ship. Then it comes apart: the first of three falls off it, and the others so long after each other. */
-const MUSTER = { sets: 0.2, there: 1.45, parts: 1.95, apart: 0.24, falls: 0.5 } as const;
+/** The Muster (asked for so, 2026-12-24): one great dark ship, larger than the Harrow, slides in over her, is there, and hangs still for as long as one takes it for one ship. Then its seams open; the first of four falls off it, the others so long after each other; and what is left goes back behind the row. */
+const MUSTER = { sets: 0.2, there: 1.45, opens: 2.2, parts: 2.45, apart: 0.2, falls: 0.5 } as const;
 /** The Capstan throws its hook first (asked for so, 2026-12-23): that is in her after so long, and jerks her; then the ship comes in along its chain. */
 const CASTS = { flies: 0.35, bites: 0.62 } as const;
 /** Appeal: when it is heard, and its wall stands so long after that; when each of its niches is light, as its ship is heard behind it (client/sound/appeal.ts), and how long that takes; and when the first ship comes out. */
 const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
+/** Sentence (asked for so, 2026-12-24): when it is heard, from when to when its line is drawn, and the joints over it; and when the stone is there, with the first beat of what hangs in it (client/sound/sentence.ts). */
+const LINES = { heart: 0.2, heard: 0.5, line: [0.55, 1.3], joints: [1.15, 1.7], stone: [1.76, 1.9], over: 2.5 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
+  sentence: { light: "lines", comes: LINES.stone[0], heard: LINES.heard, stiff: false, over: LINES.over },
   capstan: { light: "none", comes: 1.15, heard: 1.15, stiff: false, over: 1.15 + Math.PI / GIVES },
-  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 2 * MUSTER.apart + MUSTER.falls },
+  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 3 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
@@ -69,7 +74,7 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : this.way.light === "lines" ? LINES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.kind === "capstan" ? [[CASTS.bites, { t: "hooked", id }] as const] : []), ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : []), /* each niche is heard as it is light, and the first of the three as it is let out */ ...(this.way.light === "niches" ? [...CASES.at.map((at, i) => [at, { t: "niche", id, at: i }] as const), [CASES.sets, { t: "lets", id }] as const] : [])] as const)
       .filter(([at, e]) => !this.told.has(at) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at));
     for (const [at] of all) this.told.add(at); return all.map(([, e]) => e);
   }
@@ -77,15 +82,15 @@ export class Entry {
   casts(now: number): number { return this.kind === "capstan" ? share((this.t(now) - CASTS.flies) / (CASTS.bites - CASTS.flies)) ** 1.6 : 1; }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
-  /** One that is many ships, plate to plate: how far all of it still is from its place, 1 to 0, and how many of them have fallen off it. Null: it is one ship. */
-  ranked(now: number): { readonly off: number; readonly gone: number } | null {
-    if (this.way.light !== "ranks") return null; const t = this.t(now), q = share((t - MUSTER.sets) / (MUSTER.there - MUSTER.sets)); return { off: (1 - q) ** 2.6, gone: Math.max(0, Math.floor((t - MUSTER.parts) / MUSTER.apart) + 1) };
+  /** One that is many ships, plate to plate: how far all of it still is from its place, 1 to 0; how far its seams are open; and how many of them have fallen off it. Null: it is one ship. */
+  ranked(now: number): { readonly off: number; readonly open: number; readonly gone: number } | null {
+    if (this.way.light !== "ranks") return null; const t = this.t(now), q = share((t - MUSTER.sets) / (MUSTER.there - MUSTER.sets)); return { off: (1 - q) ** 2.6, open: ease((t - MUSTER.opens) / (MUSTER.parts - MUSTER.opens)), gone: Math.max(0, Math.floor((t - MUSTER.parts) / MUSTER.apart) + 1) };
   }
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
   off(id: string, rides: boolean, now: number): number | null {
     const t = this.t(now) - this.way.comes; if (this.way.light === "ranks") return null;
     // The wall is where it is, and its ships stand in it.
-    if (this.way.light === "niches") return id === this.id ? 0 : null;
+    if (this.way.light === "niches" || this.way.light === "lines") return id === this.id ? 0 : null;
     if ((id === this.id || rides) && this.way.light === "shadow") { const q = share(t / (HARROW.there - HARROW.sets)); return (1 - q) ** 2.4; }
     if (id === this.id || rides) return this.way.light === "strips" ? (t < 0 ? 1 : 0) : t <= 0 ? 1 : Math.exp(-SPENT * t) * (Math.cos(GIVES * t) + (SPENT / GIVES) * Math.sin(GIVES * t));
     return t < COMPANY ? 1 : null;
@@ -103,6 +108,8 @@ export class Entry {
 
   /** How much is seen of each niche of Appeal and of its stone; and when its first ship comes out, by the board's clock. */
   rises(now: number): Rises | undefined { if (this.way.light !== "niches") return undefined; const t = this.t(now); return { niches: CASES.at.map((at) => ease((t - at) / CASES.in)), stone: ease((t - HEARD) / CASES.stone), full: t < CASES.sets }; }
+  /** How much of Sentence is drawn, and how much of its stone is seen; its joints go out as that is there. */
+  drawn(now: number): Drawn | null { if (this.way.light !== "lines") return null; const t = this.t(now), part = ([a, b]: readonly [number, number]): number => ease((t - a) / (b - a)), stone = part(LINES.stone), dims = 1 - ease((t - LINES.stone[1]) / 0.6); return { line: part(LINES.line) * dims, joints: part(LINES.joints) * dims, stone }; }
   letsOut(): number | null { return this.way.light !== "niches" || this.began === null ? null : this.began + CASES.sets * this.quick; }
 
   // ---- the light ----
@@ -110,7 +117,7 @@ export class Entry {
   private lit: CanvasRenderingContext2D | null = null; private asked = false; private cast: HTMLCanvasElement | null = null; private laid: CanvasRenderingContext2D | null = null;
   /** Looks at her for as long as that lasts, for she moves. What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame. */
   looks(w: number, h: number, now: number, seen: () => readonly (HTMLCanvasElement | null)[]): void {
-    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "ranks" || this.way.light === "none" || this.way.light === "niches" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
+    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "ranks" || this.way.light === "none" || this.way.light === "niches" || this.way.light === "lines" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
       this.asked = false; this.lit ??= paper(w / 4, h / 4);
@@ -154,6 +161,8 @@ export class Entry {
       c.addColorStop(0, "rgba(226,242,248,0)"); c.addColorStop(0.75, "#eaf7fb"); c.addColorStop(1, "#bcd6e2"); l.fillStyle = c; l.fillRect(0, 0, width, height);
     });
   }
+  /** Sentence is drawn where it hangs (`blocks.ts`). */
+  private lines(): void { /* nothing lies over her */ }
   /** That of the niches is on the wall itself (`niches.ts`). */
   private niches(): void { /* nothing lies over her */ }
   /** One after the other they fall, from her bow to her stern, over all there is; and behind the last it stands there and they open. */

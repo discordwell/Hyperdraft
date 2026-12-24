@@ -5,7 +5,6 @@ export const LOOK_DRIFT_CSS = `
 .lk-dust { position: absolute; left: -33.4vw; top: calc(38vh - 11.8vw); width: 150vw; height: auto; max-width: none; opacity: .5; pointer-events: none; animation: lk-by 90s ease-in-out infinite alternate; } .lk-dust[data-front] { left: -15vw; top: 82vh; width: 130vw; opacity: .92; filter: brightness(.45) saturate(1.7); animation: lk-back 70s ease-in-out infinite alternate; }
 @keyframes lk-by { from { transform: translateX(1.4%); } to { transform: translateX(-1.4%); } } @keyframes lk-back { from { transform: translateX(-5%); } to { transform: translateX(5%); } } @media (prefers-reduced-motion: reduce) { .lk-dust { animation: none !important; } }
 /* Whole, as it is painted, with nothing over it. */ .lk-home { position: absolute; z-index: 1; max-width: none; pointer-events: none; }
-.lk-laid { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; opacity: 0; }
 .hf .lk-rise .hf-part { cursor: pointer; } .lk-rise [data-is="pulled"] .hf-part { cursor: grabbing; } .hf .lk-rise .hf-part:disabled { cursor: default; } .hf .lk-rise .hf-part:active { scale: none; translate: none; transform: none; }
 /* The dark behind the words is the dark of the page: the old one was seen on it as a green stain. */
 .lk-rise .hf-hold-told { top: auto; text-wrap: balance; text-shadow: 0 0 3px #0d0310, 0 1px 7px #0d0310, 0 0 18px rgb(13 3 16 / .8); } .lk-rise .hf-hold-told::before { background: radial-gradient(closest-side, rgb(13 3 16 / .58), rgb(13 3 16 / .4) 55%, transparent); } .lk-rise .hf-hold-told small { display: block; font-size: 1em; line-height: 1.2; } .lk-rise .lk-why { color: var(--bad); } .lk-rise [data-is] .hf-hold-told { color: var(--game-white); }
@@ -30,7 +29,5 @@ export const LOOK_DRIFT_CSS = `
 .hf[data-form="phone"][data-page="further"] .lk-dust[data-front] { top: 102vh; } /* she lies lower there */ .lk-way { font: italic 400 1em/1.1 var(--font-display); color: #ffb79f; } .lk-way[data-way="metal"] { color: #b4d8ea; } .lk-way[data-way="now"] { color: #d9c9cf; } .hf-hold-told > .lk-named { color: var(--good); } /* What it is now is only looked at. */ .lk-now { transition: opacity .16s; } .lk-now > .hf-hold-told { opacity: .8; }
 /* Once one is taken nothing more is said of the others. */
 .lk-rise [data-deed] { transition: opacity .25s; } .lk-rise:has([data-is="done"]):not(:has(.lk-days)) [data-deed]:not([data-is="done"]) { opacity: 0; }
-/* What a hand can become stands behind it. */
-.hf-hold-hand > img[data-ghost] { opacity: .3; }
 .lk-rise [data-can="false"] .hf-hold-told { opacity: .7; }
 `;

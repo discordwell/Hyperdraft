@@ -62,7 +62,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   niceGun: { as: "A wreck it holds strikes each turn", metal: "Containers strike each turn, too" },
   nip: "Wounds her for {wound}, {hands:word} hands come",
   oneWithButtons: "As it grabs, all others squeeze",
-  palm: { as: "", own: "+{x} grip for each other Palm", metal: "Hits for {hit:times} its grip", both: "Hits for {hit:times} its grip" },
+  palm: { as: "", own: "A pair on one ship: +{x} grip each", metal: "Hits for {hit:times} its grip", both: "Hits for {hit:times} its grip" },
   paperweight: "Another hand can throw it for {x}",
   phantomLimb: { as: "Never slips, holds on at grip {one}", own: "Never slips and keeps its grip" },
   pinkie: { as: "Takes no place while it holds", metal: "Never takes a place, and stays" },

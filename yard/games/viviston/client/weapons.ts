@@ -6,7 +6,7 @@ export type Weapon = "ram" | "hammer" | "saw" | "press" | "guillotine" | "weight
 export type Takes = "hook" | "magnet" | "scoop" | "net" | "noose";
 
 const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
-  ram: ["picket", "muster", "usualChannels", "everythingInItsPlace", "station"],
+  ram: ["picket", "muster", "usualChannels", "everythingInItsPlace", "station", "sentence"],
   hammer: ["ram", "bouncer", "pressBoat", "bosun", "thankYouForWaiting"],
   saw: ["greaser", "handsToYourself", "boom"],
   press: ["capstan", "lighter", "ifEveryoneDidThat", "oyster", "weDontDoThatHere"],
@@ -14,7 +14,7 @@ const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
   weight: ["bailiff", "wrecker", "lightsOutAtNine"],
   lance: ["kettle", "pigeon", "properDistance", "duellist"],
   drill: ["limpet", "clerk", "tick"],
-  blade: ["leastSaid", "porter", "wipeYourFeet"],
+  blade: ["leastSaid", "porter", "wipeYourFeet", "orchard"],
   shears: ["cutter"],
   missile: ["tagalong", "fireship", "loft"],
 };

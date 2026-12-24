@@ -15,6 +15,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Grip, Organ } from "./card.tsx";
 import { partWide, partsRoom } from "./chart-css.ts";
 import type { Cost } from "../fight/cost.ts";
+import { repays } from "../fight/types.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
@@ -24,7 +25,7 @@ import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { CALLED, CALLS, badgeSize, berth, charted, cityAt, covers, drawnIn, endLetters, endWide, groundOf, herLong, isLight, layout, markOf, nameAt, type Rect, solidsOf } from "./berths.ts";
+import { CALLED, CALLS, badgeSize, berth, charted, cityAt, covers, drawnIn, endLetters, endWide, groundOf, herLong, isLight, layout, markOf, type Lying, nameAt, type Rect, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
@@ -123,7 +124,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
   const [least, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72], w = Math.max(least, mark[0] + 8);
   const called = stopName(kind, act);
-  const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
+  const name = stop.group === null ? called : `${called}: ${(boss ? stop.foes.slice(0, 1) : stop.foes).map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
       {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
@@ -163,13 +164,14 @@ export function ChartPage(props: Props) {
   const drawnOf = drawnIn(stops);
   const { place, spots, ways, moored, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l), [seed, stops.map((s) => drawnOf(s).length).join(), l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  const w = herLong(l.phone);
+  const long = herLong(l.phone);
   // Who ends the act is read from its first day on.
-  const end = stops.find((s) => s.kind === "boss" && !s.been && s.foes.length > 0), called = end === undefined ? null : nameOf(end.foes[0]!.id);
-  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways }, cityAt(obs?.act, box.size, l), box.size, l)), [spots, moored, called]);
+  const end = stops.find((s) => s.kind === "boss" && !s.been && s.foes.length > 0), called = end === undefined ? null : end.group === null ? nameOf(end.foes[0]!.id) : groupName(end.group);
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
-  const berthAt = (id: string): At => berth(spot(id), [...solidsOf(id, stops, { spots, moored }, l.phone), ...(ends === null ? [] : [ends])], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
+  const berthAt = (id: string): Lying => berth(spot(id), solidsOf(id, stops, { spots, moored }, l.phone), ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), long, groundOf(box.size, l, feed !== null, local.behind > 0));
+  const lying = useMemo(() => (obs === null ? null : berthAt(obs.chart.at)), [spots, moored, obs?.chart.at, stops.filter((s) => s.open).map((s) => s.id).join(), feed !== null, local.behind > 0]);
+  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways }, cityAt(obs?.act, box.size, l), box.size, l, lying)), [spots, moored, called, lying]);
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
   const gone = obs !== null && hasGone(obs);
@@ -228,7 +230,7 @@ export function ChartPage(props: Props) {
   }, [open]);
   // The bar says no more what going there would cost, whoever closed it.
   useEffect(() => { if (local.stop === null) point.leave(); }, [local.stop]);
-  if (obs === null) return null;
+  if (obs === null || lying === null) return null;
   // While she sails, the stop she goes to is still what the page tells of.
   const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
   const way = sails?.way ?? to?.way ?? [];
@@ -238,7 +240,7 @@ export function ChartPage(props: Props) {
     const i = way.findIndex((id, k) => (id === a && way[k + 1] === b) || (id === b && way[k + 1] === a));
     return i < 0 ? "false" : i >= halt ? "later" : "true";
   };
-  const here = berthAt(obs.chart.at);
+  const here = lying, { w } = here;
   // From the stop that is pointed at, these can be gone to in one press; the others fall away.
   const onward = to === null ? null : journeys(obs.chart, to.id, [...stops.filter((s) => s.been).map((s) => s.id), ...to.way]);
   const look = (id: string, mouse?: PointerEvent): void => {
@@ -270,15 +272,15 @@ export function ChartPage(props: Props) {
   const comes = last?.fall.at(last.b === to?.id ? 0.8 : 0.2).p;
   const marks = (s: SeenStop): readonly [w: number, h: number] => markOf(s.kind, s.been ? 0 : drawnOf(s).length, false), off = (s: SeenStop, side: number): number => marks(s)[side === 0 ? 1 : 0] * 0.61 + 6, toOff = (side: number): number => (to === null ? 0 : off(to, side));
   const would = goal === null || comes === undefined || comes.y > goal.y - 5 || to?.kind === "boss" ? 0 : comes.x > goal.x ? -1 : 1;
-  // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships or over her, if it can be.
+  // Never over the mark of another stop, where one of the three places is free of them: it hid the dock that came next (2026-12-23). Nor over ships, over her or over the city, if it can be. The last ship has its name on the chart and is only told the days (asked for so, 2026-12-24).
   const hides = (side: number): number => {
     if (goal === null) return 0;
-    const x = goal.x + side * (toOff(side) + 100), y = goal.y - (side === 0 ? toOff(0) + 15 : 0);
-    const over = (p: At, w: number, h: number): boolean => Math.abs(p.x - x) < 100 + w / 2 && Math.abs(p.y - y) < 15 + h / 2;
+    const wide = to?.kind === "boss" ? 32 : 100, x = goal.x + side * (toOff(side) + wide), y = goal.y - (side === 0 ? toOff(0) + 15 : 0);
+    const over = (p: At, w: number, h: number): boolean => Math.abs(p.x - x) < wide + w / 2 && Math.abs(p.y - y) < 15 + h / 2;
     return stops.reduce((sum, s) => {
       const { wide = 0, at = [] } = (s.been ? undefined : moored.get(s.id)) ?? {}, [w, h] = marks(s);
       return sum + (s.id !== to?.id && over(spot(s.id), w, h) ? 10 : 0) + at.filter((c) => over(c, wide * HULL.w, wide * HULL.h)).length;
-    }, (covers(here, w, { x, y, w: 100, h: 15 }) ? 2 : 0) + (ends !== null && over(ends, 2 * ends.w, 2 * ends.h) ? 5 : 0));
+    }, (covers(here, w, { x, y, w: wide, h: 15 }) ? 2 : 0) + (over({ x: cityX, y: cityY + l.city * 0.2 }, l.city * 2.4, l.city * 2.2) ? 5 : 0) + (ends !== null && over(ends, 2 * ends.w, 2 * ends.h) ? 5 : 0));
   };
   const beside = [would, 0, 1, -1].reduce((best, side) => (hides(side) < hides(best) ? side : best));
   // It calls while nothing is pointed at.
@@ -324,7 +326,7 @@ export function ChartPage(props: Props) {
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
         {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b><Days n={calls.days} /></span>}</>}
-        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}><b>{stopName(to.kind, obs.act)}</b><Days n={to.days} /></span>}
+        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}>{to.kind === "boss" ? null : <b>{stopName(to.kind, obs.act)}</b>}<Days n={to.days} /></span>}
         <CityOnMap obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} shown={box.scale} r={l.city} x={cityX} y={cityY} phone={l.phone} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
@@ -386,7 +388,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   const crowd = foes.length > 3 && !stacked;
   const who = locked !== null && tight ? 104 : stacked ? 130 : crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
   // The one ship at the end of an act is named under the heading, and not again under its picture.
-  const own = stop.kind === "boss" && stop.group !== null ? nameOf(stop.group) : null;
+  const own = stop.kind === "boss" && stop.group !== null ? groupName(stop.group) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
@@ -403,8 +405,9 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   return (
     <aside className="pl-told" data-solid="" data-left={left} data-tight={tight} data-fight={stop.group !== null}>
       <section className="pl-there" data-full={full}>
-        <h2>{stopName(stop.kind, obs.act)}</h2>
-        {own !== null && <p className="pl-own">{own}</p>}
+        {/* Who ends the act comes first and large, and what stop that is small under it (asked for so, 2026-12-24). */}
+        <h2>{own ?? stopName(stop.kind, obs.act)}</h2>
+        {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
         <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
@@ -417,7 +420,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
       {stop.group !== null && (
         <>
           <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
-          {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{blood}</i>}</span>)}</section>}
+          {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
           {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">

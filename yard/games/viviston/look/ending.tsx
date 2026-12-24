@@ -46,8 +46,8 @@ type Lay = { readonly her: Stand; readonly cargo: At; readonly road: readonly [A
 type Drifts = Lay & { /** The way the containers drift, from her ribs on. */ readonly trail: readonly [At, At, At, At]; readonly wide: number; readonly long: number; readonly low: number };
 type Stands = Lay & { /** The middle of the first container that is set down, and how many stand beside one another at most. */ readonly pile: At; readonly long: number; readonly across: number };
 const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
-  desk: { her: { x: 0.545, y: 0.24, w: 0.60 }, trail: [[0.31, 0.62], [0.22, 0.68], [0.115, 0.6], [0.075, 0.36]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.725], road: [[0.034, 0.862], [0.85, 0.815]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
-  phone: { her: { x: 0.56, y: 0.235, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
+  desk: { her: { x: 0.545, y: 0.24, w: 0.60 }, trail: [[0.31, 0.62], [0.22, 0.68], [0.115, 0.6], [0.075, 0.36]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.74], road: [[0.034, 0.888], [0.85, 0.852]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
+  phone: { her: { x: 0.56, y: 0.198, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.838], [0.83, 0.812]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
   desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.59, y: 0.425, w: 0.82 }, lights: [0.925, 0.755] },
   phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.60, y: 0.40, w: 0.76 }, lights: [0.925, 0.70] },
@@ -79,14 +79,14 @@ function Passed({ stop, x, y, size, wait }: { readonly stop: Made; readonly x: n
 }
 /** The way she came, as a way on the chart is, every stop of it; what was left of it to the city; and from its end up to her what says on the chart where she lies. */
 function Road({ obs, box, won }: { readonly obs: Observation; readonly box: DesignBox; readonly won: boolean }) {
-  const { road: [[ax, ay], [bx, by]], bow, stop: size } = layOf(box, won), { w, h } = box.size, phone = isPhone(box);
+  const { road: [[ax, ay], [bx, by]], bow, stop: size, lights } = layOf(box, won), { w, h } = box.size, phone = isPhone(box), days = END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? '').replace(/^The /, 'the '));
   const at = (t: number): At => [(ax + (bx - ax) * t) * w, (ay + (by - ay) * t - 4 * bow * t * (1 - t)) * h], line = (from: number, to: number): string => Array.from({ length: 41 }, (_, i) => at(from + ((to - from) * i) / 40)).map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
   const stops = passed(obs.road, obs.acts, won), end = won ? 1 : (stops.at(-1)?.at ?? 0.02), [x, y] = at(end), close = (at(end)[0] - at(0)[0]) / Math.max(1, stops.length);
   return (
     <div className="lk-road">
       <svg width={w} height={h} aria-hidden="true">{!won && <path d={line(end, 1)} className="ahead" />}{['case', 'body', 'light'].map((name) => <path key={name} d={line(0, end)} pathLength={1} className={name} />)}<circle cx={x} cy={y} r={phone ? 3.4 : 5.5} /></svg>
       {stops.map(({ stop, at: t }, i) => { const [px, py] = at(t); return <Passed key={i} stop={stop} x={px} y={py - size * 0.5} size={Math.min(size, (close * 0.94 * 64) / reach(stop.kind, 64)[0])} wait={t / Math.max(0.01, end)} />; })}
-      <p style={{ left: Math.max(at(0)[0], x - (phone ? /* clear of the names of her hands */ (won ? 40 : 130) : 60)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? '').replace(/^The /, 'the '))}</p>
+      <p style={{ left: Math.min(Math.max(at(0)[0], x - (phone ? /* clear of the names of her hands */ (won ? 40 : 130) : 60)), /* near the city it ends before the count of its lights */ won ? Infinity : lights[0] * w - (phone ? 66 : 96) - (days.length + 3) * (phone ? 6.1 : 8.4)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {days}</p>
     </div>
   );
 }
