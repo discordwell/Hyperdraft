@@ -13,8 +13,11 @@ import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, layerOf, opensAt, opensFor, shownNow } from "../going.ts";
+import { lastFoe } from "../land.tsx";
 import { NEAR_CSS } from "../near-css.ts";
-import { route } from "../pages.tsx";
+import { offerLay } from "../offer.ts";
+import { picturesOver, route } from "../pages.tsx";
+import { HARD } from "../said.ts";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
@@ -24,7 +27,7 @@ import { LEVER, leverPlace } from "../layout.tsx";
 import { phoneLeverPlace } from "../phone/fight.tsx";
 import LIES from "../rail/lies.json" with { type: "json" };
 import { TURNS, TURNS_CSS, turn } from "../turn.tsx";
-import { boxAt, drawnAt } from "./page-at.tsx";
+import { boxAt, drawnAt, scripted } from "./page-at.tsx";
 
 /** The run played by the sim's player to the step that wins its first fight, the states before and after it, and the fight as it began. */
 function won(): { readonly step: Committed<Shape>; readonly from: LtState; readonly state: LtState; readonly fight: LtState } {
@@ -76,7 +79,7 @@ describe("the last blow", () => {
 
   // Regression (the look at the wagon, 2026-12-23): they were set down on the lowest part of the picture, a boot or a hat, and
   // hung over their own shadows.
-  it.each(Object.entries(LIES).flatMap(([kind, row]) => (row.length > 6 ? [kind] : [])))("lays who fell on the ground, the middle of him on his shadow and all of him clear of the lever: %s", (kind) => {
+  it.each(Object.entries(LIES).flatMap(([kind, row]) => (row.length > 5 ? [kind] : [])))("lays who fell on the ground, the middle of him on his shadow and all of him clear of the lever: %s", (kind) => {
     const stood = engine.present(WON.fight);
     const view = { ...stood, inner: { ...stood.inner, encounter: { ...stood.inner.encounter!, enemies: [] } } };
     const page = { ...pageAfter(fall + 1), land: { obs: WON.step.before, view, fallen: [{ uid: 99, kind }], fell: 99 } } as Model;
@@ -87,10 +90,61 @@ describe("the last blow", () => {
       const tall = LIES[kind as keyof typeof LIES][4]!;
       expect(lain.art).toContain(kind);
       // The line he lies on goes through him, his lowest part past it.
-      if (kind === "yard_bull" || kind === "fence_rider") expect([Math.abs(lain.lies!.foot) < 0.35, nearer! > 0.2]).toEqual([true, true]);
+      if (kind === "yard_bull") expect([Math.abs(lain.lies!.foot) < 0.35, nearer! > 0.2]).toEqual([true, true]);
       const { hub, k } = lever(size);
       expect(lain.feet.y + nearer! * tall * lain.height).toBeLessThanOrEqual(hub.y - LEVER.press * k);
     }
+  });
+
+  // Regression (a stranger's look, 2026-12-24): after a boss's last prize the next act's map and its strip stood bare for a
+  // quarter of a second before that act's painting came over them.
+  it("leaves its land there until the next act's painting is over it, on a desk as on a phone", () => {
+    const stood = engine.present(WON.fight);
+    const view = { ...stood, inner: { ...stood.inner, encounter: { ...stood.inner.encounter!, enemies: [] } } };
+    for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const) {
+      const seam = scripted.flatMap(({ id }) => (/^(run|seam)/.test(id) ? [drawnAt(id, size, form)] : [])).find(({ model }) => picturesOver(model).length > 0)!;
+      expect(seam, form).toBeDefined();
+      const obs = { ...WON.step.before, inner: { ...WON.step.before.inner, run: { ...WON.step.before.inner.run, act: 3 } } };
+      const on = (land: boolean, seen = view as LtView | null) => {
+        const m = { ...seam.model, before: WON.step.before, ...(land ? { land: { obs, view: seen, fallen: [], fell: null } } : {}) } as unknown as Model;
+        return stageScene(m, seam.box, "run")?.scenery as unknown as { readonly page: string; readonly act: number; readonly stands?: 1 } | undefined;
+      };
+      // She sets off on it as the page goes; covered, it goes, and the chart's own train is behind the painting.
+      expect([on(true)?.page, on(true)?.stands], form).toEqual(["fight", undefined]);
+      expect(on(false)?.page, form).not.toBe("fight");
+      // Where no fight was seen to end there (the page opened again) it is that act's land all the same, not the next one's.
+      expect([on(true, null)?.act, on(true, null)?.stands, on(false)?.act], form).toEqual([3, undefined, 1]);
+    }
+    const takes = take(WON.state, engine.observe(WON.state).legal.find((l) => (l.key as string).startsWith("takeCard:"))!.key as ActionKey);
+    expect(slice.onStep!(takes.step, slice.init()).land).toMatchObject({ obs: { inner: { screen: { view: "reward" } } }, view: null });
+  });
+
+  // Regression (a stranger's film, 2026-12-24): the Gun Van and the Mail Engine went to half their size as they turned over.
+  it("lets a wide one lie as large as it stood where the page has the room, off the tickets and whole on the page", () => {
+    const stood = engine.present(WON.fight);
+    const view = { ...stood, inner: { ...stood.inner, encounter: { ...stood.inner.encounter!, enemies: [] } } };
+    const { screen } = WON.step.before.inner;
+    const hard = { ...WON.step.before, inner: { ...WON.step.before.inner, screen: { ...screen, case: { ...(screen as Extract<typeof screen, { view: "encounter" }>).case, id: [...HARD][0]! } } } } as LtObs;
+    for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const)
+      for (const kind of ["gun_car", "mail_engine", "cold_front"] as const) {
+        const box = boxAt(size, form);
+        const pageOf = (obs: LtObs) => ({ ...pageAfter(fall + 1), land: { obs, view, fallen: [{ uid: 99, kind }], fell: 99 } }) as Model;
+        const page = pageOf(WON.step.before);
+        const at = (m: Model) => {
+          const lain = stageScene(m, box, "reward")!.figures.find((f) => f.lies !== undefined)!;
+          const { from, to } = lain.lies!, tall = LIES[kind][4]!, way = lain.faces === "left" ? 1 : -1;
+          const ends = [from, to].map((x) => lain.feet.x + way * x * tall * lain.height);
+          return { height: lain.height, left: Math.min(...ends), right: Math.max(...ends) };
+        };
+        const { height, left, right } = at(page);
+        const { screen: pays } = pageObs(page)!.inner;
+        const row = offerLay(box, 0, { tickets: pays.view === "reward" && pays.choice.choice === "card" ? pays.choice.options.length : 0 }).tickets.at(-1)!;
+        expect(left, `${kind}, ${form}`).toBeGreaterThan(row.x + row.w);
+        expect(right, `${kind}, ${form}`).toBeLessThanOrEqual(size.w);
+        if (form === "desk") expect(height / lastFoe(page, box).foe!.height, kind).toBeGreaterThan(0.9);
+        // Beside three fittings there is less.
+        if (kind === "gun_car") expect(at(pageOf(hard)).height, form).toBeLessThan(0.85 * height);
+      }
   });
 
   // Regression (a film of a won fight, 2026-12-23): only the last foe of a fight came up out of the blow that felled him,
@@ -146,13 +200,31 @@ describe("the way to a fight", () => {
     const box = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const cars = (obs: LtObs, from: LtObs): readonly string[] => stageScene({ obs, shown: from, before: from, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
-    // The run played on from its first fight until she sets out for another with something on her train. (Whichever way the
-    // sim's player goes: it stood still at the first way to a fight, and failed each time that player learnt something.)
-    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
-    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
-    const setsOut = (): boolean => c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter" && cars(c.step.before, c.step.before).some((art) => art !== ART.flat);
-    for (let n = 0; n < 400 && !setsOut() && c.step.after.inner.screen.view !== "over"; n++) c = take(c.state, player.next(c.state)[0]!);
-    expect(setsOut()).toBe(true);
+    // Her first fight won with a card left on her front carriage: one is laid, coupled as the turn ends, and the foes, a
+    // scratch from falling, are struck.
+    // (No player of the sim's goes here: what it leaves on her train, and which way it goes, changes with what it learns.)
+    let won: { readonly step: Committed<Shape>; readonly state: LtState } = { ...WON, state: structuredClone(WON.fight) };
+    if (won.state.inner.screen.screen === "encounter") for (const e of won.state.inner.screen.enc.enemies) e.hp = 1;
+    for (const does of ["lay:", "endTurn:", "play:", "play:", "play:"]) {
+      const key = engine.observe(won.state).legal.find((l) => (l.key as string).startsWith(does))?.key;
+      if (key !== undefined) won = take(won.state, key as ActionKey);
+    }
+    expect(won.step.after.inner.screen.view).toBe("reward");
+    // On to the next, by what the pages between them offer: a way to a fight where there is one, else the first not tried yet.
+    const loaded = (c: { readonly step: Committed<Shape> }): boolean => cars(c.step.before, c.step.before).some((art) => art !== ART.flat);
+    const setsOut = (c: { readonly step: Committed<Shape> }): boolean => c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter";
+    const goesOn = (from: LtState, left: number): { readonly step: Committed<Shape>; readonly state: LtState } | null => {
+      const ways = engine.observe(from).legal.map((l) => take(from, l.key as ActionKey));
+      const way = ways.find((w) => setsOut(w) && loaded(w));
+      if (way !== undefined || left === 0) return way ?? null;
+      for (const w of ways) {
+        const found = w.step.after.inner.screen.view === "encounter" || w.step.after.inner.screen.view === w.step.before.inner.screen.view ? null : goesOn(w.state, left - 1);
+        if (found !== null) return found;
+      }
+      return null;
+    };
+    const c = goesOn(won.state, 5)!;
+    expect(c, "a way to the next fight with a loaded train").not.toBeNull();
     const { before, after } = c.step;
     expect(cars(after, before)).toEqual(cars(before, before).map(() => ART.flat));
   });

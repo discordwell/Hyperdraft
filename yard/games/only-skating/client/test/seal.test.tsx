@@ -122,7 +122,7 @@ describe("a landing's button", () => {
     const s = tricksFor(at, THREE), e = lands(s)[0]!, inHand = read(game, s).enc.piles.hand.length;
     expect(inHand).toBeGreaterThan(0);
     expect(costs(s).place!.n).toBe(THREE.length + inHand);
-    expect(sumLine(e, 0)).toContain(`${THREE.length + inHand} from the three cards you land and the ${["", "one", "two", "three", "four", "five", "six"][inHand]!} in your hand`);
+    expect(sumLine(e, 0)).toContain(`All of it from the three cards you land and the ${["", "one", "two", "three", "four", "five", "six"][inHand]!} in your hand`);
     const thrown = flat(endTurn(game, s, e.key.replace("endTurn:", "")).events).find((x) => x.e === "mech" && x.ev === "thrown") as unknown as { readonly about: { readonly own: { readonly landed: readonly number[]; readonly hand: readonly number[] } } };
     expect([thrown.about.own.landed.length, thrown.about.own.hand.length]).toEqual([THREE.length, inHand]);
   });

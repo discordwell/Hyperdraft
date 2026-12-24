@@ -85,7 +85,7 @@ const LABEL_OF = "button, a[href], input, select, textarea, summary, label";
 /**
  * A thing on the page that has a meaning, as its term's anchor (shape.tsx `TERM`; LN496): its tooltip with the term's
  * page as its way on (`more`, a finger's popout), and a mouse's click opening that page in the game's wiki, but where it
- * stands in a control's label or the press lifted the line into a drag. With no such term (no terms given, a part drawn
+ * stands in a control's label, or the press lifted the line into a drag or went off it and came back. With no such term (no terms given, a part drawn
  * alone in a test) it is its tooltip alone. `words` is given the term's name and popout line, to open with.
  */
 export function useTermTip(term: string | null, words: (t: { readonly name: string; readonly short: string } | null) => TipWords): { readonly tip: TipProps; readonly attrs: Readonly<Record<string, unknown>> } {
@@ -107,6 +107,11 @@ export function useTermTip(term: string | null, words: (t: { readonly name: stri
       onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
         by.current = { type: e.pointerType, lift: lifts };
         tip.onPointerDown(e);
+      },
+      // Regression (2026-12-24): a line no landing takes lifts nothing, and one pulled at and put back opened the wiki over the fight.
+      onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => {
+        by.current = { type: "", lift: lifts };
+        tip.onPointerLeave(e);
       },
       onClick: (e: ReactMouseEvent<HTMLElement>) => {
         if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null || e.currentTarget.closest(`[${TAKES_CLICKS}]`) !== null) return;
@@ -159,10 +164,11 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): strin
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true };
 
 /** What a stamp says on a card whose trick would score nothing now. */
 export const NOTHING = "0";
+export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
  * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,

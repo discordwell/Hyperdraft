@@ -151,8 +151,8 @@ export const STAMP_MS = 460;
 const BREATH_MS = 150;
 /** A card whose place moves while it flies has at least this long left to get there (ms at Normal). */
 const TURNS_MS = 90;
-/** How much of its way a card drawn from a pile is turned up over. */
-const TURNS_BY = 0.7;
+/** How much of its way a card drawn from a pile is turned up over. It is edge on half way through that. */
+export const TURNS_BY = 0.7;
 
 /**
  * How far a card that sets out face down is turned up at `t`: 0 its back, 1 its face. By when it set out, whatever its way

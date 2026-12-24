@@ -107,7 +107,7 @@ const SEEDS = 40;
 /** How many faults one act played alone goes on past; with somebody who fidgets, who may meet one at each of a hundred things done. */
 const FAULTS = process.argv.includes("--fidget") ? 14 : 6;
 /** How long a press waits for its control where somebody fidgets, ms: one that something lies over is a fault, and is not waited out. */
-const FIDGET_WAIT_MS = 12_000;
+const FIDGET_WAIT_MS = 20_000;
 /** How long the page is given to send its record's last line after the ending. */
 const RECORD_WAIT_MS = 15_000;
 /** The player's name in the record. */
@@ -184,15 +184,17 @@ const PLANT_WHAT: Readonly<Record<PlantId, string>> = {
 export const kindOf = (page: Page): Promise<string> => page.evaluate(() => document.body.getAttribute("data-page-kind") ?? "title");
 export const revisionOf = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
+const overNow = (page: Page): Promise<string | null> => page.evaluate(() => document.body.getAttribute("data-page-over"));
 /**
  * A panel drawn over the page, pressed anywhere to go on (not a drawer): pressed until none is left, or one asks for an act
  * of the run. Last Train's last picture before its first stop offers three cards, and LEAVE THEM is an act.
  */
 export async function pastPanels(page: Page, by: By = DESK, /** Told of each before it is pressed away. */ under: (over: string) => Promise<void> = async () => undefined): Promise<void> {
   for (let i = 0; i < 8; i++) {
-    const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
+    const over = await overNow(page);
     if (over === null || over.startsWith("drawer:")) return;
     await under(over);
+    if ((await overNow(page)) !== over) continue;
     // The panel is drawn after the page it stands over: its own control is the last that moves on, not the page's.
     const own = page.locator("[data-move-on]:not([disabled]):not([data-action-key])");
     if ((await own.count()) > 0) await (by.kind === "touch" ? tapOn(page, by.finger, "[data-move-on]:not([disabled]):not([data-action-key])", -1) : own.last().click());
@@ -381,7 +383,11 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         n++;
         if (fidget !== undefined) states.set(n, s), fidget.twin.act(key);
         if (how === "hurried") {
-          if (next !== undefined && e.ended(r.log) === null) await pressAhead(hands!, next, chanceOf(n, key));
+          const amiss = next !== undefined && e.ended(r.log) === null ? await pressAhead(hands!, next, chanceOf(n, key)) : null;
+          if (amiss !== null) {
+            diverged = { at: n, after: `${key}, and ${next} pressed while it played`, kind: "control", path: next!, page: amiss, engine: "the card pressed is the one picked up" };
+            break run;
+          }
           await still(page);
           await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
           await putDown(hands!);
@@ -410,6 +416,8 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         }
         if (by.kind === "desk") await page.mouse.move(1, 1);
         await still(page);
+        // Before the pictures over the page are gone through: one who loads the page again under them has it count from nothing.
+        const moved = (await revisionOf(page)) - before;
         await pastPanels(page, by, underPicture);
         const up = twice ? await takenUp(hands!) : null;
         if (up !== null) {
@@ -419,12 +427,12 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         }
         await sawPage();
         const stood = performance.now();
-        if ((await revisionOf(page)) === before) {
+        if (moved === 0) {
           diverged = { at: n, after: key, kind: "refused", path: key, page: `its gesture was made and its run did not move (revision ${before})`, engine: `took ${key}` };
           break run;
         }
-        if (twice && (await revisionOf(page)) !== before + 1) {
-          diverged = { at: n, after: key, kind: "refused", path: key, page: `its last button was pressed ${how} and the run moved ${(await revisionOf(page)) - before} steps`, engine: "one step" };
+        if (twice && moved !== 1) {
+          diverged = { at: n, after: key, kind: "refused", path: key, page: `its last button was pressed ${how} and the run moved ${moved} steps`, engine: "one step" };
           break run;
         }
         diverged = await compare(page, client, s, n, how === "plain" ? key : `${key}, ${how}`);

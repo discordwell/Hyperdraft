@@ -6,7 +6,7 @@ import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { TROLLEY_DECK, TROLLEY_GOES, gaitOf, onRails } from "./ride.ts";
+import { onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
@@ -178,12 +178,12 @@ export const goesBy = (y: number, g: { readonly rail: number; readonly height: n
 /** Whether the title stands on it. */
 const moonlit = (g: Going): boolean => g.page === "title";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const railed = new Map<string, number | null>();
+const railed = new Map<string, boolean>();
 
-/** How far under a foe's feet the rail lies that it goes on, or null for one that goes on none; kept: it is asked of every foe every frame. */
-function railUnder(art: string): number | null {
+/** `onRails`, kept: it is asked of every foe every frame. */
+function railUnder(art: string): boolean {
   let on = railed.get(art);
-  if (on === undefined) railed.set(art, (on = onRails(art) ? (gaitOf(art) === "trolley" ? TROLLEY_DECK : 0) : null));
+  if (on === undefined) railed.set(art, (on = onRails(art)));
   return on;
 }
 
@@ -543,30 +543,30 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
 /** The row of the track that those who roll beside the train run on, infinity where nobody does. It lies on the ground, whatever lifts one of them off it. */
 export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
   Math.min(...g.standing.flatMap((f) => {
-    const down = railUnder(f.art);
-    return down === null || f.row === undefined || f.row <= g.rail + 40 ? [] : [f.row + down];
+    return f.row === undefined || f.row <= g.rail + 40 || !railUnder(f.art) ? [] : [f.row];
   }));
 
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
-function sideTrack(track: ReturnType<typeof strip>) {
+export function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
-  let empty = Number.POSITIVE_INFINITY;
+  /** The land's way as somebody last rolled on it. */
+  let left: number | null = null;
   return (g: Going): number => {
     const under = trackUnder(g);
     const rolls = Number.isFinite(under);
-    empty = rolls ? 0 : empty + g.dt;
-    // Regression (a film with the motion off, 2026-12-24): it was gone in one frame from under a boss's wreck.
-    const wanted = rolls || (g.page === "fight" && (g.falls || (g.moving && empty < TROLLEY_GOES)));
-    // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
-    // it fades after that.
+    // It lies still under wheels that dip at its joints.
     if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;
+    left = rolls ? g.way : g.page === "fight" ? left : null;
+    const k = g.scale * (1 + DEPTH * (y - g.rail) / (g.view.height - g.rail));
+    // It is there as long as the last one's empty trolley is on the page (handcar.ts), and goes on by as it fades after that.
+    // Regression (a film with the motion off, 2026-12-24): it was gone in one frame from under a boss's wreck.
+    const wanted = rolls || (g.page === "fight" && (g.falls || (g.moving && left !== null && (g.way - left) * k < g.view.right - g.view.left)));
     // Laid under a car as it comes, it is there where it lies.
     alpha += ((wanted ? .9 : 0) - alpha) * (g.moving && g.unlaid === 0 ? Math.min(1, g.dt / 180) : 1);
     track.mesh.alpha = alpha;
     track.mesh.visible = alpha > .004;
     if (!track.mesh.visible) return 0;
-    const k = g.scale * (1 + DEPTH * (y - g.rail) / (g.view.height - g.rail));
     const blur = Math.min(3.2, 1.2 * g.rush + Math.log2(1 + g.speed * Math.max(16.67, g.dt) / 7));
     track.draw(g, y - k, track.height * k, k, middle(g) / k - g.way, blur, 0, false, g.unlaid);
     return y;
@@ -632,6 +632,13 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
   };
 }
 
+/**
+ * How long the land takes to come over the painting that stood in for it, ms, where that has been looked at for `seen` ms:
+ * before that it is there at once. `turn`: as a page opens, which shows more of the same strip, the painting's own fence
+ * and track under it, lower than the land's. They are gone before the hole in the page that goes is wide enough to show them.
+ */
+const COMES = { ms: 550, turn: 150, seen: 250 } as const;
+
 /** `aloft`: what stands in its sky, before the clouds and behind the country (heaven.ts). */
 export function makeLand(_art: ArtTable, aloft: Container): Land {
   const back = new Container();
@@ -642,6 +649,12 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let loaded = false;
   let pending: Promise<void>[] = [];
   let asks = 0;
+  /** The page it was last drawn on, and for how long, ms. */
+  let page: Going["page"] | null = null;
+  let here = 0;
+  /** How long the painting has stood in its place, ms, on whatever page, for the strip over the chart is the fight's own, and how much of the land has come over that, of 1. */
+  let bare = 0;
+  let come = 1;
   /** Gives up what is asked for again. */
   let stops: readonly (() => void)[] = [];
   const land: Land = {
@@ -685,6 +698,9 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
         showing = next;
         back.addChild(next.back);
         front.addChild(next.front);
+        // Regression (a first visit filmed on the owner's line, 2026-12-24): the whole country changed in one picture, in the middle of the first fight.
+        come = bare > COMES.seen ? 0 : 1;
+        bare = 0;
         loaded = true;
         pending = [];
       }).catch(() => {
@@ -695,8 +711,15 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       })];
       return pending;
     },
-    ready: () => showing !== null && loaded,
-    draw(g) { showing?.draw(g); },
+    ready: () => showing !== null && loaded && come === 1,
+    draw(g) {
+      if (g.page !== page) [page, here] = [g.page, 0];
+      here += g.dt;
+      if (showing === null) bare += g.dt;
+      else come = g.moving ? Math.min(1, come + g.dt / (here > COMES.seen ? COMES.ms : COMES.turn)) : 1;
+      back.alpha = front.alpha = come * come * (3 - 2 * come);
+      showing?.draw(g);
+    },
     destroy() {
       wanted = null;
       for (const stop of stops) stop();

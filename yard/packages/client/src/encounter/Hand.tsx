@@ -10,7 +10,7 @@
 // owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -24,6 +24,7 @@ import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -58,7 +59,7 @@ export function pullsOf(m: EncounterModel): readonly CardUid[] {
 export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid: CardUid, i: number) => Rect | undefined; readonly side?: number; readonly hangs?: number }) {
   const { m, rectOf, side = LINK, hangs = HANGS } = props;
   const says = (m.enc.mech?.["case"] as { readonly says?: { readonly line: string } | null } | null | undefined)?.says;
-  const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { focusable: false });
+  const tip = useTip({ page: pageOfCase(m.enc.case.id), title: "The odd rule here", line: says?.line ?? "" }, { focusable: false });
   const pulls = new Set(m.live ? pullsOf(m) : []);
   return m.hand.map((h, i) => {
     const next = m.hand[i + 1];
@@ -122,6 +123,21 @@ function useFirstChain(m: EncounterModel, drawn: boolean): void {
   }, [now]);
 }
 
+/**
+ * One that is back by UNDO has no way to come and stands in its place at once, so the others stand in theirs at once too.
+ * Regression (played, 2026-12-24): while they slid aside for it, it lay over half of the card beside it in a hand of six,
+ * and took the press that was meant for that one.
+ */
+function useAtOnce(m: EncounterModel, comes: (uid: CardUid) => boolean): void {
+  const had = useRef<ReadonlySet<CardUid> | null>(null);
+  useLayoutEffect(() => {
+    const was = had.current;
+    had.current = new Set(m.hand.map((h) => h.uid));
+    if (was === null || m.hand.every((h) => was.has(h.uid) || comes(h.uid))) return;
+    for (const card of document.querySelectorAll("[data-hand-uid]")) for (const a of card.getAnimations()) if ("transitionProperty" in a) a.finish();
+  });
+}
+
 export function Hand(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const fx = fxOf(store);
@@ -148,6 +164,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
   }, [places, area.x, area.y, area.w, area.h]);
   useSyncExternalStore(places.subscribe, places.slides, places.slides);
   const rects = places.of(m);
+  useAtOnce(m, (uid) => fx.arrival(uid) !== null);
   const pointed = useSyncExternalStore(places.subscribe, places.pointed, places.pointed);
   // The card that stands up: the one under the pointer, else the one selected; none while a card is carried.
   const carried = dragOf(store).get() !== null;

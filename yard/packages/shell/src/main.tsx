@@ -11,10 +11,11 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { beginsRun, doLeft, leaves, leftBuild, leftPictures, leftStills, pressedSoFar, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, giveOver, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
-import { behindTitle } from "./app/later.ts";
+import { fetchBehind, holdUntil } from "./app/later.ts";
+import { tellOfManifest } from "./app/home-screen.ts";
 import { ahead } from "./art/ahead.ts";
 import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
@@ -226,11 +227,9 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // card or a trophy opened nothing: only the terms' pages are known without it.
 const stageFirst = stagePart(game.stage);
 const wikis: readonly Later<unknown>[] = game.wiki?.frame === undefined ? [PANEL] : wikiParts(game);
-const thenOthers: readonly Later<unknown>[] = [...(game.views.part === undefined ? [] : [game.views.part]), ...wikis];
-if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
+const rest = game.views.part ?? null;
+if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), rest?.want(), ...wikis.map((p) => p.want())]).then(() => undefined), audio);
 
-/** ms after which a title he is still on has the rules fetched too: he may well open them next. */
-const TITLE_STOOD = 2000;
 /** He has gone on to the run itself, from the title and from the story it opens with: their pictures are waited for no more, and the stage is what he waits for now. */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
@@ -301,10 +300,10 @@ const load = (into: "run" | "title"): void => {
 };
 /** What a check that listens for a page's errors hears, though the page now says so itself. */
 const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
-/** Draws the app in place of the page that stood before the script, in one draw, and does what he pressed there. */
-const takeOver = (): void => {
-  for (const img of [...root.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
-  const left = takeEarly(root);
+/** Draws the app under the page that stood before the script, in one draw, and does what he pressed there. */
+const takeOver = (page: HTMLElement): void => {
+  for (const img of [...page.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
+  const left = takeEarly(root, page);
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
@@ -326,32 +325,33 @@ const takeOver = (): void => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
-  if (store.passing && !store.atWork()) store.stay();
+  store.stay((then) => void requestAnimationFrame(then));
 };
-void Promise.all([ready, next() === null ? null : named]).then(async () => {
-  // Where he has asked for a page already, the title stands as he left it, his button lit, until that page is whole. Drawn
-  // anew for a moment, it lost that light. Else the script's title is the one that stood there, and nothing is seen of it.
-  if (next() !== null || back || leaves(pressedSoFar())) await atOnce.first(takeOver);
-  else takeOver();
+const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver));
+// While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.
+const still = () => quiet(() => (store.passing || store.waits || store.turning === "goes" ? ["the page he asked for"] : awaited()));
+// Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,
+// 2026-12-24): 250 KB of stage were asked for as the script stood, beside the story's first picture, and it came three
+// seconds later than it could.
+const clear = taken.then(() => Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]));
+holdUntil(clear);
+void taken.then(() => {
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
-  // While the title is only gone through the run it begins has yet to ask for its own.
-  const still = () => quiet(() => (store.passing ? ["the run he asked for"] : awaited()));
-  // Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,
-  // 2026-12-24): 250 KB of stage were asked for as the script stood, beside the story's first picture, and it came three
-  // seconds later than it could.
-  const clear = Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]);
   // Before the pictures of the pages after it their small copies, which stand in for each until it is here.
   void clear.then(() => keepSmall(game.art.small));
-  void behindTitle(stageFirst, thenOthers, clear, still).then(wantPages);
-  // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
-  // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
-  const stageHere = clear.then(() => stageFirst?.want());
-  const near = (): void => {
-    for (const p of wikis) void p.want();
+  const pages = (soon: boolean): void => {
     wantPages();
-    game.wiki?.near?.();
+    if (soon) game.wiki?.near?.();
   };
-  const toRules = (e: Event): void => void (e.target instanceof Element && e.target.closest('[data-control="rules"]') !== null && near());
+  void fetchBehind({ stage: stageFirst, rest, wiki: wikis, pages, clear, begun: goneOn, onTitle: () => store.getSnapshot().shell.screen !== "game", still })
+    .then(still)
+    .then(() => ahead.between())
+    .then(() => tellOfManifest());
+  // The rules at once as a pointer comes to a control that opens them.
+  const toRules = (e: Event): void => {
+    if (!(e.target instanceof Element) || e.target.closest('[data-control="rules"]') === null) return;
+    for (const p of wikis) void p.want();
+    pages(true);
+  };
   for (const kind of ["pointerover", "focusin"]) addEventListener(kind, toRules, { passive: true });
-  void Promise.race([goneOn.then(() => false), Promise.all([stageHere, new Promise((ok) => setTimeout(ok, TITLE_STOOD))]).then(() => true)]).then((there) => (there ? ahead.between().then(near) : undefined));
 });

@@ -23,6 +23,7 @@ import type { Bosses } from "./chart.tsx";
 import { bossFight } from "./chart.tsx";
 import { CAB, IN_CAB } from "./gift.tsx";
 import { panelKey, seamPictures } from "./pages.tsx";
+import { rigOf } from "./rail/ride.ts";
 import { backdropOf, inShed } from "./scene.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
@@ -44,8 +45,11 @@ const GEAR = import.meta.glob<string>("../../../../art-runs/yard-last-train/fina
 const WHEELS = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/running.webp") ? [url] : []));
 /** Every act's land, and all that runs on it. */
 export const ALL_LAND: readonly string[] = [...Object.values(LAND), ...Object.values(GEAR)];
-/** The drawings a figure runs in (rail/strides.ts), if it has any: they come with its poses. */
+/** The painted horses, cut in pieces: 180 KB, for one who rides (the Devil; on the title too). */
+export const HORSES: readonly string[] = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/horses.webp") ? [url] : []));
+/** The drawings a figure runs in (rail/strides.ts), or the horse under it, if it has any. */
 export const ridesIn = (art: string): readonly Picture[] => {
+  if (rigOf(art) === "horse") return HORSES;
   // The sheet with its rope apart goes before the other (rail/gear.ts `strideName`).
   const [apart, whole] = ["-rope", ""].map((end) => Object.keys(GEAR).find((file) => file.endsWith(`/stride-${art.slice(art.indexOf("/") + 1)}${end}.webp`)));
   const file = apart ?? whole;
@@ -56,8 +60,8 @@ const idle = (key: string): Picture => figureUrl(key, "idle");
 
 /** An act's line with the run's train on it: its place, the train and its wheels. */
 export const lineOf = (act: number): readonly Picture[] => [art.picture(backdropOf(act)), ...[ART.hero, ART.engine, ART.empty, ART.caboose].map(idle), ...WHEELS];
-/** What a page stands without: the land that passes behind it (each file is named `<act>-<part>`), over the place's own picture, and the rest of what runs, the horses' legs. */
-export const landOf = (act: number): readonly Picture[] => [...Object.entries(LAND).flatMap(([file, url]) => (file.includes(`/land/${act}-`) ? [url] : [])), ...Object.entries(GEAR).flatMap(([file, url]) => (file.includes("/stride-") ? [] : [url]))];
+/** The land that passes behind the train, over the place's own picture (each file is named `<act>-<part>`), and the bare carriage a card laid stands on. */
+export const landOf = (act: number): readonly Picture[] => [...Object.entries(LAND).flatMap(([file, url]) => (file.includes(`/land/${act}-`) ? [url] : [])), ...Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/flatcar.webp") ? [url] : []))];
 
 /** Buck's cab with everyone in it. */
 const cab = (): readonly Picture[] => [art.picture(CAB), ...IN_CAB.map(idle)];
@@ -113,8 +117,11 @@ export function stopOpens(act: number, stop: Pick<MapStop, "kind" | "row" | "mar
 /** The page itself, with nothing over it; none for one that stands on what the page before it drew. */
 function pageOpens(o: LtObs): readonly Picture[] {
   const { act } = o.inner.run;
-  const foes = encounterOf(o)?.enemies;
-  if (foes !== undefined) return [...lineOf(act), ...foes.map((e) => idle(ART.foe(String(e.enemy))))];
+  const met = encounterOf(o);
+  // With her hand and the land, for which a fight would stand under a still picture of the chart: she rolls on meanwhile.
+  // Regression (a first visit filmed on a phone and a line of 130 KB a second, 2026-12-24): nothing moved for 4.7 s. What is
+  // here of the land the stage has already.
+  if (met !== null) return [...lineOf(act), ...met.enemies.map((e) => idle(ART.foe(String(e.enemy)))), ...met.hand.map((c) => art.picture(`card/${String(c.card)}`)), ...landOf(act).filter((url) => url !== null && !hasCome(url))];
   const { view } = o.inner.screen;
   if (view === "fence") return [...lineOf(act), ...shop()];
   if (view === "study") return inShed(o) ? shed() : lineOf(act);

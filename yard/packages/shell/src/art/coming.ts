@@ -10,8 +10,8 @@ export type { Painted };
 /** The addresses that have landed on this page. */
 const landed = new Set<string>();
 
-/** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each: all of them, and those who show it now. */
-const asked = new Map<string, { readonly all: number; readonly shown: number }>();
+/** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each: all of them, those who show it now, and of the page's stage those that draw with it now. */
+const asked = new Map<string, { readonly all: number; readonly shown: number; readonly stage: number }>();
 
 /** Whether markup is being made of a page none of whose pictures has come (`asIfNoneCame`). */
 let noneCame = false;
@@ -148,12 +148,13 @@ export function keep(url: string): void {
 /**
  * The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. Not `shown`:
  * it has the line before what comes ahead, but no page stands without it (`toCome`), as a part of the script or a later screen's picture.
+ * "stage": its stage draws with it now, and the page shows it where that stage is seen.
  */
-export function askFor(url: string, shown = true): () => void {
+export function askFor(url: string, shown: boolean | "stage" = true): () => void {
   if (hasCome(url)) return () => {};
   const count = (by: 1 | -1): void => {
-    const had = asked.get(url) ?? { all: 0, shown: 0 }, all = had.all + by;
-    if (all > 0) asked.set(url, { all, shown: had.shown + (shown ? by : 0) });
+    const had = asked.get(url) ?? { all: 0, shown: 0, stage: 0 }, all = had.all + by;
+    if (all > 0) asked.set(url, { all, shown: had.shown + (shown === true ? by : 0), stage: had.stage + (shown === "stage" ? by : 0) });
     else asked.delete(url);
   };
   count(1);
@@ -203,9 +204,9 @@ export function awaited(): readonly string[] {
 /** The page's own box, or null before there is one. */
 const pageBox = (): Element | null => document.querySelector('[data-region="app"]');
 
-/** Whether something lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). */
+/** Whether something lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). What stood before the script and stands over the page still is no part of it (app/early.ts). */
 function inSight(e: Element, page: DOMRect | undefined): boolean {
-  if (e.closest("[inert]") !== null) return false;
+  if (e.closest("[inert], [data-early]") !== null) return false;
   if (page === undefined || page.width === 0 || page.height === 0) return true;
   const r = e.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.right > page.left && r.left < page.right && r.bottom > page.top && r.top < page.bottom;
@@ -245,10 +246,11 @@ export function laidInPage(): readonly string[] {
 
 /**
  * What the page shows is still on its way (app/whole.ts): what is asked for outside its markup, and each image that can be
- * seen and whose picture is not here, or not unpacked. The lower rows of a long list are not waited for.
+ * seen and whose picture is not here, or not unpacked. The lower rows of a long list are not waited for, nor what its stage
+ * draws with where nobody sees that (`staged` false).
  */
-export function toCome(): readonly string[] {
-  const names = new Set([...asked].flatMap(([url, { shown }]) => (shown > 0 ? [url] : [])));
+export function toCome(staged = true): readonly string[] {
+  const names = new Set([...asked].flatMap(([url, { shown, stage }]) => (shown > 0 || (staged && stage > 0) ? [url] : [])));
   if (typeof document === "undefined") return [...names];
   const page = pageBox()?.getBoundingClientRect();
   for (const i of Array.from(document.images)) if (i.src !== "" && (!i.complete || i.dataset["artComing"] === "") && inSight(i, page) && !forLater(i)) names.add(i.src);

@@ -37,7 +37,7 @@ import type { CaseData, GateWay } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, SPIDER_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
 import * as actOne from "../act1/index.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
@@ -342,7 +342,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes), comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], ...(COMES_WITH[p.comes] === undefined ? {} : { with: COMES_WITH[p.comes]! }), ...risenBlowOf(p.comes), nerves: SPIDER_NERVES, comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);

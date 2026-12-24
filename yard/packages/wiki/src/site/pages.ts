@@ -29,7 +29,7 @@ import { upgradeWord } from "../plan/core-words.ts";
 import { said } from "../plan/met.ts";
 import { endWord, planBody } from "../plan/page.ts";
 import type { RunPlan, Thing } from "../plan/plan.ts";
-import { PLAN_WORDS, actWord, foesSaid, percent } from "../plan/words.ts";
+import { PLAN_WORDS, actWord, foesSaid, ledeOf, percent } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce, rulesTold } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
@@ -1059,9 +1059,9 @@ export function checksPage(model: Model, checks: readonly CheckResult[], notes: 
  * What a run's record holds, as the game's Settings says it (@yard/protocol RECORD_NOTE). 2026-12-06, the owner (BRIEF
  * 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The player is told what is
  * recorded and can turn it off; the wiki says the same. 2026-12-08: the maintainer's words, awaiting the owner's (as
- * RECORD_NOTE's); off stops the record itself, so off is "nothing is recorded or sent".
+ * RECORD_NOTE's, whose last sentence its own follows).
  */
-export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing is recorded or sent.";
+export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing of a run leaves this browser.";
 
 /** The path of the credits page (asks T2-credit-wiki, T1-credits; B5.26-licence). */
 export const CREDITS_PATH = "credits.html";
@@ -1188,7 +1188,7 @@ function planOnSite(model: Model, plan: RunPlan): string {
     return key === undefined ? "" : picture(key, "", "pic-plan");
   };
   const body = planBody(plan, { rich: (text) => rich(text, roPlay(model, from)), art, href: (id) => ((path) => (path === null ? null : rel(from, path)))(pathOf(model, id)) });
-  return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(PLAN_WORDS.lede), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
+  return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(ledeOf(plan)), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
 }
 
 function navOf(model: Model, planned: boolean): readonly (readonly [string, string])[] {
@@ -1231,7 +1231,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   search.push({ t: "Quick start", k: "Start here", u: "differ.html", x: model.own.lines.quickStart ?? model.wiki.differ.lede, m: model.wiki.differ.different.map((d) => d.title).join(" ") });
   if (extra.plan !== undefined) {
     add(PLAN_PAGE, planOnSite(model, extra.plan));
-    search.push({ t: PLAN_WORDS.title, k: "The run", u: PLAN_PAGE, x: PLAN_WORDS.lede, m: "odds chance chances drop rates upgrades upgraded rare likely elites hard fights shops offers route map" });
+    search.push({ t: PLAN_WORDS.title, k: "The run", u: PLAN_PAGE, x: ledeOf(extra.plan), m: "odds chance chances drop rates upgrades upgraded rare likely elites hard fights shops offers route map" });
   }
   add("manual.html", manualPage(model, manual));
   search.push({ t: "The manual", k: "Manual", u: "manual.html", x: manual.lede, m: manual.sections.map((x) => x.title).join(" ") });

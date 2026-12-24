@@ -203,6 +203,14 @@ function hardBlowSaid(game: Game, id: string): string | null {
   return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
 }
 
+/** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `GateData.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */
+function nervesSaid(game: Game, id: string): string | null {
+  const nerves = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id).gate).find((g) => g?.spider === id)?.nerves;
+  if (nerves === undefined) return null;
+  const [regular, hard] = [nerves.regular, nerves.hard].map((all) => and(all.map(String)));
+  return `Each one that comes through takes more Fright to break than the one before it: ${regular}${hard === regular ? "" : `, and on Hard ${hard}`}.`;
+}
+
 /** The fights a thing is met in, the one it rises in when another falls among them. */
 const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).gate?.risen === id || roomOf(game, c).includes(id));
 
@@ -227,6 +235,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   }
   const harder = hardBlowSaid(game, enemyId);
   if (harder !== null) lines.push(harder);
+  const later = nervesSaid(game, enemyId);
+  if (later !== null) lines.push(later);
   if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   return [{ title: "In the cage", lines }];

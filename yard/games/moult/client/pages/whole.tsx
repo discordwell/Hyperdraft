@@ -74,6 +74,9 @@ export function layWhole(cards: readonly One[], room: Room, k: number, phone: bo
 /** How high the foot is, under a list that runs on, px. */
 const FOOT = 46;
 
+/** The card something was last done to: with that taken back the page opens on it again, not on its first. */
+let lately: number | null = null;
+
 /** `line`: what is said beside its title. `way`: the way out of it, where the page has one of its own. `next`: whether the place says what one is made better. */
 export function Whole(props: { readonly box: Props["box"]; readonly cards: readonly One[]; readonly zone: string; /** Her relics, which change what a card does. */ readonly relics: readonly string[]; readonly title: string; readonly line?: ReactNode; readonly way?: ReactNode; readonly next: Next; readonly deed?: Deed }) {
   const { box, cards, zone, deed } = props, phone = onPhone(box), u = unitOf(box), k = phone ? 0.46 : u, room = roomOf(box);
@@ -90,7 +93,8 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
     if (el !== null && !laid.runs && el.scrollHeight > el.clientHeight + 1 && by > 0.7) setFits({ n, by: by - 0.04 });
   });
   const { below, above, on, back, drags } = useRuns(list, laid.runs, highs);
-  const [seen, see] = useState<number | null>(null), [held, hold] = useState<number | null>(null), done = deed?.done ?? null;
+  const [seen, see] = useState(lately), [held, hold] = useState<number | null>(null), done = deed?.done ?? null;
+  useEffect(() => { if (done !== null) lately = done; }, [done]);
   const at = (uid: number | null): One | undefined => cards.find((c) => c.uid === uid), one = at(done) ?? at(held) ?? (phone ? undefined : at(seen) ?? cards[0]), open = phone && one !== undefined;
   // Its edge is level with that of the first in the list.
   const lead = phone ? 0 : laid.apart / 2, free = held === null || done !== null;

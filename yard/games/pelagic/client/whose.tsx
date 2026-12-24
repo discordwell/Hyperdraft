@@ -16,12 +16,13 @@ import type { Measure } from "./board/measure.ts";
 import { letter } from "./board/measure.ts";
 import { LOSS, PLATE } from "./board/skin-paint.ts";
 import { boxesAt, isOut, joined, seatOf } from "./hand.tsx";
+import { Said, saidRoom } from "./offered.tsx";
 import { givePlace, inkOf, inkSoFar, placesAsked } from "./play.ts";
 import type { InkCard } from "./shape.tsx";
 import { ART, CONTROL } from "./shape.tsx";
 import { MARK, doneRect } from "./ways.tsx";
 
-export function Whose(props: { readonly fall: FallView; readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly arms: readonly InkCard[]; readonly onPick: (arms: readonly InkCard[]) => void }) {
+export function Whose(props: { readonly fall: FallView; readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly arms: readonly InkCard[]; readonly pace: number; readonly onPick: (arms: readonly InkCard[]) => void }) {
   const { fall, board, u, stage, arms } = props;
   const { given, more } = placesAsked(fall, arms);
   const [over, setOver] = useState<{ readonly id: number; readonly i: number } | null>(null);
@@ -35,9 +36,12 @@ export function Whose(props: { readonly fall: FallView; readonly board: Board; r
   }, [key, whole]);
   if (more === 0) return null;
   const boxes = boxesAt(board, u, true);
+  const n = more - (seen === arms ? 0 : 1);
+  const bed = doneRect(u, stage, board.food.pays.each > 0);
   return (
     <>
-      <Waiting n={more - (seen === arms ? 0 : 1)} rect={doneRect(u, stage, board.food.pays.each > 0)} />
+      <Waiting n={n} rect={bed} />
+      {n > 0 && <Said x={bed.x + bed.w / 2} y={bed.y - saidRoom(u.phone)} phone={u.phone} pace={props.pace}>{n === 1 ? "WHOSE PLACE DOES THE GHOST TAKE?" : `WHOSE ${n} PLACES DO THE GHOSTS TAKE?`}</Said>}
       {board.fish.flatMap((f) => {
         const r = boxes.get(f.fig);
         if (r === undefined) return [];

@@ -12,7 +12,8 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, plays, trickFor } from './play
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { ROLL, TALL, betweenStances, comesIn, glad, isFive, jarred, lies, past, reels, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
+import { HOME_HEARD, ROLL, TALL, betweenStances, comesIn, glad, isFive, jarred, lies, past, reels, ridesHome, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
+import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
@@ -22,6 +23,8 @@ import { buildAt, paintedFor } from './materials.ts';
 import { lampAt } from './lamp.ts';
 import { bodied, comes, manned } from './figures.ts';
 import { outlineOf } from './outline.ts';
+import { DARK } from '../boss-comes.ts';
+import { dustUnder, type Shaken } from './dust.ts';
 
 export { step, type Step };
 
@@ -42,8 +45,8 @@ function fightCast(key: string, mode: Step, rank: number) {
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
   if (!heroGodsOf(key)) {
     const muzzle = rig.root.getObjectByName('muzzle'), way = wayOf(key);
-    const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
-    return { ...whole, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, root, whole.animate) : {}) };
+    const whole = 'plays' in rig ? { ...rig, animate: way ? byItself(rig.animate) : 'shakes' in rig ? shaken(rig.animate, rig.shakes, root) : rig.animate } : { ...rig, ...sinking(rig, way ? onLegs(way, rig.pose) : rig.animate) };
+    return { ...whole, root, trails: false as const, ...(muzzle ? { muzzle } : {}), ...(way ? goes(way, key, root, whole.animate) : {}) };
   }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
@@ -106,6 +109,19 @@ function sinking(rig: ReturnType<typeof makeCast>, stands: Cast['animate']): Pic
   };
 }
 
+/** One who waits in the dark (boss-comes.ts) shakes dust loose as the blow falls that lights him. */
+function shaken(animate: Cast['animate'], from: readonly Shaken[], root: Object3D): Cast['animate'] {
+  const dust = dustUnder(root, true);
+  let dark = false;
+  return (time, attack, hit, act, told) => {
+    const was = dark;
+    dark = told?.mood?.[DARK] === 1;
+    if (was && !dark && time > 0) for (const { at, up, size } of from) dust.comes(time, at, size, up);
+    dust.draw(time, 0);
+    return animate(time, attack, hit, act, told);
+  };
+}
+
 /** She waits, and taps her tail down: how far the board and she lean back, and how far behind her middle its back truck is, in her units. */
 const TAP = { tilt: .13, back: 30 };
 /** The lean of it over its time: slowly back, a moment there, and down on all four at once. */
@@ -113,6 +129,8 @@ const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
 const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
+/** And how soon nothing is left of how she stood as she sets out for home, ms. */
+const INTO_HOME = 60;
 /** How long she takes to go down into how she rides with hardly anything left, and up out of it, s. */
 const SINKS = .5;
 /** And to have her board up over her once she has come to a stop where a run was won, s. */
@@ -126,6 +144,8 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
   const marks = marksOf(rig.root), size = scale/TALL;
   let hurt: { readonly from: Stance; readonly ms: number } | null = null;
   let sunk = 0, then = 0, raised = 0;
+  // Her way home from a landing: from how she stood as it began, which way round she turns on it, and how much of it has been heard.
+  let homes: { readonly began: number; readonly from: Stance; readonly way: 1 | -1; readonly spun: boolean; heard: number } | null = null;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
     answers: true,
@@ -139,6 +159,9 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       const comes = told?.walked ? comesIn(told.walked.ms, told.walked.of) : null;
       raised = told?.mood?.['glad'] !== 1 || comes ? 0 : Math.min(1, raised+raises);
       const rides = told?.mood?.['down'] === 1 ? lies(time) : raised > 0 ? betweenStances(ROLL, glad(time), past(raised, 0, 1)) : sunk > 0 ? worn(time, sunk) : ROLL;
+      // On from one way home to the next she turns the other way round.
+      const home = told?.home && !(act && act.began > told.home.began) ? told.home : null;
+      if (home && homes?.began !== home.began) homes = { began: home.began, from: last?.stance ?? rides, way: homes?.way === 1 ? -1 : 1, spun: !!act && Math.abs(trickFor(act.name).turns) >= 1, heard: 0 };
       const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.shaken ? 'shaken' : struck.pulled ? 'pulled' : undefined) : null;
       if (struck) hit = 0;
       if (!down || !struck) hurt = null;
@@ -146,6 +169,14 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       if (down && struck) {
         hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? rides, ms: struck.ms };
         stance = betweenStances(hurt.from, sunk > 0 ? betweenStances(down, rides, sunk*past(struck.ms, 180, 380)) : down, clamp((struck.on === undefined ? .7 : .5)+struck.ms/80));
+        // With her back to it, it spins her round to it.
+        stance = { ...stance, turn: betweenStances(hurt.from, down, clamp(.2+struck.ms/80)).turn };
+        last = { stance, time };
+      } else if (home && homes) {
+        const at = home.ms/home.of, own = ridesHome(home.ms, home.of, homes.way, homes.spun);
+        for (const [when, sound, gain] of HOME_HEARD) if (when > homes.heard && when <= at) heardNow([{ sound, gain }]);
+        homes.heard = Math.max(homes.heard, at);
+        stance = home.ms < INTO_HOME ? betweenStances(homes.from, own, home.ms/INTO_HOME) : sunk > 0 ? betweenStances(own, rides, sunk*past(at, .9, 1.1)) : own;
         last = { stance, time };
       } else if (act) {
         if (act.began !== began) { began = act.began; from = last?.stance ?? rides; if (act.name === RIDES_ON) pushesOffAt(began); }

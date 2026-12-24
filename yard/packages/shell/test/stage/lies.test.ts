@@ -1,14 +1,24 @@
 // A foe that fell lies where the next page's scene has it (StageFigure.lies), in its struck drawing turned over: from the
 // very fall that felled it, whichever of the two is known to the stage first, its defeat's beat or that scene.
 
+import { DOMAdapter, Texture } from "pixi.js";
+import type { Graphics, Point } from "pixi.js";
 import { describe, expect, it } from "vitest";
+import type { PoseArt } from "../../src/stage/actors.ts";
+import { ActorView } from "../../src/stage/actors.ts";
 import { Director } from "../../src/stage/director.ts";
+import type { StageTokens } from "../../src/stage/light.ts";
 import { lyingAt } from "../../src/stage/lying.ts";
 import { sample } from "../../src/stage/rig.ts";
 import type { Cast } from "./fixture.ts";
 import { fixtureTable, scene, tableEnv } from "./fixture.ts";
 
+// A keyline is a colour filter, whose program reads a WebGL context once: with no page there is none to read.
+DOMAdapter.set({ ...DOMAdapter.get(), createCanvas: () => ({ getContext: () => null }) as never });
+const TOKENS: StageTokens = { keyline: null, flash: "#f0f0e0", pool: "#f0f0e0", dark: "#202028", rim: "#e0e8f0", shade: "#101014" };
 const LIES = { turn: Math.PI / 2, foot: 0.2, from: -0.5, to: 0.4 };
+/** A drawing 400 wide and 300 high, all ink, its feet in the middle of its foot. */
+const ends = { top: 0, bottom: 300, left: 0, right: 400, feetX: 200, width: 400, height: 300, ends: { left: 150, right: 150 }, headLeft: 150, headRight: 250 };
 const stands: Cast = { id: "e1", x: 1000 };
 const fallen: Cast = { id: "e1", x: 1150, y: 640, height: 300, kind: "down", lies: LIES };
 const looks = { duelist: { hit: "flash", defeat: "slides" } } as const;
@@ -90,6 +100,25 @@ describe("one that fell lies where the scene has it", () => {
     expect(xs).toEqual([1000, 1075, 1075, 1150]);
   });
 
+  // Regression (the look at the won fight, 2026-12-24): three flat grey rounds lay under him wherever he was, on ground that ran by.
+  it("raises the stage's dust as it lands, and none where the scenery has its own", () => {
+    const dust = (own: boolean): number => {
+      const d = fight();
+      d.place(scene([{ ...fallen, lies: own ? { ...LIES, dust: false } : LIES }]), 100);
+      return d.fx.filter((f) => f.kind === "dust").length;
+    };
+    expect([dust(false), dust(true)]).toEqual([1, 0]);
+  });
+
+  it("is told with where it is: from where and when it falls, and when it is down", () => {
+    const d = fight();
+    d.place(scene([fallen]), 100);
+    const { falls } = d.whereIs("e1", 200)!;
+    expect(falls).toMatchObject({ x: 1000, at: 100 });
+    expect(at(d, falls!.lands - 1).lies!.over).toBeLessThan(1);
+    expect(at(d, falls!.lands).lies!.over).toBe(1);
+  });
+
   it("is not who stands under its name in the next fight", () => {
     const d = fight();
     d.place(scene([fallen]), 100);
@@ -132,5 +161,42 @@ describe("where one that lies is drawn", () => {
     expect(near.y - near.deep).toBeCloseTo(flat.y - flat.deep);
     expect(near.y + near.deep).toBeGreaterThan(flat.y + flat.deep + 0.3 * 0.25 * drawn.h);
     expect([near.x, near.wide]).toEqual([flat.x, flat.wide]);
+  });
+
+  // Regression (the look at the won fight, 2026-12-24): the boot in the dog's face was left out with all of the drawing above
+  // a line, and his paws, which reach over it beside the boot, ended flat at it.
+  it("is drawn without what struck it and with all the rest, on the side it faces", () => {
+    const cut = [0.1, 0, 0.4, 0, 0.4, 0.3, 0.1, 0.3];
+    const seen = (faces: "left" | "right") => {
+      const d = fight();
+      d.place(scene([{ ...fallen, faces, lies: { turn: 0, foot: 0.5, from: -0.5, to: 0.5, cut } }]), 0);
+      d.snap();
+      const v = new ActorView(TOKENS) as unknown as { arts: Map<string, PoseArt>; idle: PoseArt; drainMask: Graphics; draw: ActorView["draw"] };
+      const art = { ...ends, texture: Texture.WHITE, status: "picture" } as unknown as PoseArt;
+      v.idle = art;
+      v.arts.set("idle", art).set("hit", art);
+      const s = at(d, 0);
+      v.draw(d.rigs.get("e1")!, s, {} as never, null);
+      // Its paws stand as high as the boot in the far half of the drawing.
+      return [0.25, 0.75].map((x) => v.drainMask.containsPoint({ x: (x - 0.5) * 400, y: (0.15 - 1) * 300 } as Point));
+    };
+    expect(seen("left")).toEqual([false, true]);
+    expect(seen("right")).toEqual([true, false]);
+  });
+
+  // Regression (a film, 2026-12-24): the boot was painted up to the top of the dog's drawing, and a sliver of the rim round it
+  // stayed in the air over him: what was left out ended where the drawing does, and the rim is outside of that.
+  it("has nothing left of what struck it at the edge of its drawing, and the rim of all the rest there", () => {
+    const d = fight();
+    const cut = [0.1, -0.02, 0.4, -0.02, 0.4, 0.3, 0.1, 0.3];
+    d.place(scene([{ ...fallen, faces: "left", lies: { turn: 0, foot: 0.5, from: -0.5, to: 0.5, cut } }]), 0);
+    d.snap();
+    const v = new ActorView(TOKENS) as unknown as { arts: Map<string, PoseArt>; idle: PoseArt; drainMask: Graphics; draw: ActorView["draw"] };
+    const art = { ...ends, texture: Texture.WHITE, status: "picture" } as unknown as PoseArt;
+    v.idle = art;
+    v.arts.set("idle", art).set("hit", art);
+    v.draw(d.rigs.get("e1")!, at(d, 0), {} as never, null);
+    const seen = (x: number, y: number) => v.drainMask.containsPoint({ x: (x - 0.5) * 400, y: (y - 1) * 300 } as Point);
+    expect([0.25, 0.75].map((x) => seen(x, -0.01))).toEqual([false, true]);
   });
 });

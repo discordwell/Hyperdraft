@@ -2,9 +2,11 @@ import { Vector3, type Mesh, type Object3D } from 'three';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../packages/shell/src/stage/director.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
-import { whoseBody } from '../bodies.ts';
+import { treadOf, whoseBody } from '../bodies.ts';
+import { heardNow } from '../touches.ts';
 import { aliases } from './cast.ts';
 import { BOOT, isBelow, staysPut } from './below/names.ts';
+import { dustUnder } from './dust.ts';
 import type { Does, Move, Steps } from './poses.ts';
 
 /**
@@ -13,8 +15,8 @@ import type { Does, Move, Steps } from './poses.ts';
  * he rides, or comes on in hops, where he has no legs to be seen.
  */
 type Way = {
-  /** `rides`: on a board or a pool of his own, which carries him; `hops`: all of him, a little at a time. */
-  readonly on: 'legs' | 'rides' | 'hops';
+  /** `rides`: on a board or a pool of his own, which carries him; `hops`: all of him, a little at a time; `stilts`: a house on legs, which tips back as it lifts a pair of them and comes down on it. */
+  readonly on: 'legs' | 'rides' | 'hops' | 'stilts';
   /** A stride of his at the most, on the way to her, ms at Normal. */
   readonly stride: number;
   /** What each stride of a heavy one jolts the ground by, px. */
@@ -37,7 +39,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   knight: KNIGHT, captain: KNIGHT, oathless: KNIGHT, brute: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
   cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, brother: { on: 'legs', stride: 112, jolt: 1.4, reach: .62, kicks: .4 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
   provost: OFFICER, marshal: OFFICER, velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
-  shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
+  shrine_walker: { on: 'stilts', stride: 240, jolt: 6, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };
 /** How `key`'s figure goes, or null for one that never leaves its place (names.ts `staysPut`). */
 export function wayOf(key: string): Way | null {
@@ -48,6 +50,9 @@ export function wayOf(key: string): Way | null {
 
 /** How a Bailiff who is paid goes: the share of it he takes to turn, the steps he walks off in, and how far that is in his heights. */
 export const PAID_GOES = { turn: .16, steps: 6, far: 2.3 } as const;
+
+/** His steps on the way home are quieter than on his way to her, and the one he stands with is louder, dB. */
+export const HOME = -5, LAST = 3;
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n)), soft = (n: number) => n*n*(3-2*n);
 /** A blow a little past its pose as it lands, so that what he is drawn with on the way and what he strikes with are two pictures. */
@@ -93,9 +98,20 @@ const SNAPS = .13;
 /** How wide open what takes hold of her stands: as wide as it goes on its way to her, 1, and shut on her for as long as he has her, -1 (../blows.ts `pullsHer`). */
 const opens = (swing: Told['swing']): number | undefined => swing?.with !== 'grab' ? undefined : swing.held === undefined ? soft(clamp(swing.at*2)) : (1-2*clamp(swing.held/SNAPS))*soft(swing.left);
 
+/** How long a house on legs swings on over the last step it has set down, ms, how far, radians, and how often over and back. */
+const ROCKS = { ms: 400, by: .055, times: 2 } as const;
+
 /** His rig posed by what the stage tells of him: his weapon drawn back and brought down, and his legs under him. */
 export function onLegs(way: Way, pose: (move: Move, time: number, attack: number, hit: number, trick: null, steps: Steps | null) => void): Cast['animate'] {
+  let stood = Number.NaN, walks = false;
   return (time, attack, hit, _act, told) => {
+    if (way.on === 'stilts') {
+      const { steps } = told ?? {};
+      if (walks && !steps) stood = time;
+      walks = !!steps;
+      const since = (time-stood)*1000/ROCKS.ms, rocks = !steps && since >= 0 && since < 1 ? ROCKS.by*(1-since)**2*Math.sin(since*ROCKS.times*2*Math.PI+Math.PI/2) : 0;
+      return pose('idle', time, into(attack, told), hit, null, steps || rocks !== 0 ? { at: steps ? stepAt(steps) : 0, by: steps ? 1 : 0, kick: 0, rocks } : null);
+    }
     const steps = told?.steps, swing = told?.swing, legs = way.on === 'legs', kick = legs && swing?.with === BOOT ? blowAt(swing) : 0, does = doesNow(way, swing), open = opens(swing), over = told?.over;
     pose('idle', time, does ? 0 : kick === 0 ? into(attack, told) : -ARMS*Math.max(0, kick), hit, null,
       legs && (steps || kick !== 0 || does || open !== undefined || over !== undefined) ? { at: steps ? stepAt(steps) : 0, by: steps ? strides(steps).by : 0, kick, ...(open === undefined ? {} : { opens: open }), ...(over === undefined ? {} : { over: soft(over) }), ...(does ? { does } : {}) } : null);
@@ -127,11 +143,24 @@ function endOf(joint: Object3D | undefined): { readonly joint: Object3D; readonl
 }
 
 /** Where all of him goes in a stride: up and over each foot, and round with his back to her where he leaves for good. */
-export function goes(way: Way, root: Object3D, inner: Cast['animate']): Pick<Cast, 'animate' | 'gait' | 'reach' | 'strikes' | 'tip'> {
+export function goes(way: Way, key: string, root: Object3D, inner: Cast['animate']): Pick<Cast, 'animate' | 'gait' | 'reach' | 'strikes' | 'tip'> {
   const weapon = endOf(root.getObjectByName('weapon')), boot = endOf(root.getObjectByName('shoe-1'));
   // What has two blades takes hold between them.
   const jaws = weapon && { joint: weapon.joint, at: weapon.at.clone().setX(0) };
   let ends: typeof weapon = null;
+  const tread = treadOf(key), dust = (way.jolt ?? 0) > 2 ? dustUnder(root) : null;
+  let trod: NonNullable<Told['steps']> | null = null, gone = 0;
+  /** A foot comes down at the end of every stride, the last as he stands: it is heard, and under a heavy one the dust comes up. */
+  function footfalls(time: number, steps: Told['steps']): void {
+    const was = trod;
+    trod = steps ?? null;
+    if (steps) gone = steps.way*(steps.gone ?? 0);
+    if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of-was.at < 1)) {
+      if (tread) heardNow([{ sound: tread.sound, rate: tread.rate ?? 1, gain: (tread.gain ?? 0)+(was.way > 0 ? HOME : 0)+(tread.grows ?? 0)*Math.floor(was.at)+(steps ? 0 : LAST) }]);
+      dust?.comes(time, gone, 1.5);
+    }
+    dust?.draw(time, gone);
+  }
   const stops = new Map<string, number>(), at = new Vector3();
   /**
    * How much of the way down his weapon comes in a blow at her, 1 all of it: a cleaver laid to end on his own ground
@@ -165,7 +194,8 @@ export function goes(way: Way, root: Object3D, inner: Cast['animate']): Pick<Cas
       ends = swing === undefined || swing.at <= .5 || told?.shoots || doesNow(way, swing) ? null : swing.with === BOOT ? boot : swing.with === 'grab' ? jaws : weapon;
       const short = ends !== null && ends !== boot ? stopsAt(swing!) : 1;
       const moved = inner(time, attack, hit, act, short === 1 ? told : { ...told!, swing: { ...swing!, at: .5+(swing!.at-.5)*short } });
-      if (!steps) return moved;
+      footfalls(time, steps);
+      if (!steps || way.on === 'stilts') return moved;
       const { by, turned } = strides(steps);
       if (way.on === 'rides') { root.rotation.z += -steps.way*STEP.leans*by; return moved; }
       const over = Math.sin(Math.PI*(steps.at%1))*by;

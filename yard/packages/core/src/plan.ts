@@ -19,6 +19,7 @@
 
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
 import type { ActionDef, Answer, Mark, PatternDef } from "./content.ts";
+import { fixedCast } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
@@ -138,7 +139,7 @@ export type EndTurnPlan = {
   readonly landing: SpendLanding;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts but those who land a last blow (`total`; content CaseDef `lastBlows`). */
   readonly closes: boolean;
-  /** It closes all the same before you play again, by what others do (`TurnForecast.closesThen`): Mrs. Abernathy's hatchet takes the last man. Absent when it does not, and where something of it cannot be known. */
+  /** It closes all the same before you play again, by what others do or what you have in play (`TurnForecast.closesThen`): Mrs. Abernathy's hatchet takes the last man, or Airtight Case as your next turn starts. Absent when it does not, and where something of it cannot be known. */
   readonly closesThen?: true;
   /** The card it makes better for good as it closes so (`TurnForecast.betters`). Absent for none. */
   readonly betters?: CardUid;
@@ -440,9 +441,9 @@ export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null
   const slots = waveSlots(es, wave);
   if (slots.length === 0) return null;
   const arrivals: ArrivalView[] = [];
-  for (const { enemy } of slots) {
+  for (const { enemy, cast } of slots) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
-    if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1));
+    if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1, fixedCast(cast)));
     else arrivals[at] = arrivalOf(es.game, enemy, arrivals[at]!.count + 1);
   }
   for (const [i, a] of arrivals.entries()) {

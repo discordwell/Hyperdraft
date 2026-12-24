@@ -105,7 +105,8 @@ export type ThingData = {
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
  * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
  * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form. `blow`:
- * how much harder each hit of his second form is on Hard, where that is not the room's (`CaseData.blow`).
+ * how much harder each hit of his second form is on Hard, where that is not the room's (`CaseData.blow`). `nerves`: the nerve
+ * of each spider that comes through, first to last, by difficulty.
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
@@ -114,6 +115,7 @@ export type GateData = {
   readonly risen: string;
   readonly with?: string;
   readonly blow?: number;
+  readonly nerves: { readonly regular: readonly number[]; readonly hard: readonly number[] };
   readonly door: string;
   readonly part: string;
   readonly terminal: string;
@@ -127,13 +129,14 @@ export type GateData = {
  * Where the front gate's chain stands (cage/gate.ts): `one` the Doorman alone; `two` his second form; `door` the open
  * door of SCP-3125's room, the turn of the choice; `part` SCP-3125's part, with its field; `script` the five turns and
  * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
- * that begins at a turn's end shows from the turn after), so the script's turn is the fight's turn less it. `hits`: his
- * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `behind`: the spiders made to
- * wait behind the first this turn, by uid (gate.ts `inLine`). `ring`: the keys on the Doorman's ring and how many of them he
- * has turned (cage/ring.ts), kept as he comes back unlocked; absent with none.
+ * that begins at a turn's end shows from the turn after; the script's is the one before, since the turn that shuts the part
+ * in is its T1), so the script's turn is the fight's turn less it. `hits`: his
+ * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `ring`: the keys on the Doorman's
+ * ring and how many of them he has turned (cage/ring.ts), kept as he comes back unlocked; absent with none. A fight saved
+ * before 2026-12-24 may hold a `behind` too, the spiders that waited a turn, which nothing reads any more.
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[]; /** The cards its part's field has taken from his hand, by uid (field.ts). */ taken?: number[]; ring?: { readonly hung: number; readonly turned: number } };
+export type GateState = { stage: GateStage; since: number; hits?: true; /** The cards its part's field has taken from his hand, by uid (field.ts). */ taken?: number[]; ring?: { readonly hung: number; readonly turned: number } };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data

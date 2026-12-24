@@ -21,7 +21,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Kept } from "./kept.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { useNameLeast } from "../plate/PlateParts.tsx";
-import type { Hover, TipWords } from "../Tip.tsx";
+import type { Hover, Press, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
 import { EXPLANATION, ExplainContext } from "../explain.ts";
@@ -395,9 +395,12 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
+/** What the shell's rarity corner is sized by: a face's width, and on one wider than tall its height, or the mark of a card three places wide stood as large as a third of it. */
+const cornerBy = (w: number, h: number): number => Math.min(w, h);
+
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
-export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
-  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined, h = w): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, cornerBy(w, h));
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
@@ -516,10 +519,11 @@ function NewRules(props: { readonly text: string; readonly was: string; readonly
   );
 }
 
+/** A card face down. `data-back`: where a game's sheet lays its own picture of one. */
 export function CardBack(props: { readonly w: number; readonly h: number }) {
   const d = Math.round(props.w / 5);
   return (
-    <div style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+    <div data-back style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
       <svg width={d} height={d * 1.4} viewBox="0 0 10 14">
         <path d="M5 0L10 7L5 14L0 7Z" style={{ fill: "currentColor" }} />
       </svg>
@@ -967,12 +971,15 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   const outer = (el: Element): boolean => el.parentElement?.closest("[data-tip]") != null;
   const acts = (el: Element): boolean => props.zone !== undefined || props.onPointerDown !== undefined || props.onClick !== undefined || el.parentElement?.closest(ACTING) != null;
   const hover = (el: HTMLDivElement): Hover => ({ id: id.current, el, words, anchor: () => el, reduced: false });
+  const pressOf = (el: HTMLDivElement): Press => ({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) });
   const at = (e: PointerEvent<HTMLDivElement>) => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
   return {
     ref,
     on: {
       onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === "mouse" && props.read !== true && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+        const el = e.currentTarget;
+        if (e.pointerType !== "mouse") return !outer(el) && el.closest(EXPLANATION) === null ? tipStore.fingerOver(pressOf(el), e.pointerId) : undefined;
+        if (props.read !== true && !outer(el)) tipStore.hover(hover(el));
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
         if (e.pointerType === "mouse") tipStore.unhover(id.current);
@@ -988,7 +995,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
         by.current = e.pointerType;
         if (e.pointerType !== "mouse" && !outer(el) && el.closest(EXPLANATION) === null) {
           took.current = false;
-          tipStore.touchDown({ id: id.current, el, from: el, words, acts: acts(el), took: () => void (took.current = true), untook: () => void (took.current = false) }, at(e), e.nativeEvent);
+          tipStore.touchDown(pressOf(el), at(e), e.nativeEvent);
         }
         props.onPointerDown?.(e);
       },
@@ -1230,7 +1237,7 @@ function ShellCard(props: CardProps) {
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={cornerBy(w, h)} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const costNow =
@@ -1289,7 +1296,7 @@ function ShellCard(props: CardProps) {
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>

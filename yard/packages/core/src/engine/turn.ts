@@ -63,11 +63,17 @@ export function drawBeforeRoom(es: EncSim): number {
  * `turnState`.
  */
 export function startPlayerTurn(es: EncSim): void {
+  es.log.open("turnStart", `Turn ${es.enc.turn + 1}`);
+  openPlayerTurn(es);
+  beginPlayerTurn(es);
+  es.log.close();
+}
+
+/** The start of the turn from its draw on (`openPlayerTurn` is what comes before it), until you can play. */
+export function beginPlayerTurn(es: EncSim): void {
   const { enc, log } = es;
   const { economy, tuning } = es.game.content;
   const player = enc.player;
-  log.open("turnStart", `Turn ${enc.turn + 1}`);
-  openPlayerTurn(es);
   openWithTheTurn(es);
   if (enc.outcome === null) {
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
@@ -105,7 +111,6 @@ export function startPlayerTurn(es: EncSim): void {
     if (enc.pending === null) runTurnBegun(es);
     else enc.pending.stack.unshift({ effect: [], next: 0, ctx: { source: { src: "case" }, target: null, subject: null, paired: false }, done: { done: "turnBegun" } });
   }
-  log.close();
 }
 
 /**
@@ -191,10 +196,12 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     log.close();
     return false;
   }
-  // What the payload itself spends counts toward the limit (rule 7: a card with Both does not).
-  const spent = parseSpendPayload(payload)?.spend.length ?? 0;
-  const left = hasStatic(es, "roomCarry") ? spendLimit(es) - spent : 0;
-  const slept = spent === 0 && spentNone(es) ? enc.turnState.sleepsOn : undefined;
+  // What the payload itself spends counts toward the limit (rule 7: a card with Both does not). Read only where something
+  // asks for it: another game's payload is no list of cards spent.
+  const spent = (): number => parseSpendPayload(payload)?.spend.length ?? 0;
+  const left = hasStatic(es, "roomCarry") ? spendLimit(es) - spent() : 0;
+  const { sleepsOn } = enc.turnState;
+  const slept = sleepsOn !== undefined && spentNone(es) && spent() === 0 ? sleepsOn : undefined;
   runTurnEnd(es, payload);
   if (left > 0) enc.roomLeft = left;
   if (slept !== undefined) enc.sleptOn = slept;
@@ -291,8 +298,8 @@ export function parseSpendPayload(payload: string): { readonly spend: readonly C
   let sent = NOWHERE;
   if (body.includes("@")) {
     const to = parts.map((p) => p.split("@"));
-    // A place that is no step's name is another game's payload: Last Train's says "9@2", a card laid on the second carriage.
-    if (to.some((p) => p.length > 2 || (p[1] !== undefined && !isContentId(p[1])))) return null;
+    // What stands after the "@" is a step's key; another game's payload may have a number there (Delve!'s row).
+    if (to.some(([, step, more]) => more !== undefined || (step !== undefined && !isContentId(step)))) return null;
     parts = to.map((p) => p[0]!);
     sent = Object.fromEntries(to.flatMap(([uid, step]) => (step === undefined ? [] : [[uid!, stepKey(step)]])));
   }

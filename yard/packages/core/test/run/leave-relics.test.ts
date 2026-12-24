@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, RelicId } from "../../src/index.ts";
-import { cloneState, legalActions, newRun, relicPool, rngKeys, rollRelics, seed, step } from "../../src/index.ts";
+import { cloneState, legalActions, newRun, relicPool, rewardCards, rngKeys, rollCardOffer, rollRelics, seed, step } from "../../src/index.ts";
 import { noir } from "../../../content-noir/src/index.ts";
 
 const game = noir as unknown as Game;
@@ -29,6 +29,8 @@ describe("a relic choice", () => {
 // first, with others of the bosses' still unseen. `Economy.leftLast` draws what was left last.
 describe("a relic offered and left", () => {
   const last: Game = { ...game, content: { ...game.content, economy: { ...game.content.economy, leftLast: true } } };
+  const { leftLast: _left, ...asAnyOther } = game.content.economy;
+  const plain: Game = { ...game, content: { ...game.content, economy: asAnyOther } };
   const bosses = Object.values(game.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
   const key = rngKeys.bossRelics(2);
   const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -70,13 +72,37 @@ describe("a relic offered and left", () => {
   it("is drawn as any other in a game that does not say so, and with nothing left the draw is the same in both", () => {
     const left = bosses.slice(0, 3);
     const offers = SEEDS.map((n) => {
-      const { options, before } = next(game, n, left);
-      expect(options, `seed ${n}`).toEqual(drawnAsEver(game, before));
+      const { options, before } = next(plain, n, left);
+      expect(options, `seed ${n}`).toEqual(drawnAsEver(plain, before));
       const none = next(last, n, []);
       expect(none.options, `seed ${n}`).toEqual(drawnAsEver(last, none.before));
       return options;
     });
     expect(offers.flat().some((r) => left.includes(r))).toBe(true);
+  });
+
+  // Regression (a player on Hard, 2026-12-24): twice in an evening two of a boss's three relics took your Hunch.
+  it("never stands beside another with the same catch while there are others", () => {
+    const catches = (rs: readonly RelicId[]): number => rs.filter((r) => game.content.relics[r]!.apart === "no Hunch").length;
+    const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+    const shown = seeds.map((n) => catches(next(game, n, []).options));
+    expect([Math.max(...shown), shown.includes(1)]).toEqual([1, true]);
+  });
+});
+
+// Regression (a player on Hard, 2026-12-24): one rare card was offered four times in an evening, three of them in one run.
+describe("a rare card offered and left", () => {
+  it("comes back only when every other rare has been", () => {
+    const rares = rewardCards(game).filter((c) => c.rarity === "rare").map((c) => c.id);
+    const run = cloneState(newRun(game, { seed: seed(3), difficulty: "hard" })).run;
+    const shown: string[] = [];
+    for (let boss = 1; shown.length + 3 <= rares.length; boss++) {
+      const offer = rollCardOffer(game, run, rngKeys.offer(`a1-boss-${boss}` as never), "boss").map((o) => o.card);
+      run.leftBehind = { cards: [...(run.leftBehind?.cards ?? []), ...offer], relics: [] };
+      shown.push(...offer);
+    }
+    expect(new Set(shown).size).toBe(shown.length);
+    expect(rollCardOffer(game, run, rngKeys.offer("a1-boss-99" as never), "boss")).toHaveLength(3);
   });
 });
 

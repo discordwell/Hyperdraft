@@ -47,6 +47,11 @@ describe("a landing says where a man stands only if he is still there", () => {
     expect(landsOn(s, his)).toContain("lets one go");
     expect(landsOn(s, his)).not.toContain("stands at");
     expect(stands(endTurn(game, s, `land:${his}`).state, his)).toBe(false);
+    // Nor, felled by it under Encore, that he gets back up: he is up, and leaves.
+    const encore = gameForRun(game, { tuning: "deal-encore" }), weak = edit(encore, s, (es) => void (es.enc.enemies.find((e) => (e.uid as number) === his)!.hp = 1));
+    const l = viewOf(weak, encore).lands.find((x) => x.foe === his)!;
+    expect([l.landing.fells.includes(his), /Bailiff (?:gets back up|stays down)/.test(l.words)]).toEqual([true, false]);
+    expect(stands(endTurn(encore, weak, `land:${his}`).state, his)).toBe(false);
   });
 
   it("nor of one whose debt goes with whoever the place sends off", () => {
@@ -117,6 +122,18 @@ it("who comes once the last of them has left with his debt finds the line landed
   expect([l.letsGo, stands(to, uid as number), read(game, to).enc.enemies.length]).toEqual([1, false, 1]);
   expect(l.words).not.toContain("you lose");
   expect(to.run.hp).toBe(s.run.hp);
+});
+
+it("who comes once the place has sent the last of them home with his debt finds the line still there", () => {
+  const at = unhurt(spotFight("a3-early", owes("upTheSleeve"))), s = edit(game, tricksFor(at, [[2, "spin"], [2, "spin"]]), (es) => {
+    const [first] = es.enc.enemies, last = es.enc.enemies.at(-1)!;
+    Object.assign(first!, { hp: 1, block: 0 });
+    es.enc.enemies = [first!, last];
+  });
+  const { uid } = read(game, s).enc.enemies[0]!, l = viewOf(s).lands.find((x) => x.foe === (uid as number))!, to = endTurn(game, s, `land:${uid}`).state;
+  expect([l.letsGo, read(game, to).enc.enemies.length]).toEqual([0, 1]);
+  expect(l.words).toContain("you lose 4 health");
+  expect(s.run.hp - to.run.hp).toBe(4);
 });
 
 it("the Whistle takes every foe's turn, his too whose kind of trick is done again as she rides", () => {

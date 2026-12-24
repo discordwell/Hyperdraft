@@ -1,6 +1,7 @@
 // A hit on a foe: whose it is, where it lands, and what follows it. Every hit of the train goes through `strike`: a card's,
 // a car's, a fitting's, and the last of a car that burns up. So what a foe has of its own against a hit is asked there: one
-// in the air halves a card's from the hand, and one that pricks costs Daisy health for each.
+// in the air halves a card's from the hand, one that pricks costs Daisy health for each, and one that moves before it falls
+// is asked before the hit that would fell it.
 
 import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
@@ -8,6 +9,7 @@ import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, shareOf } from "./act
 import { aimOf, foesThere } from "./aim.ts";
 import { copyDealt } from "./foe-words/copies.ts";
 import { lightOn, putsOut, toHalf } from "./foe-words/moon.ts";
+import { movesBeforeItFalls } from "./foe-words/round.ts";
 import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { fallsAs } from "./hire.ts";
@@ -110,7 +112,10 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   const lands = car !== null ? n + holding(ctx, "hitsMore", 0) : own?.air === true && byHand ? Math.floor(n / 2) : n;
   const light = lightOn(ctx, foe, own);
   const half = toHalf(ctx, foe, own);
-  const took = ctx.port.hit(foe, lands * light, d.at.face === "bolted" ? d.at.key : d.at.card, true, half);
+  const by = d.at.face === "bolted" ? d.at.key : d.at.card;
+  movesBeforeItFalls(ctx, foe, lands * light, by, half);
+  if (ctx.port.over() || !standing(ctx, foe)) return 0;
+  const took = ctx.port.hit(foe, lands * light, by, true, half);
   ctx.sees?.hit?.(foe);
   if (light === 0) return 0;
   if (took === half) putsOut(ctx, foe);
