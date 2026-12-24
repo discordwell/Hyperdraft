@@ -20,10 +20,8 @@ import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
 import { drawStrip, stripShots } from './strip.ts';
-import { fetchLift, lift, runScenes } from '../scenes.ts';
 import { BELOW_IDS } from '../below/names.ts';
-import { shop, mapSpread } from '../workshop.ts';
-import { dome } from '../craters.ts';
+import { dome } from '../dome.ts';
 type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre' | 'strip';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
@@ -56,13 +54,10 @@ for(const id of ['city.stair','front.trench','dome.pool','city.rail','city.drain
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
 add('relic.gift', 'relic', 1024, 1024);
 // Proofs beside the lineup: Scuff with each god's change on her and all four, and the four gods' shapes in the dark.
-for(const id of ['intro_city','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
+for(const id of ['lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
 // Her changes at the size she stands in a fight at 1024 x 768, where each must still read (T6 r5, the referee's finding 2).
 add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.height);
-for (const key of Object.keys(runScenes)) add('scene.'+key, 'panel', 1600, 900);
-add('panel.intro_lift','panel',1600,900);
-add('panel.intro_zine','panel',1600,900);
-add('panel.intro_road','panel',1600,900);
+// The story's pictures (scene.*, panel.intro_*) are painted (art-runs/yard-only-skating/asks): nothing here draws them.
 // Lord Alabaster's dome by itself, as the act's page has it on the horizon at the end of the road.
 add('thing.dome','figure',1200,480);
 // The Two Brothers on the two ends of their plank, as one: the map's, the wiki's and the sign's (render/wiki.ts).
@@ -103,7 +98,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
   });
 }
 async function draw(id: string, { mask }: { mask: boolean }) {
-  await fetchEveryBody(); await fetchLift();
+  await fetchEveryBody();
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
   if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }
@@ -127,11 +122,6 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   else if (id === 'panel.gods') proofGods(s);
   else if (id === CHANGES_AT_FIGHT.id) changesAtFightSize(s);
   else if (id === 'panel.no_pass') fight(s,1,false,pics,true);
-  else if (id.startsWith('scene.')) runScenes[id.slice(6)]!(s);
-  else if (id === 'panel.intro_lift') lift(s);
-  else if (id === 'panel.intro_zine') shop(s);
-  else if (id === 'panel.intro_road') mapSpread(s);
-  else if (shot.kind === 'panel') panel(s, id.includes('intro_city'));
   let overlay = '';
   if (id.startsWith('4-')) overlay = mapPage(s, mask);
   else if (id.startsWith('5-')) overlay = home(s, mask);

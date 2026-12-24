@@ -8,6 +8,7 @@
 
 import { likeOf } from "../content/keys.ts";
 import type { SetLevels, Share } from "./shape.tsx";
+import { TIPPED } from "./tips.ts";
 
 /** Whose sky, skyline and inks: the place a fight of the act stands in with no spot of its own. */
 export type Country = "holy-ground" | "no-mans-land" | "deep-end" | "last-park" | "undercity";
@@ -150,7 +151,7 @@ export const SPOTS = {
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4035, y: 0.426 }, near: { x: .4028, y: .426, size: .66 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .56, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: ["pot", "heat"] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .56, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: [...Object.keys(TIPPED), "heat"] },
 
   // The same highway on another day, and nothing across it but a plank over an oil drum.
   "camp-plank": { in: "no-mans-land", set: "camp", fights: ["a2-plank"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.6, y: 0.736 }, { x: 0.87, y: 0.736 }], keeps: true, lit: [0.6, 0.87], sign: null, moves: ["plank", "plank2"] },

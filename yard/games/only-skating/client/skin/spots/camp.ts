@@ -1,15 +1,17 @@
-// The Camp: the old highway, and across all four of its lanes the pot; in the Two Brothers' runs a plank over an oil drum is where that was. There was a sign for it already. She rides the middle
-// rail; Cook stands in the outside lane. Behind him, as far as there is road, everybody else's fires.
+// The Camp: the old highway, and across all four of its lanes the pot; in the Two Brothers' runs a plank over an oil drum is
+// where that was. There was a sign for it already. She rides the middle rail; Cook stands in the outside lane. Behind him, as
+// far as there is road, everybody else's fires.
 
 import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type XY } from '../materials.ts';
 import { P } from '../palette.ts';
 import { eased } from '../../plank.ts';
+import { TIPPED, TIPS, tipsFor } from '../../tips.ts';
 import { plankOver } from '../brothers.ts';
 import { DRAWN_SHARE } from '../../shape.tsx';
 import type { Where } from '../../spot-play.ts';
 import type { Kit, Made, SpotSet } from '../spot.ts';
-import { bank, flames, halo, leaned, plume, push, strip, words, type Clock, type Group } from '../front-parts.ts';
+import { bank, flames, halo, leaned, plume, push, sheet, strip, words, type Clock, type Group } from '../front-parts.ts';
 
 const RUST = 0x5b3a2a, BLUE = 0x24507a;
 /** A crash barrier's section, its top edge at 0. */
@@ -20,14 +22,18 @@ function dinner(k: Kit, clock: Clock): Made {
   const { r } = k;
   // ---- the pot ----
   // It stands on its fire until somebody tips it; then it goes over to the right and rolls out over them, and the next is pushed in the way it went.
+  // Where a landing goes on into the next ones, those have stood behind it: each comes up into its place as the one before goes over, and goes over it.
   const stand = k.pin(.398, .73, .1) as Group, pot = k.part(stand) as Group, W = 372, G = 26;
-  loft(pot, RUST, [[G, 210, 180], [G+26, 296, 250], [G+92, W*.97, 310], [G+190, W, 320], [G+300, W*.985, 315], [G+372, W*.95, 300]], 1, 0, 0, 44);
-  loft(pot, P.tomb, [[G+362, W*.97, 306], [G+372, W*1.05, 332], [G+392, W*1.05, 332], [G+398, W*.97, 306]], 1, 0, 0, 44);
+  const shell = (pot: Group): void => {
+    loft(pot, RUST, [[G, 210, 180], [G+26, 296, 250], [G+92, W*.97, 310], [G+190, W, 320], [G+300, W*.985, 315], [G+372, W*.95, 300]], 1, 0, 0, 44);
+    loft(pot, P.tomb, [[G+362, W*.97, 306], [G+372, W*1.05, 332], [G+392, W*1.05, 332], [G+398, W*.97, 306]], 1, 0, 0, 44);
+    for (const h of [G+176, G+274]) { const hoop = ring(pot, P.iron, 0, h, 0, W*1.003, 8, true); hoop.scale.y = .868; }
+    for (const s of [-1, 1]) cord(pot, P.iron, [[s*W*.93, G+340, 90], [s*(W+70), G+330, 90], [s*(W+80), G+210, 90], [s*W*.97, G+190, 90]], 20);
+  };
+  shell(pot);
   // Plates off lorries, tanks and one bus, riveted round it in rows.
   for (const [h, n, off] of [[G+128, 11, 0], [G+226, 11, .5], [G+322, 11, .2]] as const) { for (let i = 0; i<n; i++) { const t = -1.36+(i+off)*.27; if (t>1.4) continue; const g = new T.Group(); g.position.set(Math.sin(t)*W*.985, h, Math.cos(t)*318); g.rotation.y = t; pot.add(g); box(g, [P.tomb, RUST, P.scrap, P.iron, P.hide][Math.floor(r()*5)]!, 0, (r()-.5)*8, 0, 92, 84+r()*12, 14, 2, (r()-.5)*.05); for (const c of [-36, 0, 36]) for (const e of [-36, 36]) egg(g, P.rubbed, c, e, 9, 4.4); } }
-  for (const h of [G+176, G+274]) { const hoop = ring(pot, P.iron, 0, h, 0, W*1.003, 8, true); hoop.scale.y = .868; }
   const no = k.part(pot, -20, G+222, 334) as Group; box(no, P.sulphur, 0, 0, 0, 150, 40, 5, 2, .03); words(no, P.deep, 'BUS LANE', 0, 0, 4, 21, r);
-  for (const s of [-1, 1]) cord(pot, P.iron, [[s*W*.93, G+340, 90], [s*(W+70), G+330, 90], [s*(W+80), G+210, 90], [s*W*.97, G+190, 90]], 20);
   // A ladder to see if it is done, and what has come over the side.
   for (const c of [150, 192]) rod(pot, P.bark, [c+50, -4, 420], [c, G+430, 338], 6); for (let i = 1; i<11; i++) { const t = i/11; rod(pot, P.wood, [200-50*t, -4+(G+434)*t, 422-82*t], [242-50*t, -4+(G+434)*t, 422-82*t], 5); }
   for (const [t, l] of [[-1.05, 120], [-.62, 210], [-.3, 90], [.16, 150], [.86, 230], [1.12, 80]] as const) { const c = Math.sin(t)*W*1.02, z = Math.cos(t)*334; cord(pot, 0x74451f, [[c, G+392, z], [c, G+392-l*.6, z+4], [c, G+392-l, z+3]], 12, false); egg(pot, 0x74451f, c, G+390-l, z+3, 16, 25, 13); }
@@ -36,35 +42,62 @@ function dinner(k: Kit, clock: Clock): Made {
   cord(pot, P.bruise, [[-60, G+380, 40], [-84, G+470, 40], [-30, G+520, 50]], 26); egg(pot, P.bruise, -14, G+528, 52, 38, 21, 22, .3);
   const wheel = k.part(pot, 236, G+430, 60) as Group; ring(wheel, P.rubber, 0, 0, 0, 52, 15); rod(wheel, P.nickel, [0, 0, -9], [0, 0, 9], 15); for (let i = 0; i<5; i++) { const t = i*Math.PI*.4; rod(wheel, P.nickel, [0, 0, 0], [Math.cos(t)*46, Math.sin(t)*46, 0], 5); }
 
+  // The others: the same, with fewer plates on them and what has boiled over down their front, each bigger than the last.
+  const others = Array.from({ length: Math.max(...Object.values(TIPPED))-1 }, (_, n) => {
+    const g = k.part(stand) as Group; shell(g); g.scale.setScalar(1+.05*(n+1)); g.visible = false;
+    for (let i = 0; i<7; i++) { const t = -1.2+i*.4, h = G+[128, 226, 322][(i+n)%3]!, at = new T.Group(); at.position.set(Math.sin(t)*W*.985, h, Math.cos(t)*318); at.rotation.y = t; g.add(at); box(at, [P.scrap, P.tomb, P.hide, P.iron][(i+n)%4]!, 0, 0, 0, 112, 88, 14, 2, ((i*7+n*3)%5-2)*.016); for (const c of [-46, 46]) for (const e of [-34, 34]) egg(at, P.rubbed, c, e, 9, 4.4); }
+    for (const [t, l] of [[-.8, 150], [-.1, 240], [.42, 110], [.95, 190]] as const) { const c = Math.sin(t+n*.13)*W*1.02, z = Math.cos(t+n*.13)*334; cord(g, 0x74451f, [[c, G+392, z], [c, G+392-l*.6, z+4], [c, G+392-l, z+3]], 14, false); egg(g, 0x74451f, c, G+390-l, z+3, 18, 28, 13); }
+    return g;
+  });
+
   // ---- under it: the bus the plates came off, and tyres, burning ----
   for (let i = 0; i<17; i++) { const c = -360+i*45+(r()-.5)*24; ring(stand, P.rubber, c, 6+r()*16, 260+r()*110, 24, 11, r()<.5); } for (let i = 0; i<12; i++) box(stand, i%3 ? P.tomb : P.bark, -330+i*60, 22, 250, 20, 96, 20, 0, (r()-.5)*1.3);
   const fire = flames(k.pin(.398, .7, .75), 900, 170, [0, 0, 0], clock, 4.4, 2), low = flames(k.pin(.398, .735, 1.3), 1000, 110, [0, 0, 0], clock, 6, 7), under = halo(k.pin(.398, .68, .9), 620, [0, 0, 0], '1.,.36,.07', clock, .62); push(low, .9);
   const s1 = plume(k.pin(.37, .06, -.4), 780, 520, [0, 0, 0], clock, '.2,.12,.1', '.72,.44,.28', .62, .3, 5);
 
   // ---- over it goes, and what was in it over the road ----
-  const soup = k.part(k.pin(.398, .742, 1.1), 0, 0, 0) as Group; egg(soup, 0x74451f, 0, 0, 0, 900, 26, 60); egg(soup, 0x9a5c26, -40, 9, 10, 700, 20, 44);
-  const EDGE = 250, OUT = 2000, LAND = .56, PUSHED = .5;
-  const lean = (angle: number, across: number): void => {
+  // Each brings a wave of its own along the ground and throws up what it lands in, more than the last.
+  const row = [pot, ...others], soup = row.map((_, n) => { const g = k.part(k.pin(.398, .742, 1.1), 0, 0, 0) as Group; egg(g, 0x74451f, 0, 0, 0, 900, 26+9*n, 60); egg(g, 0x9a5c26, -40, 9+6*n, 10, 700, 20+8*n, 44); g.visible = false; return g; });
+  const thrown = row.map((_, n) => { const m = sheet(k.pin(.7, .742, 1.4), 1500, 640, [0, 300, 0], clock, false, `
+    vec2 p=st*vec2(1500.,640.);
+    for(int i=0;i<${12+4*n};i++){
+      vec4 h=fract(sin((float(i)+${(n*7.3).toFixed(1)})*vec4(12.99,78.23,37.72,93.99))*43758.5);
+      vec2 v=vec2(-300.+1050.*h.x,${520+90*n}.+520.*h.y), at=vec2(560.+320.*h.z,14.)+v*push-vec2(0.,1250.*push*push), way=normalize(v-vec2(0.,2500.*push));
+      float R=(9.+${15+4*n}.*h.w*h.w)*(1.15-.5*push); vec2 d=p-at; d=vec2(dot(d,way)*.62,dot(d,vec2(-way.y,way.x)))/R; float l=dot(d,d);
+      if(l<1.){ a=1.; vec2 o=mat2(way.x,way.y,-way.y,way.x)*d; c=mix(vec3(.2,.1,.05),vec3(.76,.44,.19),clamp(dot(vec3(o,sqrt(1.-l)),normalize(vec3(-.5,.75,.45))),0.,1.)); }
+    }`); m.visible = false; return m; });
+  const EDGE = 250, OUT = 2000, PUSHED = .5, BEHIND = 170;
+  const lean = (pot: Group, angle: number, across: number, back = 0): void => {
     // About the edge it goes over on, which stays on the road.
-    pot.rotation.z = angle;
-    pot.position.set(across+EDGE-EDGE*Math.cos(angle)+G*Math.sin(angle), G-EDGE*Math.sin(angle)-G*Math.cos(angle), 0);
+    const s = pot.scale.x; pot.rotation.z = angle;
+    pot.position.set(across+(EDGE-EDGE*Math.cos(angle)+G*Math.sin(angle))*s, (G-EDGE*Math.sin(angle)-G*Math.cos(angle))*s, -back);
   };
   let gone = false, brought = Number.NaN, hot = 0;
-  const tip = (t: number): void => {
-    gone = t >= 1; brought = Number.NaN; pot.visible = !gone; soup.visible = t > LAND && !gone;
-    const f = Math.min(1, t/LAND), g = Math.max(0, (t-LAND)/(1-LAND));
-    lean(f < .16 ? .07*Math.sin(f/.16*Math.PI) : -1.42*((f-.16)/.84)**3-2.4*g, OUT*g*g);
-    const s = Math.min(1, g*1.5); soup.scale.set(Math.max(.01, s), Math.max(.01, 1-g*g), 1); soup.position.x = 260+900*s;
+  /** So many of them go over, one after another: how far along that is. */
+  const tip = (pots: number, t: number): void => {
+    gone = t >= 1; brought = Number.NaN;
+    const ms = t*tipsFor(pots);
+    row.forEach((pot, n) => {
+      const down = TIPS.down+TIPS.apart*n, falls = n === 0 ? TIPS.down : TIPS.falls, comes = n === 0 ? 0 : down-TIPS.apart-(n === 1 ? TIPS.down*.6 : TIPS.falls*.8);
+      const g = (ms-down)/TIPS.out, f = Math.min(1, (ms-down+falls)/falls), here = n < pots && ms >= comes && g < 1 && !gone;
+      pot.visible = here; soup[n]!.visible = here && g > 0; thrown[n]!.visible = here && g > 0;
+      if (!here) return;
+      if (f < 0) { const u = 1-Math.min(1, (ms-comes)/(down-falls-comes)); lean(pot, 0, -40*u*u, BEHIND*u*u); return; }
+      const out = Math.max(0, g);
+      lean(pot, n === 0 && f < .16 ? .07*Math.sin(f/.16*Math.PI) : -1.42*(n === 0 ? ((f-.16)/.84)**3 : f**2.2)-2.4*out, OUT*out*out);
+      const s = Math.min(1, out*1.5); soup[n]!.scale.set(Math.max(.01, s), Math.max(.01, 1-out*out), 1); soup[n]!.position.x = 260+900*s; push(thrown[n]!, out);
+    });
   };
   return { play: {
-    pot: (t) => { if (t <= 0 && gone) { gone = false; brought = 0; } else if (t > 0 || Number.isNaN(brought)) tip(t); },
+    ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, (t: number): void => tip(pots, t)])),
+    pot: (t) => { if (t <= 0 && gone) { gone = false; brought = 0; } else if (t > 0 || Number.isNaN(brought)) tip(1, t); },
     heat: (t) => { hot = t; },
   }, idle(time) {
     wheel.rotation.z = -time*.5;
     if (!Number.isNaN(brought)) {
       if (brought === 0) brought = time;
       const u = time === 0 ? 1 : Math.min(1, (time-brought)/PUSHED), give = Math.max(0, 1-(time-brought-PUSHED)/.09);
-      pot.visible = true; soup.visible = false; lean(u < 1 ? .05 : time === 0 ? 0 : -.012*give, OUT*(1-u));
+      pot.visible = true; for (const g of [...others, ...soup, ...thrown]) g.visible = false; lean(pot, u < 1 ? .05 : time === 0 ? 0 : -.012*give, OUT*(1-u));
       if (time === 0 || (u >= 1 && give === 0)) brought = Number.NaN;
     }
     push(under, (.7+1.1*hot)*(time === 0 ? 1 : .9+.1*Math.sin(time*5.3)*Math.sin(time*2.1))); push(fire, .8+.7*hot); push(low, .7+.6*hot); push(s1, .8+.5*hot);
