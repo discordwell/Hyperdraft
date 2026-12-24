@@ -78,8 +78,10 @@ export type EncounterCounts = {
   readonly kept?: number;
   /** How many lines the list of what the case pays has under the band (Says.tsx `payLines`); none on a phone. */
   readonly pays?: number;
-  /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn. */
+  /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn, and none on a phone. */
   readonly says?: number;
+  /** A band plays (Tune.tsx): on a phone its sign hangs first under the file. */
+  readonly tune?: true;
   /** How many people owe you one: each a calling card (Favors.tsx). None: no ground is kept for them. */
   readonly owed?: number;
   /** How many Habits are in play: on a phone they and the calling cards share one margin. */

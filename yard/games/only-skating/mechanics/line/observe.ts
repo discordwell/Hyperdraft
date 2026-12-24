@@ -585,7 +585,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.lapped:
-      return ev.n > 1 ? "Two laps: everything that says Ride happens twice." : "A lap: everything that says Ride happens.";
+      return ev.n > 1 ? "Round again: everything that says Ride happens once more." : "A lap: everything that says Ride happens.";
     case LINE_EV.closedIn:
       return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
     case LINE_EV.enough:

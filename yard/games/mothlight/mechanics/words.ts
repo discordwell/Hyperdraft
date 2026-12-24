@@ -8,6 +8,7 @@
 //   #0      its number alone; @0 when a line comes: "Next turn", "Each of your next 2 turns"
 //   $1.0    the first thing inside the second (a condition, a line, a repeat); $1!0 the first of its other branch
 //   $t0.0   the first thing its first trigger does; $b0 the first thing it does when it burns
+//   {each}  the Flame each energy left is worth to the next fight, for one that is held as a fight is won
 //   {kept}  of a Power in play: " (12 now)", the Block the foes would leave you
 //   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands;
 //   ~again  only how often it lands once more: "hit 3 more times"
@@ -46,7 +47,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", words.replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  return [has(face, "pocket") ? "Stays." : "", words.replace("{each}", () => String(data.sides[side].held?.each)).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
 /** Of a Power in play, the Block the foes would leave you. It plays the turn's end on in a copy, so no other card may ask. */
 function keptNow(card: CardDef, now: CardNow | undefined): string {
@@ -87,18 +88,23 @@ function each(of: Count): string {
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
   return of.count;
 }
-/** What a moving amount follows, after what it comes to now: ": 4, 3 more for each energy left". The words and numbers of the printed card, whatever else is on it. */
-function from(a: Amount, n: number, again = ""): string {
+/**
+ * What a moving amount follows, after what it comes to now: ": 4, 3 more for each energy left". The words and numbers of the
+ * printed card, whatever else is on it. `count`: what it comes to before marks and shells. Regression (2026-12-24): 4 and 3
+ * more, halved by a clam, said "Deal 4 damage (halved), 3 more for each energy left", as if the 3 were still to come.
+ */
+function from(a: Amount, n: number, again = "", count = n): string {
   if (typeof a === "number" || (a.of.count === "mech" && a.of.of === "brighter")) return "";
   const { base, per, of } = a, same = per === 1 ? equal(of) : null;
   if (same !== null) return base === 0 ? `: ${same}` : `: ${base} plus ${same}`;
-  if (base === 0 && n === per && of.count !== "mech") return ` for each ${each(of)}`;
+  if (base === 0 && n === per && count === per && of.count !== "mech") return ` for each ${each(of)}`;
   if (base === 0) return `: ${of.count === "mech" && of.of === "doubled" ? `${per}${more(a, again)}` : `${per} for each ${each(of)}`}`;
-  return n === base ? more(a, again) : `: ${base}${more(a, again)}`;
+  return n === base && count === base ? more(a, again) : `: ${base}${more(a, again)}`;
 }
 /** What it grows by, after what it starts from: ", 3 more for each energy left". */
 function more({ per, of }: Exclude<Amount, number>, again: string): string {
   if (of.count === "mech" && of.of === "doubled") return ", doubled for each turn it stayed";
+  if (of.count === "mech" && of.of === "sips") return `, ${per} more each time you drink this turn`;
   if (of.count === "mech" && of.of === "keeper") return ", 4 more for each light in your lantern and 1 for each Flame";
   return `, ${per} more${again} for each ${each(of)}`;
 }
@@ -179,7 +185,7 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const apiece = op.target.sel === "allEnemies" && now.known ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, a, { ...now.ctx, target: e.uid }), e.uid)))] : [];
   const lots = times(op.times, now);
   const whys = (n: number): string => {
-    const why = now.later === true ? "" : from(a, n);
+    const why = now.later === true ? "" : from(a, n, "", read(a, now) ?? n);
     // "5 damage: its Bleeding, twice: once for each kind of mark on it"
     return typeof op.times === "number" || why === "" ? `${lots}${why}` : `${why}${lots.replace(/^ /, ", ")}`;
   };
@@ -209,7 +215,7 @@ function fill({ how, as }: Slot, op: Op, now: Now | null): string {
 function phrase(op: Op, now: Now | null, bare: boolean): string {
   if (op.op === "damage") return bare ? String(op.amount) : damage(op, now);
   const a: Amount = op.op === "block" ? op.amount : op.op === "applyStatus" ? op.stacks : "n" in op ? op.n : 0;
-  const noun = op.op === "applyStatus" ? plain(MARK[op.status as keyof typeof MARK]) : op.op === "mech" && op.ev === "firefly" ? fireflies : (NOUNS[op.op] ?? String);
+  const noun = op.op === "applyStatus" ? plain(MARK[op.status as keyof typeof MARK]) : op.op === "mech" && op.ev === "firefly" ? fireflies : op.op === "mech" && op.ev === "lose" ? plain("Flame") : (NOUNS[op.op] ?? String);
   const whom = op.op === "applyStatus" && op.target.sel === "allEnemies" ? " to every foe" : "";
   const n = typeof a === "number" ? a : now === null ? null : read(a, now);
   if (bare) return String(n ?? a);
@@ -232,6 +238,7 @@ const sourceName = ({ es, ctx: { source } }: Now): string => (source.src === "ca
 const VERB: Partial<Record<Op["op"], string>> = { damage: "deal", block: "gain", draw: "draw", gainEnergy: "gain", gainGrit: "gain", applyStatus: "apply" };
 function clause(op: Op, now: Now): string {
   if (op.op === "mech" && op.ev === "bleedAll") return "every foe bleeds at once";
+  if (op.op === "mech" && op.ev === "debt") return "you go down to 1 energy";
   if (op.op === "mech" && op.ev === "unburn") return `${sourceName(now)} comes back to your hand`;
   if (op.op !== "repeat") return `${VERB[op.op] ?? op.op} ${phrase(op, now, false)}`;
   const what = and(op.effect.map((x) => clause(x, now)));

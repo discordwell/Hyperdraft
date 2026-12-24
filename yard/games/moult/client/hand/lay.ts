@@ -188,6 +188,22 @@ export function layEntries(cards: readonly Says[], { w: room, h, high }: HandRoo
   return some(UNDER) ?? some(SMALL) ?? { whole: false, tight: TIGHT, at: inTwo(cards, { w: room, h, high }, measure) };
 }
 
+/** Whether a card says all it has to say in a place that was laid for other words: written there, and raised from there. */
+function holds({ as, w, lifted }: EntrySpot, card: Says, h: number, measure: Measure): boolean {
+  const lines = (from: number, x: number, px: number): boolean => from + linesOf(card.text, px, w - x, "book", measure) <= linesIn(h);
+  const written = as.form === "long" ? lines(HEAD + as.mini, WORDS_X, as.px) : as.form === "close" && as.whole ? lines(wordsFrom(as.head), CLOSE_X, as.px) : sumNeeds(card, measure) <= w;
+  return written && (lifted === undefined || slipNeeds(card, lifted.h, false, measure) <= lifted.w);
+}
+/**
+ * The hand as it is drawn. While the moult is pointed at, its cards say what they will do after it (`drawn`). They stay where
+ * they are if those words fit there, for nothing should move because a button is pointed at; else the hand is laid for them.
+ * A blow that got "(Might ×2)" there was wider than its place, and the page stopped (a stranger's run, 2026-12-24).
+ */
+export function layDrawn(cards: readonly Says[], drawn: readonly Says[], room: HandRoom, measure: Measure): HandLaid {
+  const still = layEntries(cards, room, measure);
+  return still.at.every((spot, i) => drawn[i]!.text === cards[i]!.text || holds(spot, drawn[i]!, room.h, measure)) ? still : layEntries(drawn, room, measure);
+}
+
 /** Where a name ends that stands under its initial in one of two rows, on as many lines as it may take there. */
 export const ROWS = { lines: 3, top: 38 } as const;
 const NAMED = ROWS.top + ROWS.lines * NAME_PX.at(-1)! * 1.04;
