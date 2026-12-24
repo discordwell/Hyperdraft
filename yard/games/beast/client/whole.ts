@@ -25,7 +25,7 @@ export const DAY_ONE = "panel/day_one";
 export const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly drawn: () => string } | undefined>> = {
   [DAY_ONE]: { page: "scene/a3-end-morning", drawn: firstMark },
   "scene/a1-close-2006": { page: "scene/a1-close", drawn: scp2006ShutIn },
-  // Its second half has a painting to come of its own (2026-12-24), and is the first half's page until then.
+  // Its second half is the first half's page wherever its own painting is not there.
   "scene/a2-close-1471-lens": { page: "scene/a2-close-1471", drawn: () => "" },
   "scene/a2-close-3199": { page: "scene/a2-close", drawn: scp3199ShutIn },
 };
