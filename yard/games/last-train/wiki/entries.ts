@@ -76,7 +76,7 @@ const FOES: OwnEntries["foes"] = {
   },
   brand_inspector: {
     rule: "He climbs onto your front carriage on turn 1 and every third turn after. The turn before he climbs again, he hits the one he stands on.",
-    looks: "detective magnifying glass sherlock coat",
+    looks: "goblin big book branding irons horns hat coat",
   },
   ramrod: {
     rule: "On turn 2 and every third turn after he hits both ends of your train at once. On turn 3 he whistles for a Fence Rider. While one stands, he hits you twice instead of whistling.",
@@ -84,7 +84,7 @@ const FOES: OwnEntries["foes"] = {
   },
   milk_train: {
     rule: "Every third turn it delivers one enormous hit.",
-    looks: "milk churn little engine kettle train tank",
+    looks: "milk can churn little engine train sleeping imp",
   },
   hangman: {
     rule: "Its Hook Car lifts off your back carriage every second turn, and the engine hits 1 harder for each one it holds.",
@@ -128,7 +128,7 @@ const FOES: OwnEntries["foes"] = {
   },
   slag_ladle: {
     rule: "Each pour sets a carriage alight: it works twice next turn, and then it burns up.",
-    looks: "gravy boat sauce pot cauldron ladle bowl bucket fire",
+    looks: "big pot cauldron bucket bowl lava fire cogwheel",
   },
   tuba: {
     rule: "It sits on your back carriage, and on turn 3 and every second turn after it hits what it sits on.",
@@ -241,7 +241,7 @@ const FOES: OwnEntries["foes"] = {
   },
   her_hook: {
     rule: "It takes your back carriage every second turn and keeps it until it falls.",
-    looks: "crane spool thread winch red needle",
+    looks: "crane spool rope winch red bow ribbon",
   },
   devil: {
     rule: "He makes two moves a turn: a hit and 1 Drag on one turn, and on the next he destroys the carriage that hits hardest, hits you and hides behind Block.",
@@ -494,6 +494,27 @@ const LOOKS: OwnEntries["looks"] = {
   // What a stranger took these signs for, besides what is drawn (`SIGN_LOOKS`).
   "t:drag": "a ball and chain, a whistle",
   "t:alight": "a campfire",
+  "c:fire_drill": "shower water lever",
+  "c:kerosene": "square tin jerrycan fuel can",
+  "c:burnt_ends": "candle twisted two cows tails",
+  "c:carry_on": "suitcase luggage tag",
+  "c:youre_hired": "shovels crate feather quill contract",
+  "c:spare_parts": "big wheel wagon house window",
+  "c:scalding_jet": "fire hose nozzle steam",
+  "c:condenser": "cooker hood coil pipe",
+  "c:flywheel": "big blue wheel spokes",
+  "c:wrecking_crane": "crane hook blue cab",
+  "c:nobody_left_behind": "cow sling hammock winch",
+  "c:stampede": "ramp barn stall three cows",
+  "c:all_aboard": "station platform roof bench bell",
+  "c:ashes_to_ashes": "chimney ash smoke cow",
+  "c:crankshaft": "three blue wheels ram",
+  "c:holy_cow": "sun lamp rays",
+  "c:meltdown": "melted boiler oven door",
+  "c:perpetual_mootion": "fan windmill propeller",
+  "c:rolling_blaze": "three braziers torches fire",
+  "c:stokers_pride": "coal heap yellow shovel",
+  "c:till_the_cows_come_home": "big cowbell in a frame",
   "r:big_stack": "chimney funnel smokestack",
   "r:brass_boiler": "gas bottle cylinder yellow",
   "r:pressure_gauge": "dial clock meter",

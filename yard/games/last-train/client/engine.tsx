@@ -448,8 +448,9 @@ const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "
 
 /**
  * An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, a
- * Cinder taken and burned or thrown away, and what `CAR_ACTS` names. Regression (2026-12-23): a carriage that burned three
- * Cinders began its act at the third, and the first two were burned and hit before it was seen to do anything.
+ * Cinder taken and burned, thrown away or dropped into the pan, and what `CAR_ACTS` names. Regression (2026-12-23): a
+ * carriage that burned three Cinders began its act at the third, and the first two were burned and hit before it was seen
+ * to do anything; (2026-12-24) a Slag Shot hit, dropped its Cinder, and only then had its turn, with nothing left to do.
  */
 function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
   if ("block" in x) return false;
@@ -472,7 +473,7 @@ function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
     case "cardMoved":
       return x.to === "exhausted" || (x.from === "deck" && x.to === "discard");
     case "mech":
-      return x.by === TRAIN ? CAR_ACTS.has(x.ev) : x.by === ASH && x.ev === "out";
+      return x.by === TRAIN ? CAR_ACTS.has(x.ev) : x.by === ASH && (x.ev === "out" || x.ev === "dropped");
     default:
       return false;
   }

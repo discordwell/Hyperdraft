@@ -45,7 +45,7 @@ const GEAR = import.meta.glob<string>("../../../../art-runs/yard-last-train/fina
 const WHEELS = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/running.webp") ? [url] : []));
 /** Every act's land, and all that runs on it. */
 export const ALL_LAND: readonly string[] = [...Object.values(LAND), ...Object.values(GEAR)];
-/** The painted horses, cut in pieces: 240 KB, for one who rides (the Devil; on the title too). */
+/** The painted horses, cut in pieces: 180 KB, for one who rides (the Devil; on the title too). */
 export const HORSES: readonly string[] = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/horses.webp") ? [url] : []));
 /** The drawings a figure runs in (rail/strides.ts), or the horse under it, if it has any. */
 export const ridesIn = (art: string): readonly Picture[] => {
