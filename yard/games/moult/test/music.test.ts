@@ -7,9 +7,9 @@ import { game } from "../content/index.ts";
 type Beds = { at(obs: unknown): unknown; bed(page: string, at: unknown): readonly string[] };
 // By its address: the client's types want a page's.
 const { at, bed } = (await import(new URL("../client/audio/beds.ts", import.meta.url).href)) as Beds;
-const PARTS = ["stag", "wallfish", "hornet", "dor", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "hauled", "dressed", "lodged"];
+const PARTS = ["stag", "wallfish", "hornet", "dor", "forty", "nine", "robber", "victualler", "tongue", "dowager", "nineteen", "hauled", "dressed", "lodged"];
 /** What a boss is heard by for whom no part is written yet: a hard fight's. */
-const HARD = ["chase", "ratchet"], NEW = ["forty_legs", "upholsterer", "porter"];
+const HARD = ["chase", "ratchet"], NEW = ["upholsterer", "porter"];
 
 it("a boss brings a part of its own, and a common fight brings none", () => {
   const roles = game.content.enemies as Readonly<Record<string, { readonly role: string }>>;
@@ -17,6 +17,11 @@ it("a boss brings a part of its own, and a common fight brings none", () => {
     const { role } = roles[enemy]!, own = bed("fight", at({ run: { act: c.act, hp: 9, maxHp: 9, map: null }, screen: { view: "encounter", block: 5, enemies: [{ enemy, hp: 9, maxHp: 9 }] } })).filter((b) => (NEW.includes(enemy) ? HARD : PARTS).includes(b));
     if (role === "boss" || role === "regular") expect([enemy, own.length]).toEqual([enemy, role === "boss" ? 1 : 0]);
   }
+});
+
+it("Forty-legs is heard with the legs it has left", () => {
+  const heard = (pairs: number): number => bed("fight", at({ run: { act: 1, hp: 9, maxHp: 9, map: null }, screen: { view: "encounter", block: 5, enemies: [{ enemy: "forty_legs", hp: 9, maxHp: 9, traits: [{ id: "pairsLeft", n: pairs }] }] } })).filter((b) => b.startsWith("forty")).length;
+  expect([15, 10, 9, 5, 4, 0].map(heard)).toEqual([3, 3, 2, 2, 1, 1]);
 });
 
 // On leaving a boss's page the next act's map was heard to grow under the pictures that lay over it, and again after them (2026-12-23).
