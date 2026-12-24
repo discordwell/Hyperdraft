@@ -40,6 +40,8 @@ import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
+import { unmade } from "./unmade.ts";
+import { unavailable } from "../../../shell/src/cinema/available.ts";
 import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
@@ -307,8 +309,8 @@ export class StageApp {
       // No ticker: the stage renders itself when its picture changes (see the header).
       await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false, manageImports: false });
       return new StageApp(app, deps, size);
-    } catch {
-      return null;
+    } catch (e) {
+      return unavailable() ? null : unmade("stage for the fight", e);
     }
   }
 
@@ -849,11 +851,11 @@ export class StageApp {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
-  /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. */
+  /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. Where he leans, the top of his outline is his back, and his head is ahead of it. */
   face(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
     const r = this.driver.director.rigs.get("augie");
     const top = this.destroyed || r === undefined ? null : (this.views.get("augie")?.headIn(r, r.rest) ?? null);
-    return r === undefined || top === null ? null : { x: r.slot.final() + top.x - 0.12 * r.height, y: r.feetY - top.up, w: 0.24 * r.height, h: 0.2 * r.height };
+    return r === undefined || top === null ? null : { x: r.slot.final() + top.x - 0.12 * r.height, y: r.feetY - top.up, w: 0.4 * r.height, h: 0.2 * r.height };
   }
 
   /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
