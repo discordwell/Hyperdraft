@@ -220,7 +220,7 @@ export const entries: OwnEntries = {
   say: {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
-    examples: ["a card's name", "what does Loud do", "how do I stop a burst", "teddy bear", "Hype", "question mark"],
+    examples: ["how many bars do I need", "what does Loud do", "how do I stop a burst", "moth", "Hype", "how do I get more prize money"],
   },
   sections: {
     how: { pic: "char/player/idle" },
