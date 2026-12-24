@@ -4,10 +4,12 @@
 //
 // All else he does (he digs in, strikes) he does as any other foe of the page. Woken he throws the earth off him (badger-wakes.ts).
 
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { SLEEPS, WOKEN_UP } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
-import { Boss, burst, corner, part, put, sprite, turned, type Body, type Doing, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
+import { burst, corner, part, put, sprite, turned, type Body, type Coming, type Doing, type Hall, type Rests, type Sprite, type Stands, type Thrown } from "./boss.ts";
 import { SHED_MS, sheds } from "./badger-wakes.ts";
+import { Comer, DIGS_UP, digsUp } from "./boss-comes.ts";
 import { modelOf, plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { poseAt, type Motion } from "./motions.ts";
@@ -128,13 +130,14 @@ export const grave = cached(6, (key): Pic => {
   return { raster: r, x: wide-Math.round((MID+1)*k), y: Math.ceil(9*k) };
 });
 
-export class Badger extends Boss {
+export class Badger extends Comer {
   protected override readonly falls = FALL.all;
   protected override readonly thrown = [0, FALL.opens] as const;
   private cell = 0;
   override stands(height: number, gone: number, unit: number, now: number) {
     this.cell = Math.max(1, Math.round(height/unit))/tallOf("enemy/delve_badger");
-    return super.stands(height, gone, unit, now);
+    const e = this.since(now);
+    return { ...super.stands(height, gone, unit, now), under: e === null ? 0 : digsUp(e).under };
   }
   /** Struck dead in his sleep he goes up out of his hole as himself: asleep his picture has the earth round him in it, which went up with him. */
   private slept = false;
@@ -146,16 +149,26 @@ export class Badger extends Boss {
   }
   override does({ move, t }: Doing) { if (move === WOKEN_UP) this.woken = t; }
   override moving(now: number): boolean { return super.moving(now) || now < this.woken+SHED_MS; }
+  /** He comes to his fight up out of whole ground. */
+  override way(who: FigureId, home: number, y: number, v: View): Coming | null {
+    const e = who === this.who ? this.since(v.t) : null;
+    return e === null ? null : { x: home, y, far: 0, body: digsUp(e).body };
+  }
   private shed(v: View, home: number, y: number, front: boolean) {
-    const e = v.t-this.woken, art = "enemy/delve_badger", foot = corner(art, this.cell);
-    if (e < SHED_MS && this.cell > 0) sheds(v, e, home+foot.x*v.unit, y-foot.up*v.unit, this.cell, front);
+    const came = this.since(v.t), e = came === null ? v.t-this.woken : came-DIGS_UP.breaks+30, art = "enemy/delve_badger", foot = corner(art, this.cell);
+    if (e < SHED_MS && this.cell > 0) sheds(v, e, home+foot.x*v.unit, y-foot.up*v.unit, this.cell, front, came === null);
   }
   override behind(v: View, home: number, y: number) {
-    const e = v.t-this.woken, open = 4-Math.floor(e/CLOSES), foot = corner("enemy/delve_badger", this.cell || 1);
+    const came = this.since(v.t), open = came === null ? 4-Math.floor((v.t-this.woken)/CLOSES) : Math.round(4*digsUp(came).open), foot = corner("enemy/delve_badger", this.cell || 1);
     if (this.cell > 0 && open > 0 && open <= 4) put(v, seen(behind(`${open}:${this.cell}`)), home+foot.x*v.unit, y-foot.up*v.unit);
     this.shed(v, home, y, false);
   }
-  override before(v: View, home: number, y: number) { this.shed(v, home, y, true); }
+  override before(v: View, home: number, y: number) {
+    const came = this.since(v.t), open = came === null ? 0 : Math.round(4*digsUp(came).open), foot = corner("enemy/delve_badger", this.cell || 1), x = home+foot.x*v.unit, floor = y-foot.up*v.unit, c = this.cell*v.unit;
+    if (this.cell > 0 && open > 0) put(v, seen(rim(`${open}:${this.cell}`)), x, floor);
+    if (came !== null) burst(v, part(came, DIGS_UP.breaks-60, DIGS_UP.breaks+330), 150, 40, x+(MID+1)*c, floor, 50*c, 26*c, EARTH);
+    this.shed(v, home, y, true);
+  }
   override goesDown(body: Body, t: number) {
     const parts = body.art.split("+");
     this.slept = parts.includes(SLEEPS);

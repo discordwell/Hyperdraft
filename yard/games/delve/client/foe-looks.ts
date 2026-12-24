@@ -249,6 +249,9 @@ export const TOR_SNAPS = "tor-snaps";
 export const TOR_RISES = "tor-rises";
 /** Who comes so, by content id: named once it stands there (fight.tsx). */
 export const HEAVES_UP: ReadonlySet<string> = new Set(["delve_tor"]);
+/** The Badger, the Toad and the Geode come to their fight each by a way of its own (skin/boss-comes.ts, 2026-12-24, as asked): the turn goes on, and the plate is there, as they were when they walked in. */
+export const BOSS_COMES = "boss-comes";
+export const COMES_ITS_WAY: ReadonlySet<string> = new Set(["delve_badger", "delve_toad", "delve_geode"]);
 /** The three heaves, as shares of its rising: when each begins, and when its whole weight is on its feet. */
 export const HEAVES = { first: 0, second: .32, third: .58, stands: .88 } as const;
 /** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */

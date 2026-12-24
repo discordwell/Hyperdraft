@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, RIDES, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, ridesOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
@@ -407,7 +407,7 @@ export class FightStage {
       if (act !== null) this.falls(act.who, act.move, t, act.n === undefined ? t+dur : t+dur+RETURN_MS+act.n, act.n === undefined, act.onto ?? null, ends(act.who));
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
       if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, lands: landsOf(b.who), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene), n: b.n });
-      if (b.beat === "own" && (b.move === KING_COMES || b.move === HOUSE_COMES)) this.entrance = { who: b.who, t, ms: dur };
+      if (b.beat === "own" && (b.move === KING_COMES || b.move === HOUSE_COMES || b.move === BOSS_COMES)) this.entrance = { who: b.who, t, ms: dur };
       if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) {
         this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height, her: hero?.slot.final() ?? 0 }, t);
         endMusic();
@@ -833,7 +833,7 @@ export class FightStage {
       if (Number.isNaN(rig.born)) rig.born = now;
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
       // One of a boss's comes in by a way of its own (a Miner out of its door in the wall), not in from the side.
-      const way = reduced ? null : this.boss.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now));
+      const way = reduced ? null : this.boss.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now), rig.height);
       const down = reduced ? null : this.climbing(rig, now), high = up+(down?.up ?? 0);
       const there = way === null ? { x: (ring?.x ?? s.x)+off.x+(this.boss.is(rig.who) ? this.boss.off(now) : 0), y: s.y+off.y-high, ground: s.ground+off.y-high, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: down?.body ?? null, size: reduced ? 1 : this.sizeOf(rig, now) }
         : { x: way.x, y: way.y, ground: way.y, alpha: way.alpha ?? 1, behind: way.far, far: way.far, legs: way.body, size: way.size ?? 1 };

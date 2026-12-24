@@ -22,6 +22,7 @@ import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
+import { DIGS_UP, HOPS, ROLLS } from "./skin/boss-comes.ts";
 import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_KICK_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
@@ -344,10 +345,10 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
  */
 const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
   delve_adder: [ask("wind.breath", { rate: 1.8, gain: 1.5 })],
-  delve_badger: [ask("move.dig", { rate: 1.9, gain: 5 }), ask("move.dig", { after: 150, rate: 1.7, gain: 6 })],
+  delve_badger: [ask("move.dig", { rate: 1.9, gain: 5 }), ask("move.dig", { after: 150, rate: 1.7, gain: 6 }), ask("blow.deep", { after: DIGS_UP.paws, gain: -5 })],
   delve_maren: [0, 150, 300].map((after, n) => ask("body.stone", { after, rate: 1.7 - 0.1 * n, gain: 4 + n })),
-  delve_toad: [ask("body.hide", { rate: 0.6, gain: -2 }), ask("wind.breath", { rate: 1.2, gain: 1 })],
-  delve_geode: [ask("body.stone", { rate: 0.6 }), ask("gold.lands", { after: 110, rate: 0.55, gain: 6 })],
+  delve_toad: [ask("body.hide", { rate: 0.6, gain: -2 }), ask("wind.breath", { rate: 1.2, gain: 1 }), ...HOPS.map((h, n) => ask("blow.deep", { after: h.lands, gain: -8 + 4 * n }))],
+  delve_geode: [ask("body.stone", { rate: 0.6 }), ask("body.stone", { after: ROLLS.over - 90, rate: 0.9 }), ask("blow.deep", { after: ROLLS.down, gain: -4 }), ask("gold.lands", { after: ROLLS.opens, rate: 0.55, gain: 6 })],
 };
 /** From that to the common arrival, ms. */
 const THEN_STANDS = 330;

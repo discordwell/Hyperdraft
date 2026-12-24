@@ -95,7 +95,23 @@ function pick(m: Model, about: Turn) {
   });
 }
 
+/** As it rolls (`rolls-73`: so many degrees still to go) its lid is shut and the stones it lies on are not under it. */
+const ROLLS = /^rolls-(-?\d+)$/;
+/** The haft that hangs out of its flank reaches the ground so many degrees before it stands, so far from its middle: it goes up over it. */
+export const HAFT = { at: 73, long: 35 } as const;
+/** How high its middle is over the ground with so many degrees to go. */
+export const rollsAt = (degrees: number): number => {
+  const a = degrees*Math.PI/180, [s, c] = [Math.sin(a), Math.cos(a)];
+  return Math.max(Math.hypot(23*s, (c > 0 ? 18 : 21)*c), HAFT.long*Math.cos((degrees-HAFT.at)*Math.PI/180));
+};
 export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
+  const to = ROLLS.exec(s.doing)?.[1];
+  if (to !== undefined) return m.joint(0,rollsAt(Number(to))-17,0, () => about(m, 0,17, Number(to), () => {
+    egg(m, [0,17,0], [23,18,14], -.98,.04, ROCK);
+    egg(m, [0,17,0], [21,6,12], 0,.3, I.coal);
+    egg(m, [0,18,0], [23,21,14], .06,.98, ROCK);
+    pick(m, about);
+  }));
   const { points, stay, open, lid } = heldOf(s.doing), up = lidAt(lid, s.jaw), a = 23, b = 21, d = 14, y = 17-s.low*.5;
   for (const [x,z,w] of FEET) m.add(I.basalt, x,0,z, w,3,6, "rock");
   about(m, 0,0, s.tilt, () => {

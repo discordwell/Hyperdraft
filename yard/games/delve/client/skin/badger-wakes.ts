@@ -18,13 +18,14 @@ const clod = cached(200, (key): Sprite => {
   return sprite(m, k);
 });
 
-/** The clods `e` ms after he was woken, those before him (`front`) or behind: his picture's corner is at (`home`, `floor`), `k` cells of the stage to one of his. */
-export function sheds(v: View, e: number, home: number, floor: number, k: number, front: boolean) {
+/** The clods `e` ms after he was woken, those before him (`front`) or behind: his picture's corner is at (`home`, `floor`), `k` cells of the stage to one of his. As he comes up out of whole ground none of them `lies` there before it flies. */
+export function sheds(v: View, e: number, home: number, floor: number, k: number, front: boolean, lies = true) {
   const cell = k * v.unit, mid = CLODS.reduce((n, c) => n + c.x, 0) / CLODS.length;
   for (const [i, { ink, x, y, z, w }] of CLODS.entries()) {
     if (z < 0 !== front) continue;
     const [a, b, late] = [chance(301, i), chance(302, i), chance(303, i)], u = (x - mid) / 28, flies = GOES.flies[0] + (GOES.flies[1] - GOES.flies[0]) * a, s = (e - GOES.first - GOES.late * late) / flies;
     const far = (u * 22 + (b - .5) * 14) * cell, high = (9 + 24 * a) * cell, near = front ? 5 * b * cell : 0;
+    if (s < 0 && !lies) continue;
     if (s < 1) {
       const at = Math.max(0, s);
       put(v, clod(`${i}:${Math.round((u < 0 ? -1 : 1) * at * (180 + 200 * b) / TURN) * TURN}:${k}`), home + far * at, floor - 4 * high * at * (1 - at) + near * at);

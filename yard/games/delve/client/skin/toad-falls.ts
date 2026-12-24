@@ -2,9 +2,11 @@
 // its mouth, up and away over nobody, and it goes flat with it. What is left lies there, an empty skin. It is over by then:
 // nothing catches that gas and it hits nobody. Drawn from the stage's own clock; nothing here holds the replay.
 
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { GAS_CATCHES, GAS_MOST, GAS_SCORCHES } from "../foe-looks.ts";
 import { INK as I, tone } from "../skin.tsx";
-import { Boss, both, corner, fall, out, part, put, type Body, type Doing, type Drawn, type Hall, type Sprite, type Stands } from "./boss.ts";
+import { both, burst, corner, fall, out, part, put, type Body, type Coming, type Doing, type Drawn, type Hall, type Sprite, type Stands, type Thrown } from "./boss.ts";
+import { Comer, HOPS, hopsIn, jolts } from "./boss-comes.ts";
 import { plain, tallOf } from "./cast.ts";
 import { gasFire, lastsFor, type GasFire } from "./gas-fire.ts";
 import { surface } from "./paint.ts";
@@ -63,7 +65,10 @@ export const emptied = cached(6, (k): Standing => built(FALL.all, 0, Number(k)))
 /** Its gas, light and dark, as it goes: from its mouth up, wider and thinner, and gone. */
 const PUFFS = [I.moss, tone(I.moss, 3), tone(I.moss, -3)] as const, LIVES = 800;
 
-export class Toad extends Boss {
+/** What goes up from the floor as it comes down on it. */
+const DUST = [I.stone, I.granite, I.mist] as const;
+
+export class Toad extends Comer {
   protected override readonly falls = FALL.all;
   protected override readonly thrown = [0, FALL.full] as const;
   /** How many blocks of gas its sack held as it was felled: none where its own gas has just gone off. */
@@ -87,14 +92,31 @@ export class Toad extends Boss {
     if (f === null || now >= f.t0+f.ms || art !== plain(art)) return art;
     return `${art}+gas-${Math.min(GAS_MOST, f.blocks.length+(now < f.t0+f.ms*.75 ? 0 : 1))}`;
   }
+  /** It comes to its fight in two hops, from outside the picture; and how far (px) it has to come. */
+  private far = 0;
+  override way(who: FigureId, home: number, y: number, v: View, _there: boolean, height: number): Coming | null {
+    const e = who === this.who ? this.since(v.t) : null;
+    if (e === null) return null;
+    this.far = v.w+30*this.cell(height, v.unit)*v.unit-home;
+    const { far, body } = hopsIn(e);
+    return { x: home+far*this.far, y, far: 0, body };
+  }
+  /** Her blocks jump as it comes down. */
+  override shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, Thrown> {
+    const thrown = new Map<number, Thrown>(), e = this.since(now);
+    if (e !== null && this.last !== null) for (const [n, h] of HOPS.entries()) jolts(thrown, spots, this.last.home+h.far[1]*this.far, now-e+h.lands, 1.2+.8*n, unit, now);
+    return thrown;
+  }
+  private cell(height: number, unit: number) { return Math.max(1, Math.round(height/unit))/tallOf("enemy/delve_toad"); }
   override draws(d: Drawn): null {
     this.last = d;
     return null;
   }
   override before(v: View, home: number, y: number, height: number) {
-    const f = this.fire;
+    const f = this.fire, e = this.since(v.t);
+    if (e !== null) for (const [n, h] of HOPS.entries()) for (const side of [-1,1]) burst(v, part(e, h.lands-10, h.lands+260), 160+2*n+side, 14, home+h.far[1]*this.far+side*height*.42, y, height*.5, height*.2, DUST);
     if (f === null || this.last === null || v.t >= f.t0+lastsFor(f)) return;
-    const k = Math.max(1, Math.round(height/v.unit))/tallOf("enemy/delve_toad"), foot = corner("enemy/delve_toad", k), [x, up] = sackOf(f.blocks.length);
+    const k = this.cell(height, v.unit), foot = corner("enemy/delve_toad", k), [x, up] = sackOf(f.blocks.length);
     gasFire({ ...this.last.hall, t: v.t }, this.last.over, f, { x: home+(foot.x+x*k)*v.unit, y: y+(-foot.up-up*k)*v.unit }, this.last.wren);
   }
 

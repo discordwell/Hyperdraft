@@ -74,7 +74,7 @@ export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly
 export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
 export type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number; /** Where Wren stands. */ readonly her: number };
 /** One who comes in by a way of his own: where he is, how far off he still is (1 to 0), how he goes, and how much of his size he has there. */
-export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow; readonly size?: number; /** How much of him is to be seen (all of him, where it is not said). */ readonly alpha?: number };
+export type Coming = { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow | null; readonly size?: number; /** How much of him is to be seen (all of him, where it is not said). */ readonly alpha?: number };
 /** How far (px) up a block of the course is thrown, and how far round, in degrees. */
 export type Thrown = { readonly up: number; readonly turn: number };
 /** A move of his: which, when each of its blows lands, when it begins and how long its beat is (to the first blow, where it has one), and where he and Wren stand (px). */
@@ -180,7 +180,7 @@ export class Boss {
   beside(_v: View, _home: number, _y: number, _height: number) {}
   before(_v: View, _home: number, _y: number, _height: number) {}
   /** Where one of his is on the way in to its place at (`home`, `y`); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
-  way(_who: FigureId, _home: number, _y: number, _v: View, _there: boolean): Coming | null { return null; }
+  way(_who: FigureId, _home: number, _y: number, _v: View, _there: boolean, _height: number): Coming | null { return null; }
   /** How far (px) up one so tall is thrown that stands at `x`; and each block of the course. */
   tossed(_x: number, _height: number, _now: number): number { return 0; }
   shaken(_spots: readonly number[], _unit: number, _now: number): ReadonlyMap<number, Thrown> { return new Map(); }
