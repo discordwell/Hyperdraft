@@ -5,14 +5,16 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
-import { few, listWide } from "../src/wiki/frame/bits.tsx";
+import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
 import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
 import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
+import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import { cardsIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
+import { readOn } from "../src/wiki/lit-read.ts";
 import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
@@ -68,6 +70,14 @@ describe("the names on the lit page", () => {
     });
   });
 
+  // Regression: over an office and a shop "HP" and "Money" lay on the very numbers they name.
+  it("cover no number: not their own thing's, and not the one under it", () => {
+    const row = (y: number) => ({ w: 34, h: 25, of: box(170, y, 170, 62), reads: [box(230, y + 4, 60, 54)], foe: false });
+    const names = [row(150), row(214)], at = namesAt(names, [], room).map((p) => ({ ...p, w: 34, h: 25 }));
+    for (const name of at) for (const { reads } of names) expect(meets(name, reads[0]!)).toBe(false);
+    expect(meets(at[0]!, at[1]!)).toBe(false);
+  });
+
   it("stay on the page", () => {
     expect(namesAt([{ w: 200, h: 22, of: box(-20, 770, 60, 60), foe: true }], [], room)).toEqual([{ x: 0, y: 746 }]);
   });
@@ -92,6 +102,18 @@ describe("the names on the lit page", () => {
     expect(new Set(things.map(namedAs)).size).toBe(4);
     expect(namedAs(things[0]!, 0)).toBe(namedAs(things[2]!, 2));
     expect(namedAs({ to: "t:carriage", kind: "thing" }, 0)).toBe(namedAs({ to: "t:carriage", kind: "thing" }, 1));
+  });
+
+  // Regression: the office's bed, lamp and deck were lit with no name, for a label nobody sees until he points there was taken for one.
+  it("are missing only where the thing's own words can be seen", () => {
+    const text = (textContent: string) => ({ nodeType: 3, textContent });
+    const part = (opacity: string, ...childNodes: readonly object[]) => ({ nodeType: 1, opacity, childNodes, getBoundingClientRect: () => ({ width: 40 }) });
+    const label = part("0", text("REST")), bed = part("1", label, part("1", text("$75"))) as unknown as Element;
+    vi.stubGlobal("getComputedStyle", (e: { readonly opacity: string }) => ({ opacity: e.opacity }));
+    expect(readOn(bed)).toBe("$75");
+    label.opacity = "1";
+    expect(readOn(bed)).toBe("REST $75");
+    vi.unstubAllGlobals();
   });
 
   it("are gone through by the keys as one reads", () => {
@@ -136,6 +158,15 @@ describe("a phone held upright", () => {
     // Higher than the room beside the thing: as high as that, and the rest is slid to.
     const long = sheetAt(box(40, 200, 120, 200), 700, phone);
     expect([long.hangs, long.y > 400, long.y + long.most]).toEqual([false, true, low]);
+  });
+});
+
+// Regression: beside two rats a Goon was left out of what a turn takes, for which of his blows comes is luck.
+describe("what a turn takes if nothing of it is stopped", () => {
+  it("counts whoever's blow is luck by the least and the most of them", () => {
+    const hit = (takes: number) => ({ signs: [], takes });
+    const rat = { foe: "rat", regular: { turns: [hit(0), hit(3), hit(6)] } }, goon = { foe: "goon", regular: { turns: [hit(0)], then: { line: "One of these.", moves: [hit(9), hit(4)] } } };
+    expect(unstopped([rat, goon] as unknown as readonly FightRow[], false, 3)).toEqual([{ takes: 0, most: 0, other: 0 }, { takes: 7, most: 12, other: 0 }, { takes: 10, most: 15, other: 0 }]);
   });
 });
 
@@ -257,6 +288,13 @@ describe("a list of the wiki's", () => {
     expect(few("No full stop here", 5)).toBe("No full stop here");
   });
 
+  // Regression (Only Skating, 2026-12-24): the page of Stale told its rule twice, once short and once to the letter.
+  it("tells of a word only what its rules to the letter leave out", () => {
+    const rules = ["The same card again in one line, or in one [[t:turn|turn]], counts half, then a quarter, then nothing.", "Land the line, and everything is fresh."];
+    expect(unsaid("The same card again counts half, then a quarter, then nothing.", rules)).toBeNull();
+    expect(unsaid("The same card again counts half, then a quarter, then nothing. Another card of its name counts in full.", rules)).toBe("Another card of its name counts in full.");
+  });
+
   // cardgames' lead, 2026-12-24: "one column of 168 with 120 px empty beside it: two of 138 would fit, or one as wide as the page".
   it("has cards as wide as fill its row, and one alone no wider than it reads well", () => {
     for (const leaf of [316, 390, 612, 1100, 1460]) {
@@ -358,17 +396,18 @@ describe("what a game draws in the wiki itself", () => {
 
   // Regression (the Starving Wolf's page, 2026-12-24): the row of a foe that picks its moves was empty, and "If you stop none
   // of it" counted the other foe alone.
-  it("shows in a foe's row what it picks its moves from, and adds up only the turns that are sure", () => {
+  it("shows what a foe picks its moves from once, in its row where that has room and else under the table, and counts it", () => {
     const hits = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
     const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
     const then = { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] };
-    const table = (turns: readonly unknown[]) => {
-      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: [hits(7), hits(6)] } }, { foe: "wolf", regular: { turns, then } }] }];
+    const table = (bear: readonly unknown[]) => {
+      const wolf = { foe: "wolf", regular: { turns: [], then } };
+      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: bear } }, wolf] }];
       const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights } as unknown as Entries, "e:wolf");
-      return { rows: m.split('class="wk-trow').slice(1).map((r) => r.split('class="wk-tsum')[0]!.includes("as the luck falls")), under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+/g) ?? [] };
+      return { told: m.split("as the luck falls").length - 1, under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
     };
-    expect(table([])).toEqual({ rows: [false, true], under: false, sum: [] });
-    expect(table([hits(3)])).toEqual({ rows: [false, true], under: false, sum: ["10"] });
+    expect(table([hits(7), hits(6), hits(5)])).toEqual({ told: 1, under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
+    expect(table([hits(7), hits(6)])).toEqual({ told: 1, under: true, sum: ["17 to 19", "16 to 18"] });
   });
 
   // Regression (Fieldstone's page, 2026-12-24): the sum of turn 1 counted a foe that comes in once nobody else is standing.

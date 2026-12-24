@@ -176,6 +176,8 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
  */
 /** A day off's night: its picture comes up out of the dark, and stands while a rest fills his bar; the morning comes in the office (Dawn.tsx). In ms at Normal. */
 const NIGHT = { comes: 240, turns: 1200 } as const;
+/** How wide the night's bar grows (style.ts `.heal-large`). */
+const NIGHT_BAR = 640;
 /** How long a case's picture with nothing said over it holds before it goes on. */
 const FOUND_MS = 2600;
 
@@ -243,6 +245,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const done = typing.chars >= total;
   const H = props.frame.size.h;
   const phone = props.frame.form === "phone";
+  const undo = undoPlace(props.frame);
   // The receipt stands in a column at the left, and the found thing and the words have the rest.
   const slipW = slip === null ? 0 : phone ? RUN_PHONE.receipt : 288;
   const left = his.column + (slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP));
@@ -265,7 +268,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
   const cardAt = left + (W - cardW) / 2;
   // At the page's foot the words end where UNDO stands, while it does.
-  const cardTo = (whole !== null || box !== null) && undoThere(snap) ? undoPlace(props.frame).x - 12 : Infinity;
+  const cardTo = (whole !== null || box !== null) && undoThere(snap) ? undo.x - 12 : Infinity;
   const short = total < 140;
   // The receipt stands beside the words, level with them; with none, at the page's edge: the middle is the picture's (what
   // was found, or the place itself: the man in the ice).
@@ -300,7 +303,8 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
             <Art assetKey={place} act={act} fit="fill" />
           </div>
           {dayOff && healed > 0 && (
-            <div className="night-heal">
+            // Over UNDO where the page is too narrow for the two beside each other: on a phone it lay on the bar's number.
+            <div className="night-heal" style={(props.frame.size.w + NIGHT_BAR) / 2 > undo.x ? { bottom: H - undo.y + 8 } : undefined}>
               <HealBar large heal={{ from: obs.run.hp - healed, to: obs.run.hp, max: obs.run.maxHp, ms: NIGHT.turns * pace }} />
             </div>
           )}

@@ -357,14 +357,15 @@ describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
   /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, and a press. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean }) {
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean }) {
     vi.useFakeTimers();
     const started: string[] = [];
     let painted = (_name: string) => {};
     const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
     // A template's own nodes go where it is put, and none are left for a second time.
     let left = ["files"];
-    const files = { src: "", querySelector: () => link };
+    const map = { src: "names" };
+    const files = { src: "", querySelector: (what: string) => (what.includes("importmap") ? (o.names === true && !started.includes(map.src) ? map : null) : link) };
     const on = new Map<string, () => void>();
     let come = !(o.reading ?? false);
     let here = () => {};
@@ -395,6 +396,14 @@ describe("the app's script", () => {
     expect(started).toEqual(["files"]);
     await painted("first-contentful-paint");
     expect(started).toEqual(["files", "a.js"]);
+  });
+
+  // Regression (2026-12-24): put in together with the files it names, the map came too late for a script the browser had kept.
+  // Its parts were asked for by names no file has, and the title of whoever came a second time answered no press.
+  it("has its import map in the page before any of its files", async () => {
+    const { started, painted } = page({ title: true, names: true });
+    await painted("first-contentful-paint");
+    expect(started).toEqual(["names", "files", "a.js"]);
   });
 
   it("starts once the title is seen, and once only", async () => {

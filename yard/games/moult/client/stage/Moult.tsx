@@ -3,7 +3,7 @@
 // pointed at, held by a finger or has the focus, the page shows the fight as it would then stand (`onPeek`, fight.tsx).
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -46,7 +46,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
   const smell = comes.length === 1 ? `${comes[0]!.name} smells it.` : `${comes.length < foes.length ? comes.length : comes.length === 2 ? "Both" : "All"} of them smell it.`;
   return [
     v.moult.health > 0 && `Costs ${v.moult.health} health.`,
-    `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double` : ""}: ${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}.`,
+    `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
     v.idle > 0 && `${v.idle} of it gives none this turn.`,
     cord > 0 && `${cord} of it is the Trophy Cord's.`,
     taken > 0 && `The other ${taken} Might goes to them.`,
@@ -89,9 +89,13 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
       <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={{ ...(tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }), ...(why === undefined ? {} : { "data-why": "" }) }} onPressed={off} style={{ width: "100%", height: phone ? 58 : 62, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
-          <span aria-label={`${pays + cord} Might`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
-            <Glyph name="grit" size={26} />
-            <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
+          <span aria-label={v.moult.gets === undefined ? `${pays + cord} Might` : `${pays} energy, ${pays} ${pays === 1 ? "card" : "cards"}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 26, lineHeight: 1 }}>
+            {(v.moult.gets === undefined ? ["grit"] : ["energy", "draw"]).map((glyph) => (
+              <Fragment key={glyph}>
+                <Glyph name={glyph} size={26} />
+                <span className={["display", ...(props.hardened ? ["m-pays"] : [])].join(" ")} style={{ display: "inline-block" }}>{pays}{cord > 0 && `+${cord}`}</span>
+              </Fragment>
+            ))}
           </span>
         </span>
         <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
@@ -109,10 +113,14 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
 const LIMBS_W = 144;
 /** Over a limb that goes as the turn ends. */
 const STRUCK = `<path d="M3 21L21 3" fill="none" stroke="${INK.vellum}" stroke-width="4.8" stroke-linecap="round"/><path d="M3 21L21 3" fill="none" stroke="${INK.hornDark}" stroke-width="2.6" stroke-linecap="round"/>`;
+const limbsSay = ({ brings, fewer }: MoultView): string =>
+  brings === undefined
+    ? `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}`
+    : `You draw ${brings === 1 ? "a card" : `${brings} cards`} more each turn for each limb lost, and not one fewer. The first moult of a turn grows them all back. You never lose the last.${fewer < 0 ? ` You draw ${-fewer} more now.` : ""}`;
 function Limbs(props: { readonly v: MoultView; /** How many of them go if the turn ends as things stand: struck through, as her Shell has what is left of it beside it. */ readonly go: number }) {
   // Five stand as large as they are; with more they get smaller, and stay in their row.
-  const { limbs, lost, fewer } = props.v, { go } = props, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
-  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${go > 0 ? `If you end the turn now you lose ${go === 1 ? "one" : go}. ` : ""}${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` }, { page: "t:limb" });
+  const { limbs, lost } = props.v, { go } = props, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
+  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${go > 0 ? `If you end the turn now you lose ${go === 1 ? "one" : go}. ` : ""}${limbsSay(props.v)}` }, { page: "t:limb" });
   return (
     <span {...tip} data-limbs={limbs} data-go={go > 0 ? go : undefined} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}${go > 0 ? `, ${limbs - go} as you wake` : ""}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {/* As Shell has its word (the lead: "Limbs", in the same line at the same size, 2026-12-23). */}
@@ -188,7 +196,7 @@ export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" |
   // As she climbs out it runs down with her, and is not gone before her.
   const left = useSyncExternalStore(climbs.subscribe, climbs.get, climbs.get), pace = usePace(), on = useRolled(shell, left === null ? null : Math.max(shell, left), props.told, pace), now = cutOf({ ...v, shell: on });
   const was = useHardened(now, props.hardens), bar = useRef<HTMLDivElement>(null), pad = 8;
-  useFistsFly(bar, left !== null, fistsOn(now), pace);
+  useFistsFly(bar, left !== null, fistsOn(now), pace, now.gets);
   return (
     <div ref={bar} data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
       <style>{`${PAYS_CSS} ${BAR_CSS}`}</style>
