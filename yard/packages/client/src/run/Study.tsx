@@ -20,7 +20,9 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Listed } from "./CardRoom.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
-import { useKeptScroll } from "./kept-scroll.ts";
+import type { Good } from "./goods.ts";
+import { DEALT, drawn, useGoods } from "./goods.ts";
+import { useKeptScroll, visitOf } from "./kept-scroll.ts";
 import { CountPips, Fact, RunScreen } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { spare } from "../shared/layout/screens.ts";
@@ -64,6 +66,27 @@ function Upgrade(props: { readonly now: CardView; readonly actionKey: string | n
   );
 }
 
+/** How his cards are dealt from his deck to their places: from when, the last by when, each how long, in ms at Normal; and the one that stands large beside them after them. */
+const DEALS = { from: DEALT, last: 320, apart: 35, ms: 160 } as const;
+
+/** His cards on their way from his deck to where they lie on `grid`, as far down as the page shows them. */
+function dealt(grid: HTMLElement): readonly Good[] {
+  const page = grid.closest<HTMLElement>(".run-screen");
+  const deck = page?.querySelector(".his-block-at")?.getBoundingClientRect();
+  if (page === null || page === undefined || deck === undefined) return [];
+  const box = page.getBoundingClientRect();
+  const k = box.width / (page.offsetWidth || 1) || 1;
+  const slots = [...grid.querySelectorAll(".study-slot")].filter((s) => s.getBoundingClientRect().top < box.bottom);
+  const apart = Math.min(DEALS.apart, (DEALS.last - DEALS.from) / Math.max(1, slots.length - 1));
+  const cards = slots.flatMap((s, nth) => {
+    const r = s.getBoundingClientRect();
+    const from = `translate(${(deck.left + deck.width / 2 - r.left - r.width / 2) / k}px, ${(deck.top + deck.height / 2 - r.top - r.height / 2) / k}px) scale(${(0.6 * deck.width) / r.width})`;
+    return [...s.children].flatMap((c) => (c.matches("button") ? [...c.children] : [c])).flatMap(drawn).map((el) => ({ el, from, at: DEALS.from + apart * nth, ms: DEALS.ms }));
+  });
+  const large = page.querySelector(".beside-in");
+  return large === null ? cards : [...cards, { el: large, from: `translate(${(box.right - large.getBoundingClientRect().left) / k + 20}px, 0)`, at: DEALS.last, ms: DEALS.ms }];
+}
+
 /**
  * `look`: Study as entering would show it, the day off not yet taken (the owner, 2026-12-06): BACK for DONE, and the
  * first upgrade takes the day off (run/hub/dayoff.tsx's DayOffLook routes the press).
@@ -76,6 +99,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const closed = useClosed() !== null;
   const obs = props.look ?? snap.shown;
   const grid = useKeptScroll("study", obs, look);
+  useGoods(grid.ref, look ? `${snap.session}|${visitOf("study", obs)}` : null, dealt);
   const phone = props.frame.form === "phone";
   const { k: faceK, floor } = listFace(phone);
   if (obs === null || obs.screen.view !== "study") return null;

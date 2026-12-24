@@ -20,6 +20,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardUid, CardView } from "@yard/core";
 import { sound } from "../audio/door.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { inputKind } from "../shared/app/input.ts";
 import { paced } from "../shared/app/pace.ts";
 import { TURNED } from "../shared/timeline/durations.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -132,7 +133,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const tookFrom = (el: Element): Rect => ((r) => ({ ...r, x: r.x - g.panel.x, y: r.y - g.panel.y }))(drawnRect(el));
   /** A click of the mouse has lifted the card: it goes with it until the next, which puts it down where it lies, or anywhere else sends it home. */
   const goesAlong = (uid: CardUid, e: ReactMouseEvent<HTMLElement>) => {
-    if ((e.nativeEvent as PointerEvent).pointerType !== "mouse") return;
+    // Asked of the press and not of its click: Safari says of a finger's click that a mouse made it.
+    if (inputKind() !== "mouse") return;
     const took = tookFrom(e.currentTarget);
     const loose = arranger.of(p);
     const from = { x: e.clientX, y: e.clientY };

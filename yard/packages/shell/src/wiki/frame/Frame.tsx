@@ -10,7 +10,7 @@ import { useDesignBox, useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { hasCorner } from "../../app/corner.ts";
 import { inputKind } from "../../app/input.ts";
-import { TUTORIAL_TIP } from "../../app/starts.ts";
+import { tutorialTip } from "../../app/starts.ts";
 import type { Store } from "../../app/store.ts";
 import type { CardFace, GameShape, WikiFrame } from "../../game.ts";
 import { WhyLost } from "../../lookback/WhyLost.tsx";
@@ -197,7 +197,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const lost = useMemo(() => (asked === null ? null : { fight: asked.id, Button: WhyButton }), [asked]);
   // It lies over the page the wiki was opened on, and gives that back.
   const has = store.tutorial !== null && store.inTutorial() === null;
-  const tutorial = useMemo(() => (has ? { ...TUTORIAL_TIP, open: () => (wiki.close(), void store.openTutorial()) } : undefined), [store, has]);
+  const tutorial = useMemo(() => (has ? { ...tutorialTip(store), open: () => (wiki.close(), void store.openTutorial()) } : undefined), [store, has]);
   const why = useMemo(() => (state.why === null ? null : { reason: state.why.reason, state: { ...state.why, ...(game.wiki?.why?.(snap.model) ?? {}) } }), [state.why]);
   const difficulty = seen?.run?.difficulty ?? store.lastDifficulty;
   return (

@@ -278,11 +278,11 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
 type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onPointerEnter" | "onClick">;
 
 /** The case band's panel and its on-fill tabs, in the layout's pixels: where a big head's chips may not stand over it, nor a row's second line. */
-function bandRects(el: HTMLElement): Rect[] {
+function bandRects(el: HTMLElement, css = "[data-band], [data-band] .enc-tab"): Rect[] {
   const stage = el.offsetParent;
   if (!(stage instanceof HTMLElement) || stage.offsetWidth === 0) return [];
   const at = stage.getBoundingClientRect(), k = at.width / stage.offsetWidth;
-  return [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => e.getBoundingClientRect()).map((r) => ({ x: (r.left - at.left) / k, y: (r.top - at.top) / k, w: r.width / k, h: r.height / k }));
+  return [...document.querySelectorAll(css)].map((e) => e.getBoundingClientRect()).map((r) => ({ x: (r.left - at.left) / k, y: (r.top - at.top) / k, w: r.width / k, h: r.height / k }));
 }
 
 /**
@@ -315,7 +315,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over, loose: props.tail === undefined && after.length === 0 };
     // A row at a door is placed by its one line's height (ways.ts), whatever follows in it.
     const pays = payRect(m);
-    const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), m.layout.runBar, ...(pays === null ? [] : [pays])], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
+    // Nor does the second line of a row that has room in one lie on the rule's slip over it (Says.tsx, which keeps off the first).
+    const says = bandRects(el, '[data-region="says"][data-out]').filter((r) => r.y + r.h <= props.slot.foot - size.line);
+    const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), ...says, m.layout.runBar, ...(pays === null ? [] : [pays])], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
     if (fit === null || fit.key !== key || fit.lines !== now.lines || fit.slot.x !== now.slot.x || fit.slot.foot !== now.slot.foot || Math.abs(fit.left - now.left) > 0.5 || Math.abs(fit.k - now.k) > 0.001) setFit({ ...now, key });
   });
   const placed = fit !== null && fit.key === key;

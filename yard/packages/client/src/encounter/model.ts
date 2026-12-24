@@ -26,11 +26,11 @@ import { stepsOf } from "./beats.ts";
 import type { PairReader } from "./pairs.ts";
 import { pairReaders } from "./pairs.ts";
 import { payLines } from "./pays.ts";
-import { headLetters } from "./RuleSign.tsx";
+import { ruleWords } from "./RuleSign.tsx";
 import type { Serves } from "./serves.ts";
 import { servesOf } from "./serves.ts";
 import type { Telling } from "./telling.tsx";
-import { TELLER_LETTERS, tellingOf } from "./telling.tsx";
+import { tellerWords, tellingOf } from "./telling.tsx";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -196,7 +196,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const room = enc.mech?.["case"] as CaseView | undefined;
   const telling = tellingOf(obs.run);
   // One of the two lies out at a time.
-  const says = Math.max(room?.says === undefined ? 0 : room.says.line.length + headLetters(room), telling === null ? 0 : telling.line.length + TELLER_LETTERS);
+  // Both lie on the one slip, one after the other: there is room for the longer.
+  const [rule, tells] = [room?.says === undefined ? "" : ruleWords(room, room.says.line), telling === null ? "" : tellerWords(telling.line)];
+  const says = rule.length < tells.length ? tells : rule;
   const { near, tune } = (room?.now ?? {}) as { readonly near?: number; readonly tune?: string };
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
@@ -213,7 +215,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     purse: room?.sale?.pays === "gold",
     photo: photoOnPhone(obs.run) === "beside",
     pays: payLines(enc),
-    ...(says === 0 || enc.turn > 1 ? {} : { says, text: snap.settings.text }),
+    ...(says === "" || enc.turn > 1 ? {} : { says, text: snap.settings.text }),
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,

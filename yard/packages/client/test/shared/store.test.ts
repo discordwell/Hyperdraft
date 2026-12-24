@@ -1,7 +1,7 @@
 // The press path (SPEC §3.4, §6.3, §6.10): a new run shows the encounter at once
 // with its case's name over it; a press during a replay the player did not start skips
-// (4 times speed, then the end) and never reaches a control; commit buttons
-// ignore presses for 300 ms after such a replay; staging refuses a card past
+// (4 times speed, then the end) and never reaches a control, until his own turn
+// begins in it; commit buttons ignore presses for 300 ms after such a replay; staging refuses a card past
 // the spend limit and clears on a new turn; a lost run shows Room 9 first.
 
 import { describe, expect, it } from "vitest";
@@ -42,6 +42,37 @@ describe("the store", () => {
     expect(store.press(next)).toBe("inert");
     clock.advance(301);
     expect(store.press(next)).toBeNull();
+  });
+
+  // Regression (three Hard runs on film, 2026-12-24): after END TURN no card could be taken up until the last one had
+  // been dealt and every keepsake of the turn's start had done its thing, 0.8 seconds in which the hand lay there.
+  it("gives him his cards as his turn begins, and END TURN when the hand lies", () => {
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
+    clock.advance(400);
+    const emptyEnd = () => legalOf(store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!.key;
+    const toHisTurn = () => {
+      expect(store.press(emptyEnd())).toBeNull();
+      expect(store.interceptsInput()).toBe(true);
+      for (let t = 0; t < 20000 && store.interceptsInput(); t += 10) clock.advance(10);
+      expect(store.getSnapshot().busy).toBe(true);
+    };
+    toHisTurn();
+    expect(store.press(legalOf(store.getSnapshot().obs, "play")[0]!.key)).toBe("inert");
+    clock.advance(310);
+    expect(store.getSnapshot().busy).toBe(true);
+    expect(store.press(legalOf(store.getSnapshot().obs, "play")[0]!.key)).toBeNull();
+    clock.advance(5000);
+    toHisTurn();
+    clock.advance(310);
+    const turn = store.getSnapshot().obs!.screen;
+    expect([store.press(emptyEnd()), store.press(emptyEnd())]).toEqual(["skipped", "skipped"]);
+    expect(store.getSnapshot().busy).toBe(false);
+    expect(store.getSnapshot().obs!.screen).toEqual(turn);
+    expect(store.press(emptyEnd())).toBe("inert");
+    clock.advance(301);
+    expect(store.press(emptyEnd())).toBeNull();
   });
 
   it("refuses a card past the spend limit and clears the staging on a new turn", () => {

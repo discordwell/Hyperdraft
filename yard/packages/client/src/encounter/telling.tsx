@@ -29,8 +29,8 @@ const SIGN: { readonly [id: string]: (size: number) => ReactNode } = {
   big_sal: (size) => <Sym name="coin" size={size} />,
 };
 
-/** How many letters of its first two rows the photograph and that sign take the place of (styles.ts `.enc-says-teller`). */
-export const TELLER_LETTERS = 15;
+/** The sentence as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the photograph, two rows tall (styles.ts `.enc-says-teller`), and that sign are one long word. */
+export const tellerWords = (line: string): string => `${"#".repeat(15)} ${line}`;
 
 /** The photograph at the head of those words, and the sign after it. */
 export function TellerHead(props: { readonly telling: Telling; readonly act: number; /** The slip's letters, in pixels. */ readonly size: number }) {

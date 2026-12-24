@@ -9,7 +9,7 @@ import { relicsOffered } from "@yard/core";
 import type { Errand } from "../assets/ahead.ts";
 import { ahead, pictureErrand } from "../assets/ahead.ts";
 import type { Here } from "../assets/next.ts";
-import { actCardKeys, beatKeys, filesOf, inHand, nextFrom, receiptHead } from "../assets/next.ts";
+import { actCardKeys, filesOf, firstBeatKeys, inHand, nextFrom, receiptHead } from "../assets/next.ts";
 import { makeReady } from "../assets/ready.ts";
 import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
@@ -17,8 +17,8 @@ import type { Cutscene } from "./seam.ts";
 import type { Session } from "../session/session.ts";
 import { afterRun } from "../../run/end/after.ts";
 import { firstTime } from "../../run/starts.ts";
-import { slowLine } from "../../../../shell/src/art/line.ts";
 import { openingErrands, openingFirst, openingTold, untilTold } from "./opening-first.ts";
+import { opensAlone } from "./first-beat.ts";
 import { peopleFirst } from "./people-first.ts";
 import { BETWEEN, END_PEOPLE, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -93,12 +93,12 @@ export function installFetchAhead(store: Store): void {
     const title = code("the title's picture", TITLE_PICTURE);
     const pictures = filesOf(next.near, here.act).map(pictureErrand);
     const far = [code("the run's screens", BETWEEN), code("the wiki", WIKI), title, code("a run's end", END_PEOPLE), ...filesOf(next.far, here.act).map(pictureErrand)];
-    // A run's opening: on a slow line that has not brought the stage yet, before everything of the fight under it; else as
-    // soon as the fight stands, which its first beat takes a picture of.
+    // A run's opening: where it has the line to itself, before everything of the fight under it; else as soon as the fight
+    // stands, which its first beat takes a picture of.
     if (here.prologue === null) {
       story = null;
-      openingTold();
-    } else story ??= openingErrands(filesOf(next.story ?? [], here.act), STAGE.got() === null && slowLine());
+      if (snap.coming === null) openingTold();
+    } else story ??= openingErrands(filesOf(next.story ?? [], here.act), opensAlone());
     const tells = story === null ? [] : [{ ...code("the opening", OPENING), alone: false }, ...story];
     // Before a run the first scene's place has the line to itself, then what every run opens on, then each part of the code;
     // one that is asked for already opens before its place is seen. In a fight whose page is still to come its place has it,
@@ -107,7 +107,7 @@ export function installFetchAhead(store: Store): void {
     const scenes = (keys: readonly string[]): Errand[] => filesOf(keys, here.act).map(pictureErrand);
     const seen = enc !== null ? (awaited ? [{ name: `the place of ${enc.case.id} and its hand`, go: () => Promise.all(scenes([enc.stage.place.plate, ...inHand(enc.hand.map((c) => c.card))]).map((p) => p.go())) }] : []) : snap.coming === null ? pictures.splice(0, 1) : [];
     const place = seen.map((p) => ({ ...p, alone: true }));
-    const opens = here.encounter !== null ? [] : [{ name: "a run's first words", alone: true, go: () => Promise.all([OPENING.load(), ...filesOf(beatKeys({ phase: "black" }), here.act).map((url) => pictureErrand(url).go())]) }];
+    const opens = here.encounter !== null ? [] : [{ name: "a run's first words", alone: true, go: () => Promise.all([OPENING.load(), ...filesOf(firstBeatKeys(here.profile), here.act).map((url) => pictureErrand(url).go())]) }];
     const scene = [...opens, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures];
     ahead.want([...first, ...place, ...(openingFirst() ? tells : []), ...scene], far, [...tells, ...pictured, ...(here.encounter === null ? [] : [code("the run's screens", BETWEEN)]), ...filesOf(next.soon, here.act).map(pictureErrand)]);
     // What he is offered next is a second away and holds the page up: it waits behind nothing. Nor do the pictures between

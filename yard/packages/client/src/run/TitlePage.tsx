@@ -267,8 +267,8 @@ function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readon
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = run?.over ?? null;
   const phone = useFrameNow()?.form === "phone";
-  // While a button asks, it alone is lit.
-  const lit = asked?.on ?? litOf(props);
+  // While a button asks, it alone is lit, and so is the one he has pressed until what it leads to comes.
+  const lit = props.pressed ?? asked?.on ?? litOf(props);
   const button = (control: Press) => ({ control, pressed: props.pressed === control, primary: lit === control, onClick: () => press(control) });
   const begins = (on: Begins) => ({
     ...button(on),
