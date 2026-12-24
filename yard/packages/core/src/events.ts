@@ -132,6 +132,10 @@ export type GameEvent =
   | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true; readonly goaded?: true }
   /** Pin It on Him: `n` wilds go to the case when it falls or you make it flee, `total` with what was on it already. */
   | { readonly e: "pinned"; readonly enemy: EnemyUid; readonly n: number; readonly total: number }
+  /** You mean to sleep on it: end the turn with none of its spend limit used, and next turn counts twice what you spend, or `all` that goes on the case. */
+  | { readonly e: "sleepsOn"; readonly all: boolean }
+  /** You slept on it: it counts twice from here to the end of the turn. */
+  | { readonly e: "countsTwice"; readonly all: boolean }
   /** It is gone, and its wilds go to the case now: the `placed` after it. */
   | { readonly e: "pinPaid"; readonly enemy: EnemyUid; readonly n: number }
   // The case (rules 21-45, 60-62)

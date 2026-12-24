@@ -231,6 +231,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // His name goes up on the wall; what he pays is heard as it goes home.
   pinned: () => one("card.clip"),
   pinPaid: "silent",
+  sleepsOn: () => one("card.clip"),
+  countsTwice: () => one("ui.drawer"),
   // Gold has its own event and its coins.
   answered: (e) => (e.card === null ? none : one("card.clip")),
   hunch: () => one("case.hunch", { note: 0, duck: { db: -6, holdMs: 300 } }),

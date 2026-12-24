@@ -6,7 +6,7 @@ import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fir
 import type { HookEvent } from "@yard/core";
 import { givesWay, renew } from "./lays.ts";
 import { stepComplete, stepDone } from "./progress.ts";
-import { fillWilds, placeHeld } from "./spend.ts";
+import { fillWilds, placeHeld, twiceOver } from "./spend.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 
 /**
@@ -118,7 +118,7 @@ function payPins(es: EncSim): void {
     if (rest.length === 0) delete es.enc.pinsDue;
     else es.enc.pinsDue = rest;
     if (due === undefined) return;
-    es.log.emit({ e: "pinPaid", enemy: due.enemy, n: due.n });
+    es.log.emit({ e: "pinPaid", enemy: due.enemy, n: twiceOver(es, due.n) });
     fillWilds(es, due.n);
   }
 }

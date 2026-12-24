@@ -27,7 +27,7 @@ import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { closesAfterBlows } from "./enemy-turn.ts";
-import { startPlayerTurn } from "./turn.ts";
+import { spentNone, startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
@@ -304,6 +304,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
     return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
   if (nobodyToCall(es, face.effect)) return "nobody is left to come in";
+  if (face.effect.some((op) => op.op === "sleepOn") && !spentNone(es)) return (enc.turnState.answered ?? 0) > 0 ? "you have used some of your spend limit this turn" : "you can spend nothing this turn anyway";
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
   return mechRefusal(es, uid, face);
 }

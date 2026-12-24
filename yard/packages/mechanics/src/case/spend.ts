@@ -25,6 +25,9 @@ export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tun
   return 0;
 }
 
+/** So many wilds on their way to the case, as they count this turn: twice where everything does (Sleep on It, core `TurnState.twice`). */
+export const twiceOver = (es: EncSim, wilds: number): number => (es.enc.turnState.twice === "all" ? 2 * wilds : wilds);
+
 /** A Hunch of so many wilds is had: said, and what watches for one happens. Placing the wilds is the caller's. */
 function haveHunch(es: EncSim, wilds: number): void {
   es.log.emit({ e: "hunch", wilds });
@@ -36,7 +39,7 @@ export function getHunch(es: EncSim): void {
   const hunch = hunchRule(es);
   if (hunch.threshold > 5) return;
   const wilds = hunch.wilds + staticTotal(es, "hunchBonus");
-  haveHunch(es, wilds);
+  haveHunch(es, twiceOver(es, wilds));
   if (es.enc.outcome === null) fillWilds(es, wilds);
 }
 
@@ -71,7 +74,7 @@ export function floorWilds(es: EncSim, spent: number): number {
     if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);
     if (m.wilds !== undefined && spent >= floor.minSpent) wilds = Math.max(wilds, m.wilds);
   }
-  return spent >= minSpent ? wilds : 0;
+  return spent >= minSpent ? twiceOver(es, wilds) : 0;
 }
 
 /** Whether a turn that spent this many gets the Floor's wild where its cards fit too (`floorRule` fits: the Loaded Dice). */
@@ -135,7 +138,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const block = cards.length > 0;
   if (block) log.open("spend", "spend");
   // V34c (Rosa's Tab, 2026-12-04): from step 1 a spent card with dead symbols shows 1 wild, so Hunch reads no kind from it.
-  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? ["wild"] : effectiveSymbols(es, c.uid)));
+  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? deadShows(es) : effectiveSymbols(es, c.uid)));
   // F2: each spent card's `cardSpent` triggers read the symbols it was spent with.
   const shows = new Map([...spent, ...both].map((c, i) => [c, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
@@ -144,7 +147,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
 
   // Step 3. What was spent in the middle of the turn over the limit counts here and for the Floor as if it were spent now.
   const early = enc.turnState.early ?? [];
-  const hunch = hunchWilds([...perCard, ...early], hunchRule(es), staticTotal(es, "hunchBonus"));
+  const hunch = twiceOver(es, hunchWilds([...perCard, ...early], hunchRule(es), staticTotal(es, "hunchBonus")));
   if (hunch > 0) haveHunch(es, hunch);
   const pooled = enc.turnState.pooledWilds ?? 0;
   enc.turnState.pooledWilds = null;
@@ -219,8 +222,11 @@ function fireFirsts(es: EncSim, shows: readonly CardSymbol[]): void {
   for (const waited of firstSeen(es, shows)) fireAtOnce(es, { on: "symbolSpent" }, waited);
 }
 
+/** What a card with dead symbols is spent for where it may be (V34c): 1 wild, which counts like any symbol. */
+const deadShows = (es: EncSim): readonly CardSymbol[] => (es.enc.turnState.twice === undefined ? ["wild"] : ["wild", "wild"]);
+
 /** The symbols a card of the hand goes on the case with: 1 wild for one with dead symbols, where those may be spent (V34c). */
-const spentShows = (es: EncSim, held: HandCard): readonly CardSymbol[] => (held.dead === true && hasStatic(es, "deadSpendWild") ? ["wild"] : effectiveSymbols(es, held.uid));
+const spentShows = (es: EncSim, held: HandCard): readonly CardSymbol[] => (held.dead === true && hasStatic(es, "deadSpendWild") ? deadShows(es) : effectiveSymbols(es, held.uid));
 
 /** The word of a card that has you spend one now, over the limit (core `Mechanic.handChoice`; ops/spendBeside.ts). */
 export const SPEND_NOW = "spend";
@@ -304,10 +310,11 @@ export function giveOver(es: EncSim, uid: CardUid, to: EnemyUid): void {
  * Rule 38 (Fill N, Press Card, Deduce): N wilds placed now like spent symbols,
  * except during rule 21 steps 2 and 3, when they join the turn's symbols
  * (V15). With `on: "optional"` they go on the open optional step instead, up
- * to its size, at once; with `"open"`, no more than the steps open now still ask.
+ * to its size, at once; with `"open"`, no more than the steps open now still ask. Each counts twice where everything does.
  */
-export function fillWilds(es: EncSim, n: number, on: "case" | "optional" | "open" = "case"): void {
-  if (on === "open") return fillWilds(es, Math.min(n, openRoom(es)));
+export function fillWilds(es: EncSim, fills: number, on: "case" | "optional" | "open" = "case"): void {
+  const wilds = twiceOver(es, fills);
+  const n = on === "open" ? Math.min(wilds, openRoom(es)) : wilds;
   if (n <= 0) return;
   if (on === "optional") return fillOptional(es, n);
   const ts = es.enc.turnState;

@@ -209,7 +209,7 @@ const ACT_PLATE: Readonly<Record<number, string>> = { 1: "bg_alley", 2: "bg_alle
 const CARD_STANDIN: Readonly<Record<string, string>> = { haymaker: "card_haymaker", shot_of_rye: "card_rye" };
 
 /** Cards not painted yet: each shows the painted moment nearest its own, of a card no run is offered any more, until its picture comes. */
-const CARD_FROM: Readonly<Record<string, string>> = { drunk_and_disorderly: "last_call", crack_wise: "red_eye", come_on_in: "plant_a_tail", pin_it_on_him: "sweat_him" };
+const CARD_FROM: Readonly<Record<string, string>> = { drunk_and_disorderly: "last_call", crack_wise: "red_eye", come_on_in: "plant_a_tail", pin_it_on_him: "sweat_him", sleep_on_it: "same_time_tomorrow" };
 
 function standinFacing(name: string | null): Facing {
   return name !== null && name.startsWith("detective") ? "right" : "left";
