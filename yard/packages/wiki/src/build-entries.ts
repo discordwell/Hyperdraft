@@ -77,7 +77,7 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker): { rea
   const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
   const pages = [
-    ...(terms.pages ?? []).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };
@@ -133,7 +133,7 @@ export function buildEntries(from: EntriesFrom): Entries {
   const foeFrom = { game, own, read: from.read, parts: wiki.own.enemyParts, fightParts: wiki.own.caseParts, health: wiki.own.health, unsaid: new Set([...(terms.unsaid ?? []), ...(own.unsaid ?? [])]), comesBack: wiki.comesBack ?? {} };
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));
-  const m = markerOf(goals, byName);
+  const m = markerOf(goals, byName, new Set(own.everyday ?? []));
   const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), own.groupOf);
   const seen = from.plan === undefined ? new Map<Address, readonly number[]>() : seenBy(from.plan);
 
@@ -171,7 +171,7 @@ export function buildEntries(from: EntriesFrom): Entries {
     relics: relicsOf(game, own, m).map((x) => known("r", thing("r", x))),
     events: (own.events ?? []).map((v) => known("v", eventBy(m, v))),
     eventKinds: own.eventKinds ?? [],
-    stops: (own.stops ?? []).map((s) => known("s", { ...s, ...(s.text === undefined ? {} : { text: s.text.map((x) => m.mark(x, `s:${s.id}`, 1)) }) })),
+    stops: (own.stops ?? []).map((s) => known("s", { ...s, ...(s.text === undefined ? {} : { text: s.text.map((x) => m.mark(x, s.word === undefined ? `s:${s.id}` : `t:${s.word}`, 1)) }) })),
     words: words.map((x) => known("t", x)),
     wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),

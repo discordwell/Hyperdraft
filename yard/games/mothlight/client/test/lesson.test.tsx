@@ -13,16 +13,14 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Step } from "../../../../packages/shell/src/lesson/lead.ts";
 import { opens, played, told } from "../../../../packages/shell/src/lesson/lead.ts";
-import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
-import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
-import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
-import { writeGuide } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { lessonDue, lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
 import { WICK_TUNING } from "../../mechanics/wick.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { isDue } from "../lesson/page.tsx";
+import { passLesson } from "../lesson/page.tsx";
 import type { Water } from "../lesson/waters.ts";
 import { lesson } from "../lesson/waters.ts";
 
@@ -97,9 +95,10 @@ describe("the first lesson on the page", () => {
   const box = boxFor({ w: 1440, h: 900 }, "desk");
   if (!box.ok) throw new Error("no box");
   /** A run just begun, by whoever this device remembers. */
-  const begun = (storage = memoryStore()) => {
+  const begun = (storage = memoryStore(), before = (_: Store<GameShape>): void => {}) => {
     const clock = new ManualClock(), store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer }), any = store as unknown as Store<GameShape>;
     store.setSettings({ speed: "instant" });
+    before(any);
     store.newRun("regular", { seed: 1, intro: false });
     const press = async (what: RegExp) => {
       store.press(store.getSnapshot().legal.find((l) => what.test(l.key))!.key);
@@ -110,21 +109,14 @@ describe("the first lesson on the page", () => {
     return { store, any, press, draw };
   };
 
-  it("comes to a first run before its lanterns, and to nobody who has played or met the guide", async () => {
-    const first = begun();
-    expect(isDue(first.any)).toBe(true);
-    expect(first.draw()).not.toContain("Take one with you");
-    await first.press(/^takeRelic:/);
-    expect(isDue(first.any)).toBe(false);
-
-    const played = memoryStore(), met = memoryStore();
-    writePast(played, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
-    writeGuide(met, client.ns, 1);
-    for (const known of [played, met]) {
-      const again = begun(known);
-      expect(isDue(again.any)).toBe(false);
-      expect(again.draw()).toContain("Take one with you");
-    }
+  // The owner, 2026-12-24: a tutorial "that you can click on". It came by itself until then.
+  it("comes to nobody unasked: a first run begins at its lanterns, and no water lies over its first fight", async () => {
+    const { store, any, press, draw } = begun(memoryStore(), passLesson);
+    expect(draw()).toContain("Take one with you");
+    await press(/^takeRelic:/);
+    await press(/^travel:/);
+    expect(store.obs()?.screen.view).toBe("encounter");
+    expect([lessonDue(any, store.obs()!), store.lesson()]).toEqual([false, null]);
   });
 
   it("goes through its waters, gives one back that went wrong, and leaves the run as it stood", async () => {
@@ -154,7 +146,7 @@ describe("the first lesson on the page", () => {
     expect(store.lesson()).toMatchObject({ at: 2, good: true });
     go("Done");
     expect([store.lesson(), store.obs()]).toEqual([null, run]);
-    expect([lessonLeft(any), isDue(any)]).toEqual([true, false]);
+    expect(lessonLeft(any)).toBe(true);
     expect(draw()).toContain("Take one with you");
   });
 });

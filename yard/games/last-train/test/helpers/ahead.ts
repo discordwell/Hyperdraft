@@ -6,7 +6,7 @@
 import { expect } from "vitest";
 import type { Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { legalAction, step } from "../../../../packages/core/src/index.ts";
-import type { PlayNow, TurnAhead } from "../../mechanics/train/forecast.ts";
+import type { Gone, PlayNow, TurnAhead } from "../../mechanics/train/forecast.ts";
 import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
 import type { AshState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
@@ -135,12 +135,21 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   return sure;
 }
 
+/** Holds which of the carriages that burned up have their card come back to the hand as the turn after starts: a full hand takes no more. */
+function heldBack(game: Game, where: string, burned: readonly Gone[], after: GameState, events: readonly LogEntry[]): void {
+  if (!burned.every((g) => g.sure)) return;
+  const back = flat(events).flatMap((e) => (e.e === "mech" && e.by === TRAIN && e.ev === "returned" ? [e.about!.card as number] : []));
+  const full = encOf(after)!.piles.hand.length >= game.content.economy.handCap;
+  for (const g of burned) if (!full || !g.back) expect(`${g.card} back ${back.includes(g.card)}`, where).toBe(`${g.card} back ${g.back}`);
+}
+
 /** Holds what a reading says of the fires to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
 export function holdFire(game: Game, where: string, a: TurnAhead, before: GameState, d: ReturnType<typeof done>): number {
   const at = (when: "this" | "next") => (a.fire?.gone ?? []).filter((g) => g.at === when);
   const now = burnsOf(before, d.events);
   if (now.clear && at("this").every((g) => g.sure)) expect(now.gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
   if (encOf(d.state) === null || encOf(d.state)!.pending !== null) return 0;
+  heldBack(game, where, at("this"), d.state, d.events);
   const r = step(game, d.state, { t: "endTurn", payload: "" });
   if (!r.ok) throw new Error(`${where}: the engine refuses the plain end after it`);
   // The Boiler can fell Daisy before the fires count.
@@ -150,6 +159,7 @@ export function holdFire(game: Game, where: string, a: TurnAhead, before: GameSt
   // A card off the draw pile may set one alight, or put one out.
   if (at("next").every((g) => g.sure) && a.heat.sure) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
   if (at("next").every((g) => g.sure)) for (const g of at("next")) expect(gone.find((o) => o.card === g.card)?.fells.filter((uid) => a.fire!.foes![String(uid)]?.sure), `${where}: fells`).toEqual(g.fells);
+  if (encOf(r.state) !== null && encOf(r.state)!.pending === null) heldBack(game, `${where}, a turn later`, at("next"), r.state, r.events);
   for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
     const n = hp.get(Number(uid)) ?? 0;
     if (f.sure) expect(`${where}: foe ${uid} once they burn ${n}`).toBe(`${where}: foe ${uid} once they burn ${f.n}`);

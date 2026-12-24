@@ -8,7 +8,7 @@
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EncounterView, EventBlock, GameEvent, GameState, HabitFace, LogEntry, Observation, PartView, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, faceOf, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, faceOf, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
@@ -92,29 +92,20 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
   return false;
 }
 
-/**
- * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
- * pile or into `revealed`, no shuffle, no new intent, no arrival, no new turn, no end of the fight or the run.
- */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-/** The moult: hers to take back and to press through, as a play is. */
+/** The moult, hers to take back and to press through as a play is; and an answer at an event, or a jar bought. */
 const isMoult = (a: Action): boolean => a.t === "mech" && a.id === MOULT;
-/** A foe that smells her changes what it shows; the page said so before the press (`Tried.climb`), so it reveals nothing. */
-function reveals(e: GameEvent, moulted = false): boolean {
-  switch (e.e) {
-    case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
-    // A move that is only taken from it (it eats, `hesitate`) is no news either.
-    case "intent":
-      return !moulted && !e.hesitate;
-    case "shuffled":
-    case "arrived":
-    case "turnStarted":
-    case "encounterEnded":
-    case "runEnded":
-      return true;
-    default:
-      return false;
+/** What a step showed her. A foe that smells her changes what it means to do as she moults; the page said so before the press (`Tried.climb`), so that is no news. */
+const news = (a: Action, log: readonly LogEntry[]): readonly LogEntry[] =>
+  isMoult(a) ? log.flatMap((x): readonly LogEntry[] => ("block" in x ? [{ ...x, children: [...news(a, x.children)] }] : x.e === "intent" ? [] : [x])) : log;
+
+/** What a choice at a stop is called on its page, where the chassis has another word for it. */
+function nameAtStop(obs: Tried, a: Action, key: string): string | null {
+  switch (a.t) {
+    case "offDuty": return a.what === "rest" ? "Sleep" : a.what === "study" ? "Upgrade a card" : null;
+    case "skipCard": return "Take none";
+    case "leaveRelic": return "Leave it";
+    case "mech": return [...(obs.event?.choices ?? []), ...(obs.event == null ? [] : [obs.event.leave])].find((c) => c.key === key)?.label ?? null;
+    default: return null;
   }
 }
 
@@ -398,14 +389,16 @@ export const engine: Engine<Shape> = {
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   name: (obs, key) => {
     const said = spokenName(obs, key as string), a = obs.legal.find((l) => (l.key as string) === key)?.action;
-    if (a === undefined || obs.screen.view !== "encounter") return said;
+    if (a === undefined) return said;
+    if (obs.screen.view !== "encounter") return nameAtStop(obs as Tried, a, key) ?? said.replace(/^Remove (.+) for (\d+)$/, "Take out $1 for $2");
     if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
     return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   // The log a player reads says when a turn starts with a rule, not its number.
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map(inOurWords),
   own: (action) => OWN.has(action.t) || isMoult(action),
-  undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
+  // In a fight a play that showed nothing; at a stop whatever she chose there, till she sets out for the next one (core `takesBack`).
+  undoable: (action, log, before) => takesBack(played(before), before, action, news(action, asBlocks(log))),
   // The cards given to a card that asks for them go back into the hand with it, at one press.
   undoSpan: (keys) => {
     let from = keys.length - 1;

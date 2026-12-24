@@ -49,7 +49,9 @@ describe("a sign", () => {
       for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
         // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
         const over = (glyph: string) => (encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => ({ e, chips: (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph) }));
-        const next = new Map(over("winds").map(({ e, chips: drawn }): [number, readonly string[]] => {
+        // A blow further off has its number, and how many turns off it is stands before it.
+        const further = new Set(over("inTurns").filter((x) => x.chips.length > 0).map((x) => x.e.uid));
+        const next = new Map(over("winds").filter((x) => !further.has(x.e.uid)).map(({ e, chips: drawn }): [number, readonly string[]] => {
           expect(drawn.length, `${id} turn ${turn}, ${e.name}`).toBeLessThan(2);
           expect(drawn.filter((c) => c.n !== null), `${id} turn ${turn}, ${e.name}`).toEqual([]);
           return [e.uid as unknown as number, drawn.flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`))];
@@ -101,9 +103,9 @@ describe("the note of a blow", () => {
     }
     // The Headsman's sway was -3 damage: the hurdle halves his cut too, and it was taken off whole.
     expect(blows.filter((b) => b.n! < 0)).toEqual([]);
-    const halved = blows.filter((b) => b.says.includes("Hurdle"));
+    const halved = blows.filter((b) => b.says.includes("Bit of Fence"));
     expect(halved.length).toBeGreaterThan(50);
-    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Wattle Hurdle halves it this once, as long as you stay Soft\./);
+    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Bit of Fence halves it this once, as long as you stay Soft\./);
   });
   // 14 stood over his head and at her feet, and 7 came.
   it("has the Headsman's cut as it lands, over his head and at her feet", () => {

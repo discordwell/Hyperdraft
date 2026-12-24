@@ -22,6 +22,7 @@ import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
+import { isKept } from "../ui/kept-press.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
@@ -834,7 +835,8 @@ export function App() {
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
-        if (!swallowClick.current && !early && !store.waits) return;
+        // One kept for this page while it came is a press of its own (ui/kept-press.ts).
+        if ((!swallowClick.current || isKept(e.nativeEvent)) && !early && !store.waits) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();

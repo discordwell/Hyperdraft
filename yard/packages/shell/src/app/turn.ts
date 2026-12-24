@@ -21,8 +21,9 @@
 // (`GameClient.needs`): it stands on the glass as it did, `data-waits` on the page's root for the game's sheet, and then the turn begins.
 //
 // Until the browser has its picture the page that goes is the one on the glass, so React goes on reading the store as that
-// page had it (`Store.page`), whatever comes meanwhile; presses and keys go nowhere (`Store.turning` "goes"), and the page's
-// clock stands, so the page that comes begins at its beginning however long it took to draw.
+// page had it (`Store.page`), whatever comes meanwhile; keys go nowhere (`Store.turning` "goes"), a press is kept for the page
+// that comes where it was meant for it (ui/kept-press.ts), and the page's clock stands, so the page that comes begins at its
+// beginning however long it took to draw.
 
 import { flushSync } from "react-dom";
 import { letGo } from "../art/coming.ts";
@@ -30,6 +31,7 @@ import type { GameClient, GameShape, Speed, Views } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
+import { byHand } from "../ui/kept-press.ts";
 import type { Snapshot, Store } from "./store.ts";
 
 /** What stands on the glass: the page, and what lies over it. */
@@ -200,6 +202,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     if (store.turning !== null) world!.dress(null);
     unseen = mine;
     store.turning = "goes";
+    store.turnedBy = byHand(lastPress(), performance.now());
     const go = clock.stand();
     const change = () => {
       if (!goes || mine !== turns) return;

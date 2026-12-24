@@ -69,6 +69,20 @@ describe("the session's run", () => {
     s.act("end");
     expect(s.undoDepth()).toBe(0);
   });
+  it("leaves the ship that was lost to the next run, and one that was saved before that has none", () => {
+    const { state, keys } = played((s) => s.end === "lost");
+    const store = memoryStore();
+    const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "hard", variant: null }, { mode: "run", store, profile: engine.profiles.parse(null) });
+    expect(s.obs().lost).toBeUndefined();
+    for (const key of keys) expect(s.act(key).ok, key).toBe(true);
+    const kept = readSlot<Shape>(store, now);
+    const profile = engine.profiles.parse(kept.kind === "ok" ? copy(kept.envelope.profile) : null);
+    expect(profile.lost).toEqual({ deck: state.deck, parts: state.parts });
+    const next = Session.newRun<Shape>(game, { seed: 8, difficulty: "hard", variant: null }, { mode: "run", store, profile });
+    expect(next.obs().lost?.parts).toEqual(state.parts);
+    expect(next.obs().lost?.deck.length).toBeGreaterThan(0);
+    expect(engine.profiles.parse({ lost: { deck: 3 } })).toEqual({ lost: null });
+  });
   it("refuses a key that is not legal", () => {
     expect(engine.step(inFight, "nothing" as ActionKey).ok).toBe(false);
   });

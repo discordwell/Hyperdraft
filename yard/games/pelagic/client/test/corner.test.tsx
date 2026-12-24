@@ -45,7 +45,7 @@ function storeOf(inner: GameState): Store<Shape> {
 
 const drawn = (store: Store<Shape>, box: DesignBox, node: ReactNode): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node)));
-const corner = (store: Store<Shape>, box: DesignBox): string => drawn(store, box, createElement(CornerLayer, { box, panel: null, inert: false }));
+const corner = (store: Store<Shape>, box: DesignBox): string => drawn(store, box, createElement(CornerLayer, { box, fight: false, panel: null, inert: false }));
 const pageOf = (store: Store<Shape>, box: DesignBox): string => drawn(store, box, createElement(Page, { box }));
 const drawer = (store: Store<Shape>): string | null => store.getSnapshot().shell.drawer;
 /** Each sign and where it stands, in the order they stand in. */

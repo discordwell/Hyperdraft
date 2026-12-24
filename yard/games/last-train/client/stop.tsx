@@ -26,7 +26,7 @@ import { game } from "../content/index.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { isRider } from "../content/riders.ts";
 import { STOP_SCENES } from "../content/seams.ts";
-import type { StopNow, Way } from "../mechanics/road/stops.ts";
+import type { StopNow, Way, WayWords } from "../mechanics/road/stops.ts";
 import { art } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
@@ -39,7 +39,7 @@ import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
 import { BAR_H, nameOfStop, oneOn } from "./chart.tsx";
 import { Milepost, postLay } from "./milepost.tsx";
-import { roadPage } from "./wiki.tsx";
+import { roadPage, standingPage } from "./wiki.tsx";
 import { PHONE_FACE } from "./phone/pages.tsx";
 import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
 import { backdropOf } from "./scene.tsx";
@@ -49,7 +49,7 @@ import { choiceOf, stopOf, wayKey, waysOf } from "./stopnow.ts";
 import { useWayOn } from "./way.tsx";
 import type { Staging, Stood } from "./staged.tsx";
 import { Wreck } from "./wreck.tsx";
-import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, trainWith } from "./staged.tsx";
+import { Front, Moving, ON_RAIL, PAINTED_LOW, Standing, moves, painted, shownOf, standsStill, trainWith } from "./staged.tsx";
 
 // ---- what the stop is ------------------------------------------------------------------------------------------------
 
@@ -184,7 +184,7 @@ export function givenMarks(gives: string, said: readonly string[] = []): { reado
   return { marks, text: text.join(" ") };
 }
 
-const MarkSaid = (props: { readonly mark: Mark; readonly px: number }) => (
+export const MarkSaid = (props: { readonly mark: Mark; readonly px: number }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", fontSize: props.px, lineHeight: 1.15 }}>
     <Glyph name={props.mark.glyph} size={Math.round(props.px * 1.1)} />
     {props.mark.text}
@@ -216,16 +216,13 @@ export function fittingIn(gives: string): string | null {
   return relic === undefined ? null : (relic.id as string);
 }
 
-/** The ground of a ticket that can't be taken now: grey, and as solid as the others, for its words are read too. */
-const SHUT = "color-mix(in srgb, var(--game-ink-bone) 58%, var(--game-ink-steel))";
-/** A choice's ticket: its name and what it asks, and what it gives. `bill`: what his bill takes, where the page says that at the card. `hp`: her health, which a price in it is said against. */
-export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean; readonly hp: number | null }) {
-  const { way: w, phone } = props;
-  const px = WAY_PX[phone ? "phone" : "desk"];
+/** What a choice asks and gives in its own words, in signs and numbers where it has them: on its ticket here, and in the map's list of what stands at a stop ahead (told.tsx). `bill`: what his bill takes, where that is said elsewhere. `hp`: her health, which a price in it is said against. */
+export function WayTold(props: { readonly way: WayWords; readonly bill: string | null; readonly px: { readonly name: number; readonly words: number; readonly sign: number; readonly picture: number }; readonly near: boolean; readonly hp: number | null }) {
+  const { way: w, px, near } = props;
   const { marks, text } = givenMarks(w.gives, [...(props.bill === null ? [] : [props.bill]), `Give him ${w.asks}.`]);
   const fitting = fittingIn(w.gives);
   return (
-    <span data-ticket="" data-region="stop-way" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: phone ? 2 : 5, padding: phone ? "5px 8px" : "11px 15px", minHeight: phone ? TAP : 0, boxSizing: "border-box", borderRadius: "var(--radius)", background: w.can ? "var(--game-ink-bone)" : SHUT, color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", textAlign: "left", textTransform: "none", letterSpacing: 0 }}>
+    <>
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 10, rowGap: 2 }}>
         <span className="display" style={{ fontSize: px.name, lineHeight: 1.12 }}>{w.name}</span>
         <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} hp={props.hp} />
@@ -235,13 +232,13 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
           <Words text={w.short} />
         </span>
       )}
-      <span data-way-gives={w.gives} style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 10 }}>
+      <span data-way-gives={w.gives} style={{ display: "flex", alignItems: "center", gap: near ? 6 : 10 }}>
         {fitting !== null && (
           <span style={{ flex: "none", width: px.picture, height: px.picture }}>
             <Art artKey={`relic/${fitting}`} w={px.picture} h={px.picture} fit="contain" alt="" />
           </span>
         )}
-        <span style={{ display: "flex", flexDirection: "column", gap: phone ? 1 : 2, minWidth: 0 }}>
+        <span style={{ display: "flex", flexDirection: "column", gap: near ? 1 : 2, minWidth: 0 }}>
           {marks.length > 0 && (
             <span style={{ display: "flex", flexWrap: "wrap", columnGap: 16 }}>
               {marks.map((m) => (
@@ -256,6 +253,18 @@ export function Ticket(props: { readonly way: Way; readonly bill: string | null;
           )}
         </span>
       </span>
+    </>
+  );
+}
+
+/** The ground of a ticket that can't be taken now: grey, and as solid as the others, for its words are read too. */
+const SHUT = "color-mix(in srgb, var(--game-ink-bone) 58%, var(--game-ink-steel))";
+/** A choice's ticket: its name and what it asks, and what it gives. `bill`: what his bill takes, where the page says that at the card. `hp`: her health, which a price in it is said against. */
+export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean; readonly hp: number | null }) {
+  const { way: w, phone } = props;
+  return (
+    <span data-ticket="" data-region="stop-way" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: phone ? 2 : 5, padding: phone ? "5px 8px" : "11px 15px", minHeight: phone ? TAP : 0, boxSizing: "border-box", borderRadius: "var(--radius)", background: w.can ? "var(--game-ink-bone)" : SHUT, color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", textAlign: "left", textTransform: "none", letterSpacing: 0 }}>
+      <WayTold way={w} bill={props.bill} px={WAY_PX[phone ? "phone" : "desk"]} near={phone} hp={props.hp} />
     </span>
   );
 }
@@ -310,7 +319,7 @@ export function BilledCards(props: { readonly o: Observation; readonly cards: re
 }
 
 /** The cards his offers would nail a bill to, and what that takes: said once at the cards where every offer asks the same, else on each. */
-export function billsOf(stop: StopNow): { readonly cards: readonly number[]; readonly words: string | null } {
+export function billsOf(stop: { readonly ways: readonly WayWords[] }): { readonly cards: readonly number[]; readonly words: string | null } {
   const all = stop.ways.flatMap((w) => (w.bill === undefined ? [] : [w.bill]));
   const same = new Set(all.map((b) => b.words)).size === 1;
   return { cards: [...new Set(all.flatMap((b) => b.cards))], words: same ? all[0]!.words : null };
@@ -343,7 +352,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
   const { staging } = stopStaging(lt, stop, area, low, post === null ? 0 : left + post.right);
   const place = (
     <div style={{ position: "absolute", left: -left, right: -right, top: 0, bottom: 0 }}>
-      <Front s={staging} />
+      <Front s={props.model.back === true ? standsStill(staging) : staging} />
     </div>
   );
   if (stop.asking)
@@ -405,7 +414,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
                 </div>
               )}
               {choices.map((c, i) => (
-                <Choice key={c.payload} way={c} page={roadPage(stop.kind)} style={{ gridColumn: first + i, gridRow: 2, display: "grid" }}>
+                <Choice key={c.payload} way={c} page={standingPage(stop.key) ?? roadPage(stop.kind)} style={{ gridColumn: first + i, gridRow: 2, display: "grid" }}>
                   <Ticket way={c} phone={phone} bill={bills.words} hp={o.run.hp} />
                 </Choice>
               ))}

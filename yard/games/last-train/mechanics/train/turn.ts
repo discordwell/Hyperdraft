@@ -2,8 +2,9 @@
 //
 // `turnStarts`, once your Block has gone or been kept and before the draw:
 // 1. The turn's tally is fresh. What a card left until now is over.
-// 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back, come to the hand; those
-//    that will couple again leave the piles, so the draw takes none of them.
+// 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back (a carriage that burned
+//    up as the last turn ended among them), come to the hand, as many as it has room for; those that will couple again leave
+//    the piles, so the draw takes none of them.
 // 3. On the fight's first turn, the fight's start is heard. The foes are settled: what left with one that fell in their
 //    turn goes.
 //
@@ -21,6 +22,7 @@ import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding } from "./holds.ts";
+import { isBack } from "./lays.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
 
 export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
@@ -92,6 +94,7 @@ export function copyTrain(s: TrainState): TrainState {
       reached: { ...turn.reached },
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
+      ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
     },
     fight: {
       ...fight,
@@ -104,6 +107,7 @@ export function copyTrain(s: TrainState): TrainState {
       worn: { ...fight.worn },
       notes: { ...fight.notes },
       worked: { ...fight.worked },
+      ...(fight.blockLeft === undefined ? {} : { blockLeft: { ...fight.blockLeft } }),
     },
     lastRun: { ...s.lastRun },
     ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
@@ -116,7 +120,7 @@ export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, c
 
 export function turnStarts(ctx: TrainCtx): void {
   const { s, port } = ctx;
-  const played = s.turn.cards;
+  const { cards: played, returned: late } = s.turn;
   s.turn = freshTurn();
   s.fight.lately = s.fight.ended;
   s.fight.ended = 0;
@@ -124,10 +128,13 @@ export function turnStarts(ctx: TrainCtx): void {
   s.lasting = s.lasting.filter((l) => l.till === "fight");
   const back = holding(ctx, "handBack", 0);
   const promised = [...(back > 0 ? played.slice(-back) : []), ...s.next.hand];
-  for (const uid of promised) if (inPile(ctx, uid)) {
+  for (const uid of promised) if (port.room() > 0 && inPile(ctx, uid)) {
     port.toHand(uid);
+    isBack(ctx, uid);
     port.emit("returned", 0, { card: uid });
   }
+  // One that came back after her last turn had ended is back now.
+  for (const uid of late ?? []) if (port.hand().some((c) => c.uid === uid)) isBack(ctx, uid);
   s.next.hand = [];
   s.next.back = s.next.back.filter((b) => flatcarOf(ctx, b.card) === null && !s.hook.includes(b.card));
   for (const b of s.next.back) port.couple(b.card);

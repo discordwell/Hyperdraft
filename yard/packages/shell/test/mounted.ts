@@ -114,6 +114,8 @@ export async function mounted(node: ReactNode) {
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** All it says, as it stands now. */
     says: () => body.textContent,
+    /** Draws this in its place, as React would on a page that has changed. */
+    draw: (next: ReactNode) => root.render(next),
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */

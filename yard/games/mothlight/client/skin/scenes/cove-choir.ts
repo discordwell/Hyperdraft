@@ -13,7 +13,7 @@ const stone: Stuff = { color: "#7d7f92", under: "#3f4258", of: "stone", rough: 0
 const wood: Stuff = { color: "#7d5a44", under: "#3b2520", of: "wood", rough: 0.7 };
 
 /** Courses of cut stone, green and black where the water has stood on them. */
-const COURSES = /* glsl */ `
+export const COURSES = /* glsl */ `
   vec2 at = fine.xy / vec2(.86, .43); float row = floor(at.y); at.x += .5 * mod(row, 2.) + .13 * sin(row * 7.); vec2 in_ = fract(at), one = vec2(floor(at.x), row);
   float tone = hash3(vec3(one, 3.)), joint = min(min(in_.x, 1. - in_.x) * .86, min(in_.y, 1. - in_.y) * .43), rough_ = fibre(vec3(fine.xy * 2.6, fine.z * 2.6));
   float cut = smoothstep(.012, .045, joint + .010 * (rough_ - .5));
@@ -27,8 +27,8 @@ const WALL = -7.6, WINDOWS = [-1.62, 0.04, 1.7].map((x) => over(x, WALL)), WIDE 
 /** Half as wide as a window is, at a height of it. */
 const half = (y: number): number => (y <= SPRINGS ? WIDE : WIDE * sqrt(max(0, 1 - ((y - SPRINGS) / (APEX - SPRINGS)) ** 1.7)));
 
-function wall({ far, light }: Making): void {
-  const face = new THREE.Shape([[-17, -0.6], [17, -0.6], [17, 9], [-17, 9]].map(([x, y]) => new THREE.Vector2(x, y))), heap = new Heap();
+export function wall({ far, light }: Pick<Making, "far" | "light">): void {
+  const face = new THREE.Shape([[-17, -0.6], [27, -0.6], [27, 9], [-17, 9]].map(([x, y]) => new THREE.Vector2(x, y))), heap = new Heap();
   for (const x of WINDOWS) {
     const hole = new THREE.Path([new THREE.Vector2(x - WIDE, SILL), new THREE.Vector2(x + WIDE, SILL)]);
     times(25, (i) => { const y = mix(SPRINGS, APEX, i / 24); hole.lineTo(x + half(y), y); });
@@ -39,7 +39,8 @@ function wall({ far, light }: Making): void {
   far.add(heap.mesh(makeStuff(light, { ground: COURSES }), false));
 }
 /** What is left in the windows: their stone, the bars, and here and there a pane. */
-function tracery({ far, light, roll }: Making): void {
+/** `clear`: the window that has no glass left at all. */
+export function tracery({ far, light, roll }: Pick<Making, "far" | "light" | "roll">, clear = -1): void {
   const heap = new Heap(), pale: Stuff = { ...stone, color: "#8f95b4" }, bar: Stuff = { color: "#23233a", rough: 0.7, metal: 0.4 }, z = WALL - 0.35, panes = ["#4a7fc8", "#7a5ac0", "#3f9f9a", "#c08aa8", "#d8b46a"];
   for (const x of WINDOWS) {
     const round: V3[] = [[x - WIDE, SILL, WALL], [x - WIDE, 2, WALL], [x - WIDE, SPRINGS, WALL], ...Array.from({ length: 7 }, (_, i): V3 => { const y = mix(SPRINGS, APEX, (i + 1) / 8); return [x - half(y), y, WALL]; }), [x, APEX + 0.1, WALL]];
@@ -48,7 +49,7 @@ function tracery({ far, light, roll }: Making): void {
     for (const k of [-0.34, 0.34]) heap.limb(bar, [[x + k * WIDE, SILL, z], [x + k * WIDE, 3, z], [x + k * WIDE, SPRINGS + 1.35, z]], 0.034, 6, 6);
     for (let y = SILL + 0.72; y < APEX - 0.3; y += 0.72) heap.limb(bar, [[x - half(y), y, z], [x, y, z], [x + half(y), y, z]], 0.026, 4, 5);
     // Most of the glass is gone.
-    for (let y = SILL + 0.72; y < SPRINGS + 1; y += 0.72) for (const k of [-1, 0, 1]) if (roll() < (y > 3 ? 0.42 : 0.1)) {
+    for (let y = SILL + 0.72; y < SPRINGS + 1; y += 0.72) for (const k of [-1, 0, 1]) if (x !== WINDOWS[clear] && roll() < (y > 3 ? 0.42 : 0.1)) {
       const w = 0.33 * WIDE, top = min(half(y + 0.7), half(y)), a = max(-top, (k - 0.5) * 2 * w) + 0.03, b = min(top, (k + 0.5) * 2 * w) - 0.03, broken = roll();
       if (b > a) for (const [k0, k1] of [[0, 0.47], [0.53, 1]] as const) heap.sheet({ color: panes[Math.floor(roll() * 5)]!, rough: 0.3, glow: 0.2 + 0.2 * roll() }, 4, 2, (u, v): V3 => [x + mix(a, b, u), y + 0.03 + mix(k0, k1, 1 - v) * 0.66 * (broken < 0.45 || k0 === 0 ? 1 : mix(0.75, 1, abs(sin(u * 9 + y * 3)))), z + 0.02 * sin(u * 5 + v * 3)]);
     }
@@ -57,7 +58,7 @@ function tracery({ far, light, roll }: Making): void {
 }
 
 /** A pillar of eight shafts in one, its foot in the water. */
-function pillar(heap: Heap, x: number, z: number, r: number, high: number): void {
+export function pillar(heap: Heap, x: number, z: number, r: number, high: number): void {
   const shaft: Stuff = { ...stone, color: "#777c9c", under: "#3a3e5e", of: "ground" };
   heap.sheet(shaft, 48, 10, (u, v): V3 => { const a = u * TAU, k = r * (0.86 + 0.16 * abs(cos(a * 4)) ** 0.7); return [x + k * sin(a), high * (1 - v) - 0.2 * v, z + k * cos(a)]; }, (_x, y, _z, u) => [u * r * 6 + x, y, 0.3], true);
   for (const [y, k, h] of [[0.22, 1.35, 0.16], [0.40, 1.2, 0.12], [high - 0.08, 1.16, 0.10], [high + 0.12, 1.42, 0.2]] as const) heap.turned({ ...stone, color: "#8a8fae" }, [[r * k * 0.9, y - h / 2], [r * k, y - h / 4], [r * k, y + h / 4], [r * k * 0.88, y + h / 2]], x, 0, z, 24);

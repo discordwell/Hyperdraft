@@ -6,7 +6,7 @@ export const ASH_CARDS = {
   clinkers_rake: {
     name: "Clinker's Rake", rarity: "common", cost: [0, 0], paint: "ash", route: "ash",
     played: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9 }, { do: "draw", n: 1 }], else: [{ do: "hit", n: 3 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13 }, { do: "draw", n: 1 }], else: [{ do: "hit", n: 4 }] }]],
-    coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 7 }, { do: "draw", n: 1 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 10 }, { do: "draw", n: 1 }] }]],
+    coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 7 }, { do: "heat", n: 3 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 10 }, { do: "heat", n: 4 }] }]],
   },
   // It burns none, so the pan can stand full behind it turn after turn: with three in it 16 Block, with eight 31.
   ash_blanket: { name: "Ash Blanket", rarity: "common", cost: [1, 1], paint: "bone", route: "ash", played: [[{ do: "block", n: 3, per: "cinders", plus: 7 }], [{ do: "block", n: 4, per: "cinders", plus: 9 }]], coupled: [[{ do: "block", n: 2 }, { do: "on", hears: "burned", then: [{ do: "block", n: 6 }] }], [{ do: "block", n: 3 }, { do: "on", hears: "burned", then: [{ do: "block", n: 9 }] }]] },
@@ -45,6 +45,7 @@ export const ASH_CARDS = {
       [{ do: "hit", n: 3, per: "burnedFight", plus: 3 }],
     ],
   },
+  // One card for a Cinder: at two, a Highball fills the hand in any deck.
   shake_the_grate: {
     name: "Shake the Grate", rarity: "common", cost: [0, 0], paint: "ash",
     played: [
@@ -52,8 +53,8 @@ export const ASH_CARDS = {
       [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 9 }],
     ],
     coupled: [
+      [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 1 }] }],
       [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 2 }] }],
-      [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 3 }] }],
     ],
   },
   smoke_signals: {

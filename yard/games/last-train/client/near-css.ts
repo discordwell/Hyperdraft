@@ -32,6 +32,11 @@ export const NEAR_CSS = `
 [data-ware=""]:is(:focus-visible) [data-corners], [data-dropped] [data-corners] { opacity: 0; }
 @media (hover: hover) { [data-ware=""]:hover:not(:disabled) [data-corners] { opacity: 0; } }
 [data-forward]:has([data-took]) [data-corners] { opacity: 0; transition: none; }
+/* An offered card's sign for what it works with (needs.tsx): the thing solid on paper where her deck has the other side, its outline alone where it has not. */
+[data-need] { color: var(--game-ink-plum-deep); }
+[data-need="draws"][data-lit="yes"] [data-glyph] path { fill: currentColor; }
+[data-need][data-lit="no"] { color: var(--game-ink-bone); }
+[data-need][data-lit="no"] [data-glyph] path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 [data-brought] { transition: translate 160ms ease-out, filter 160ms ease-out; }
 [data-brought][data-dropped] { translate: var(--back) 0; filter: brightness(.55) saturate(.75); }
 /* The station: the tower and the shed come forward from their feet, their words lit under them on the platform's side. */

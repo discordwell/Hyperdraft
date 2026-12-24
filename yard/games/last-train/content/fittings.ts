@@ -49,8 +49,9 @@ export const FITTINGS = {
   nose_ring: { name: "Nose Ring", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 8 }] }], says: "Start each fight with {next} Block." },
   crash_helmet: { name: "Crash Helmet", rarity: "common", rules: [{ do: "on", hears: "lost", then: [{ do: "block", n: 4 }] }] },
   salt_lick: { name: "Salt Lick", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start each fight with {cows|cows} in the cab. They climb aboard the first card you couple." },
+  // 2026-12-24: Sand Dome before, a railwayman's word. Butter on the axles, and the first Drag slides off.
   sand_dome: {
-    name: "Sand Dome", rarity: "common",
+    name: "Butter Dish", rarity: "common",
     rules: [{ do: "on", hears: "coupled", first: 1, inFight: true, then: [{ do: "activate", who: "heard" }] }, { do: "while", what: "dragSlips", n: 2 }],
     says: "The first card you couple each fight activates once more. The first {dragSlips} Drag each fight do nothing.",
   },
@@ -58,6 +59,11 @@ export const FITTINGS = {
   turnstile: { name: "Turnstile", rarity: "common", rules: [{ do: "on", hears: "boarded", first: 1, inFight: true, then: [{ do: "hit", n: 12, to: "heard" }, { do: "throwOff", to: "heard" }] }], says: "The first foe to climb aboard each fight takes {hit} damage and is thrown off." },
   ticket_roll: { name: "Ticket Roll", rarity: "common", rules: [{ do: "while", what: "pickMore", n: 1 }] },
   cab_lantern: { name: "Cab Lantern", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }], says: "Gain {next} more energy on your first turn." },
+  breakfast_shovel: {
+    name: "Breakfast Shovel", rarity: "common",
+    rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", when: { count: "heat", least: 5 }, then: [{ do: "heal", n: 5 }] }],
+    says: "As each pass starts, generate {heat} Heat. After each fight, heal {heal} if you have {on#2.least} Heat or more.",
+  },
   // Uncommon.
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
   brass_bell: { name: "Cowbell", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "twice", who: { first: 1 } }] },
@@ -93,6 +99,7 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "couple", from: "discard", n: 1 }] }],
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
+  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to lay that turn." },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
   old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 10 }] }], says: "Gain {scrip} more money after each fight." },

@@ -187,7 +187,8 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   }
   if (beats.some((b) => b.beat === "hit")) s.blow = Math.max(s.blow ?? 0, at + tm.dur);
   if (!beats.every((b) => BESIDE.has(b.beat))) s.struck.clear();
-  else
+  // A scene may strike by itself (a carriage that burns up): who falls of it falls with it.
+  if (beats.every((b) => BESIDE.has(b.beat) || b.beat === "scenery"))
     for (const b of beats) {
       if (b.beat === "hit" && !b.blocked && b.amount > 0) s.struck.set(b.who, { by: laid, after: (b.after ?? 0) + blowPause(b) + KILL_GAP });
       else if (b.beat === "hit" || b.beat === "status" || b.beat === "guard" || b.beat === "heal") s.struck.delete(b.who);
@@ -503,8 +504,10 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       current = replay;
       const level = levelOf(motion());
       const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), before: replay.before ?? null, timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)), going: (who, how, kill) => (going === null ? null : going(who, how, kill)), plays: (uid) => plays?.(uid) ?? 0 } }, speed);
-      cues = laid.cues;
-      total = laid.total;
+      const cut = replay.stays === true ? laid.cues.findIndex((c) => c.beats.some((b) => b.beat === "cut" && b.same !== true)) : -1;
+      cues = cut < 0 ? laid.cues : laid.cues.slice(0, cut);
+      total = cut < 0 ? laid.total : laid.cues[cut]!.at;
+      if (cut >= 0) current = { ...replay, expected: cues.at(-1)?.view ?? view() };
       factor = speedFactor[speed];
       next = 0;
       t = 0;

@@ -10,12 +10,12 @@ const three = { room: "1_pier", foes: [400, 400, 400] };
 
 describe("the cards that ask for a second kind", () => {
   it("Rock Salt marks a foe as it is played, and every foe as it burns", () => {
-    const [marked, burned] = nums("rocksalt") as [number, number], s = fight(["rocksalt", "kindling", ...FILL], three), foes = page(s).enemies.length;
+    const [, marked, burned] = nums("rocksalt") as [number, number, number], s = fight(["rocksalt", "kindling", ...FILL], three), foes = page(s).enemies.length;
     expect(foes).toBeGreaterThan(1);
     expect(bleeding(play(s, "play:1:e1"))).toEqual([marked, ...Array(foes - 1).fill(0)]);
     expect(bleeding(play(s, "play:2", "chooseCard:1"))).toEqual(Array(foes).fill(burned));
     // Upgraded, it counts what has burned, itself with it.
-    expect(bleeding(play(fight(["rocksalt+", "kindling", ...FILL], three), "play:2", "chooseCard:1"))[0]).toBe(nums("rocksalt+")[1]! + nums("rocksalt+")[2]!);
+    expect(bleeding(play(fight(["rocksalt+", "kindling", ...FILL], three), "play:2", "chooseCard:1"))[0]).toBe(nums("rocksalt+")[2]! + nums("rocksalt+")[3]!);
   });
 
   it("St. Elmo's Fire comes back from the burned cards with the next turn, once, however often what is set happens", () => {
@@ -46,29 +46,32 @@ describe("the cards that ask for a second kind", () => {
     }
   });
 
-  it("Sandflies count the cards before them", () => {
+  it("Sandflies count the cards before them, and draw a card", () => {
     const [base, per] = nums("sandflies") as [number, number], s = withEnergy(fight(["sandflies", ...FILL]), 5);
     expect(marks(play(s, "play:1:e1"))).toEqual({ bleeding: base });
+    expect(hand(play(s, "play:1:e1"))).toHaveLength(hand(s).length);
     expect(marks(play(s, "play:2", "play:3", "play:1:e1"))).toEqual({ bleeding: base + 2 * per });
   });
 
-  it("Round the Lamp makes Fireflies brighter for the fight only on 1 energy left", () => {
-    const [made, , more] = nums("round") as [number, number, number], fly = nums("firefly")[0]!;
+  it("Round the Lamp makes Fireflies brighter for the fight, and more so on 1 energy left", () => {
+    const [made, some, more] = nums("round") as [number, number, number], fly = nums("firefly")[0]!;
     const told = (energy: number): string => { const s = play(withEnergy(fight(["round", ...FILL]), energy), "play:1"); expect(hand(s).filter((n) => n === "Firefly")).toHaveLength(made); return says(s, "Firefly"); };
-    expect(told(3)).toContain(`Deal ${fly} damage`);
+    expect(told(3)).toContain(`Deal ${fly + some} damage`);
     expect(told(2)).toContain(`Deal ${fly + more} damage`);
   });
 
-  it("Cold Current has every foe bleed once more, as the next turn starts", () => {
-    const [marked] = nums("current") as [number], s = play(quiet(fight(["current", ...FILL])), "play:1:e1");
+  it("Cold Current marks every foe, and has them bleed once more as the next turn starts", () => {
+    const [marked] = nums("current") as [number], s = play(quiet(fight(["current", ...FILL])), "play:1");
+    expect(bleeding(play(fight(["current", ...FILL], three), "play:1"))).toEqual(page(fight(["current", ...FILL], three)).enemies.map(() => marked));
     expect(page(s).nextTurn).toEqual(["Next turn, every foe bleeds at once."]);
     expect(lost(play(s, "endTurn:"))).toEqual([marked + marked - 1]);
-    expect(page(play(fight(["current+", ...FILL]), "play:1:e1")).nextTurn).toEqual(["Each of your next 2 turns, every foe bleeds at once."]);
+    expect(page(play(fight(["current+", ...FILL]), "play:1")).nextTurn).toEqual(["Each of your next 2 turns, every foe bleeds at once."]);
   });
 
-  it("Sandbar counts what is set for next turn", () => {
-    const [base, per] = nums("sandbar") as [number, number], s = withEnergy(fight(["sandbar", "ripples", "flare", ...FILL]), 5);
+  it("Sandbar counts what is set for next turn, and sets some Block itself", () => {
+    const [base, per, later] = nums("sandbar") as [number, number, number], s = withEnergy(fight(["sandbar", "ripples", "flare", ...FILL]), 5);
     expect(page(play(s, "play:1")).block).toBe(base);
+    expect(page(play(s, "play:1")).nextTurn).toEqual([`Next turn, gain ${later} Block.`]);
     expect(page(play(s, "play:2", "play:3:e1", "play:1")).block).toBe(base + 2 * per);
   });
 

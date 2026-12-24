@@ -43,7 +43,7 @@ import { meantBy } from "./table.tsx";
 import { TicketFace } from "./ticket.tsx";
 import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
-import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
+import { cardFace, foeSigns, pageDrawn, thingPage, upgradesFor, why } from "./wiki.tsx";
 import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
@@ -86,7 +86,7 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  wiki: { cardFace, foeSigns, meant: meantBy, why, thingPage, page: pageDrawn, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
