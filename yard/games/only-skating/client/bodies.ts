@@ -24,7 +24,7 @@ type ByItself = {
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many" | null;
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
   readonly plate?: "foe.plate" | "foe.frame";
-  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid";
+  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid" | "foe.quill";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -84,7 +84,7 @@ export const BODIES = {
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
-  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "boot" } },
+  critic: { falls: "topples", goes: "runs", foot: "foe.step.man", lies: "foe.quill", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "boot" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.

@@ -569,6 +569,52 @@ describe("the bodies out of files", () => {
     }
   });
 
+  it("has the Critic tell his three moves by how he has his quill, his other fist on his hip; turn his face away once, and only as it comes to be so; and go over backwards in one piece, his quill standing on by itself, then across him", async () => {
+    const { falls, goes, strikes } = BODIES.critic, figure = await read("critic");
+    for (const runs of [1, 0]) {
+      const stood = () => {
+        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+        let time = 1;
+        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+      };
+      const cornersOf = (cast: Cast, joint: string): readonly Vector3[] => {
+        settle(cast.root);
+        return meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => 3 * i).filter((i) => holderOf(m, i) === joint).map((i) => cornerOf(m, i, new Vector3())));
+      };
+      const middle = (all: readonly Vector3[]): Vector3 => all.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(all.length), high = (all: readonly Vector3[]): number => Math.max(...all.map((p) => p.y)) - Math.min(...all.map((p) => p.y));
+      const at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+      const { cast, goesOn } = stood(), quills = [undefined, "knife", "reach", "guard"].map((ready) => {
+        for (let i = 0; i < 40; i++) goesOn(ready === undefined ? {} : { ready });
+        settle(cast.root);
+        expect(at(cast, "fist1").distanceTo(at(cast, "hips")), `${ready}, ${runs}`).toBeLessThan(0.24);
+        return cornersOf(cast, "weapon").toSorted((a, b) => a.distanceTo(at(cast, "fist-1")) - b.distanceTo(at(cast, "fist-1"))).at(-1)!;
+      });
+      for (const [i, a] of quills.entries()) for (const b of quills.slice(i + 1)) expect(a.distanceTo(b), `${runs}`).toBeGreaterThan(0.25);
+      // Her first landing had no star: with time going by he has his face away from it for a moment, and then no more.
+      const bored = stood(), faces = (): number => { settle(bored.cast.root); return new Vector3(0, 0, 1).applyQuaternion(bored.cast.root.getObjectByName("crown")!.getWorldQuaternion(new Quaternion())).x; };
+      for (let i = 0; i < 40; i++) bored.goesOn({ mood: {} });
+      const was = faces(), away = Array.from({ length: 200 }, () => (bored.goesOn({ mood: { enough: 1 } }), Math.abs(faces() - was)));
+      if (runs === 1) expect(Math.max(...away)).toBeGreaterThan(0.6);
+      else expect(Math.max(...away)).toBeLessThan(0.01);
+      expect(away.at(-1)!).toBeLessThan(0.05);
+      // One he finds so as he steps in is no news to him.
+      const late = stood();
+      late.goesOn({ mood: { enough: 1 } });
+      const first = at(late.cast, "crown").x;
+      for (let i = 0; i < 40; i++) late.goesOn({ mood: { enough: 1 } });
+      expect(Math.abs(at(late.cast, "crown").x - first)).toBeLessThan(0.02);
+      const down = stood();
+      const falling = (ms: number): void => { for (const k of [0.25, 0.5, 0.75, 1]) down.goesOn({ felled: { ms: ms * k, left: 1 } }); };
+      falling(700);
+      expect(high(cornersOf(down.cast, "weapon")), `his quill stands, ${runs}`).toBeGreaterThan(0.8);
+      expect(at(down.cast, "crown").y, `and he goes over, ${runs}`).toBeLessThan(0.75);
+      falling(2000);
+      expect(high(cornersOf(down.cast, "weapon")), `his quill lies, ${runs}`).toBeLessThan(0.4);
+      expect(middle(cornersOf(down.cast, "hang-hat")).distanceTo(at(down.cast, "crown")), `his hat is off, ${runs}`).toBeGreaterThan(0.2);
+      expect(at(down.cast, "crown").y, `${runs}`).toBeLessThan(0.3);
+    }
+  });
+
   // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
   it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
     for (const [key, row] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
