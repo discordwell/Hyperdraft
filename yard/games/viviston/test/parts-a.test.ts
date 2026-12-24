@@ -32,18 +32,16 @@ describe("palm", () => {
     expect(s.foes[0]?.hull).toBe(97);
     expect(s.wounds[2]?.n).toBe(0);
   });
-  it("own: more grip for each other Palm she has, wherever they lie and however they have grown", () => {
-    const grip = (s: State): number => { const f = ask(s), a = f.s.arms.find((b) => b.id === "a0"); return a ? f.power(a) : NaN; };
-    expect(grip(board({ hand: ["palm+own", "greatArm"], foes: [POST] })), "alone").toBe(3);
-    const s = board({ hand: ["palm+own", "palm", "palm+metal"], deck: ["palm+own", "seam"], gone: ["palm"], foes: [POST] });
-    expect(grip(s), "two with her, one to come, one spent").toBe(7);
-    expect(s.arms.slice(1).map((a) => ask(s).power(a)), "the others have their own").toEqual([3, 3]);
-    expect(grip(press(s, "grab:a1:f1", "drop:a1", "strike:a2:f1")), "two that have let go").toBe(7);
-    expect(end(press(board({ hand: ["palm+own", "palm+own"], foes: [POST] }), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull, "each adds to the other").toBe(100 - 8);
-  });
-  it("own: a Palm that is gone for the fight adds nothing", () => {
-    const s = board({ hand: ["palm+own", "palm", "giveAHand"], foes: [POST] }), grip = (t: State): number => { const f = ask(t); return f.power(f.s.arms[0]!); };
-    expect([grip(s), grip(press(s, "throw:a1:f1"))]).toEqual([4, 3]);
+  // 2026-12-24: it had a grip for each other Palm she had, and five of them were the plan of every run.
+  it("own: two Palms on one ship are a pair, and both have the more of it; a third ends it", () => {
+    const x = Number(PARTS.palm.n.x), grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [POST, POST], crates: 1, on })); return f.s.arms.map((a) => f.power(a)); };
+    expect(grips(["palm+own", "palm", "palm"], { a0: "f1", a2: "f2" }), "each on its own ship").toEqual([3, 3, 3]);
+    expect(grips(["palm+own", "palm", "greatArm"], { a0: "f1", a1: "f1", a2: "f1" }), "with another hand there").toEqual([3 + x, 3 + x, 7]);
+    expect(grips(["palm+own", "palm+own"], { a0: "f1", a1: "f1" }), "both Paired").toEqual([3 + x, 3 + x]);
+    expect(grips(["palm+own", "palm", "palm+metal"], { a0: "f1", a1: "f1", a2: "f1" }), "a third").toEqual([3, 3, 3]);
+    expect(grips(["palm+own", "palm", "palm+own", "palm"], { a0: "f1", a1: "f1", a2: "f2", a3: "f2" }), "two pairs").toEqual([3 + x, 3 + x, 3 + x, 3 + x]);
+    expect(grips(["palm+own", "palm"], { a0: "c0", a1: "c0" }), "on a container").toEqual([3, 3]);
+    expect(end(press(board({ hand: ["palm+own", "palm"], foes: [POST] }), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 2 * (3 + x));
   });
   it("metal: hits, and has had its turn", () => {
     const s = press(board({ hand: ["palm+metal"], foes: [POST] }), "strike:a0:f1");
