@@ -70,7 +70,7 @@ import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import { LeaveTutorial, useTutorialEnds } from "./tutorial.tsx";
-import { markOf, stageDrop } from "./held.ts";
+import { carDrop, markOf, stageDrop } from "./held.ts";
 import { PlusAlone } from "./plus.tsx";
 import type { LaidPlace } from "./laid.tsx";
 import { LumpGhost, LumpPlaces, liftLump, lumpKey, lumpOf, useLumpDragged } from "./fling.tsx";
@@ -86,7 +86,7 @@ import { CanCouple, HandRests, PlaysNow, firstWide } from "./ticket.tsx";
 import { Bodies } from "./numbers.tsx";
 import { PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
-import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, tabSpots } from "./phone/band.tsx";
+import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
 import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
@@ -875,7 +875,10 @@ export function Fight(props: Props) {
   const throws = choice === null && onNewestTurn(m) ? m.legal : [];
   const lump = lumpOf(throws, placesOf(l, { name: "a Cinder", lays: [] }, new Map(), (uid) => foeNames.get(uid) ?? "a foe"));
   const heldKey = heldUid === PAN_LUMP ? lumpKey(lump, lumpDragged === undefined ? lumpRests : lumpDragged, lumpDragged !== undefined) : handKey;
-  const laidPlaces = l.cars.map((c): LaidPlace => ({ flatcar: c.flatcar, rect: c.drop, free: cars[c.flatcar - 1]?.coupled == null && cars[c.flatcar - 1]?.marked == null }));
+  const laidPlaces = l.cars.map(({ flatcar }): LaidPlace => {
+    const free = cars[flatcar - 1]?.coupled == null && cars[flatcar - 1]?.marked == null;
+    return { flatcar, rect: carDrop(l, flatcar, free), free };
+  });
   const coupledNow = cars.filter((f) => f.coupled !== null).length;
   const heldLay = heldUid === null ? undefined : laysOf(m.legal, heldUid).find((x) => x.key === heldKey);
   const heldAt = heldLay?.flatcar ?? null;
@@ -1350,7 +1353,6 @@ export function Fight(props: Props) {
           table={{ rect: stageDrop(l), says: "the open ground" }}
           places={places}
           mark={(place, lit) => markFor(place, lit)}
-          byMiddle
           // Over a carriage it lies there already, small, and hangs nowhere else (the owner, 2026-12-24).
           heldOver={(place) => (heldUid !== null && laysOf(m.legal, heldUid).some((x) => DROP.flatcar(x.flatcar) === place) ? null : undefined)}
           arrow={{ ink: "var(--game-ink-bone)", on: "var(--game-ring)", in: arrowIn }}
@@ -1359,7 +1361,7 @@ export function Fight(props: Props) {
             ? { spots, cantInk: "var(--game-devil)", look: READ }
             : {
                 spots,
-                ghost: TAB_GHOST,
+                ghost: (_, press) => tabGhost(press),
                 draw: (c, s, on) => <HandTab card={c} spot={s} written={tabs} {...on} />,
                 look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
               })}

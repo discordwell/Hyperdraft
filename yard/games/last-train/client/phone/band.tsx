@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useContext, useEffect } from "react";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
-import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -44,8 +44,13 @@ import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
 
-/** The ghost a slid tab carries: a small card standing over the finger, so the finger hides none of it. */
-export const TAB_GHOST = { w: 88, h: 128 } as const;
+/** The card a slid tab carries, small, and how far over the finger's point its foot stands. */
+const GHOST = { w: 88, h: 128, over: 18 } as const;
+/**
+ * Where that card stands as it is lifted: straight over the finger, wherever along the name that pressed, so that the finger
+ * hides none of it. Regression (a player's look by finger, 2026-12-24): it stood over the name's middle, beside the finger.
+ */
+export const tabGhost = (press: Point): Rect => ({ x: press.x - GHOST.w / 2, y: press.y - GHOST.over - GHOST.h, w: GHOST.w, h: GHOST.h });
 /** The tabs' places as the hand's row takes them. */
 export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
 

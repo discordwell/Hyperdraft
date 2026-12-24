@@ -92,7 +92,7 @@ describe("the game's pictures in a drawing made in code", () => {
   it("come ahead with the introduction that shows the drawing", () => {
     expect(filesOf(art, "panel/road")).toEqual(["assets/road.webp"]);
     expect(filesOf(art, "panel/desk")).toEqual(["assets/road.webp", "assets/clerk.webp"]);
-    const game = { art, words: { intro: { screens: [{ picture: "panel/road" }, { picture: "panel/desk" }] } } } as unknown as GameClient<GameShape>;
-    expect(plainOrder(game, false, [])).toEqual(["assets/road.webp", "assets/road.webp", "assets/clerk.webp"]);
+    const game = { art, words: { intro: { screens: [{ picture: "panel/road" }, { picture: "panel/desk" }] } }, engine: { profiles: {}, newRun: () => null, observe: () => null } } as unknown as GameClient<GameShape>;
+    expect(plainOrder(game, null, [])).toEqual(["assets/road.webp", "assets/road.webp", "assets/clerk.webp"]);
   });
 });

@@ -32,6 +32,8 @@ Most of it needs nothing. Look at these five:
 2. **`<UndoButton>` where the game's own table wants it.** The shell draws one beside the corner's signs on every page whose game has none, never two.
    Outside a fight a game may place its own while `undoStands(snap)` says so. A button a game draws itself takes `useUndoPress()`:
    spread its `button` on yours and draw its `arrow()` last in it, and it has the press, the hold, the right click, the small arrow, the keys and the words (Pelagic's `client/undo.tsx`).
+   In the game's corner (`Views.corner`) the shell hides it over an open drawer and over the wiki, so the game need not. What the game draws
+   around the button, a stone or a plate, it hides itself.
 3. **`snap.shell.back`** is true on a page he came to by going back. What a game plays by itself as a page opens (a film, an arrival, a sum that counts) asks it
    and stands at its end. CSS animations that end are finished by the shell; those that run for ever are left alone.
 4. **A stage that remembers.** One who is dead, gone or on the move in the game's own scenery has to come back when the scene says so, on the same page and in the
@@ -41,6 +43,10 @@ Most of it needs nothing. Look at these five:
 `GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
 name, the stop's name and its kind from the observation. `GameClient.stopGlyphs()` gives the glyph of each kind of stop, as on the game's map: a fight's or a stop's line
 stands behind it. Without it a line has the glyph named as the kind is, or none.
+
+**A game that holds the chassis's observation inside its own** (Last Train's and Delve!'s is their `inner`) has to say where it is, or the shell finds no place in it: the list
+of the way back is then one line, "Now", UNDO's words name no turn and no stop, and a save keeps no fight's or stop's start for the next build. `sort: { observation: (o) => o.inner }`
+on the `GameClient` says it, for this and for the shared look at the draw pile alike; a game with an observation of another shape gives `stood(obs)`.
 
 **The words.** What stands after "before" is a step told as what was done. The shell turns the engine's name into it (`session/did.ts`): "Play Brace" is "you played Brace",
 "The Tinker: Walk on" is "you walked on", and a name that begins with no verb is quoted ("you chose "A warm bed""). A game that names its steps otherwise gives `Engine.did(obs, key)`,

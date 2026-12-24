@@ -216,6 +216,8 @@ where the row, the open table and the places stand, and keeps which card is up i
 - What to do next with a card picked up (`[data-where-it-goes]`) is said over the card, and goes aside for the table's `places`.
   Where they leave it no room it stands on them, unless the game shows by itself where the card goes (`hintClear`): there it is not said.
 - The place a game gives for a foe is the box it marks him by, all of it: whatever looks to be his takes the card.
+- A place a carried card nearly reaches takes it too, from half the card away, unless the open table is a place for the card. One that says itself
+  how far (`near`) keeps to that: Last Train's carriages, over which the sky is free ground.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
@@ -311,8 +313,13 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
   pictures' names begin (`src/art/sent.ts`). `node gfx/drawn.ts --game <id>` measures what is drawn.
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
+  Absent: the introduction, the cards he carries or begins with, then the wiki's cards, trophies and foes. In a fight, what
+  the fight is drawn with comes before the stories of the stops after it.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
-- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`.
+- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
+  has its canvas behind the title's own pictures.
+- The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
+  is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
 - `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
   `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
