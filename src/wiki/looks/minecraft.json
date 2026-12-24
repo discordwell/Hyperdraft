@@ -30,7 +30,7 @@
   "{redstone}": ["Redstone. Mined in the cave.", "the red crystals", "the red dust", "the red stones"],
   "{diamond}": ["A diamond. Mined in the cave, from the third time on.", "the light blue gem", "the blue diamond"],
   "{grey}": ["Over a lane: it is mined this turn. In a price: you do not have it.", "a grey picture of a material", "why did my resource go grey", "the dark cube over the forest"],
-  "{moon}": ["So many turns until night. Yours and theirs count.", "the moon with a number at the top", "the moon with a number"],
+  "{moon}": ["So many turns until night. Yours and theirs count.", "the moon with a number at the top", "the moon with a number", "the number next to the moon under the sun", "the countdown at the top"],
   "{sun}": ["So many turns until day. Yours and theirs count.", "the sun with a number at the top", "the sun with a number"],
   "{fog}": ["So many turns until the fog lifts. While it lies there, everything is dark.", "the grey box with lines and a number", "the fog", "what is the fog", "the grey cloud"],
   "{eyes}": ["", "the two yellow eyes", "the eyes", "red and green eyes in my house", "the eyes in my base"],
@@ -42,6 +42,8 @@
  },
  "called": {
   "t:gear": ["sword and armor", "what am I wearing"],
-  "t:block": ["wall"]
- }
+  "t:block": ["wall"],
+  "t:bed": ["what is the bed for", "the bed with a heart"]
+ },
+ "same": {"hp": "health", "life": "health", "creature": "mob", "minion": "mob", "dig": "mine", "attack": "strike", "house": "base", "home": "base", "mana": "materials", "block": "guard"}
 }

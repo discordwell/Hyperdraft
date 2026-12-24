@@ -95,7 +95,9 @@
     "how much should i borrow",
     "is it good to borrow now",
     "storm with a 3 tomorrow what should i do",
-    "how much debt is too much"
+    "how much debt is too much",
+    "is borrowing worth it",
+    "is debt a trap"
    ]
   },
   {
@@ -136,6 +138,15 @@
     "easiest deck to start with",
     "best deck for a beginner",
     "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Should I block or take the damage?",
+   "answer": "Block when your Trader lives through it, or takes a better one with it. Let small hits through while you have Capital to spare. Do not block with one that has much Debt: if it dies, you pay for that too.",
+   "also": [
+    "should i block",
+    "block or let it through",
+    "when should i block"
    ]
   }
  ]

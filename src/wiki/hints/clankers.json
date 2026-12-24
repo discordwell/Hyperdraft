@@ -153,6 +153,15 @@
     "which deck is easiest",
     "which deck should i start with"
    ]
+  },
+  {
+   "ask": "How do I build one strong robot?",
+   "answer": "Take a chassis with many mounts, weld the guns on first and the armour last. A Lugnut Cradle brings more mounts. Keep a second robot at home, because one can stop only one.",
+   "also": [
+    "how to make a really strong robot",
+    "make my robot bigger",
+    "strongest robot"
+   ]
   }
  ]
 }

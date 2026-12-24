@@ -17,6 +17,11 @@ import { drawn, list, num, type Card, type FinanceBoard } from './types';
 
 const mine = (moves: Move[], id: string, kind: string) => moves.filter((m) => m.kind === kind && m.source === id);
 
+/** What a touch on a slip, or on the place for one, does; or why it does nothing. */
+export const slipDoes = ({ kind, x, why_not }: Move): string =>
+  kind === 'borrow' ? `Room for Debt. Touch it to borrow ${x}: ${x} Cash now, and ${x} more Attack.`
+    : why_not === null ? 'A Debt. Touch it to pay it back for 1 Cash.' : `A Debt. ${why_not}.`;
+
 const placesOf = (card: Card, debt: number): number => Math.max(card.credit ?? 0, card.debt ?? 0, debt);
 
 /** Its places for Debt. A red slip pays back one; one with a lock on it was taken this turn and says why it stays. An open
@@ -35,7 +40,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   const { slip: width, more } = plate(lay, room, places, debt);
   const box = { '--slip': `${width || (lay.phone ? 17 : 27) * lay.u}px` } as CSSProperties;
   const put = (move: Move | undefined, key: string | number, slip: JSX.Element) =>
-    move ? <MoveButton key={key} move={move} className="fi-slip-button">{slip}</MoveButton> : <span key={key}>{slip}</span>;
+    move ? <MoveButton key={key} move={move} className="fi-slip-button" says={slipDoes(move)}>{slip}</MoveButton> : <span key={key}>{slip}</span>;
   const will = num((preview?.board as FinanceBoard | undefined)?.cards[id]?.debt_taken_this_turn) ?? locked;
   if (!width) { // no room for each: one slip with the sum, and one more to take, whose place stays when there is no more
     return (

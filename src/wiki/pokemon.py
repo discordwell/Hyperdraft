@@ -83,6 +83,8 @@ MANUAL = (
          "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice"),
         ("How do I draw more cards?", "You draw one when your turn begins. More come from Supporters and Abilities that say so.",
          "how do i draw more cards", "no cards left in hand", "my hand is empty", "get more cards"),
+        ("Why did all my cards change?", "A card such as Iono was played: both sides put their hand under their deck and draw as many cards as they have Prize cards left.",
+         "all my cards got swapped", "i have different cards now", "where did my hand go", "they changed my hand"),
     ), "test_what_a_turn_allows_once"),
     ("energy", "Energy", (
         "An attack needs the Energy that is printed beside it to lie on the Pokémon. It is not used up: it stays there turn after turn, "
@@ -95,11 +97,13 @@ MANUAL = (
          "how do i attack", "how does attacking work", "use an attack", "hit their pokemon"),
         ("Why can’t I attack?", "The Pokémon in front lacks Energy for it: the dashed circles show what is missing, and a coloured sign needs its own kind. Or it is Asleep or "
          "Paralyzed. Whoever goes first cannot attack in the first turn.",
-         "why cant i attack", "my attack is dark", "have 2 energy but it still says needs lightning", "not enough energy", "my pokemon cannot attack"),
+         "why cant i attack", "my attack is dark", "have 2 energy but it still says needs lightning", "not enough energy", "my pokemon cannot attack",
+         "my attack is grey"),
         ("How do I give Energy?", "Drag an Energy card from your hand onto a Pokémon, once each turn. It stays there and pays for its attacks every turn.",
          "how do i put energy on", "how do i use energy", "attach energy", "what is energy for"),
         ("Why can’t I give a second Energy card?", "One from your hand is all you may attach in a turn. Some cards and Abilities attach more.",
-         "cant put a second energy on", "how many energy can i play", "how do i get more energy faster", "more energy"),
+         "cant put a second energy on", "how many energy can i play", "how do i get more energy faster", "more energy",
+         "wont let me put another energy on"),
         ("Does an attack use up the Energy?", "No, unless the attack says so. It stays on the Pokémon.",
          "do my attacks use up energy", "is energy gone after an attack", "energy used up"),
         ("Where did my Energy go?", "Retreating is paid with it. When a Pokémon is Knocked Out, everything on it goes to the discard pile too.",
@@ -132,7 +136,8 @@ MANUAL = (
         ("What happens when my Pokémon is Knocked Out?", "It goes to the discard pile with everything on it, they take a Prize card, and you choose who comes to the front from your Bench.",
          "what happens when my pokemon is knocked out", "my pokemon died", "why did my pokemon die", "where did my pokemon go"),
         ("Why did it do double damage?", "The Pokémon in front is weak to that type. It then takes {TIMES} the damage.",
-         "why did my attack do double damage", "why did it do so much damage", "double damage"),
+         "why did my attack do double damage", "why did it do so much damage", "double damage",
+         "the attack says 40 but it did 80"),
         ("Why did my attack do nothing?", "Something protects that Pokémon: an Ability, such as Mimikyu’s against a Pokémon ex, or a card. Point at the number of the attack, and it says why.",
          "my attack did 0 damage", "no damage", "why did my attack do no damage", "why did it do less damage"),
         ("How do I heal a Pokémon?", "Only with cards and Abilities that say so. Or retreat it to the Bench, where most attacks do not reach it.",
@@ -154,6 +159,8 @@ MANUAL = (
          "why cant i retreat", "cant swap my pokemon out", "retreat does not work"),
         ("How do I block?", "Nobody blocks here: an attack hits the Pokémon in front. Put one there that you can best lose, or that holds the most.",
          "how do i block", "how do i defend", "protect my pokemon", "protect the bench"),
+        ("Why did my Pokémon come to the front?", "They played a card such as Boss’s Orders: it brings one from your Bench to the front. In your turn you can switch it back for its Retreat Cost.",
+         "they pulled my weak one to the front", "who moved my pokemon", "my bench pokemon is in front now"),
     ), "test_what_a_turn_allows_once"),
     ("conditions", "Special Conditions", (
         "They only touch the Active Pokémon. Going to the Bench or evolving ends them all.",
@@ -176,7 +183,7 @@ MANUAL = (
          "whats the difference between item and supporter", "why can i only play one of the people cards", "how many supporters can i play",
          "the cards with people", "what is a supporter"),
         ("Why can’t I play this card?", "You have played your Supporter or your Stadium for this turn, or your Bench is full, or the card finds nothing to do. Rest the mouse on it, or a "
-         "finger, and it says why.",
+         "finger, and it says why. The cards you can play now have a gold edge.",
          "why cant i play this card", "my card does not work", "cant play my card", "card goes back to my hand"),
         ("What is the card between us?", "A Stadium. What it says holds for both of you, until another is played.",
          "what is the card with a place on it in the middle", "the card in the middle", "what is a stadium"),
@@ -205,6 +212,8 @@ MANUAL = (
          "that nobody has seen yet decides."),
         ("Why is the number on an attack not the printed one?", "Weakness, Resistance, Tools and all that is in play are in it. Point at it to read "
          "how it came to be."),
+        ("What are the round signs by my hand?", "What you may do once a turn: give an Energy, play a Supporter, play a Stadium, retreat. A grey one is done, or cannot be done now.",
+         "round buttons bottom right with a person", "the flag and the arrows by my hand", "the four little signs"),
     ), "test_the_signs_as_the_wiki_tells_it"),
     ("decks", "The decks", (
         "A deck has {DECK} cards, and no more than {COPIES} of one name, except basic Energy. It holds one ACE SPEC card and at most one Radiant Pokémon.",
