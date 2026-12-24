@@ -43,8 +43,9 @@ function oldSlot(): KeyValueStore {
 }
 
 const PANELS = Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`);
-// Act 1's card follows the last panel (story v3 7.1); a replay from Settings ends on the panels.
-const ALL = ["freeze", "black", ...PANELS, "act"];
+// The black line comes after the panels, for it tells what the last of them turns on (somebody's first evening, 2026-12-24),
+// and Act 1's card after it (story v3 7.1); a replay from Settings ends on the line.
+const ALL = ["freeze", ...PANELS, "black", "act"];
 
 describe("the intro by version", () => {
   it("is this story's intro, version 5, its four panels in the store's count", () => {
@@ -77,7 +78,7 @@ describe("the intro by version", () => {
     expect(NEW_CLIENT_PROFILE.introSeen).toBe(0);
   });
 
-  it("shows a profile that saw the first intro the black line and the four new panels once, then black and Act 1's card", () => {
+  it("shows a profile that saw the first intro the four new panels once and the black line after them, then black and Act 1's card", () => {
     const storage = oldSlot();
     const first = page(storage);
     expect(first.getSnapshot().profile.introSeen).toBe(1);
@@ -108,8 +109,10 @@ describe("the intro by version", () => {
     store.newRun("regular", { seed: 3 });
     store.advancePrologue();
     store.advancePrologue();
-    store.advancePrologue();
     expect(store.getSnapshot().prologue).toEqual({ phase: "panel", panel: 1 });
+    // His line is still told: every run tells it.
+    store.advancePrologue(true);
+    expect(store.getSnapshot().prologue).toEqual({ phase: "black" });
     store.advancePrologue(true);
     expect(store.getSnapshot().prologue).toBeNull();
     store.newRun("regular", { seed: 4 });
@@ -120,7 +123,7 @@ describe("the intro by version", () => {
   it("marks the intro seen as its last panel shows, so Esc on that panel keeps it seen", () => {
     const store = page(memoryStore());
     store.newRun("regular", { seed: 3 });
-    for (let i = 0; i < PROLOGUE_PANELS + 1; i++) {
+    for (let i = 0; i < PROLOGUE_PANELS; i++) {
       expect(store.getSnapshot().profile.introSeen).toBe(0);
       store.advancePrologue();
     }
@@ -137,7 +140,7 @@ describe("the intro by version", () => {
     store.advancePrologue(true);
     store.replayPrologue();
     const beats = clickThrough(store);
-    expect(beats).toEqual(["black", ...PANELS]);
+    expect(beats).toEqual([...PANELS, "black"]);
     expect(store.getSnapshot().profile.introSeen).toBe(0);
   });
 

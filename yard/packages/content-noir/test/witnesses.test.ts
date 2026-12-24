@@ -18,7 +18,7 @@ const choice = (s: GameState) => { const v = observe(gameOf(s), s).screen; if (v
 
 describe("the witnesses", () => {
   it("each file is one of them, by its own name, and a run under one names it", () => {
-    const files = readdirSync(join(import.meta.dirname, "../src/witnesses")).map((f) => f.replace(".ts", "")).filter((f) => f !== "index" && f !== "witness");
+    const files = readdirSync(join(import.meta.dirname, "../src/witnesses")).map((f) => f.replace(".ts", "")).filter((f) => !["index", "names", "witness"].includes(f));
     expect(Object.keys(WITNESSES).sort()).toEqual(files.sort());
     for (const { id, tuning, face } of dealsOf(shipped)) {
       const s = opened(id);

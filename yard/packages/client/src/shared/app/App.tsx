@@ -69,8 +69,8 @@ export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
-  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "tellers");
-  const run = useLater(BETWEEN, !inFight && !["title", "tellers"].includes(snap.screen));
+  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title");
+  const run = useLater(BETWEEN, !inFight && snap.screen !== "title");
   // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
   const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
   const fought = useRef(false);
@@ -79,7 +79,7 @@ export function Screen(props: { readonly frame: Frame }) {
   const lies = useLiesUnder(onFight, snap.screen === "reward");
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
-  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "tellers"].includes(snap.screen));
+  const fight = useLater(FIGHT, onFight ? placeHere : snap.screen !== "title");
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
   const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
@@ -123,7 +123,7 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
 function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
   const snap = useSnap();
   const { frame, run } = props;
-  if (snap.screen === "title" || snap.screen === "tellers") return <Front />;
+  if (snap.screen === "title") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
     case "encounter":
@@ -315,7 +315,7 @@ export function App() {
     },
   };
   return (
-    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title" || snap.screen === "tellers"}>
+    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title"}>
       <div ref={under} inert={wikiOpen} data-region="under" data-opening={snap.prologue === null ? undefined : "true"} style={{ position: "absolute", inset: 0 }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}

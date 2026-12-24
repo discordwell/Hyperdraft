@@ -17,6 +17,8 @@ import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { frameOf, pastOf, wholeOf } from "../../src/shared/layout/screens.ts";
 import { coverWide, titlePicture } from "../../src/shared/layout/title-picture.ts";
+import { Prologue } from "../../src/run/hub/Prologue.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
 import { assets, frameAt, render } from "../encounter/helpers.ts";
 
 type Kept = ReturnType<typeof memoryStore>;
@@ -29,7 +31,7 @@ const row = (n: number) => ({ now: n, best: n, wins: n, runs: n });
 const won = (storage: Kept, regular: number, hard: number, last: "regular" | "hard") =>
   storage.setItem("yard.noir.past", JSON.stringify({ streaks: { regular: row(regular), hard: row(hard) }, last: [{ won: true, difficulty: last, at: null, where: null, by: null }] }));
 /** Edits the save as the browser keeps it. */
-const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen: unknown } }) => void) => {
+const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen: unknown }; profile: object }) => void) => {
   const env = JSON.parse(storage.getItem(SAVE_KEY)!) as Parameters<typeof edit>[0];
   edit(env);
   storage.setItem(SAVE_KEY, JSON.stringify(env));
@@ -76,24 +78,49 @@ describe("the title", () => {
     }
   });
 
-  it("asks who tells it only where there is somebody to choose, and a press on one of them begins it", () => {
+  // Regression (somebody's first evening, 2026-12-24): after a won run three new ones waited, and the title looked as it had
+  // before it. Whoever may tell the next run on Hard stands under HARD from the first win there on.
+  it("shows whoever the end of a won run called, under HARD, with a run to go on with too, and nobody before a win there", () => {
+    const three = ["deal-judge-birdsall", "deal-june", "deal-dot"];
+    const called = (s: Kept) => {
+      const store = open(s);
+      store.newRun("hard");
+      won(s, 0, 1, "hard");
+      saved(s, (env) => {
+        env.state.screen = { screen: "over", result: "won" };
+        env.profile = { ...env.profile, deals: { open: true, ended: 0, runs: {}, seen: ["june", "dot", "sorkin", "judge-birdsall"] }, lately: { tellers: [null], called: "judge-birdsall" } };
+      });
+    };
+    const at: readonly [string, (s: Kept) => void, string[]][] = [
+      ["a run won on Regular", (s) => won(s, 1, 0, "regular"), ["[regular]", "hard", "tutorial"]],
+      ["a run won on Hard", called, ["regular", "[hard]", ...three, "tutorial", "continue"]],
+      ["and a new one on", (s) => (called(s), open(s).newRun("hard")), ["[continue]", "regular", "hard", ...three, "tutorial"]],
+      // A win from before the profile kept who was called.
+      ["a win that only the count of runs knows", (s) => won(s, 0, 1, "hard"), ["regular", "[hard]", "deal-june", "deal-dot", "deal-sorkin", "tutorial"]],
+      ["Dot's own won since, who stays to be played as again", (s) => (called(s), saved(s, (env) => { env.profile = { ...env.profile, deals: { open: true, ended: 1, runs: { dot: { ended: 1, won: 1 } }, seen: ["june", "dot"] }, lately: { tellers: ["dot", null] } }; })), ["regular", "[hard]", "deal-june", "deal-sorkin", "deal-mrs-abernathy", "deal-dot", "tutorial", "continue"]],
+    ];
+    for (const [name, make, want] of at) {
+      const storage = memoryStore();
+      make(storage);
+      expect(early(storage), `${name}, before the game has come`).toEqual(want);
+      expect(drawn(storage), name).toEqual(want);
+    }
+  });
+
+  it("begins a run as one of them tells it, and says whose it is and how hard before its first case", () => {
     const storage = memoryStore();
     won(storage, 0, 1, "hard");
     const store = open(storage);
-    pressTitle(store, "regular");
-    expect(store.getSnapshot().screen).toBe("encounter");
+    pressTitle(store, "deal-dot");
+    expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "deal-dot" } });
+    const said = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Prologue, { p: store.getSnapshot().prologue! })));
+    store.advancePrologue(true);
+    expect(said()).toMatch(/data-region="hook-run">Hard, as Dot Pruitt tells it</);
     store.toTitle();
     pressTitle(store, "hard");
-    expect(store.getSnapshot().screen).toBe("tellers");
-    const page = render(store);
-    expect(buttons(page)).toEqual(["[teller-augie]", "back"]);
-    expect(page).toMatch(/data-witness="[^"]+" data-seen="true"/);
-    // Nothing is given up before somebody is chosen.
-    store.toTitle();
-    expect(store.getSnapshot().save.kind).toBe("ok");
-    pressTitle(store, "hard");
-    store.startRun("hard");
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "as-told" } });
+    store.advancePrologue(true);
+    expect(said()).toMatch(/data-region="hook-run">Hard</);
   });
 });
 

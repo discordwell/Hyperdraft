@@ -14,7 +14,8 @@ import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profi
 import { storedPast } from "../../src/shared/session/past.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Told } from "../../src/run/again.ts";
-import { benchOf, calledFirst, freshFirst, said } from "../../src/run/again.ts";
+import { calledFirst, said } from "../../src/run/again.ts";
+import { benchOf, freshFirst } from "../../src/shared/session/called.ts";
 import { augieOffers, unseenCases } from "../../src/run/Bench.tsx";
 import { render } from "../encounter/helpers.ts";
 

@@ -330,6 +330,8 @@ export const HUB_CSS = `
 .prologue[data-phase="black"], .panel-sheet { padding: 12px 16px; }
 .panel-sheet { position: absolute; inset: 0; box-sizing: border-box; }
 .panel-sheet[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+/* The owner, 2026-12-08 (BRIEF 5.17): black opens every run. The first picture comes in over it. */
+.prologue .panel-sheet[data-first][data-comes] { animation-delay: calc(500ms * var(--pace)); }
 @keyframes sheet-comes { from { translate: 100% 0; } }
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
@@ -352,6 +354,9 @@ export const HUB_CSS = `
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+/* How hard the run is and who tells it, over his line. */
+.prologue .hook-run { margin: 0 0 10px; color: var(--spot); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+[data-form="desk"] .prologue .hook-run { margin: 0 0 26px 120px; font-size: ${asText(44)}; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: ${asText(30)}; line-height: 1.35; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
