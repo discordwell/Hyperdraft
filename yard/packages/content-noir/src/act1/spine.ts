@@ -64,7 +64,7 @@ export const somebodysBeenInHerRoom: CaseDef = {
     together(
       // 0.38: facing the picker, and clear of the four the room can hold by Augie's width (lint 20).
       step("who_sent_you", "Ask who sent them", [symbols(1, "boot", "lips")], { at: 0.38, pose: "lips" }),
-      step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens" }),
+      step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens", subject: { thing: "the loose floorboard", at: 0.47 } }),
     ),
     // Out the door at the room's left edge and down: facing left, stepping out (boot). The plate paints no doorway yet
     // (screen-art-asks item 4), and every pose is painted facing right, so until the left-facing boot is painted he
@@ -110,10 +110,10 @@ export const nightCourt: CaseDef = {
     // In the room: Augie leans on the rail and gets June talking while the Nightbird's people go for him.
     // tune-attrition (2026-12-05): 4 (was 3): the cold open cost the starting deck 0.9 HP a fight.
     together(step("junes_story", "June's story", [symbols(4, "lens", "lips")], { at: 0.26, pose: "lips", subject: { person: JUNE } })),
-    // In the room: June has slipped out by the side door, and Augie squares up to the Nightbird's people between him and
-    // it before the lawyer comes. Screen look 3, defect 7 (2026-12-05): the force pose at the left edge shouldered empty
-    // air toward the Pickpocket, since the courtroom's rail is painted with no gate in it.
-    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.24, pose: "boot" })], people: [] },
+    // In the room: Augie talks June out of the dock before the lawyer comes. She and the sergeant stay in the picture, since
+    // each is painted with what they sit at and could only fade off it. Screen look 3, defect 7 (2026-12-05): the force
+    // pose at the left edge shouldered empty air, since the courtroom's rail is painted with no gate in it.
+    together(step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.26, pose: "lips", subject: { person: JUNE } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -202,7 +202,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
     // roll. Together: searching the roll and getting past the bulls are two jobs in one place, done in either order.
     {
       steps: [
-        step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens" }),
+        step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens", subject: { thing: "her bedroll", at: 0.24 } }),
         // tune-attrition (2026-12-05): 5 (was 3): the expert closed the midpoint in two turns in 30% of its fights, and
         // the set piece cost it 4.2 HP with a P90 of 9 at 4: at 5 the bulls are met (5.2, P90 10).
         step("out_past_the_bulls", "Out past the bulls", [symbols(5, "lips", "key")], { at: 0.36, pose: "lips" }),
@@ -295,7 +295,7 @@ export const sorkinsVault: CaseDef = {
   beats: [
     // In the room: his guards shove Augie off the vault door while he works its wheel.
     // 0.3, not 0.36: in the key pose his hand reached the first of three Debtors standing from 0.48 (screen M3).
-    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.3, pose: "key" })),
+    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.3, pose: "key", subject: { thing: "the vault door", at: 0.37 } })),
     // In the room: the vault open, Augie leafs through the Ragman's pawn tickets, every debt in the Flats, and the noise
     // brings the Ragman down the loft ladder.
     // tune-fights (2026-12-06): 3 (was 4), and the debts 4 (was 3): the Ragman comes down a turn sooner and the debts
@@ -372,7 +372,7 @@ export const theLedgerCage: CaseDef = {
     // tune-fights (2026-12-06): the cage 2 and Dot's page 5 (were 3 and 3), so the page is found while he swings.
     // The camera turned round, the cage on Augie's side: Augie works its wire where Dot stood, so she is not drawn behind
     // him (at 0.12 he covered her face, the fix's graphics loop); the first frame showed her in it.
-    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [] },
+    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key", subject: { thing: "the cage", at: 0.29 } })], place: loftReversed, people: [] },
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
     // The wire open, Dot is out of the cage and stands behind him (dotBehindAugie).
     {

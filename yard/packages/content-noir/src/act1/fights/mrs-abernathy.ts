@@ -60,7 +60,7 @@ export const mrsAbernathy: Fight = {
     beats: [
       together(
         step("past_the_doorman", "Past the doorman", [defeat(DOORMAN)], { at: 0.4 }),
-        step("the_ledger_behind_the_bar", "The ledger behind the bar", [symbols(3, "book", "lens")], { at: 0.2, pose: "book" }),
+        step("the_ledger_behind_the_bar", "The ledger behind the bar", [symbols(3, "book", "lens")], { at: 0.2, pose: "book", subject: { thing: "the bar", at: 0.28 } }),
       ),
       together(step("the_count_room", "The count room", [symbols(3, "key", "boot")], { at: 0.4, pose: "key" })),
     ],

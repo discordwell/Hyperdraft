@@ -141,12 +141,12 @@ export const theReadingRoom: CaseDef = {
   ],
   scene: { name: "The Library", pattern: null },
   beats: [
-    together(step("a_reason_to_trust", "Show the porter the order", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: DOT } })),
+    together(step("a_reason_to_trust", "Show the porter the order", [symbols(3, "lips")], { at: 0.3, pose: "lips" })),
     {
       steps: [
         // Story v2 C8: the books are on Dot's table now, so the marks are read there.
         step("tuesdays_marks", "Read the marks", [symbols(3, "book")], { at: 0.28, pose: "book", faces: "left", subject: { thing: "the Trust's books", at: 0.1 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
-        step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look", startProgress: [{ flag: DROWNED_MEN, amount: 2 }] }),
+        step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the shelves", at: { x: 0.45, lift: 0.3 } }, startProgress: [{ flag: DROWNED_MEN, amount: 2 }] }),
       ],
     },
   ],

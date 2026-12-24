@@ -36,7 +36,7 @@ export const midnightReading: Fight = {
     // On Hard there is a step more, and each opens the turn after the one before it, so it lasts three turns at least: a deck
     // quick with symbols had the two of them in two, before anybody here had cost it a thing.
     beats: [
-      together(step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" })),
+      together(step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book", subject: { thing: "the mast", at: { x: 0.5, lift: 0.1 } } })),
       nextTurn(step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the mast", at: 0.42 } })),
     ],
     hardBeats: [nextTurn(step("take_the_list", "Take the list from him", [symbols(3, "book", "lips")], { at: 0.5, pose: "lips" }))],

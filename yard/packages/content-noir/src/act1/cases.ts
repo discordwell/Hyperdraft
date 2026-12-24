@@ -85,7 +85,7 @@ export const ninthStreet: CaseDef = {
   beats: inOrder(
     // In the room: the hoods lean on the stand, and Augie spots the vendor's Friday money on one of them: he stands and
     // watches them (screen A4, 2026-12-05: `look`, art top-up 3; the crouch searched the pavement).
-    step("what_they_took", "What they took", [symbols(2, "boot", "lens")], { at: 0.24, pose: "look" }),
+    step("what_they_took", "What they took", [symbols(2, "boot", "lens")], { at: 0.24, pose: "look", subject: { thing: "the stall", at: 0.36 } }),
     // In the room: Augie runs them off the corner, by talk or by boot, while their collector watches from the pole.
     // tune-attrition (2026-12-05): 5 (was 4): the expert closed it in two turns in 20% of its fights.
     step("run_them_off", "Run them off", [symbols(5, "boot", "lips")], { at: 0.34, pose: "boot" }),
@@ -126,7 +126,7 @@ export const tarStreet: CaseDef = {
   // In order: he must find her before the door, and get the door open before the window. With no enemies he uses the
   // whole hall.
   beats: [
-    together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens" })),
+    together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens", subject: { thing: "the foot of the stairs", at: 0.18 } })),
     // His shoulder to the door, a boot step on an object (the maintainer's ruling 4). 2, so that on the thin hand the smoke
     // leaves him it can still go in one turn; from then on he draws all he ever did, and the flames come for him.
     together(step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
@@ -197,7 +197,7 @@ export const bigSalOffice: CaseDef = {
     {
       steps: [
         // Read out, it sends his boys home, and he calls no more of them (elites.ts).
-        step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book", onFill: [fleeAll(GOON), fleeAll(MUGGER)] }),
+        step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book", subject: { thing: "the ledger on the desk", at: 0.41 }, onFill: [fleeAll(GOON), fleeAll(MUGGER)] }),
         // 0.38: clear of the five the office can hold by Augie's width (lint 20).
         step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
       ],
@@ -241,9 +241,9 @@ export const ashworthStudy: CaseDef = {
   // lock on it.
   beats: [
     // In the room: the Butler feeds papers to the fire while Augie goes through the study, the gardener on him.
-    together(step("search_the_study", "Search the study", [symbols(5, "lens", "key")], { at: 0.26, pose: "lens", onFill: [call] })),
+    together(step("search_the_study", "Search the study", [symbols(5, "lens", "key")], { at: 0.26, pose: "lens", subject: { thing: "the hearth", at: 0.37 }, onFill: [call] })),
     // In the room: the camera turns round to the bookcase, and Augie picks the cabinet's lock under it.
-    { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(3, "key")], { at: 0.14, pose: "key" })], place: { ...study, mirror: true } },
+    { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(3, "key")], { at: 0.14, pose: "key", subject: { thing: "the cabinet", at: 0.19 } })], place: { ...study, mirror: true } },
   ],
   // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
   // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
@@ -402,7 +402,7 @@ export const grayHomburg: CaseDef = {
   // lading is in the crate with the mirrors.
   beats: [
     // In the room: rats boil out from under the pier while Augie works the new padlock on the old door.
-    together(step("the_new_padlock", "The new padlock", [symbols(2, "key")], { at: 0.36, pose: "key", onFill: [call] })),
+    together(step("the_new_padlock", "The new padlock", [symbols(2, "key")], { at: 0.36, pose: "key", subject: { thing: "the shed door", at: 0.41 }, onFill: [call] })),
     // In the room: inside the warehouse, Augie prises the crates open and finds silver plate and hand mirrors: the crates
     // are stacked at his left, under the crate of mirrors (screen A4, 2026-12-05: `lens.left`, art top-up 3).
     { steps: [step("the_crates", "The crates", [symbols(3, "lens", "book")], { at: 0.16, pose: "lens", faces: "left", subject: { thing: "the crates", at: 0.06 }, onFill: [call] })], place: warehouse },
@@ -442,7 +442,7 @@ export const cleanHands: CaseDef = {
   // man was.
   beats: inOrder(
     // In the room: Augie slits the dead man's coat lining at the slab while a picker hooks at him for it.
-    step("the_coat_lining", "The coat lining", [symbols(2, "lens")], { at: 0.3, pose: "lens", onFill: [call] }),
+    step("the_coat_lining", "The coat lining", [symbols(2, "lens")], { at: 0.3, pose: "lens", subject: { thing: "the folded cloth on the slab", at: { x: 0.34, lift: 0.15 } }, onFill: [call] }),
     // In the room: under the drawers, Augie puts the lining's scrap, the chalked palms and the clean nails to a name.
     step("who_he_was", "Who he was", [symbols(5, "lips", "book")], { at: 0.2, pose: "book" }),
   ),
@@ -495,10 +495,10 @@ export const sorkin: CaseDef = {
   // concurrently or they can be done in parallel." In order: the silver buyer's name is in the tickets.
   beats: inOrder(
     // In the room: Augie pulls drawer after drawer of tickets while the runner edges for the door.
-    step("twenty_eight_years_of_tickets", "Sorkin's tickets", [symbols(3, "book")], { at: 0.3, pose: "book" }),
+    step("twenty_eight_years_of_tickets", "Sorkin's tickets", [symbols(3, "book")], { at: 0.3, pose: "book", subject: { thing: "the ticket drawers", at: 0.42 } }),
     // In the room: Augie finds who buys the Ragman's silver: "A charity. Melts it down for soup kitchens." He reads it
     // off a ticket from the drawers over the counter (screen A4, 2026-12-05: `book`; the crouch searched the floor).
-    step("the_silver_buyer", "Who buys the silver", [symbols(3, "lens", "book")], { at: 0.36, pose: "book" }),
+    step("the_silver_buyer", "Who buys the silver", [symbols(3, "lens", "book")], { at: 0.36, pose: "book", subject: { thing: "the ticket drawers", at: 0.44 } }),
   ),
   optional: null,
   rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },

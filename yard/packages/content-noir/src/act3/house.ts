@@ -69,7 +69,7 @@ function theRite(kinds: readonly HouseKind[]): BeatDef {
   const [first, ...rest] = pieces.map((kind, i): CaseStepDef => {
     const p = PIECE_STEP[kind];
     const asks = pieces.length === 4 ? 2 : kind === "book" ? 2 : 3;
-    return step(p.key, p.name, [symbols(asks, p.sym)], { at: marks[i]!, piece: kind });
+    return step(p.key, p.name, [symbols(asks, p.sym)], { at: marks[i]!, piece: kind, subject: { thing: `the ${kind}`, at: marks[i]! + 0.035 } });
   });
   return together(first!, ...rest);
 }
