@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { KING_STARTS } from "./king.ts";
 import { pieceOf } from "../content/kit.ts";
-import { waitingAt } from "../mechanics/course/hard-rooms.ts";
+import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
@@ -330,11 +330,12 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   return who === null ? {} : { atBoss: { boss: THE_BOSS, foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
 }
 
-/** Whose head each hard room and the boss's stop shows on the act's map. */
-function headsOf(g: Game, state: GameState): { readonly heads?: MapHeads } {
+/** Whose head each hard room and the boss's stop shows on the act's map, and how The King comes at the run's end. */
+function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
   const { map } = state.run;
   if (map === undefined) return {};
-  return { heads: Object.fromEntries(map.stops.flatMap((s) => {
+  const king = kingAhead(g, state.run);
+  return { ...(king === null ? {} : { king }), heads: Object.fromEntries(map.stops.flatMap((s) => {
     const who = waitingAt(g, state.run, s);
     return who === null ? [] : [[s.id, who] as const];
   })) };
