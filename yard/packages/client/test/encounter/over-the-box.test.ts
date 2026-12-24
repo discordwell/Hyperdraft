@@ -58,7 +58,7 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       const { markup, uid } = await held(box, box);
       expect(tagsWith(markup, { "data-preview": "true" })).toEqual([]);
       expect(tagsWith(markup, { "data-aim-ring": String(uid) })).toHaveLength(1);
-      expect(markup).not.toContain("data-aim-solid");
+      expect(markup).not.toContain('data-aim-solid="true"');
       // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
       const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
       expect(said).toBeGreaterThan(0);

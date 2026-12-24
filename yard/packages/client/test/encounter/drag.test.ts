@@ -137,8 +137,7 @@ describe("dragging a card", () => {
     const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
     const under = enc(store).enemies.flatMap((e, i) => (e.answer?.symbol === "wild" ? [{ uid: e.uid, i }] : []));
     expect(under.length).toBeGreaterThan(1);
-    for (const card of ["Shot of Rye", "Jab", "Duck"]) {
-      const uid = uidOf(store, card) as CardUid;
+    for (const { uid, name: card } of enc(store).hand) {
       const places = placesOf(store, m, uid);
       for (const he of under) {
         const [figure, plate] = [m.layout.enemySlots[he.i]!, m.layout.enemyPlates[he.i]!].map(center) as [{ x: number; y: number }, { x: number; y: number }];

@@ -31,17 +31,22 @@ export function aimedAt(options: readonly PlayOption[], held: Held | null, carri
   return targets.length === 1 ? targets[0]! : null;
 }
 
+/** Half a ring's height, at u = 1. */
+const RY = 19;
+
 /** One man's ring, on a halo of its own, so it reads on a red floor (the cellar) as on a dark one. */
 function Ring(props: { readonly uid: number; readonly at: { readonly x: number; readonly y: number }; readonly rx: number; readonly u: number; readonly on: boolean; readonly strong: boolean; readonly stops: boolean }) {
   const { u, on, strong } = props;
   const dash = on ? undefined : `${9 * u} ${7 * u}`;
   const ring = props.stops ? "var(--spot)" : "var(--aim-ring)";
   const halo = props.stops ? "var(--ink)" : "var(--aim-halo)";
-  const oval = (k: number, stroke: string, strokeWidth: number, dashed: string | undefined) => <ellipse cx={props.at.x} cy={props.at.y} rx={props.rx * k} ry={15 * u * k} style={{ fill: "none", stroke, strokeWidth: strokeWidth * u, strokeDasharray: dashed, strokeLinecap: "round" }} />;
+  const oval = (k: number, stroke: string, strokeWidth: number, dashed: string | undefined) => <ellipse cx={props.at.x} cy={props.at.y} rx={props.rx * k} ry={RY * u * k} style={{ fill: "none", stroke, strokeWidth: strokeWidth * u, strokeDasharray: dashed, strokeLinecap: "round" }} />;
   return (
     <g data-aim-ring={props.uid} data-aim-solid={on ? "true" : undefined} data-strong={strong ? "true" : undefined} data-stops={props.stops ? "true" : undefined}>
-      {oval(1, halo, on ? 8 : 6, dash)}
-      {oval(1, ring, on ? 4 : 3, dash)}
+      {/* The floor he stands on is lit with it, so that he is seen to be meant from across the room. */}
+      <ellipse cx={props.at.x} cy={props.at.y} rx={props.rx} ry={RY * u} style={{ fill: ring, opacity: on ? 0.6 : 0.35 }} />
+      {oval(1, halo, on ? 9 : 7, dash)}
+      {oval(1, ring, on ? 5 : 4, dash)}
       {strong && oval(0.66, halo, 7, undefined)}
       {strong && oval(0.66, ring, 4, undefined)}
     </g>
