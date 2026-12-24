@@ -751,7 +751,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
   const kin = kinViews(es, s, met);
   const named = (uid: number): string => cardNamed(es, uid);
   // A Silt lies there like any other: what he takes of those is a favour.
-  const lies = (uid: number): CoveredView[] => ((c) => (c === undefined ? [] : [{ card: uid, kind: c.card as string, name: named(uid), tier: c.tier > 0 ? 1 : 0 }]))(es.run.deck[uid as never] as { readonly card: CardId; readonly tier: number } | undefined);
+  const lies = (uid: number): CoveredView[] => ((c) => (c === undefined ? [] : [{ card: uid, kind: c.card as string, name: named(uid), tier: c.tier > 0 ? 1 : 0 }]))(es.run.deck[uid as CardUid]);
   const end = proposed === null ? null : endAhead(es, proposed);
   const strikes = strikesOn(es, s, orders);
   const striking = followers.filter((f) => f.order === "s").length;
