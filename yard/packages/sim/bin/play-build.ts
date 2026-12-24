@@ -33,6 +33,9 @@
 //                      was measured
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
+//   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its
+//                      hand, a button of the game's own, or what a foe's shown move does beside its damage; it thinks the
+//                      turn through without them, and sees them again on the next (src/overlooks.ts)
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
@@ -97,7 +100,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -287,6 +290,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
     ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
+    ...(a["overlooks"] === undefined ? {} : { overlooks: text(a, "overlooks")! }),
   };
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
@@ -294,7 +298,9 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
   const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
   // Every trial was on Hard, and a fight there costs what it costs there.
   const hard = starts.every((s) => s.difficulty === "hard");
-  const name = nameOf({ player: who, laid });
+  // One that overlooks things goes the way it would without, so that the two differ in the fights alone.
+  const { overlooks: _, ...way } = laid;
+  const name = nameOf({ player: who, laid: way });
   const route = asked === undefined && hard ? routeTakenUp(YARD, game, { player: name, build: build.commit }) : null;
   if (route === null) {
     // Laid on nobody who goes by a route, asked for or taken up: the two were never played together.
