@@ -1200,6 +1200,8 @@ export class Director {
     if (r === undefined) {
       r = newRig(f.id, f.faces === "right" ? 1 : -1, f.kind);
       this.rigs.set(f.id, r);
+      // It has come in: where no frame was drawn since its arrival, it is first seen up there.
+      this.arrivals.delete(f.id);
       r.pool.place(f.id === this.light ? 1 : POOL_REST);
       r.rim.place(f.dark ? 1 : 0);
       this.turnTo(r, f.turned === true, t, true);
