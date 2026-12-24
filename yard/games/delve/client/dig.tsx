@@ -77,6 +77,19 @@ export function pressRect(l: DigLayout, w: number, at: number, phone: boolean): 
   return { x: r.x - more / 2, y: r.y - more / 2, w: r.w + more, h: r.h + more };
 }
 
+/** How far what stands on a phone's slab keeps from its edge and from each other, its top, and how large its name, the noise at the most and a thing found are. */
+const PHONE_SLAB = { top: 6, pad: 8, gap: 6, name: 18, noise: 58, found: 34 } as const;
+/**
+ * The places on a phone's slab, on the page: the name and the noise over her plate, who waits and what was found in a row
+ * under it, and the way out at its foot. Regression (2026-12-24): a thing found or one gone on to the next fight stood over
+ * her plate, where there is no room for it, lay under the plate, and pushed the way out off the page.
+ */
+export function phoneSlab(l: DigLayout, her: Rect): { readonly foot: number; /** How large the noise is. */ readonly noise: number; readonly over: Rect; readonly row: Rect; readonly out: Rect } {
+  const { top, pad, gap, name, found } = PHONE_SLAB, foot = l.room.h - LIP.phone - 6, x = l.slab.x + pad, w = l.slab.w - 2 * pad;
+  const under = top + pad + Math.ceil(name * 1.15) + gap, noise = Math.min(PHONE_SLAB.noise, her.y - 2 - under);
+  return { foot, noise, over: { x, y: top + pad, w, h: under - top - pad + noise }, row: { x, y: her.y + her.h + gap, w, h: found }, out: { x, y: foot - pad - TAP, w, h: TAP } };
+}
+
 /** The middle of a block's button, and how far its signs may go to either side, from the button's left: past the slab and short of her stones, and not over a block beside it that has signs too. */
 export function signsRoom(l: DigLayout, v: Pick<DigView, "w" | "blocks">, at: number, phone: boolean): { readonly mid: number; readonly from: number; readonly to: number } {
   const r = pressRect(l, v.w, at, phone), signed = (to: number): boolean => Math.floor(to / v.w) === Math.floor(at / v.w) && (v.blocks[to]?.signs ?? null) !== null;
@@ -231,45 +244,47 @@ function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h:
   );
 }
 
+/** How large a thing found stands on the slab, and `bare`, as on a phone, without its name beside it. */
+type FoundLook = { readonly size: number; readonly bare: boolean };
 /** What was dug out to keep: its picture and its name, and its words when pointed at. */
-function Found(props: { readonly id: string; readonly name: string; readonly tip: ReturnType<typeof useTip>; readonly picture: string; readonly size: number }) {
-  const { id, name, tip, picture, size } = props;
+function Found(props: FoundLook & { readonly id: string; readonly name: string; readonly tip: ReturnType<typeof useTip>; readonly picture: string }) {
+  const { id, name, tip, picture, size, bare } = props;
   return (
-    <span {...tip} data-dig-got={id} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+    <span {...tip} {...(bare ? { role: "img", "aria-label": name } : {})} data-dig-got={id} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <span style={{ flex: "none", width: size, height: size }}>
         <Art artKey={picture} w={size} h={size} fit="contain" />
       </span>
-      <span className="display" style={{ fontSize: Math.round(size * 0.36), lineHeight: 1.15 }}>{name}</span>
+      {!bare && <span className="display" style={{ fontSize: Math.round(size * 0.36), lineHeight: 1.15 }}>{name}</span>}
     </span>
   );
 }
 
 /** The keepsake a chest held. */
-function FoundKeepsake(props: { readonly got: { readonly relic: string; readonly name: string; readonly text: string }; readonly size: number }) {
-  const { got, size } = props;
+function FoundKeepsake(props: FoundLook & { readonly got: { readonly relic: string; readonly name: string; readonly text: string } }) {
+  const { got, size, bare } = props;
   const tip = useTip({ title: got.name, line: got.text, ...namedIn(got.text) }, { page: keepsakePage(got.relic) });
-  return <Found id={got.relic} name={got.name} tip={tip} picture={keepsakeArt(got.relic)} size={size} />;
+  return <Found id={got.relic} name={got.name} tip={tip} picture={keepsakeArt(got.relic)} size={size} bare={bare} />;
 }
 
 /** A card dug out: it is in the deck now. */
-function FoundCard(props: { readonly card: CardView; readonly o: DelveObs; readonly size: number }) {
-  const { card, o, size } = props;
+function FoundCard(props: FoundLook & { readonly card: CardView; readonly o: DelveObs }) {
+  const { card, o, size, bare } = props;
   const f = faceOf(card, card.uid, o.inner);
   const tip = useSaid(f.said);
-  return <Found id={card.card} name={card.name} tip={tip} picture={f.face.art ?? ""} size={size} />;
+  return <Found id={card.card} name={card.name} tip={tip} picture={f.face.art ?? ""} size={size} bare={bare} />;
 }
 
 /** All that was dug out to keep, in the order it came. */
-function FoundHere(props: { readonly gave: readonly Gave[]; readonly o: DelveObs; readonly size: number }): ReactNode {
-  const { o, size } = props;
+function FoundHere(props: FoundLook & { readonly gave: readonly Gave[]; readonly o: DelveObs }): ReactNode {
+  const { o, size, bare } = props;
   return props.gave.map((g, i) => {
     if (g.k === "keepsake") {
       const got = o.inner.run.relics.find((r) => (r.relic as string) === g.relic);
-      return got === undefined ? null : <FoundKeepsake key={i} got={got} size={size} />;
+      return got === undefined ? null : <FoundKeepsake key={i} got={got} size={size} bare={bare} />;
     }
     if (g.k === "card") {
       const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === g.uid);
-      return card === undefined ? null : <FoundCard key={i} card={card} o={o} size={size} />;
+      return card === undefined ? null : <FoundCard key={i} card={card} o={o} size={size} bare={bare} />;
     }
     return <Gain key={i} glyph="forge" n={g.n} says={gaveWords(g)} attrs={{ "data-gave-much": g.k }} size={Math.round(size * 0.55)} font={`${Math.round(size * 0.42)}px`} />;
   });
@@ -311,7 +326,6 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const outWords = v.out.climb ? { title: "Climb out", line: `The way up makes ${v.out.noise} noise${v.out.hp > 0 ? `, and what woke bites for ${v.out.hp}` : ""}.` } : { title: "Walk on", line: "Leave it and go on." };
   const outTip = useTip(outWords);
   const slept = new Map(v.sleepers.map((s) => [s.at, s] as const));
-  const mark = phone ? 58 : 92;
   const o = pageObs(props.model);
   const held = o === null ? [] : heldBy(o);
   const store = useStore();
@@ -332,9 +346,17 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
     for (let n = 1; n <= v.out.noise; n++) going.current.push(setTimeout(() => hear(n), (ms * n) / (v.out.noise + 1)));
     going.current.push(setTimeout(() => store.send({ kind: "act", key: out }), ms));
   };
-  const her = hersIn(props.box).plate, pad = phone ? 8 : 22, gap = phone ? 6 : 18;
-  // A phone has room for one find, or for two with nobody gone on to the next fight, over her plate; a desk has them under it.
-  const over = phone ? (v.next === null ? 2 : 1) : 0, foot = phone ? l.room.h - LIP.phone - 6 : Math.max(l.face.y + l.face.h, her.y + her.h + pad + gap + (ev.gave.length + 1) * (56 + gap));
+  const her = hersIn(props.box).plate, pad = phone ? PHONE_SLAB.pad : 22, gap = phone ? PHONE_SLAB.gap : 18, small = phoneSlab(l, her), mark = phone ? small.noise : 92;
+  const foot = phone ? small.foot : Math.max(l.face.y + l.face.h, her.y + her.h + pad + gap + (ev.gave.length + 1) * (56 + gap));
+  const next = v.next === null ? null : <InNext who={v.next} h={phone ? PHONE_SLAB.found : 60} />, found = o === null ? null : <FoundHere gave={ev.gave} o={o} size={phone ? PHONE_SLAB.found : 56} bare={phone} />;
+  const way = (
+    <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
+      <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>
+        <WaySigns pays={v.out.pays} w={l.slab.w - 2 * pad} form={phone ? "phone" : "desk"} />
+      </ActionButton>
+    </span>
+  ), left = <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />;
+  const placed = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - l.slab.x, top: r.y - PHONE_SLAB.top, width: r.w, height: r.h, display: "flex", alignItems: "center", gap: PHONE_SLAB.pad });
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>
@@ -351,25 +373,27 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} signs={signsRoom(l, v, at, phone)} phone={phone} held={held} />
       ))}
       {/* Her plate has its own place on the slab: what is there stands over it, and what she takes and the way out under it. */}
-      <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, bottom: l.room.h - foot, boxSizing: "border-box", alignItems: "stretch", justifyContent: "space-between", gap: 0, padding: `${pad}px ${pad}px 0`, ...(phone ? { top: 6 } : {}) }}>
+      <div className="col" style={{ ...ON_SLAB, position: "absolute", left: l.slab.x, width: l.slab.w, bottom: l.room.h - foot, boxSizing: "border-box", alignItems: "stretch", justifyContent: "space-between", gap: 0, padding: `${pad}px ${pad}px 0`, ...(phone ? { top: PHONE_SLAB.top } : {}) }}>
         <div className="col" style={{ alignItems: "flex-start", gap }}>
-          <h2 className="display" style={{ margin: 0, fontSize: phone ? 18 : "var(--fs-xl)", lineHeight: 1.15 }}>
+          <h2 className="display" style={{ margin: 0, fontSize: phone ? PHONE_SLAB.name : "var(--fs-xl)", lineHeight: 1.15 }}>
             {ev.name}
           </h2>
           <Noise noise={noise} place={place} size={mark} />
-          {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}
-          {o !== null && <FoundHere gave={ev.gave.slice(0, over)} o={o} size={phone ? 34 : 56} />}
+          {!phone && next}
         </div>
-        <div className="col" style={{ flex: "none", height: foot - her.y + gap, boxSizing: "border-box", alignItems: "flex-start", gap, padding: `${her.h + 2 * gap}px 0 ${pad}px` }}>
-        {o !== null && <FoundHere gave={ev.gave.slice(over)} o={o} size={phone ? 34 : 56} />}
-        <span style={{ flex: "1 1 0" }} />
-        <span onClickCapture={climbs} style={{ ...edgeOf(place), display: "inline-flex" }}>
-          <ActionButton actionKey={out} tip={outTip} moveOn="leave" label={`${outWords.title}. ${outWords.line}`} attrs={{ "data-place-spot": "" }} style={{ ...CARD_BUTTON, display: "flex", alignItems: "center", minHeight: phone ? TAP : 0, opacity: 1 }}>
-            <WaySigns pays={v.out.pays} w={l.slab.w - 2 * pad} form={phone ? "phone" : "desk"} />
-          </ActionButton>
-        </span>
-        <Leftover legal={leftOver(legal, [out, ...swings.map((s) => s.k)])} />
-        </div>
+        {phone ? (
+          <>
+            <div data-dig-row="" style={placed(small.row)}>{next}{found}</div>
+            <div style={placed(small.out)}>{way}{left}</div>
+          </>
+        ) : (
+          <div className="col" style={{ flex: "none", height: foot - her.y + gap, boxSizing: "border-box", alignItems: "flex-start", gap, padding: `${her.h + 2 * gap}px 0 ${pad}px` }}>
+            {found}
+            <span style={{ flex: "1 1 0" }} />
+            {way}
+            {left}
+          </div>
+        )}
       </div>
     </div>
   );
