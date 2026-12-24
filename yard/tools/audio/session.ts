@@ -185,6 +185,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
       await sound.draw(c, variant);
       return c.startRendering();
     },
+    empty: (_sound, _variant, length, rate) => ctx.createBuffer(1, length, rate),
     loop: (bed, rate) => drawn((async () => {
       const c = offline(2, bed.seconds + (bed.tail ?? 0), rate);
       await bed.draw(c);

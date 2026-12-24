@@ -4,6 +4,7 @@
 // after the first press held a dragged card for up to half a second in the first fight.
 
 import type { AudioSound } from "../game.ts";
+import { type Folded, folded, unfolded } from "./fold.ts";
 import { RATE, evened, levelled } from "./level.ts";
 import type { Mix } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
@@ -11,8 +12,14 @@ import type { AudioWorld } from "./player.ts";
 /** A take as it is played: its wave, and how much it is turned up or down beside the others of its sound, dB. */
 export type Take = { readonly buffer: AudioBuffer; readonly dB: number };
 
-/** A take drawn, and how loud it came out (level.ts `levelled`); null for one that drew silence, or could not be drawn. */
-type Drawn = { readonly buffer: AudioBuffer; readonly loud: number } | null;
+/** A take drawn, as it is kept, and how loud it came out (level.ts `levelled`); null for one that drew silence, or could not be drawn. */
+type Drawn = { readonly kept: Folded | AudioBuffer; readonly loud: number } | null;
+/**
+ * How many takes stay laid out as a page plays them, the last played: a blow and its echo, a run of coins. The others are
+ * folded (fold.ts). Regression (2026-12-24, over a whole run): all of them stayed so for the page's life, 25 MB in one game
+ * and 39 MB in another.
+ */
+const LAID_OUT = 20;
 /** One sound: its takes so far in the order they are drawn, how many it has in all, the one played last, the one being drawn, and whether it was asked for. */
 type Sound = { readonly id: string; readonly s: AudioSound; readonly takes: Drawn[]; readonly all: number; last: number; drawing: Promise<void> | null; asked: boolean };
 
@@ -21,6 +28,8 @@ export class Takes {
   private readonly world: AudioWorld;
   private readonly mix: Mix;
   private readonly fault: (why: string) => void;
+  /** The takes that are laid out, the last played at the end. */
+  private readonly out = new Map<Folded, AudioBuffer>();
   private firsts: Promise<void> | null = null;
   private rest: Promise<void> | null = null;
 
@@ -44,9 +53,21 @@ export class Takes {
       const i = (x!.last + k) % drawn.length, take = drawn[i]!;
       if (take === null) continue;
       x!.last = i;
-      return { buffer: take.buffer, dB: evened(take.loud, drawn.flatMap((t) => (t === null ? [] : [t.loud]))) };
+      return { buffer: this.bufferOf(x!.s, i, take.kept), dB: evened(take.loud, drawn.flatMap((t) => (t === null ? [] : [t.loud]))) };
     }
     return null;
+  }
+
+  /** What a take is played from: laid out now, where it is none of the last. */
+  private bufferOf(s: AudioSound, variant: number, kept: Folded | AudioBuffer): AudioBuffer {
+    return "step" in kept ? this.layOut(kept, this.out.get(kept) ?? unfolded(kept, this.world.empty!(s, variant, kept.wave.length, RATE))) : kept;
+  }
+
+  private layOut(kept: Folded, buffer: AudioBuffer): AudioBuffer {
+    this.out.delete(kept);
+    this.out.set(kept, buffer);
+    for (const longest of this.out.keys()) if (this.out.size > LAID_OUT) this.out.delete(longest);
+    return buffer;
   }
 
   /** Comes once `has`: its first take is drawn now, whatever the page is doing, and its others before those of the sounds nobody asked for. */
@@ -96,12 +117,19 @@ export class Takes {
     }));
   }
 
-  private async take({ id, s, takes }: Sound): Promise<Drawn> {
-    const variant = takes.length;
+  private async take(x: Sound): Promise<Drawn> {
+    const { id, s } = x, variant = x.takes.length;
     try {
       const buffer = await this.world.take(s, variant, RATE);
       const loud = levelled(buffer.getChannelData(0), this.mix.busPeak[s.bus] + s.level, this.mix.momentaryUnderPeak, buffer.sampleRate);
-      return loud === null ? null : { buffer, loud };
+      if (loud === null) return null;
+      if (this.world.empty === undefined) return { kept: buffer, loud };
+      const kept = folded(buffer);
+      // Heard from the buffer it was drawn in where somebody waits for it. Any other is laid out once for nobody: the browser
+      // has made its quick code of that by the first time it counts, which takes it 3 ms, and many times that on a phone.
+      if (x.asked) this.layOut(kept, buffer);
+      else unfolded(kept, buffer);
+      return { kept, loud };
     } catch (e) {
       this.fault(`${id}.${variant}: ${String(e)}`);
       return null;
