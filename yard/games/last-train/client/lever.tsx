@@ -14,7 +14,8 @@
 //   to hurry the turn never comes to it (app/App.tsx `Presses`).
 // - By finger a tap pulls and a hold only reads: the page shows the notch's turn while the finger stays on it, its words
 //   in the bar's place (`onRead`, phone/band.tsx `PhoneNotch`), and lifting it pulls nothing. The tooltip of every other
-//   thing held would stand over the carriages and the plates whose numbers the notch changes.
+//   thing held would stand over the carriages and the plates whose numbers the notch changes. The way on changes none, so
+//   a hold there opens its tooltip. Regression (a player's look, 2026-12-24): KEEP ROLLING held by a finger said nothing.
 // - What the player rests on is told to the page (`onRest`), which shows that notch's turn (ahead.tsx `shownAhead`). A
 //   mouse left where it pressed rests on nothing until it moves.
 // - The way on takes no press of a row of them that began before what it leaves could be seen (come.ts `inARow`): one who
@@ -923,7 +924,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
     >
       <ActionButton
         actionKey={f.key}
-        tip={phone ? { ...tip, onPointerDown: (e) => (e.pointerType === "mouse" ? tip.onPointerDown(e) : undefined) } : tip}
+        tip={phone && way === null ? { ...tip, onPointerDown: (e) => (e.pointerType === "mouse" ? tip.onPointerDown(e) : undefined) } : tip}
         {...(poor && kind === "touch" ? { reason: f.why! } : {})}
         {...(notch === "on" ? { label: `${f.title}: ${f.line}`, onPressed: props.onPulled } : { control: CONTROLS[notch] })}
         {...(notch === "end" ? { moveOn: "end-turn" } : way !== null ? { moveOn: way.leaves } : {})}
