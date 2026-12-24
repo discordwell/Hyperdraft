@@ -349,7 +349,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     name: "Two Hammers",
     thing: "hammers",
     // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
-    sign: (h) => figure(null, [{ does: "harder", n: `+${HAMMERS.by[+h]}` }]),
+    sign: (h) => figure(null, [{ does: "heavier", n: `+${HAMMERS.by[+h]}` }]),
     pays: [],
     place: true,
     allFight: true,
