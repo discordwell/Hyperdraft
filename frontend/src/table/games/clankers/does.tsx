@@ -188,7 +188,7 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
 };
 /** `GameModule.signs`: a mark in a text, "[cuts] " or "[grows +2] ", drawn. The word after it stays on its line. */
 export const drawn = (text: string): ReactNode => {
-  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\] /);
+  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\](?: |$)/);
   if (!rest.length) return text;
   return <>{first}{rest.flatMap((mark, i) => {
     if (i % 2) return [];
