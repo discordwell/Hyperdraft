@@ -565,6 +565,19 @@ He is the last fight of every run, and fought in one way only: whoever came a th
 - **How it turns.** Her pile runs out: then he frenzies. A thin deck comes there sooner, and not by the ink alone.
 - **Left out.** Ink over her hand: the choice of what to play is hers. Cards gone for the run: a last fight has no after.
 
+## More bosses for Acts 1 and 2
+
+Each asks a deck something no other fight asks. The rules in full are in `rules.md` §9; the numbers are Hard's and stand in `content/foes.ts`.
+
+### Bull Sea Lion (`boss-1c`, Act 1)
+
+*"Each turn he takes the most expensive card left in your hand. At half his health he drops them all."*
+
+- **What it asks.** What is worth holding on to? A deck that waits for mana with giants in its hand feeds him. A cheap quick deck empties its hand and gives him a Nip, and so does ink, which can take the dear card out of the hand first.
+- **What she can do every turn.** Play the marked card, or play another and give that one up. The mark is his jaws on the card itself, and it goes on to the next one as soon as the first is played or let go over the water.
+- **The great turn.** What he drops costs nothing. So the giant he took on turn 2 swims for nothing on turn 6, and it is worth holding back strikers for one blow that takes him past half in the middle of her turn.
+- **What it does besides.** Strikes in twos and threes, and from the drop on three light ones or a heavy with two light. No kin.
+
 ## What the numbers rest on
 
 All nineteen were tried in a rough copy that is thrown away: a small search player played each on Hard, eight fights with the starter in Act 1, twelve with six decks of runs in Acts 2 and 3. It knows none of the new rules and only looks a turn ahead, so where a rule asks for a plan (feed the shark, wait for the seal, keep most of them home) it pays more than one who has read the sentence. Its costs are for comparing, not for reading as health. By the same player, today's hunts (Act 1's as they were before their frenzies moved a turn later) cost on average, plain and hard: Act 1 7.0 and 9.6, Act 2 4.0 and 11.5, Act 3 4.0 and 8.9; these cost 6.9 and 10.4, 4.5 and 12.2, 10.0 and 18.6. Act 1 is no dearer than it was, and Act 3 is meant to be. Measure each again once it is built.

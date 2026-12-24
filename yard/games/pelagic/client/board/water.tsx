@@ -499,8 +499,9 @@ export function Water(props: Props) {
   const picked = pick === null ? undefined : b.fish.find((f) => f.id === pick);
   const held = live.held();
   const overAct = live.scene?.hand?.does === "act";
-  // What a strike takes of Maren is said with the working shown, and in its frenzy, or as she gives an order, where it takes any.
-  const works = (lane: Lane): boolean => math || ((held !== null || overAct || b.hunter?.view?.stage === 3) && lane.reaches > 0);
+  // What a strike takes of Maren is said with the working shown, and in its frenzy, or as she gives an order, where it takes any; and always of one
+  // that goes on past its guard (a newcomer, 2026-12-24: "I guarded, felt safe, and still lost 2 health and the bonus for not being touched").
+  const works = (lane: Lane): boolean => math || ((held !== null || overAct || b.hunter?.view?.stage === 3 || lane.guards.length > 0) && lane.reaches > 0);
   const overHand = live.scene?.hand?.does === "rise";
   const edge = edgeOf(b, u);
   const lands = landsAt(b, u);
@@ -977,7 +978,10 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const flags = marksOf(lane);
   // What the arms round Maren put on it, as each of hers that strikes says it too; on a phone there is no room for it here.
   const harder = byHunter(lane.ref) && !props.u.phone && b.hunter?.fate?.word === "clasp" ? b.hunter.fate.harder : 0;
-  const tip = useTip({ title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: strikeSaid(lane, b, props.name) }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
+  const words = { title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: strikeSaid(lane, b, props.name) };
+  const page = THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent);
+  const tip = useTip(words, { page });
+  const lands = useTip(words, { page, focusable: false });
   const from = tagOf(b, props.u, w);
   const end = along(w.way, w.way.len - 46);
   const says = tagged(b, lane);
@@ -999,7 +1003,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
         </span>
       )}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
-        <span style={{ ...stop, pointerEvents: "none", transform: placed(end, k) }}>
+        <span {...lands} style={{ ...stop, transform: placed(end, k) }}>
           <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)} attrs={WORKING}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
         </span>
       )}
@@ -1188,7 +1192,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity calc(.18s * var(--pace, 1)) ease-in calc(.12s * var(--pace, 1))" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={(h.own?.word !== "blood" && h.own?.word !== "steals") || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} size={letter(u, 16, 11.5)} />}
@@ -1345,7 +1349,7 @@ const SECOND_W = 11.6;
 function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>; readonly rises: boolean; readonly size: number; readonly style: CSSProperties }) {
   const { health, each, now } = props.second;
   const kin = Math.round((now - health) / each);
-  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its kin and rises again, at ${health} and ${each} more for each kin still standing.` });
+  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its small ones and rises again, at ${health} and ${each} more for each still standing.` });
   const edge = props.rises ? "var(--game-glow)" : "var(--game-hunt)";
   return (
     <span {...tip} data-region="second-body" data-rises={props.rises ? "" : undefined} className="display" style={{ ...ROW, position: "absolute", boxSizing: "border-box", height: "1.7em", gap: ".4em", padding: "0 .7em 0 .6em", fontSize: props.size, background: "var(--ink)", color: "var(--paper)", borderStyle: "solid", borderColor: edge, borderWidth: "0 1.6px 1.6px", borderRadius: "0 0 .7em .7em", pointerEvents: "auto", ...props.style }}>

@@ -1413,6 +1413,32 @@ export class Scene {
         this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
         return;
       }
+      case "steals": {
+        // The card is at his mouth, and it shuts on it.
+        this.counted = n;
+        a.play = { strike: 0.7, coil: 0, tense: 0 };
+        a.swell = 0.07;
+        this.after(this.calm ? 0 : secs * 0.3, () => {
+          const maw = mawOf(this, a);
+          this.fizz(maw.x, maw.y, 6);
+          a.play = { strike: 0, coil: 0.35, tense: 0 };
+        });
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "drops": {
+        // Hit to the quick, he opens his mouth and lets go of them all; each card then goes home by itself.
+        this.counted = 0;
+        a.tween = null;
+        a.play = { hit: 1, coil: 0, strike: 0.5, tense: 0 };
+        a.shake = this.calm ? 0 : 1.1;
+        this.mood.quake = Math.max(this.mood.quake, 0.9);
+        const maw = mawOf(this, a);
+        for (let i = 0; i < 4; i++) this.after(this.calm ? 0 : i * 0.08, () => this.fizz(maw.x, maw.y, 12));
+        for (let i = 0; i < 2; i++) this.after(this.calm ? 0 : 0.1 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
       case "home": {
         const uid = ofFoe(b.who);
         if (this.blow !== null) this.past.struck.add(this.blow.ref);

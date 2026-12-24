@@ -63,6 +63,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a1-humpback": { name: "The Closing Ring", kin: {} },
   "boss-1": { name: "Broadbill", kin: {} },
   "boss-1b": { name: "Gloves", kin: { 2: "kin-silky", 3: "kin-silky", 5: "kin-silky" } },
+  "boss-1c": { name: "Bull Sea Lion", kin: {} },
   // ---- Act 2, the Sparks
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
   "a2-first-teeth": { name: "Teeth That Don't Fit", kin: {} },

@@ -30,7 +30,7 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { endTurnShell } from "../skin/ui.ts";
-import { GangItem, RunBar } from "./bar.tsx";
+import { RunBar } from "./bar.tsx";
 import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
 import type { Board } from "./board/board.ts";
@@ -53,6 +53,7 @@ import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
 import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
+import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Inked } from "./inked.tsx";
@@ -148,7 +149,7 @@ const OUTLINED: CSSProperties = { color: "var(--paper)", WebkitTextStroke: "4px 
  */
 function MathToggle(props: { readonly rect: Rect; /** On a phone what a finger finds is higher than what is drawn. */ readonly phone: boolean }) {
   const on = useMath();
-  const tip = useTip({ title: "Math", line: "Shows the working: what each strike is made of, what of it lands, and what each creature takes." });
+  const tip = useTip({ title: "Math", line: "Shows the working: what each strike is made of, what of it lands, and what each creature takes.", key: "N" });
   const { rect, phone } = props;
   const chip: CSSProperties = { ...CHIP, borderRadius: 10, fontWeight: 750, letterSpacing: 0.4, ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) };
   const button: CSSProperties = { ...at(rect), minWidth: 0, minHeight: 0, padding: 0, zIndex: 13, cursor: "pointer" };
@@ -435,8 +436,9 @@ function Hunt(props: Props) {
   const ask = { x: askX, y: l.hand.y - 40 - (phone ? 0 : 30), w: phone ? 210 : Math.min(210, l.hand.x + l.hand.w - askX - tap - 12) };
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const terms = useTerms();
+  const takes = board.playing ? null : (thiefOf(board)?.takes ?? null);
   const cards: readonly OneCard[] = [
-    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
+    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
@@ -459,7 +461,7 @@ function Hunt(props: Props) {
     const h = cardOfHand(uid);
     return h === null ? null : faceInHand(h, uid, viewOf(uid));
   };
-  const exhausted = enc.exhausted.length - fall.inked.length;
+  const exhausted = enc.exhausted.length - fall.loot.length - fall.inked.length;
   // The kit's pieces that wait for a place: under MATH.
   const corner: CSSProperties = { position: "absolute", left: l.math.x, top: l.math.y + l.math.h + (phone ? -8 : 6), zIndex: 4, ...(phone ? OUTLINED : { ...CHIP, padding: "3px 7px" }) };
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
@@ -474,7 +476,6 @@ function Hunt(props: Props) {
   // and the limit is said where it is near, over the hand's end.
   const piles = l.piles !== null && (
     <div data-region="piles" className="col" style={{ ...at(l.piles), gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-      <GangItem send={send} />
       <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`Cards you have not drawn yet. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
       <Pile kind="spent" zone={ZONE.discard} n={spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
@@ -494,6 +495,7 @@ function Hunt(props: Props) {
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
+        <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
@@ -587,7 +589,7 @@ const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
  * waits, E eats, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one result);
  * R has it rise, at once; T is its Act, at once or, where that names something, with what it may name lit. With none
- * taken: E ends the turn, M turns MATH.
+ * taken: E ends the turn, N turns MATH; M and D are the map's and her cards' on every page (corner.ts).
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -624,7 +626,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     if (act !== null) send({ kind: "act", key: act });
     return true;
   }
-  if (key === "m") {
+  if (key === "n") {
     live.setMath(!live.mathOn());
     return true;
   }

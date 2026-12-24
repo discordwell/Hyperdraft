@@ -108,7 +108,7 @@ type Ahead = {
   readonly turn: number;
   readonly hunter: { readonly health: number; readonly growth: number; readonly sting: number; readonly pattern: Pattern; readonly taken: number; readonly frenzies: number; readonly grow: number; readonly rises: Rises | null; readonly own: OwnRule | null; readonly eaten: number; /** The turn a hunter that sleeps woke on, or null. */ readonly woke: number | null; /** The toughness of hers it holds. */ readonly held: number; /** The turn it began with no kin to hold before it, or null. */ readonly bare: number | null; readonly shut: number | null;
     /** Of a boss: the first turn that comes otherwise, once its rule has turned the hunt; whether it frenzies from then on; the health its light goes out at, or his pack goes mad at; whom it holds that will come out; how much it has been hurt since one did; the kin it ate as it fell. */
-    readonly turned: number | null; readonly rages: boolean; readonly dims: number; readonly mouth: readonly Body[]; readonly loose: number; readonly pack: number; readonly clasped: number; readonly lamps: number; readonly next: number; readonly dead: number };
+    readonly turned: number | null; readonly rages: boolean; readonly dims: number; readonly mouth: readonly Body[]; readonly loose: number; readonly pack: number; /** What he took out of her hand. */ readonly loot: readonly Held[]; readonly clasped: number; readonly lamps: number; readonly next: number; readonly dead: number };
   readonly kin: readonly Kin[];
   readonly coming: Pick<FallCase, "arrivals" | "every">;
   readonly mine: readonly Body[];
@@ -241,6 +241,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   for (const c of s.stones.colours ?? []) colours[c] += 1;
   let sources = 0;
   const hand: Held[] = [];
+  const loot = (s.loot ?? []).flatMap((uid) => heldOf(es, s, uid, kin) ?? []);
   const hold = (uid: number): void => {
     const card = cardByUid(es, uid);
     if (card?.data.kind === "source") {
@@ -271,7 +272,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     hunter: {
       health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
       frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, bare: s.flags[BARE] ?? null, shut: s.flags[SHUT] ?? null,
-      turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
+      turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
     },
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
@@ -381,6 +382,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if ((b.slime ?? 0) === 0) b.power -= b.slime = Math.floor(b.power / 2);
   };
   const barrel = own?.word === "barrels" ? enemyDef(es.game.content, enemyId(idOf(own.kin))) : null;
+  /** What he has of hers: the cards known, and how many of the middling one; and how many of those lie in her hand for nothing. */
+  const loot = a.hunter.loot.slice();
+  let looted = 0;
+  let free = 0;
   let food = a.food;
   let mana = a.mana;
   let heldSources = a.sources + lot.sources;
@@ -594,9 +599,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       left += spare;
       spare = 0;
     }
-    const n = Math.min(cards, left / a.mean.cost) * HAD;
+    const n = Math.min(cards, left / a.mean.cost) * HAD + free;
     if (n > 0) {
-      cards -= n;
+      cards -= n - free;
+      free = 0;
       gives(a.mean.played, n, null);
       coming += n * a.mean.bodies;
       while (coming >= 1) {
@@ -642,6 +648,16 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
         }
       }
       gives(does, 1, null);
+    }
+
+    // He takes the dearest she still holds, known or not.
+    if (own?.word === "steals" && turned === null) {
+      const known = hand[0];
+      if (known !== undefined && (known.cost >= a.mean.cost || cards < 1)) loot.push(...hand.splice(0, 1));
+      else if (cards >= 1) {
+        cards -= 1;
+        looted += 1;
+      }
     }
 
     // What the hunt will do this round.
@@ -877,6 +893,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (own?.word === "sleeps" && woke === null) hunter += own.fat;
     dealt += hits;
     if (blood && turned === null && hunter <= a.hunter.dims) turned = turn + 1;
+    if (own?.word === "steals" && turned === null && hunter <= a.hunter.dims) {
+      turned = turn + 1;
+      hand.unshift(...loot.splice(0).map((c) => ({ ...c, cost: 0, pips: {} })));
+      free = looted;
+    }
     if (own?.word === "mouth" && turned === null && hunter <= a.hunter.dims) {
       turned = turn + 1;
       for (const b of mouth.splice(0)) joins(b);
@@ -1031,6 +1052,8 @@ function counted(es: EncSim, s: FallState, hunter: EnemyState): number {
   for (const f of s.followers) v += body(f);
   // One the hunter holds will be back, but strikes and guards nothing till then.
   for (const f of willSwimOut(s)) v += 0.6 * body(f);
+  // A card he has will be back too, and for nothing.
+  v += 0.6 * (s.loot?.length ?? 0);
   return v;
 }
 

@@ -1,5 +1,5 @@
 // What her arms hold up: a card's empty place, dotted and shaded as every place in this water is, with the picture of
-// what it is for: a cloud of ink, or, once a card is meant for it, what that card's colour would do. And the three
+// what it is for: a plus, for a card is wanted there, or, once one is meant for it, what that card's colour would do. And the three
 // choices of a card with no colour. Told where and how much; keeps nothing.
 
 import type { Colour } from "../../../mechanics/types.ts";
@@ -13,10 +13,6 @@ import { eyesOf, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
 
 type G = CanvasRenderingContext2D;
 type Box = Pt & { readonly w: number; readonly h: number; readonly rot: number };
-
-/** The cloud of the game's own ink mark (skin/marks.ts `ink`), on 24 by 24. */
-let cloudPath: Path2D | null = null;
-const cloud = (): Path2D => (cloudPath ??= new Path2D("M1 19Q6 19 6 14A5 5 0 0 1 8 5A6 6 0 0 1 19 8C26 10 22 20 16 18Q13 21 10 18Q6 22 1 19"));
 
 function card(w: number, h: number): Path2D {
   const path = new Path2D();
@@ -101,7 +97,7 @@ function emblem(g: G, act: Act, c: Colour, at: Pt, r: number, clock: number, alp
 
 /**
  * A card's empty place. `show`: 1 awake, less in her sleep. `lit`: a card is looked at or held that could go there. `on`:
- * what stands in it, and how much: none is her ink.
+ * what stands in it, and how much: none is the plus.
  */
 export function place(g: G, act: Act, q: Box, o: { readonly show: number; readonly lit: number; readonly sleep: number; readonly deeds: readonly Colour[]; readonly told: number; readonly clock: number }): void {
   const { show, lit, clock } = o;
@@ -137,18 +133,20 @@ export function place(g: G, act: Act, q: Box, o: { readonly show: number; readon
   g.setLineDash([]);
   // In her sleep it is shut, as whoever waits is.
   sign(g, "wait", 0, q.h * 0.02, q.w * 0.3, show * 0.75 * o.sleep, clock);
-  // Her ink, breathing in it.
+  // A card is wanted here. A cloud of ink stood in it, and three of them were taken for ink she had (a newcomer, 2026-12-24).
   const ink = awake * (1 - o.told);
   if (ink > 0.02) {
-    const beat = 1 + 0.045 * Math.sin(clock * 2.1);
-    const r = q.w * 0.37 * beat;
+    const r = q.w * 0.15 * (1 + 0.06 * Math.sin(clock * 2.1));
     g.save();
-    g.globalAlpha = show * ink * 0.78;
-    g.fillStyle = C.foam;
-    g.translate(-r * 0.02, -q.h * 0.03 + 1.5 * Math.sin(clock * 1.3));
-    g.scale(r / 12, r / 12);
-    g.translate(-12, -12.5);
-    g.fill(cloud());
+    g.globalAlpha = show * ink * 0.62;
+    g.strokeStyle = C.foam;
+    g.lineWidth = q.w * 0.07;
+    g.beginPath();
+    g.moveTo(-r, 0);
+    g.lineTo(r, 0);
+    g.moveTo(0, -r);
+    g.lineTo(0, r);
+    g.stroke();
     g.restore();
   }
   g.restore();

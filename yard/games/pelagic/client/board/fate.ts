@@ -3,7 +3,7 @@
 // looks like is skin-boss.ts's, and how it moves boss.ts's.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import type { CoveredView, FallView, PackView } from "../../mechanics/fall/observe.ts";
+import type { CoveredView, FallView, LootView, PackView } from "../../mechanics/fall/observe.ts";
 import type { OwnRule } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
@@ -19,6 +19,7 @@ export type Covered = CoveredView & { readonly lacks: number; readonly under: nu
 export type Fate =
   | { readonly word: "sword"; /** Who has it. */ readonly holder: FigureId | null; /** Which guard keeps it by the plan, and the power it gets. */ readonly gives: { readonly who: FigureId; readonly n: number } | null }
   | { readonly word: "mouth"; readonly inside: readonly Inside[]; /** Whom the plan adds, and whether it has them all out again. */ readonly enters: readonly number[]; readonly opens: boolean }
+  | { readonly word: "steals"; /** The cards he has, in the order he took them, and which card of her hand he takes by the plan. */ readonly loot: readonly LootView[]; readonly takes: number | null; /** Whether the plan has them all back in her hand. */ readonly drops: boolean }
   | { readonly word: "smallest"; readonly meals: readonly Meal[] }
   | { readonly word: "whale"; /** How much of it he reaches for, each turn. */ readonly wants: number }
   | { readonly word: "inks"; /** The next to be drawn first. */ readonly lie: readonly Covered[] }
@@ -60,6 +61,8 @@ export function fateOf(fall: FallView, out: Outcome | null, rule: OwnRule | null
     }
     case "mouth":
       return { word: "mouth", inside: fall.mouth.map((x) => ({ id: x.id, art: figureOf("follower", x.kind), name: x.name, body: x.body, stays: x.stays })), enters: out?.enters ?? [], opens: told.some((t) => t.ev === FALL_EV.lightOut) };
+    case "steals":
+      return { word: "steals", loot: fall.loot, takes: (out === null ? fall.steals : out.steals)?.card ?? null, drops: told.some((t) => t.ev === FALL_EV.drops) };
     case "smallest":
       return { word: "smallest", meals: (out?.meals ?? []).map(({ who, n }): Meal => ("f" in who ? { who: FIG.follower(who.f), hers: true, n } : { who: FIG.foe(who.e), hers: false, n })) };
     case "clasp": {
