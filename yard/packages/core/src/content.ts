@@ -1885,8 +1885,8 @@ export type Content = {
   /** What the run's deal changes that no number of the pack holds (deals.ts `DealFile.rules`); set as `deal` is, and never by a pack. */
   readonly dealRules?: DealRules;
   /**
-   * The cards and relics a run is never offered: no reward, shop shelf, first choice or prize shows them. A pack names what it has
-   * replaced and a saved run may still hold, and a deal adds its own (deals.ts `DealFile.leaves`).
+   * The cards and relics a run is never offered: no reward, shop shelf, first choice or prize shows them. A pack's own are
+   * kept for the runs saved with one of them; a deal adds what it leaves out (deals.ts `DealFile.leaves`).
    */
   readonly notOffered?: readonly string[];
   /**

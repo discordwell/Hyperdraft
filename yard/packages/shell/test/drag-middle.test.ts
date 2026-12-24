@@ -57,6 +57,14 @@ for (const kind of ["mouse", "touch"])
     }
   });
 
+// Regression (2026-12-24): a card carried out of the window by its corner was played on what stood near the edge.
+it("goes home from outside the window, however near a place is", () => {
+  Object.assign(win, { innerWidth: 1000, innerHeight: 760 });
+  const at = { y: 200 };
+  expect(brought([4, 4], { ...at, x: 57 }, "mouse").over, "the pointer a pixel inside").toBe("left");
+  expect(brought([4, 4], { ...at, x: 54 }, "mouse"), "and two outside").toEqual({ over: null, drops: [] });
+});
+
 it("is still in the hand while its middle is, though the pointer that has it by its head is well out of it", () => {
   for (const by of TAKEN) expect(brought(by, { x: 240, y: 570 }, "mouse").over, `taken at ${by.join()}`).toBeNull();
 });

@@ -253,6 +253,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
+    ...(thing?.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }),
     letsGo: (land ?? thing)?.letsGo ?? 0,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),

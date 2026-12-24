@@ -137,6 +137,8 @@ export async function mounted(node: ReactNode) {
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
     focus: (attr: string, value: string) => fire("focusin", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null),
+    /** It moves, over that element. */
+    moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */

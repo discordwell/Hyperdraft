@@ -50,7 +50,7 @@ import type { EffectCtx, EnemyState, ShownIntent } from "../state.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
+import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { evalCondition } from "./interpreter.ts";
 import { hasStatic } from "./in-force.ts";
@@ -182,6 +182,8 @@ export type TurnForecast = {
    * the beast's bars a thing breaks getting out (A4 r3; beast LN704, LN719). 0 where none took any.
    */
   readonly taken: number;
+  /** The run's money those steps took for it (the `hit` event's `gold`: Harrow's Dips on the Trolley). 0 for none. */
+  readonly gold: number;
   /**
    * Rule 172: the Drunk your next turn starts with (`next`), and the Drunk
    * the turn after it starts with if that turn drinks nothing and no enemy
@@ -282,6 +284,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let hits = 0;
   let pastBlock = 0;
   let taken = 0;
+  let gold = 0;
   let drunk: TurnForecast["drunk"] = null;
   let comes: readonly ComesIn[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
@@ -323,6 +326,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         events += 1;
         if (unheard === null) opts.listen?.(e, enemyTurn);
         else if (opts.listen !== undefined) unheard.push([e, enemyTurn]);
+        if (e.e === "hit") gold += e.gold ?? 0;
         if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
@@ -337,14 +341,13 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
           source.hits += e.amount;
           source.pastBlock += past;
         }
-        if (e.e === "cardMoved" && !enemyTurn && e.from === "hand" && e.to === "exhausted" && faceOf(es.game, sim.run, e.card)?.held !== undefined) fromHand.push({ card: e.card, hits: 0, pastBlock: 0 });
-        const goesOff = fromHand[fromHand.length - 1];
+        const held = fromHand[fromHand.length - 1];
         if (e.e === "hit" && e.target.unit === "player" && !enemyTurn) {
           const past = e.amount - (e.taken ?? 0) - e.absorbed;
-          const by = goesOff ?? early;
+          const by = held ?? early;
           by.hits += e.amount;
           by.pastBlock += past;
-          if (goesOff !== undefined) {
+          if (held !== undefined) {
             hits += e.amount;
             pastBlock += past;
             taken += e.taken ?? 0;
@@ -416,8 +419,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
       }
     };
+    // What hits you from here to the enemy turn is this card's: a room's own blow as the turn ends comes before any of them.
+    const goesOff = (card: CardUid): void => void fromHand.push({ card, hits: 0, pastBlock: 0 });
     // An end that leaves the turn going on is done, and then the turn is ended.
-    if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between);
+    if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between, goesOff) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between, goesOff);
     if (sim.enc.outcome === "loss") fell = "turn";
     else for (const [e, theirs] of unheard) opts.listen?.(e, theirs);
     unheard = null;
@@ -529,6 +534,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     hits,
     pastBlock,
     taken,
+    gold,
     drunk,
     comes: comes.map((c) => (coming.has(c.uid) ? { ...c, first: coming.get(c.uid)! } : c)),
     bySource,

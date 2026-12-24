@@ -687,6 +687,8 @@ export type DirectorEnv = {
   lain?(who: FigureId): readonly [left: number, right: number] | null;
   /** When `who` knocks on the ground as it goes down by itself, or null for the stage's topple; `back`: where it will be up again from it (`Told.felled`). Absent: null. */
   falls?(who: FigureId, back?: boolean): readonly Knock[] | null;
+  /** Whether it goes down from where its feet are: the blow that fells it throws it neither up nor back. Absent: it is thrown. */
+  stays?(who: FigureId): boolean;
   /** How long it takes to get up again from there by itself, ms, or null for as long as any other. */
   rises?(who: FigureId): number | null;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
@@ -2591,7 +2593,8 @@ export class Director {
     const until = landed === null ? (w.shown ?? blow) : landed.t + landed.hs;
     // What it sent off lands while it stands in that: it does not begin to stand in it again there, or its arm was thrown up by the shot twice.
     const stood = landed !== null && w.shown !== undefined && w.shown > w.blow;
-    const thrown = r.thrown === null || t < r.thrown ? 0 : ease.out(Math.min(1, (t - r.thrown) / THROWN_OFF.ms));
+    // Off the Block this blow met, not the one before it: his second lands on her though his first was thrown up from her.
+    const thrown = r.thrown === null || r.thrown < blow || t < r.thrown ? 0 : ease.out(Math.min(1, (t - r.thrown) / THROWN_OFF.ms));
     return { by, went, ...to, gone: at(t) - at(blow), held: until <= blow || stood ? 1 : Math.min(1, (t - blow) / (until - blow)), ...(thrown === 0 ? {} : { off: thrown }) };
   }
 
@@ -2759,9 +2762,11 @@ export class Director {
 
   /**
    * How far from its place `r` comes to lie, `back` off it as it begins to go down, thrown by a blow of `force`, or null for no
-   * blow: all of it on the stage, and clear of whoever lies there already, so that one can count them.
+   * blow: all of it on the stage, and clear of whoever lies there already, so that one can count them. One whose feet stay
+   * where they are (`DirectorEnv.stays`) is thrown nowhere.
    */
   private throwsTo(r: Rig, back: number, force: number | null): number {
+    if (this.env.stays?.(r.who) === true) return back;
     const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
     const most = behind - this.tail(r), far = this.upon(r, Math.min(back + THROWN.far * (force ?? 0) * r.height, most));
     return this.ground === null ? far : this.upon(r, this.apart(r, far, most, force === null));
@@ -3519,8 +3524,8 @@ export class Director {
     if (this.reduced) {
       if (how === "fall") r.pose.cut(t, falls ? "defeat" : "hit");
       if (stays) r.kind = "down";
-      // Down on ground the scene knows of, he lies on it till he has been seen there.
-      else r.leaveAt = t + (this.ground !== null && r.down.final() > 0 ? LIES_ON.still : beat.reducedHold);
+      // Down on ground the scene knows of, he lies on it as long as with motion on.
+      else r.leaveAt = t + (this.ground !== null && r.down.final() > 0 ? LIES_ON.still + LIES_ON.fades : beat.reducedHold);
       return;
     }
     if (by !== undefined) {
@@ -3682,17 +3687,21 @@ export class Director {
       if (this.ground !== null && knocks === null && (this.env.plays?.(r.who, "defeat") ?? false) !== false) this.act(r.who, "defeat", t, 0, [], [], undefined, true);
       r.pool.place(0);
       r.value.place(r.bright * LIES.light);
+      // No blow throws him, so he comes to lie either way of his place, clear of the others: those on their feet may go down beside him yet.
+      r.knock.place(this.ground === null ? 0 : this.throwsTo(r, 0, null));
       r.down.place(1);
       return;
     }
     const falls = this.fallsIn(r), down = t0 + falls;
-    r.down.to(t0, falls, 1, ease.inOut);
+    const stays = this.env.stays?.(r.who) === true;
+    // Further up the ground as it goes over, and not while it still stands there.
+    r.down.to(t0, falls, 1, stays ? ease.in : ease.inOut);
     r.pool.to(t0, beat.lightOff, 0, ease.in);
     r.value.to(t0, falls, r.bright * LIES.light, ease.in);
     r.lunge.set(t0, r.lunge.at(t0));
     r.walk = null;
     r.homing = Number.NEGATIVE_INFINITY;
-    const force = struck ? (k.force ?? 0) : 0, back = r.knock.at(t0), far = this.throwsTo(r, back, struck ? force : null);
+    const force = struck && !stays ? (k.force ?? 0) : 0, back = r.knock.at(t0), far = this.throwsTo(r, back, struck ? force : null);
     // Whoever is thrown further, to lie clear of another, is as much higher on the way.
     const up = THROWN.up * Math.min(1, Math.max(force, (far - back) / (THROWN.far * r.height))) * r.height;
     for (const c of [r.tilt, r.squash]) c.to(t0, 90, 0, ease.out);
