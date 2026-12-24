@@ -103,11 +103,20 @@ def _beat(form: Card) -> Row:
     return (form.name, f"How do I beat {form.name}?", " ".join(says), f"what beats {form.name}", f"what kills {form.name}", f"how do i fell {form.name}", f"how do i kill {form.name}", f"how do i get rid of {form.name}")
 
 
+def _crystal(card: Card) -> Row:
+    forms = [f for f in _CARDS if f.size == 2 and set(card.lights) <= set(f.needs)]
+    small = list(dict.fromkeys(n for f in forms for n in _small_ones(f)))
+    return (card.name, f"What is {card.name} good for?", f"Fed to a creature it gives two lights at once, {listed(card.lights)}, where any other card gives one. "
+            f"Both help {listed(small)} to grow. By itself it does nothing.",
+            f"what does {card.name} do", f"who should get {card.name}", f"when do i feed {card.name}")
+
+
 def about() -> list[Row]:
     return in_general([
         *(_becomes(c) for c in _CARDS if c.size == 1 and c.id in BOOK.grows),
         *(_reached(c) for c in _CARDS if c.size > 1),
         *(_beat(c) for c in beaten()),
+        *(_crystal(c) for c in BOOK.cards.values() if len(c.lights) > 1),
 
         # Dragonets
         ("Sizzle", "When does Sizzle do its 1 damage?", "Each time you feed Sizzle, on the bench too: the enemy in front takes 1. With Bellows you can feed it three cards in one turn. Once it has grown it no longer does that.",
@@ -322,9 +331,10 @@ def about() -> list[Row]:
          "hold fast and then attack same turn", "hold fast now or keep it", "when should i play hold fast", "hold fast against a charm"),
         ("The Archive", "Which card should I take with The Archive?", "One of the top 4: mostly the light that is missing for a form, or a small creature when you have none on the bench. The other three go under your deck.",
          "archive which card", "the archive"),
-        ("Homesick", "Does a hurt creature fall through Homesick?", "Often. It goes back one size and keeps its damage: if that is as much as the smaller form can bear, it falls. Then only the candles of the smaller form go out, two and not three for a vast one. It also loses its newest light.",
-         "homesick on a damaged dragon does he die", "homesick on a hurt one", "homesick now or keep it", "make their creature smaller", "shrink a big creature"),
-        ("Call Them Back", "Does a vast creature come back vast with Call Them Back?", "Yes, as what it was when it fell, unhurt and on your bench, with one light for each size, so 3. Its haunts are gone. Most vast attacks ask for 4 lights, so feed it one.",
+        ("Homesick", "Does a hurt creature fall through Homesick?", "Often. It goes back one size and keeps its damage: if that is as much as the smaller form can bear, it falls. Then only the candles of the smaller form go out, two and not three for a vast one. It also loses its newest light. A small one cannot go back.",
+         "homesick on a small creature", "homesick on a damaged dragon does he die", "homesick on a hurt one", "homesick now or keep it", "make their creature smaller", "shrink a big creature"),
+        ("Call Them Back", "Does a vast creature come back vast with Call Them Back?", "Yes, as what it was when it fell, unhurt and on your bench, with one light for each size, so 3. Its haunts are gone. Most vast attacks ask for 4 lights, so feed it one. The candles that went out stay out.",
+         "does call them back relight my candle",
          "call them back on a big one", "does it come back big", "call back a grown one", "revive a creature", "bring a dead creature back"),
         ("The Wake", "Does The Wake count as my feeding?", "No, you can still feed a card besides. Take a ghost of theirs with it, and they cannot eat that one.",
          "the wake ghost", "two ghosts in one turn"),

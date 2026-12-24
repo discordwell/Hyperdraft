@@ -5,7 +5,7 @@
   "{seal leaf}": ["Leaf, one of the five lights. A card or ghost that shows it gives it when fed.", "the green circle with a leaf", "the green leaf"],
   "{seal sun}": ["Sun, one of the five lights. A card or ghost that shows it gives it when fed.", "the yellow circle with a sun", "the yellow sun"],
   "{seal moon}": ["Moon, one of the five lights. A card or ghost that shows it gives it when fed.", "the purple circle with a moon", "the purple moon"],
-  "{cup ember}": ["A light this creature holds. The cups hang at the shadow it can become.", "the cup with a flame in it", "the cups", "the glass with a flame", "what are the cups for", "glasses with flames in them on the wall", "the glasses on the wall", "full cup", "the coloured glasses at the feet of a creature"],
+  "{cup ember}": ["A light this creature holds. The cups hang at the shadow it can become.", "the cup with a flame in it", "glasses with a fire and a sun in them", "the cups", "the glass with a flame", "what are the cups for", "glasses with flames in them on the wall", "the glasses on the wall", "full cup", "the coloured glasses at the feet of a creature"],
   "{cup rain empty}": ["This light is still missing. Feed it to the creature, and it can become the shadow.", "the empty cup", "the empty glass", "a grey cup"],
   "{cup any empty}": ["A light of any colour will do here.", "the glass with a star", "the cup with a white star"],
   "{heart 3}": ["Its health. The dark part at the top is what it has lost. When none is left, it falls.", "the red heart with a number", "the heart", "the top of the heart is black", "a black part of the heart", "a heart that is half dark"],

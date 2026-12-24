@@ -762,6 +762,7 @@ def test_ghosts_and_charms():
     assert st.sides[0].candles == 3 and not st.sides[0].ghosts
     st = play(ghost(scene("sip", "sip", hand=["callback"]), 0, "fenking", "g"), "callback")
     back = st.sides[0].bench[0]
+    assert st.sides[0].candles == 6, "none more than before"
     assert back.form.id == "fenking" and back.hurt == 0 and len(back.lights) == 3 and not back.gifts
     asked = [v.attacks[0].cost for v in KIN if v.size == 3]
     assert asked.count(4) > len(asked) / 2
@@ -769,8 +770,24 @@ def test_ghosts_and_charms():
     assert being(st, "x0").gifts and not st.sides[1].ghosts and C.feeds(st, 0) == 1
 
 
+CRYSTALS = [c for c in CARDS.values() if len(c.lights) > 1]
+
+
+@plays("kindling", *(f"What is {c.name} good for?" for c in CRYSTALS))
+@pytest.mark.parametrize("card", CRYSTALS, ids=lambda c: c.name)
+def test_a_crystal_gives_two_lights_and_does_nothing_else(card):
+    st = scene("sip", "sip", hand=[card.id])
+    assert not able(st, card.id)
+    feed(st, card.id, "x0")
+    assert set(being(st, "x0").lights) == set(card.lights) and len(card.lights) == 2 and max(len(c.lights) for c in KIN) == 1
+    answer = next(a.answer for a in about.read("kindling") if a.ask == f"What is {card.name} good for?")
+    for small in (c for c in KIN if c.size == 1):
+        assert (small.name in answer) == any(set(card.lights) <= set(f.needs) for f in BOOK.grows.get(small.id, ())), small.name
+
+
 @plays("kindling", "Does a hurt creature fall through Homesick?")
 def test_homesick():
+    assert not able(scene("sip", "sip", hand=["homesick"]), "homesick"), "all are small"
     st = scene("sip", "furnace", foe_bench=["sip"], hand=["homesick"], foe_lights=["ember"] * 4)
     being(st, "x1").hurt = 7
     assert play(st, "homesick", "x1").sides[1].candles == 6 - 2
@@ -808,8 +825,7 @@ def test_the_places():
 
 def test_every_question_is_played_and_every_card_has_one():
     assert unplayed("kindling") == ([], [])
-    crystals = {c.name for c in CARDS.values() if len(c.lights) == 2}
-    assert {c.name for c in CARDS.values()} - {a.card for a in about.read("kindling")} == crystals, "what a crystal is for stands in the manual"
+    assert {c.name for c in CARDS.values()} <= {a.card for a in about.read("kindling")}
 
 
 def test_the_decks_hold_what_the_answers_name():
