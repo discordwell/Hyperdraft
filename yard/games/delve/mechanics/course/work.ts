@@ -42,6 +42,7 @@ import { cracksFrom, marksOn } from "./ops/blocks.ts";
 import { countOf, guardsNow, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { burnOre, dig, digsAnywhere, digsHere, faceOps, hitsWithDig, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
+import { liftNamed } from "./ops/row.ts";
 import { setOn } from "./age.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
@@ -365,6 +366,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     tierOf: (b, s) => tierOf(b, s),
   };
   atWorkStart(x);
+  liftNamed(x);
 
   /** Each status a foe holds, before a hit that may fell it (a rider of a fall reads them: Fault Line). */
   const heldBy = (f: FoeRef): Partial<Record<StatusWord, number>> => Object.fromEntries(STATUS_WORDS.map((st) => [st, port.stacks(f, st)]));

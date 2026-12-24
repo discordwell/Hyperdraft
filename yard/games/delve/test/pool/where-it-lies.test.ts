@@ -27,7 +27,9 @@ describe("the faces", () => {
     ["drawedge", 0, "Level up the card on its right to the level of the card on its left.", "Level up"],
     ["drawedge", 2, "Level up the 2 cards on its right to the level of the card on its left.", "Level up"],
     ["counting", 0, "What lies on block 4 activates twice each turn. Also a Cairn.", "Block 4"],
-    ["foot", 0, "Hit every foe for 6 each turn with as many cards left as right. +1 block, +1 card a turn. Also a Cairn.", "Hit 6"],
+    ["counting", 2, "What lies on block 4 activates twice each turn, +1 level. Also a Cairn.", "Block 4"],
+    ["counting", 3, "What lies on block 4 activates 3 times each turn, +1 level. Also a Cairn.", "Block 4"],
+    ["foot", 0, "Hit every foe for 6 each turn with as many cards left as right. +1 block. Also a Cairn.", "Hit 6"],
     ["kit", 0, "Wall 3, +3 each turn. Give 1 Cracks each turn. Also a Cairn and a light.", "Wall 3"],
     ["hurdle", 0, "Wall 5, +3 each turn. A foe that hits it goes to the end of the line.", "Wall 5"],
     ["weakspot", 0, "Hit for half the health the front foe has lost this turn.", "Hit half"],
@@ -118,9 +120,21 @@ describe("Sharpen", () => {
 });
 
 describe("Counting Stones", () => {
-  const times = steps([2, 2, 3, 4, 5]);
-  it("what is laid on block 4 activates twice, and more often raised", () => {
-    expect(by((t) => press([["counting", 0, { tier: t }], ["brace", 2], ["brace", 3], ["brace", 4]]), (b) => b.tiers.slice(1).map((x) => x.length))).toEqual(TIERS.map((t) => [1, times(t), 1]));
+  const times = steps([2, 2, 2, 3, 3]), up = steps([0, 0, 1, 1, 2]);
+  // 2026-12-24, as asked: the first raise lifts what lies there and the second has it go a third time. Three times from the
+  // first felled a hard fight on turn one.
+  it("what is laid on block 4 activates twice, raised a level higher, and raised again 3 times", () => {
+    expect(by((t) => press([["counting", 0, { tier: t }], ["brace", 2], ["brace", 3], ["brace", 4]]), (b) => b.tiers.slice(1))).toEqual(TIERS.map((t) => [[1], new Array(times(t)).fill(1 + up(t)), [1]]));
+  });
+  it("lifts it each time it goes, from the right of it too and at every Work, and twice as much with two", () => {
+    expect(press([["brace", 3], ["counting", 5, { tier: 2 }]]).tiers[0]).toEqual([2, 2]);
+    expect(press([], { standing: [wall(3), ["counting", 6, { tier: 2 }]] }).health(3)).toBe(100 + 2 * M(2));
+    expect(press([["brace", 3]], { standing: [["counting", 5, { tier: 2 }], ["counting", 6, { tier: 2 }]] }).tiers[0]).toEqual([3, 3, 3]);
+    expect(press([["counting", 3, { tier: 2 }], ["brace", 4]]).tiers).toEqual([[2], [1]]);
+    expect(press([["counting", 0, { tier: 2 }], ["digin", 1], ["pick", 3]]).guard).toBe(M(1));
+  });
+  it("spent on a foe's stone it lifts nothing", () => {
+    expect(press([["counting", 0, { tier: 2 }], ["brace", 3]], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as unknown as number }) }).tiers[1]).toEqual([1]);
   });
   it("right of block 4 it has it go again, a wide card and a thing that stands too, at every Work", () => {
     expect(press([["brace", 3]], { standing: [["counting", 6]] }).tiers[0]!.length).toBe(2);

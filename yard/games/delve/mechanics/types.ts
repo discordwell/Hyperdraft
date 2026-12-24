@@ -338,8 +338,8 @@ export type PoolOp =
   | { readonly op: "climb"; readonly at: "right"; readonly last: Whole }
   /** S34: draw `n` cards more next turn (Second Wind; Glowworm Jar as it is built). */
   | { readonly op: "drawNext"; readonly n: Whole }
-  /** 2026-12-24, while this stands: what lies on block `block`, counted from 1, fires `times` times in each Work (Counting Stones). */
-  | { readonly op: "blockTimes"; readonly block: number; readonly times: Whole }
+  /** 2026-12-24, while this stands: what lies on block `block`, counted from 1, fires `times` times in each Work, `up` tiers higher (Counting Stones). */
+  | { readonly op: "blockTimes"; readonly block: number; readonly times: Whole; readonly up: Whole }
   /** S34 (2026-12-22): after this Work the first `n` cards left in the hand stay there for next turn, each a tier higher for the rest of the fight (Set Aside). */
   | { readonly op: "keep"; readonly n: Whole }
   /** 2026-12-22: after this Work the attacks left in the hand fire from it, the widest first, one for each light lit, `up` tiers higher (Bright as Day). */

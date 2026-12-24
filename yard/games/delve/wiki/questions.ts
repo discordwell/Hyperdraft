@@ -910,7 +910,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "counting-block",
       q: "Where do I put Counting Stones?",
-      a: `On any block but ${opOf("counting", "blockTimes").block}. What lies on block ${opOf("counting", "blockTimes").block} activates ${timesWord(at(opOf("counting", "blockTimes").times))}, a card you lay there or a thing that stands there, whether the stones are left or right of it. With two Counting Stones it activates ${timesWord(2 * at(opOf("counting", "blockTimes").times) - 1)}.`,
+      a: `On any block but ${opOf("counting", "blockTimes").block}. What lies on block ${opOf("counting", "blockTimes").block} activates ${timesWord(at(opOf("counting", "blockTimes").times))}, a card you lay there or a thing that stands there, whether the stones are left or right of it. Raised once, they lift it a level as well. With two Counting Stones it activates ${timesWord(2 * at(opOf("counting", "blockTimes").times) - 1)}.`,
       also: ["Does Counting Stones have to be left of block 4?", "Does Counting Stones work on a wall?", "What if Counting Stones stands on block 4?", "Do two Counting Stones add up?"],
     },
   ],

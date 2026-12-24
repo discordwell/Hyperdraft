@@ -393,15 +393,16 @@ function goesNowhere(data: CourseCardData, x: Fire, p: Preview): boolean {
  * says more.
  */
 function namedOf(game: Game, inner: GameState, row: readonly Laid[], p: Preview | null): CourseTurn["named"] {
-  const out: Record<number, { times: number; by: number[] }> = {};
+  const out: Record<number, { times: number; up: number; by: number[] }> = {};
   if (p === null) return out;
   const es = encSim({ game, state: inner, log: createLog(false) }), c = courseOf(es), r = withHeld(workRules(game, c.place), es.run.relics);
   const laid = keptRow(es.run.relics, laidCards(es, row, r.t)), all = [...c.built.map((b) => ({ uid: b.uid, at: b.at, width: b.width, tier: b.tier, data: r.data(b.card) })), ...laid];
   const guards = Math.min(...laid.filter((l) => l.data.ops.some((op) => op.op === "hunker")).map((l) => l.at));
   for (const x of all) for (const op of x.data?.ops ?? []) {
     if (op.op !== "blockTimes" || op.block > c.len || guards < op.block - 1 || all.some((y) => y.at < op.block && op.block <= y.at + y.width)) continue;
-    const named = (out[op.block - 1] ??= { times: 1, by: [] });
+    const named = (out[op.block - 1] ??= { times: 1, up: 0, by: [] });
     named.times += stepsAt(op.times, x.tier) - 1;
+    named.up += stepsAt(op.up, x.tier);
     named.by.push(x.uid);
   }
   return out;

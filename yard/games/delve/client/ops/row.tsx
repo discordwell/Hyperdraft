@@ -42,7 +42,7 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   fireHand: (op) => `${AFTER}${g("card")}${g("hit")}×${g("lamp")}${lift(op.up)}`,
   drawNext: (op) => `+${op.n}${g("draw")}`,
   // What lies on one block of the course fires so many times.
-  blockTimes: (op) => `${g("width")}${op.block} ${g("twice")}×${op.times}`,
+  blockTimes: (op) => `${g("width")}${op.block} ${g("twice")}×${op.times}${op.up === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   keep: (op) => `${AFTER}${op.n}${g("card")} ${g("tier")}+1`,
   returnNext: (op) => `${AFTER}${g("card")} ${REACH[op.at]}`,
   hits: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${typeof op.times === "number" ? op.times : sizeAt(t, op.times, tier)}${WHO[op.who]}`,
