@@ -108,7 +108,7 @@ function lingers(game: Game): { readonly built: { readonly heat: number; readonl
 }
 
 const leavesNothing = (r: ReturnType<typeof lingers>): boolean =>
-  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road").sort().join(",") === "backCar,berths,flatcars";
+  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road").sort().join(",") === "backCar,berths,byFive,flatcars";
 
 // ---- promise 21 ----------------------------------------------------------------------------------------------------
 
@@ -184,7 +184,7 @@ describe("the train over the fight", () => {
     expect(r.next.cars).toEqual({});
     expect(r.cindersAfter).toBe(0);
     // What the run remembers of the fight is which cards' carriages activated, for the Devil's bill, and where they stood, for the pictures: it gives nothing.
-    expect(r.runTrain).toEqual({ flatcars: TRAIN_TUNING.startFlatcars, backCar: "home", berths: {}, road: { worked: expect.any(Object), stood: expect.any(Object) } });
+    expect(r.runTrain).toEqual({ flatcars: TRAIN_TUNING.startFlatcars, backCar: "home", berths: {}, byFive: true, road: { worked: expect.any(Object), stood: expect.any(Object) } });
     expect(leavesNothing(r)).toBe(true);
   });
 
