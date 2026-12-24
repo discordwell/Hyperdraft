@@ -567,6 +567,18 @@
 .kin-walks > span[data-turned] { transform: scaleX(-1); }
 .kin-walks i { position: absolute; background: #1d1736; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .85; } 78% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+.kin-rises { position: absolute; transform-origin: 50% 100%; animation: kin-rises .93s linear both; }
+.kin-rises > .kin-paper { animation: none; }
+/* its shadow swells, the light falls on it, it stands, and it goes down */
+@keyframes kin-rises {
+  0% { scale: var(--from); filter: brightness(.08); opacity: .85; animation-timing-function: ease-in; }
+  9% { scale: 1.02; filter: brightness(.08); opacity: 1; }
+  13% { scale: 1.07; filter: brightness(2.4) saturate(.6); animation-timing-function: ease-out; }
+  26% { scale: 1; filter: brightness(1.12) saturate(1); }
+  40% { filter: brightness(1) saturate(1); }
+  64% { translate: 0 0; scale: 1.02; filter: brightness(1) saturate(1); animation-timing-function: cubic-bezier(.45, 0, .75, .6); }
+  100% { translate: var(--dx) var(--dy); scale: var(--k); filter: brightness(1) saturate(1); opacity: 1; }
+}
 .kin-turns { position: absolute; transform-origin: 50% 100%; animation: kin-turns .2s both ease-in; }
 .kin-turns[data-turned] { --m: -1; }
 @keyframes kin-turns { from { transform: scale(var(--m, 1), 1); } 35% { transform: scale(calc(var(--m, 1) * 1.1), .93); } 100% { transform: scale(calc(var(--m, 1) * .02), 1.1); filter: brightness(2); } }

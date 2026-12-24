@@ -37,6 +37,9 @@ const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take:
 const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
+/** One of the bench is seen large on the wall first: so long until it stands at its place, in ms, and with the light on it there. */
+export const risesFor = (vast: boolean) => (vast ? 930 : 680);
+const RISES = { vast: 2.45, other: 1.8 };
 /** Who hurts somebody by what happens to it has done that first: it has swallowed, or it stands in front and is seen. */
 const SENDS: Record<string, number> = { feed: 1.35, front: 1.75, lay: 1.3 };
 
@@ -66,7 +69,7 @@ export const burning = (mine: boolean, quick: number) => ({ comes: (mine ? 150 :
 
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
@@ -186,7 +189,8 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       const form = b.form ? board.cards[b.form] ?? step.board.cards[b.form] : undefined;
       const grown = later?.kind === 'creature' && later.form === b.form ? later : { ...c, ...form, kind: 'creature' as const, form: b.form! };
       set[`cards.${id}`] = { ...grown, lights: c.lights };
-      return { ...raw, kind: b.kind, from: c.form, set };
+      const side = sideOf(board, id), benched = !!side && board[side].front !== id;
+      return { ...raw, kind: b.kind, from: c.form, benched, set };
     }
     case 'attack': {
       const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));
