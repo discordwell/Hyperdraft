@@ -203,6 +203,8 @@ export type Drop = { x: number; y: number; s: string; readonly good: boolean; ag
 
 /** Her way down into a hunt, in seconds: how long she waits for the page before it to clear, how long she is on it, and how far below her place she goes, px. */
 const DIVES = { waits: 0.34, secs: 0.8, past: 26 } as const;
+/** From the start of a hunt till she is in her place and holds up an arm for her ink, in seconds of the scene's clock. */
+export const DIVED = DIVES.waits + 0.75 * DIVES.secs;
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
@@ -810,7 +812,7 @@ export class Scene {
    */
   dive(): void {
     const { waits, secs } = DIVES, her = this.actor(FIG.hero);
-    this.arrives = this.clock + waits + 0.75 * secs;
+    this.arrives = this.clock + DIVED;
     if (her === undefined || this.calm) return;
     const { x, y, rot } = her, from = { x: x - 0.9 * her.w, y: -0.7 * her.h, rot: rot + 2.5 };
     Object.assign(her, { ...from, leave: 1 });
