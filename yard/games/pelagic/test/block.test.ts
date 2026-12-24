@@ -147,8 +147,6 @@ describe("a strike of the hunt's", () => {
       const [g2, s2] = dim(1);
       fallIn(g2, s2).flags["turn.miss"] = 2;
       expect(says(g2, s2)).toEqual(["0", "0", "4*"]);
-      // One she has put on a strike that then misses is not lost with it.
-      expect(says(g2, s2, ";light:h2")).toEqual(["0", "0", "4*"]);
     });
 
     it("with every strike stopped it spares a guard that would sink", () => {

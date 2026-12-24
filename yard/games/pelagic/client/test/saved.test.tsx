@@ -15,8 +15,9 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { rules } from "../lookback/turns.ts";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
-import { mechOf, readKey } from "../shape.tsx";
+import { KEY, mechOf, readKey } from "../shape.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";
+import { inkKey } from "../play.ts";
 import { busyTurn, fallView } from "./held.ts";
 
 const now = expectOf({ ns: "pelagic", engine } as never);
@@ -107,5 +108,37 @@ describe("a run an earlier build saved", () => {
     expect(s.undoDepth()).toBe(3);
     while (s.undoDepth() > 0) s.undo();
     expect(floor(s)).toEqual(full);
+  });
+
+  it("goes back over the end of a turn that did not say which strike a Dazzle lay on, and tells it as it was", () => {
+    // Regression (the lead, 2026-12-24): each lay on the hunter's next strike then. Read by the rule of now the turn came to
+    // other numbers, and of 80 such saves 24 came back with nothing to undo, 35 with a lost fight told wrong or cut short.
+    const w = new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["nip", "krill"], food: 6 });
+    w.end();
+    const base: PgState = { inner: { ...w.state, contentHash: "an-earlier-build" }, draft: NO_DRAFT, spending: false };
+    const init = { runlog: null, client: null, kept: () => null, at: () => null };
+    const act = (s: Session<Shape>, key: string): void => expect(s.act(key as never), key).toMatchObject({ ok: true });
+    const store = memoryStore(), before = new Session<Shape>(client, base, { ...init, store, by: "earlier", mode: "run", profile: engine.profiles.fresh, fights: keptAt(engine, base) });
+    const { fall } = mechOf(before.obs())!, nip = fall.hand.find((c) => c.name === "Nip")!.card;
+    act(before, inkKey([{ card: nip, colour: "glow" }]));
+    act(before, KEY.order(fall.followers[0]!.id, { kind: "g", guards: "h" }));
+    const { draft, lights, outcome, end } = before.obs().turn!;
+    // This build puts it past the guard, and its END TURN says so.
+    expect(lights.lit).not.toContain("h");
+    expect(end.key).toBe(KEY.endTurn({ ...draft, light: lights.lit }));
+    const hp = (s: Session<Shape>): number => (s as unknown as { now: { state: PgState } }).now.state.inner.run.hp;
+    act(before, KEY.endTurn(draft));
+    // It lay on the strike the guard stopped, so the one after it came whole.
+    expect(hp(before)).toBeLessThan(outcome!.after.hp);
+
+    const o = openEnvelope<Shape>(store.getItem("yard.pelagic.save"), now);
+    if (o.kind !== "ok") throw new Error("the save was refused");
+    const s = Session.resume(client, o.envelope, { ...init, store: memoryStore(), by: "this-build" });
+    const lost = rules.page!.from(o.envelope.fights!.now!);
+    const told = lost.keys.reduce((at, key) => { const r = rules.engine.step(at, key); if (!r.ok) throw new Error(`${key} was refused`); return r.state; }, lost.base);
+    expect(told.inner.run.hp).toBe(hp(before));
+    expect(s.undoDepth()).toBe(3);
+    while (s.undoDepth() > 0) s.undo();
+    expect(hp(s)).toBe(w.state.run.hp);
   });
 });

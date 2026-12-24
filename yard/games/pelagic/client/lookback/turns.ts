@@ -17,13 +17,13 @@ import { handThen } from "../../mechanics/fall/payload.ts";
 import { partsOf } from "../../mechanics/fall/parts.ts";
 import { isRefused, parseAct } from "../../mechanics/how.ts";
 import { fallOf } from "../../mechanics/state.ts";
-import type { FallPayload, Order } from "../../mechanics/types.ts";
+import type { FallPayload, Order, StrikeRef } from "../../mechanics/types.ts";
 import { FALL, payloadText } from "../../mechanics/types.ts";
-import { asEarlier } from "../earlier.ts";
+import { asEarlier, endAsEarlier } from "../earlier.ts";
 import { engine } from "../engine.tsx";
 import type { ClientKey, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { KEY, draftOf, readKey } from "../shape.tsx";
-import { NO_DRAFT, onTurn, played, problemIn, quiet, redraft, withOrder } from "../turn.tsx";
+import { NO_DRAFT, endDraft, onTurn, played, problemIn, quiet, redraft, withOrder } from "../turn.tsx";
 
 /** The pack's state, and what is planned for the end of the turn: the orders given, the strikes her Dazzles were put on, and the cards named to be given up. */
 export type Looked = { readonly inner: GameState; readonly plan: FallPayload };
@@ -49,10 +49,16 @@ export function thenOf(key: string): { readonly play: string; readonly then: Ord
 const planned = (inner: GameState, plan: FallPayload = NO_DRAFT): Looked => ({ inner, plan });
 const REFUSED = { ok: false, reason: "That is no longer possible." } as const;
 
-/** The end of the turn as the plan has it now: every order that can still be kept, and of the cards named those that are there and have to go. */
+/** The hunter's strikes that a Dazzle lies on with these orders given, where she has put them on `put`, or on none. */
+const litOn = (inner: GameState, plan: FallPayload, put?: readonly StrikeRef[]): readonly StrikeRef[] => {
+  const es = quiet(inner), s = fallOf(es);
+  return s === null ? [] : strikesOn(es, s, plan.orders, put).flatMap((x) => (x.lit && x.hidden !== true ? [x.ref] : []));
+};
+
+/** The end of the turn as the plan has it now, and where her Dazzles lie then: every order that can still be kept, and of the cards named those that are there and have to go. */
 function endOf({ inner, plan }: Looked): string {
   const es = quiet(inner), s = fallOf(es);
-  const kept = redraft(plan, inner) ?? NO_DRAFT, { orders } = kept;
+  const left = redraft(plan, inner) ?? NO_DRAFT, kept = endDraft({ draft: left, lights: { lit: litOn(inner, left, left.light), may: [] } }), { orders } = kept;
   if (s === null || plan.spend.length === 0) return `${END}${payloadText(kept)}`;
   const { extra, comes } = handThen(es, s, orders);
   const there = new Set<number | null>([...es.enc.piles.hand.map((h) => h.uid as number), ...comes]);
@@ -69,8 +75,15 @@ function packAction(inner: GameState, key: string): Action | null {
   if (act !== null) return { t: "mech", id: act[1]!, payload: act[2]! };
   return legalActions(played(inner), inner).find((l) => l.key === (key as PackKey))?.action ?? null;
 }
+/** The key of an earlier build's end of this turn, as it was meant then, or null. */
+function endBefore(inner: GameState, key: string): string | null {
+  const payload = key.slice(END.length), p = draftOf(payload);
+  const as = p === null ? null : endAsEarlier(payload, litOn(inner, p).length);
+  return as === null ? null : `${END}${as}`;
+}
 function packed(inner: GameState, key: string): GameState | null {
-  for (const k of [key, asEarlier(key)]) {
+  const earlier = key.startsWith(END) ? endBefore(inner, key) : null;
+  for (const k of earlier === null ? [key, asEarlier(key)] : [earlier]) {
     const action = k === null ? null : packAction(inner, k);
     const r = action === null ? null : packStep(played(inner), inner, action, { events: false });
     if (r?.ok === true) return r.state;
@@ -140,12 +153,13 @@ function legal(s: Looked): { readonly key: ActionKey; readonly action: LookActio
   return [...plays, ...orders, ...lights, ...spends, { key: END, action: { t: "endTurn", payload: "" } }];
 }
 
-/** An end of the turn in the pack's words as what she did: an order for every follower that had a choice, the strikes she put her Dazzles on, what she gave up, and the end. */
+/** An end of the turn in the pack's words as what she did: an order for every follower that had a choice, the strikes her Dazzles lay on where they would not have by themselves, what she gave up, and the end. */
 function endKeys(inner: GameState, payload: string): readonly ActionKey[] {
-  const p = draftOf(payload) ?? NO_DRAFT;
+  const p = draftOf((endBefore(inner, `${END}${payload}`) ?? `${END}${payload}`).slice(END.length)) ?? NO_DRAFT;
+  const by = litOn(inner, p), put = p.light !== undefined && (p.light.length !== by.length || p.light.some((x) => !by.includes(x)));
   const told = new Set(p.orders.map((o) => o.follower));
   const waits = [...new Set(ordersFor(inner, p, followers(inner).filter((id) => !told.has(id))).map((o) => o.follower))];
-  return [...p.orders.map(({ follower, ...o }) => KEY.order(follower, o)), ...waits.map((id) => KEY.order(id, { kind: "w" })), ...(p.light === undefined ? [] : [KEY.light(p.light)]), ...p.spend.map(KEY.spend), END];
+  return [...p.orders.map(({ follower, ...o }) => KEY.order(follower, o)), ...waits.map((id) => KEY.order(id, { kind: "w" })), ...(put ? [KEY.light(p.light!)] : []), ...p.spend.map(KEY.spend), END];
 }
 
 /** The pack's keys as this engine's. */
