@@ -52,19 +52,19 @@ import { AHEAD } from "./ways.ts";
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
 const GAP = 6;
 const MIN_FIT = 0.6;
-/** Under this a row's own chips and its tail stand in two lines rather than smaller still in one. */
-const TWO_LINES = 0.85;
+/** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
+const APART = 24;
 
 /**
  * How a row of chips goes into a stretch `w` wide: what he does now `own` wide, and what follows it (the slot of what
- * stops him, his other move, the turn after) `tail` wide. In one line where that is nearly its natural size, else with
- * the tail in a line of its own over his chips, and only then smaller. Regression (a reader, 2026-12-24): at Dutch
+ * stops him, his other move, the turn after) `tail` wide. In one line where that leaves `apart` clear, else with the
+ * tail in a line of its own over his chips, and only then smaller. Regression (a reader, 2026-12-24): at Dutch
  * Albrecht's Funeral four men's rows ran into one another, 3x1 in letters 11 px high.
  */
-export function rowFit(own: number, tail: number, gap: number, w: number): { readonly lines: 1 | 2; readonly natural: number; readonly k: number } {
+export function rowFit(own: number, tail: number, gap: number, w: number, apart: number): { readonly lines: 1 | 2; readonly natural: number; readonly k: number } {
   const at = (natural: number) => Math.max(MIN_FIT, Math.min(1, w / Math.max(1, natural)));
   const one = tail > 0 ? own + gap + tail : own;
-  if (tail === 0 || at(one) >= TWO_LINES) return { lines: 1, natural: one, k: at(one) };
+  if (tail === 0 || one + apart <= w) return { lines: 1, natural: one, k: at(one) };
   const two = Math.max(own, tail);
   return { lines: 2, natural: two, k: at(two) };
 }
@@ -243,7 +243,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     const mine = own.current?.offsetWidth ?? el.offsetWidth, tail = behind.current?.offsetWidth ?? 0;
     // A row at a door is placed by its one line's height (ways.ts).
     const oneLine = props.door === true || low === key;
-    const { lines, natural, k } = oneLine ? rowFit(mine + (tail > 0 ? GAP * u + tail : 0), 0, 0, slot.w) : rowFit(mine, tail, GAP * u, slot.w);
+    const { lines, natural, k } = oneLine ? rowFit(mine + (tail > 0 ? GAP * u + tail : 0), 0, 0, slot.w, 0) : rowFit(mine, tail, GAP * u, slot.w, APART * u);
     const w = natural * k;
     // The first man's row, too long even at its smallest, runs out over the clear stage before him, not under the next man's.
     const spills = w > slot.w && m.layout.chips[0]?.x === props.slot.x;

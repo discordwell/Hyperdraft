@@ -90,8 +90,9 @@ What the tricks of 2026-12-23 (the box, the Habit, the drink with its energy, th
 | and his blow at 18, not 14 | 6.5 | 13 | 52 |
 | and at 22 | 6.6 | 10 | 24 |
 | and the card out of your hand, the best one left as the turn ends | 4.7 | 11 | 22 |
+| that card the best you begin the turn with, taken as you play it, and 12 more for every man beaten, not 8 | 3.3 | 17 | 22 |
 
-Eleven other decks said the same of that last form: he asked less than before. So the card is now the best one you begin the turn with, taken as you play it, and he hits for 12 more, not 8, for every man beaten. On the first deal of the same twelve boards that is 2.2 a fight (3.8 with the 8), where the row above has 1.8 and the row before it 7.8. No fight was lost, and nine of twelve cost nothing. The strongest player leaves the sons standing, reads the register, and has the card back free when the box opens. What the 12 asks is whether to sweep the room with that card before the register is read: on one strong board that is 28 health, and waiting a turn is none.
+The last row is the form as it stands, and it asks less than any other here: 17 of the 24 fights cost a strong player nothing. The strongest leaves the sons standing, reads the register, and has the card he played back free when the box opens. What the 12 asks is whether to sweep the room with that card before the register is read: on one strong board that is 28 health, and waiting a turn is none.
 
 The Other Mr. Sloane was tried in two more ways on twelve boards the same night, and neither asked a strong deck anything: he plays the best hit of your deck again each turn (1.7 health a fight, before it 3.2), and he plays a card for each you play but one (0.5). He stays as he was.
 
