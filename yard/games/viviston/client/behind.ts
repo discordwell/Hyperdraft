@@ -1,7 +1,7 @@
 // What the title and the chart are drawn without: the fight, and all other pages. They are two files that come behind the title, for the first press waited five seconds longer when all of it came first
 // (measured 2026-12-24: 850 KB of script on a line of 130 KB a second). A page that is drawn with one of them does not come before it is here (`needs.ts`), and that one is asked for first.
 import { type Later, later, useLater } from "../../../packages/shell/src/app/later.ts";
-import { lettersCome } from "./theme.ts";
+import { bookLetters } from "./theme.ts";
 
 export const FIGHTS = later(() => import("./fights.tsx"));
 const REST = later(() => import("./rest.tsx"));
@@ -18,7 +18,7 @@ export const rest = (): Rest | null => REST.now().it;
 /** Now, where the fight is here, and else as soon as it is. */
 export const withFights = (goes: () => void): void => { if (fights() !== null) goes(); else void fightsCome().then(goes); };
 
-const BOOK = later(async () => { const [all] = await Promise.all([import("./handbook/all.tsx"), lettersCome()]); return all; });
+const BOOK = later(async () => { const [all] = await Promise.all([import("./handbook/all.tsx"), bookLetters()]); return all; });
 /** The wiki, as `restComes`: the last of all, or as somebody opens it. */
 export const bookComes = sure(BOOK);
 export const useBook = (): typeof import("./handbook/all.tsx") | null => useLater(BOOK).it;

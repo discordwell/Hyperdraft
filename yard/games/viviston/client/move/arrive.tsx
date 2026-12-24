@@ -8,7 +8,7 @@ import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
 import { between, burns, sailing } from "../../look/city/burns.ts";
 import { useBurning } from "../../look/city/picture.tsx";
-import { WHEN } from "../../look/errands.ts";
+import { WHEN } from "../../look/errand-times.ts";
 import { wanted } from "../../look/wanted.ts";
 import { Box, Face, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
