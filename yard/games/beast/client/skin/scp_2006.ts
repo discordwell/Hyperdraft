@@ -515,7 +515,7 @@ const ghost: Build = (kit) => {
     lit.flinch.value = kit.mood.pale;
     lit.charge.value = max(0, attack);
     const a = clamp(attack), gathers = kit.stands('gathers', time);
-    if (a > .06) blow ??= { off: gathers > .5, struck: false };
+    if (a > .06) blow ??= { off: kit.wears('gathers', time) > .5, struck: false };
     if (blow !== null && a > .8) blow.struck = true;
     if (blow !== null && a <= .06) { if (blow.off && blow.struck) home = time; blow = null; }
     const pulls = blow?.off === true && blow.struck ? 1 - step(.25, .75, a) : home < 0 || time < home ? 0 : 1 - step(PULLS.long - PULLS.eases, PULLS.long, time - home);

@@ -52,7 +52,7 @@ import { BOSS_SLAM, COMES_SOUND, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, slam, so
 import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -609,8 +609,8 @@ const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | nu
 /** The setting out for a blow, in place of its beat's own sound: the heavier the blow to come (`force`), the lower and louder. */
 const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
 
-/** The same for a thing by who it is: SCP-939 is heard to go down and leap. */
-const comesFor = (uid: number, force: number, at: At): Beat => (hunts(uid, at) ? { beat: "sound", sound: "hunts.leaps", instead: true } : rush(comesAs(uid, at), force));
+/** The same for a thing by who it is: SCP-939 is heard to go down and leap, and SCP-2006 as it sets out, its sheet off. */
+const comesFor = (uid: number, force: number, at: At): Beat => (hunts(uid, at) ? { beat: "sound", sound: "hunts.leaps", instead: true } : { ...rush(comesAs(uid, at), force), ...(bares(uid, at) ? { after: BARES_FOR } : {}) });
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -1145,6 +1145,12 @@ function hunts(uid: number, at: At): boolean {
   return at.level !== "off" && s !== null && s.move !== null && s.def?.id === "beast_scp_939";
 }
 
+/** Whether it is SCP-2006 and it means it (2026-12-24): off comes the sheet, and he has time to see what was under it (skin/foe-acts.ts `BARES`). */
+function bares(uid: number, at: At): boolean {
+  const s = standing(uid, at);
+  return at.level !== "off" && s?.def?.id === "beast_scp_2006" && s.def.pattern.actions.find((a) => a.id === s.move)?.name === "Drop the Sheet";
+}
+
 /** SCP-939 back on its feet after the last of its leaps, heard as it is seen to land (2026-12-24); not once that blow has ended the run. */
 function leaptHome(cue: EventCue, at: At): readonly Beat[] {
   const uid = actsIn(cue, at), { list, i } = placeOf(cue);
@@ -1168,9 +1174,9 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   if (hits > 0 && standing(uid, at)?.def?.id === actTwoThingId("scp_1471")) return [turn, ...ruleBeats({ kind: "strikes", foe: uid, on: { thing: uid } }, [], at), { beat: "sound", ...FOLLOWS_STRIKES, instead: true }, hold(HOLD.foe, at)];
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
-    const swing = swingOf(uid, at);
+    const swing = swingOf(uid, at), off = bares(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, ...(hunts(uid, at) ? [{ beat: "pose", who, pose: LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, ...(hunts(uid, at) || off ? [{ beat: "pose", who, pose: off ? BARES : LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at), ...(off ? { raises: BARES_FOR } : {}) }, comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
   if (hunts(uid, at)) return [turn, { beat: "pose", who, pose: SEARCHES, ms: SEARCHES_MS }, { beat: "sound", sound: "hunts.listens", instead: true }, hold(SEARCHES_MS * 0.7, at)];
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
