@@ -129,6 +129,8 @@ export const FOES_TWO = {
   // lies over one block, so setting it off every turn has her Guard meet a blow and a blast in the same turn. With more
   // of it out it Breathes Out in their place, which its order leaves to the rule: the number for each block of gas, past
   // her walls, so waiting costs her too. It has no Guard: what the blast would take from it is what it loses.
+  // Twenty meetings of the strongest player on Hard, the packs that stood before the Mason: winners lost 21.1 health, two of
+  // the twenty ended, 4.3 turns. A player who does not know the gas sets it off nearly every turn, and lost 24.6.
   toad: {
     name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
     opener: move("Lick", "reach", hit([19, 30])),
