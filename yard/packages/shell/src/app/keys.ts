@@ -29,6 +29,7 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
   if (now.shell.screen !== "game") return null;
   if (now.shell.intro) return "intro";
   if (now.shell.drawer !== null) return `drawer:${now.shell.drawer}`;
+  if (now.shell.way === true) return "way back";
   return store.game.views.over(now.model)?.name ?? null;
 }
 
@@ -39,6 +40,9 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
 const undoes = (e: KeyPress): boolean => e.ctrlKey !== e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
 /** Whether it goes forward again over what was taken back: undo's own key with Shift, or Ctrl+Y as Windows has it. */
 const redoes = (e: KeyPress): boolean => !e.altKey && ((e.ctrlKey !== e.metaKey && e.shiftKey && e.key.toLowerCase() === "z") || (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "y"));
+
+/** Whether a key press goes back or forward on the run's way, which takes every press however fast they come. */
+export const onTheWay = (e: KeyPress): boolean => undoes(e) || redoes(e);
 
 const IN_HAND = `[${ATTR.cardZone}="hand"]`;
 /**
@@ -135,10 +139,12 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
       e.preventDefault();
       return true;
     }
+    // The way back is gone by the same keys while it stands open.
+    const listed = taken === "way back" && onTheWay(e);
     // What lies over the run's page with its bar on it (`Views.over`) has UNDO there, and its keys with it. Regression (2026-12-24): gone
     // back to the act's start, onto such a page, the button led back and no key led forward again.
-    const barred = (undoes(e) || redoes(e)) && now.shell.drawer === null && !now.shell.intro && store.game.views.over(now.model)?.bar === true;
-    if (!barred) return false;
+    const barred = onTheWay(e) && now.shell.drawer === null && !now.shell.intro && store.game.views.over(now.model)?.bar === true;
+    if (!listed && !barred) return false;
   }
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.

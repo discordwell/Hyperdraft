@@ -58,7 +58,7 @@ import { measuredAs } from "../../packages/sim/src/strongest.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { gitTry, topOf } from "../run/lanes.ts";
 import { type Wrote, commitOf, copyBuild, holdsCommit, mendReaders, onBranch, standIns } from "../run/on-build.ts";
-import { BUILDS_FILE, buildsFilesBeside, hostedRuns, notServed, servedBuilds } from "./runs.ts";
+import { BUILDS_FILE, buildsFilesBeside, hostedRuns, notServed, servedAs, servedBuilds } from "./runs.ts";
 
 export const about = "each run a person played, read soon after it is logged: a short page, with the test players beside it";
 
@@ -219,7 +219,8 @@ function readOf(r: Ran, commit: string, also: string): Got {
     return { why: `the reader ended with no answer (${r.code === null ? "stopped after 15 minutes" : `code ${r.code}`}): ${r.err.trim().split("\n").slice(-3).join(" ")}` };
   }
   if (!facts.ok) return { why: `${facts.why.split("\n")[0]}${also}` };
-  return "own" in facts ? { own: facts.own, commit } : { facts: facts.facts, commit };
+  // A log that names no commit was read on the build found for it (`servedAs`), and its page says which.
+  return "own" in facts ? { own: { ...facts.own, commit: facts.own.commit ?? commit }, commit } : { facts: { ...facts.facts, commit: facts.facts.commit ?? commit }, commit };
 }
 
 // ---- the test players --------------------------------------------------------------------------------------------------
@@ -307,12 +308,13 @@ export class Watch {
 
   private async read(ready: readonly Found[], all: readonly Found[]): Promise<void> {
     const repo = this.o.repo ?? topOf(YARD);
-    const served = servedBuilds(buildsFilesBeside(this.o.folders));
+    const files = buildsFilesBeside(this.o.folders);
+    const served = servedBuilds(files);
+    const named = ({ log: { header: h } }: Found): string | null => h.build.commit ?? servedAs(files, h.game, h.build.contentHash);
     // Asked before anything is fetched, copied or run for a log's sake: its header names any commit it likes.
-    const refused = ({ log: { header } }: Found): string | null =>
-      commitOf(header.build.commit) === null ? "its log names no commit, so no build can replay it" : notServed(served, header.build.commit);
+    const refused = (f: Found): string | null => (commitOf(named(f)) === null ? "its log names no commit, so no build can replay it" : notServed(served, named(f)));
     const mayRun = served === null ? onBranch : holdsCommit;
-    const own = (f: Found): string => commitOf(f.log.header.build.commit)!.commit;
+    const own = (f: Found): string => commitOf(named(f))!.commit;
     const wrote = all.filter((f) => refused(f) === null).map((f): Wrote => ({ game: f.log.header.game, commit: own(f), contentHash: f.log.header.build.contentHash, schema: f.log.header.build.schema }));
     const instead = standIns(repo, wrote, mayRun);
     const toRead: Found[] = [];

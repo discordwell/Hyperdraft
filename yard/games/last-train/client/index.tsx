@@ -26,6 +26,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { stamps } from "./gains.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./chart.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
@@ -76,6 +77,7 @@ export const client: GameClient<Shape> = {
   skin,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   turn,
   slice,
