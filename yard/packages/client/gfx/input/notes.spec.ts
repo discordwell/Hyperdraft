@@ -11,6 +11,9 @@ import { COVERS, KEEP_CLEAR, PRESSES } from "../../src/run/hub/note-place.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import { noir } from "@yard/content-noir";
+import type { GameState } from "@yard/core";
+import { spendPayload } from "@yard/core";
+import { act } from "../../../content-noir/test/verify/helpers.ts";
 import { dayWayOn } from "../../src/run/hub/way-on.ts";
 import { frameObs, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 
@@ -195,7 +198,14 @@ for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) 
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     const stood = new Set<string>();
-    for (const [fight, day] of [["somebodys_been_in_her_room", 1], ["mrs_toths_furniture", 3], ["taken_for_a_ride", 6]] as const) {
+    // A case's own rule hangs under its steps through the first turn, and a strip it leaves no place waits for the next.
+    const second = (s: GameState) => act(noir, s, { t: "endTurn", payload: spendPayload([], false) }).state;
+    const turns = [
+      ["somebodys_been_in_her_room", firstTurnState(noir, "somebodys_been_in_her_room")],
+      ["mrs_toths_furniture", second(firstTurnState(noir, "mrs_toths_furniture", { day: 3 }))],
+      ["taken_for_a_ride", firstTurnState(noir, "taken_for_a_ride", { day: 6 })],
+    ] as const;
+    for (const [name, state] of turns) {
       await page.goto("index.html?hooks=1");
       await hooks(page, (y) => y.ready());
       await hooks(page, (y) => y.setSpeed("instant"));
@@ -204,10 +214,10 @@ for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) 
         const y = (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void>; clock: { freeze(): void } } }).__yard;
         await y.loadSave(s, { save: true });
         y.clock.freeze();
-      }, firstTurnState(noir, fight, { day }) as unknown);
-      // The first fight's showing goes before its notes, and what one fight taught the next no longer says.
+      }, state as unknown);
+      // The first fight's showing goes before its notes.
       for (let i = 0; i < 16 && (await page.locator(note).count()) === 0; i++) await hooks(page, (y) => y.clock.advance(500));
-      for (const n of await eachNoteClear(page, fight, `strips-${fight}-${size.width}`, size.width < 1000)) stood.add(n);
+      for (const n of await eachNoteClear(page, name, `strips-${name}-${size.width}`, size.width < 1000)) stood.add(n);
     }
     expect([...stood].sort()).toEqual(["optional", "spend", "step", "wave"]);
     expect(errors).toEqual([]);
