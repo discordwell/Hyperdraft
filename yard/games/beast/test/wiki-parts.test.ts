@@ -10,7 +10,8 @@ import { cardTextAt, caseSlots, fenceActions, newRun, relicText, rollFenceStock,
 import { moduleRules, shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
-import { KINDS, ONE_HAND } from "../content/fights.ts";
+import { story } from "../bible/story.ts";
+import { KINDS, ONE_HAND, PIECES } from "../content/fights.ts";
 import { HARD_PUSH, hardBlowOf, risenBlowOf } from "../content/hard.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
@@ -24,6 +25,7 @@ import { GATE_WAYS } from "../mechanics/types.ts";
 import { CREDITS } from "../client/credits.ts";
 import { examples as EXAMPLES } from "../examples/index.ts";
 import { creditLines } from "../../../packages/protocol/src/credits.ts";
+import { FROM_THE_WIKI } from "../wiki/notice.ts";
 import { dare, hardMore } from "../wiki/pack.ts";
 import { caseParts, enemyParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
@@ -249,4 +251,27 @@ describe("the pages' words", () => {
     const said = [...Object.values(FOES).flatMap((f) => f.more ?? []), ...Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => q.a))];
     expect(said.filter((s) => advice.test(s))).toEqual([]);
   });
+});
+
+// Regression (2026-12-24): with the rooms dealt anew, fifteen credits named an act their number is not met in any more, or left one out.
+it("says of each number of the wiki, in its credit, which acts it is met in, and whether in one fight or more", () => {
+  const met = new Map<string, Map<number, Set<string>>>();
+  for (const p of PIECES.filter((x) => x.kind !== "probe")) {
+    const c = game.content.cases[pieceCaseId(p)]!;
+    for (const id of new Set([...caseSlots(c).map((e) => e.enemy as string), ...(c.hardWaves ?? []).flatMap((w) => w.enemies.map((e) => e.enemy as string)), ...(caseDataOf(game, c.id).calls ?? [])])) {
+      const page = FROM_THE_WIKI[id]?.page.split("/").at(-1);
+      if (page === undefined) continue;
+      const acts = met.get(page) ?? new Map<number, Set<string>>();
+      met.set(page, acts.set(p.act, (acts.get(p.act) ?? new Set()).add(c.id)));
+    }
+  }
+  const wrong = (story.strings ?? []).flatMap((s) => {
+    const said = /(A fight|Fights) of (Acts? [\d, and]+?) (?:is|are) based on it/.exec(s.text), acts = met.get(s.path.split("/").at(-1)!);
+    // SCP-3125 is behind the last fight's door, and in no room of its own.
+    if (said === null || s.path.endsWith("scp-3125")) return [];
+    const nth = [...(acts?.keys() ?? [])].sort(), fights = [...(acts?.values() ?? [])].reduce((n, x) => n + x.size, 0);
+    const is = `${fights === 1 ? "A fight" : "Fights"} of ${nth.length === 1 ? "Act" : "Acts"} ${nth.length === 1 ? nth[0] : `${nth.slice(0, -1).join(", ")} and ${nth.at(-1)}`}`;
+    return is === `${said[1]} of ${said[2]}` ? [] : [`${s.path}: ${said[1]} of ${said[2]}, and it is ${is}`];
+  });
+  expect(wrong).toEqual([]);
 });

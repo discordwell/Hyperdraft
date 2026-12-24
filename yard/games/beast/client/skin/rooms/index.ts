@@ -68,6 +68,7 @@ import { tank_yard } from "./tank.ts";
 import { typing } from "./typing.ts";
 import { ward } from "./ward.ts";
 import { watchtower } from "./watchtower.ts";
+import { white_room } from "./white_room.ts";
 
 export const ROOMS: Readonly<Record<RoomName, Room>> = {
   laundry, boiler: boiler_room, padded, showers, isolation, fire_door, crates, cupboard, gym, lockers, nine,
@@ -84,7 +85,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   no_department, scanner,
   last_wall,
   old_wing,
-  meeting, lab, lab_last, typing, burned,
+  meeting, lab, lab_last, typing, burned, white_room,
   floodlights, kennels, storm_drains, dock,
   chamber,
 };

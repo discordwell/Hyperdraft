@@ -33,7 +33,7 @@ const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, bo
 const OWN_BLOW: Readonly<Record<string, number>> = {
   // Act 2's own (2026-12-24, with more of the wiki in its rooms): none in its first three rows, where a middling player's run ends or goes on.
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_overtime: 0, a2_lab: 0, a2_department: 0, a2_lunch: 2, a2_casual: 4,
-  a2_mid: 8, a2_white_room: 5, a2_quiet_room: 5, a2_late: 2, a2_desk: 3, a2_burned: 0, a2_lab_last: 12,
+  a2_mid: 10, a2_white_room: 8, a2_quiet_room: 8, a2_late: 5, a2_desk: 6, a2_burned: 3, a2_lab_last: 14, a2_boss: 8,
   // Act 3's own, the same day: three of a kind in a room would each have the whole of it, and the crab and its door need none.
   a3_dogs: 3, a3_dock: 4, a3_fence: 8, a3_parts: 6, a3_floodlights: 5, a3_assembly: 0, a3_watchtower: 0, a3_gatehouse: 14,
   // Eight of them peck in one turn, each that much harder.

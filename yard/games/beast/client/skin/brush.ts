@@ -77,6 +77,7 @@ export const ROOM_INKS = {
   copier: { deep: "#0c122c", steel: "#6a84d0", light: "#e8fff0", signal: "#8cffc0" },
   night_shift: { deep: "#180e0e", steel: "#a87a54", light: "#fff0cc", signal: "#ffc880" },
   spare_room: { deep: "#0e1624", steel: "#8cacc4", light: "#fff0dc", signal: "#ffa898" },
+  white_room: { deep: "#12141e", steel: "#a9b0bc", light: "#f4f8ff", signal: "#d8ecff" },
   no_department: { deep: "#14151e", steel: "#9a9eaa", light: "#fff2dc", signal: "#ffd0a8" },
   scanner: { deep: "#0b1214", steel: "#8aa898", light: "#e8fff4", signal: "#7af0d0" },
   last_wall: { deep: "#14191d", steel: "#8d9a9e", light: "#eef6f2", signal: "#f6fbf8" },
@@ -86,7 +87,7 @@ export const ROOM_INKS = {
   lab: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
-  burned: { deep: "#0a111f", steel: "#55728f", light: "#ffa662", signal: "#ff6a22" },
+  burned: { deep: "#0a111f", steel: "#55728f", light: "#fff3cc", signal: "#ffe08a" },
   // The Yard's, under its own moon.
   floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
   kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
