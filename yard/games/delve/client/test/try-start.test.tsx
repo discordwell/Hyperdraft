@@ -23,9 +23,9 @@ function work(s: GameState, row: readonly { uid: number; at: number }[]): GameSt
 }
 
 describe("the starts to try cards with", () => {
-  it("new-ones: in Act 3 on Hard against the Miner, Hound and Mender, the six no run is offered yet come in the first two hands", () => {
+  it("new-ones: in Act 3 on Hard against the Miner, Hound and Mender, the six that came into the pool last come in the first two hands", () => {
     const six = ["isthatall", "putback", "bridge", "runaway", "bone", "downstairs"];
-    expect(game.content.notOffered).toEqual(expect.arrayContaining(six.map((k) => `delve_${k}`)));
+    expect(six.filter((k) => (game.content.notOffered as readonly string[]).includes(`delve_${k}`))).toEqual([]);
     for (const n of SEEDS) {
       const s = opened("new-ones", n);
       expect([s.run.act, s.run.difficulty, enc(s).caseId, enc(s).turn]).toEqual([3, "hard", "delve_fight_301", 1]);

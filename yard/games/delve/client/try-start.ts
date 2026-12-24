@@ -6,8 +6,8 @@
 //     they all come in the first two hands.
 //   - `?start=laid-on-things`: the three that lie on something that stands, and One Last Job, with what they are laid on
 //     and what counts it, past the first choice of cards.
-//   - `?start=new-ones`: the six no run is offered yet (`WAITING`, content/index.ts), all in the first two hands, in Act 3
-//     against the Miner, Hound and Mender.
+//   - `?start=new-ones`: the six that came into the pool last (Is That All? to See You Downstairs), all in the first two hands, in
+//     Act 3 against the Miner, Hound and Mender.
 //   - `?start=one-last-job`: One Last Job, a Cairn of level 2, a second Cairn and Drive Home in the first hand, against the
 //     Adder.
 
