@@ -6,13 +6,13 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
-import type { AnyEntry, Ask, Reached, SectionId } from "../../../../wiki/src/entries.ts";
+import type { AnyEntry, Ask, HintAt, Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import { bare, pathOf } from "../../../../wiki/src/entries.ts";
 import { find, shownOf } from "../../../../wiki/src/find.ts";
-import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, lineOf, useShut } from "./bits.tsx";
+import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
 import { WaysOf } from "./pages/events.tsx";
 import type { Wiki } from "./made.ts";
-import { cap, headOf, picOf, shutBy, untold } from "./made.ts";
+import { apartIn, cap, headOf, lineOf, picOf, shutBy, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
 import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
@@ -61,7 +61,7 @@ export function useResults(line: string, frame: Frame): Results | null {
 }
 
 export function Found(props: { readonly found: Results | null; readonly chosen: number; readonly lit: LitPage; readonly line: string; readonly more?: (line: string) => ReactNode }) {
-  const { w } = useFrame();
+  const { w, hard } = useFrame();
   const { found, chosen } = props;
   const list = useRef<HTMLDivElement>(null);
   // Another line, or its first answer again: from the head. On a phone answer and lists go along as one, and bringing the
@@ -72,6 +72,7 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
     if (chosen > 0) list.current.querySelector(`[data-wk-n="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
     else for (const el of [list.current, list.current.parentElement!]) el.scrollTop = 0;
   }, [chosen, found]);
+  const parts = useMemo(() => (found?.parts ?? []).map((p) => ({ ...p, apart: apartIn(w, p.rows.map((r) => r.to), hard) })), [w, found, hard]);
   if (found === null || found.order.length === 0)
     return (
       <div className="wk-found" data-wk-found="">
@@ -93,7 +94,7 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
         {at.ask === undefined ? <Preview to={at.to} lit={props.lit} /> : <Answered ask={at.ask} lit={props.lit} />}
       </div>
       <div className="wk-hits" ref={list}>
-        {found.parts.map((p) => (
+        {parts.map((p) => (
           <section key={p.head} className={p.asked ? "wk-asked" : ""}>
             <h3>
               {p.head}
@@ -106,7 +107,7 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
             {p.rows.map((r) => {
               const i = n++;
               return r.ask === undefined ? (
-                <Row key={r.to} to={r.to} n={i} on={i === chosen} />
+                <Row key={r.to} to={r.to} n={i} on={i === chosen} apart={p.apart.get(r.to)} />
               ) : (
                 <a key={r.ask.id} className={cls("wk-row wk-question", i === chosen && "wk-on")} href={`#${askedAt(r.ask)}`} data-wk-to={askedAt(r.ask)} data-wk-n={i}>
                   <span>
@@ -173,7 +174,7 @@ function Shows(props: { readonly of: AnyEntry }) {
   const shut = useShut();
   const { of } = props, by = shownBy(w, of), x = by === null || shut(by) !== null ? of : by;
   if (shut(x) !== null) return null;
-  const k = form === "phone" ? 0.5 : 1, px = (n: number): number => Math.round(n * k);
+  const k = form !== "desk" ? 0.5 : 1, px = (n: number): number => Math.round(n * k);
   const drawn = ((): ReactNode => {
     switch (x.kind) {
       case "c": {
@@ -183,7 +184,7 @@ function Shows(props: { readonly of: AnyEntry }) {
               <draw.Placed card={x.it.id} />
             </div>
           );
-        const wide = form === "phone" ? CARD_W.phone.step : CARD_W.desk.step;
+        const wide = form !== "desk" ? CARD_W.phone.step : CARD_W.desk.step;
         return (
           <div style={{ width: wide, height: Math.round(wide / draw.shape) }}>
             <Face id={x.it.id} tier={0} w={wide} />
@@ -205,7 +206,7 @@ function Shows(props: { readonly of: AnyEntry }) {
   return (
     <div className="wk-shows">
       {drawn}
-      {sign !== undefined && <Gl name={sign} size={form === "phone" ? 26 : 42} />}
+      {sign !== undefined && <Gl name={sign} size={form !== "desk" ? 26 : 42} />}
     </div>
   );
 }
@@ -236,7 +237,8 @@ function Leads(props: { readonly to: AnyEntry; readonly page: string; readonly l
 function Preview(props: { readonly to: string; readonly lit: LitPage }) {
   const { w, reached } = useFrame();
   const shut = useShut();
-  const x = w.at.get(props.to);
+  const x = w.at.get(props.to), hint = w.hints.get(props.to);
+  if (hint !== undefined) return <Hinted hint={hint} />;
   if (x === undefined || untold(x, reached)) return null;
   if (shut(x) !== null) return <Short to={props.to} thing={null} lit={props.lit} go={false} />;
   return (
@@ -247,13 +249,36 @@ function Preview(props: { readonly to: string; readonly lit: LitPage }) {
   );
 }
 
+/** A hint as the answer to what was typed, with the first thing it is about, and the way to where it stands among the others. */
+function Hinted(props: { readonly hint: HintAt }) {
+  const { w } = useFrame();
+  const { hint } = props, shut = useShut();
+  const about = hint.about.map((to) => w.at.get(to)).find((x) => x !== undefined && shut(x) === null);
+  return (
+    <>
+      <h2>{hint.head}</h2>
+      {hint.text.map((t, i) => (
+        <p key={i} className="wk-answer">
+          <Txt text={t} />
+        </p>
+      ))}
+      {about !== undefined && <Shows of={about} />}
+      <div className="wk-leads">
+        <To to={hint.to} className="wk-btn">
+          All the hints
+        </To>
+      </div>
+    </>
+  );
+}
+
 /** An entry as the answer to what was typed. */
 function Told(props: { readonly x: AnyEntry; readonly lit: LitPage }) {
   const { w, draw, form } = useFrame();
   const { x } = props;
   switch (x.kind) {
     case "c": {
-      const width = form === "phone" ? CARD_W.phone.pair : CARD_W.desk.pair, high = Math.round(width / draw.shape), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
+      const width = form !== "desk" ? CARD_W.phone.pair : CARD_W.desk.pair, high = Math.round(width / draw.shape), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
       return (
         <div className="wk-two">
           {[0, 1].filter((t) => t < tiers).map((t) => (
