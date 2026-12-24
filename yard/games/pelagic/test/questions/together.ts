@@ -414,6 +414,18 @@ export const PROOFS: Proofs = {
       [{ floor: ["fry"], hand: ["chum"] }, (w) => w.cast("chum").end([["fry", "g>h"]]), { hurt: 2, food: 2 + 1 }],
     ],
   },
+  "tide-dry-turn": {
+    says: "fact",
+    plays: [
+      [{ hand: ["king-tide", "source-glow", "krill"], sources: ["source-glow"] }, (w) => {
+        w.cast("king-tide").take({ t: "endTurn", payload: "" });
+        // What she lays gives nothing, and the ink is there.
+        w.cast("source-glow").ink("krill");
+        const { glow, drift, heat, any } = w.s.mana;
+        expect(glow + drift + heat + any).toBe(0);
+      }, { sources: 3, spent: ["krill"] }],
+    ],
+  },
   "whale-company": {
     says: "fact",
     plays: [

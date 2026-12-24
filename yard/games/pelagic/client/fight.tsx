@@ -247,10 +247,11 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
           </span>
         )}
         {phone && <Price n={props.costs} doubt={props.doubt} size={16} hangs={{ right: -3, bottom: "calc(100% - 5px)" }} />}
+        {phone && <span style={{ position: "absolute", left: -3, bottom: "calc(100% - 5px)" }}><Bait n={props.bait} size={14} of="end" /></span>}
         {props.words}
       </span>
       {!phone && v === null && <Price n={props.costs} doubt={props.doubt} size={20} hangs={{ left: -8, top: 0 }} />}
-      {props.bait > 0 && <span style={{ position: "absolute", ...(phone ? { left: -3, bottom: "calc(100% - 5px)" } : { left: -8, top: 32 }) }}><Bait n={props.bait} size={phone ? 16 : 20} of="end" /></span>}
+      {!phone && <span style={{ position: "absolute", left: -8, top: 32 }}><Bait n={props.bait} size={20} of="end" /></span>}
     </span>
   );
 }
