@@ -6996,6 +6996,9 @@
   },
   "bg/case/mrs_abernathy_goes_in": {
    "raining": false
+  },
+  "bg/case/five_on_the_stairs": {
+   "raining": false
   }
  },
  "casts": {
