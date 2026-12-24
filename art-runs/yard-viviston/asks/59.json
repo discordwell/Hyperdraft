@@ -1,0 +1,92 @@
+[
+ {
+  "out": "../in/look/glasshouse-side.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It fills the width of the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, and green glass between them, a misty wood growing behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun. It has exactly NINE panes of about the same size, each plainly apart from the next, none hidden by a spar, so that one can count them at the first look. All nine panes are whole: pale, milky green glass, one sees the wood behind them only faintly. Seen from the side, level, bow to the left: a dome of ivory spars on one long keel that runs out to a point on the left. Three rows of three panes, one above the other, a misty wood behind them; a small engine at the stern on the right, cold, no flame.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/winter-garden.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-side-open.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, the same spars dot for dot, with one change: ALL nine panes are gone. In every opening only a narrow rim of sharp shards is left along the frame, and the wood behind it is clear, bright green and near, leaves reaching a little out of the openings.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-front.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It fills the width of the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, and green glass between them, a misty wood growing behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun. It has exactly NINE panes of about the same size, each plainly apart from the next, none hidden by a spar, so that one can count them at the first look. All nine panes are whole: pale, milky green glass, one sees the wood behind them only faintly. Seen from the front and a little from below: a tall narrow house of glass that leans back, its long side with the nine panes, three rows of three, turned to us. Under its keel are three slots, and in each one sees the bare edge of a thick pane.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/winter-garden.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-front-open.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, the same spars dot for dot, with one change: ALL nine panes are gone. In every opening only a narrow rim of sharp shards is left along the frame, and the wood behind it is clear, bright green and near, leaves reaching a little out of the openings.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-front.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-above.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It fills the width of the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, and green glass between them, a misty wood growing behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun. It has exactly NINE panes of about the same size, each plainly apart from the next, none hidden by a spar, so that one can count them at the first look. All nine panes are whole: pale, milky green glass, one sees the wood behind them only faintly. Seen from above and aslant, bow to the left: a flat vault like a leaded window laid on its side, its spars all running together at the bow, nine panes in it, three rows of three. Through the panes one looks down on the crowns of trees.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/winter-garden.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-above-open.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, the same spars dot for dot, with one change: ALL nine panes are gone. In every opening only a narrow rim of sharp shards is left along the frame, and the wood behind it is clear, bright green and near, leaves reaching a little out of the openings.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-above.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-strikes.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, and green glass between them, a misty wood growing behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun. Its weapon, by itself, seen from the side, level: one thick pane of green glass held in half an ivory frame, its bare lower left edge cut aslant and bright, on a straight rail of two thin parallel ivory spars with short rungs between them, that runs from the pane to the upper right. The edge points to the lower left.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-pieces.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A sheet of separate pieces, each by itself with much empty space round it, none touching another, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Pieces of the ship of the second reference, same glass, same ivory. Upper row, all three the same size and shape: one pane in its frame, whole and milky; the same pane with white cracks running through it; the same frame with only shards along its rim. Middle row: six thick splinters of green glass, all of different shapes. Lower row: two broken corners of the ivory frame, and three small clumps of trees with their roots in earth, torn out.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/glasshouse-broken.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, with one change: it is beaten: its middle is torn out, the frame has broken in two, the halves lean away from each other, the spars end in raw splintered tips, trees with their roots drift out of the gap. Hardly any glass is left. No fire, no smoke.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/glasshouse-side.png"
+  ],
+  "transparent": true
+ }
+]
