@@ -17,7 +17,7 @@ const RISE = 120, TREAD = 100, NEAR = 480;
 /** How many of those over her a stage has room for. */
 const SEEN = 5;
 /** A dye on its way down: the plaster, its tiles and its edge at the top, and what is left of them in the dark. */
-const deeper = (top: number, low: number, i: number): Paint => plain(new T.Color(top).lerp(new T.Color(low), 1-.74**i).getHex());
+const deeper = (top: number, low: number, i: number): Paint => plain(new T.Color(top).lerp(new T.Color(low), 1-.66**i).getHex());
 
 const set: SpotSet = {
   ground: 'none',
@@ -57,7 +57,7 @@ const set: SpotSet = {
       for (let j = 0; j<3; j++) { const px = -480+r()*980; cord(g, P.shadow, [[px, 12+r()*30, on(px)+1], [px+(r()-.5)*30, 40+r()*20, on(px)+1], [px+(r()-.5)*44, 74+r()*16, on(px)+1]], .7, false); }
       // A ladder that has been let down from the one before it.
       const l = at(.638); for (const s of [-1, 1]) cord(g, deeper(0x93a4a8, 0x1c2c34, i), [[l+s*11, 2, on(l)+16], [l+s*11, RISE+4, on(l)+16], [l+s*11, RISE+26, on(l)+2], [l+s*11, RISE+4, on(l)-22]], 2, false); for (let j = 0; j<5; j++) box(g, deeper(0x93a4a8, 0x1c2c34, i), l, 14+j*23, on(l)+16, 22, 2.6, 3);
-      const n = written(g, 160, 112, [at(.362), (RISE-26)/2+1, on(at(.362))+2.5], (c) => mark(c, i+1), 2); n.scale.setScalar(.76); n.material.color.setScalar(.62+.38*.8**i);
+      const n = written(g, 160, 112, [at(.362), (RISE-26)/2+1, on(at(.362))+2.5], (c) => mark(c, i+1), 2); n.scale.setScalar(.76); n.material.color.setScalar(.5+.5*.74**i);
       return { g, n };
     });
     // The last one's mark is written anew for whoever goes further than anybody has.
@@ -73,7 +73,7 @@ const set: SpotSet = {
     for (const s of [-1, 1]) for (const d of [-34, 34]) rod(rig, P.iron, [s*70, -22, d], [s*46, 460, d], 3);
     for (const s of [-1, 1]) box(rig, P.iron, s*76, -30, 0, 12, 12, 96);
     // The sand of it, coming down on her, and what lies there after.
-    const down = k.pin(.181, .37, 2.62), fall = falling(150, 470, clock); fall.renderOrder = 6; down.add(fall); fall.visible = false;
+    const down = k.pin(.181, .37, 2.62), fall = falling(150, 500, clock, 92); fall.renderOrder = 6; down.add(fall); fall.visible = false;
     const lies = k.pin(.17, k.hero.y+.004, 2.9), pile = k.part(lies); loft(pile, SAND, [[-10, 170, 70, 0], [14, 146, 62, 2], [44, 96, 44, 5], [70, 42, 22, 8], [80, 6, 6, 9]], 1, .045, 0, 10); pile.visible = false;
     const dust = shine(lies, 620, 360, [0, 40, 60], [.86, .7, .42], 's=pow(max(0.,1.-length(q)),1.3)*(.5+1.5*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.05,-time*.09)).g-.2));', clock); dust.renderOrder = 7; dust.visible = false;
 
@@ -88,7 +88,7 @@ const set: SpotSet = {
     const day = shine(street, 900, 640, [40, 150, 300], [.92, .86, .6], CONE(.2, .66, .34), clock);
     const dark = new T.Mesh(new T.PlaneGeometry(4.6, 2.1), new T.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, uniforms: { deep: { value: 0 } }, vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=vec4((uv*2.-1.),0.,1.); }',
-      fragmentShader: 'uniform float deep; varying vec2 st; void main(){ vec2 q=(st-vec2(.45,.62))*vec2(1.5,1.7); gl_FragColor=vec4(.012,.03,.05,deep*(.42+.5*smoothstep(.1,1.1,length(q)))); }',
+      fragmentShader: 'uniform float deep; varying vec2 st; void main(){ vec2 q=(st-vec2(.45,.62))*vec2(1.5,1.7); gl_FragColor=vec4(.012,.03,.05,deep*(.5+.44*smoothstep(.1,1.1,length(q)))); }',
     }));
     dark.frustumCulled = false; dark.renderOrder = 5; street.add(dark);
 
@@ -98,7 +98,7 @@ const set: SpotSet = {
       const n = Math.min(deep.at, BUILT-1);
       well.position.set(0, n*RISE, -n*TREAD);
       steps.forEach(({ g }, i) => { g.visible = i<n+1.001 && i>n-SEEN; });
-      const gone = 1-.8**deep.at;
+      const gone = 1-.68**deep.at;
       dark.material.uniforms['deep']!.value = gone; day.material.uniforms['push']!.value = .35+1.1*gone+deep.lit; day.scale.x = 1-.62*gone; lamp.material.uniforms['push']!.value = .55+.75*gone;
       if (deep.goal+1>BUILT) rewrite(deep.goal+1);
     };
@@ -121,10 +121,10 @@ const set: SpotSet = {
         // It goes over, it is on her, and it comes level again; what it brought lies there till her next turn.
         cart: (t) => {
           const big = Math.min(4, 1+deep.goal*.7), n = Math.sqrt(big);
-          body.rotation.z = 1.05*(over(t, 0, .34)-over(t, .8, 1)); load.visible = t<.5; load.scale.y = 1-over(t, .2, .5);
-          fall.visible = t>.16 && t<.995; fall.material.uniforms['to']!.value = (t-.18)/.24; fall.material.uniforms['from']!.value = (t-.62)/.36-.1; fall.scale.x = .8*n;
-          const lying = over(t, .4, .9); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
-          const puff = over(t, .38, .5)*(1-over(t, .6, 1)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
+          body.rotation.z = 1.05*(over(t, 0, .3)-over(t, .8, 1)); load.visible = t<.5; load.scale.y = 1-over(t, .16, .5);
+          fall.visible = t>.18 && t<.97; fall.material.uniforms['to']!.value = (t-.18)/.32; fall.material.uniforms['from']!.value = (t-.62)/.34-.1; fall.scale.x = .8*n;
+          const lying = over(t, .5, .86); pile.visible = lying>0; pile.scale.set(.62*n, .5*n*Math.max(.02, lying), 1);
+          const puff = over(t, .48, .57)*(1-over(t, .66, 1)); dust.visible = puff>0; dust.material.uniforms['push']!.value = .55*n*puff; dust.scale.setScalar(.8*n);
         },
       },
       idle(time) {
