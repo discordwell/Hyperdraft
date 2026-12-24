@@ -30,6 +30,8 @@ export type ActLook = {
   readonly onPole?: readonly string[];
   /** The fights whose bystanders sleep on their feet, by case id: by person id, the painting of him asleep (`person.<name>`). Woken, he stands there in his own. */
   readonly asleep?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The bystanders who leave the picture by a door it paints, by case id: by person id, where the door is. Anyone else walks off the nearer edge. */
+  readonly goesOutBy?: Readonly<Record<string, Readonly<Record<string, Mark>>>>;
   /** The fights the detective is dressed otherwise for, by case id: the figure he is drawn as (`char.<name>`), his standing, his blow and his flinch. */
   readonly dressed?: Readonly<Record<string, string>>;
   /** The fights an enemy sits in over the fight's floor, by case id: by enemy id, where his seat is in that room's picture. */

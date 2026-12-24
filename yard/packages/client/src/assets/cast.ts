@@ -3,6 +3,7 @@
 // show whose face it is. A test fails when content casts a name this file
 // does not know.
 
+import type { Mark } from "@yard/core";
 import { looks } from "./acts/index.ts";
 
 /** Augie, the eight recurring characters of story §7, and the seven named lead characters. */
@@ -74,6 +75,8 @@ export const ON_POLE: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onPol
 
 /** Whoever sleeps standing in a fight, in which painting (`ActLook.asleep`), and the fights the detective is in on his back (`ActLook.onHisBack`). */
 export const ASLEEP_IN: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.assign({}, ...looks.map((l) => l.asleep));
+/** The door somebody who only stands by goes out at when a beat has him leave the picture (`ActLook.goesOutBy`). */
+export const GOES_OUT_BY: Readonly<Record<string, Readonly<Record<string, Mark>>>> = Object.assign({}, ...looks.map((l) => l.goesOutBy));
 /** What the detective is drawn as in a fight he is dressed otherwise for (`ActLook.dressed`). */
 export const DRESSED_IN: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.dressed));
 export const ON_HIS_BACK_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onHisBack ?? []));

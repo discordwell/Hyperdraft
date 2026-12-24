@@ -62,6 +62,7 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
       const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
       expect(said).toBeGreaterThan(0);
+      expect(chipsOf(markup, uid)).toContain("data-struck");
       expect(chipsOf(markup, uid).split(`aria-label="Stopped. ${who} does nothing ${when} turn."`).length - 1).toBe(said + (when === "next" ? 1 : 0));
     });
 
@@ -77,7 +78,7 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
 
 // Regression (played on Hard, 2026-12-24): the glass in Stumpy Regan's hand keeps him from nothing, and the page struck out his swing.
 describe("a card in the air over the box of a man who makes his move all the same", () => {
-  it("leaves his move whole, and strikes the doorman's beside him, whom it does stop", async () => {
+  it("leaves his move whole, and says the doorman beside him is stopped, whose pause is not struck out", async () => {
     await assets();
     const store = on(end(noir, firstTurnState(noir, "mrs_abernathy_goes_in", { hard: true, day: 2, cards: Array<string>(12).fill("duck") })));
     const over = (who: string): string => {
@@ -88,7 +89,9 @@ describe("a card in the air over the box of a man who makes his move all the sam
     const regan = over("Stumpy Regan");
     expect(regan).not.toContain('aria-label="Stopped.');
     expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
-    expect(over("The Doorman")).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+    const doorman = over("The Doorman");
+    expect(doorman).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+    expect(chipsOf(doorman, enc(store).enemies.find((e) => e.name === "The Doorman")!.uid)).not.toContain("data-struck");
   });
 });
 
