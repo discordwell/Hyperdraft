@@ -24,6 +24,7 @@ import type { IntentContext } from "./chips.ts";
 import type { EncounterModel, Extra } from "./model.ts";
 import { patternTip } from "./Pattern.tsx";
 import { at } from "./place.ts";
+import { roomSign } from "./ways.ts";
 import { faceOf } from "../run/hub/note-place.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { overlaps } from "../shared/layout/screens.ts";
@@ -148,7 +149,10 @@ export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   // Whoever owes you one stands over the shoes of whoever is with you, and the name goes over them.
   const cards = m.layout.favors.filter((r) => Math.abs(r.x + r.w / 2 - e.feet.x) < r.w / 2 + half);
   const owed = cards.length === 0 ? null : Math.min(m.layout.favorsHead?.y ?? Infinity, ...cards.map((r) => r.y));
-  const top = Math.min(e.feet.y + 6, owed === null ? Infinity : owed - size * 1.1 - 2) - up;
+  const low = Math.min(e.feet.y + 6, owed === null ? Infinity : owed - size * 1.1 - 2) - up;
+  // So it does over the room's sign where that is at their feet. Regression (2026-12-24, at a desk): half of ROSA QUILL lay under what her counter does.
+  const sign = roomSign(m);
+  const top = sign !== null && !aside && overlaps(sign, { x: e.feet.x - half, y: low, w: 2 * half, h: size * 1.1 + 2 }) ? sign.y - size * 1.1 - 4 : low;
   return { position: "absolute", top, zIndex: 1, ...(aside ? { left: col.x + col.w + 6 } : { left: e.feet.x, transform: "translateX(-50%)" }) };
 }
 

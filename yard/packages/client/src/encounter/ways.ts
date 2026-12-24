@@ -196,8 +196,16 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
   const comes = arriving(plan), figures = figuresFor(m, comes);
   const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
   const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
-  const u = m.layout.u;
-  return placeWays(m, specs, file, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }));
+  return placeWays(m, specs, file, bareOf(m, plan)).map((s) => rowRect(s, m.layout.u));
+}
+
+/** The box of a row where it is placed. */
+const rowRect = (s: WaySlot, u: number): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u });
+
+/** The room's own sign, at what it acts by; null where it has none, or no such place. */
+export function roomSign(m: EncounterModel): Rect | null {
+  const { at, intent } = m.enc.scene;
+  return at === null || intent === null ? null : rowRect(placeWays(m, [roomSpec(m, at)])[0]!, m.layout.u);
 }
 
 /**
@@ -209,7 +217,7 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
 export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = []): WaySlot[] {
   const placed: WaySlot[] = [];
   const pay = payRect(m), men = pay === null ? [] : rowsAt(m);
-  const lies = (s: WaySlot): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * m.layout.u, w: s.rowW, h: CHIP_H * m.layout.u });
+  const lies = (s: WaySlot): Rect => rowRect(s, m.layout.u);
   for (const s of specs) {
     const place = (file: readonly Rect[]): WaySlot => {
       const over = placeOne(m, s, placed, [], file, bare);
