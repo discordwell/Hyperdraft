@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { played } from '../../beats';
 import type { Beat, Move, Step } from '../../types';
-import { SAYS, aboutCard, asksFor, beat, isThrough, sayWay, span, spanOf, type Shown } from './words';
+import { SAYS, aboutCard, asksFor, beat, cameBack, isThrough, sayWay, span, spanOf, type Shown } from './words';
 import { breaksIn, type Card, type Lie, type Scp } from './types';
 
 const side = (side: string, hand: string[]) => ({ side, hand, hand_size: hand.length, library: 20, money: 5 });
@@ -97,13 +97,13 @@ it('says how many cards it asks for, and after the first how many more', () => {
 });
 
 // The same Paperclip Colony filled the page for 1.6 seconds three times (2026-12-24).
-it('hangs a stolen monster over the page for half as long once one of its name is stolen, and as long as ever if cards burn with it', () => {
+it('hangs a stolen monster over the page for half as long once one of its name is stolen, and longer if cards burn with it', () => {
   const lasts = (won: string[], ...more: object[]) => {
     const at = board(['a', 'b']), was = { ...at, you: { ...at.you, won }, cards: { ...at.cards, w1: { name: 'A lie' }, w2: { name: 'Another' } } } as unknown as Scp;
     const beats = [{ what: 'open', place: 'cell/1', card: 'k1' }, { what: 'steal', card: 'k1', worth: 1 }, ...more];
     return played({ n: 1, by: 'you', kind: 'open', label: '', source: null, targets: [], undoes: null, beats, board: was } as unknown as Step<Scp>, was, beat)[0].beat.lasts;
   };
-  expect([lasts([]), lasts(['w2']), lasts(['w1']), lasts(['w1'], { what: 'burn', cards: ['a'], n: 1, why: 'card' })]).toEqual([2.6, 2.6, 1.3, 2.6]);
+  expect([lasts([]), lasts(['w2']), lasts(['w1']), lasts(['w1'], { what: 'burn', cards: ['a'], n: 1, why: 'card' })]).toEqual([2.6, 2.6, 1.3, 3.1]);
 });
 
 // The best bluff of a match took ten money: the curtain said "A lie" and was gone, and a second later a small "-10" stood in a corner (2026-12-24).
@@ -125,8 +125,26 @@ describe('what a curtain takes and gives', () => {
     const lasts = (before: Scp, ...beats: object[]) => told(before, ...beats)[0].beat.lasts!, knew = { ...was, cards } as unknown as Scp;
     expect(lasts(was, lie(0))).toBe(1.3);
     expect(lasts(knew, lie(0))).toBe(1.3);
-    expect(lasts(was, lie(1), burn('a'))).toBe(2.6);
-    expect(lasts(knew, lie(1), burn('a'))).toBeLessThan(2);
+    expect(lasts(was, lie(1), burn('a'))).toBe(3.1); // until they have come out of the hand and are ash
+    expect(lasts(knew, lie(1), burn('a'))).toBeLessThan(2.5);
     expect(lasts(was, money('you', -10), lie(0))).toBeGreaterThan(2.6); // so much money takes longer to fall
   });
+});
+
+// The Mirror That Interviews You had gone back to the office, and told the thieves "It has gone back to your hand once" (2026-12-24).
+it('speaks to whoever reads it, on a card, at the curtain and of a lie', () => {
+  const words = { text: 'It goes back to your hand.', across: "It goes back to the guards' hand." }, mirror = { name: 'The Mirror', kind: 'monster', side: 'guards', need: 3, worth: 2, ...words };
+  const lie = { name: 'The Ghost', kind: 'trap', side: 'guards', text: 'A lie. It comes back to your hand.', across: "A lie. It comes back to the guards' hand." };
+  const laid = { office: { place: 'cell/0', card: null }, cells: [{ place: 'cell/1', card: 'k1', lie_burns: 1 }] } as unknown as Scp;
+  expect(aboutCard(mirror as unknown as Card).text).toContain("the guards' hand");
+  expect(aboutCard({ ...mirror, across: undefined } as unknown as Card).text).toContain('your hand');
+  expect(aboutCard(lie as unknown as Card, 'k1', laid).text).toMatch(/It comes back to the guards' hand\.$/);
+  expect(SAYS.suspect({ name: 'The Mirror', art: '', need: 3, worth: 2, left: 1, ...words }, false)).toContain("the guards' hand");
+  expect(SAYS.lies({ left: 1, burns: 1, money: 0, name: lie.name, text: lie.text, across: lie.across })).toBe("The Ghost. A lie. It comes back to the guards' hand.");
+});
+
+// "The Mirror That Interviews You" was behind the last door, and then nothing stood on the page: it had gone back to the office (2026-12-24).
+it('knows the monster that has just gone back to the guards, until something else is done', () => {
+  const step = (...beats: object[]) => ({ beats }) as unknown as Step<Scp>, slips = step({ what: 'open', card: 'k1' }, { what: 'slips', card: 'k1', place: 'cell/2' });
+  expect([cameBack({ coming: null, step: slips }), cameBack({ coming: {}, step: slips }), cameBack({ coming: null, step: step({ what: 'open', card: 'k1' }) })]).toEqual(['k1', undefined, undefined]);
 });

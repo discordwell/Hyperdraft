@@ -1,14 +1,14 @@
 {
- "commit": "d36a21cc546a3f711380de14daf0142e39d07c48",
+ "commit": "b79fe3558e9eee121a871baf9a9c59ee3bbcbabb",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-24T09:01:25Z",
+ "moved": "2026-12-24T10:44:25Z",
  "news": {
-  "said": "Undo back to the last boss",
-  "at": "2026-12-24T09:01:25Z"
+  "said": "The King's house steps harder",
+  "at": "2026-12-24T10:44:25Z"
  }
 }

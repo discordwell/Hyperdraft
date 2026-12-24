@@ -3,7 +3,7 @@
 ``frontend/src/table/lesson-steps.ts`` says what the file holds and reads it for the page; ``meets`` here reads an act the same way.
 Rules and decks change; when a lesson no longer holds, look for a deal in which it does:
 
-    python -m tests.table.lesson_play kindling [how many seeds [your deck, theirs]]
+    python -m tests.table.lesson_play kindling [how many seeds, or "61-200" [your deck, theirs]]
 
 It says how many matches are won from each such deal, for a newcomer should win the match of a tutorial: three of four when Regular's bot
 plays on for them where the lesson ends. ``won`` counts that for the lesson as it stands, ``first`` for the pairing that stands at the
@@ -57,9 +57,9 @@ def _at(board: dict[str, Any], path: str) -> Any:
 
 
 def true(told: dict[str, Any], board: dict[str, Any]) -> bool:
-    """Whether the board is as a line says it is (``if``); of a number it wants that many or more."""
+    """Whether the board is as a line says it is (``if``); of a number it wants that many or more, of 0 none."""
     stands = [(_at(board, path), want) for path, want in told.get("if", {}).items()]
-    return all(type(here) is int and here >= want if type(want) is int else here == want for here, want in stands)
+    return all(type(here) is int and (here >= want if want else here == 0) if type(want) is int else here == want for here, want in stands)
 
 
 def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
@@ -87,7 +87,7 @@ def meets(act: dict[str, Any], did: Any, boards: list[dict[str, Any]], by: str =
         return True
     spot = did.placement
     return any(any(_is(at, t, boards) for t in did.targets) or (spot is not None and (
-        spot == at or (at.endswith("*") and spot.startswith(at[:-1])) or _is(at, re.sub(r"^[^_/:]*[_/:]", "", spot), boards)))
+        spot == at or (at.endswith("*") and spot.startswith(at[:-1])) or any(_is(at, there, boards) for there in (spot, re.sub(r"^[^_/:]*[_/:]", "", spot)))))
         for at in _listed(act["at"]))
 
 
@@ -111,6 +111,10 @@ def wait(match: Match) -> None:
         match.foe_step()
 
 
+def _named(board: dict[str, Any], is_: Any) -> str:
+    return board["cards"][is_]["name"] if is_ in board["cards"] else str(is_)
+
+
 def tried(want: dict[str, Any], did: Any, boards: list[dict[str, Any]], it: Optional[str] = None) -> bool:
     """Whether a step that waits for what comes of a move was followed, though something else came of it."""
     return "came" in want["do"] and any(meets({k: v for k, v in one["do"].items() if k != "came"}, did, boards, it=it) for one in (want, *want.get("else", [])))
@@ -127,7 +131,7 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
             fits = [m for m in fits if m.source == fits[0].source]
             said = said.replace("{card}", board["cards"][fits[0].source]["name"])
         if fits:
-            return said, fits
+            return re.sub(r"\{([^}]+)\}", lambda path: _named(board, _at(board, path[1])), said), fits
     return lesson["later"] if any(m.kind.startswith("end") for m in open_moves) else ASKED, []
 
 
@@ -223,11 +227,12 @@ def won(game: str, times: int, first: bool = False, decks: Optional[tuple[str, s
     print(f"{game}: {wins} of {times} won, the middle one in turn {sorted(turns)[times // 2]}")
 
 
-def find(game: str, most: int, decks: Optional[tuple[str, str]] = None, tries: int = 12) -> None:
-    """Deals in which the lesson can be followed on both levels and three of four matches are won: by Regular's bot from where the lesson
+def find(game: str, seeds: str, decks: Optional[tuple[str, str]] = None, tries: int = 12) -> None:
+    """Deals in which the lesson can be followed and three of four matches are won: by Regular's bot from where the lesson
     ends, and by one that makes every sixth move at random. The second number says how much the deal forgives."""
+    first, _, last = seeds.rpartition("-")
     held = 0
-    for seed in range(1, most + 1):
+    for seed in range(int(first or 1), int(last) + 1):
         if play(game, "regular", seed, decks=decks) is not None:
             continue
         held += 1
@@ -235,18 +240,16 @@ def find(game: str, most: int, decks: Optional[tuple[str, str]] = None, tries: i
             continue
         whole, some = (sum(after_lesson(game, n, seed, decks, slips)[0] for n in range(tries)) for slips in (0.0, 1 / 6))
         if whole * 4 >= tries * 3:
-            on_hard = play(game, "hard", seed, decks=decks)
-            print(f"{seed}: {whole} and {some} of {tries} won" + (f", but on Hard {on_hard}" if on_hard else ""), flush=True)
-    print(f"{held} of {most} can be followed")
+            print(f"{seed}: {whole} and {some} of {tries} won", flush=True)
+    print(f"{held} of the deals {seeds} can be followed")
 
 
 if __name__ == "__main__":
     game, *more = sys.argv[1:]
     decks = (more[-2], more[-1]) if len(more) > 2 else None  # others than those it is given with: yours, theirs
     if more and more[0].startswith("="):  # one deal, told
-        for level in ("regular", "hard"):
-            print(level, play(game, level, int(more[0][1:]), print, decks=decks))
+        print(play(game, "regular", int(more[0][1:]), print, decks=decks))
     elif more and more[0] in ("won", "first"):
         won(game, int(more[1]) if len(more) > 1 else 40, more[0] == "first", decks if len(more) > 3 else None)
     else:
-        find(game, int(more[0]) if more else 60, decks)
+        find(game, more[0] if more else "60", decks)

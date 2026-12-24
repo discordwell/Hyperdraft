@@ -29,6 +29,7 @@ LEVELS = {
 ANYWAY = 60
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0, "swaps": 1_500}
 PASS = D.PASS
+MORE = 16       # blocks with one guard more that are played out
 #: Questions about a card on top of the library, and what it has to be worth (``wanted``) to stay there.
 LOOKED = ("Scry", "Explore", "Which on top?")
 DRAWN = 1.3
@@ -49,6 +50,7 @@ class Mind:
         self.root.quiet = seat
         if not dealt:
             D.redeal(self.root, seat, dice)
+            self.root.comes = None if level.get("near") else Comes(seat, self.known)
         self.stop_at = clock() + level["seconds"]
         self.nodes = 0
         self.lines: list[tuple[float, list[tuple], D.Game]] = []
@@ -146,6 +148,13 @@ class Mind:
         laid = combat.best_blocks(combat.units(h, h.att), combat.ready_blockers(h, foe), h.life[foe], h.life[h.active]).blocks
         return laid if D.check_blocks(h, laid) is None else ()
 
+    def others(self, first: tuple) -> list[tuple]:
+        """Blocks with one guard more than ``first``, for playing out: the sums on paper miss what a fight sets off."""
+        g = self.root
+        free = [u.id for u in combat.ready_blockers(g, self.seat) if all(u.id != b for b, _ in first)]
+        more = [(*first, (b, u.id)) for u in sorted(combat.units(g, g.att), key=lambda u: -u.worth) for b in free]
+        return [laid for laid in more if D.check_blocks(g, laid) is None][:MORE]
+
     @staticmethod
     def order(h: D.Game, a: D.Ask) -> str:
         """Hit first what is worth most for the damage it takes, if it can be killed at all."""
@@ -161,18 +170,8 @@ class Mind:
     def quick(self, h: D.Game, a: D.Ask) -> Any:
         """A question on the way, answered by the position right after it (the chooser's best). Where one may stop choosing,
         another one has to be worth more than that."""
-        if a.prompt in LOOKED:
-            return self.looked_at(h, a)
-        options = answers(h, a)
-        if len(options) == 1:
-            return options[0]
-        if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
-            return self.worst(h, a)
-        sign, best, best_v = 1 if a.seat == self.seat else -1, options[0], None
-        for option in options[:14]:
-            v = sign * value(self.enough(self.after(h, ("pick", option)), a), self.seat, self.known)
-            if best_v is None or v > best_v + 1e-9:
-                best, best_v = option, v
+        best, looked = picked(h, a, self.seat, self.known)
+        self.nodes += looked
         return best
 
     @staticmethod
@@ -357,6 +356,87 @@ class Mind:
             if self.late():
                 break
         return sorted(out, key=lambda e: -e[0])
+
+
+class Comes:
+    """What comes with a blow, as the rules carry it out on a copy: what a creature's hit brings its side beside the damage
+    (a card drawn), and what its side gets for its death (a thing stolen; a card, for a point of life). Worked out once for
+    each creature while the same ones listen for it."""
+
+    def __init__(self, seat: int, known: frozenset):
+        self.seat, self.known = seat, known
+        self.met: dict[tuple, float] = {}
+
+    def __call__(self, g: D.Game, units: list[combat.Unit]) -> None:
+        hits: list[str] = []
+        dies: list[str] = []
+        for i in g.bf:
+            on = g.obj[i].card.on
+            if on:
+                if "hits player" in on or "combat hits" in on:
+                    hits.append(i)
+                if "dies" in on:
+                    dies.append(i)
+        for u in units if hits or dies else ():
+            if hits:
+                u.hit = self.worth(g, u, False, hits)
+            if dies:
+                u.worth = max(0.1, u.worth - self.worth(g, u, True, dies))
+
+    def worth(self, g: D.Game, u: combat.Unit, death: bool, heard: list[str]) -> float:
+        ctl = g.obj[u.id].ctl
+        mark = (u.id, ctl, death, tuple(heard))
+        got = self.met.get(mark)
+        if got is None:
+            got = self.met[mark] = (1 if ctl == self.seat else -1) * self.brings(g, u, ctl, death)
+        return got
+
+    def brings(self, g: D.Game, u: combat.Unit, ctl: int, death: bool) -> float:
+        h = at_rest(g)
+        before = value(h, self.seat, self.known)
+        if death:
+            D.leave_all(h, [u.id], "grave", why="dies")
+            before -= (1 if ctl == self.seat else -1) * u.worth
+        else:
+            D.emit(h, "hits player", {"o": h.obj[u.id], "id": u.id, "seat": 1 - ctl, "n": max(1, u.p), "combat": True})
+            D.emit(h, "combat hits", {"ids": (u.id,), "seat": 1 - ctl})
+        if not h.pending:
+            return 0.0
+        D.advance(h)
+        for _ in range(20):
+            a = h.ask
+            if a is None or h.turn != g.turn or a.kind == "main" and not h.stack:
+                break
+            D.apply(h, PASS if a.kind in ("main", "respond") else ("pick", picked(h, a, self.seat, self.known)[0]))
+        return value(h, self.seat, self.known) - before
+
+
+def at_rest(g: D.Game) -> D.Game:
+    """A copy with nothing under way, where nobody answers and nobody is about to lose: what a blow brings, and not whether
+    it ends the match."""
+    h = D.clone(g)
+    h.ask, h.stack, h.pending, h.att, h.blk, h.step, h.passed = None, [], [], [], {}, "main2", 0
+    h.quiet, h.comes, h.life = -1, None, [max(n, 10) for n in h.life]
+    return h
+
+
+def picked(h: D.Game, a: D.Ask, seat: int, known: frozenset) -> tuple[Any, int]:
+    """The chooser's best answer by the position right after it, worked out for ``seat``, and how many it looked at."""
+    if a.prompt in LOOKED:
+        return Mind.looked_at(h, a), 0
+    options = answers(h, a)
+    if len(options) == 1:
+        return options[0], 0
+    if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
+        return Mind.worst(h, a), 0
+    sign, best, best_v = 1 if a.seat == seat else -1, options[0], None
+    for option in options[:14]:
+        c = D.clone(h)
+        D.apply(c, ("pick", option))
+        v = sign * value(Mind.enough(c, a), seat, known)
+        if best_v is None or v > best_v + 1e-9:
+            best, best_v = option, v
+    return best, min(14, len(options))
 
 
 def answers(g: D.Game, a: D.Ask) -> list[Any]:

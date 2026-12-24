@@ -80,7 +80,7 @@ class Hearthstone(TableGame):
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Paladin", "Druid"
+        return "Warrior", "Rogue"  # of 40 with Regular on both sides 26 are won, and in 2 one's side is swept by round 4; Paladin against Druid: in 40 of 60 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS
@@ -180,7 +180,7 @@ class Hearthstone(TableGame):
                 "traps_unseen": [] if own else [{"name": CARDS[k].name, "text": printed(CARDS[k])["trap"],
                                                  "across": printed(CARDS[k], across=True)["trap"], "left": n, "may": [str(x.card.id) for x in s.hearth if may_be(x, k)]}
                                                 for k, n in traps_of(s).items()],
-                "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
+                "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX, "room": BOARD_MAX - len(s.board),
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }
 

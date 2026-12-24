@@ -23,7 +23,7 @@ def read(game: str) -> schema.Hints | None:
 
 
 def texts(hints: schema.Hints) -> list[str]:
-    return [*hints.play, *(s for w in hints.ways for s in (w.name, *w.lines)), *hints.mistakes, *hints.helps.values()]
+    return [*hints.play, *(s for w in hints.ways for s in (w.name, *w.lines)), *hints.mistakes, *hints.helps.values(), *(s for q in hints.asks for s in (q.ask, q.answer))]
 
 
 def faults(wiki: schema.WikiPayload, hints: schema.Hints) -> list[str]:

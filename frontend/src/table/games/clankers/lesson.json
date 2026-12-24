@@ -1,18 +1,31 @@
 {
   "seed": 86,
+  "decks": { "you": "forge", "foe": "mirth" },
   "before": [{ "kind": "keep" }],
   "later": "Do anything else you like, then end your turn.",
+  "else": [
+    { "say": "They attack, so drag {card} in the way of one of theirs, or let them through.", "do": { "kind": "block" } },
+    { "say": "Press the button, and they fight.", "do": { "kind": "hold" } }
+  ],
   "steps": [
-    { "say": "Build a robot to weld things on.", "do": { "kind": "build", "card": ["Salvager-7", "Smelter Frame"] }, "or": [{ "kind": "build" }] },
-    { "say": "Weld the gun on it, and it works at once.",
-      "do": { "kind": "weld", "card": ["Buzzsaw Arm", "Modular Railgun", "Anvil Drone", "BUZZSAW MK-III"] } },
-    { "say": "Weld this over the gun, because what is outside is hit first.",
-      "do": { "kind": "weld", "card": ["Sacrificial Plating", "Lugnut Cradle"] } },
-    { "say": "They attack, so put your robot in the way of one.", "do": { "kind": "block" },
-      "else": [{ "say": "End your turn and keep it home to stand in their way.", "do": { "kind": "end" } }] },
-    { "say": "What was shot off lies in the yard, so weld one on.", "do": { "kind": "yard" },
-      "else": [{ "say": "Now let them fight.", "do": { "kind": "hold" } }] },
-    { "say": "Attack, and what is left of it goes into their workshop.", "do": { "kind": "fight" },
-      "else": [{ "say": "Send it out to attack.", "do": { "kind": ["send", "send_all"] } }] }
+    { "say": "Build {card}, because you weld things onto a robot.", "do": { "kind": "build", "card": ["Salvager-7", "Smelter Frame", "Carbon-Steel Drudge"] }, "or": [{ "kind": "build" }] },
+    { "say": "Weld {card} on your robot, and it works at once.",
+      "do": { "kind": "weld", "card": ["Buzzsaw Arm", "Modular Railgun", "Anvil Drone", "BUZZSAW MK-III"] }, "or": [{ "kind": "weld" }] },
+    { "say": "Weld {card} over the gun, because what is outside is hit first.",
+      "do": { "kind": "weld", "card": ["Sacrificial Plating", "Lugnut Cradle"], "at": "you.armed" }, "or": [{ "kind": "weld" }] },
+    { "say": "They attack, so drag {card} in the way of one of theirs.", "do": { "kind": "block" },
+      "else": [
+        { "say": "You can still pay for {card}, so weld it on too.", "do": { "kind": "weld" } },
+        { "say": "You can still pay for {card}, so build it too.", "do": { "kind": "build" } },
+        { "say": "End your turn, and your robot can stand in their way.", "do": { "kind": "end" }, "if": { "you.guards": 1 } },
+        { "say": "Your robot has attacked and cannot stand in their way, so end your turn.", "do": { "kind": "end" }, "if": { "you.robots.length": 1 } }
+      ] },
+    { "say": "What was shot off lies in the yard, so weld {card} on.", "do": { "kind": "yard" },
+      "else": [
+        { "say": "Press Attack, because what is shot off lies in the yard.", "do": { "kind": "fight" } },
+        { "say": "Drag {card} forward, to attack with it.", "do": { "kind": "send" } }
+      ] },
+    { "say": "Press Attack, because you win when nothing is left of their workshop.", "do": { "kind": "fight" },
+      "else": [{ "say": "Drag {card} forward, to attack with it.", "do": { "kind": "send" } }] }
   ]
 }

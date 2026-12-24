@@ -17,7 +17,7 @@ export function WordsPage() {
   const words = w.e.words.filter((x) => !untold(w.at.get(`t:${x.id}`), reached));
   const first = words.filter((x) => x.first !== undefined).sort((a, b) => a.first! - b.first!);
   const groups = [...wordGroups.map((g) => ({ ...g, words: words.filter((x) => x.group === g.id) })), { id: "", name: wordGroups.length === 0 ? "" : "Others", words: words.filter((x) => !wordGroups.some((g) => g.id === x.group)) }].filter((g) => g.words.length > 0);
-  const large = form === "phone" ? 38 : 50, small = form === "phone" ? 26 : 34;
+  const large = form !== "desk" ? 38 : 50, small = form !== "desk" ? 26 : 34;
   return (
     <div className="wk-words">
       <Head name={headOf(w, "words")}>
@@ -72,20 +72,44 @@ const SOME = 6;
 /** A few of many, from all over the list. */
 const few = <T,>(xs: readonly T[], most: number): readonly T[] => (xs.length <= most ? xs : xs.filter((_, i) => i % Math.ceil(xs.length / most) === 0).slice(0, most));
 
+/** The cards and the relics that speak of a word. */
+export function Speaking(props: { readonly of: WordEntry }) {
+  const { w } = useFrame();
+  const { cards, relics } = w.speaking(props.of.id);
+  const some = few(cards.length > SOME ? cards.filter((c) => c.starts === undefined) : cards, SOME);
+  const more = cards.length > some.length;
+  return (
+    <>
+      {some.length > 0 && (
+        <section className="wk-friends">
+          <h3>
+            {more ? `${cards.length} cards speak of it` : cards.length === 1 ? "The card that speaks of it" : "Cards that speak of it"}
+            {more && <To to={`/cards?q=${encodeURIComponent(props.of.name)}`}>all of them</To>}
+          </h3>
+          <Cards ids={some.map((c) => c.id)} />
+        </section>
+      )}
+      {relics.length > 0 && (
+        <section className="wk-friends">
+          <h3>{cap(w.e.say.relic?.[1] ?? "relics")} that do</h3>
+          <Things of={relics.slice(0, 10).map((r) => `r:${r.id}`)} />
+        </section>
+      )}
+    </>
+  );
+}
+
 export function WordPage(props: { readonly id: string; readonly ask: string | null }) {
   const { w, form } = useFrame();
   const x = entry(w, "t", props.id);
   if (x === null) return null;
-  const { cards, relics } = w.speaking(x.id);
-  const some = few(cards.length > SOME ? cards.filter((c) => c.starts === undefined) : cards, SOME);
-  const more = cards.length > some.length;
   const said = plainly(x), short = bare(x.short);
   return (
     <div className="wk-one-word">
       <div className="wk-wordtop">
         {x.sign !== undefined && (
           <span className="wk-bigsign">
-            <Gl name={x.sign} size={form === "phone" ? 84 : 150} />
+            <Gl name={x.sign} size={form !== "desk" ? 84 : 150} />
           </span>
         )}
         <div>
@@ -100,21 +124,7 @@ export function WordPage(props: { readonly id: string; readonly ask: string | nu
         <SmallAsks on={`t:${x.id}`} asked={props.ask} />
         <Exact lines={[...(short === said ? [] : [x.short]), ...(x.exact ?? [])]} later={x.later} of={`t:${x.id}`} />
       </div>
-      {some.length > 0 && (
-        <section className={cls("wk-friends")}>
-          <h3>
-            {more ? `${cards.length} cards speak of it` : cards.length === 1 ? "The card that speaks of it" : "Cards that speak of it"}
-            {more && <To to={`/cards?q=${encodeURIComponent(x.name)}`}>all of them</To>}
-          </h3>
-          <Cards ids={some.map((c) => c.id)} />
-        </section>
-      )}
-      {relics.length > 0 && (
-        <section className="wk-friends">
-          <h3>{cap(w.e.say.relic?.[1] ?? "relics")} that do</h3>
-          <Things of={relics.slice(0, 10).map((r) => `r:${r.id}`)} />
-        </section>
-      )}
+      <Speaking of={x} />
     </div>
   );
 }
