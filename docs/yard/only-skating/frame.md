@@ -214,13 +214,13 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
 | What riding makes of his blow | beside that splash | the ride sign and ×2, ×0, +3 or −1; where a landing leaves nothing of it, a struck splash and the ride's number |
 | A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
 | They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
-| What falls leave of her next turn's energy | on the tail, and after the word on every LAND it is true of | the bolt and how much she begins with; where a strip has no room for it the price goes without its plaster |
+| What falls leave of her next turn's energy | on the tail, and after the word on every LAND it is true of | the clock of that turn, the bolt and how much she begins with; where a strip has no room for it the price goes without its plaster, and then the bolt without the clock |
 | The place, when she rides on | on the tail | the place's own thing and a small splash |
 | The place, when she lands | in the place's sign where it is the same for every landing, else on that strip | a plaster and a splash; on a strip the thing |
 | A hit back by the place or by the man she lands on | on that strip | the sign of a hit |
 | A card or a part of hers that asks for it | on the tail, or on that strip | its picture, round |
 | A blessing that asks for it | on that strip | its god's sign, in the violet it has on the kerb |
-| A Grip that keeps her on | on the tail | the fist, a minus and how many |
+| A Grip that keeps her on | on the tail | she on her board, a minus and how many |
 | Block that comes only with the end | on the tail, or on that strip | a mint shield and + |
 | Block it costs her before their blows | the same | a shield and − |
 | Health she gets back | the same | a whole plaster and +; the price is then green |

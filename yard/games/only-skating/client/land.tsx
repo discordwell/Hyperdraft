@@ -47,17 +47,18 @@ const WORD = 1.89;
 /**
  * One of these sizes, and how many things have their place beside the price: where there is no room for one the pointer says it.
  * `energy`: it has room for what her next turn begins with, after the word, and `bare`: for that the price goes without its plaster.
+ * `bolt`: that stands there without the clock it has on RIDE ON.
  */
-export type LandLook = { readonly size: keyof typeof LOOKS; readonly parts: number; readonly energy?: boolean; readonly bare?: boolean };
+export type LandLook = { readonly size: keyof typeof LOOKS; readonly parts: number; readonly energy?: boolean; readonly bare?: boolean; readonly bolt?: boolean };
 const signed = ({ size }: LandLook): boolean => size === "crowd" || size === "crowdPhone";
 /** How wide a strip is with the longest price a fight writes on it, three figures and whoever goes down with them, in the drawn page's px; the splash's points reach `landOut` beyond that at its right. */
 export const landWide = (look: LandLook): number => {
   const z = LOOKS[look.size];
-  return z.pad[0] + (signed(look) ? 1 : WORD) * z.f + z.pad[1] + (look.bare === true ? 1.3 : 2) * z.price - z.over - z.out + look.parts * (2.05 * z.part + 21) + (look.energy === true ? energyWide(z.part, 1) + NEXT_TO : 0);
+  return z.pad[0] + (signed(look) ? 1 : WORD) * z.f + z.pad[1] + (look.bare === true ? 1.3 : 2) * z.price - z.over - z.out + look.parts * (2.05 * z.part + 21) + (look.energy === true ? energyWide(z.part, 1, look.bolt) + NEXT_TO + (look.bolt === true ? 0 : THIN * z.part) : 0);
 };
 /** How near the word the energy stands. */
 const NEXT_TO = 3;
-/** How much nearer still the bolt stands, of how large it is, narrow in its place as it is: so far its figure stands off the points of the splash. */
+/** So far, of how large the energy's sign is, its figure stands off the points of the splash; and so much nearer the word stands the bolt where it is alone, narrow in its place as it is. */
 const THIN = 0.25;
 export const landOut = (look: LandLook): number => LOOKS[look.size].out;
 /** How near each other the middles of two who stand beside each other are, at the nearest. */
@@ -79,7 +80,7 @@ export const nearest = (foes: readonly { readonly plate: { readonly x: number; r
 export function landLook(wide: number, phone: boolean, parts = 0, apart = Infinity, room = wide, energy = false): LandLook {
   const words = phone ? (["phone", "phoneTight"] as const) : wide < 208 ? (["tight"] as const) : (["wide", "tight"] as const), sign = phone ? "crowdPhone" : "crowd";
   const most = Math.min(parts, BESIDE), beside = (sizes: readonly LandLook["size"][]): readonly LandLook[] => Array.from({ length: most + 1 }, (_, i) => sizes.map((size) => ({ size, parts: most - i }))).flat();
-  const all = (sizes: readonly LandLook["size"][]): readonly LandLook[] => (energy ? [...beside(sizes).flatMap((x) => [{ ...x, energy }, { ...x, energy, bare: true }]), ...beside(sizes)] : beside(sizes));
+  const all = (sizes: readonly LandLook["size"][]): readonly LandLook[] => (energy ? [...beside(sizes).flatMap((x) => [{ ...x, energy }, { ...x, energy, bare: true }, { ...x, energy, bolt: true }, { ...x, energy, bare: true, bolt: true }]), ...beside(sizes)] : beside(sizes));
   const fits = (x: LandLook): boolean => landWide({ size: x.size, parts: 0 }) <= wide && landWide(x) <= Math.max(wide, room) && landWide(x) + landOut(x) <= apart;
   return [...all(words), ...all([sign])].find(fits) ?? { size: sign, parts: 0 };
 }
@@ -181,7 +182,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
         {does}
         {signed(look) ? !props.wins && <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
         {props.on}
-        {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - THIN * z.part - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper /></span>}
+        {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? THIN * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
         {mark !== undefined && shown > 0 && (
           <span {...asks} data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
             <Glyph name={mark.sign} style={{ width: "1.1em", height: "1.1em" }} />
