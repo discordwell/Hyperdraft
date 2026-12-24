@@ -59,16 +59,17 @@ type Waiting = {
  * What waits: a line; a floor that must make room; the end of an event, where the dead sink; as her turn starts, the cards
  * set aside whose wait is over; as it ends, those that stay no longer.
  */
-type Item = Waiting | Room | "dead" | "aside" | "until";
-/** Whose place the one that joined was given, by its `bearerId`; null: whoever is the smallest. */
-type Room = { readonly place: string | null };
-/** `steps`: how much has happened since she or the game last started something. */
-type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number };
+type Item = Waiting | "room" | "dead" | "aside" | "until";
+/**
+ * `steps`: how much has happened since she or the game last started something. `gives`: whose place the card she played was
+ * given, by its `bearerId`, for as long as it still stands and that play goes on.
+ */
+type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number; gives: string | null };
 
 const queues = new WeakMap<FallState, Queue>();
 function queueOf(s: FallState): Queue {
   let q = queues.get(s);
-  if (q === undefined) queues.set(s, (q = { busy: false, items: [], head: 0, steps: 0, deep: 0 }));
+  if (q === undefined) queues.set(s, (q = { busy: false, items: [], head: 0, steps: 0, deep: 0, gives: null }));
   return q;
 }
 
@@ -240,10 +241,11 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
   if (ev.what === "ends") q.items.push("until");
 }
 
-/** The floor makes room once those who heard the last joining have answered (rules 4). One whose place was given up is known by its card, for it may have left and joined again by then. */
+/** The floor makes room once those who heard the last joining have answered (rules 4): `place` is whose the newcomer was given. That one is known by its card, for it may leave and join again before it goes. */
 export function makeRoom(s: FallState, place?: number): void {
-  const f = place === undefined ? null : byId(s, place);
-  queueOf(s).items.push({ place: f === null ? null : bearerId(s, f) });
+  const [q, f] = [queueOf(s), place === undefined ? null : byId(s, place)];
+  if (f !== null) q.gives = bearerId(s, f);
+  q.items.push("room");
 }
 
 /** Something happens and is answered before anything goes on: "when it strikes" comes before the strike lands. */
@@ -264,7 +266,7 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
         if (item === "dead") sinkTheDead(es, s);
         else if (item === "aside") playAside(es, s);
         else if (item === "until") stayNoLonger(es, s);
-        else if ("place" in item) sinkForRoom(es, s, item.place);
+        else if (item === "room") sinkForRoom(es, s, q);
         else if (!tooLong(q)) begin(es, s, item);
         else if (s.flags[ENOUGH] === undefined) {
           s.flags[ENOUGH] = 1;
@@ -273,7 +275,7 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
       }
     } while (es.enc.outcome === null && (sinkTheDead(es, s) || (!busy && ((s.flags[ENDED] === 1 && takeLooks(es, s)) || (s.kitWaiting.length > 0 && comeIn(es, s))))));
   } finally {
-    Object.assign(q, { busy, items, head, deep: q.deep - 1 });
+    Object.assign(q, { busy, items, head, deep: q.deep - 1, ...(busy ? {} : { gives: null }) });
   }
   // What it has of the others comes and goes with them, and nobody does it: so it is told once all is done.
   if (had !== null && es.enc.outcome === null)
@@ -403,9 +405,10 @@ const NO_ONE: Cause = { by: "rule", key: "toughness" };
 const hurtBy = new WeakMap<object, Cause>();
 export const hurtFrom = (x: Body, cause: Cause): void => void hurtBy.set(x, cause);
 
-function sinkForRoom(es: EncSim, s: FallState, place: string | null): void {
-  const f = whoMakesRoom(es, s, place);
+function sinkForRoom(es: EncSim, s: FallState, q: Queue): void {
+  const f = whoMakesRoom(es, s, q.gives);
   if (f === null) return;
+  if (bearerId(s, f) === q.gives) q.gives = null;
   const cause: Cause = { by: "rule", key: "room" };
   tell(es, s, FALL_EV.room, f.id, { who: { f: f.id }, cause });
   happen(es, s, { what: "noroom", who: { f: f.id }, n: 0, cause }, { body: f });
