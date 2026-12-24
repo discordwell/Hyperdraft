@@ -61,7 +61,10 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
   },
   // Before the wind, over on her side; and she rights herself where she will be, and rocks.
   sails: (t, q) => {
-    if (t < q.comes) return by(t, q, q.comes - 0.05);
+    if (t < q.comes) {
+      const p = by(t, q, q.comes - 0.05);
+      return { ...p, y: p.y + 60 };
+    }
     const u = (t - q.comes) / q.secs;
     const e = slows(clamp(u / 0.7));
     const rocks = Math.sin(TAU * 1.5 * clamp((u - 0.5) / 0.5)) * (1 - smooth(0.6, 1, u));
