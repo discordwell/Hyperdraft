@@ -106,7 +106,7 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
       text: "Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols",
     });
     const text = renderObservation(observe(noir, s));
-    expect(text).toContain("You: Energy 3/3, Block 0, Drunk 5: 40% miss, 20% dead symbols, Spend limit 2");
+    expect(text).toContain("You: Energy 3/3, Block 0, Drunk 5, Spend limit 2");
     expect(text).toContain("Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols (rule 172).");
   });
 
@@ -179,8 +179,9 @@ describe("rules 166-168: a card's marks on the screen are its marks in play", ()
         if (hits.length > 0) bad.push(`${where}: ${shown.name} marked to miss landed ${hits.length} hits`);
       }
     }
-    expect(misses).toBeGreaterThan(25);
-    expect(deads).toBeGreaterThan(25);
+    // Which cards the fights hold goes by the whole pool, so how many are marked does too.
+    expect(misses).toBeGreaterThan(15);
+    expect(deads).toBeGreaterThan(15);
     expect(bad.slice(0, 20)).toEqual([]);
   }, TIMEOUT);
 

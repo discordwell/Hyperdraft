@@ -200,13 +200,13 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([cond("turnEnd", { cond: "compare", of: { count: "playedThisTurn", only: "drink" }, atMost: 0 }, [{ op: "addDrunk", n: -1 }])]),
       "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1.",
     ],
-    ["Iron Liver (V34d)", relic([], [{ mod: "missPaid", extraCost: 1 }]), "Attack cards that will miss cost 1 more energy and hit."],
+    ["Iron Liver (V34d)", relic([], [{ mod: "missPaid", extraCost: 1 }]), "When Drunk would make an Attack miss, it costs 1 more energy and hits instead."],
     [
       "Hair of the Dog (V23, V36)",
       relic([on("drinkPlayed", [{ op: "restoreSymbols" }])]),
       "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
     ],
-    ["Open Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "Cards with dead symbols can be spent, and each shows 1 wild."],
+    ["Open Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "A card that lost its symbols can be spent, and shows 1 wild."],
     [
       "Bootlegger's Truck (V35)",
       relic([on("cardMissed", [{ op: "damage", amount: 5, times: 1, target: allEnemies }])]),

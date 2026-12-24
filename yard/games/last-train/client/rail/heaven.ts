@@ -17,9 +17,10 @@ const TIP = { every: 11000, first: 2600, ms: 1500 } as const;
 /** How long the moon takes from its place on one page to its place on the next, and he to come or go. */
 const MOVE_MS = 900;
 
-/** The moon's picture (page/moon), a disc to its edges: `load` asks for it once, and again where the line refused it. */
+/** The moon's picture (page/moon), a disc to its edges: `load` asks for it once, and again where the line refused it. After `stop` nothing is put any more: one that comes to a scene that is gone has nobody to wear it. */
 export function moonPicture(art: ArtTable, put: (texture: Texture) => void): { load(): Promise<void>; stop(): void } {
   let stop = (): void => {};
+  let gone = false;
   let coming: Promise<void> | null = null;
   const load = (): Promise<void> =>
     (coming ??= new Promise((done) => {
@@ -30,17 +31,23 @@ export function moonPicture(art: ArtTable, put: (texture: Texture) => void): { l
         image.src = url;
         image.decode().then(
           () => {
-            put(Texture.from(image));
+            if (!gone) put(Texture.from(image));
             done();
           },
           () => {
-            stop = again(url, get);
+            if (!gone) stop = again(url, get);
           },
         );
       };
       get();
     }));
-  return { load, stop: () => stop() };
+  return {
+    load,
+    stop: () => {
+      gone = true;
+      stop();
+    },
+  };
 }
 
 /** He is gone from the moon before he rides in beside the train, and there again only once he has ridden off: never two of him. */

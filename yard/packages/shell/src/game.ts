@@ -961,8 +961,10 @@ export type Beat =
    * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
    * and let go (`Told.struck` `pulled`). `shakes`: it shakes them first, twice, for as long as it has them.
+   * `rides`: it goes home on wheels: from its last blow it kicks off whom it struck, comes down on the ground `rides` of its
+   * own heights this side of him, rolls home along it and hops up on to its place. Its body is told of that way (`Told.home`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true; readonly shakes?: true }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true; readonly shakes?: true; readonly rides?: number }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -988,10 +990,9 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**
    * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
-   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin; `after`:
-   * how far into their cue the first of them goes, ms at Normal, which takes no time of its own.
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
    */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number; readonly after?: number }
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove }
   /**
@@ -1179,9 +1180,11 @@ export type StageFigure = {
   readonly turned?: boolean;
   /**
    * What it will strike with next, where the page shows that: the word its attack will have (Beat "attack" `with`). One
-   * that moves by itself may hold what it carries ready for it (`Told.ready`). Absent: it only stands.
+   * that moves by itself may hold what it carries ready for it (`Told.ready`), until it has struck. Absent: it only stands.
    */
   readonly ready?: string;
+  /** `ready` is the only way it has left to stand (one who hangs by her collar): a blow it gives doesn't end it. */
+  readonly staysReady?: true;
   /**
    * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
    * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
@@ -1207,6 +1210,11 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /**
+   * How high its drawings stand, in its own height, for one whose pictures show more than itself: somebody who stands on
+   * it, whom a stage of the game's own (`Theatre`) puts there. Absent: they are as high as it is.
+   */
+  readonly drawn?: number;
   /** How it lies on the ground where it fell, for one that is `down` and has no drawing of itself lying. Its `feet` are where it lies. */
   readonly lies?: Lies;
   /**
@@ -1450,9 +1458,13 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null };
-/** A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn (stage/director.ts `strays`) and how far a blow has thrown it off that (`thrown`), where a stage can say. */
-export type DrawnAt = { readonly x: number; readonly y: number; readonly w: number; readonly strays?: number; readonly thrown?: number };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
+/**
+ * A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn
+ * (stage/director.ts `strays`), how far a blow has thrown it off that (`thrown`) and how far from it he ends who comes to
+ * stand over one his blow has ended (`comes`), where a stage can say. The last two are said whole as soon as it sets out.
+ */
+export type DrawnAt = { readonly x: number; readonly y: number; readonly w: number; readonly strays?: number; readonly thrown?: number; readonly comes?: number };
 
 /** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
 export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };
@@ -2184,7 +2196,7 @@ export type AudioSound = {
  * made it stands beside the game's other beds, dB.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
-  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true }
+  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true }
   | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 

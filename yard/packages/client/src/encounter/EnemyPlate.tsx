@@ -28,7 +28,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip, clearedFlags, swapChip } from "./chips.ts";
+import { aimChip, clearedFlags, swapChip, waitsInLine } from "./chips.ts";
 import { Drawing, Sym, TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
@@ -54,6 +54,8 @@ type PlatesProps = {
   readonly cut: ReadonlyMap<number, number>;
   /** The card held out is for one of them, and over none yet: what it would do to each stands as a choice, and nobody's health falls. */
   readonly either: boolean;
+  /** What the previewed card would have each worth to the case (targeting.ts pinnedOn). */
+  readonly pins: ReadonlyMap<number, number>;
   /** Who the previewed card sends off (targeting.ts sentOff). */
   readonly off: ReadonlySet<number>;
   readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
@@ -114,7 +116,7 @@ export function Enemies(props: PlatesProps) {
       {pv.enemies.map((e, i) => (
         <Fragment key={e.uid}>
           <EnemyPlate {...props} uid={e.uid} i={i} />
-          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
+          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} pin={props.pins.get(e.uid)} reduced={props.reduced} />}
         </Fragment>
       ))}
       {props.m.lying.map((d) => (
@@ -432,6 +434,6 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const taught = useSnap().profile.taught.includes(ENEMY_PRESS);
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
-  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), ...(e === undefined ? {} : { inLine: waitsInLine(m.enc, e.uid) }) };
   return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

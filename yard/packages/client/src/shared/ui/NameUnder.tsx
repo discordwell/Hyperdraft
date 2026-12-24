@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
+import { asText } from "../theme/text.ts";
 
 /** Whether a person's name is a name, not what they are ("The desk sergeant", "a footman"). */
 export function isProperName(name: string): boolean {
@@ -29,12 +30,13 @@ export function useNamedOnce(who: string | null): boolean {
 }
 
 /** The name as it shows: a small paper label in the display face. */
-export function NameLabel(props: { readonly who: string; readonly name: string; readonly size?: number; readonly style?: CSSProperties }) {
+export function NameLabel(props: { readonly who: string; readonly name: string; /** The wiki page of whoever stands over it: in the wiki the label is a part of them. */ readonly page?: string; readonly size?: number; readonly style?: CSSProperties }) {
   return (
     <span
       className="name-under display"
       data-name-under={props.who}
-      style={{ fontSize: props.size ?? 13, lineHeight: 1.1, letterSpacing: "var(--track-display)", whiteSpace: "nowrap", padding: "1px 6px", background: "var(--paper)", color: "var(--on-paper)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", ...props.style }}
+      data-thing={props.page}
+      style={{ fontSize: asText(props.size ?? 13), lineHeight: 1.1, letterSpacing: "var(--track-display)", whiteSpace: "nowrap", padding: "1px 6px", background: "var(--paper)", color: "var(--on-paper)", boxShadow: "var(--shadow-hard)", pointerEvents: "none", ...props.style }}
     >
       {props.name}
     </span>

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -31,6 +32,7 @@ import { benchLay, middleIn } from "./near.ts";
 import { NearCar, Reach, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
+import { asTextTo } from "./text.ts";
 import { TrainSaid } from "./train-said.tsx";
 import { brought } from "./way.tsx";
 
@@ -163,7 +165,7 @@ export function Bench(props: {
         </div>
       )}
       <div data-page-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
+        <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: asText(Math.max(12, L.title.px / 2.4)) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
           {L.title.beside && said !== undefined && <Under px={L.phone ? 12.5 : Math.round(18 * L.s)}>{said}</Under>}
@@ -195,7 +197,7 @@ function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: 
   const { t, L } = props;
   const tip = useTip({ title: t.take?.word ?? "", line: t.take?.gone ?? "" }, { focusOpens: false, anchor: props.card });
   return (
-    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: L.phone ? L.tap : 44, height: L.phone ? L.tap : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
+    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: L.phone ? L.tap : 44, height: L.phone ? L.tap : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? asTextTo(18, 21) : Math.round(26 * L.s) }}>
       {t.take?.word}
       {t.take?.price}
     </ActionButton>
@@ -204,7 +206,7 @@ function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: 
 
 /** A line under a page's title, or beside it where the cards stand close under that: on a phone, and in one row on the shop's car (a card picked covered its end, 2026-12-23). */
 const Under = (props: { readonly px: number; readonly children: ReactNode }) => (
-  <span data-under="" style={{ fontSize: props.px, lineHeight: 1.25, padding: ".2em .6em .28em", borderRadius: 5, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", maxWidth: "38em" }}>{props.children}</span>
+  <span data-under="" style={{ fontSize: asText(props.px), lineHeight: 1.25, padding: ".2em .6em .28em", borderRadius: 5, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", maxWidth: "38em" }}>{props.children}</span>
 );
 
 function BackWay(props: { readonly L: BenchLay; readonly back: NonNullable<Parameters<typeof Bench>[0]["back"]>; readonly once: (e: MouseEvent<HTMLElement>) => void }) {
@@ -212,7 +214,7 @@ function BackWay(props: { readonly L: BenchLay; readonly back: NonNullable<Param
   const tip = useTip(back.tip);
   if (back.key === null) return null;
   const r = L.back;
-  const style: CSSProperties = { ...placed(r), width: "auto", minWidth: r.w, padding: "0 .8em", minHeight: 0, fontSize: L.phone ? 18 : Math.round(27 * L.s), whiteSpace: "nowrap" };
+  const style: CSSProperties = { ...placed(r), width: "auto", minWidth: r.w, padding: "0 .8em", minHeight: 0, fontSize: L.phone ? asTextTo(18, 21) : Math.round(27 * L.s), whiteSpace: "nowrap" };
   const attrs = { ...press("back"), "data-page-head": "" };
   return (
     <span onClickCapture={props.once} style={{ display: "contents" }}>
@@ -247,7 +249,8 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ["--rises" as string]: `${-rises}px` }}>
         {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
         {t.billed === true && <BillOn h={r.h} tips={false} />}
-        <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
+        {/* It grows up, off the card's name under it. */}
+        <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), translate: `0 calc(${phone ? -14 : -16}px * var(--text-more, 0))`, ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
         {t.berth !== undefined && <BerthMark flatcar={t.berth} name={named} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
         {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
       </span>

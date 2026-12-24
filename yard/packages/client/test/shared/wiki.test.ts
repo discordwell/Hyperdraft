@@ -14,10 +14,15 @@ import { PAPERS } from "../../src/shared/theme/papers.ts";
 import { followActs } from "../../src/shared/wiki/reached.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { forgetPages, reachedNow } from "../../../shell/src/wiki/pages.ts";
+import { resultsOf } from "../../../shell/src/wiki/frame/Found.tsx";
+import { madeOf, placeFrom } from "../../../shell/src/wiki/frame/made.ts";
 import { onLook } from "../../src/shared/app/looks.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
-import { hasPage, pageOfCall, printedCard } from "../../src/shared/wiki/pages.ts";
+import { hasPage, pageOfCall, pageOfCase, pageOfStep, printedCard } from "../../src/shared/wiki/pages.ts";
+import { cornerRoom } from "../../src/shared/wiki/Frame.tsx";
+import { cardsWith } from "../../../wiki/src/find.ts";
+import type { CardId } from "@yard/core";
 import { WikiStore } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -44,7 +49,57 @@ describe("a way into the wiki", () => {
   });
 
   it("leads from whoever calls at the office, or stands at its door, to what is told of them", () => {
-    expect(e.events.filter((v) => pageOfCall(v.name) !== `v:${v.id}` || !hasPage(`v:${v.id}`))).toEqual([]);
+    expect(e.events.filter((v) => (v.kind === "caller" || v.kind === "door") && (pageOfCall(v.name) !== `v:${v.id}` || !hasPage(`v:${v.id}`)))).toEqual([]);
+  });
+
+  // Regression (a stranger with the wiki, 2026-12-24): the wiki knew The Night Exchange by no name, for it told of fights on the pages of foes and nobody stands there.
+  it("leads from every fight to the page of that fight, and the ones with nobody in them stand among the events", () => {
+    const told = new Map(e.events.map((v) => [v.id, v.kind]));
+    expect(e.fights.filter((f) => !hasPage(pageOfCase(f.id)) || told.get(f.id) !== (f.rows.length === 0 ? "room" : "case")).map((f) => f.id)).toEqual([]);
+    expect(told.get("the_night_exchange")).toBe("room");
+  });
+
+  // Regression (somebody new with the wiki, 2026-12-24): a step pressed in the picture of the fight opened the general page
+  // "Step", and "down the stairs" typed into the search found nothing.
+  it("leads from every step of every fight to that step, pressed or typed", () => {
+    const w = madeOf(e);
+    const steps = Object.values(noir.content.cases).flatMap((c) => [...[...c.beats, ...(c.hardBeats ?? [])].flatMap((b) => b.steps), ...(c.optional === null ? [] : [c.optional])].map((s) => ({ on: c.id as string, key: s.key as string, name: s.name })));
+    expect(steps.length).toBeGreaterThan(300);
+    const pressed = ({ on, key }: (typeof steps)[number]): boolean => {
+      const page = pageOfStep(on, key), at = placeFrom(w, page);
+      return hasPage(page) && at.on === "entry" && at.to === `v:${on}` && at.way === key && e.events.find((v) => v.id === on)?.ways?.some((x) => x.id === key) === true;
+    };
+    expect(steps.filter((s) => !pressed(s)).map((s) => `${s.on}: ${s.name}`)).toEqual([]);
+    // One name may be a step's in several fights: the fight he is in comes first. Whoever types "Defeat Graves" gets Graves, and the step after him.
+    const typed = ({ on, name }: (typeof steps)[number]): boolean => {
+      const order = resultsOf(w, name.toLowerCase(), ALL_SEEN, new Set(), [], new Set([`v:${on}`]))?.order ?? [], at = order.findIndex((r) => r.to === `v:${on}`);
+      return (at === 0 || (at > 0 && /^(Defeat|Beat) /.test(name) && order[0]!.to.startsWith("e:"))) && steps.some((s) => s.on === on && s.name === name && s.key === order[at]!.way);
+    };
+    expect(steps.filter((s) => !typed(s)).map((s) => `${s.on}: ${s.name}`)).toEqual([]);
+  });
+});
+
+// Regressions (somebody new with the wiki, 2026-12-24).
+describe("what is asked of the wiki in a fight", () => {
+  const order = (line: string) => resultsOf(madeOf(e), line, ALL_SEEN, new Set())?.order ?? [];
+
+  it("is answered with the cards that have a symbol, by its name and by what people call it", () => {
+    for (const [id, called] of Object.entries({ boot: ["boot", "shoe"], lens: ["lens", "magnifying glass"], lips: ["lips", "mouth"], key: ["key"], book: ["book"] })) {
+      const cards = cardsWith(e, id).map((c) => c.id);
+      expect(cards.length, id).toBeGreaterThan(5);
+      expect(cards.filter((c) => { const def = noir.content.cards[c as CardId]!; return !("symbols" in def) || !(def.symbols as readonly string[]).includes(id); }), id).toEqual([]);
+      for (const word of called) for (const line of [`which cards have a ${word}`, `cards with ${word}`]) expect(order(line)[0]?.cards, line).toBe(id);
+    }
+  });
+
+  it("knows the money under a step", () => {
+    expect(order("money under a step")[0]?.to).toBe("t:on-fill");
+  });
+
+  // On a phone the corner's signs lay over the right end of a foe's small page: "43 to 68 health" was cut off.
+  it("keeps what is read on a phone clear of the corner's signs in height as in width", () => {
+    expect(cornerRoom(3)).toEqual({ "--corner-w": "var(--his-signs)", "--corner-h": "var(--his-head)" });
+    expect(cornerRoom(0)).toEqual({ "--corner-w": "0px", "--corner-h": "0px" });
   });
 });
 

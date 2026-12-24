@@ -13,11 +13,10 @@ import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { habitN, partsLeft, standsAgain } from "./park.ts";
-import { KIND_WORD, numberWord } from "./say.ts";
+import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
 import { lineOf } from "../state.ts";
 
-const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
 
 /** A habit as the foe's own trait says it. */
 export function habitTrait(h: FoeHabit): TraitDef {

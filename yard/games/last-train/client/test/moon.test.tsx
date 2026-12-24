@@ -18,6 +18,7 @@ import type { CardKey } from "../../content/keys.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
+import { shownAhead } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { Fight } from "../fight.tsx";
@@ -30,7 +31,8 @@ import { HANGS, LEAPS, leapOf } from "../rail/leaps.ts";
 import { sceneOf } from "../scene.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import { badgeOf, layoutInputOf } from "../table.tsx";
+import { LAMP_OUT, badgeOf, barMarkOf, enemyPlate, layoutInputOf } from "../table.tsx";
+import { thingPage } from "../wiki.tsx";
 import { elements } from "./elements.ts";
 import { boxAt } from "./page-at.tsx";
 
@@ -112,6 +114,55 @@ describe("the moon behind him", () => {
       return [Number(shade!.cue.split(":")[2]), laid.flatMap((c) => c.beats).filter((b) => b.beat === "sound" && b.sound === "voice.hound").length];
     });
     expect(dogs).toEqual([[1, 0], [2, 1], [2, 1], [3, 2], [3, 2], [3, 2]]);
+  });
+});
+
+describe("at half his health", () => {
+  const HALF = 800;
+  /** His fight under the full moon, so much over half, two Headbutts in her hand and one coupled before a Brace. */
+  const near = (over: number, turns = 2): LtState => {
+    const s = night(turns, ["headbutt", "brace"], HALF + over);
+    return { ...s, inner: edit(s.inner, (es) => {
+      const [a, b, ...window] = [...es.enc.piles.window];
+      Object.assign(es.enc.piles, { hand: [a!, b!].map((uid) => ({ uid, paired: false })), window });
+      for (const uid of [a!, b!]) (es.run.deck[uid] as { card: unknown }).card = card("headbutt");
+    }, game) };
+  };
+  const plate = (m: Model) => { const { screen } = m.obs!.inner; if (screen.view !== "encounter") throw new Error("no fight"); return screen.enemies[0]!; };
+  const mark = (s: LtState) => { const m = modelOf(s); return barMarkOf(m.obs!.fight!.foes["devil_moon"], plate(m).maxHp, m.view, undefined); };
+  const butt = (s: LtState): string => modelOf(s).legal!.map((x) => String(x.key)).find((k) => /^play:\d+:e1$/.test(k))!;
+
+  it("a mark on his bar says so until he has done it, and its page is his own", () => {
+    expect(mark(near(5))).toMatchObject({ hp: HALF, glyph: "moon-dark", title: LAMP_OUT });
+    const out = step(near(5), butt(near(5))).state;
+    expect([mark(out), signOf(modelOf(out)), lampOf(modelOf(out)).light]).toEqual([null, "×0", 0]);
+    expect(thingPage(LAMP_OUT)).toBe("e:devil_moon");
+  });
+
+  it("the hit that takes him there is seen in the full light, then he pulls the cord and it is dark, and his blow comes out of the dark", () => {
+    const s = near(3);
+    const { laid } = played(s, "endTurn::hb");
+    const [out, ...more] = sceneries(laid, (c) => c === "lampOut");
+    expect([out!.who, more]).toEqual([HIM, []]);
+    const pulls = laid.findIndex((c) => c.beats.some((b) => b.beat === "scenery" && b.cue === "lampOut"));
+    expect([new Set(laid.slice(0, pulls).map((c) => c.light)), new Set(laid.slice(pulls).map((c) => c.light))]).toEqual([new Set([2]), new Set([0])]);
+    const struck = laid.findIndex((c) => c.beats.some((b) => b.beat === "hit" && b.who === HIM));
+    expect(struck).toBeGreaterThan(-1);
+    expect(struck).toBeLessThan(pulls);
+    // Seen, and no longer than a boss's other great moments.
+    expect(out!.dur).toBeGreaterThan(900);
+    expect(out!.dur).toBeLessThan(2500);
+    expect(sceneries(laid, (c) => c.startsWith("shade:")).map((b) => b.cue)).toEqual(["shade:0:1"]);
+    // The next turn is dark as well: he pulls no cord to have it so.
+    expect(laid.slice(pulls + 1).flatMap((c) => c.beats).filter((b) => b.beat === "sound" && b.sound === "goes.bell")).toEqual([]);
+  });
+
+  it("at each notch his plate says the health he will have, which is half and no less", () => {
+    for (const [notch, key, left] of [["end", "endTurn:", HALF + 1], ["highball", "endTurn::hb", HALF], ["wide", "endTurn::wo", HALF]] as const) {
+      const s = near(1), m = modelOf(s);
+      const said = enemyPlate(plate(m), null, false, [], shownAhead(m, { on: "lever", notch, turn: 3 }, null));
+      expect([said.after?.hp ?? said.hp, plate(modelOf(step(s, key).state)).hp], notch).toEqual([left, left]);
+    }
   });
 });
 

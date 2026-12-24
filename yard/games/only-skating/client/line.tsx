@@ -25,7 +25,7 @@ import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { markGlyph } from "./place-marks.ts";
 import type { End, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
-import { DROP, FIG, KINDS, VALUE, foeOfFigure, ultimatesOn } from "./shape.tsx";
+import { DROP, FIG, KINDS, VALUE, foeOfFigure } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -138,7 +138,7 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
 
 /** What the line says of it. */
-export const ultimateWords = (bar: LineView["bar"]): string => ultimatesOn(bar, ULTIMATE_AT).map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
+export const ultimateWords = (stars: LineView["stars"]): string => stars.map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
 /**
  * The line's sum as it is written, "4 ×1.58 +10": the multiplier raises the tricks' points alone, so the plain cards'
  * stand after it, and are never written into them, multiplied or not.
@@ -159,10 +159,11 @@ export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): strin
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true; /** It scores nothing now, and the stamp has something else to say first. */ readonly nothing?: true };
 
 /** What a stamp says on a card whose trick would score nothing now. */
 export const NOTHING = "0";
+export const scoresNothing = (s: Stamp | null): boolean => s?.says === NOTHING || s?.nothing === true;
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
  * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
@@ -191,8 +192,6 @@ export function spotLine(s: LineView["spot"]): string {
 /** Whether the spot's bonus has been eaten: one with a trick of its own, or bare floor, has none to eat. */
 export const spotEaten = (s: LineView["spot"]): boolean => !s.bonus && s.trick === null && !s.bare;
 
-/** 2026-12-19, LN509 (the owner's number, as shape.tsx `ultimatesOn` and mechanics/feats.ts read it): four of a kind is an Ultimate. */
-export const ULTIMATE_AT = 4;
 
 /** Whether a card in her hand speaks of Grip: then what she holds of it matters, none too. */
 export const speaksOfGrip = (hand: readonly { readonly text?: string | undefined }[]): boolean => hand.some((c) => /\bGrip\b/.test(c.text ?? ""));

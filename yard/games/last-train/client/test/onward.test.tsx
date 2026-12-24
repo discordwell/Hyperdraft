@@ -143,16 +143,18 @@ describe("the way to a fight", () => {
   // Regression (a film, 2026-12-23): the train that stood loaded over the chart was another train, bare, in the frame the fight
   // opened in. What stands on it is put off as she rolls there (rail/unload.ts), so the fight opens on the train that came.
   it("is run with the train the fight opens on: what stood on its carriages is put off as she sets out", () => {
-    // The run played on from its first fight to the next.
-    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
-    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
-    for (let n = 0; n < 60 && !(c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter"); n++) c = take(c.state, player.next(c.state)[0]!);
-    const { before, after } = c.step;
     const box = boxFor({ w: 1728, h: 934 }, "desk", true);
     if (!box.ok) throw new Error("no box");
-    const cars = (obs: LtObs): readonly string[] => stageScene({ obs, shown: before, before, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
-    expect(cars(before).some((art) => art !== ART.flat)).toBe(true);
-    expect(cars(after)).toEqual(cars(before).map(() => ART.flat));
+    const cars = (obs: LtObs, from: LtObs): readonly string[] => stageScene({ obs, shown: from, before: from, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
+    // The run played on from its first fight until she sets out for another with something on her train. (Whichever way the
+    // sim's player goes: it stood still at the first way to a fight, and failed each time that player learnt something.)
+    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
+    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
+    const setsOut = (): boolean => c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter" && cars(c.step.before, c.step.before).some((art) => art !== ART.flat);
+    for (let n = 0; n < 400 && !setsOut() && c.step.after.inner.screen.view !== "over"; n++) c = take(c.state, player.next(c.state)[0]!);
+    expect(setsOut()).toBe(true);
+    const { before, after } = c.step;
+    expect(cars(after, before)).toEqual(cars(before, before).map(() => ART.flat));
   });
 });
 
