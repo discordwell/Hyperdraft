@@ -326,6 +326,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   bleeds?(c: C, a: W, n: N, b: number, rib: number): number;
   /** What comes off a wound. For a part: a wound it holds. `by`: "hands" for the squeeze, "part" for anybody's words. */
   closes?(c: C, a: W, n: N, x: number, rib: number, by: "hands" | "part"): number;
+  /** A blunt blow of `x` has got through to her: so much of a wound opens there in its place, and it takes no blood. The first hand that answers more than 0 does it, so two of them do it once. Asked for the page as well: it changes nothing (`bruised` acts). */
+  bruises?(c: C, a: Hand, n: N, x: number, rib: number, by: string): number;
   /** What a hit that reaches her opens. */
   wounds?(c: C, a: W, n: N, x: number, rib: number, by: string): number;
   /** Grip it loses at the end of the turn: 1, or 0 while a hand holds it. Less than 0: it gains. */
@@ -369,8 +371,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   acts?(c: C, a: Hand, n: N, did: Did): void;
   /** Its own act on one of `uses`. */
   use?(c: C, a: W, n: N, to: string): void;
-  /** It squeezes this with grip `g`. A number answered takes the place of `g` in the common squeeze. */
-  work?(c: C, a: Hand, n: N, id: string, g: number): number | void;
+  /** It squeezes this with grip `g`. A number answered takes the place of `g` in the common squeeze. `ends`: it is that one, as the turn ends, and no squeeze besides. */
+  work?(c: C, a: Hand, n: N, id: string, g: number, ends?: boolean): number | void;
   /** The turn is ended, and no hand has squeezed yet. */
   ends?(c: C, a: W, n: N): void;
   /** Everything has been squeezed; nothing has bled yet. */
@@ -424,6 +426,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   /** Any wound closed. `held`: a hand was on it. */
   anyClosed?(c: C, a: W, n: N, rib: number, was: number, held: boolean): void;
   wounded?(c: C, a: W, n: N, rib: number, x: number, by: string): void;
+  /** It has made a wound of `x` of a blunt blow (`bruises`), and that wound is open. */
+  bruised?(c: C, a: Hand, n: N, x: number, rib: number, by: string): void;
   /** Her wounds got smaller by `x` this turn, by hands and by parts: once, after the squeeze and before they bleed. */
   mended?(c: C, a: W, n: N, x: number): void;
   /** She lost blood. */
@@ -517,7 +521,7 @@ export type FoeHooks<N = Numbers> = {
  */
 export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; readonly seat?: Seat<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
 /** What the words cannot say because it changes: a line under them, its numbers counted from the state. null: there is nothing to say now. */
-export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null };
+export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null; /** What stands there instead for as long as `n` says null. */ readonly or?: string };
 /**
  * Where a ship or a thing has to stand for the words of a part to do something. Asked of every hand of hers, whatever it holds, on the board as it
  * would be (`seats` in engine.ts): `id` stands where it would stand, and `c` answers as it would then. The page lights those bays before it is let go.
@@ -525,8 +529,10 @@ export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Number
 export type Seat<N> = {
   /** The bays its words speak of now, whether anything stands there or not. */
   bays(c: C, a: Hand, n: N): readonly number[];
-  /** What it gives there, in two or three words: "Pull {was} to {is}". */
+  /** What it gives there, in two or three words: "Pull {was} to {is}". With `lasts`, `{comes}` is how many new hands the next turn has. */
   readonly text: string;
+  /** For what works only while the ship stays caught: said in place of `text` where it would not be any more as the turn ends. */
+  readonly lasts?: string;
   /** Its numbers if `id` stands where it stands now; null: it gives nothing there. */
   n(c: C, a: Hand, n: N, id: string): Numbers | null;
 };
@@ -656,6 +662,8 @@ export interface C {
   openWounds(): readonly number[];
   /** A rib with no wound and nothing in front of it, then one with no wound; null when there is none. */
   bareRib(): number | null;
+  /** Her bays that hold no container and no wreck, and have a cubicle for one. What a hand has out of there leaves its bay empty. */
+  emptyBays(): readonly number[];
   /** What drifts. */
   adrift(): readonly SeenThing[];
   /** What every wound would bleed now, added up. */
@@ -700,12 +708,16 @@ export interface C {
   weaken(f: SeenFoe, x: number): void;
   /** It, or its wreck, fires what it was about to, at a foe; without `at`, each shot at whoever is weakest then. */
   firesAt(f: SeenFoe | SeenThing, at?: SeenFoe): void;
+  /** These blows meet before that bay, and all at once each lands on the ship it is told for: a ship that breaks by one has struck too. */
+  cross(rib: number, blows: readonly { readonly by: string; readonly at: string; readonly n: number }[]): void;
   /** It breaks, as if its hull were gone. */
   breakFoe(f: SeenFoe, by: Hand | string): void;
   /** Another foe comes; six at the most. */
   enter(kind: string): SeenFoe | undefined;
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
+  /** This hand puts it into the bay it stands before: it is gone, with no wreck, and what it had taken drifts. */
+  swallow(a: Hand, f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
   comesIn(slot: number, turns: number, harder?: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
@@ -806,6 +818,8 @@ export interface C {
   stand(x: SeenThing, rib: number | null, ends?: number): void;
   /** It stands in a cubicle again, its own if that is free. There, a wreck counts as held when the fight ends. With no cubicle free nothing happens, and the answer is false. */
   stow(x: SeenThing): boolean;
+  /** A new container in every free cubicle of this bay. */
+  fills(rib: number): void;
   /** Its hands throw it up: it comes down on this rib or this foe as the turn ends, or `later` ends of turns after. */
   loft(x: SeenThing, on: number | string, later?: number): void;
   /** It carries this hand's words from now on. */

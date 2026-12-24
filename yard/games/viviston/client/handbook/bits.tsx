@@ -257,8 +257,8 @@ export function Far({ days, label }: { readonly days: readonly number[]; readonl
   );
 }
 
-/** Who stands in a group: its outlines, and their names. */
-export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one">{Array.from({ length: n }, (_, i) => <Craft key={i} id={foe} w={w} />)}<b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
+/** Who stands in a group: its outlines, side by side, and their names. Where more than four of a kind stand they are half as large: the twelve of the Muster were a column of a thousand pixels (asked for so, 2026-12-24). */
+export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).filter(({ foe }) => !besideLast(foe)).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one"><span className="hb-crew-ships">{Array.from({ length: n }, (_, i) => <Craft key={i} id={foe} w={n > 4 ? w / 2 : w} />)}</span><b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
 
 // ---------------------------------------------------------------------------
 // Charts, drawn a few at a time so that the page stays quick, and kept.

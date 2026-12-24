@@ -718,6 +718,8 @@ export class Fight implements C {
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
     f.lost += y;
+    // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
+    if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
     const was = this.squeezing;
     this.squeezing = squeeze;
@@ -809,6 +811,10 @@ export class Fight implements C {
       this.hurt(g, act.n, f.id);
     }
   }
+  cross(rib: number, blows: readonly { readonly by: string; readonly at: string; readonly n: number }[]): void {
+    for (const { by, at, n } of blows) this.ev.push({ t: "gun", id: by, to: at, n, rib });
+    for (const { by, at, n } of blows) { const g = this.foe(at); if (g) this.hurt(g, n, by); }
+  }
   enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back, and how much harder it hits now. */ blood?: number, harder = 0): Foe | undefined {
     const { s } = this;
     const k = this.k.foes.get(kind);
@@ -836,6 +842,11 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     this.ev.push({ t: "leave", id: f.id });
     for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
+  }
+  swallow(a: Hand, g: SeenFoe): void {
+    this.ev.push({ t: "swallow", id: g.id, arm: a.id, rib: g.rib });
+    this.drops(g);
+    this.leave(g);
   }
   seize(g: SeenFoe, y: SeenThing): void {
     const f = g as Foe;
@@ -897,7 +908,8 @@ export class Fight implements C {
   private costs(kind: string | null | undefined, x: number): void {
     if (kind) this.s.cost = { ...this.s.cost, [kind]: (this.s.cost?.[kind] ?? 0) + x };
   }
-  wound(rib: number, x: number, by = "self"): void {
+  /** `of`: a blunt blow so large that a hand made this of. */
+  wound(rib: number, x: number, by = "self", of: { readonly soft: string; readonly whole: number } | null = null): void {
     let y = x;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.wounds !== undefined) y = d.on.wounds(this, a, d.n, y, rib, by);
     for (const m of this.crew) if (m.d.on.wounds !== undefined) for (let i = this.times(m); i > 0; i--) y = m.d.on.wounds(this, null, m.d.n, y, rib, by);
@@ -909,7 +921,7 @@ export class Fight implements C {
     w.by = by;
     if (this.doer !== null) w.of = this.doer;
     this.s.now.wounded++;
-    this.ev.push({ t: "wound", by, rib, n: y, now: w.n });
+    this.ev.push({ t: "wound", by, rib, n: y, now: w.n, ...of });
     this.all("wounded", rib, y, by);
   }
   close(rib: number, x: number): void {
@@ -982,8 +994,22 @@ export class Fight implements C {
     }
     if (through <= 0) return;
     if (!blunt) return this.wound(rib, through, by);
+    const soft = this.bruises(rib, through, by);
+    if (soft !== null) {
+      this.wound(rib, soft.n, by, { soft: soft.hand.id, whole: through });
+      for (const d of this.defs(soft.hand)) this.call(d, "bruised", soft.hand, null, soft.n, rib, by);
+      return;
+    }
     this.ev.push({ t: "batter", by, rib, n: through });
     this.lose(through);
+  }
+  /** The hand that makes a wound of a blunt blow of `x` there, and how large a one. Null: the blow takes the blood. */
+  bruises(rib: number, x: number, by: string): { readonly hand: Arm; readonly n: number } | null {
+    for (const hand of this.s.arms) for (const d of this.defs(hand)) {
+      const n = Math.floor(d.on.bruises?.(this, hand, d.n, x, rib, by) ?? 0);
+      if (n > 0) return { hand, n };
+    }
+    return null;
   }
 
   // -------------------------------------------------------------------------
@@ -1174,10 +1200,10 @@ export class Fight implements C {
   }
 
   /** What one hand gives to the squeeze of one thing it holds. */
-  private work(a: Arm, id: string, g: number): number {
+  private work(a: Arm, id: string, g: number, ends = false): number {
     let x = g;
     for (const d of this.defs(a)) {
-      const r = this.call(d, "work", a, null, id, x);
+      const r = this.call(d, "work", a, null, id, x, ends);
       if (typeof r === "number") x = r;
     }
     for (const m of this.crew) if (m.d.on.work !== undefined) for (let i = this.times(m); i > 0; i--) {
@@ -1462,6 +1488,13 @@ export class Fight implements C {
     const full = new Set(racksIn(this.s).values());
     return cubiclesIn(this.s).filter((n) => !full.has(n));
   }
+  emptyBays(): readonly number[] {
+    const full = new Set(this.s.things.map((x) => x.home));
+    return [...new Set(cubiclesIn(this.s).map(bayAt))].filter((rib) => !full.has(rib));
+  }
+  fills(rib: number): void {
+    for (const n of this.empties().filter((q) => bayAt(q) === rib)) this.stow(this.crate({ rib }), n);
+  }
   /** The cubicle a thing goes to when nobody says which: its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away. */
   rackFor(x: Thing): number | undefined {
     const { s } = this;
@@ -1737,8 +1770,19 @@ export class Fight implements C {
   private gains(id: string): readonly Gain[] {
     return this.s.arms.flatMap((a) => this.defs(a).flatMap((d): readonly Gain[] => {
       const n = d.seat?.n(this, a, d.n, id) ?? null;
-      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.text, n: { ...d.n, ...n } }];
+      if (d.seat === undefined || n === null) return NONE;
+      const then = d.seat.lasts === undefined ? null : this.after(id);
+      return [{ arm: a.id, text: then?.loose === true ? (d.seat.lasts as string) : d.seat.text, ends: then?.loose === true, n: { ...d.n, ...n, ...(then === null ? {} : { comes: then.comes }) } }];
     }));
+  }
+  /** Once the turn has ended: whether this ship is still there and caught no more, and how many new hands come. */
+  private after(id: string): { readonly loose: boolean; readonly comes: number } {
+    const f = new Fight(this.k, copy(this.s), true);
+    f.peek = true;
+    f.night();
+    const g = f.foe(id), loose = f.s.over === null && g !== undefined && !f.caught(g), stay = f.s.arms.length;
+    if (f.s.over === null) f.fill(f.room());
+    return { loose, comes: f.s.arms.length - stay };
   }
   /** The bays that the words of a hand speak of now. */
   baysOf(a: Hand): readonly number[] {
@@ -2032,13 +2076,13 @@ export class Fight implements C {
     for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
     const sums = new Map<string, { n: number; hands: Given }>();
     const add = (id: string, n: number, hands: Given): void => { const was = sums.get(id); sums.set(id, { n: (was?.n ?? 0) + n, hands: [...(was?.hands ?? []), ...hands] }); };
-    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g); add(id, x, gives(a.id, g, x)); }
+    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
     if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) add(f.id, g, [[null, g]]); }
     for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }
 
-  /** Steps 1 to 7. */
-  night(): void {
+  /** Steps 1 to 4: what happens before they act. false: the fight is over by it. */
+  untilBlows(): boolean {
     const { s } = this;
     this.ending = true;
     this.locked = this.caughtNow();
@@ -2056,18 +2100,24 @@ export class Fight implements C {
       // The ship it has always fired at, and not a window of it that has more hull left (2026-12-22).
       const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
       if (f) {
-        this.ev.push({ t: "city", to: f.id, n: s.city });
         this.hurt(f, s.city, "city");
       }
     }
-    if (s.over !== null) return;
+    if (s.over !== null) return false;
     // 3. Wounds bleed.
     this.bleed();
     // Who has broken the last ship is not killed by the same turn's end (2026-12-22: the ship was gone, and the fight went on to her death).
     if (s.blood <= 0 && this.isWon()) s.blood = 1;
-    if (this.lost()) return;
+    if (this.lost()) return false;
     // 4. Is it won?
-    if (this.isWon()) return this.won();
+    if (!this.isWon()) return true;
+    this.won();
+    return false;
+  }
+  /** Steps 1 to 7. */
+  night(): void {
+    const { s } = this;
+    if (!this.untilBlows()) return;
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
     if (s.over !== null || this.lost()) return;
@@ -2084,7 +2134,7 @@ export class Fight implements C {
     for (const a of s.arms) if (a.on !== null) a.turns++;
     for (const f of s.foes) {
       const caught = this.caught(f);
-      f.tame = this.locked.has(f.id) && this.isHeld(f.id);
+      f.tame = this.locked?.has(f.id) === true && this.isHeld(f.id);
       f.turns = this.stayed(f) ? f.turns + 1 : 0;
       if (!this.isHeld(f.id) || !this.standing(f)) f.rib = null;
       if (caught && f.has.length > 0) this.spill(f, false);
@@ -2569,10 +2619,18 @@ export function forecast(k: Known, s: State): Stepped {
   }
   return { state: f.s, events: f.ev, showed: f.showed };
 }
+/** The hand that will make a wound of a blunt blow of `x` there as this turn ends, and how large a one: asked once everything is squeezed, for what a hand holds may close or break by that. */
+export function bruise(k: Known, s: State, rib: number, x: number, by: string): { readonly hand: Arm; readonly n: number } | null {
+  const now = new Fight(k, s);
+  if (now.bruises(rib, x, by) === null) return null;
+  const then = new Fight(k, copy(s));
+  then.peek = true;
+  return then.untilBlows() ? then.bruises(rib, x, by) : null;
+}
 /** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
 export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };
 /** `arm`: whose words give it. `text`, `n`: `Seat.text`, and every number for it. */
-export type Gain = { readonly arm: string; readonly text: string; readonly n: Numbers };
+export type Gain = { readonly arm: string; readonly text: string; /** It gives nothing there: the ship would be loose after the turn, and `text` says so. */ readonly ends: boolean; readonly n: Numbers };
 /** Every bay that something held may be set before, the one it stands at among them, each asked of the board as it would be then. */
 export const seats = (k: Known, s: State, id: string): readonly Seated[] => new Fight(k, s).seats(id);
 export const keys = (k: Known, s: State, every = false): string[] => new Fight(k, s).keys(every);

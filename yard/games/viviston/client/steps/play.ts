@@ -53,7 +53,7 @@ export type Frame = {
 
 const ROLES: readonly Role[] = ["me", "b", "c", "f", "g", "box", "s", "t", "w", "p", "q"];
 type Ids = Partial<Record<Role, string>>;
-type Blow = { readonly by: string; readonly ns: readonly number[]; readonly at: Role | null };
+type Blow = { readonly by: string; readonly ns: readonly number[]; readonly at: Role | null; readonly blunt: boolean };
 type Board = { readonly s: State; readonly ids: Readonly<Ids>; readonly blow: Blow | null };
 type Me = Pick<Card, "card" | "way">;
 
@@ -69,7 +69,7 @@ const poise = (s: State, ids: Readonly<Ids>, blow: Blow | null): State => {
     if (blow?.by !== x.id) { Object.assign(x, { acts: [], next: null, still: 99, has: [] }); continue; }
     // At what it is meant for, or where nothing is.
     const at = blow.at === null ? undefined : ids[blow.at], there = blow.at === "w" ? Number(at?.slice(1)) : [...f.s.things, ...f.s.foes].find((y) => y.id === at)?.rib, rib = there ?? [3, 2, 1, 0].find((q) => f.front(q) === undefined && f.s.wounds[q]?.n === 0) ?? 0;
-    Object.assign(x, { acts: blow.ns.map((n): Act => ({ t: "shot", rib, n })), next: null, has: [] });
+    Object.assign(x, { acts: blow.ns.map((n): Act => ({ t: "shot", rib, n, ...(blow.blunt ? { blunt: true } : {}) })), next: null, has: [] });
   }
   f.look();
   return copy(f.s);
@@ -100,7 +100,7 @@ function plain(card: Me, cast: Cast): Board {
   if (cast.w !== undefined) { ids.w = "w4"; f.s.wounds[4] = { n: cast.w, was: cast.w, by: null }; }
   for (const r of ["p", "q"] as const) if (cast[r] !== undefined) ids[r] = `q${cast[r]}`;
   f.s.deck = [...f.s.deck, ...drawn(cast)];
-  const blow = cast.blow === undefined ? null : { by: ids[cast.blow.by] as string, ns: cast.blow.ns, at: cast.blow.at ?? null };
+  const blow = cast.blow === undefined ? null : { by: ids[cast.blow.by] as string, ns: cast.blow.ns, at: cast.blow.at ?? null, blunt: cast.blow.blunt === true };
   return { s: poise(copy(f.s), ids, blow), ids, blow };
 }
 
@@ -123,7 +123,7 @@ function* moments(s: State, me: string, cast: Cast): Generator<Board> {
     const there = new Set(Object.values(ids)), t = copy(s), by = cast.blow === undefined ? undefined : t.foes.find((x) => x.id === ids[cast.blow?.by ?? "f"]);
     // As hard as it strikes now, or as the hardest that it has shown.
     const n = by === undefined ? 0 : Math.max(by.most, ...by.acts.filter(strikes).map((x) => x.n));
-    if (cast.blow !== undefined && n === 0) continue;
+    if (cast.blow !== undefined && n === 0 || cast.blow?.blunt === true && by !== undefined && !by.acts.some((x) => strikes(x) && new Fight(K, t).blunt(by, x))) continue;
     const arms = t.arms.filter((a) => there.has(a.id)).map((a): Arm => ({ ...a, on: null, also: [], turns: 0, acted: false, threw: false, limp: false, waits: null, fresh: false, memo: {} })), it = arms.find((a) => a.id === me);
     Object.assign(t, {
       arms: cast.lies === true ? arms.filter((a) => a !== it) : arms,
@@ -132,7 +132,7 @@ function* moments(s: State, me: string, cast: Cast): Generator<Board> {
       wounds: t.wounds.map((w, i) => (ids.w === `w${i}` ? w : { n: 0, was: 0, by: null })), people: t.people.filter((p) => there.has(`q${p.id}`)),
       deck: drawn(cast), gone: cast.lies === true && it !== undefined ? [it] : [], later: [], dice: 1, city: 0, over: null, ...(cast.blood === undefined ? { blood: t.max } : {}),
     });
-    const blow = cast.blow === undefined ? null : { by: ids[cast.blow.by] as string, ns: cast.blow.ns.map(() => n), at: cast.blow.at ?? null };
+    const blow = cast.blow === undefined ? null : { by: ids[cast.blow.by] as string, ns: cast.blow.ns.map(() => n), at: cast.blow.at ?? null, blunt: cast.blow.blunt === true };
     yield { s: poise(t, ids, blow), ids, blow };
   }
 }

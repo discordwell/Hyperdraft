@@ -3,8 +3,8 @@
 import type { People } from "./peoples.ts";
 
 const OFF: Readonly<Record<People, readonly string[]>> = {
-  melk: ["bagOfBolts", "bootScraper", "coatHooks", "coldHands", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "jackInTheBox", "paperweight", "sorryGun", "stillTicking", "wrongWayUp"],
-  bitaxi: ["bigLoudOne", "bilgePump", "dogLead", "halfABridge", "hatStand", "politeCough", "readingLamp", "somebodysAnchor", "teaUrn", "tinOpener"],
+  melk: ["bagOfBolts", "bootScraper", "cargoVise", "coatHooks", "coldHands", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "jackInTheBox", "paperweight", "pileUp", "sorryGun", "stillTicking", "wrongWayUp"],
+  bitaxi: ["bigLoudOne", "bilgePump", "burningGlass", "convoyLine", "dogLead", "halfABridge", "hatStand", "inTow", "politeCough", "readingLamp", "somebodysAnchor", "teaUrn", "tinOpener"],
   court: ["captainsChair", "churchOrgan", "dinnerGong", "doorstop", "kettleLid", "letterbox", "longNose", "looseOne", "niceGun", "oneWithButtons", "sundayBest"],
 };
 const NAMES: Readonly<Record<People, string>> = { melk: "Melk", bitaxi: "Bitaxi", court: "Court" };

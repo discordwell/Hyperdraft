@@ -147,6 +147,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last ship of the act hauls at the hands that hold it, and tears itself loose of them.
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
+      // Where it stands now a hand of hers has more of it (asked for so, 2026-12-24).
+      case "gains": return sound.grip({ after: 120, gain: -3 });
       case "put": return isBox(id) ? sound.rack() : sound.lay();
       // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
       case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : isBox(id) ? sound.rack() : sound.lay();
@@ -171,6 +173,10 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "blank": touches(e.by); return sound.stops(rams(e.by) ? { gain: 3, rate: 0.8, dip: 9 } : {});
       // It has set out, and touches her in `n` ms: nothing of it is heard before.
       case "looms": looms = e.by ?? null; return sound.thins(n);
+      // She goes for a ship with all she has: her breath, held.
+      case "ram": return sound.brace({ gain: -2 });
+      // A line goes out from ship to ship and is taut at once.
+      case "strung": return sound.taut({ gain: -3 });
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
@@ -182,6 +188,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         const k = Math.min(1, n / 22), heft = { rate: 1.22 - 0.42 * k, gain: -9 + 10 * k, dip: n >= 6 ? 3 + 4 * k : 0 };
         // A ship thrown at a ship: the blow itself, the one that is hit, and a little after it the one that was thrown.
         if (id === thrown) return sound.dent(n, { ...whose(id), ...heft, after: 70, gain: -7 });
+        if (e.by === "ram") sound.blow("ram", n, { ...heft, gain: 2 });
         if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -6 + 5 * k });
         return sound.dent(n, { ...whose(id), ...heft });
       }
@@ -198,7 +205,9 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": { const was = rammed, how = hits(e.by, n);
+      case "wound": { const was = rammed, how = hits(e.by, n, e.soft !== undefined);
+        // It came as a blunt blow, and Thin Skin made a wound of it: the blow first, and then the cut opens in it (asked for so, 2026-12-24).
+        if (e.soft !== undefined) { sound.batter(n, { ...how, gain: -4 }); return sound.wound(n, { ...how, after: 190, gain: -3 }); }
         // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
         if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
         sound.wound(n, { ...how, after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { ...how, after: 1000 * weighs(n).stop }) : undefined; }
@@ -223,6 +232,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "heart": return sound.beat(n === 0 ? { gain: 4 } : { gain: 1, rate: 0.88 });
       case "goes": return sound.drifts();
+      // Swallowed whole: the arm hauls it down, and then the gulp (Gullet: asked for so, 2026-12-24).
+      case "swallow": sound.eat({ after: 520, gain: 5, rate: 0.7 }); return sound.arm({ gain: 3, rate: 0.85 });
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));

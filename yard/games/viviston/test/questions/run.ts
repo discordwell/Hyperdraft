@@ -290,6 +290,13 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- the stops --------------------------------------------------------------------------------------------------------
+  "gullet-prisoner": {
+    says: "no", shows: "A real prison ship is swallowed: no wreck is won, and its prisoner asks to come aboard.",
+    run: () => {
+      const fight = press(board({ hand: ["gullet:60"], foes: [{ kind: "handsToYourself", hull: 900 }], blood: 900, on: { a0: "f1" } }), "put:f1:2"), won = go(fighting(fight, begun(), "hard", "handsToYourself"), "f:end", "f:end");
+      expect(won.asks).toEqual([{ ask: "aboard", who: [book.foes["handsToYourself"]!.frees], from: "hard", deal: null }]);
+    },
+  },
   "wreck-prisoner": {
     says: "no", shows: "A real prison ship is broken by a throw and its wreck left to drift: its prisoner asks to come aboard. The same at every prison ship and every way out, where the new arm comes too.",
     run: () => {

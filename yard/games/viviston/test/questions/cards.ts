@@ -26,6 +26,63 @@ const wreckOf = (s: State): string => s.things.find((x) => x.kind === "wreck")!.
 const pays = (s: State): number => resultOf(K, { ...s, over: "won" }).wrecks.length;
 
 export const PROOFS: Proofs = {
+  // ---- where a caught ship stands ------------------------------------------------------------------------------------
+  "breastbone-other-hand": {
+    says: "no", shows: "Breastbone on a container and a Palm on a ship in front of the middle bay; without Breastbone the ship is loose there.",
+    run: () => {
+      const s = (hand: string): State => press(on({ hand: ["palm:8", hand], foes: [{ pull: 8 }], crates: 1, on: { a0: "f1", a1: "c0" } }), "put:f1:2");
+      expect([s("breastbone"), s("palm")].map((t) => ask(t).pullOf(t.foes[0]!))).toEqual([4, 8]);
+      expect([caught(end(s("breastbone"))), caught(end(s("palm")))]).toEqual([true, false]);
+    },
+  },
+  "breastbone-taken-away": {
+    says: "fact", shows: "A ship held by half its pull at the middle bay, dragged to the next one, and a container that changes places with it.",
+    run: () => {
+      const s = end(press(on({ hand: ["palm:8", "breastbone", "palm"], foes: [{ pull: 8 }], crates: 2, on: { a0: "f1", a1: "c0" } }), "put:f1:2"));
+      expect([arm(s, "a0").on, caught(s)]).toEqual(["f1", true]);
+      expect(caught(press(s, "put:f1:1"))).toBe(false);
+      const two = press(s, "grab:a2:c1");
+      expect([caught(two), caught(press(two, "put:c1:2"))]).toEqual([true, false]);
+    },
+  },
+  "breastbone-twice": {
+    says: "no", shows: "Two of them on a ship of pull 8 in front of the middle bay.",
+    run: () => { const s = press(on({ hand: ["palm:8", "breastbone", "breastbone"], foes: [{ pull: 8 }], crates: 2, on: { a0: "f1", a1: "c0", a2: "c1" } }), "put:f1:2"); expect(ask(s).pullOf(s.foes[0]!)).toBe(4); },
+  },
+  "vise-used-up": {
+    says: "no", shows: "A container beside the ship for two turns.",
+    run: () => {
+      const s = press(on({ hand: ["cargoVise:8", "palm"], foes: [{ pull: 4 }], crates: 1, on: { a0: "f1", a1: "c0" } }), "put:f1:2", "put:c0:1"), then = end(s);
+      expect(lostAtNight(s)).toBe(8 + CRATE);
+      expect([then.things.find((x) => x.id === "c0")!.n, lostAtNight(then)]).toEqual([CRATE, 7 + CRATE]);
+    },
+  },
+  "vise-catches": {
+    says: "no", shows: "A ship on a Hostage Line that pulls more than the two hands have, with a container beside it.",
+    run: () => { const s = press(on({ hand: ["dogLead", "cargoVise", "palm"], foes: [{ pull: 9 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:2", "put:c0:1"); expect([lostAtNight(s), ask(s).gripOn("f1"), caught(s)]).toEqual([grip("dogLead") + grip("cargoVise") + CRATE, grip("dogLead") + grip("cargoVise"), false]); },
+  },
+  "vise-no-hand": {
+    says: "no", shows: "One left standing by a Station Keeper, and one let go of by a Palm.",
+    run: () => {
+      const s = (hand: string): State => press(on({ hand: ["cargoVise:8", hand], foes: [{ pull: 4 }], crates: 1, on: { a0: "f1", a1: "c0" } }), "put:f1:2", "put:c0:1", "drop:a1");
+      expect([lostAtNight(s("doorstop")), lostAtNight(s("palm"))]).toEqual([8 + CRATE, 8]);
+    },
+  },
+  "tow-loose": {
+    says: "fact", shows: "Two hands of just enough grip on a ship at the tail, and the same with one grip more in each.",
+    run: () => {
+      const s = (n: number): State => end(press(on({ hand: [`palm:${n}`, `inTow:${n}`], foes: [{ pull: 8 }], deck: palms(6), on: { a0: "f1", a1: "f1" } }), "put:f1:4"));
+      expect([4, 5].map((n) => [caught(s(n)), s(n).arms.length])).toEqual([[false, 5], [true, 7]]);
+    },
+  },
+  "tow-when": {
+    says: "no", shows: "The hands before and after the turn ends.",
+    run: () => { const s = on({ hand: ["palm:8", "inTow:8"], foes: [{ pull: 8 }], deck: palms(8), on: { a0: "f1", a1: "f1" } }), at = press(s, "put:f1:4"); expect([ask(s).taken(), ask(at).taken(), at.arms.length, end(at).arms.length]).toEqual([2, 0, 2, 7]); },
+  },
+  "tow-other-hand": {
+    says: "no", shows: "In Tow on a container and two Palms on the ship.",
+    run: () => { const s = press(on({ hand: ["palm:8", "palm:8", "inTow"], foes: [{ pull: 8 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:4"); expect([ask(s).placesOf(arm(s, "a0")), ask(s).placesOf(arm(s, "a1")), ask(s).placesOf(arm(s, "a2"))]).toEqual([0, 0, 1]); },
+  },
   // ---- the words ------------------------------------------------------------------------------------------------------
   "top-hand-on-ship": {
     says: "no", shows: "Override, Flaying Edge, Triple Edge and Wiebke Harms, each with a second hand on the ship and with that hand on the first hand instead.",
@@ -194,6 +251,48 @@ export const PROOFS: Proofs = {
       expect(own + fed).not.toBe((grip("seam") + fed) * of("seam", "x"));
     },
   },
+  "gullet-hull": {
+    says: "yes", shows: "A Gullet has a real ship of the way out before the empty middle bay for two turns, with three times its hull and with thirty times as much.",
+    run: () => {
+      const { pull = 0 } = KINDS["usualChannels"]!;
+      for (const hulls of [3, 30]) {
+        const s = on({ hand: [`gullet:${pull + 4}`], foes: ["usualChannels"], hulls, blood: 900, turn: 4, on: { a0: "f1" } }), t = end(press(s, "put:f1:2"));
+        expect([caught(t), hull(t) > 100]).toEqual([true, true]);
+        const u = night(t);
+        expect([hull(u), u.things.filter((x) => x.kind === "wreck").length, u.things.filter((x) => x.home === 2).length > 0]).toEqual([0, 0, true]);
+      }
+    },
+  },
+  "gullet-hand": {
+    says: "yes", shows: "The one container of a bay goes into a second hand, and the ship before that bay is swallowed two turns later: every cubicle of the bay is full, and the container in the hand has gone to another bay as it is brought back.",
+    run: () => {
+      const s = on({ hand: ["gullet:60", "palm:9"], foes: [{ pull: 5, hull: 900 }, { hull: 900 }], cubicles: [8, 9, 0, 1], crates: 1, on: { a0: "f1" } }), t = press(s, "put:f1:2", "grab:a1:c0", "put:c0:0");
+      const fed = end(end(t));
+      expect(end(end(press(s, "put:f1:2"))).foes.length, "with the container in the bay").toBe(2);
+      expect([fed.foes.length, fed.things.filter((x) => x.home === 2).length]).toEqual([1, 2]);
+      expect(press(fed, stowKey(fed, "c0")).things.find((x) => x.id === "c0")?.home).toBe(0);
+    },
+  },
+  "thin-when": {
+    says: "no", shows: "A blunt blow under Thin Skin: no blood is gone as that turn ends, and the wound bleeds as the next one does.",
+    run: () => {
+      const s = night(on({ hand: ["softSpot"], foes: [{ acts: [shot(4, 9, true)] }], things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }], blood: 50 }));
+      expect([s.blood, wound(s, 4)]).toEqual([50, 5]);
+      expect(night({ ...s, foes: s.foes.map((f) => ({ ...f, acts: [] })) }).blood).toBe(45);
+    },
+  },
+  "thin-empty": {
+    says: "no", shows: "Thin Skin on a wound that it closes, on one that stays open and on a container, each under the same blunt blow.",
+    run: () => {
+      const s = (w: number, at: string): State => night(on({ hand: ["softSpot"], foes: [{ acts: [shot(4, 9, true)] }], blood: 50, ...(at === "w0" ? { wounds: { 0: w }, on: { a0: at } } : { things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }] }) }));
+      expect([s(grip("softSpot"), "w0").blood, wound(s(grip("softSpot"), "w0"), 4)]).toEqual([41, 0]);
+      expect([wound(s(grip("softSpot") + 1, "w0"), 4), wound(s(1, "c0"), 4)]).toEqual([5, 5]);
+    },
+  },
+  "thin-cuts": {
+    says: "no", shows: "The same cut with Thin Skin and with a Palm in its place.",
+    run: () => { for (const hand of ["softSpot", "palm"]) expect(wound(night(on({ hand: [hand], foes: [{ acts: [shot(4, 9)] }], things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }] })), 4)).toBe(9); },
+  },
   "close-under-clot": {
     says: "fact", shows: "A Suture and Colin on a wound with a Clot on it, and the same wound once the Clot has let go.",
     run: () => {
@@ -308,6 +407,131 @@ export const PROOFS: Proofs = {
       const [open, shut] = [grabs(), grabs({ caught: true })].map((t) => press(t, acts[0]!)) as [State, State];
       expect([open.blood - end(open).blood, arm(end(open), "a0").on, shut.blood - end(shut).blood]).toEqual([5, "w2", 5 - grip("palm")]);
       expect(lost(on({ hand: ["palm:12", "palm"], foes: [{ kind: "usualChannels", hull: 300 }], crates: 1, turn: ship("usualChannels", "opens"), on: { a0: "f1", a1: "c0" } }), "f1", "throw:c0:f1")).toBe(CRATE);
+    },
+  },
+  // ---- Dead Ahead, False Rib, Pile-Up, Convoy Line, Burning Glass -------------------------------------------------------
+  "ram-uncaught": {
+    says: "yes", shows: "A ship no hand can catch, held by a Dead Ahead: it can't be put in front of a bay. With a Hostage Line on it, it can, and is rammed.",
+    run: () => {
+      const s = (...more: string[]): State => on({ hand: ["deadAhead", ...more], foes: [{ pull: 30 }], crates: 9, on: { a0: "f1", ...(more.length > 0 ? { a1: "f1" } : {}) } }), led = press(s("dogLead"), "put:f1:0");
+      expect(allowed(s(), "put:f1:0")).toBe(false);
+      expect(caught(led)).toBe(false);
+      expect(lostAtNight(led)).toBe(grip("deadAhead") + grip("dogLead") + 9 * of("deadAhead", "each"));
+      const loose = press(on({ hand: ["deadAhead", "palm:9"], foes: [{ pull: 9 }], crates: 9, on: { a0: "f1", a1: "f1" } }), "put:f1:0", "drop:a1");
+      expect(lostAtNight(loose)).toBe(grip("deadAhead"));
+    },
+  },
+  "ram-containers-out": {
+    says: "no", shows: "Nine containers aboard: with one in a hand the ram is one less, and with a Pouch that grabs one and stows it, it is whole again.",
+    run: () => {
+      const s = press(on({ hand: ["deadAhead", "palm:9", "pouch"], foes: [{ pull: 3 }], crates: 9, on: { a0: "f1", a1: "f1" } }), "put:f1:0"), out = press(s, "grab:a2:c8");
+      expect(lostAtNight(s) - lostAtNight(out)).toBe(of("deadAhead", "each"));
+      expect(lostAtNight(press(out, stowKey(out, "c8")))).toBe(lostAtNight(s));
+    },
+  },
+  "ram-no-squeeze": {
+    says: "no", shows: "A ship held before the bay at her head by a Dead Ahead and a Hostage Line, without Norm and with her; and a Slick, whose shield halves the squeeze alone.",
+    run: () => {
+      const rams = 9 * of("deadAhead", "each"), s = (foe: string | { pull: number }, ...people: string[]): State => press(on({ hand: ["deadAhead:4", "dogLead:4"], foes: [foe], crates: 9, people, on: { a0: "f1", a1: "f1" } }), "put:f1:0");
+      expect(lostAtNight(s({ pull: 30 }))).toBe(8 + rams);
+      expect(lostAtNight(s({ pull: 30 }, "norm"))).toBe(2 * 8 + rams);
+      expect(lostAtNight(s("greaser"))).toBe(8 / ship("greaser", "share") + rams);
+    },
+  },
+  "gap-one-left": {
+    says: "fact", shows: "Two ships strike one bay and a False Rib lies on it. With both of them loose nothing gets through; with one caught by a Palm the other's blow does.",
+    run: () => {
+      const s = press(on({ hand: ["falseRib", "palm:9"], foes: [{ pull: 3, acts: [shot(2, 9)] }, { pull: 3, acts: [shot(2, 7)] }] }), "grab:a0:r2");
+      expect(wound(night(s), 2)).toBe(0);
+      expect(wound(night(press(s, "grab:a1:f2")), 2)).toBe(9);
+    },
+  },
+  "gap-one-ship-twice": {
+    says: "no", shows: "One ship with two blows at a bay, and the same two blows from two ships.",
+    run: () => {
+      expect(allowed(on({ hand: ["falseRib"], foes: [{ acts: [shot(2, 9), shot(2, 7)] }] }), "grab:a0:r2")).toBe(false);
+      expect(allowed(on({ hand: ["falseRib"], foes: [{ acts: [shot(2, 9)] }, { acts: [shot(2, 7)] }] }), "grab:a0:r2")).toBe(true);
+    },
+  },
+  "gap-breaks": {
+    says: "yes", shows: "Of two ships that strike one bay the first has less hull than the other's blow, and then both have.",
+    run: () => {
+      const after = (a: number, b: number): State => night(press(on({ hand: ["falseRib"], foes: [{ hull: a, acts: [shot(2, 9)] }, { hull: b, acts: [shot(2, 7)] }] }), "grab:a0:r2"));
+      expect([hull(after(5, 50)), hull(after(5, 50), "f2")]).toEqual([0, 50 - 9]);
+      expect(after(5, 5).foes).toEqual([]);
+    },
+  },
+  "pile-who-throws": {
+    says: "no", shows: "A Palm throws one ship at another, beside an empty Pile-Up, beside one that let go before, and beside a second Palm.",
+    run: () => {
+      const s = (card: string, ...keys: string[]): State => press(end(on({ hand: ["palm:9", card], foes: [{ hull: 30, pull: 3 }, { hull: 60, acts: [shot(3, 8)] }], on: { a0: "f1", a1: "w0" }, wounds: { 0: 30 } })), ...keys, "throw:f1:f2"), got = (t: State): number => wound(night(t), 3) - wound(t, 3);
+      const idle = press(end(on({ hand: ["palm:9"], deck: ["pileUp"], places: ["plain", "plain"], foes: [{ hull: 30, pull: 3 }, { hull: 60, acts: [shot(3, 8)] }], on: { a0: "f1" } })), "throw:f1:f2");
+      expect(idle.arms.map((a) => [a.card, a.on])).toContainEqual(["pileUp", null]);
+      expect([got(s("pileUp")), got(idle), got(s("pileUp", "drop:a1")) > 0, got(s("palm")) > 0]).toEqual([0, 0, true, true]);
+    },
+  },
+  "pile-container": {
+    says: "no", shows: "A container is thrown at a ship that strikes, with a Pile-Up out: its blow comes.",
+    run: () => {
+      const s = press(on({ hand: ["pileUp", "sling"], foes: [{ hull: 60, acts: [shot(3, 8)] }], crates: 1 }), "grab:a1:c0", "throw:c0:f1");
+      expect(wound(night(s), 3)).toBe(8);
+    },
+  },
+  "pile-kept-blow": {
+    says: "no", shows: "A ship is thrown at a Raider on the turn it strikes, with a Pile-Up out and with a Palm in its place: what the Raider does on the turn after is the same.",
+    run: () => {
+      const s = (card: string): State => { let t = end(on({ hand: ["palm:6", card], foes: [{ hull: 40, pull: 3 }, { kind: "picket", hull: 90 }], on: { a0: "f1" } })); if (t.foes[1]!.acts[0]!.t !== "shot") t = end(t); return press(t, "throw:f1:f2"); };
+      const [kept, struck] = [s("pileUp"), s("palm")], blood = (t: State): number => t.wounds.reduce((n, w) => n + w.n, 0);
+      expect(kept.foes[0]!.acts[0]!.t).toBe("shot");
+      expect([blood(night(kept)) === 0, blood(night(struck)) > 0]).toEqual([true, true]);
+      expect(end(kept).foes[0]!.acts).toEqual(end(struck).foes[0]!.acts);
+    },
+  },
+  "convoy-at-once": {
+    says: "yes", shows: "A Palm of 3 on a ship with a pull of 8 that strikes: loose before a Convoy Line lies on one with a pull of 3, caught from then on, and its blow does not come.",
+    run: () => {
+      const s = on({ hand: ["convoyLine", "palm:3"], foes: [{ pull: 3 }, { pull: 8, acts: [shot(2, 9)] }], on: { a1: "f2" } }), now = press(s, "grab:a0:f1");
+      expect([caught(s, "f2"), caught(now, "f2"), wound(night(s), 2), wound(night(now), 2)]).toEqual([false, true, 9, 0]);
+    },
+  },
+  "convoy-small-breaks": {
+    says: "fact", shows: "The ship on the line breaks by a thrown container: the large one that a Palm of 3 held is loose, and strikes as the turn ends.",
+    run: () => {
+      const s = on({ hand: ["convoyLine", "palm:3", "sling"], foes: [{ hull: 4, pull: 3 }, { pull: 8, acts: [shot(2, 9)] }], crates: 1, on: { a0: "f1", a1: "f2" } }), gone = press(s, "grab:a2:c0", "throw:c0:f1");
+      expect([caught(s, "f2"), caught(gone, "f2"), wound(night(gone), 2)]).toEqual([true, false, 9]);
+    },
+  },
+  "convoy-uncatchable": {
+    says: "no", shows: "A Slick beside a ship with a pull of 3 that a Convoy Line holds; and the line on the Slick itself, beside a ship with a pull of 8.",
+    run: () => {
+      const pulls = (s: State): number[] => s.foes.map((f) => ask(s).pullOf(f)), s = on({ hand: ["convoyLine", "palm:20"], foes: [{ pull: 3 }, "greaser"], on: { a0: "f1", a1: "f2" } });
+      expect(caught(s, "f2")).toBe(false);
+      expect(pulls(on({ hand: ["convoyLine"], foes: ["greaser", { pull: 8 }], on: { a0: "f1" } }))[1]).toBe(8);
+    },
+  },
+  "glass-lights-back": {
+    says: "no", shows: "A Burning Glass calls: three lights fewer in the fight, and the same three are taken from the run.",
+    run: () => {
+      const s = end(on({ hand: ["burningGlass"], foes: [{ hull: 200 }], on: { a0: "f1" }, lights: 30 })), then = press(s, "use:a0:f1");
+      expect([s.lights - then.lights, then.earned]).toEqual([of("burningGlass", "dark"), expect.arrayContaining([{ v: "lights", n: -of("burningGlass", "dark") }])]);
+    },
+  },
+  "glass-two": {
+    says: "yes", shows: "Two of them on one ship, one call after the other.",
+    run: () => {
+      const s = end(on({ hand: ["burningGlass", "burningGlass"], foes: [{ hull: 200 }], on: { a0: "f1", a1: "f1" }, lights: 30 })), one = press(s, "use:a0:f1");
+      expect([lost(s, "f1", "use:a0:f1"), lost(one, "f1", "use:a1:f1")]).toEqual([30, 27]);
+    },
+  },
+  "glass-drawn-again": {
+    says: "no", shows: "One that called lets go, is drawn again and holds the ship through a turn's end; and one that let go without calling.",
+    run: () => {
+      const again = (...keys: string[]): boolean => {
+        let s = end(press(end(on({ hand: ["burningGlass"], foes: [{ hull: 400 }], on: { a0: "f1" }, lights: 30 })), ...keys, "drop:a0"));
+        const id = s.arms.find((a) => a.card === "burningGlass")!.id; s = end(press(s, `grab:${id}:f1`));
+        return allowed(s, `use:${id}:f1`);
+      };
+      expect([again("use:a0:f1"), again()]).toEqual([false, true]);
     },
   },
   "command-on-the-chain": {

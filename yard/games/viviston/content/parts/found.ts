@@ -5,9 +5,9 @@ import type { SIGNALS } from "../../story/signals.ts";
 import type { StopKind } from "../../rules/types.ts";
 
 /** Parts that several kinds of wreck may carry, and that ports and signals may show too. */
-export type Common = "readingLamp" | "dogLead" | "coatHooks" | "doorstop" | "frontDoor" | "bootScraper" | "letterbox" | "sorryGun" | "looseOne" | "kettleLid" | "coldHands" | "wrongWayUp" | "jackInTheBox";
-export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong";
-export type Rare = "halfABridge" | "somebodysAnchor" | "stillTicking" | "captainsChair" | "bilgePump";
+export type Common = "readingLamp" | "dogLead" | "coatHooks" | "doorstop" | "frontDoor" | "bootScraper" | "letterbox" | "sorryGun" | "looseOne" | "kettleLid" | "coldHands" | "wrongWayUp" | "jackInTheBox" | "pileUp";
+export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong" | "convoyLine" | "burningGlass" | "cargoVise";
+export type Rare = "halfABridge" | "somebodysAnchor" | "stillTicking" | "captainsChair" | "bilgePump" | "inTow";
 /** Parts with one place of their own. */
 export type Placed = "paperweight" | "politeCough" | "sundayBest" | "goodSilver" | "fishSlice" | "afterYou" | "wisdomTooth" | "churchOrgan" | "neverLetGo" | "lap";
 /** Every part this file knows a place for. */
@@ -16,9 +16,9 @@ export type FoundId = Common | Uncommon | Rare | Placed;
 /**
  * Parts that rest: no wreck, port, graveyard or signal offers them at present, because the test players left them lying (players/captain.ts).
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
- * (Asked for so, 2026-12-23.)
+ * (Asked for so, 2026-12-23.) Training Fibre is her own: False Rib came for it, and three others with a grip of 1 end as one large number, too (2026-12-24).
  */
-export const RESTS: readonly FoundId[] = ["churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong"];
+export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong", "hatStand"];
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
@@ -28,36 +28,36 @@ export const rests = (id: string): boolean => (RESTS as readonly string[]).inclu
  */
 const ROWS = {
   // The Lanes.
-  picket: ["sorryGun", "bootScraper", "coldHands", "goodBoots"],
+  picket: ["sorryGun", "pileUp", "coldHands", "bootScraper", "goodBoots"],
   greaser: ["bigLoudOne", "frontDoor", "goodBoots"],
   bailiff: ["looseOne", "coatHooks", "coldHands"],
-  tagalong: ["bigLoudOne", "doorstop", "hatStand", "wrongWayUp"],
-  bumboat: ["longNose", "bagOfBolts", "hatStand"],
-  wrecker: ["tinOpener", "coatHooks", "niceGun"],
+  tagalong: ["bigLoudOne", "doorstop", "inTow", "hatStand", "wrongWayUp"],
+  bumboat: ["longNose", "bagOfBolts", "convoyLine", "hatStand"],
+  wrecker: ["tinOpener", "coatHooks", "niceGun", "cargoVise"],
   limpet: ["looseOne", "coldHands", "jackInTheBox"],
-  fireship: ["stillTicking", "doorstop", "teaUrn"],
+  fireship: ["burningGlass", "doorstop", "teaUrn", "stillTicking"],
   // The Ring.
-  boom: ["longNose", "dogLead", "hatStand", "halfABridge", "somebodysAnchor"],
+  boom: ["longNose", "dogLead", "inTow", "convoyLine", "hatStand", "halfABridge", "somebodysAnchor"],
   bosun: ["sorryGun", "coatHooks", "captainsChair"],
   cutter: ["tinOpener", "doorstop", "readingLamp"],
   kettle: ["bigLoudOne", "kettleLid", "teaUrn"],
-  loft: ["bigLoudOne", "letterbox", "hatStand"],
+  loft: ["bigLoudOne", "letterbox", "convoyLine", "hatStand"],
   bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
   tick: ["stillTicking", "coatHooks", "bilgePump"],
-  pressBoat: ["looseOne", "coldHands", "readingLamp"],
+  pressBoat: ["looseOne", "pileUp", "readingLamp", "coldHands"],
   // The Roads.
-  monitor: ["longNose", "kettleLid", "oneWithButtons"],
+  monitor: ["burningGlass", "kettleLid", "oneWithButtons", "longNose"],
   oyster: ["tinOpener", "letterbox", "captainsChair"],
   relief: ["niceGun", "doorstop", "captainsChair"],
   hospital: ["bigLoudOne", "dogLead", "bilgePump", "readingLamp"],
   blockship: ["bootScraper", "doorstop", "oneWithButtons"],
-  ram: ["bootScraper", "doorstop", "goodBoots"],
+  ram: ["bootScraper", "pileUp", "goodBoots", "doorstop"],
   duellist: ["longNose", "coldHands", "goodBoots"],
-  lighter: ["tinOpener", "coatHooks", "jackInTheBox"],
+  lighter: ["tinOpener", "coatHooks", "jackInTheBox", "cargoVise"],
   // Ships with a name.
   seenAndNotHeard: ["tinOpener", "letterbox", "teaUrn"],
   ifEveryoneDidThat: ["looseOne", "sundayBest", "oneWithButtons"],
-  handsToYourself: ["goodSilver", "coatHooks", "hatStand"],
+  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "hatStand"],
   knowYourStation: ["looseOne", "kettleLid", "oneWithButtons", "churchOrgan"],
   thankYouForWaiting: ["sorryGun", "frontDoor", "oneWithButtons"],
   leastSaid: ["politeCough", "kettleLid", "goodBoots"],
@@ -67,12 +67,12 @@ const ROWS = {
   usualChannels: ["niceGun", "frontDoor", "captainsChair"],
   capstan: ["tinOpener", "frontDoor", "goodBoots"],
   muster: ["looseOne", "bagOfBolts", "captainsChair"],
-  properDistance: ["longNose", "dogLead", "bilgePump"],
+  properDistance: ["longNose", "dogLead", "bilgePump", "inTow"],
   orchard: ["tinOpener", "dogLead", "teaUrn"],
-  glasshouse: ["bootScraper", "letterbox", "niceGun"],
+  glasshouse: ["burningGlass", "letterbox", "niceGun", "bootScraper"],
   // Those that come only when they are called, and the line to The Winter Garden.
   clerk: ["longNose", "letterbox", "jackInTheBox"],
-  porter: ["niceGun", "frontDoor", "hatStand"],
+  porter: ["niceGun", "frontDoor", "pileUp", "hatStand"],
   cable: ["looseOne", "doorstop", "teaUrn"],
 } as const satisfies Record<string, readonly FoundId[]>;
 export type Carrier = keyof typeof ROWS;
