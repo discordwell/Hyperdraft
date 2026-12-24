@@ -428,7 +428,7 @@ export const GLOW: Cards = {
   }),
 
   "trade-teeth": trick({
-    name: "Trade Teeth", rarity: "rare", step: 5, builds: ["shoal", "ink"],
+    name: "Trade Teeth", rarity: "rare", step: 6, builds: ["shoal", "ink"],
     cost: cost(1, "glow"),
     plain: {
       text: "This round a weaker follower trades power with the hunter's hardest strike.",

@@ -438,7 +438,7 @@ export const HEAT: Cards = {
   }),
 
   stargazer: follower({
-    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 5, builds: ["sting", "shoal"],
+    name: "Stargazer", animal: "stargazer", rarity: "rare", step: 6, builds: ["sting", "shoal"],
     cost: cost(3, "heat"), body: [3, 4],
     plain: {
       text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe.",
