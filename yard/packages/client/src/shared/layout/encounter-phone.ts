@@ -61,6 +61,13 @@ export const PHONE_ENC = {
   tabMax: 132,
 } as const;
 
+/** Where the piles lie in the left column, from its foot up (Piles.tsx): the block, with the energy over it, and the cards played and gone. */
+export const PHONE_PILES = {
+  draw: { left: 0, bottom: 0, w: 66, h: 44 },
+  discard: { left: 5, bottom: 104, w: 44, h: 44 },
+  exhausted: { left: 5, bottom: 152, w: 44, h: 44 },
+} as const;
+
 const GAP = 4;
 /**
  * How far a head reaches ahead of its feet on a phone, where whatever a man will do stands beside it: enough for the strongman at the bell, chin up
@@ -317,8 +324,12 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     const tall = figureH * s.scale;
     return lieOver(rail, rect(s.x - tall / 8, s.y - tall, tall / 4, tall));
   });
-  // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx).
-  const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+  // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx), or
+  // beside the column where there is no room between his health and the pile of cards gone for good. Regression (a player
+  // with a phone, 2026-12-24): under what the band plays in the Dance the one number lay on the other.
+  const noRoom = marginY + PHONE.tap > H_ - E.edge - PHONE_PILES.exhausted.bottom - PHONE_PILES.exhausted.h && !onSomebody && !favors.some((r) => lieOver({ ...margin, w: PHONE.tap }, r));
+  const folded = noRoom ? { ...margin, w: PHONE.tap, h: PHONE.tap } : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+  const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : folded;
 
   return {
     u,

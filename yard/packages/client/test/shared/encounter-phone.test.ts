@@ -6,7 +6,7 @@ import { tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { CHIP_H, encounterLayout, STAGE } from "../../src/shared/layout/encounter.ts";
-import { PHONE_ENC, RAISED, phoneRaisedRects, phoneSlipRects, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
+import { PHONE_ENC, PHONE_PILES, RAISED, phoneRaisedRects, phoneSlipRects, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
 import type { Frame, Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 
@@ -117,6 +117,22 @@ describe("the phone's encounter", () => {
         for (const o of slips.slice(i + 1)) expect(overlap(r, o), at).toBe(false);
       });
     });
+  });
+
+  // Regression (a player with a phone, 2026-12-24): in the Dance, whose band plays under the file, the count of the cards in
+  // play lay on the pile of those gone for good.
+  it("keeps the count of the cards in play off his health and off the pile of cards gone for good", () => {
+    for (const w of WIDTHS)
+      for (const h of HEIGHTS)
+        for (const tune of [false, true]) {
+          const f = phone(w, h);
+          const l = encounterLayout(f, { heights: [1, 1, 1], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX, inPlay: 4, ...(tune ? { tune } : {}) });
+          const { left, bottom, w: wide, h: high } = PHONE_PILES.exhausted;
+          const gone = { x: l.leftColumn.x + left, y: l.leftColumn.y + l.leftColumn.h - bottom - high, w: wide, h: high };
+          const at = `at ${f.size.w}x${f.size.h}${tune ? ", the band playing" : ""}`;
+          expect(overlap(l.inPlay, gone), at).toBe(false);
+          expect(overlap(l.inPlay, l.health!), at).toBe(false);
+        }
   });
 
   // Regression (a picture of ten cards on a phone, 2026-12-24): the tabs had a name and symbols and no card's picture.
