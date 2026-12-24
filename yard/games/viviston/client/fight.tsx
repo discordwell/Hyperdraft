@@ -69,14 +69,14 @@ function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly u
   useLayoutEffect(() => { if (!wanted || up) return; document.body.dataset["dark"] = ""; return () => { delete document.body.dataset["dark"]; }; }, [up]);
   return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;
 }
-/** So long after the dark begins to go she is seen well enough, ms. */
-const SEEN = 260;
+/** So long after the dark begins to go she is seen well enough, and the ships far off with her, ms. */
+const SEEN = 140;
 /** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
-function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
+function useDoors(fight: Fight | null, up: boolean, lowers: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
   const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);
   const [[begins, ends]] = useState(() => [fight !== null && untouched(fight) && !stands(), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
-  // Nothing is carried through a door that falls: while an arm still sets her last container down they wait.
-  useEffect(() => { if (!up || shut || busy) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, busy]);
+  // Nothing is carried through a door that falls: until her last container stands they wait. A leaf leans over slowly before it falls, and the hand is out from under it by then.
+  useEffect(() => { if (!up || shut || lowers) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, lowers]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
   if (open || rose) return { open, swings: open };
@@ -110,7 +110,7 @@ export function FightPage(props: Props) {
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
-  const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
+  const [lifted, lift] = useLifted(), { gone: down } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, down.length > 0, live?.now.won ?? null);
   useOnward(model.local.played?.step ?? null, over === null ? fight : null, !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.
