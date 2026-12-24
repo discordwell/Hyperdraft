@@ -2927,7 +2927,7 @@ export class Stage {
       // One that takes whatever stands highest does not say what that is: the end of the turn does.
       const id = a.id ?? (a.t === "lift" ? end?.events.find((e) => e.t === "seize" && e.by === f.id)?.id : undefined);
       if (id === undefined || (a.in ?? 0) > 0 || (handOf(v, id) ?? thingOf(v, id)) === undefined) continue;
-      const p = this.p(id), q = this.p(f.id), eyed = this.hot === f.id || this.grab?.id === f.id || this.hot === id, it = thingOf(v, id), hangs = it !== undefined && isFruit(it), r = hangs ? this.fruits.radius(id, z) + 8 * z : 30 * z, far = Math.hypot(q.x - p.x, q.y - p.y) || 1, own = this.radius(f.id);
+      const p = this.p(id), q = this.p(f.id), eyed = this.hot === f.id || this.grab?.id === f.id || this.hot === id, it = thingOf(v, id), hangs = it !== undefined && isFruit(it), r = hangs ? this.fruits.radius(id, z) + 8 * z : 30 * z, far = Math.hypot(q.x - p.x, q.y - p.y) || 1, own = this.radius(f.id); if (hangs && !this.fruits.there(id)) continue;
       t.save(); t.strokeStyle = C.hurt; t.globalAlpha = (eyed ? 1 : 0.75) * this.plainly(id); t.lineWidth = (eyed ? 4 : 2.6) * z; t.setLineDash([9 * z, 6 * z]); t.beginPath(); t.arc(p.x, p.y, r, 0, 7); t.stroke();
       // What hangs on the ship itself needs no line to it.
       if (far > own + r && !hangs) { if (!eyed) { t.globalAlpha = 0.4; t.lineWidth = 1.8 * z; } t.beginPath(); t.moveTo(q.x + ((p.x - q.x) / far) * own, q.y + ((p.y - q.y) / far) * own); t.lineTo(p.x + ((q.x - p.x) / far) * r, p.y + ((q.y - p.y) / far) * r); t.stroke(); }
