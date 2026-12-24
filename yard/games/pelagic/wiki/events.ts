@@ -3,8 +3,11 @@
 
 import type { EventEntry, EventKind, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import { STOP } from "../content/keys.ts";
-import { KINDS } from "../content/map.ts";
+import { game } from "../content/index.ts";
+import { KINDS, MAP } from "../content/map.ts";
 import { TERM } from "../content/term-ids.ts";
+import { fallTuning } from "../mechanics/fall/tuning.ts";
+import { numberWord } from "../mechanics/fall/words.ts";
 import { terms } from "./terms.ts";
 import { UNKNOWNS, UNPAID, bringsSaid } from "./unknowns.ts";
 
@@ -28,4 +31,13 @@ export const events: readonly EventEntry[] = UNKNOWNS.map((u): EventEntry => {
 });
 
 const TERM_OF = { ...TERM, shop: TERM.cleaners };
-export const stops: readonly StopEntry[] = Object.values(STOP).map((id) => ({ id, name: KINDS[id].word, line: terms.terms.find((t) => t.id === TERM_OF[id])!.short, pic: `glyph:stop-${id}`, word: TERM_OF[id] }));
+const eco = game.content.economy, { boss } = fallTuning(game).catch;
+/** The last stop of an act has no word of its own: its page in RULES (content/terms.ts) is told here. */
+const BOSS: StopEntry = {
+  id: "boss",
+  name: MAP.last.word,
+  line: `A Boss is the hunter at the foot of an act. In Acts 1 and 2 it pays ${boss} catch, one of two keepsakes that only it gives, and one of ${numberWord(eco.offerSize)} rare cards.`,
+  pic: "place/boss",
+  text: terms.pages!.find((p) => p.id === "boss")!.text.split("\n"),
+};
+export const stops: readonly StopEntry[] = [...Object.values(STOP).map((id): StopEntry => ({ id, name: KINDS[id].word, line: terms.terms.find((t) => t.id === TERM_OF[id])!.short, pic: `place/${id}`, word: TERM_OF[id] })), BOSS];

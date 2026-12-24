@@ -8,6 +8,7 @@ import { coast, floor, sea, svg } from "../skin/sea.ts";
 import { LIES, herLies } from "../skin/her-lies.ts";
 import { HIGH, slope, wideFor } from "../skin/slope.ts";
 import { sceneOf } from "../skin/scenes/index.ts";
+import { placeArt } from "../skin/map/places.ts";
 import { frame as scene } from "../skin/story/frame.ts";
 import { stopArt } from "../skin/stops/index.ts";
 import { storyArt } from "../skin/story/index.ts";
@@ -59,6 +60,8 @@ export function drawing(whole: string): Drawn {
       return svg(size, w, h, body, "xMidYMid slice");
     };
   }
+  const at = key.startsWith("place/") ? placeArt(id) : undefined;
+  if (at !== undefined) return () => at;
   const map = /^map\/act([123])(?:_(.+))?$/.exec(key);
   if (map) {
     const n = Number(map[1]);

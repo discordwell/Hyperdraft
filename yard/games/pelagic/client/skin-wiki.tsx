@@ -12,6 +12,7 @@ import { slabArt } from "./drawn.ts";
 import { WATER } from "./lore/style.ts";
 import { PileMark } from "./pile-mark.tsx";
 import type { GlyphName } from "./shape.tsx";
+import { WAYS } from "./wiki-ways.ts";
 
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
 /** The stones what is found lies on: three, so that no two that touch are the same. */
@@ -26,6 +27,7 @@ const TILE = `background: ${p.ink}; color: ${p.pink}; border-radius: 14px;`;
  * what the frame leaves between two signs, taken back.
  */
 const HOW_SIGN = `:is([data-glyph="through"], [data-glyph="gape"], [data-glyph="beckon"])`, HOW = `.wk-sg:has(> ${HOW_SIGN})`;
+const PLACE = `[data-art^="place/"]`;
 const JOINED = `
 .wk { --p-mod: 27px; }
 .wk .wk-tc { --p-gap: 4px; } .wk .wk-signs { --p-gap: 5px; } .wk .wk-then li { --p-gap: 8px; }
@@ -54,7 +56,7 @@ const CSS = `
 .wk .wk-tab .wk-pic { filter: none; }
 .wk .wk-tab .wk-glyph { color: ${p.pink}; }
 .wk .wk-tab.wk-on::before { border-radius: 99px; }
-.wk .wk-tab b { font-size: 16px; letter-spacing: 0; }
+.wk .wk-tab b { font-size: 16px; letter-spacing: -.02em; }
 .wk .wk-hole { border-radius: 14px; box-shadow: 0 0 0 4px ${p.ink}; }
 .wk .wk-back { color: ${p.paper}; }
 .wk .wk-tab-cards .wk-pic { border-radius: 6px; box-shadow: 0 0 0 2.4px ${p.ink}, 7px 5px 0 -1px ${p.paper}, 7px 5px 0 1.4px ${p.ink}; }
@@ -119,9 +121,9 @@ ${JOINED}
 .wk .wk-bigsign { ${TILE} border-radius: 22px; }
 .wk .wk-allw h3 { color: ${p.ink}; }
 .wk .wk-ph { background: ${WATER[1]}; box-shadow: inset 0 0 0 3px ${p.ink}; border-radius: 14px; }
-.wk .wk-ph { padding-left: 62px; }
+.wk .wk-ph:has(> em) { padding-left: 62px; }
 .wk .wk-ph .wk-glyph { color: ${p.paper}; }
-.wk :is(.wk-stop .wk-pic, .wk-hards .wk-glyph) { color: ${p.ink}; }
+.wk .wk-hards .wk-glyph { color: ${p.ink}; }
 .wk .card-kind { display: none; }
 /* A small card: its name has a row for itself, in letters one can read; and no card lies on the numbers of another. */
 [data-form="desk"].wk-root .card-bar:has([data-fit-name]:not([data-fit-name="0"], [data-fit-name="1"], [data-fit-name="2"])) { flex-wrap: wrap; padding-right: 0 !important; }
@@ -133,6 +135,27 @@ ${JOINED}
 .wk .wk-aboutc > :last-child { max-width: 860px; }
 .wk .wk-many > b { background: ${p.ink}; color: ${p.paper}; }
 
+/* the stops and what waits at them: each its picture (skin/map/places.ts), as wide as there is room */
+.wk :is(.wk-evt, .wk-one-event .wk-scenic) { border: 3px solid ${p.ink}; border-radius: 16px; }
+.wk .wk-evt { background: ${faint(9)}; }
+.wk .wk-pic:has(> ${PLACE}) { box-sizing: border-box; border: 3px solid ${p.ink}; border-radius: 16px; }
+.wk ${PLACE} { object-fit: cover !important; }
+.wk .wk-stop .wk-pic { width: 100% !important; height: auto !important; aspect-ratio: 8 / 5; }
+.wk .wk-hs:has(> ${PLACE}) { width: 64px !important; height: 42px !important; border-radius: 10px; }
+.wk .wk-bigsign:has(> ${PLACE}) { width: 448px !important; height: 280px !important; }
+.wk .wk-ph .wk-pic:has(> ${PLACE}) { width: 190px !important; height: 130px !important; }
+.wk .wk-ph:has(> :nth-child(4)) { gap: 14px; }
+.wk .wk-ph:has(> :nth-child(4)) .wk-pic:has(> ${PLACE}) { width: 96px !important; height: 120px !important; }
+[data-form="phone"].wk-root .wk-ph .wk-pic:has(> ${PLACE}) { width: 136px !important; height: 92px !important; }
+[data-form="phone"].wk-root .wk-ph:has(> :nth-child(4)) { gap: 8px; }
+[data-form="phone"].wk-root .wk-ph:has(> :nth-child(4)) .wk-pic:has(> ${PLACE}) { width: 74px !important; height: 92px !important; }
+/* A phone has them all in one row, and each says the rest on its page. */
+[data-form="phone"].wk-root .wk-stops { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+[data-form="phone"].wk-root .wk-stop b { font-size: 15px; margin: 6px 0 0; }
+[data-form="phone"].wk-root .wk-stop p { display: none; }
+[data-form="phone"].wk-root .wk-bigsign:has(> ${PLACE}) { width: 208px !important; height: 130px !important; }
+[data-form="phone"].wk-root .wk-hs:has(> ${PLACE}) { width: 46px !important; height: 30px !important; border-width: 2px; }
+${WAYS}
 .wk .p-eyes { display: flex; gap: 8px; }
 .wk .p-eyes > span { --chip-frame: ${p.ink}; --chip: ${p.ink}; --line: ${p.pink}; display: grid; place-items: center; width: 54px; height: 44px; ${TILE} }
 [data-form="phone"].wk-root .wk-rail { border-right-width: 3px; }
