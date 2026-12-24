@@ -2,9 +2,8 @@
 // are blocks as the fight opens, the thinnest over block 1, and all its health is in them. A card strikes the piece over
 // its own block and what is too much for that piece is lost; for each piece left it bites once, and its neck past her walls.
 //
-// Why the neck (2026-12-24): of the players' packs twelve in twenty-one paid nothing, for a few walls met every bite of a
-// snake cut down to one or two pieces, and the last one left was its neck. Now a pack asks how it gets to the thickest
-// piece, or has Guard for the bite that comes first.
+// Why the neck (2026-12-24): twelve of twenty-one packs paid nothing, for one wall met every bite of a snake cut down to one
+// or two pieces, and the last one left was its neck. Now a pack needs a way to the thickest piece, or Guard for its bite.
 //
 // Why no pack is without an answer: where a piece has fallen a card strikes the nearest one left, so a wall that stands
 // under one for good, or a pack with one tool, still comes to all of them.

@@ -113,7 +113,7 @@ const FOES = {
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
   // Its first turn sets up and its second lands. Each bite is 3 harder than the turn before, so it is no foe to wait with. Over
   // the packs of 21 Hard runs (2026-12-24) more health by itself changed nothing, since about 2 of its pieces are left once it
-  // bites; as it is here all 21 fell it, in 3.8 turns for 5.2 health.
+  // bites. All 21 felled it, in 3.8 turns for 5.2 health, and since its neck bites past her walls in 3.6 turns for 8.5.
   adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(3))], cycle: [move("Bite", "bite", hit(BITE, 1, "reach"), hit(BITE, 3), rise(3))] },
   // The blow he comes up with when he is woken goes past her walls (2026-12-24, as asked). A fight saved while he dug in in
   // place of a blow, his second move until that day, goes on with a Claw, which is a move of its own so that Sleep keeps its id.
