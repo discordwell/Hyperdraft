@@ -1351,7 +1351,7 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     // Regression (five readers of Moult, 2026-12-24): a foe that got up where it fell was told as one more coming in.
     const who = fell.has(e.enemy) ? up : comes;
     const at = who.findIndex((a) => a.enemy === e.def);
-    if (at === -1) who.push(arrivalOf(game, e.def, 1));
+    if (at === -1) who.push(arrivalOf(game, e.def, 1, e.cast));
     else who[at] = arrivalOf(game, e.def, who[at]!.count + 1);
   }
   const rises = up.length === 0 ? [] : [`${andList(up.map((a) => a.said))} ${up.reduce((n, a) => n + a.count, 0) === 1 ? "gets" : "get"} up again`];
