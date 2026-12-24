@@ -797,7 +797,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
   const { map } = props;
   const phone = useForm() === "phone";
   const g = props.game ?? planGame(map);
-  const sheet = sheetOf(map, props.geometry, g), { rooms, unit: u, paper } = sheet;
+  const sheet = sheetOf(map, props.geometry), { rooms, unit: u, paper } = sheet;
   const glyphs = mapGlyphs(g, props.act), last = planLast(map, g, props.act);
   const [course, toggle] = useCourse(map);
   // Under a mouse the ways through a room are lit; a finger's hold has the room's words alone.

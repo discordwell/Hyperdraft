@@ -313,7 +313,7 @@ export function PhoneRun(props: Dressed) {
         <RestedNote heal={m.rest} style={{ ...box(rectOf(l, "rested")!), boxSizing: "border-box", padding: 0, flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 20, lineHeight: 1, zIndex: 2 }} />
       )}
       {choice.plain.length > 0 && <div style={{ position: "absolute", left: l.plan.x, top: l.plan.y, zIndex: 2 }}><Plain legal={choice.plain} /></div>}
-      <HowHeComes o={o} at={placeOnPlan(map, l.geometry, gameAt(o))} />
+      <HowHeComes o={o} at={placeOnPlan(map, l.geometry)} />
     </PhonePage>
   );
 }

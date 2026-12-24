@@ -304,7 +304,7 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
 export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly geometry: PlanGeometry; readonly game?: Game }) {
   const { map, act } = props.plan;
   const g = props.game ?? gameAt(null);
-  const sheet = sheetOf(map, props.geometry, g), lines = corridorsOf(map, sheet);
+  const sheet = sheetOf(map, props.geometry), lines = corridorsOf(map, sheet);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const walked = (a: string, b: string): boolean => byId.get(a)?.been === "taken" && byId.get(b)?.been === "taken";
   const glyphs = mapGlyphs(g, act);

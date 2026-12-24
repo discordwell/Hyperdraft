@@ -415,7 +415,7 @@ describe("the run on the Site's plan", () => {
     for (let n = 1; n <= 12; n++) {
       const map = planOf(obsOf(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
       for (const [on, geometry] of Object.entries(PLANS)) {
-        const sheet = sheetOf(map, geometry, game), rooms = [...sheet.rooms.values()];
+        const sheet = sheetOf(map, geometry), rooms = [...sheet.rooms.values()];
         expect(rooms.map((r) => r.id).sort()).toEqual(map.stops.map((s) => s.id).sort());
         for (const r of rooms) expect(r.box.x >= 0 && r.box.y >= 0 && r.box.x + r.box.w <= sheet.paper.w && r.box.y + r.box.h <= sheet.paper.h, `${on}, seed ${n}: ${r.id} on the sheet`).toBe(true);
         const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
@@ -439,7 +439,7 @@ describe("the run on the Site's plan", () => {
     for (let n = 1; n <= 24; n++) {
       const map = planOf(obsOf(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
       for (const [on, geometry] of Object.entries(PLANS)) {
-        const sheet = sheetOf(map, geometry, game), lines = corridorsOf(map, sheet);
+        const sheet = sheetOf(map, geometry), lines = corridorsOf(map, sheet);
         expect([...lines.keys()].sort()).toEqual(map.paths.map(([a, b]) => `${a}>${b}`).sort());
         const doors = new Map<string, number[]>();
         for (const [a, b] of map.paths) {
@@ -679,7 +679,7 @@ describe("a room a tip has named", () => {
   // room's foot lay over half the Rest sign beside it.
   it("lies over no other room", () => {
     const toldAt = (name: string, at: Room, rooms: readonly Room[], on: Rect) => toldOf(name, at, rooms, on, 11);
-    const room = (id: string, x: number, y: number) => ({ id, box: { x, y, w: 36, h: 30 }, hit: { x, y, w: 36, h: 30 }, cx: x + 18, cy: y + 15, wide: false });
+    const room = (id: string, x: number, y: number) => ({ id, box: { x, y, w: 36, h: 30 }, hit: { x, y, w: 36, h: 30 }, cx: x + 18, cy: y + 15 });
     const sheet = { x: 0, y: 0, w: 690, h: 190 };
     const own = room("own", 354, 131);
     expect(toldAt("The Meeting", own, [own, room("below", 354, 180)], sheet).y).toBe(159);
