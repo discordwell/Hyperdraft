@@ -19,6 +19,7 @@ import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import { sameHunt } from "./board.ts";
+import { swiftWays } from "./swift.ts";
 import type { BossNow } from "./boss.ts";
 import type { Heft } from "../blow.ts";
 import { heft, windMs } from "../blow.ts";
@@ -56,7 +57,7 @@ import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots, Stand } from "./stand.ts";
-import { MAREN, TIRED, atItsSide, atTheTop, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -341,7 +342,7 @@ export class Scene {
   readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   /** Where Maren looks from straight before her, across and up (skin/poses.ts `look`). */
   readonly gaze: Moving & { x: number; y: number } = { v: {}, x: 0, y: 0 };
-  readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
+  readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; swift: number; two: boolean } = { v: {}, swift: 0, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
   private told = false;
@@ -2090,6 +2091,11 @@ export class Scene {
   }
 
   /** Where the nose of one of hers is. */
+  /** The blows the card in the hand would have hers strike at once (swift.ts), and the way of each. */
+  swift: Board["swift"] = [];
+  swiftWays(): readonly (Way | null)[] {
+    return this.swift.length === 0 ? [] : swiftWays({ swift: this.swift, hunter: this.board.hunter }, this.m, (fig) => this.actor(fig) ?? null, ghostsAt(this.board, this.spots, this.m));
+  }
   private nose(a: Actor): Pt {
     return { x: a.x + a.w * 0.46 * Math.cos(a.rot), y: a.y + a.w * 0.46 * Math.sin(a.rot) };
   }
@@ -3484,6 +3490,9 @@ export class Scene {
     }
     for (const k of [...this.places.keys()]) if (!list.some((s) => s.key === k)) this.places.delete(k);
     follow(this.mood, "hold", hand !== null ? 1 : 0, 10, dt);
+    follow(this.mood, "swift", b.swift.length > 0 ? 1 : 0, b.swift.length > 0 ? 9 : 16, dt);
+    // As the card is taken away its blows go out where they were.
+    if (b.swift.length > 0 || this.mood.swift < 0.02) this.swift = b.swift;
     // The seabed's second button, beside Eat, is Act's (CLIENT.md 3.6): up for a fish that has one, and while it waits for
     // what its Act names.
     const acts = b.acting !== null;

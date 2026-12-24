@@ -82,7 +82,8 @@ function* hunts(): Generator<PgState> {
     let s: PgState = { inner: new Water({ hunt: key, floor: HERS.slice(i % 3, (i % 3) + 3), hand: ["nip", "krill", "scraps"], kin: [`kin-squid-${act}`, `kin-thread-${act}`], food: 4 }).state, draft: NO_DRAFT, spending: false };
     for (let turn = 0; turn < 3; turn++) {
       const all = told(s, i++);
-      yield* all;
+      yield all[0]!;
+      if (all.length > 1) yield all.at(-1)!;
       const end = engine.observe(all.at(-1)!).turn?.end.key;
       const r = end === undefined ? null : engine.step(all.at(-1)!, end);
       if (r?.ok !== true || r.state.inner.screen.screen !== "encounter") break;

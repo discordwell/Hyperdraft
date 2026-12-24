@@ -6,7 +6,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { GlyphName } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
-import type { Measure, Pt } from "./measure.ts";
+import type { Measure, Pt, Way } from "./measure.ts";
 import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
@@ -16,6 +16,7 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
+import { swiftPins, swiftWays } from "./swift.ts";
 import { TIRED, atItsSide, byHunter, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
@@ -136,8 +137,15 @@ export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean =>
 
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
   const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);
-  return new Map([...lanes, ...figurePins(s)]);
+  return new Map([...lanes, ...figurePins(s), ...swifts(s.swiftWays())]);
 }
+
+const swifts = (ways: readonly (Way | null)[]): readonly (readonly [string, Pin])[] =>
+  ways.flatMap((w, i) => {
+    if (w === null) return [];
+    const { n, back } = swiftPins(w);
+    return [[`swift:${i}`, { x: n.x, y: n.y }] as const, [`back:${i}`, { x: back.x, y: back.y }] as const];
+  });
 
 function figurePins(s: Scene): ReadonlyMap<string, Pin> {
   return pins(
@@ -180,14 +188,15 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
   );
 }
 
-export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, Pin> {
+export function restPins(b: Board, m: Measure, rest: Rest, comes: ReadonlyMap<number, Pt> = new Map()): ReadonlyMap<string, Pin> {
   const beside = (id: FigureId): number => {
     const f = b.fish.find((x) => x.fig === id);
     if (f !== undefined) return (f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1 && !overHer(b, m, f, rest.figures.get(id) ?? m.maren) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
     return k !== undefined && k.holds === null && atItsSide(b, k) ? 1 : 0;
   };
-  return pins(
+  const swift = swifts(swiftWays(b, m, (fig) => rest.figures.get(fig) ?? null, comes));
+  return new Map([...pins(
     b,
     m,
     (id) => {
@@ -211,7 +220,7 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
     (h) => bellyOf({ tip: null }, h),
     lampAt,
     (M) => ({ x: M.x + M.w * 0.02, y: M.y + M.h * 0.2 }),
-  );
+  ), ...swift]);
 }
 
 /** What a finger or a pointer takes hold of each creature by, at rest, in px from the water's corner. */
