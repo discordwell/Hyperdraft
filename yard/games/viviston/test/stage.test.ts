@@ -1247,13 +1247,16 @@ test("a hand pulled off its ship lets go in the empty dark; near the ship it hol
   }
 });
 
-// It went on pointing back at the ship it had left, over the next one its arm was bent round, and it spun as it took hold there (2026-12-24).
-test("a hand that is pulled from one ship to another has nothing on the way, and its fingers are up", async () => {
+// It went on pointing back at the ship it had left, over the next one its arm was bent round, and it spun as it took hold there; and taken by the ship it swung with that, away over the next one (2026-12-24).
+test("a hand that is pulled from one ship to another has nothing on the way, and its fingers are up, whether it was taken or the ship that it took this turn", async () => {
   rests = whole = true; off = shape;
-  const s = board({ hand: ["palm:3"], foes: [{ kind: "picket", acts: [] }, { kind: "wrecker", hull: 60, acts: [] }], on: { a0: "f1" }, turn: 3 }), stage = up(1728, 934, false), seam = stage as unknown as Pulls; await lies(stage, s);
-  const from = seam.p("a0"), to = seam.p("f2"), ship = seam.p("f1"), out = seam.radius("f1"), its = (): Reach => reached.find((q) => q.id === "a0")!; expect(its().on).not.toBeNull(); let now = 9000, seen = 0; stage.down(from);
-  for (let i = 1; i <= 30; i++) { const at = { x: from.x + ((to.x - from.x) * i) / 30, y: from.y + ((to.y - from.y) * i) / 30 }; stage.move(at); frame?.((now += 16)); if (Math.hypot(at.x - ship.x, at.y - ship.y) < out + 40) continue; seen++; expect(its().on, `${i}`).toBeNull(); expect(its().passes, `${i}`).toBeGreaterThan(0.95); }
-  expect(seen).toBeGreaterThan(5); stage.up(to); stage.dispose();
+  for (const taken of ["a0", "f1"]) {
+    const was = board({ hand: ["palm:3"], foes: [{ kind: "picket", acts: [] }, { kind: "wrecker", hull: 60, acts: [] }], turn: 3 }), s = step(K, was, "grab:a0:f1").state, stage = up(1728, 934, false), seam = stage as unknown as Pulls; await lies(stage, s);
+    const at = s as unknown as Fight; stage.show({ see: at, next: at, played: null, clock: () => null, legal: new Set(keys(K, s, true)), since: { from: was as unknown as Fight, acts: ["grab:a0:f1"] } }); let now = 9000; const goes = (): void => { frame?.((now += 16)); }; for (let i = 0; i < 90; i++) goes();
+    const to = { ...seam.p("f2") }, ship = { ...seam.p("f1") }, out = seam.radius("f1"), its = (): Reach => reached.find((q) => q.id === "a0")!, from = taken === "a0" ? { ...seam.p("a0") } : { x: ship.x, y: ship.y + 0.9 * out }; expect(its().on).not.toBeNull(); expect(seam.under(from)).toBe(taken); stage.down(from); expect(seam.grab?.id).toBe(taken); let seen = 0;
+    for (let i = 1; i <= 40; i++) { const far = Math.min(1, i / 30), q = { x: from.x + (to.x - from.x) * far, y: from.y + (to.y - from.y) * far }; stage.move(q); goes(); if (Math.hypot(q.x - to.x, q.y - to.y) > seam.radius("f2")) continue; seen++; expect(its().on, `${taken}, ${i}`).toBeNull(); expect(its().passes, `${taken}, ${i}`).toBeGreaterThan(0.95); if (far === 1) expect(Math.hypot(seam.p("a0").x - to.x, seam.p("a0").y - to.y), `${taken}, ${i}: it stands at the ship it is brought to`).toBeLessThan(seam.radius("f2")); }
+    expect(seen).toBeGreaterThan(5); stage.up(to); stage.dispose();
+  }
 });
 
 // "I pulled a hand off the Raider to take the Lurker with it. The Raider stayed as it was, and then it came loose" (a stranger, 2026-12-24).
