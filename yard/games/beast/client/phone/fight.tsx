@@ -319,7 +319,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
   const alone = i.roster.filter((uid) => i.stands.get(uid) === "cage").length === 1;
-  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).small === true);
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).heaps);
   const inCage = caged.map((x) => x.uid);
   let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
   caged.forEach(({ uid, fit, x, up }) => {
@@ -327,7 +327,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
     const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground - up * height }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
-    const bars = height * (barsRound(size(uid), i.shut === true) + up) + 2 * CAGE_PAD;
+    const bars = height * barsRound(size(uid), up, i.shut === true) + 2 * CAGE_PAD;
     // As on the desk: shut in, one that looked out over the top is in it whole.
     high = Math.max(high, i.shut === true && size(uid).lies?.whole === true ? bars : Math.min(cageMost, bars));
     stands.set(s.id, s);
@@ -346,8 +346,8 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   // share of the cage's width, in the order they stand in it. Its line stays under its empty home, and where the shares
   // are too narrow for the signs, each sign stands over its own line, at the same height.
   // Over the head of one that looks out over the cage's top.
-  const overCage = Math.min(cage.y, ...inCage.filter((uid) => size(uid).lies?.whole === true).map((uid) => { const s = stands.get(thingFigure(uid))!; return Math.round(s.feet.y - s.height); }));
-  const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W;
+  const overCage = Math.min(cage.y, ...inCage.filter((uid) => size(uid).lies?.whole === true || size(uid).lies?.out !== undefined).map((uid) => { const s = stands.get(thingFigure(uid))!; return Math.round(s.feet.y - s.height * (size(uid).lies?.out ?? 1)); }));
+  const overLines = !crowded && all.length > 0 && cageW / all.length < MARK_W * Math.max(...all.map((uid) => size(uid).marks ?? 1));
   if (!crowded)
     all.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;

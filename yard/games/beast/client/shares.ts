@@ -213,9 +213,9 @@ export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage:
   return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
 }
 
-/** The least the cage stands beside the Beast; and while one is on the board that lies in there with its ears out over the top (SCP-939), all fight. */
-const CAGE_LEAST = 0.5, CAGE_LOW = 0.32;
-export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => (roster.some((uid) => size(uid).lies !== undefined) ? CAGE_LOW : CAGE_LEAST);
+/** The least the cage stands beside the Beast; and lower all fight while one is on the board that has a part of it out over the top in there (skin/reach.ts `CAST_LIES`). */
+const CAGE_LEAST = 0.5;
+export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => Math.min(CAGE_LEAST, ...roster.map((uid) => size(uid).lies?.least ?? CAGE_LEAST));
 
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
@@ -250,26 +250,30 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
   return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
 }
 
-/** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their own heights. */
-const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
+/** How far up the floor each line in the cage stands from the one before it, in their own heights. */
+const BEHIND_UP = 0.33;
 
-/** How far a thing in the cage lies to either side of its place, in its heights: as far as its box (`half`) at the least, but for one `alone` in there as tall as out of it. */
-export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number, alone: boolean): number => (of.lies?.whole === true && alone ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
-
-/** How much of a thing in the cage is between its bars: all but the ears of one that lies there, and what looks out over the top, until the door that wins the fight has `shut` it in whole. */
-export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true } }, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 : of.lies.low);
+/** How far a thing in the cage lies to either side of its place, in its heights: as far as its body there (skin/reach.ts `CAST_LIES`), else as its box (`half`) at the least; one as tall in there as out of it takes its box's width too, but `alone`. */
+export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number, alone: boolean): number => (of.lies !== undefined && (of.lies.whole !== true || alone) ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
 
 /**
- * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of
- * SCP-3199's smallest (`small`) stand in two lines, the first half of them behind the other and `up` the floor from it
- * (2026-12-24): eight in one line were a quarter as tall as the cage.
+ * How high the cage's bars go round a thing in there, in its heights, `up` the floor from the first line: round all of it, but for
+ * one with a part of it out over the top, whose own line's body they end at, until the door that wins the fight has `shut` it in whole.
  */
-export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, small: (uid: number) => boolean): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
+export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true } }, up: number, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 + up : of.lies.low);
+
+/**
+ * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More of SCP-3199's than
+ * stand side by side in there (`heaps`) stand in lines behind one another, each `up` the floor from the one before it, as
+ * many in each, and one more in those at the front (2026-12-24): eight in one line were a quarter as tall as the cage.
+ */
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, heaps: (uid: number) => number | undefined): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
   const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
-  const behind = caged.length > IN_ONE_LINE && caged.every(small) ? caged.slice(0, caged.length / 2) : [];
-  const line = (roster: readonly number[], up: number) => {
-    const { inCage, fit, x } = cagedSpots({ ...i, roster }, room, wide);
-    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up }));
-  };
-  return [...line(behind, BEHIND_UP), ...line(caged.filter((uid) => !behind.includes(uid)), 0)];
+  const most = Math.min(...caged.map((uid) => heaps(uid) ?? caged.length)), lines = Math.ceil(caged.length / most);
+  // Where the line `n` from the back begins.
+  const from = (n: number): number => Math.floor((n * caged.length) / lines);
+  return Array.from({ length: lines }, (_, k) => lines - 1 - k).flatMap((n) => {
+    const { inCage, fit, x } = cagedSpots({ ...i, roster: caged.slice(from(lines - 1 - n), from(lines - n)) }, room, wide);
+    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up: n * BEHIND_UP }));
+  });
 }
