@@ -70,7 +70,7 @@ describe("what she chose at a stop", () => {
         const r = engine.step(s, key);
         if (!r.ok) throw new Error(`${key}: ${r.reason}`);
         const opens = r.state.inner.run.act !== s.inner.run.act;
-        if (!engine.undoable(r.action, r.log)) kept.add(opens ? "opens an act" : (key as string).split(":")[0]!);
+        if (!engine.undoable(r.action, r.log, s)) kept.add(opens ? "opens an act" : (key as string).split(":")[0]!);
         else if (left > 0) go(r.state, left - 1);
       }
     };
