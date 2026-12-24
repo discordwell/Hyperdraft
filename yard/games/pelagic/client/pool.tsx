@@ -31,7 +31,7 @@ const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
 
 /** The pool as a play leaves it. */
-type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind">;
+type Left = Pick<FallView, "manaNow" | "mana" | "sources" | "lays" | "blind" | "dry">;
 
 /** The mana's words: all she may spend now, and what each colour holds. */
 export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {
@@ -121,6 +121,20 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
   );
 }
 
+/**
+ * The mana she starts her next turn with where her sources skip it (King Tide), on the cup's edge before she lets the card go: dashed, as what is still to
+ * come, with the sign of a round. Nothing on any other turn, when it is what her sources give.
+ */
+function NextMana(props: { readonly n: number | null; readonly size: number }) {
+  const { n, size } = props;
+  if (n === null) return null;
+  return (
+    <span data-mana-next={n} className="display" style={{ position: "absolute", left: -6, top: -Math.round(size * 0.7), display: "inline-flex", alignItems: "center", gap: 3, height: Math.round(size * 1.42), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", borderRadius: size, border: "2px dashed var(--paper)", background: "var(--ink)", color: "var(--paper)", fontSize: size, fontWeight: 850, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 2 }}>
+      <Glyph name="round" size={Math.round(size * 0.92)} />{n}
+    </span>
+  );
+}
+
 export type Laid = { readonly tokens: readonly Rect[]; readonly cupH: number };
 /** How the sources' tokens lie over the mana's cup: their places in `rect`, and the cup's height. */
 export function sourcesAt(rect: Rect, n: number, size: number, phone: boolean): Laid {
@@ -182,7 +196,9 @@ export function Sources(props: {
   // Against one that blinds her (rules 9: The Flasher), what gives nothing this turn, and what gives nothing in the next with the card in her hand played.
   const dark = fall.blind?.now ?? [];
   const soon = (props.then ?? fall).blind?.next ?? [];
-  const lit = (colours: readonly Colour[]): Lit => (colours.length > 2 ? "lit" : colours.every((c) => dark.includes(c)) ? "dark" : colours.every((c) => soon.includes(c)) ? "soon" : "lit");
+  // King Tide: none of them gives anything this turn, or none will in the next with the card in her hand played.
+  const dry = fall.dry.now ? "dark" : (props.then ?? fall).dry.next !== null ? "soon" : null;
+  const lit = (colours: readonly Colour[]): Lit => (dry ?? (colours.length > 2 ? "lit" : colours.every((c) => dark.includes(c)) ? "dark" : colours.every((c) => soon.includes(c)) ? "soon" : "lit"));
   const cell = (r: Rect): CSSProperties => ({ ...at({ ...r, x: r.x - rect.x, y: r.y - rect.y }), ...(pace === 0 ? {} : { transition: `left ${120 * pace}ms ease-out, top ${120 * pace}ms ease-out` }) });
   const cupEl = useRef<HTMLDivElement>(null);
   const newest = useRef<HTMLDivElement>(null);
@@ -196,11 +212,12 @@ export function Sources(props: {
   return (
     <>
       <div {...(phone ? tip : {})} {...SPARED} data-zone={ZONE.sources} style={at(rect)}>
-        {fall.sources.map((s, i) => <div key={s.card} ref={s.card === last ? newest : null} style={cell(tokens[i]!)}><Lid lit={lit(s.colours)} size={size}><SourceToken card={s.card} colours={s.colours} rested={s.rested} lit={lit(s.colours)} size={size} quiet={phone} /></Lid></div>)}
+        {fall.sources.map((s, i) => <div key={s.card} ref={s.card === last ? newest : null} style={cell(tokens[i]!)}><Lid lit={lit(s.colours)} size={size}><SourceToken card={s.card} colours={s.colours} rested={s.rested} lit={lit(s.colours)} dry={dry !== null} size={size} quiet={phone} /></Lid></div>)}
         {stones.map((c, i) => <div key={`stone-${i}`} style={cell(tokens[fall.sources.length + props.room + i]!)}><Lid lit={lit([c])} size={size}><StoneToken nth={i} colour={c} size={size} quiet={phone} /></Lid></div>)}
         {Array.from({ length: fall.lays }, (_, i) => <div key={`open-${fall.sources.length + i}`} style={cell(tokens[fall.sources.length + i]!)}><Socket line={laysLine(fall)} holds={coming[i] ?? null} size={size} quiet={phone} pace={props.telling ? pace : 0} /></div>)}
         <div ref={cupEl} style={{ position: "absolute", left: cupX, bottom: 0 }}>
           <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
+          <NextMana n={(props.then ?? fall).dry.next} size={phone ? PHONE.text : 17} />
         </div>
       </div>
       <OnItsWay {...props} />
@@ -244,9 +261,9 @@ function Lid(props: { readonly lit: Lit; readonly size: number; readonly childre
   );
 }
 /** A source laid: a round token of its colours. `quiet`: a part of the phone's one anchor, no card a finger presses. */
-function SourceToken(props: { readonly card: number; readonly colours: readonly Colour[]; readonly rested: boolean; readonly lit: Lit; readonly size: number; readonly quiet: boolean }) {
+function SourceToken(props: { readonly card: number; readonly colours: readonly Colour[]; readonly rested: boolean; readonly lit: Lit; readonly dry: boolean; readonly size: number; readonly quiet: boolean }) {
   const name = sourceName(props.colours);
-  const tip = useTip({ title: name, line: `It gives one ${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana a turn${props.lit === "dark" ? ", but you are blind to it this turn" : props.lit === "soon" ? ", but none next turn: you have spent most on it" : props.rested ? "; spent this turn" : ""}.` }, { page: THING.term(TERM.source) });
+  const tip = useTip({ title: name, line: `It gives one ${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana a turn${props.dry ? (props.lit === "dark" ? ", but your sources skip this turn" : ", but your sources skip your next turn") : props.lit === "dark" ? ", but you are blind to it this turn" : props.lit === "soon" ? ", but none next turn: you have spent most on it" : props.rested ? "; spent this turn" : ""}.` }, { page: THING.term(TERM.source) });
   const card = props.quiet ? {} : { "data-card-uid": props.card, "data-card-zone": ZONE.sources };
   return (
     <span {...(props.quiet ? {} : tip)} {...card} role="img" aria-label={name} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1, boxSizing: "border-box" }}>
@@ -370,7 +387,7 @@ function Goes(props: Laying & { readonly to: Rect; readonly phone: boolean; read
   }, []);
   return (
     <span ref={el} aria-hidden="true" data-source-goes={props.card} style={{ position: "absolute", left: home.x, top: home.y, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <SourceToken card={props.card} colours={props.colours} rested={false} lit="lit" size={big} quiet />
+      <SourceToken card={props.card} colours={props.colours} rested={false} lit="lit" dry={false} size={big} quiet />
     </span>
   );
 }

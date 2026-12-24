@@ -22,8 +22,9 @@ import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { bodyOf as ownBody, isPart, partsOf } from "./parts.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
+import { DRY } from "./verbs/ground.ts";
 import { SAILS } from "./verbs/index.ts";
-import { willSwimOut } from "./verbs/join.ts";
+import { bodyToJoin, willSwimOut } from "./verbs/join.ts";
 
 /** Ten catch are about one health (sim EVAL_WEIGHTS.optionalGold). */
 const CATCH = 0.1;
@@ -115,6 +116,8 @@ type Ahead = {
   readonly kin: readonly Kin[];
   /** Of one that blinds her: how much mana she lacks next turn for what she has spent so far, and how much of what she has comes of each colour, the most first; null for any other. */
   readonly blind: { readonly lost: number; readonly by: readonly number[] } | null;
+  /** How many turns her sources skip from the next on. */
+  readonly dry: number;
   /** Of a hunter of several bodies: those that stand, how many have fallen, and how much harder the brood has made them; null for any other. */
   readonly parts: { readonly stand: readonly Part[]; readonly fallen: number; readonly each: number; readonly brooded: number; /** Of one that will break in two, what the other half strikes for. */ readonly half: number | null } | null;
   readonly coming: Pick<FallCase, "arrivals" | "every">;
@@ -173,10 +176,11 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   const face = faceAt(card.data, card.tier);
   const deeds = deedsOf(es.game, card.key, card.tier, kin);
   const grown = s.memo[String(uid)]?.growth ?? 0;
+  const joins = face.body === undefined ? null : bodyToJoin(es, s, card.key, card.tier, { power: face.body.power + grown, toughness: face.body.toughness + grown });
   const asks = less(face.cost, offNow(es, s, uid));
   const cost = wholeCost(asks);
-  const body: Body | null = face.body === undefined ? null
-    : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
+  const body: Body | null = face.body === undefined || joins === null ? null
+    : { ...joins, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
   return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) + INKS * priceOf(deeds.inks.does) };
 }
 /** What a card does for her over a few rounds, in health. */
@@ -282,6 +286,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
       turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" || foe?.own?.word === "blinds" || foe?.own?.word === "splits" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
     },
     blind: foe?.own?.word !== "blinds" ? null : { lost: lostTo(s, blindNext(es, s)), by: COLOURS.map((c) => lostTo(s, [c])).sort((x, y) => y - x) },
+    dry: s.flags[DRY] ?? 0,
     parts: partsAhead(es, s, foe?.own ?? null),
     kin: kinOf(es).filter((e) => !isPart(s, e)).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
@@ -603,6 +608,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     let left = mana;
     if (a.blind !== null) left = k === 1 ? Math.max(0, mana - a.blind.lost) : seenBy(a.blind.by, mana, turned !== null && turn > turned);
+    if (k <= a.dry) left = 0;
     spare = 0;
     for (let i = 0; i < hand.length; i++) {
       const c = hand[i]!;
