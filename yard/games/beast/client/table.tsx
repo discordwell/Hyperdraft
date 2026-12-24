@@ -981,8 +981,8 @@ export function platesRule(m: Pick<Model, "told">): string | null {
  */
 function comesNearer(m: Model, l: FightLayout): FightLayout {
   const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!;
-  // On a phone it comes up to his counts, and its sign keeps clear of the card he holds, which stands over him.
-  const room = onPhone(l) ? { top: l.counts.y + l.counts.h + 1, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, left: 0, sign: { w: 112, h: INTENT_H } };
+  // On a phone his counts stand over his head, so it looks over his shoulder beside them, and its sign keeps clear of the card he holds.
+  const room = onPhone(l) ? { top: l.counts.y - 2, clear: l.counts.x + l.counts.w + 3, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, clear: 0, left: 0, sign: { w: 112, h: INTENT_H } };
   let to = l;
   for (const t of l.things) {
     const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;
@@ -1166,7 +1166,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || room?.going?.includes(uid) === true) return null;
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
-      return readyFor(keyOf(enemy), move.intent.name);
+      const ready = readyFor(keyOf(enemy), move.intent.name);
+      // It stands beside him on a phone (`comesNearer`), so its hands lie further to its left.
+      return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
     const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;

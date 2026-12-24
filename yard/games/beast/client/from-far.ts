@@ -13,11 +13,11 @@ export const stepsOf = (x: Pick<CageThing, "foe" | "inCage"> | null): number | n
 
 /** How tall it is and how far up the floor it stands with all its steps to go, and how tall it is right behind him, in his heights. */
 const AWAY = { tall: 0.3, up: 0.43 }, BEHIND_HIM = { tall: 1.38, up: 0.02 };
-/** Its skull's middle and the room it takes on its right, in its own heights. */
-const SKULL = { up: 0.91, right: 0.1 };
+/** Its skull's middle, and how far it reaches to the left and the right of its feet, in its own heights. */
+export const SKULL = { up: 0.91, left: 0.12, right: 0.14 } as const;
 
-/** The room it comes near in: no part of it stands over `top`, and its sign (`w` by `h`) begins at `left` or right of it. */
-export type NearRoom = { readonly top: number; readonly left: number; readonly sign: { readonly w: number; readonly h: number } };
+/** The room it comes near in: no part of it stands over `top`, its skull keeps right of `clear` and its sign (`w` by `h`) right of `left`. */
+export type NearRoom = { readonly top: number; readonly clear: number; readonly left: number; readonly sign: { readonly w: number; readonly h: number } };
 
 /**
  * Where it stands with `steps` to go: from over its plate at the far end of the room to right behind him, larger with each
@@ -29,15 +29,16 @@ export function stoodAt<S extends Stood>(steps: number, home: S, hero: Stood, ro
   const height = least * (most / least) ** near;
   // Its way over the floor goes with its size, so it comes straight at him.
   const way = (height - least) / (most - least);
-  const x = home.feet.x + (hero.feet.x - home.feet.x) * (0.45 * near + 0.55 * way);
+  const last = Math.max(hero.feet.x, room.clear + SKULL.left * most);
+  const x = home.feet.x + (last - home.feet.x) * (0.45 * near + 0.55 * way);
   const y = hero.feet.y - hero.height * (AWAY.up + (BEHIND_HIM.up - AWAY.up) * way);
   const { w, h } = room.sign, over = y - height - 12, beside = over - h < room.top;
-  const sign = beside ? { x: x + SKULL.right * height + 14 + w / 2, y: y - SKULL.up * height + h / 2 } : { x, y: over };
+  const sign = beside ? { x: x + SKULL.right * height + 12 + w / 2, y: y - SKULL.up * height + h / 2 } : { x, y: over };
   return { ...home, feet: { ...home.feet, x, y }, height, intent: { ...home.intent, x: Math.max(sign.x, room.left + w / 2), y: sign.y } };
 }
 
 /** What the steps are, in words, for their sign. As asked (2026-12-24): the end of the turn is named too. */
-export const stepsSay = (steps: number): string => `${steps === 1 ? "1 step to go: the next card you play brings the blow." : `${steps} steps to go. Each card you play is one.`} The end of your turn is a step as well.`;
+export const stepsSay = (steps: number): string => `${steps === 1 ? "1 step to go: the next card you play brings the blow." : `${steps} steps to go, one for each card you play.`} The end of your turn is a step as well.`;
 
 /** Its sign with the steps it still has to go beside what it hits for: as it stands, or as a card held leaves it (`after`). */
 export function withSteps(i: Intent | null, x: Pick<CageThing, "foe" | "inCage"> | null, after: Pick<ThingAfter, "away" | "inCage"> | null): Intent | null {

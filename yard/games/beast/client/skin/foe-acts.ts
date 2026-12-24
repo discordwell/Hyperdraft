@@ -261,8 +261,8 @@ export const STANCES = {
   rough: satDown,
   coarse: satDown,
 
-  // SCP-1471 right behind him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
-  lays: (): FoePose => ({}),
+  // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
+  lays: ofItsBody, lays_by: ofItsBody,
 
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.

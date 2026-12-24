@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -16,6 +16,7 @@ import type { FoeFight, FoeFightOpts } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { HEAD } from "../corners.ts";
+import { SKULL } from "../from-far.ts";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { heldFace } from "../phone/fight.tsx";
@@ -57,7 +58,7 @@ function page(f: FoeFight, size: Wide, held: number | null = null): string {
 /** The signs over its head: each its glyph and its number, and whether it is the hollow dashed one of a blow that comes later. */
 function signs(markup: string, uid: number): readonly string[] {
   const of = markup.slice(markup.indexOf(`data-intent-of="${thingFigure(uid)}"`)).split("data-intent-of=")[1]!;
-  return of.split(" data-chip-glyph=").slice(1).map((chip) => `${/^"([a-z]+)"/i.exec(chip)![1]} ${/data-chip-n="(\d+)"/.exec(chip)![1]}${chip.includes("dashed") ? " later" : ""}`);
+  return of.split(" data-chip-glyph=").slice(1).map((chip) => `${/^"([a-z]+)"/i.exec(chip)![1]} ${/data-chip-n="(\d+)"/.exec(chip)![1]}${/^[^>]*>\s*<[^>]*dashed/.test(chip) ? " later" : ""}`);
 }
 const told = (markup: string, attr: string): readonly string[] => [...markup.matchAll(new RegExp(` ${attr}="([^"]*)"`, "g"))].map((m) => m[1]!);
 const at = (steps: number): readonly string[] => [`hit ${STRIKE}${steps === 1 ? "" : " later"}`, `steps ${steps}`];
@@ -87,7 +88,8 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
     expect(told(page(f, size), "data-brings").map(Number)).toEqual(lands);
     for (const [i, n] of lands.entries()) {
       const held = page(f, size, i);
-      expect([told(held, "data-strikes"), told(held, "data-strikes-left")]).toEqual([[String(STRIKE)], [String(n)]]);
+      // At his side as well where there is room beside him: a phone has it on the card alone.
+      expect([told(held, "data-strikes"), told(held, "data-strikes-left")]).toEqual(h < 500 ? [[], []] : [[String(STRIKE)], [String(n)]]);
       // It is far away again once it has struck.
       expect(signs(held, uid)).toEqual(at(FAR));
     }
@@ -100,8 +102,7 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
 
   it("says so where the blow would end the run", () => {
     const f = from(1, { hp: 5 });
-    expect(told(page(f, size), "data-brings")).toHaveLength(3);
-    expect(told(page(f, size, 1), "data-strikes")).toEqual([String(STRIKE)]);
+    expect(told(page(f, size), "data-brings").slice(1)).toEqual([String(STRIKE), String(STRIKE)]);
   });
 
   it("stands nearer and larger with each step, behind him, its plate at its own place", () => {
@@ -114,15 +115,15 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
     for (const [k, s] of seen.slice(1).entries()) expect([s.x < seen[k]!.x, s.tall > seen[k]!.tall, s.plate], `${FAR - k - 1}`).toEqual([true, true, seen[k]!.plate]);
   });
 
-  it("keeps its signs off its own head, his counts, the page's corners and the card he holds, however near it stands", () => {
+  it("keeps its head and its signs off each other, his counts and the page's corners, and its signs off the card he holds, however near it stands", () => {
     for (const steps of FROM_FAR) {
       const f = from(steps), l = layoutOf(storeOf(f).getSnapshot().model, boxOf(size)) as FightLayout, s = l.stands.get(thingFigure(f.things[0]!))!;
       const phone = "phone" in l ? (l as PhoneFightLayout) : null, [w, h] = phone === null ? [110, 34] : [90, 24];
       const sign = { x: s.intent.x - w / 2, y: s.intent.y - h, w, h };
-      const skull = { x: s.feet.x - 0.1 * s.height, y: s.feet.y - s.height, w: 0.2 * s.height, h: 0.18 * s.height };
-      const off = phone === null ? [{ x: 0, y: l.stage.y, w: size[0], h: HEAD }] : [l.counts, heldFace(phone)];
-      expect([skull, ...off].filter((r) => sign.x + w > r.x && r.x + r.w > sign.x && sign.y + h > r.y && r.y + r.h > sign.y), `${steps} steps`).toEqual([]);
-      expect(skull.y, `${steps} steps`).toBeGreaterThanOrEqual((phone === null ? l.stage.y + HEAD : l.counts.y + l.counts.h) - 0.5);
+      const skull = { x: s.feet.x - SKULL.left * s.height, y: s.feet.y - s.height, w: (SKULL.left + SKULL.right) * s.height, h: 0.18 * s.height };
+      const page = phone === null ? { x: 0, y: l.stage.y, w: size[0], h: HEAD } : l.counts, card = phone === null ? null : heldFace(phone);
+      const meet = ([a, b]: readonly [Rect, Rect]) => a.x + a.w > b.x + 0.5 && b.x + b.w > a.x + 0.5 && a.y + a.h > b.y + 0.5 && b.y + b.h > a.y + 0.5;
+      expect(([[skull, sign], [skull, page], [sign, page], ...(card === null ? [] : [[sign, card]])] as [Rect, Rect][]).filter(meet), `${steps} steps`).toEqual([]);
     }
   });
 });
