@@ -379,10 +379,10 @@ export class Fight implements C {
   private wasCaught(f: Foe): boolean {
     return this.locked?.has(f.id) === true;
   }
-  /** Whether a foe can stand in front of a rib now. */
-  private standing(f: Foe): boolean {
+  /** Whether a foe can stand in front of this rib now, or of the one it has. */
+  private standing(f: Foe, rib = f.rib): boolean {
     if (this.caught(f)) return true;
-    for (const a of this.s.arms) if (holds(a, f.id)) for (const d of this.defs(a)) if (d.on.stands?.(this, a, d.n, f.id)) return true;
+    if (rib !== null) for (const a of this.s.arms) if (holds(a, f.id)) for (const d of this.defs(a)) if (d.on.stands?.(this, a, d.n, f.id, rib)) return true;
     return false;
   }
   /** What stands at a rib itself. */
@@ -1766,8 +1766,8 @@ export class Fight implements C {
     const a = this.hand(who);
     return a && this.ready(a) ? this.defs(a).flatMap((d) => d.on.uses?.(this, a, d.n) ?? NONE) : NONE;
   }
-  private canPut(x: Thing | Foe | undefined): boolean {
-    return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.standing(x) && this.kind(x).rooted !== true));
+  private canPut(x: Thing | Foe | undefined, rib: number): boolean {
+    return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.standing(x, rib) && this.kind(x).rooted !== true));
   }
   /** What her hands give for this standing where it stands now, by their parts' `seat`. */
   private gains(id: string): readonly Gain[] {
@@ -1793,9 +1793,9 @@ export class Fight implements C {
   }
   seats(id: string): readonly Seated[] {
     const x = this.thing(id) ?? this.foe(id), caught = this.caughtNow();
-    if (this.s.over !== null || !this.canPut(x)) return NONE;
+    if (this.s.over !== null) return NONE;
     return this.s.wounds.flatMap((_, rib): readonly Seated[] => {
-      if (x?.rib === rib) return [{ rib, gains: this.gains(id), loose: NONE }];
+      if (x?.rib === rib) return this.canPut(x, rib) ? [{ rib, gains: this.gains(id), loose: NONE }] : NONE;
       if (!this.can(`put:${id}:${rib}`)) return NONE;
       const then = new Fight(this.k, copy(this.s), true);
       then.press(`put:${id}:${rib}`);
@@ -1836,7 +1836,7 @@ export class Fight implements C {
       case "put": {
         const x = this.thing(who) ?? this.foe(who);
         const rib = Number(to);
-        return this.canPut(x) && to !== "" && Number.isInteger(rib) && rib >= 0 && rib < RULES.ribs && x?.rib !== rib && this.mayStand(who, rib);
+        return this.canPut(x, rib) && to !== "" && Number.isInteger(rib) && rib >= 0 && rib < RULES.ribs && x?.rib !== rib && this.mayStand(who, rib);
       }
       case "sit": return a !== undefined && to !== "" && this.canSit(a, Number(to));
       case "stow": {
@@ -1892,7 +1892,7 @@ export class Fight implements C {
       if (seen.includes(id)) continue;
       seen.push(id);
       const x = this.thing(id) ?? this.foe(id);
-      if (this.canPut(x)) for (let r = 0; r < RULES.ribs; r++) if (x?.rib !== r && this.mayStand(id, r)) add(`put:${id}:${r}`);
+      for (let r = 0; r < RULES.ribs; r++) if (x?.rib !== r && this.canPut(x, r) && this.mayStand(id, r)) add(`put:${id}:${r}`);
       this.throwsOf(id, add);
       if (this.stower(id) !== undefined) for (const n of every ? this.empties() : [this.rackFor(x as Thing)]) if (n !== undefined) add(`stow:${id}:${n}`);
     }

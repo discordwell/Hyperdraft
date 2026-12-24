@@ -37,6 +37,8 @@ import { PEOPLE } from "./people.ts";
  * TWO, with eight forms beside them that have a number here (they gave 1.7 blood for a point), and drawn in the same way. TWO takes what these
  * parts give when it is there and does not play for it: in seven to nine fights of ten a plain one of them ended as with a Palm, and the eight in
  * four or five. What they are worth to somebody who builds on them is not measured (asked for so, 2026-12-24).
+ * Since then deadAhead rams a ship that is not caught, too, and the ship pileUp hits is caught: over the same 633 fights under both rules
+ * the blood either saved as a plain part changed by 0.2 or less, so their numbers stay (asked for so, 2026-12-24).
  * A number is what a part saves in chance company: what letterbox and bigLoudOne, both grown their own way, do for each other
  * is in neither of their numbers.
  */

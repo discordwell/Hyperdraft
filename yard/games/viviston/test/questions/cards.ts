@@ -7,7 +7,7 @@ import { PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { resultOf } from "../../fight/door.ts";
-import { RULES } from "../../fight/engine.ts";
+import { keys, RULES } from "../../fight/engine.ts";
 import type { Act, State } from "../../fight/types.ts";
 import { BLUNT } from "../../wiki/questions.ts";
 import { actsOf } from "../../wiki/source.ts";
@@ -423,14 +423,13 @@ export const PROOFS: Proofs = {
   },
   // ---- Dead Ahead, False Rib, Pile-Up, Convoy Line, Burning Glass -------------------------------------------------------
   "ram-uncaught": {
-    says: "yes", shows: "A ship no hand can catch, held by a Dead Ahead: it can't be put in front of a bay. With a Hostage Line on it, it can, and is rammed.",
+    says: "no", shows: "A ship no hand can catch, held by a Dead Ahead alone: it can be put in front of the bay at her head and of no other, is rammed there, and its blow comes.",
     run: () => {
-      const s = (...more: string[]): State => on({ hand: ["deadAhead", ...more], foes: [{ pull: 30 }], crates: 9, on: { a0: "f1", ...(more.length > 0 ? { a1: "f1" } : {}) } }), led = press(s("dogLead"), "put:f1:0");
-      expect(allowed(s(), "put:f1:0")).toBe(false);
+      const s = on({ hand: ["deadAhead"], foes: [{ pull: 30, acts: [shot(3, 8)] }], crates: 9, on: { a0: "f1" } }), led = press(s, "put:f1:0");
+      expect([0, 1, 2, 3, 4].map((r) => allowed(s, `put:f1:${r}`))).toEqual([true, false, false, false, false]);
       expect(caught(led)).toBe(false);
-      expect(lostAtNight(led)).toBe(grip("deadAhead") + grip("dogLead") + 9 * of("deadAhead", "each"));
-      const loose = press(on({ hand: ["deadAhead", "palm:9"], foes: [{ pull: 9 }], crates: 9, on: { a0: "f1", a1: "f1" } }), "put:f1:0", "drop:a1");
-      expect(lostAtNight(loose)).toBe(grip("deadAhead"));
+      expect(lostAtNight(led)).toBe(grip("deadAhead") + 9 * of("deadAhead", "each"));
+      expect(wound(night(led), 3)).toBe(8);
     },
   },
   "ram-containers-out": {
@@ -487,6 +486,16 @@ export const PROOFS: Proofs = {
     run: () => {
       const s = press(on({ hand: ["pileUp", "sling"], foes: [{ hull: 60, acts: [shot(3, 8)] }], crates: 1 }), "grab:a1:c0", "throw:c0:f1");
       expect(wound(night(s), 3)).toBe(8);
+    },
+  },
+  "pile-on": {
+    says: "yes", shows: "A Palm throws one ship at another beside a Pile-Up; a Sling grown with metal grabs the one that was hit and throws it at a third, which is caught then. A plain Sling can't, and without the Pile-Up neither can the grown one.",
+    run: () => {
+      const s = (card: string, sling: string): State => { const t = press(end(on({ hand: ["palm:9", card, sling], foes: [{ hull: 30, pull: 3 }, { hull: 90, pull: 20 }, { hull: 90, pull: 20 }], on: { a0: "f1", a1: "w0" }, wounds: { 0: 30 }, places: ["plain", "plain", "plain"] })), "throw:f1:f2"); return press(t, `grab:${t.arms.find((a) => a.card === "sling")!.id}:f2`); };
+      expect([s("pileUp", "sling+metal"), s("pileUp", "sling"), s("palm", "sling+metal")].map((t) => allowed(t, "throw:f2:f3"))).toEqual([true, false, false]);
+      const on2 = press(s("pileUp", "sling+metal"), "throw:f2:f3");
+      expect(on2.foes.map((f) => [f.id, ask(on2).caught(f)])).toEqual([["f3", true]]);
+      expect(keys(K, on2).filter((k) => k.startsWith("throw:"))).toEqual([]);
     },
   },
   "pile-kept-blow": {

@@ -90,6 +90,8 @@ const RAINS = 105, RAINED = 200, POURS = 240;
 const DIVES = 280;
 /** Milliseconds between the last blow of a turn and a ship that was known to come: its arrival is a thing of its own, for the eye and for the ear (asked for so, 2026-12-23). */
 const ARRIVES = 500;
+/** Milliseconds from her brow in a ship to that ship's own blow: it has to be back in its bay to strike from there (Dead Ahead, a ship that is not caught: asked for so, 2026-12-24). */
+const RETURNS = 520;
 /** What somebody else does: with it the blows of one ship are over. */
 const OVER: ReadonlySet<string> = new Set(["act", "lob", "land", "blast", "seize", "stick", "cut", "call", "enter", "leave", "dark", "won", "lost", "break", "strike", "throw", "squeeze"]);
 /** `quick`: how long each of many blows of one ship has. `goesOn`: those with which a ship that struck already goes on to another bay; `sweeps`: and that bay is the next one, so that all of it is one swing. `blunt`: what goes off or comes down and leaves no wound. */
@@ -149,13 +151,14 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
   const thrown = new Map<Ev, { readonly at: number; readonly pace: number }>();
   // Before the last ship breaks nothing moves. The page goes on no later for it.
   const last = leaves === null ? undefined : events.findLast((e) => e.t === "break"), still = leaves === null ? 0 : STILL[leaves] * 1000, more: Beat[] = [];
-  let struck = -Infinity, over = false;
+  let struck = -Infinity, over = false; const ran = new Map<string, number>();
   const broke = events.findLastIndex((e) => e.t === "break"), fell = new Set(brief || broke < 0 ? [] : events.slice(broke).flatMap((e) => (e.t === "change" ? [e.id] : [])));
   const list = events.map((e, i): Beat => {
     const soon = early.get(e), far = flies.get(e), pace = k * (first >= 0 && i >= first ? brisk : 1);
     if (soon !== undefined) return { at: soon, e, takes: 0 };
     if (i === first) at += waits;
     if (e.t === "enter" && !brief && events[i - 1]?.t !== "call") at = Math.max(at, struck + ARRIVES);
+    if (HITS.has(e.t) && !brief) at = Math.max(at, (ran.get(e.by ?? "") ?? -Infinity) + RETURNS);
     if (e === last) { more.push({ at, e: { t: "lull", n: still }, takes: 0 }); at += still; }
     if (i > broke && e.t === "change" && fell.has(e.id) && events[i - 1]?.t === "break") at += LOOSE;
     // A great one has its own end, and only then what was won goes home, and with that what fell off it.
@@ -173,7 +176,7 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
       if (stays > 0) more.push({ at: from + (then + CLENCH) * pace, e: { ...one, t: "gives" }, takes: stays * pace });
     }
     const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at: from, e, takes: (far ?? hands?.takes ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
-    if (HITS.has(e.t) || e.t === "blast") struck = from;
+    if (HITS.has(e.t) || e.t === "blast") struck = from; if (e.t === "hurt" && e.by === "ram" && e.id !== undefined) ran.set(e.id, from);
     at += own(e) * pace + (slow(e) ? takes(e) : 0) + (tears_?.takes ?? 0);
     // The last of those that answer a throw may close after it has hit.
     if (opens !== undefined) at = Math.max(at, from + CLENCH * opens.pace);
