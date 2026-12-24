@@ -161,7 +161,8 @@ export default defineGame<Shape>({
   ...(TRIAL ? { opensOn: "look" } : {}),
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
-  stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
+  // The fight is a page of ours and no scene stands on the shell's canvas: with a renderer that draws nothing that canvas is never fetched, and no fight waits for it (asked for so, 2026-12-24).
+  stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
   slice: {
     init: () => fresh,
     model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { blood: 0, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }),
