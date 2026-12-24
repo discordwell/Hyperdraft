@@ -42,8 +42,8 @@
 // goes into a file as it is made, and after --minutes (14) the run stops itself and says how to go on from there
 // (--from-action, the number of the action in the run, which may be any: an act can so be played in pieces side by side).
 // --touch: on a phone's page, by a finger alone. --rather: an action whose key begins so is taken whenever it is offered (an
-// ending the player would not choose). --start FILE: from a state laid by hand, `{ state, keys? }`, in place of a seed's run, with
-// the keys to take from it, or the player where they end. --walk: plays the copy alone, says where its acts begin, and opens no page.
+// ending the player would not choose). --start FILE: from a state laid by hand, `{ state, keys? }`, in place of a seed's run:
+// its keys are taken and no more, or without any the player plays. --walk: plays the copy alone, says where its acts begin, and opens no page.
 // There is no record of such a run, and so no replay.
 //
 // The client must be built (loops/full.ts builds it first). It serves the build on YARD_GFX_PORT (4831), one browser.
@@ -212,7 +212,7 @@ async function underWay(page: Page, by: By, saw: () => Promise<void>): Promise<v
 }
 
 /** Opens the page with a run saved in it, as one who comes back to it has it, and goes on with it by CONTINUE. */
-async function goOnWith(page: Page, url: string, save: { readonly key: string; readonly slot: string }, saw: () => Promise<void>, by: By): Promise<void> {
+export async function goOnWith(page: Page, url: string, save: { readonly key: string; readonly slot: string }, saw: () => Promise<void>, by: By): Promise<void> {
   await page.addInitScript(({ key, slot }) => localStorage.getItem(key) ?? localStorage.setItem(key, slot), save);
   await openUp(page, `${url}index.html?hooks=1${FLAT ? "&nowebgl=1" : ""}`);
   await saw();
@@ -398,7 +398,7 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
   let w: Walk | null = null;
   const laid = flag("--start") === undefined ? null : (JSON.parse(readFileSync(resolve(flag("--start")!), "utf8")) as { readonly state: StateOf<GameShape>; readonly keys?: readonly ActionKey[] });
   if (laid !== null) {
-    w = walk(e, newPlayer(), { seed: given ?? 1, difficulty: difficulty as Difficulty, start: laid.state }, until, { ...(laid.keys === undefined ? {} : { had: laid.keys }), prefer: rather });
+    w = walk(e, newPlayer(), { seed: given ?? 1, difficulty: difficulty as Difficulty, start: laid.state }, until, { ...(laid.keys === undefined ? {} : { had: laid.keys, cap: laid.keys.length }), prefer: rather });
     console.log(`the copy alone, from the state in ${flag("--start")}, ${saidOf(w)}`);
   }
   for (let seed = given ?? 1; w === null && seed <= (given ?? SEEDS); seed++) {
