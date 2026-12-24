@@ -27,7 +27,7 @@ put down; at 0 he goes home, and when all of them have, the floor is won.
 **Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above, and nobody at the harbour, where three stand on it from the start. When somebody goes home the next one gets on as the turn
 ends, so as many as began are on it until nobody is left. They hang as small figures under the bar, the next one with his number, at the end where he will get on. Without them a floor was over in two
 turns and ten keys, and the deck did not matter: 82 runs of 100 were won with the first ten alone and 87 with the keys one picks (`players/`, Hard). With them, and with everybody wanting it a little more on every floor, and with keys that stay paying half as much again, it is 27 with the
-first ten, 54 with keys taken by chance and 83 with the keys one picks. What is still missing is keys that need each other.
+first ten, 54 with keys taken by chance and 83 with the keys one picks. Since four ways count what their keys make (below, "The ways to win") it is 18, 45 and 64. Keys of one way still hardly beat as many that have nothing to do with each other: 40 to 50 runs of 100 against 43.
 
 **A turn.** It begins level, with everybody on the lid.
 1. Keys place people and crates. He has two black keys to spend in a turn and she has two.
@@ -75,6 +75,17 @@ waits, carries them, and throws them together. That is the one floor where throw
 
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
 together and somebody plays), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.
+
+Four of them count in every fight what their keys make, and pay for each: the number stands under the piano with its sign as soon as a key of the deck counts it (`fight/counts.ts`).
+
+| Way | What is counted | Keys that make it | Keys that pay for it | Its thing on the lid |
+|---|---|---|---|---|
+| There and back | swings: a throw the other way than the one before | Get On Then, And Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
+| Crates | crates that fell off an end | Toolbox, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Long Way Down (stays) | the hand truck |
+| Music | each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the sewing machine |
+| Rungs to spend | rungs one's own keys broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |
+
+A payoff gives a little once and much for each: one that gives nothing before its makers have come was a dead key in most fights, for a floor lasts four turns.
 
 ## The run
 

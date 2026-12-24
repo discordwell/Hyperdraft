@@ -60,7 +60,7 @@ const often = (left: number): number => 0.35 * left + 0.65;
 const floorsLeft = (s: S): number => 13 - s.path.length;
 /** How many keys of that way the deck has. */
 const ofWay = (s: S, build: string): number => s.deck.filter((c) => CARDS[c.id]!.build === build).length;
-/** What each key of its way that lies in the deck already adds to one, up to four of them. */
+/** What each key of its way that lies in the deck already adds to one, up to four of them. By count 59 runs of 100 are won with 0, 64 with 0.3 and 66 with 0.6 (12-24), which is within what luck does: no more than this is shown. */
 const BOUND = 0.3;
 /** What a key is worth to a deck. */
 function keyWorth(s: S, id: string, level = 0): number {
