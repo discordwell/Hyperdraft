@@ -1636,6 +1636,8 @@ export type ShellTokens = {
     readonly dark: string;
     readonly rim: string;
     readonly shade: string;
+    /** The heart of the star a blow bursts in. Absent: `dark`. */
+    readonly heart?: string;
   };
   /**
    * The frame's inks (`Frame`, `BarDress`, `Caption`), for a game with a frame or dress: the page round the window, the

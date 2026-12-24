@@ -1,6 +1,6 @@
 // What a card works with that a deck can have none of (mechanics/train/needs.ts): the sign an offered card has for it, lit
-// where the deck has the other side and dark where it has not, and the first cards a run is offered, which lack none
-// (content/first-offer.ts). The words on a card are the independent witness: what they speak of, the sign says.
+// where the deck has the other side and dark where it has not and the card does little alone, and the first cards a run is
+// offered, none of them dark (content/first-offer.ts). The words on a card are the independent witness: what they speak of, the sign says.
 
 import { describe, expect, it } from "vitest";
 import type { CardOffer, GameState, RunState } from "../../../packages/core/src/index.ts";
@@ -21,7 +21,7 @@ const said = (card: CardKey, x: Deck): string[] =>
   signsOf({ card, tier: 0 }, has(x)).map((s) => (s.lit ? `${s.need}: lit by ${[...new Set([...s.makes, ...s.uses])].join(", ")}` : `${s.need}: dark, nothing ${s.lacks} it`));
 
 describe("the sign of what a card works with", () => {
-  // Eleven cards over three decks: the starter's alone, one that makes Heat and brings cows, one that uses both.
+  // Ten cards over three decks: the starter's alone, one that makes Heat and brings cows, one that uses both.
   const NONE: Deck = {};
   const MAKERS: Deck = { cards: ["coal_shovel", "cowhand", "mail_car"] };
   const USERS: Deck = { cards: ["steam_hammer", "stampede", "whistle_stop"] };
@@ -32,13 +32,11 @@ describe("the sign of what a card works with", () => {
     ["pressure_cooker", ["heat: dark, nothing uses it"], ["heat: dark, nothing uses it"], ["heat: lit by Steam Hammer"]],
     // It doubles Heat: one card has to make it and another to use it.
     ["runaway_boiler", ["heat: dark, nothing makes it"], ["heat: dark, nothing uses it"], ["heat: dark, nothing makes it"]],
-    // It waits for Heat to be spent.
-    ["steam_curtain", ["heat: dark, nothing makes it"], ["heat: dark, nothing spends it"], ["heat: dark, nothing makes it"]],
     ["stampede", ["cows: dark, nothing makes it"], ["cows: lit by Cowhand"], ["cows: dark, nothing makes it"]],
     // A cow is good on any carriage: what brings one has a sign beside a card that counts them, and never a dark one.
     ["cowhand", [], [], ["cows: lit by Stampede"]],
     // One half brings a cow, the other counts them: either side is a partner.
-    ["stock_pen", ["cows: dark, nothing makes it"], ["cows: lit by Cowhand"], ["cows: lit by Stampede"]],
+    ["stock_pen", [], ["cows: lit by Cowhand"], ["cows: lit by Stampede"]],
     ["whistle_stop", ["draws: dark, nothing makes it"], ["draws: lit by Coal Shovel, Mail Car"], ["draws: dark, nothing makes it"]],
     ["full_freight", [], [], []],
   ])("of %s", (card, none, makers, users) => {
@@ -59,20 +57,35 @@ describe("the sign of what a card works with", () => {
   it("names a card held twice once, and is lit beside both halves of a pair where it needs both", () => {
     expect(said("steam_hammer", { cards: ["coal_shovel", "coal_shovel", "hot_box"] })).toEqual(["heat: lit by Coal Shovel, Hot Box"]);
     expect(said("runaway_boiler", { cards: ["coal_shovel", "steam_hammer"] })).toEqual(["heat: lit by Coal Shovel, Steam Hammer"]);
+    // It waits for Heat to be spent, and Slow Roast only counts it.
+    expect(said("steam_curtain", { cards: ["coal_shovel", "slow_roast", "steam_hammer"] })).toEqual(["heat: lit by Coal Shovel, Slow Roast, Steam Hammer"]);
+    expect(said("steam_curtain", { cards: ["coal_shovel", "slow_roast"] })).toEqual([]);
+  });
+
+  // Regression (a player's look, 2026-12-24): a Hot Box, 6 Block where a Brace gives 5, wore the same dark sign as a Pressure
+  // Valve, which does nothing at all without Heat, and so did 36 of 59 dark ones on 99 pages.
+  it("is dark only on a card that does no more alone than a Headbutt or a Brace", () => {
+    const dark = (...cards: readonly CardKey[]): readonly CardKey[] => cards.filter((k) => signsOf({ card: k, tier: 0 }, has({})).some((s) => !s.lit));
+    // Played, they give more than a starting card for their energy.
+    expect(dark("hot_box", "branding_iron", "friction", "steam_curtain", "well_done", "handful_of_coal", "milk_run", "cattle_prod")).toEqual([]);
+    // One half needs nobody: it brings a cow or a card, or makes the Heat it uses.
+    expect(dark("stock_pen", "hay_wagon", "calving_season", "porter", "slow_roast")).toEqual([]);
+    // 5 damage of a Steam Hammer, 4 of a Scalding Jet and the 2 Block of a coupled Pressure Cooker are what she has already.
+    const idle: readonly CardKey[] = ["pressure_valve", "firebox_blast", "coal_shovel", "steam_hammer", "scalding_jet", "pressure_cooker", "round_up", "stampede", "whistle_stop"];
+    expect(dark(...idle)).toEqual(idle);
   });
 
   // The words are written from the same acts by other code: a new act or count that says "Heat" and is on no side here fails by the card's name.
-  // Well Done makes the Heat it spends, so it waits for nothing.
   it.each<[Need, RegExp]>([
     ["heat", /\bHeat\b/],
     ["cows", /\b(?:each|every) cow\b|with a cow aboard|cow climbs aboard another/i],
     ["draws", /\bextra card/],
     ["flags", /\bFlagged foe/],
-  ])("is on every card whose words speak of it, and in a bare deck it is dark on no other: %s", (need, words) => {
+  ])("is on every card whose words speak of it, in a deck that holds one of each: %s", (need, words) => {
+    const all = holdsOf(CARD_KEYS.map((card) => ({ card, tier: 0 })), [], []);
     for (const tier of [0, 1]) {
-      const dark = CARD_KEYS.filter((k) => signsOf({ card: k, tier }, has({})).some((s) => s.need === need && !s.lit));
-      const speaks = CARD_KEYS.filter((k) => k !== "well_done" && words.test(dataWords({ key: k, ...CARDS[k] }, tier).replaceAll("\n", " ")));
-      expect(dark, `tier ${tier}`).toEqual(speaks);
+      const speaks = CARD_KEYS.filter((k) => words.test(dataWords({ key: k, ...CARDS[k] }, tier).replaceAll("\n", " ")));
+      expect(speaks.filter((k) => !signsOf({ card: k, tier }, all).some((s) => s.need === need && s.lit)), `tier ${tier}`).toEqual([]);
     }
   });
 });
@@ -84,7 +97,7 @@ describe("the first cards a run is offered", () => {
   const lacking = (run: RunState, offers: readonly CardOffer[]): string[] => offers.filter((o) => lacksSome(o, holds(run))).map((o) => o.card);
   const rolled = (run: RunState, n: number): readonly CardOffer[] => rollCardOffer(game, { ...structuredClone(run), seed: seed(n) }, rngKeys.offer(encounterKey(fight("a1_gate"), { act: 1, day: 1 })), "normal");
 
-  it("lack nothing the deck has none of, whatever Buck brought", () => {
+  it("are none of them idle for want of what the deck has none of, whatever Buck brought", () => {
     const { run } = paid(1);
     for (const brought of [null, ...BUCKS_CARDS.flat()]) {
       const deck = brought === null ? run.deck : { ...run.deck, [run.nextCardUid]: { ...Object.values(run.deck)[0]!, uid: run.nextCardUid, card: card(brought) } };

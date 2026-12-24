@@ -27,7 +27,7 @@ import { GOES, paceOf } from "./going.ts";
 import { KEYS_AT, useKeysGoOn } from "./keys.ts";
 import { Tag, PriceTag, press } from "./kit.tsx";
 import { PLATE, benchLay, shopLay } from "./near.ts";
-import { NearCar, Reach, Rolls, Trader, WARE, comeTo, placed, useArrives } from "./near.tsx";
+import { NearCar, RISES, Reach, Rolls, Trader, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import { Offered, needsOf } from "./needs.tsx";
 import { RemovalBench, SaleBench, openAt, outOver, removalOf, sellsOf } from "./outs.tsx";
 import type { Model, Shape } from "./shape.tsx";
@@ -224,7 +224,7 @@ function CardWare(props: { readonly face: CardFaceView; readonly needs: readonly
   const short = useTip({ title: `${cardLabel(face)} costs ${price}`, line: `You have ${gold}.` }, over);
   const place = `card:${props.uid}`;
   if (props.sold) return <Sold name={cardLabel(face)} at={place} x={r.x + r.w / 2} y={r.y + props.tag} />;
-  const rises = props.phone ? 4 : 18;
+  const rises = RISES[props.phone ? "phone" : "desk"];
   const inside = (
     <>
       <Reach by={card} h={r.h} rises={rises} />
@@ -289,7 +289,7 @@ function FittingWare(props: { readonly relic: { readonly relic: string; readonly
 const ON_PLATE = { boxSizing: "border-box", overflow: "hidden", background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 6, whiteSpace: "normal", fontFamily: "var(--font-body)", letterSpacing: "normal", wordSpacing: "normal", textTransform: "none" } as const;
 
 const FittingPicture = (props: { readonly relic: string; readonly r: Rect }) => (
-  <span data-forward="" aria-hidden="true" style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h, ["--rises" as string]: "-10px" }}>
+  <span data-forward="" aria-hidden="true" style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h, ["--rises" as string]: `${-RISES.desk}px` }}>
     <Art artKey={`relic/${props.relic}`} w={Math.round(props.r.w)} h={Math.round(props.r.h)} fit="contain" style={{ objectPosition: "50% 100%" }} />
   </span>
 );
