@@ -12,6 +12,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   goodSilver: ["politeCough", "looseOne", "oneWithButtons", "goodBoots"],
   greenThumb: ["stillTicking", "heaveHo", "pinkie", "milkTeeth"],
   halfABridge: ["bootScraper", "goodSilver", "politeCough", "goodBoots"],
+  handMeDown: ["itchyPalm", "whip", "sorryGun", "goodRiddance"],
   heaveHo: ["pinkie", "milkTeeth", "greenThumb", "oneWithButtons"],
   idleHands: ["pinkie", "milkTeeth", "hatStand", "mother"],
   itchyPalm: ["ticklishBit", "nip", "sling", "giveAHand"],

@@ -73,6 +73,8 @@ What she is for and why she works so. How her body is built is not said here: it
 | Things there want one to four hands | It is their mass; and she takes only what she can hold because she cannot stay. |
 | A signal | Somebody close by calls us, and we can fall past. |
 | What a choice promised comes an act later | Whoever it is falls the same way as we do and has to catch up. |
+| A hand can be away for some days | An arm of hers comes off at its root as it was joined on, lives on what blood is in it, and has small engines in its wrist; it falls the same way as she does and catches up. |
+| Never the last hands | With no more hands than she can raise at once she would meet a ship with an arm hanging idle. |
 | Struck harder on the first turn (seen) | They knew our course, and came in at full speed. |
 | One hand fewer on the first turn (tired) | An arm has worked all night or is away. |
 | Nothing on the first turn (unseen) | They took us for one of theirs, or were looking elsewhere. |
@@ -178,6 +180,11 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | The Sentry Again (`blanketBack`) | The sentry whom we left food and blankets now guards our way, and owes us. |
 | The Dock Master Again (`armBack`) | The dock master who had our arm wants it again, and has brought his surgeon. |
 | The Teacher (`register`) | The teacher of the children we waved to: they have run off to Viviston to be like us, and work its mirrors. |
+| A Bet (`bet`) | A Melk crew has nothing to do before the siege closes, and wants to know whether their new engines pull off a hand of ours; the hand stays out on their bow for two days. |
+| Two Gangs (`gangs`) | The Melk are gangs, each with its own debts, and two of them have the same address: ours. The one whose ship we do not hold strips the other, takes the crew, and leaves the hull. |
+| An Arm in the Cargo (`sprout`) | Feedstock is what arms are grown from; it only has to be kept cold, and one container was not. |
+| The Captain You Beat (`hisPiece`) | The part is the last piece of his ship there is; without it he has no claim to a new one. |
+| Bait (`bait`, and its pages `baitOne`, `baitTwo`, `baitAll`, `baitBlast`) | A Melk trap for whoever is hungry enough: three stacks have to be good, or nobody would touch the fourth. |
 
 Whoever comes aboard by "somebody" at a signal is drawn from everybody still to be met. So no signal may describe the one who comes: they are a stowaway, a survivor, a passenger.
 
