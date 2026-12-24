@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { cubiclesIn, keys, racksIn, RULES } from "../fight/engine.ts";
 import { resultOf } from "../fight/door.ts";
 import type { State } from "../fight/types.ts";
-import { allowed, board, end, K, press } from "./board.ts";
+import { allowed, ask, board, end, K, press } from "./board.ts";
 
 const stows = (s: State, every = false): string[] => keys(K, s, every).filter((k) => k.startsWith("stow:"));
 const arm = (s: State, id: string) => s.arms.find((a) => a.id === id);
@@ -66,4 +66,21 @@ test("a wreck that is stowed pays like one that is held, with the cubicle it is 
   expect(resultOf(K, { ...t, over: "won" }).wrecks).toMatchObject([{ foe: "picket", at: to }]);
   const out = press(t, `grab:a0:${id}`);
   expect([arm(out, "a0")?.on, racksIn(out).has(id)]).toEqual([id, false]);
+});
+
+test("a hand that breaks a ship with its last grip as the turn ends keeps the wreck for a turn, unless its card says that it slips", () => {
+  // The wreck slipped out of it in the same moment, and nothing had said so (asked for so, 2026-12-24).
+  const at = (hand: string, hull: number): State => board({ hand: [hand, "palm"], foes: [{ kind: "picket", hull }, { hull: 90, pull: 90, acts: [] }], on: { a0: "f1" } });
+  const has = (s: State): [number | undefined, string | undefined] => { const a = s.arms.find((q) => q.id === "a0"); return [a?.grip, s.things.find((x) => x.id === a?.on)?.kind]; };
+  const kept = end(at("palm:1", 1));
+  expect(has(kept)).toEqual([1, "wreck"]);
+  // It has its act there, and what holds no longer than that goes as ever.
+  expect(keys(K, kept).some((k) => k.startsWith("stow:"))).toBe(true);
+  expect(kept.things[0]?.left).toBeNull();
+  expect(has(end(kept))).not.toEqual([1, "wreck"]);
+  // One that breaks nothing slips, and one with more tires as ever.
+  expect(end(at("palm:1", 50)).foes[0]).toMatchObject({ kind: "picket", hull: 49 });
+  expect(ask(end(at("palm:1", 50))).holders("f1")).toEqual([]);
+  expect(has(end(at("palm:3", 1)))).toEqual([2, "wreck"]);
+  expect(end(at("coatHooks", 1)).things.map((x) => [x.kind, x.left])).toEqual([["wreck", RULES.drift - 1]]);
 });
