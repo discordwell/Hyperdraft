@@ -30,6 +30,8 @@ import { wayStyle } from "./skin/way-line.ts";
 import type { RoadView } from "./view.ts";
 import { WayLine } from "./way-line.tsx";
 import { list } from "../../mechanics/road.ts";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 /** What the run came to, in one line: where it ended. */
 export const endedWords = (won: boolean, run: RunView): string => (won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}.`);
@@ -49,7 +51,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
   const relics = run.relics.map(r => <Relic key={r.relic} relic={r} size={kept.size} />);
   return (
     <Place box={props.box} open={sea} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} goes={late ? gone : null} {...(sea && !(won && late) ? {} : { picture: pictureOf(won ? "won" : lostTo(foe), run.act) })} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
-      <style>{roadStyle + wayStyle}</style>
+      <style>{grows(roadStyle + wayStyle)}</style>
       <div data-late="">
         {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
           <span className="display" style={over}>
@@ -63,14 +65,14 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
         <div style={{ position: "absolute", left: 64, right: 64, bottom: 34, display: "grid", gap: 22 }}>
           <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
             <div style={{ flex: "none" }}>
-              <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
-              <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
+              <h1 className="display" style={{ margin: 0, fontSize: asText(64), lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
+              <p style={{ margin: "8px 0 0", fontSize: asText(22), color: "var(--pale)" }}>
                 {endedWords(won, run)}
               </p>
             </div>
             <Why />
             <span style={{ flex: 1 }} />
-            <div style={{ flex: "none", display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
+            <div style={{ flex: "none", display: "grid", justifyItems: "end", gap: 6, fontSize: asText(18) }}>
               {kept.over && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, width: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
               <RunDeal />
               <EndLine />
@@ -149,7 +151,7 @@ export function DeckPack(props: { readonly cards: number; readonly send: Send<Sh
 }
 
 /** What put the light out, over the water: the foe that struck last, or everyone in the fight when it was no foe's blow. */
-const ABOVE: CSSProperties = { position: "absolute", right: 64, top: 40, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: 28, textShadow: shadowText };
+const ABOVE: CSSProperties = { position: "absolute", right: 64, top: 40, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: asText(28), textShadow: shadowText };
 
 function Relic(props: { readonly relic: RunView["relics"][number]; readonly size: number }) {
   const tip = useTip({ title: props.relic.name, line: props.relic.text }, { page: `r:${props.relic.relic}` });

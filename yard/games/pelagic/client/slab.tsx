@@ -5,6 +5,7 @@
 
 import { useMemo } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DRAWINGS } from "./later.tsx";
 import type { PgFace } from "./shape.tsx";
@@ -20,16 +21,16 @@ const BEAST = { w: 92, h: 66 } as const;
 const SMALL = { words: 15, w: 60, h: 44 } as const;
 
 export const SLAB_CSS = `
-[data-slab] { position: relative; display: grid; grid-template-columns: ${BEAST.w}px minmax(0, 1fr); column-gap: 10px; align-items: center; box-sizing: border-box; width: 100%; height: 100%; min-height: 92px; padding: 11px 20px 17px 14px; color: var(--ink); text-align: left; }
+[data-slab] { position: relative; display: grid; grid-template-columns: ${BEAST.w}px minmax(0, 1fr); column-gap: 10px; align-items: center; box-sizing: border-box; width: 100%; height: 100%; min-height: 92px; padding: calc(11px + 20px * var(--text-more, 0)) 20px calc(17px + 26px * var(--text-more, 0)) 14px; color: var(--ink); text-align: left; }
 [data-slab] > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 [data-slab] > :not(img) { position: relative; }
-[data-slab] h4 { margin: 0; display: flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: 18px; line-height: 1.05; font-weight: 700; letter-spacing: 0; }
+[data-slab] h4 { margin: 0; display: flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: ${asText(18)}; line-height: 1.05; font-weight: 700; letter-spacing: 0; }
 [data-slab] [data-slab-name] { margin-right: auto; }
 [data-slab] [data-cost], [data-slab] [data-cost] > span:first-child { flex-direction: row !important; align-items: center !important; }
-[data-slab] p { margin: 3px 0 0; font-size: ${WORDS}px; line-height: 1.17; text-wrap: pretty; }
-[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: 8px 14px 12px 9px; }
-[data-slab][data-small] h4 { font-size: 15px; }
-[data-slab][data-small] p { margin-top: 1px; font-size: ${SMALL.words}px; }
+[data-slab] p { margin: 3px 0 0; font-size: ${asText(WORDS)}; line-height: 1.17; text-wrap: pretty; }
+[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: calc(8px + 14px * var(--text-more, 0)) 14px calc(12px + 18px * var(--text-more, 0)) 9px; }
+[data-slab][data-small] h4 { font-size: ${asText(15)}; }
+[data-slab][data-small] p { margin-top: 1px; font-size: ${asText(SMALL.words)}; }
 `;
 
 /** `seed`: which of the stones; `n`: how many of the card she has. */

@@ -147,6 +147,11 @@ const letter = (hard: boolean): number => (hard ? 4 : 3);
  * on (`players`, 2026-12-23: 230 health at 63, 439 at 60).
  */
 const onHer = (each: number): number => Math.min(10, Math.floor(each / 10));
+/**
+ * The pots stand and there is nobody for them to fall on. Regression (2026-12-24, somebody's whole evening): both Crawlers were
+ * down before the pots, and the place went on promising half her landing on them.
+ */
+const nobodyInFront = (es: EncSim): boolean => theirs(es).every((uid) => kindOf(es, "brute").includes(uid));
 /** The pots in the row: each of them gets half of what she lands on them. */
 const POTS = { name: "the pots", share: 1 / 2 } as const;
 /** A Greedygut at his dinner. */
@@ -486,7 +491,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     thing: "pots",
     sign: (_, at) => {
       const each = at === null || at.s.cards.length === 0 ? 0 : landingUntold(at.es, at.s, null, POTS).deals;
-      return figure(null, each === 0 ? [{ does: "strikes", n: HALF }, { does: "costs" }] : [strikes(each), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
+      const on = at !== null && nobodyInFront(at.es) ? [strikes(0)] : null;
+      return figure(null, each === 0 ? [...(on ?? [{ does: "strikes" as const, n: HALF }]), { does: "costs" }] : [...(on ?? [strikes(each)]), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
     },
     allFight: true,
     pays: [{ pays: "tip" }],

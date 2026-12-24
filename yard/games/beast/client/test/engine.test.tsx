@@ -51,7 +51,7 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
   p.unseen = unseen;
   // SCP-173's room is these tests' big thing and two small ones: its third moth (2026-12-22) stays out.
   if (key === "room_173") encOf(s).enemies.splice(3);
-  // The two chairs' room is their plain END TURN over a full cage. Its Night Guard would shut the door himself at once
+  // The two chairs' room is their plain END TURN over a full cage. Its Site Security would shut the door himself at once
   // (2026-12-23), so he asks nothing here.
   if (key === "chairs") for (const [uid, foe] of Object.entries(cageOf(s).foes ?? {})) if (foe.ask === "guard") delete (cageOf(s).foes as Record<string, unknown>)[uid];
   return s;
@@ -121,7 +121,7 @@ function expectEndsKept(s: BeastState): readonly EndOffer[] {
   return ends;
 }
 
-/** Two office chairs frightened into the cage and twelve bars up against their twelve push, a night guard loose: the door shuts on two. */
+/** Two Researchers frightened into the cage and twelve bars up against their twelve push, a Site Security loose: the door shuts on two. */
 function twoChairs(relics: readonly TrophyKey[] = []): BeastState {
   const s0 = fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"], 4, "regular", relics);
   let s = act(s0, playKey(s0, "surprise", thing(s0, "chair", 0))).state;
@@ -132,7 +132,7 @@ function twoChairs(relics: readonly TrophyKey[] = []): BeastState {
 }
 
 /**
- * The owner's fight (LN155, LN156): The Tenant, a Hall Moth alone, on Hard, run seed 3919102971. The opening the owner
+ * The owner's fight (LN155, LN156): The Tenant, a D-Class alone, on Hard, run seed 3919102971. The opening the owner
  * played on the pen, on the cage: two Surprise! take the moth four past its nerve, so it runs in pushing 8, and Put Up
  * Bars stands 6 bars against it. The cage is 2 short. Two Ducks stay in hand.
  */
@@ -403,14 +403,14 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     expect([4, 3].map(grey).map(({ f, s }) => takesBack({ s }, `play:${f.hand[1]}`))).toEqual([false, true]);
   });
 
-  // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.
-  it("calls the two moths Hall Moth 1 and Hall Moth 2, on the page and in the log, and the statue by its name alone", () => {
+  // The number was a thing's place among all that came in, so the two moths were D-Class 2 and D-Class 3.
+  it("calls the two moths D-Class 1 and D-Class 2, on the page and in the log, and the statue by its name alone", () => {
     const s = fightOf("room_173", STARTER, ["surprise", "surprise", "surprise", "hello"]);
     const named = (o: BeastObs): readonly string[] => (o.screen.view === "encounter" ? (o.screen.mech![CAGE] as unknown as CageView).things.map((t) => t.name) : []);
-    expect(named(engine.observe(s))).toEqual(["SCP-173", "Hall Moth 1", "Hall Moth 2"]);
+    expect(named(engine.observe(s))).toEqual(["SCP-173", "D-Class 1", "D-Class 2"]);
     const moth = thing(s, "moth", 1);
-    // The button that plays it says the same name (a first-time player, 2026-12-22: "no Hall Moth 1").
-    expect(engine.name(engine.observe(s), playKey(s, "surprise", moth))).toMatch(/ on Hall Moth 2$/);
+    // The button that plays it says the same name (a first-time player, 2026-12-22: "no D-Class 1").
+    expect(engine.name(engine.observe(s), playKey(s, "surprise", moth))).toMatch(/ on D-Class 2$/);
     let at: BeastState = s;
     const lines: string[] = [];
     for (let i = 0; i < 3; i++) {
@@ -419,8 +419,8 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
       at = a.state;
       if (cageOf(at).inCage.includes(moth)) break;
     }
-    expect(lines.join("\n")).toContain("Hall Moth 2");
-    expect(lines.join("\n")).not.toContain("Hall Moth 3");
+    expect(lines.join("\n")).toContain("D-Class 2");
+    expect(lines.join("\n")).not.toContain("D-Class 3");
   });
 });
 

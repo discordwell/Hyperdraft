@@ -29,7 +29,7 @@ const events = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x
 const toldHim = (blocks: readonly EventBlock[]): boolean => {
   const all = events(blocks);
   const end = all.findIndex((e) => e.e === "encounterEnded" || e.e === "runEnded");
-  return all.slice(0, end < 0 ? undefined : end).some(reveals);
+  return all.slice(0, end < 0 ? undefined : end).some((e) => reveals(e));
 };
 
 /** One card in his hand that, played or spent before the turn ended as it did, closes the case or keeps him on his feet. */

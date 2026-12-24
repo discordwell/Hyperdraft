@@ -168,7 +168,7 @@ function Run(props: Props) {
     <>
       <KerbBar {...props} />
       <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 48, top: 30, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />
@@ -420,7 +420,7 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
     );
   const lies = stands === null ? { art: cutOut(who), w: Math.round(px * 0.9), h: Math.round(px * 0.6), turn: 172 } : { art: standing, w: Math.round(px * PERSON_CANVAS.aspect), h: px, turn: 82 };
   return (
-    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
+    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: stands === null ? lies.w : px * 0.62, height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: lies.w, height: lies.h, transform: `translate(-50%, -50%) rotate(${lies.turn}deg)` }}>
         <Art artKey={lies.art} w={lies.w} h={lies.h} fit="contain" />
       </span>

@@ -2,6 +2,7 @@
 // the page's marks are the turn's own signs with the row as laid, so they move as a card is laid and lifted; a thing wears
 // one mark, its worst, and its hover says each; every kind of sign has a look and words a player reads.
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { Log, LogEntry } from "../../../../packages/shell/src/game.ts";
@@ -15,7 +16,8 @@ import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { SIGN, SeamTaken, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { INK } from "../skin.tsx";
 import { courseNow, courseOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -65,8 +67,10 @@ describe("the signs on the page", () => {
   it("draw what a foe holds over the course before a card is laid, and its own sign in place of it once the Work makes one", () => {
     const foe = (ask: string, more: object) => ({ uid: 7, name: "", front: true, lit: true, night: false, snaps: 0, ask, ...more });
     expect(signsNow({ blocks: [{ at: 0 }], foes: [foe("watch", { at: 3, next: 2 }), foe("bearer", { from: 3, to: 5 }), foe("shell", {})] })).toEqual([{ foe: 7, kind: "lit", on: { block: 3 } }, { foe: 7, kind: "covers", on: { block: 3, to: 5 } }]);
-    // His spear is up: the block is as lit, and its hover says that a card laid there draws nothing yet.
-    expect(signsNow({ blocks: [], foes: [foe("watch", { at: 3, next: 2, up: true })] })).toEqual([{ foe: 7, kind: "raised", on: { block: 3 } }]);
+    // His spear is up: a card laid under his lamp draws nothing this turn, so the block wears nothing (2026-12-24).
+    expect(signsNow({ blocks: [], foes: [foe("watch", { at: 3, next: 2, up: true })] })).toEqual([]);
+    // A rock's block has the ore marked that is hers if she fells it from there; one with none in it has its mark in the turn it rolls.
+    expect(signsNow({ blocks: [], foes: [foe("pebble", { at: 2 }), foe("pebble", { at: 1, n: 3 })] })).toEqual([{ foe: 7, kind: "faces", on: { block: 1 }, n: 3 }]);
     const pick = signsNow({ blocks: [], foes: [foe("household", { at: 3 })] });
     expect(pick.map((s) => s.kind)).toEqual(["laid-pick"]);
     expect(each([...pick, { foe: 7, kind: "pick", on: { block: 3 }, n: 24 }]).map((s) => [s.kind, s.n])).toEqual([["pick", 24]]);
@@ -153,6 +157,12 @@ describe("a Work as it is replayed", () => {
     const kinds = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).map((x) => x.kind);
     expect([kinds(0), signs[lowered]?.on]).toEqual([expect.arrayContaining(["covers", "lowers"]), { block: 3, to: 5 }]);
     expect(kinds(lowered + 1)).not.toContain("covers");
+  });
+
+  // As asked, 2026-12-24: the ore a foe digs is no harm to her.
+  it("counts the ore a foe will dig in plain ink, not in the colour of harm", () => {
+    const html = renderToStaticMarkup(<SeamTaken n={1} />);
+    expect([html.includes("−"), html.includes("var(--plate)"), html.includes(INK.rose)]).toEqual([true, true, false]);
   });
 
   it("marks on the seam the ore the Mason's Break will shake loose, in her green, and counts the seam up as it does", () => {

@@ -14,6 +14,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { Point, Rect, Size } from "../game.ts";
 import type { DragStore } from "./drag.ts";
 import { designPoint, designRect, drags } from "./drag.ts";
@@ -34,8 +35,8 @@ const COMES_IN = { of: 0.3, least: 14 } as const;
 /** The points a curve is drawn through. */
 const STEPS = 40;
 
-/** The arrow as it stands. `shape`: all of it but its edge; `edge`: the line round it, which lies on no part of the shape; `whole`: where it has come out of nothing; `turn`: which way its head points, in radians. */
-export type Arrow = { readonly shape: string; readonly edge: string; readonly whole: Point; readonly turn: number };
+/** The arrow as it stands. `shape`: all of it but its edge; `edge`: the line round it, which lies on no part of the shape; `head`: what of the page its head lies in, and nothing of the line but its end; `whole`: where it has come out of nothing; `turn`: which way its head points, in radians. */
+export type Arrow = { readonly shape: string; readonly edge: string; readonly head: string; readonly whole: Point; readonly turn: number };
 
 const n = (x: number): string => String(Math.round(x * 100) / 100);
 const HALF = Math.atan(HEAD.broad / 2 / HEAD.long);
@@ -75,8 +76,11 @@ export function arrowOf(from: Point, to: Point, small = false): Arrow {
     const back = (EDGE * k - more) / Math.sin(HALF), tip = { x: to.x - way.x * back, y: to.y - way.y * back };
     return `M${[...side(1), tip, ...[...side(-1)].reverse()].map((p) => `${n(p.x)} ${n(p.y)}`).join("L")}Z`;
   };
+  const along = (p: Point, by: number, off: number): string => `${n(p.x + way.x * by - way.y * off)} ${n(p.y + way.y * by + way.x * off)}`;
+  const [behind, broad] = [-EDGE * k - 0.5, (HEAD.broad / 2) * k + 3];
+  const head = `M${along(base, behind, broad)}L${along(to, 2, broad)}L${along(to, 2, -broad)}L${along(base, behind, -broad)}Z`;
   // The edge goes half a px under the shape, so no page is seen between the two.
-  return { shape: outline(0), edge: outline(EDGE * k) + outline(-0.5 * k), whole: on(1 / 3).at, turn: Math.atan2(way.y, way.x) };
+  return { shape: outline(0), edge: outline(EDGE * k) + outline(-0.5 * k), head, whole: on(1 / 3).at, turn: Math.atan2(way.y, way.x) };
 }
 
 /** Whom what is said of a blow is said of: the box he is marked by, and how far along the page the arrow comes from. */
@@ -127,11 +131,16 @@ const aimTip = new TipStore();
  * point stands on a place a key chose, null where nothing there takes the card. `rests`: the place chosen with no drag, for a
  * card that is up, and `mouse`: where a mouse came onto it, which the point goes on with. `sent`: where
  * the point stands and not at the pointer, over a place that sends the card on to another. In px of the page it lies over.
+ * `under`: the element of the page it is drawn in instead, so that numbers and signs lie over its line. Its head never lies
+ * under any: that is drawn here over it. Regression (2026-12-24): over a foe's sign, or over a small card a page showed at the
+ * place, the arrow ended in no head.
  */
-export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly on: (over: string) => Point | null; readonly sent?: (over: string, pointer: Point) => Point | null; readonly rests?: string | null; readonly mouse?: Point | null; readonly small: boolean; readonly inks?: AimInks; readonly store?: DragStore }) {
+export function AimLayer(props: { readonly uid: number; readonly from: Point; readonly on: (over: string) => Point | null; readonly sent?: (over: string, pointer: Point) => Point | null; readonly rests?: string | null; readonly mouse?: Point | null; readonly small: boolean; readonly inks?: AimInks; readonly under?: HTMLElement; readonly store?: DragStore }) {
   const store = props.store ?? drags;
   const ref = useRef<SVGSVGElement>(null);
-  const [edgeRef, shapeRef, fades] = [useRef<SVGPathElement>(null), useRef<SVGPathElement>(null), useRef<(SVGLinearGradientElement | null)[]>([])];
+  /** Each drawn twice where its head is drawn apart (`under`): in the whole of it, and in the head. */
+  const [edges, shapes, fades] = [useRef<(SVGPathElement | null)[]>([]), useRef<(SVGPathElement | null)[]>([]), useRef<(SVGLinearGradientElement | null)[]>([])];
+  const [headRef, cutRef] = [useRef<SVGSVGElement>(null), useRef<SVGPathElement>(null)];
   const latest = useRef(props);
   /** Where on the page it lies: measured as it is drawn anew, never as the pointer moves. */
   const lies = useRef<Point>({ x: 0, y: 0 });
@@ -151,12 +160,16 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
     // the raised card's upper edge was lit, and took the card, with no arrow to it.
     const seen = to === null ? 0 : stands !== null ? 1 : Math.max(0, Math.min(1, (from.y - to.y) / (WHOLE * (small ? PHONE : 1))));
     svg.toggleAttribute("data-holds", stands !== null);
-    svg.style.opacity = String(seen);
-    svg.style.color = stands === null ? (inks?.ink ?? "var(--paper)") : (inks?.on ?? "var(--focus)");
+    for (const el of [svg, headRef.current]) {
+      if (el === null) continue;
+      el.style.opacity = String(seen);
+      el.style.color = stands === null ? (inks?.ink ?? "var(--paper)") : (inks?.on ?? "var(--focus)");
+    }
     if (to === null || seen === 0) return;
-    const { shape, edge, whole } = arrowOf(from, to, small);
-    edgeRef.current?.setAttribute("d", edge);
-    shapeRef.current?.setAttribute("d", shape);
+    const { shape, edge, head, whole } = arrowOf(from, to, small);
+    for (const el of edges.current) el?.setAttribute("d", edge);
+    for (const el of shapes.current) el?.setAttribute("d", shape);
+    cutRef.current?.setAttribute("d", head);
     for (const fade of fades.current) for (const [name, value] of [["x1", from.x], ["y1", from.y], ["x2", whole.x], ["y2", whole.y]] as const) fade?.setAttribute(name, n(value));
   };
   useLayoutEffect(() => void (mouse.current = props.mouse ?? null), [props.mouse, props.rests]);
@@ -164,6 +177,10 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
     latest.current = props;
     const { x, y } = designRect(ref.current?.parentElement ?? null);
     lies.current = { x, y };
+    if (headRef.current !== null) {
+      const here = designRect(headRef.current.parentElement);
+      headRef.current.style.translate = `${n(x - here.x)}px ${n(y - here.y)}px`;
+    }
     paint();
   });
   useLayoutEffect(() => {
@@ -180,8 +197,8 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
       aimTip.set(null);
     };
   }, [store]);
-  const [edge, ink] = [`aim-edge-${props.uid}`, `aim-ink-${props.uid}`];
-  return (
+  const [edge, ink, cut] = [`aim-edge-${props.uid}`, `aim-ink-${props.uid}`, `aim-head-${props.uid}`];
+  const whole = (
     <svg ref={ref} data-arrow={props.uid} aria-hidden="true" style={LIES}>
       <defs>
         {[[edge, "var(--ink)"], [ink, "currentColor"]].map(([id, colour], i) => (
@@ -191,9 +208,24 @@ export function AimLayer(props: { readonly uid: number; readonly from: Point; re
           </linearGradient>
         ))}
       </defs>
-      <path ref={edgeRef} data-edge="" fillRule="evenodd" fill={`url(#${edge})`} />
-      <path ref={shapeRef} fill={`url(#${ink})`} />
+      <path ref={(el) => void (edges.current[0] = el)} data-edge="" fillRule="evenodd" fill={`url(#${edge})`} />
+      <path ref={(el) => void (shapes.current[0] = el)} fill={`url(#${ink})`} />
     </svg>
+  );
+  if (props.under === undefined) return whole;
+  return (
+    <>
+      {createPortal(whole, props.under)}
+      <svg ref={headRef} data-arrow-head="" aria-hidden="true" style={LIES}>
+        <clipPath id={cut}>
+          <path ref={cutRef} />
+        </clipPath>
+        <g clipPath={`url(#${cut})`}>
+          <path ref={(el) => void (edges.current[1] = el)} fillRule="evenodd" fill="var(--ink)" />
+          <path ref={(el) => void (shapes.current[1] = el)} fill="currentColor" />
+        </g>
+      </svg>
+    </>
   );
 }
 

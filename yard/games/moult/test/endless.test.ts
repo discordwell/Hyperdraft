@@ -67,10 +67,10 @@ type Stand = { readonly goods: readonly number[]; readonly hand: ReadonlyMap<Car
 function standOf(s: GameState): Stand | null {
   const enc = encOf(s)!, { screen } = observe(game, s);
   if (enc.pending !== null || screen.view !== "encounter") return null;
-  const v = viewOf(screen)!, m = enc.mech!["moult"] as unknown as { raps: Record<number, number>; again: number; twice: number; milk: readonly unknown[]; dropped: number; things: { shod?: number } }, { statuses: on } = enc.player;
+  const v = viewOf(screen)!, m = enc.mech!["moult"] as unknown as { raps: Record<number, number>; again: number; twice: number; milk: readonly unknown[]; dropped: number; moultsNow: number }, { statuses: on } = enc.player;
   const goods = [
     s.run.hp, s.run.favors?.length ?? 0, enc.player.energy, v.shell, on.grit, v.holds, v.limbs, v.cast, v.stand?.hp ?? 0, v.eyes, v.slip, Math.min(MOST_OWN, v.moult.left), m.again, m.twice, m.milk.length, m.dropped,
-    -on.exposed, -on.shaken, -on.bleeding, -v.owed, -v.due, -screen.incoming.total, -enc.piles.exhausted.length, -(m.things.shod ?? 0),
+    -on.exposed, -on.shaken, -on.bleeding, -v.owed, -v.due, -screen.incoming.total, -enc.piles.exhausted.length, -Math.min(1, m.moultsNow),
   ];
   return { goods, hand: new Map(enc.piles.hand.map((h) => [h.uid, m.raps[h.uid] ?? 0])), can: new Set(legalActions(game, s).map((l) => l.key)) };
 }
