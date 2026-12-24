@@ -89,7 +89,7 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
   // The case his press folded it in, until its first turn is over.
   const [folded, setFolded] = useState<string | null>(null);
   if (!first && folded !== null) setFolded(null);
-  const out = first && dealt && folded !== m.enc.case.id && snap.undoDepth === 0 && snap.staging.spend.length === 0;
+  const out = first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0;
   useEffect(() => {
     if (!out || !m.live) return;
     const press = (e: PointerEvent | KeyboardEvent) => {

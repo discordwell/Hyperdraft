@@ -13,6 +13,7 @@ import { BETWEEN } from "../../src/shared/app/parts.ts";
 import type { DrawerKind, Store } from "../../src/shared/app/store.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
+import { WayBack } from "../../src/shared/ui/WayBack.tsx";
 import { WikiLayer } from "../../src/shared/wiki/Panel.tsx";
 import { wiki } from "../../src/shared/wiki/store.ts";
 import { Drawers } from "../../src/run/drawers/Drawers.tsx";
@@ -34,6 +35,7 @@ type Over = { readonly name: string; readonly opens: (s: Store) => void; readonl
 const OVERS: readonly Over[] = [
   ...(Object.keys(DRAWERS) as DrawerKind[]).map((kind): Over => ({ name: kind, opens: (s) => s.openDrawer(kind), open: (s) => s.getSnapshot().drawer !== null, draws: () => createElement(Drawers, { kind }) })),
   { name: "a thing picked up", opens: (s) => s.pickUp("x"), open: (s) => s.getSnapshot().pickedUp !== null, draws: () => createElement(InHand, { actionKey: "x", label: "It", press: "TAKE IT", children: null }) },
+  { name: "the way back", opens: (s) => s.openWay(true), open: (s) => s.getSnapshot().wayOpen, draws: () => createElement(WayBack, { frame: phoneFrame() }) },
   { name: "the wiki", opens: () => wiki.open(null), open: () => wiki.isOpen(), draws: () => createElement(WikiLayer) },
 ];
 
@@ -42,13 +44,17 @@ const FINGER = { pointerType: "touch", pointerId: 7, button: 0, clientX: 700, cl
 describe("a press beside what lies over a page", () => {
   it.each(OVERS.map((o) => [o.name, o] as const))("%s: goes with the press's click, and not before", async (_, over) => {
     const { store } = testStore();
-    store.load(firstTurnSession(noir, "somebodys_been_in_her_room", { hard: true, seed: 1 }));
+    // A turn he has begun, with a card raised.
+    store.load(firstTurnSession(noir, "somebodys_been_in_her_room", { seed: 1 }));
     store.timeline.finish();
-    const hand = store.getSnapshot().obs!.screen;
-    if (hand.view !== "encounter") throw new Error("not a case");
-    store.select(hand.hand[0]!.uid);
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play")!.key);
+    store.timeline.finish();
+    const at = store.getSnapshot().obs!.screen;
+    if (at.view !== "encounter") throw new Error("not a case");
+    store.select(at.hand[0]!.uid);
     const was = JSON.stringify([store.getSnapshot().obs, store.getSnapshot().selected]);
     over.opens(store);
+    expect(over.open(store)).toBe(true);
     const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: phoneFrame() }, over.draws())));
     expect(page.of("div").filter((d) => d["data-beside"] !== undefined), "one place beside it").toHaveLength(1);
     await page.press("data-beside", "", { ...FINGER, timeStamp: 5000 });

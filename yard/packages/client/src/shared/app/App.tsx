@@ -32,6 +32,7 @@ import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
 import { Corner, signOf, signsOf } from "../ui/Corner.tsx";
 import { Undo, undoThere } from "../ui/Undo.tsx";
+import { WayBack } from "../ui/WayBack.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { Front } from "../../run/Title.tsx";
@@ -236,6 +237,11 @@ export function App() {
         e.preventDefault();
         return;
       }
+      if (s.wayOpen && e.key === "Escape") {
+        store.openWay(false);
+        e.preventDefault();
+        return;
+      }
       // What lies open over the page goes before anything on it.
       if (s.drawer !== null && e.key === "Escape") {
         store.openDrawer(null);
@@ -354,7 +360,7 @@ export function App() {
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
       // Nor are the game's wiki, the corner's signs, what they open over the page, and UNDO, which takes back what is being told.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-beside], .undo-press") !== null) return;
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-beside], [data-region=way-back], .undo-press") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
@@ -411,6 +417,7 @@ export function App() {
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
       <Corner />
       {snap.screen !== "encounter" && <Undo frame={f} />}
+      {snap.wayOpen && <WayBack frame={f} />}
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       {run !== null && snap.screen !== "encounter" && <run.Flights />}

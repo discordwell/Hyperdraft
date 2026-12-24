@@ -6,13 +6,13 @@
 
 import type { Difficulty } from "@yard/core";
 import type { Past, RunEnd, Streak } from "../../../../shell/src/session/past.ts";
-import { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, runKeptOf, withRun } from "../../../../shell/src/session/past.ts";
+import { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, runKeptOf, withRun, withoutRun } from "../../../../shell/src/session/past.ts";
 import { firstPast as firstPastOf, storedPast as storedPastOf, writePast as writePastOf } from "../../../../shell/src/session/save.ts";
 import { namespaceOf } from "../../../../shell/src/game.ts";
 import type { KeyValueStore } from "../../../../shell/src/session/save.ts";
 
 export type { Past, RunEnd, Streak };
-export { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, withRun };
+export { DIFFICULTIES, DIFFICULTY_NAME, NO_PAST, withRun, withoutRun };
 
 /** This game's name in the browser's storage: its keys are `yard.noir.*` (keys.ts STORAGE_PREFIX). */
 const NS = namespaceOf("noir");
