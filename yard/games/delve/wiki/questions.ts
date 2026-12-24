@@ -1386,7 +1386,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-act-one",
       q: "Is Act 1 any harder on Hard?",
-      a: `Yes, a little. A won fight heals ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and the boss and the foes of a Hard fight have ${TOUGHER}% more health. Every other foe is the same as on Regular.`,
+      a: `Yes, a little. A won fight heals ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and the boss and the foes of a Hard fight have ${TOUGHER}% more health. In An Old Tunnel the Root Gnawer is there a turn sooner and does nothing in it. Every other foe is the same as on Regular.`,
       also: ["What is different on Hard in the first act?", "Does Hard change anything in Act 1?", "Is the first act harder on Hard?", "What does Hard change in Act 1?", "Is Act 1 harder on Hard?", "Why does Hard only talk about Acts 2 and 3?"],
     },
   ],

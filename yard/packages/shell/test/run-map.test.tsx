@@ -39,6 +39,15 @@ function opened(): { readonly store: ReturnType<typeof testStore>["store"]; read
 const tip = (word: string, says?: string) => (says === undefined ? word : `${word}: ${says}`);
 
 describe("the map of branching paths", () => {
+  it("on a way that is only looked back at lays no stop over the next, however many rows an act has", () => {
+    const rows = 14, stops = Array.from({ length: rows }, (_, i) => ({ id: `s${i}`, kind: "fight", row: i }));
+    const map: MapFacts = { stops, paths: stops.slice(1).map((s, i) => [stops[i]!.id, s.id]), kinds: MAP.kinds, at: null };
+    const geo = (walked: boolean) => mapGeometry(map, { w: 345, h: 240 }, { legend: false, direction: "across", walked });
+    const apart = (g: ReturnType<typeof geo>) => g.at("s1").x - g.at("s0").x;
+    expect(geo(true).stop).toBeLessThanOrEqual(apart(geo(true)));
+    expect(geo(false).stop, "where a stop is pressed it is a finger's").toBeGreaterThanOrEqual(44);
+  });
+
   it("draws every stop with its kind's word, every path, and the stops open now as the page's actions", () => {
     const { store, keys } = opened();
     const open = { a: keys[0]!, b: keys[1]! };
