@@ -8,7 +8,7 @@ import { fresh, pairs, road, struck, VERSION } from './road.mjs'
 import { hung } from '../grid/board/hangs.js'
 import { dull } from '../grid/shadow/captain.mjs'
 import { shipIn } from '../grid/shadow/ships.mjs'
-import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
+import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TAKEN, TURNED, WRECK, YARD } from './table.mjs'
 
 const TOYS = ['shadow'], RUNS = 100, MOST = 9000
 const toys = await Promise.all(TOYS.map(async (id) => ({ id, rules: await import(`../grid/${id}/rules.mjs`), words: (await import(`../grid/${id}/words.mjs`)).WORDS })))
@@ -51,6 +51,14 @@ for (const { id, rules, words } of toys) {
       assert.ok(rules.legal(s).length, `${f}: nothing can be done`); assert.equal(v.me.hullMax, 12); assert.equal(v.me.hull, 7); assert.ok(v.hand.some((c) => c.id === 'jammed'), `${f}: what was taken is not in the first hand`)
     }
     for (const c of new Set([...Object.keys(T.cards), ...Object.values(all.REFITTED)])) { const s = begin(fights[0], { deck: [...deck, c], taken: [c] }); assert.ok(rules.see(s).hand.some((q) => q.id === c), `${c} was taken and is not there`); rules.legal(s) }
+  })
+  test(`${id}: an act may have several who hold its end: one is drawn for each run, it is known from the first step, and it is whom she meets`, () => { // the owner, 2026-12-23: "multiple act bosses to give players some variety"
+    const lasts = [...new Set(T.acts.flatMap((a) => a.end))], R = road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }), met = new Set()
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = R.start(seed, 'hard'), end = s.chart.end; met.add(end); assert.ok(lasts.includes(end)); assert.equal(road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }).start(seed, 'hard').chart.end, end, 'the same run has the same one')
+      if (seed < 4) { const there = goes(R, s, (v) => v.stop.kind === 'end', dice(seed, 'end')); if (there) { assert.equal(there.chart.end, end); assert.equal(R.stopAt(there).id, end) } }
+    }
+    assert.equal(met.size, lasts.length, 'each of them comes up')
   })
   test(`${id}: what a fight took from her hull is kept with it, and a run without it still opens`, () => {
     let hurt = 0
@@ -170,10 +178,10 @@ test('in quiet water a card is refitted, hull is mended, a jam is cleared, and t
   const s = { ...to(D, 'quiet', 2), hull: 5 }, t = press(D, s, `refit:${a}`), v = D.see(t); assert.equal(n(v.then, a), n(s, a) - 1); assert.equal(n(v.then, b), n(s, b) + 1); assert.equal(v.watches.left, QUIET.watches - QUIET.refit.watches); assert.equal(n(D.see(press(D, t, 'not:0')).then, a), n(s, a))
   assert.equal(D.see(press(D, s, 'mend')).then.hull, 5 + QUIET.mend.hull); const j = { ...s, deck: [...s.deck, 'jammed'] }; assert.equal(n(D.see(press(D, j, 'clear')).then, 'jammed'), 0); assert.deepEqual([...has(D, { ...s, hull: s.of }, 'mend'), ...has(D, s, 'clear')], [])
 })
-test('at the last of her hull there is a way back that costs something: a ship broken up, or plates for steel; and no watch goes into what turning her will cost', () => {
+test('at the last of her hull there is a way back that costs something: a ship broken up, or steel at a foundry, as much at once as one likes; and no watch goes into what turning her will cost', () => {
   const s = { ...to(R, 'quiet', 2), hull: 2 }, ship = s.deck.find(R.isShip), { then } = R.see(press(R, s, `strip:${ship}`)); assert.equal(then.hull, 2 + QUIET.strip.hull); assert.equal(then.deck.length, s.deck.length - 1); assert.ok(QUIET.strip.hull < QUIET.mend.hull)
   const whole = R.see(press(R, { ...s, hull: s.of }, `strip:${ship}`)).then; assert.equal(whole.hull, s.of); assert.equal(whole.deck.length, s.deck.length - 1) // a card that is in the way goes, hurt or not
-  const y = { ...to(R, 'yard', 2), hull: 2, steel: 2 * YARD.plates.price }, twice = press(R, y, 'plates:more', 'plates:more'), t = R.see(twice).then; assert.deepEqual([t.hull, t.steel], [2 + 2 * YARD.plates.hull, 0]); assert.deepEqual(has(R, twice, 'plates:'), ['plates:less'])
+  const y = { ...to(R, 'yard', 2), hull: 2, steel: 2 * YARD.plates.price }, twice = press(R, y, 'plates:more', 'plates:more'), t = R.see(twice).then; assert.deepEqual([t.hull, t.steel], [2 + 2 * YARD.plates.hull, 0]); assert.deepEqual(has(R, twice, 'plates:'), ['plates:less', 'plates:0', 'plates:1']); assert.deepEqual(press(R, y, 'plates:2').want, twice.want)
   for (let seed = 1; seed < 60; seed++) { const q = to(R, 'quiet', seed), other = has(R, q, 'next:')[0]; if (!other || q.hull < q.of) continue; assert.deepEqual(has(R, press(R, q, other), 'mend'), []); return }
 })
 test('what lies in a wreck stands on the map, it costs hull to take it and nothing to leave it, and a part she has by then is never offered: a card lies there', () => {
@@ -234,17 +242,27 @@ test('a run of an older build comes back the same where everything in it is stil
   for (const gone of [{ v: 0 }, { deck: ['nobody'] }, { parts: ['nothing'] }, { chart: { ...s.chart, end: 'gone' } }, { fight: {} }, { chart: undefined }]) assert.equal(old(gone), null, JSON.stringify(gone))
   assert.equal(R.migrate({}), null); assert.equal(R.migrate(null), null)
   const bare = { ...s, v: 6, chart: { ...s.chart, rows: s.chart.rows.map((row) => row.map(({ part, card, ...q }) => q)) } }, on = (q) => q.chart.rows.flat().filter((q) => q.kind === 'wreck'), now = R.migrate(bare); assert.equal(now.v, VERSION); assert.ok(on(now).every((q) => q.part || q.card)); assert.deepEqual(R.migrate(bare), now) // until 6 nobody knew what lay in a wreck
-  const won = ends(R, to(R, 'captain', 7), 5), { offer, one: { parts: [part], crew }, ...here } = won.here, seven = { ...won, v: 7, here: { ...here, one: { cards: offer, part, crew } }, want: { one: 'card:1' } }; assert.deepEqual(R.migrate(seven), won) // until 7 he left one thing of all of it
+  const won = ends(R, to(R, 'captain', 7), 5), { offer, one: { parts: [part], crew }, ...here } = won.here, was = (n) => Math.floor(n * 20 / 3), seven = { ...won, v: 7, steel: was(won.steel), here: { ...here, won: { ...here.won, steel: was(here.won.steel) }, one: { cards: offer, part, crew } }, want: { one: 'card:1' } }; assert.deepEqual(R.migrate(seven), won) // until 7 he left one thing of all of it
+})
+test('a run saved while 20 steel bought 3 hull has as much in the steel of today, rounded up and never down, on the map and in a wreck too; a foundry asks what it asks today, and what was pointed at there stays if she can pay it', () => {
+  const now = (n) => Math.ceil(n * 3 / 20), nine = (s, more) => R.migrate({ ...s, v: 9, ...more })
+  for (const [was, is] of [[0, 0], [1, 1], [20, 3], [90, 14], [132, 20]]) assert.equal(nine(to(R, 'quiet', 2), { steel: was }).steel, is)
+  const s = to(R, 'yard', 2), here = { ...s.here, stock: s.here.stock.map((q) => ({ ...q, price: 90 })), goods: s.here.goods.map((q) => ({ ...q, price: 50 })), rebuild: 25, plates: 20, strike: 30 }, buys = [s.here.goods[0].id], rich = nine(s, { hull: 5, steel: 200, here, want: { buys, plates: 2 } })
+  assert.deepEqual([rich.v, rich.steel, rich.here, rich.want], [VERSION, 30, s.here, { buys, plates: 6 }]); assert.equal(R.see(rich).then.hull, 11); assert.equal(nine(s, { hull: 10, steel: 200, here, want: { plates: 1 } }).want.plates, 2)
+  const short = Math.floor((s.here.goods[0].price - 1) * 20 / 3); assert.deepEqual(nine(s, { hull: 5, steel: short, here, want: { buys, next: 0 } }).want, { next: 0 })
+  const rows = s.chart.rows.map((row) => row.map((q) => (q.kind === 'wreck' ? { ...q, part: undefined, card: undefined, instead: undefined, steel: 20 } : q))); for (const q of nine(s, { here, chart: { ...s.chart, rows } }).chart.rows.flat()) if (q.kind === 'wreck') assert.equal(q.steel, 3)
+  const w = to(R, 'wreck'), finds = nine(w, { here: { ...w.here, finds: [{ steel: 20 }, ...w.here.finds.slice(1)] } }).here.finds; assert.deepEqual(finds, [{ steel: 3 }, ...w.here.finds.slice(1)])
+  const won = ends(R, to(R, 'captain', 7), 5); assert.equal(nine(won, { here: { ...won.here, won: { ...won.here.won, steel: 20 } } }).here.won.steel, now(20))
 })
 // (23 December: a stranger's Boarding Pod took a Gunship, and in the next fight "the taken one was simply gone".)
-// (23 December: over every wreck hung an empty claw, "Taken: 10 steel".)
+// (23 December: over every wreck hung an empty claw, "Taken" and its steel.)
 test('as many claws of their own as ships were taken, and none where none was', () => {
   for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
 })
 test('each ship of theirs that is taken brings steel when the fight is won, and nothing when it is lost', () => {
   const s = to(R, 'fight'), has = { deck: ['boat', 'boat'] }, begins = () => { const f = full.start(1, 'road.picket', 'hard', has); for (const q of f.foes) { q.held = 3; shipIn(f, 'boat', [q.x, q.y - 1]); Object.assign(f.ships.at(-1), { on: q.id, boards: q.id, boarded: 1 }) } return f }
   const taken = full.step(begins(), 'end').state; assert.deepEqual(full.see(taken).prizes, ['flight', 'gunboat'])
-  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + 20); assert.equal(two.here.won.steel, FIGHT.steel + 20); assert.deepEqual(two.here.won.prizes, ['flight', 'gunboat'])
+  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + 2 * TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + 2 * TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight', 'gunboat'])
   const lost = R.stands(s, { ...taken, ended: 0 }, true); assert.equal(lost.end, 'lost'); assert.equal(lost.steel, s.steel)
 })
 test('of a refitted card the page knows what is new and what is gone', () => {
