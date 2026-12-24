@@ -19,7 +19,7 @@ export class Aura {
   /** `size`: of the window. She is read when she has stood there for two seconds: the doors of her back are shut by then. */
   look(size: string, bow: Spot, stern: Spot, now: number): void {
     if (size !== this.size) { this.size = size; this.since = now; this.taken = known.get(size) ?? this.taken; } if (known.has(size)) return;
-    if (/* the fight still comes out of the dark, or its ships come */ comesStill() || this.canvas() === null) this.since = now; if (now - this.since < 2) return; this.since = now;
+    if (this.canvas() === null || /* the fight still comes out of the dark, or its ships come */ comesStill()) this.since = now; if (now - this.since < 2) return; this.since = now;
     // What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame.
     setTimeout(() => requestAnimationFrame(() => {
       const c = this.canvas(); if (c === null || c.width < 2) return; const box = c.getBoundingClientRect(), field = fieldOfPicture(c, UNIT); if (field.box[0] >= field.box[2]) return;
