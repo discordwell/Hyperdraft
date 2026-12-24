@@ -61,6 +61,8 @@ export const ATTR = {
   /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it is over a place that takes the card (ui/AimLayer.tsx). */
   arrow: "data-arrow",
   drop: "data-drop",
+  /** On a drop target that goes by the pointer ("pointer"), and not by the middle of what is held over it (ui/drag.ts). */
+  dropBy: "data-drop-by",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
   veil: "data-veil",
   /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */

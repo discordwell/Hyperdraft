@@ -4,7 +4,9 @@ import { P, random } from './palette.ts';
 import { both, box, cord, egg, group, loft, mesh, plate, ring, rod, soot, weather, type Pt } from './materials.ts';
 import { ground, poolOfLight } from './pictures.ts';
 import { bendLeg, contact, joint, player, reach } from './blocking.ts';
-import { hand } from './limbs.ts';
+import { limbs } from './limber.ts';
+import { besideHer, byHer, inBlue, offHerBoard } from './velvet.ts';
+import { settle } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import { batches } from './batches.ts';
 
 // The front at first light. A low sun behind the
@@ -96,61 +98,52 @@ function hold(s:Stage) {
   }
 }
 
-// Braid over the seams of her own long velvet coat. Cuff rings, a high
-// rolled collar and a speaking tube at the jaw, no service insignia.
+// Her own long coat in a navy's blue: a row of brass down either side of its buttons, boards with fringes on her
+// shoulders and a speaking tube at the jaw, no service insignia. All of it goes with the part of her it is on.
 function uniform(v:T.Group) {
-  const crown=joint(v,'crown');
-  const coat=group(crown.parent!);
-  loft(coat,P.dusk,[[24,9.4,7],[29,6,6],[33,6.42,6.11]],.82,.01);
-  loft(coat,P.brass,[[32.3,6.5,6.2],[33,6.54,6.24]],.82);
-  for(const d of both) {
-    const shoulder=group(coat,d*9,26,0);
-    shoulder.rotation.z=-d*.27;
-    box(shoulder,P.blue,0,0,0,8.1,2.64,11,1.2);
-    for(let i=0;i<7;i++) {
-      const x=3.07-i*.95;
-      cord(shoulder,i%2?P.brass:P.bronze,[[x,1,-4],[x,1.57,0],[x,1.38,4],[x,.42,5.47],[x,-1.42,5.69]],.4);
-    }
-    for(let i=0;i<3;i++) cord(coat,i%2?P.aged:P.brass,[
-      [d*11,25,5],[d*9,20-i,8],[d*7.8,19-i,8.77],[d*5.5,22,9.08]],.32);
-    const wrist=group(joint(v,'fore'+d));
-    for(let j=0;j<3;j++) ring(wrist,P.brass,0,15+j*1.49,0,2.79,j===1?.5:.26,true);
-    weather(wrist,22,-79);
-    for(let j=0;j<6;j++) {
-      const y=23-j*3.43,z=[8.6,8.7,8.57,7.56,6.57,6.18][j]!;
-      egg(coat,P.brass,d*4.34,y,z,.75,.74,.58);
-      cord(coat,P.aged,[[0,y-.51,z],[d*2.51,y-.67,z+.32],[d*4.4,y,z]],.21);
-    }
+  const by=limbs(v), on=(part:string) => group(joint(v,part));
+  inBlue(v);
+  const coat=on('body');
+  by.pinned(coat,[0,0,0]);
+  for(let j=0;j<5;j++) for(const d of both) {
+    const x=1.5+d*(5.2-.35*j), y=77-j*4.1;
+    egg(coat,P.brass,x,y,by.front('figure',x,y,1.6)+.2,.95,.95,.6);
   }
-  cord(coat,P.bronze,[[0,29,6.91],[0,24,9.14],[0,16,9.15],[0,10,7.56],[0,1,7.44]],.21);
-  weather(coat,39,-27);
-  const phones=group(crown);
-  rod(phones,P.deep,[6,-1,.22],[9,-1,.22],3.45);
-  rod(phones,P.nickel,[8.5,-1,.22],[9.44,-1,.22],2.92);
-  rod(phones,P.blue,[9.43,-1,.22],[9.87,-1,.22],2.54);
-  rod(phones,P.ion,[9.87,-1,.22],[9.98,-1,.22],.68);
-  cord(phones,P.tyre,[[8,-1,0],[8,4,0],[5,9,0],[0,10.44,0],[-6,8,0],[-8,-1,0]],.64);
-  cord(phones,P.nickel,[[9,-2.5,.41],[9,-4,4],[6,-5,7],[3,-5.7,8]],.21);
-  egg(phones,P.tyre,3,-5.7,8,1.75,.69,.85);
-  weather(phones,20,-62);
+  for(const d of both) {
+    const shoulder=on('body');
+    by.pinned(shoulder,[d*8.3+1.3,81,-1.4+d*-.8],[0,-.5,-d*.38]);
+    box(shoulder,P.blue,0,0,0,7.6,1.5,6.4,.7);
+    for(let i=0;i<7;i++) cord(shoulder,i%2?P.brass:P.bronze,[[d*(3.6-i*.9),1,-3],[d*(3.6-i*.9),1.2,0],[d*(3.6-i*.9),1,3],[d*(3.7-i*.9),-1.6,3.7]],.42);
+    for(let i=0;i<8;i++) rod(shoulder,i%2?P.brass:P.aged,[d*4,.5,-3.2+i*.9],[d*4.7,-2.8,-3.2+i*.9],.34);
+    weather(shoulder,22,-79);
+  }
+  const phones=on('crown');
+  by.pinned(phones,[1.4,90.6,-1],[0,-.6,0]);
+  rod(phones,P.deep,[4.4,0,0],[6,0,0],2.5);
+  rod(phones,P.nickel,[5.9,0,0],[6.4,0,0],2);
+  rod(phones,P.ion,[6.4,0,0],[6.6,0,0],.6);
+  cord(phones,P.tyre,[[5.1,1,0],[4.7,3,0],[2.7,4.7,0],[-.4,5,0],[-3.4,3.8,0],[-4.6,1.4,0]],.5);
+  cord(phones,P.nickel,[[5.8,-1.8,.4],[5.2,-4.6,3.4],[1.4,-5.4,6.4]],.18);
+  egg(phones,P.tyre,1.2,-5.4,6.6,1,.6,.65);
 }
 
-// The control column and both grips live in the same space as the
-// wrists. Seat the fingers round each handle as the yoke banks left.
+// Two levers come up out of the column to where her hands are, in her own
+// measure, and her fingers lie over their knobs.
 function controls(v:T.Group) {
-  const column=group(joint(v,'stance'));
-  rod(column,P.shadow,[-28,16,19],[-28,54,19],3.21);
-  rod(column,P.nickel,[-28,42,19],[-28,54,19],2.31);
-  rod(column,P.iron,[-38,53,9],[-18,52,29],2);
+  const column=besideHer(v), by=limbs(v);
+  by.reach(1,[14,66,14],[-9,60,22]);
+  by.reach(-1,[-19,68,4],[-28,62,10]);
+  for(const d of both) for(const finger of [0,1,2,3]) for(const part of ['a','b']) by.turn(`curl${finger}${part}${d}`,0,0,.62);
+  settle(v);
+  const of=(name:string) => new T.Vector3(...byHer(v,joint(v,name).getWorldPosition(new T.Vector3()).toArray()));
+  box(column,P.shadow,-20,24,15,13,44,11,1.4);
+  box(column,P.iron,-20,45.6,15,14.4,2.4,12.4,.8);
   for(const d of both) {
-    const x=-28+10*d, z=19+10*d;
-    rod(column,P.iron,[x,51.7,z],[x,64,z],1.64);
-    rod(column,P.tyre,[x,55,z],[x,63,z],1.95);
-    rod(column,P.brass,[x,63,z],[x,64,z],2.1);
-    egg(column,P.vigil,x,64,z,1.32,.91,1.32);
-    reach(v,d,d>0?[4,51,20]:[-23,52,-2],[x+1.36,59,z]);
-    joint(v,'fist'+d).visible=false;
-    hand(group(column,x,59,z+1.08),P.boot,false,.94);
+    // Under her palm: between her wrist and her knuckles.
+    const {x,y,z}=of('fist'+d).lerp(of('curl1a'+d),.72), foot:Pt=[-20+d*3.4,46,15+d*2.4];
+    rod(column,P.nickel,foot,[x,y-3.4,z],.95);
+    rod(column,P.brass,[foot[0],46,foot[2]],[foot[0],47.6,foot[2]],2);
+    egg(column,P.vigil,x,y-2.6,z,2.1,1.9,2.1);
   }
   weather(column,55);
 }
@@ -187,13 +180,8 @@ function dash(s:Stage) {
 export function pilot(s:Stage) {
   dawn(s,true);
   hold(s);
-  const v=player(s,'velvet',-.18,-3.85,1.37,5.95);
-  const head=joint(v,'crown');
-  head.parent!.rotation.y=-.52;
-  head.parent!.updateMatrix();
-  head.rotation.set(.068,-.41,-.135);
-  joint(v,'board').visible=false;
-  for(const d of both) joint(v,'sleeve'+d).position.set(7.82*d,24,0).applyMatrix4(head.parent!.matrix);
+  const v=player(s,'velvet',.1,-3.7,1.37,6.1);
+  offHerBoard(v);
   uniform(v);
   controls(v);
   dash(s);

@@ -1,9 +1,13 @@
 // What stands over a page of the run: the story's pictures, a seam between two acts, a scene of the map or a won run's
 // ending, and a rest the run went straight on from. They may stand over the first fight, so the page has them from its
 // start (laid.tsx), and a page behind them asks whether they still play (`overPictures`).
+//
+// Which endings he has seen over his runs is kept by this browser under the game's own key, as the shell keeps his last runs
+// (session/past.ts); it is never sent.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -12,11 +16,12 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { SCENE_MIDDLE } from "./art.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
-import { bibleScene, pictureOf } from "./slice.tsx";
+import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import { OnTail, Tail } from "./way-on.tsx";
@@ -80,6 +85,52 @@ export function storyEnding(o: Observation | null, ending: EndingKey | null): re
   return [...bibleScene(ending), ...bibleScene("a4-page")];
 }
 
+/** What this browser has seen him win, by id; it held more once, and those stay in it unread. */
+const DONE_KEY = "yard.only-skating.done";
+const ENDING_ID: Readonly<Record<EndingKey, string>> = { "a4-free": "free", "a4-down": "down" };
+function readDone(): readonly string[] {
+  try {
+    const x: unknown = JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]");
+    return Array.isArray(x) ? x.filter((i): i is string => typeof i === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeDone(ids: readonly string[]): void {
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify(ids));
+  } catch {
+    // No storage: the pictures say it from this run alone.
+  }
+}
+
+/** Those he has seen as its pictures came up; this one is put among them. */
+function useSeenEndings(ending: EndingKey | null): readonly string[] {
+  const [seen] = useState(readDone);
+  const id = ending === null ? null : ENDING_ID[ending];
+  useEffect(() => {
+    if (id !== null && !seen.includes(id)) writeDone([...seen, id]);
+  }, [seen, id]);
+  return seen;
+}
+
+/** Whether the gods' mark still burns in the last picture of this ending, until he has seen the run where the signs go out. It is all that says there is another. */
+export const markBurns = (ending: EndingKey | null, seen: readonly string[]): boolean => ending === "a4-down" && !seen.includes(ENDING_ID["a4-free"]);
+
+/** The mark's middle and its width, in shares of that picture's width and height: the Hands on the concrete. */
+const BURNS = { x: 0.88, y: 0.615, wide: 0.18 } as const;
+/** How wide the whole picture is in a window that cuts it (Art.tsx `cover`), and where its left and its top edge lie: the mark stays on its sign however much is cut. */
+const WHOLE = "max(100cqw, 100cqh * 16 / 9)", LEFT = `(100cqw - ${WHOLE}) * ${SCENE_MIDDLE[0]}`, TOP = `(100cqh - ${WHOLE} * 9 / 16) * ${SCENE_MIDDLE[1]}`;
+function Mark(props: { readonly moves: boolean }) {
+  const { x, y, wide } = BURNS;
+  return (
+    <span aria-hidden="true" style={{ position: "absolute", inset: 0, containerType: "size", overflow: "hidden", pointerEvents: "none" }}>
+      <span data-mark-burns="" style={{ position: "absolute", left: `calc(${LEFT} + ${WHOLE} * ${x - wide / 2})`, top: `calc(${TOP} + ${WHOLE} * ${((y * 9) / 16 - wide / 2).toFixed(4)})`, width: `calc(${WHOLE} * ${wide})`, aspectRatio: "1", background: "radial-gradient(closest-side, var(--game-uv), transparent)", opacity: 0.7, ...(props.moves ? { animation: "end-mark 1.9s ease-in-out infinite alternate" } : {}) }} />
+      {props.moves && <style>{"@keyframes end-mark { from { opacity: .12; } to { opacity: .95; } }"}</style>}
+    </span>
+  );
+}
+
 /**
  * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time (story-page.tsx);
  * CONTINUE goes on, a press on the picture too, and after the last the page is the player's. The core keeps the scene until
@@ -90,11 +141,12 @@ export function SceneOver(props: Props) {
   const m = props.model;
   const pictures = overPictures(m);
   const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
+  const picture = pictures[n], ending = m.ending ?? null, burns = markBurns(ending, useSeenEndings(ending)), store = useStore();
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
   if (picture === undefined) return null;
-  const { seam, scenes } = roadPictures(m);
+  const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
+  const front = burns && picture.picture === scenePictureKey("a4-down", 2) ? { front: <Mark moves={level !== "off" && !store.clock.frozen()} /> } : {};
   const onGo = (): void => {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
@@ -103,7 +155,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={picture} n={n} level={levelOf(m.shell.settings.motion)} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={{ ...picture, ...front }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />

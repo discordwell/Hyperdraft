@@ -26,6 +26,8 @@ import { mechOf } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
 import { ahead, playLooked } from "../would.ts";
 
+/** A trick of each kind. */
+const FOUR = ["kickflip", "five_o", "windmill", "nose_grab"] as const;
 const HAND = ["kickflip", "smith", "five_o", "ollie", "brace"] as const;
 const dealt = (difficulty: Difficulty): GameState => plantHand(game, fightOf(game, fight("a3-collection"), [...HAND, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty }), [...HAND]);
 
@@ -72,6 +74,12 @@ describe.each([[[1728, 934]], [[844, 390]]] as const)("Lord Alabaster's collecti
     const played = does(s, `play:${kick}`), on = await page(played, size);
     expect(pieces(on)).toMatchObject({ flip: `loose ${n}`, spin: `up ${n}` });
     expect(pieces(await page(does(played, "endTurn:ride"), size))).toMatchObject({ flip: `down ×${COLLECTION.counts}`, spin: `up ${n}` });
+  });
+  // Regression (played by mouse, 2026-12-24): with the last piece off its chain, all those over her head said 0.
+  it("says on a piece over her what it hits for once none hangs any more", async () => {
+    const all = [...FOUR], s = plantHand(game, fightOf(game, fight("a3-collection"), [...all, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty: "hard" }), all);
+    const loose = all.reduce((at, card) => does(at, `play:${uidOf(at, card)}`), s), n = pieceHits(true);
+    expect(pieces(await page(loose, size))).toEqual({ spin: `loose ${n}`, grind: `loose ${n}`, hands: `loose ${n}`, flip: `loose ${n}` });
   });
 });
 

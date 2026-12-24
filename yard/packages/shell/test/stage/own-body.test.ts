@@ -127,6 +127,20 @@ describe("a body that goes and falls by itself", () => {
     expect(Math.abs(plain.home)).toBeLessThan(1);
   });
 
+  it("stands on over them where it has come to, on the page that says so, without a step", () => {
+    const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true }), lands = 1200, END = lands + 1250;
+    d.place(scene(CAST), 0);
+    d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: "blow", weight: "medium" }, 800, lands - 800, []);
+    d.beat({ beat: "hit", who: "hero", amount: 2, blocked: false, by: "medium", ends: true, pause: 200 }, lands, 1250, []);
+    const foe = d.rigs.get("foe")!, x = (t: number) => foe.slot.at(t) + foe.side * foe.lunge.at(t), there = x(END), then = scene(CAST);
+    d.place({ ...then, figures: then.figures.map((f) => (f.id === "foe" ? { ...f, feet: { ...f.feet, x: there }, over: true as const } : f)) }, END);
+    for (const t of [0, 100, 400, 2000]) {
+      expect(x(END + t)).toBeCloseTo(there, 0);
+      expect(d.toldOf(foe, END + t)).toMatchObject({ over: 1 });
+      expect(d.toldOf(foe, END + t)?.steps).toBeUndefined();
+    }
+  });
+
   it("is told how long it has been falling, and is gone from the stage no later than any other", () => {
     const gone = [{}, BODY].map((env) => {
       const m = mount(CAST, { env, prune: true });

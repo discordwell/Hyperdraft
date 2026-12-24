@@ -100,10 +100,13 @@ describe("what stands over a foe", () => {
         for (const uid of said.filter((x) => x.turn === turn).map((x) => x.uid)) came.push({ turn, uid, n: ride.bill.blows.find((b) => b.uid === uid)?.n ?? 0 });
         for (const e of encounterOf(o)!.enemies) {
           const { html, says } = over(o, e, REST), n = /data-blow-does="grows" data-blow-does-n="(\d+)"/.exec(html)?.[1];
+          // Whose turn comes later has its number, and what he hits for in the words of that.
+          const later = /On turn (\d+) he hits for (\d+)\./.exec(says);
+          if (later !== null) expect([n, signs(html).find((x) => x.is === "spares")!.line.includes(later[0]!)], f).toEqual([undefined, true]);
           if (html.includes('data-blow="') || n === undefined) continue;
           expect(html, f).toContain('data-chip-glyph="spares"');
           if (says.includes(`Next turn he hits for ${n}.`)) said.push({ turn: turn + 1, uid: e.uid as number, n: Number(n) });
-          else expect(says, f).toMatch(new RegExp(`(On turn \\d+ he|Next turn it) hits for ${n}\\.`));
+          else expect(says, f).toContain(`Next turn it hits for ${n}.`);
         }
         const r = step(g, s, legalActions(g, s).find((l) => (l.key as string) === END.ride)!.action);
         if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${f}: she cannot ride on`);

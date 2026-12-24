@@ -39,7 +39,7 @@ import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Bill } from "./bill.ts";
 import type { Best, Left } from "./counted.ts";
-import type { Diary } from "./diary.ts";
+import type { Diary, Stood } from "./diary.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -312,6 +312,8 @@ export type Model = {
   /** The stops of this act where the place's own trick came off. */
   readonly came?: readonly string[];
   readonly left?: Left | null;
+  /** The fight the run ended in, for its last page (stood.ts). */
+  readonly stood?: Stood | null;
   /** What is said of a run just lost (hindsight.ts). */
   readonly hindsight?: string | null;
   readonly shell: ShellState;
@@ -359,6 +361,8 @@ export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) =>
 /** Figure ids: one per figure, stable while it stands (LN331). A Bailiff who comes in mid-fight has the uid the pack gives him. */
 export const FIG = {
   hero: "hero" as FigureId,
+  /** She on a run's last page (stood.ts), where she comes in there anew. */
+  last: "last" as FigureId,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
 /** What the foe on the stage under this name is, in the fight as a cue finds it. */
