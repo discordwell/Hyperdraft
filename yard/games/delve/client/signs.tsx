@@ -25,23 +25,23 @@ import { enamel } from "./enamel.ts";
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
- * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
- * the one a Great Digger has cracked, the one The King's staff has, the one a Hall Miner stands
+ * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, the one
+ * a rock with ore in it faces, the one a Great Digger has cracked, the one The King's staff has, the one a Hall Miner stands
  * on, and the two in the shadow of The King's house, or, while it lies, the one it kicks and the two of its next step.
  *
  * As asked, 2026-12-24, after a stranger who asked what a boulder with no number on block 3 would do to her: "A block on which
- * nothing happens this turn wears no sign this turn." So the block a Fieldstone will roll down wears its mark in the turn it
- * rolls, a lamp whose spear is up lights none, and a block the staff broke open has its rim while a blow comes up there
+ * nothing happens this turn wears no sign this turn." So the block a rock will roll down wears its mark in the turn it
+ * rolls (one with ore in it has the ore marked on that block in the others: felled from there, it is hers), a lamp whose spear is up lights none, and a block the staff broke open has its rim while a blow comes up there
  * (`Slab`). What is drawn there all the same is a foe's own body or thing, or what a card laid there now would meet.
  */
-type Now = "staffed" | "trodden" | "lit" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "cracked" | "shaded" | "foot-next" | "gassed";
+type Now = "staffed" | "trodden" | "lit" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked" | "shaded" | "foot-next" | "gassed";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly away?: true };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", delver: "cracked", delver2: "cracked", hallminer: "trodden", stowe: "staffed", kinghouse: "shaded" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", delver2: "cracked", hallminer: "trodden", stowe: "staffed", kinghouse: "shaded" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -58,18 +58,18 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
       return [...now, ...(f.feet ?? []).map((block): Sign => ({ foe: f.uid, kind: "foot-next", on: { block }, ...(n === undefined ? {} : { n }) }))];
     }
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
-    return f.at === undefined || (kind === "lit" && f.up === true) ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined || kind === "staffed" ? {} : { n: f.n }) }];
+    return f.at === undefined || (kind === "lit" && f.up === true) || (kind === "faces" && (f.n ?? 0) === 0) ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined || kind === "staffed" ? {} : { n: f.n }) }];
   }),
 ];
 const NOBODY = -1;
 
 const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
-const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", cracked: "bursts", staffed: "heaves", shaded: "stomps" };
+const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts", staffed: "heaves", shaded: "stomps" };
 /** Whether `x` says `s` too: a card spent on a stone says that the stone breaks, but not what a step of the Mason's would have struck for. */
 const saidBy = (s: Sign, x: Sign): boolean => (s.kind === "cracked" && x.kind === "erupts" && x.foe === s.foe) || (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe) || (s.kind === "shaded" && x.kind === "kicks" && x.foe === s.foe);
-/** Whether `x` says `s` of the same thing. */
-const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && sameThing(x.on, s.on);
+/** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
+const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
 /**
  * Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said.
@@ -171,7 +171,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The card does it no harm, and takes a ring of its shell with it: the number is what its blow loses.
   ring: { as: "tag", glyph: "ring-broken", title: "Breaks a ring", rank: 70, good: true },
   sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
-  splits: { as: "tag", glyph: "stuck", title: "Splits", rank: 69, good: true },
+  splits: { as: "tag", glyph: "halves", title: "Breaks apart", rank: 69, good: true },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
   gnaws: { as: "tag", glyph: "thrown", title: "Brought down", rank: 66 },
   // The pick's number stands on the block: this says why the wall there is no help.
@@ -228,6 +228,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   "laid-pick": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
   "digs-under": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
   waits: { as: "ground", glyph: "bitten", title: "Waits", rank: 24 },
+  faces: { as: "tag", glyph: "ore", title: "Faces this block", rank: 23, quiet: true },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
@@ -275,9 +276,11 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
 const SPENT: SignLook = { as: "tag", glyph: "boulder", title: "Spent on the stone", rank: 80 };
 /** A step of the Mason's that a card breaks before he can tread it. */
 const SPARED: SignLook = { as: "ground", glyph: "boulder", title: "The step breaks", rank: 57, good: true };
+/** A card that sticks, as the stone shows it: one more of the three it dies of, and no harm to her there. */
+const NEARER: SignLook = { as: "tag", glyph: "halves", title: "Cards stick in it", rank: 68, quiet: true };
 const spared = (s: Sign): boolean => s.kind === "breaks" && "block" in s.on && s.n !== undefined;
 /** How a sign is drawn: by its kind, and `breaks` by whether it is the card that is spent or a step of the Mason's. */
-const lookOf = (s: Sign): SignLook => (s.kind !== "breaks" ? SIGN[s.kind] : "card" in s.on ? SPENT : spared(s) ? SPARED : SIGN.breaks);
+const lookOf = (s: Sign): SignLook => (s.kind === "sticks" && "foe" in s.on ? NEARER : s.kind !== "breaks" ? SIGN[s.kind] : "card" in s.on ? SPENT : spared(s) ? SPARED : SIGN.breaks);
 
 /** The glyph a sign wears. */
 export const signGlyph = (s: Sign): GlyphName => lookOf(s).glyph;
@@ -309,7 +312,7 @@ const counted = (signs: readonly Sign[]): readonly Sign[] =>
   });
 
 /**
- * The card that splits a Risen Stone wears that, in her green, and not that it sticks. Regression (a test player, 2026-12-24):
+ * The card that breaks a Risen Stone apart wears that, in her green, and not that it sticks. Regression (a test player, 2026-12-24):
  * "the third card is the best press of the fight: it must look like that". It read "Hit 0" under the rose sign of a lost card.
  */
 const splitting = (signs: readonly Sign[]): readonly Sign[] => {
@@ -363,6 +366,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
+  faces: (foe) => `${foe} faces this block. Fell it from here, and the ore in it is yours.`,
   trodden: (foe) => `${foe} stands on this block. Nothing here activates or digs until he is felled.`,
   covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,

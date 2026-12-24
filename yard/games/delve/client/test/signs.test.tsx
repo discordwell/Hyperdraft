@@ -65,8 +65,10 @@ describe("the signs on the page", () => {
   it("draw what a foe holds over the course before a card is laid, and its own sign in place of it once the Work makes one", () => {
     const foe = (ask: string, more: object) => ({ uid: 7, name: "", front: true, lit: true, night: false, snaps: 0, ask, ...more });
     expect(signsNow({ blocks: [{ at: 0 }], foes: [foe("watch", { at: 3, next: 2 }), foe("bearer", { from: 3, to: 5 }), foe("shell", {})] })).toEqual([{ foe: 7, kind: "lit", on: { block: 3 } }, { foe: 7, kind: "covers", on: { block: 3, to: 5 } }]);
-    // His spear is up: the block is as lit, and its hover says that a card laid there draws nothing yet.
-    expect(signsNow({ blocks: [], foes: [foe("watch", { at: 3, next: 2, up: true })] })).toEqual([{ foe: 7, kind: "raised", on: { block: 3 } }]);
+    // His spear is up: a card laid under his lamp draws nothing this turn, so the block wears nothing (2026-12-24).
+    expect(signsNow({ blocks: [], foes: [foe("watch", { at: 3, next: 2, up: true })] })).toEqual([]);
+    // A rock's block has the ore marked that is hers if she fells it from there; one with none in it has its mark in the turn it rolls.
+    expect(signsNow({ blocks: [], foes: [foe("pebble", { at: 2 }), foe("pebble", { at: 1, n: 3 })] })).toEqual([{ foe: 7, kind: "faces", on: { block: 1 }, n: 3 }]);
     const pick = signsNow({ blocks: [], foes: [foe("household", { at: 3 })] });
     expect(pick.map((s) => s.kind)).toEqual(["laid-pick"]);
     expect(each([...pick, { foe: 7, kind: "pick", on: { block: 3 }, n: 24 }]).map((s) => [s.kind, s.n])).toEqual([["pick", 24]]);

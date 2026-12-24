@@ -832,7 +832,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "bitten", "claim", "carried", "boulder", "stopped", "coil", "over", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on", "gas", "stone-open", "ore-out",
+  "spear", "bitten", "claim", "carried", "boulder", "stopped", "coil", "over", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "halves", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on", "gas", "stone-open", "ore-out",
   // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
   "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
