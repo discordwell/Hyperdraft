@@ -29,7 +29,7 @@ import { upgradeWord } from "../plan/core-words.ts";
 import { said } from "../plan/met.ts";
 import { endWord, planBody } from "../plan/page.ts";
 import type { RunPlan, Thing } from "../plan/plan.ts";
-import { PLAN_WORDS, actWord, foesSaid, percent } from "../plan/words.ts";
+import { PLAN_WORDS, actWord, foesSaid, ledeOf, percent } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce, rulesTold } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
@@ -1188,7 +1188,7 @@ function planOnSite(model: Model, plan: RunPlan): string {
     return key === undefined ? "" : picture(key, "", "pic-plan");
   };
   const body = planBody(plan, { rich: (text) => rich(text, roPlay(model, from)), art, href: (id) => ((path) => (path === null ? null : rel(from, path)))(pathOf(model, id)) });
-  return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(PLAN_WORDS.lede), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
+  return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(ledeOf(plan)), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
 }
 
 function navOf(model: Model, planned: boolean): readonly (readonly [string, string])[] {
@@ -1231,7 +1231,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   search.push({ t: "Quick start", k: "Start here", u: "differ.html", x: model.own.lines.quickStart ?? model.wiki.differ.lede, m: model.wiki.differ.different.map((d) => d.title).join(" ") });
   if (extra.plan !== undefined) {
     add(PLAN_PAGE, planOnSite(model, extra.plan));
-    search.push({ t: PLAN_WORDS.title, k: "The run", u: PLAN_PAGE, x: PLAN_WORDS.lede, m: "odds chance chances drop rates upgrades upgraded rare likely elites hard fights shops offers route map" });
+    search.push({ t: PLAN_WORDS.title, k: "The run", u: PLAN_PAGE, x: ledeOf(extra.plan), m: "odds chance chances drop rates upgrades upgraded rare likely elites hard fights shops offers route map" });
   }
   add("manual.html", manualPage(model, manual));
   search.push({ t: "The manual", k: "Manual", u: "manual.html", x: manual.lede, m: manual.sections.map((x) => x.title).join(" ") });
