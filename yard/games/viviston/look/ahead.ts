@@ -2,8 +2,7 @@
 // seconds after their numbers), the shapes of her own hands and what a fight needs long for as it opens. Which pictures come, and in which order, is said in `needs.ts`.
 import { useEffect } from 'react';
 import { quiet } from '../../../packages/shell/src/art/coming.ts';
-import { idle } from '../client/her-layer.tsx';
-import { settled } from '../client/settled.ts';
+import { idle, settled } from '../client/settled.ts';
 import type { Observation } from '../rules/observe.ts';
 import { drawingsOpen, outlines } from '../ship-painted/ahead.ts';
 import { holds } from './holds.ts';
