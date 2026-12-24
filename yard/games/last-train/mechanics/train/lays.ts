@@ -27,6 +27,7 @@ import { at, countsOf } from "../types.ts";
 import type { ActAt } from "./acts.ts";
 import { doesPlayLine } from "./acts.ts";
 import { stand } from "./couple.ts";
+import { isBottle } from "./foe-words/bottles.ts";
 import { changePlaces, setOff } from "./family/pass.ts";
 import { settleFoes } from "./foes.ts";
 import type { Held } from "./holds.ts";
@@ -154,6 +155,7 @@ const flatcars = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriage
 /** Why a card cannot be laid there now, whatever it costs, or null. `moved`: it is laid on another carriage, and need not be in the hand. */
 export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer, moved = false): string | null {
   if (!moved && !ctx.port.hand().some((h) => h.uid === l.card)) return `${name(l.card)} is not in your hand`;
+  if (isBottle(ctx, l.card)) return `${name(l.card)} is a bottle, and can't be coupled: play it, or leave it`;
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
   if (on !== undefined && isBoxcar(ctx, on)) return `a boxcar is on carriage ${l.flatcar}, and holds no card: couple ${name(l.card)} on an empty carriage`;
@@ -379,7 +381,7 @@ export function swapMenu(ctx: TrainCtx): string[] {
  * the first free flatcar and on the last. Any other card is laid as well with the end of the turn, which lists it.
  */
 export function layMenu(ctx: TrainCtx): string[] {
-  const hand = ctx.port.hand();
+  const hand = ctx.port.hand().filter((h) => !isBottle(ctx, h.uid));
   const readers = hand.filter((h) => countsLays(ctx, h.uid));
   if (readers.length === 0) return [];
   const free = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);

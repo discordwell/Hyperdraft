@@ -37,6 +37,7 @@ export const SIGN_SAYS = {
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
   "bet-block": { title: "Bets on your Block", line: "Have as much Block as she bets when your turn ends, and she loses that much health and doesn't hit you. Have less, and she hits you for what she bet." },
+  bottle: { title: "Drinks what you leave", line: "Each bottle you drink makes him do this turn's act once more. Each one you leave he drinks himself: the number beside it is the Strength he gets, for the rest of the fight." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 
@@ -67,6 +68,8 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   kick: { glyph: "kick", number: false },
   call: { glyph: "arrive", number: false },
   bet: { glyph: "bet", number: true },
+  cure: { glyph: "guard", number: true },
+  drinks: { glyph: "bottle", number: true },
 };
 
 /** A word's sign, whatever carriage it names after its colon ("board:rear"); null for a word that is no foe's. */

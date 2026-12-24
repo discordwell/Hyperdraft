@@ -120,6 +120,8 @@ export type CardData = {
   readonly played: ByTier<readonly Act[]>;
   readonly coupled: ByTier<readonly Act[]>;
   readonly own?: { readonly played?: OwnWords; readonly coupled?: OwnWords };
+  /** A bottle a foe hands out (content/bottles.ts): it is played and never coupled. */
+  readonly bottle?: true;
 };
 
 /** What a fitting, a rider or a thing the run owes does: its rules, and its key. A relic carries the rules as `mech.rules`. */
@@ -176,6 +178,10 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
  * of her health she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
+ *
+ * `bottles`: what Doctor Sulfur puts in her hand each turn, which his word `drinks` says, so it wears no badge: the bottles
+ * of each of the show's `rounds`, by their keys (content/bottles.ts), a round lasting so many `turns` and the last one for
+ * good (foe-words/bottles.ts).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -198,6 +204,7 @@ export type FoeData = {
   readonly beside?: { readonly n: number };
   readonly moon?: { readonly counts: readonly number[]; readonly now?: number };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
+  readonly bottles?: { readonly rounds: readonly (readonly string[])[]; readonly turns: number };
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -238,8 +245,10 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move, or met by
  *   that much Block in her second game, she loses as much health and hits nobody; with less, she hits for it. One made as the
  *   turn ends she doesn't settle in it (foe-words/bets.ts).
+ * - `cure`: it gains n Block, as many times over as it does its act this turn. `drinks`: it drinks the bottles left undrunk,
+ *   and has n Strength for each (`FoeData.bottles`, foe-words/bottles.ts).
  */
-export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "cast" | "copies" | "serve" | "bet" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
+export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "cast" | "copies" | "serve" | "bet" | "cure" | "drinks" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
 /** The words on a foe's attack: the car it is aimed at (`beforeBlock` reads it; `hitWords` words it), and `through`, a hit whose rest goes on into the next car behind. */
 export type CarFlag = `car:${FoeCar}`;
@@ -617,11 +626,13 @@ export type RoadRun = {
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
+ * - `handsOut` (card, foe): a foe puts a bottle in your hand. `encore` (card, foe; n how many times it does its act now):
+ *   you drank one. `swigs` (foe; n of them): it drinks the ones you left, its Strength told next.
  * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "betMet", "betMissed", "newGame", "closeUp", "flees"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
@@ -775,6 +786,8 @@ export type TrainPort = {
   readonly better: (uid: number) => void;
   /** Whether a card is still in her deck when the fight is over: no Cinder, no boxcar, and nothing made or lent for this fight. */
   readonly hers: (uid: number) => boolean;
+  /** Makes one card of a kind for this fight, in the hand, or out of the fight's piles at once where the hand is full; its uid, or null where the port deals none (value.ts). */
+  readonly newCard: (key: string) => number | null;
   readonly gainEnergy: (n: number) => void;
   readonly spendEnergy: (n: number) => void;
   readonly heal: (n: number) => void;
@@ -799,6 +812,8 @@ export type TrainPort = {
   readonly emptyPan: () => void;
   /** The foe gains (or loses, n below 0) Strength. */
   readonly strength: (foe: number, n: number) => void;
+  /** The foe gains Block. */
+  readonly guard: (foe: number, n: number) => void;
   /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */
   readonly pay: (foe: number, n: number) => void;
   /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */

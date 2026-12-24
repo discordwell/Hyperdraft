@@ -854,6 +854,21 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // They go at the train with the hit she then makes, and the next is set down.
     case "betMissed":
       return at.level === "off" ? [] : [heard("scrip.in", { after: RAKES_MS, gain: -2 })];
+    // A bottle out of his hand: its cork, as it comes to hers.
+    case "handsOut":
+      return [heard("wood.0", { rate: 1.9, gain: -8 }), heard("hand.water", { after: 90, rate: 1.4, gain: -8 })];
+    // She has drunk one: he takes a bow, and the drum says that he does it once more.
+    case "encore": {
+      const foe = e.about?.foe as number | undefined;
+      const drum = heard("voice.drum", { rate: 0.94 + 0.06 * e.n, gain: -3 });
+      return foe === undefined ? [] : at.level === "off" ? [drum] : [{ beat: "scenery", cue: "bows", who: FIG.foe(foe), ms: SWIGS_MS.bow }, drum, { beat: "under", ms: 60 }];
+    }
+    // What she left goes down his own throat, one after another, and the Strength of it is told after.
+    case "swigs": {
+      if (hook === null) return [];
+      const ms = at.level === "off" ? 300 : SWIGS_MS.first + SWIGS_MS.each * (e.n - 1);
+      return [{ beat: "pose", who: FIG.foe(hook), pose: "drink", ms }, ...Array.from({ length: e.n }, (_, i) => heard("hand.water", { after: 80 + SWIGS_MS.each * i, rate: 0.8 + 0.08 * i, gain: -1 })), { beat: "hold", ms }];
+    }
     // At two thirds of her health she calls it off: she rakes her chips back over onto her deck, laughing, and sets one down of another colour.
     case "newGame": {
       const foe = e.about?.foe as number | undefined;
@@ -866,6 +881,14 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     default:
       return [];
   }
+}
+
+/** Doctor Sulfur's bottles, at Normal: how long he is seen to throw his head back for those he drinks himself, for the first of them and for each more. */
+const SWIGS_MS = { first: 620, each: 220, bow: 340 } as const;
+/** Whose hand a card comes into the player's out of, as the zone he holds it out in; null for any card nobody hands her. */
+function handedBy(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<LtEvent> | undefined, at: At): string | null {
+  const said = at.level === "off" ? undefined : beside(e, parent).after[0];
+  return said !== undefined && isTrain(said) && said.ev === "handsOut" && said.about?.card === e.card && said.about.foe !== undefined ? ZONE.foe(said.about.foe as number) : null;
 }
 
 const DROPPED_WAITS_MS = 60;
@@ -1016,7 +1039,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * its pause ends, and what he pulled goes with him, from the same moment. The Devil is thrown as his horse rears; at the
  * last he goes when he has said what he says, and in the moon it is until that has gone up again behind her train.
  */
-const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920, copy_works: 2450, riverboat_queen: 1250 } as const satisfies Partial<Record<FoeKey, number>>;
+const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920, copy_works: 2450, riverboat_queen: 1250, medicine_show: 1900 } as const satisfies Partial<Record<FoeKey, number>>;
 /** The same for a boss with no way of his own yet. */
 const DOWN_MS = 1200;
 const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, company_house: 450, devil: 250, devil_aboard: 1500, devil_table: 2700, devil_moon: LEAPS.seen } satisfies Partial<Record<FoeKey, number>>;
@@ -1203,7 +1226,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     }
     case "cardMoved": {
       const burnt = burntOn(g);
-      const from = burnt === null ? PILE[g.from] : ZONE.car(burnt);
+      const from = burnt !== null ? ZONE.car(burnt) : (handedBy(g, within.at(-1), at) ?? PILE[g.from]);
       const to = PILE[g.to];
       return from === undefined || to === undefined || from === to || outOfThePan(g, within.at(-1)) ? [] : [{ beat: "card", uid: g.card as number, from, to, ...(within.some((b) => b.block === "endTurn" || b.block === "turnStart") ? ofAHand(g, within.at(-1)) : {}) }, ...inARun(g, within.at(-1))];
     }

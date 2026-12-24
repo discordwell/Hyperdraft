@@ -342,6 +342,8 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const inHand = (card: number): boolean => hand.some((h) => (h.uid as number) === card);
   // Any other end of the turn (a card held over a carriage, a foe or the ground), and what a card held is about there, is
   // read when the page asks for it, from this state.
+  // Regression (Doctor Sulfur's second turn, 2026-12-24): the hand is the turn's to come while the fight behind it is still
+  // the one that ends, and a bottle made in between stopped the page. A card this state doesn't know has nothing to say yet.
   keepAhead(fight, {
     plays: () => playsOf(g, s.inner),
     read: (w) => readEnd(g, s.inner, w),

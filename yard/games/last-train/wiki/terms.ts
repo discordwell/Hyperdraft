@@ -1086,6 +1086,7 @@ export const terms: GameTerms = {
     "e:brand_inspector": ["inspector", "the inspector"],
     "e:hangman": ["hangman"],
     "e:riverboat_queen": ["queen", "the queen", "riverboat", "steamboat", "boat"],
+    "e:medicine_show": ["doctor", "the doctor", "sulfur", "quack", "medicine show", "bottle", "bottles"],
     "e:company_town": ["the town"],
     "e:bessemer": ["bessemer", "furnace"],
     "e:copy_works": ["copies", "the copies", "copy", "iron copy"],

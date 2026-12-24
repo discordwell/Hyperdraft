@@ -96,6 +96,9 @@ export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: n
 /** An empty boxcar's words: nobody plays or lays one. */
 const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
 
+/** A bottle's words: what drinking it gives, and what comes of it either way. */
+const bottleWords = (d: CardData, tier: number, t: TrainTuning, a: AshTuning): string => `Play: ${sideWords(d, "played", tierOf(tier), t, a)} Doctor Sulfur does this turn's act once more. If you don't play it, he drinks it and gains Strength.`;
+
 /** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, and what playing this card and laying it cost now. */
 export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number };
 
@@ -106,6 +109,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held: readonl
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays);
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
+  if (d?.bottle === true) return bottleWords(d, tier, trainTuning(game), ashTuning(game));
   return d === null ? null : dataWords(d, tier, trainTuning(game), now?.costs ?? (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders, now?.lays);
 }
 

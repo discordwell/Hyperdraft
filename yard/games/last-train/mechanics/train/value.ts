@@ -268,6 +268,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     shuffles: real.shuffles,
     cinders: none,
     copies: none,
+    newCard: () => null,
     gainEnergy: (n) => {
       at.ran.energy += n;
     },
@@ -301,6 +302,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     },
     emptyPan: () => void (at.pan = 0),
     strength: none,
+    guard: none,
     rattle: none,
     flag: (uid, n) => {
       const x = hp.get(uid);

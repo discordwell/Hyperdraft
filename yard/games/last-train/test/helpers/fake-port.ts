@@ -30,7 +30,7 @@ export type FakeEntry =
   | { readonly e: "money"; readonly n: number }
   | { readonly e: "foeHit"; readonly foe: number; readonly n: number; readonly flags: readonly string[]; readonly lost: number }
   | { readonly e: "move"; readonly card: number; readonly to: "coupled" | "hand" | "discard" | "burned" }
-  | { readonly e: "strength"; readonly foe: number; readonly n: number }
+  | { readonly e: "strength" | "guard"; readonly foe: number; readonly n: number }
   | { readonly e: "flag" | "rattle"; readonly foe: number; readonly n: number }
   | { readonly e: "addFoe"; readonly key: string; readonly hp: number; readonly uid: number }
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
@@ -209,6 +209,10 @@ export function fakePort(f: FakeFight): TrainPort {
     },
     better: (uid) => void f.cards.set(uid, { ...f.cards.get(uid)!, tier: 1 }),
     hers: (uid) => f.cards.get(uid)?.cinder === false,
+    newCard: (key) => {
+      give(key, 0, false, 1);
+      return made;
+    },
     gainEnergy: (n) => {
       f.energy += n;
       f.log.push({ e: "energy", n });
@@ -275,6 +279,7 @@ export function fakePort(f: FakeFight): TrainPort {
       if (x !== undefined) x.rattled += n;
       f.log.push({ e: "rattle", foe, n });
     },
+    guard: (foe, n) => void f.log.push({ e: "guard", foe, n }),
     pay: (foe, n) => {
       const x = f.foes.find((y) => y.uid === foe);
       if (x !== undefined) x.hp = Math.max(0, x.hp - n);

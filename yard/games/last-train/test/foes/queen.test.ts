@@ -305,11 +305,11 @@ describe("a fight that is over soon, and one sat out", () => {
 });
 
 describe("her place in the deal", () => {
-  it("waits at the end of Act 1 for some and the Hangman Express for the rest, never the same twice running, and the Devil names whichever it is", () => {
+  it("waits at the end of Act 1 for some and another for the rest, never the same twice running, and the Devil names whichever it is", () => {
     const told = new Map<string, string>();
     const waited: string[] = [];
     let profile = NEW_PROFILE;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 24; i++) {
       const s = newRun(game, { seed: seed(i), difficulty: "regular", profile });
       const lines = panelsOf(game, s.run, game.content.map!.scenes!.find((x) => x.id === "a1-mid")!.panels).flatMap((p) => p.lines.map((l) => l.says));
       told.set(bossCase(game, s.run), lines.at(-1)!);
@@ -318,6 +318,6 @@ describe("her place in the deal", () => {
     }
     expect(waited.filter((k, i) => k === waited[i - 1])).toEqual([]);
     // 2026-12-24: the Devil's one plain line for her, as given.
-    expect(Object.fromEntries(told)).toEqual({ a1_hangman: "Then I'll send my Hangman Express.", a1_queen: "Then I'll send the Riverboat Queen." });
+    expect(Object.fromEntries(told)).toEqual({ a1_hangman: "Then I'll send my Hangman Express.", a1_queen: "Then I'll send the Riverboat Queen.", a1_show: "Then I'll send Doctor Sulfur." });
   });
 });

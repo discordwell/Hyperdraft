@@ -12,6 +12,7 @@
 
 import type { Act, ActOf, Hold, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS } from "../../types.ts";
+import { isBottle } from "../foe-words/bottles.ts";
 import type { Doing, Lines } from "../acts.ts";
 import { doesPlayLine } from "../acts.ts";
 import { holding, holdsNow, useUp } from "../holds.ts";
@@ -56,8 +57,8 @@ export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
   return c === null ? [] : c.data.played[c.tier];
 }
 
-/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight. */
-export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null => (ctx.port.card(card).cinder ? "exhausted" : ctx.s.turn.back === card ? "hand" : null);
+/** Where a card goes once its play is done, or null for the discard pile, as any card. A Cinder is gone for the fight, and so is a bottle. */
+export const goesTo = (ctx: TrainCtx, card: number): "hand" | "exhausted" | null => (ctx.port.card(card).cinder || isBottle(ctx, card) ? "exhausted" : ctx.s.turn.back === card ? "hand" : null);
 
 /** The health a card takes that costs more energy than she has, `short` of it by so much; null where nothing lets her play it. */
 export const healthFor = (ctx: TrainCtx, short: number): number | null => (holdsNow(ctx, "oweHealth") ? short * holding(ctx, "oweHealth", 0) : null);

@@ -1,7 +1,7 @@
 // The log's line for each of the train's public events (the module's `tell`), by its `ev`.
 
 import type { MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { cinders } from "./say.ts";
+import { cinders, times } from "./say.ts";
 
 /** A carriage's number from an event's `about.block` (core's place, from 0), or null. */
 const flatcarOf = (ev: MechEvent): number | null => (ev.about?.block === undefined ? null : ev.about.block + 1);
@@ -47,6 +47,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `beside`: so many of her front places are beside the foe's train from now on (`n`).
  * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
  *   two thirds of her health she bets on Block instead (`n` what she bets).
+ * - `handsOut`, `encore`, `swigs`: a bottle comes to the hand, is drunk by the player (`n` how many times he does his act
+ *   now), and by him (`n` how many).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
@@ -143,6 +145,9 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   betMet: (ev) => `You met her bet of ${ev.n}.`,
   betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
   newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,
+  handsOut: (_ev, _w, card) => `Doctor Sulfur puts ${card ?? "a bottle"} in your hand.`,
+  encore: (ev) => `Doctor Sulfur does this turn's act ${times(ev.n)}.`,
+  swigs: (ev) => `Doctor Sulfur drinks ${ev.n === 1 ? "the bottle" : `the ${ev.n} bottles`} you left.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

@@ -223,9 +223,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const armless = copies.of === f.id && copies.lays(stage) ? { pose: "cast" } : {};
     if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...armless };
     if (own === null) return null;
-    const rides = { ...drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage), ...armless };
+    const rides = { ...drives.carry(f, bearing.carry(f, bowed(f, own), stage, foes(), drives.out(f.id)), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
     return travel.leads(c, scaleNow());
+  };
+  /** Whoever takes a bow, from when and for how long: Doctor Sulfur, wagon and all, for a bottle drunk. */
+  const bows = new Map<FigureId, { readonly at: number; readonly ms: number }>();
+  const bowed = (f: StageFigure, base: Carry): Carry => {
+    const b = bows.get(f.id);
+    if (b === undefined || stage < b.at) return base;
+    const u = (stage - b.at) / b.ms;
+    if (u >= 1) return bows.delete(f.id), base;
+    return { ...base, turn: base.turn + (f.faces === "right" ? 1 : -1) * 5 * DEG * Math.sin(Math.PI * Math.min(1, 1.4 * u)) * (1 - 0.3 * u) };
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
@@ -393,6 +402,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         return true;
       case "next":
         pass.next(t, who, FIG.engine);
+        return true;
+      case "bows":
+        bows.set(who, { at: t, ms: dur });
         return true;
       case "heaves":
         house.heaves(who, t);
