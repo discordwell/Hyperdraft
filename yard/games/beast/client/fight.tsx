@@ -1881,7 +1881,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     setPeek(uid);
   };
   useLayoutEffect(() => {
-    if (row.on !== null) setPeek(row.on);
+    // The row stands for a card that is aimed until that is let go (`takenOut`), and the pointer is with it and on no card.
+    // Regression (2026-12-24): the one beside a card played on a foe by two clicks stood up, the mouse on the foe.
+    if (row.on !== null && takenOut === null) setPeek(row.on);
     else if (pointed !== null && !stillPointed(cardEls.current.get(pointed))) setPeek(null);
   }, [handSig]);
   // While a card is pointed at, each move of the pointer reads it again once the browser has moved its hover.
