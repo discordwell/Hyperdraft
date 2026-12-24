@@ -2,6 +2,7 @@
 // body the fights are fought with (pip.ts), put in the stance of what he does there, at the seats the place has for it.
 
 import * as THREE from "three";
+import { takesUp } from "../held.ts";
 import { makePip } from "../pip.ts";
 import type { Now, Seats } from "./cove.ts";
 import type { Light, V3 } from "./cove-stuff.ts";
@@ -40,6 +41,7 @@ export function makeGuest(light: Light, seats: Seats, needle: THREE.Object3D) {
     if (o.castShadow) throwsLess(o, 0.05);
     edged(o.material as THREE.Material, light, j.wings.some((w) => w.children[0] === o) ? 0.5 : 0);
   });
+  const looks = takesUp(pip, () => {});
   j.hand.add(needle);
   needle.position.set(-0.108, -0.137, 0.075);
   const spot = [0, 1].map(() => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), size: new THREE.Vector3() })) as [Spot, Spot];
@@ -55,6 +57,7 @@ export function makeGuest(light: Light, seats: Seats, needle: THREE.Object3D) {
     root,
     set({ time, guest, ground, eye, doing }: Now) {
       root.visible = guest !== null && guest.shown > 0.01;
+      looks();
       if (guest === null || root.parent === null) return;
       const k = max(doing.sleeps, doing.works), there = doing.works > doing.sleeps ? "works" as const : doing.bed === true ? "sleeps" as const : "dozes" as const;
       // He sets out at once, and is down before the lantern is.

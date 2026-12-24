@@ -13,6 +13,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { hasCorner } from "../app/corner.ts";
+import { useInputKind } from "../app/input.ts";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import { WIKI_KEY } from "../wiki/glance.ts";
 import { Sign } from "../wiki/signs.tsx";
@@ -58,8 +59,9 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
       {props.n !== undefined && <span data-value-of={props.valueOf}>{props.n}</span>}
     </>
   );
-  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap.
-  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
+  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap, nor than its
+  // number. Regression (a run's end at 712x300 with six things on the bar, 2026-12-24): "12/12" stood under the next sign.
+  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { flex: "none", minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
   if (props.onClick === undefined)
     return (
       <span {...tip} role="img" aria-label={props.label} style={style}>
@@ -74,7 +76,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
 }
 
 /** What the settings' button says when pointed at, on the run bar and the title. */
-export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names and recording runs." } as const;
+export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names, text size and recording runs." } as const;
 
 /** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
 export type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
@@ -111,10 +113,17 @@ function BarEnd() {
 export const RULES_TIP = { title: "Rules", line: "What the game's words mean. Ask about a rule." } as const;
 /** What it says in a game with the wiki every game is to have (game.ts `WikiParts.frame`). */
 export const WIKI_TIP = { title: "Wiki", line: "Every card, foe and word of the game, with a search. Point at a thing and press W to look it up." } as const;
+/** The same to a finger, which points at nothing and has no W: with the wiki open the page behind it stands there to tap. */
+const WIKI_TIP_TOUCH = { title: WIKI_TIP.title, line: "Every card, foe and word of the game, with a search. Open it and tap a thing on the page behind it to look it up." } as const;
 type Wikied = { readonly wiki?: { readonly frame?: unknown } | undefined };
-/** What the button that opens the rules, or the wiki, says in this game, and the word on it. */
-export const rulesTip = (game: Wikied): typeof RULES_TIP | typeof WIKI_TIP => (game.wiki?.frame === undefined ? RULES_TIP : WIKI_TIP);
-export const rulesWord = (game: Wikied): string => rulesTip(game).title.toUpperCase();
+const framedIn = (game: Wikied): boolean => game.wiki?.frame !== undefined;
+/** What the button that opens the rules, or the wiki, says in this game to the hand that plays, and the word on it. */
+export const useRulesTip = (game: Wikied): TipWords => {
+  const finger = useInputKind() === "touch";
+  return !framedIn(game) ? RULES_TIP : finger ? WIKI_TIP_TOUCH : WIKI_TIP;
+};
+export const rulesTitle = (game: Wikied): string => (framedIn(game) ? WIKI_TIP : RULES_TIP).title;
+export const rulesWord = (game: Wikied): string => rulesTitle(game).toUpperCase();
 /** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
@@ -128,7 +137,7 @@ export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrad
  */
 export function RulesButton(props: OwnButton & { readonly stop?: boolean; readonly row?: boolean }) {
   const { game } = useStore();
-  const words = rulesTip(game), framed = words === WIKI_TIP;
+  const words = useRulesTip(game), framed = framedIn(game);
   const tip = useTip(framed ? { ...words, key: WIKI_KEY } : words);
   const phone = useForm() === "phone";
   // In the frame the corner stays over the wiki, and the press that opened it shuts it (ui/Corner.tsx).
@@ -172,7 +181,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   const store = useStore();
   const phone = useForm() === "phone";
   const plan = props.plan === true && store.planned;
-  const rules = store.game.words.terms !== undefined;
+  const rules = store.game.words.terms !== undefined, says = useRulesTip(store.game);
   const { screen, save } = useSnap().shell;
   const story = screen === "newRun" && !startsHere(store) && store.story;
   // A title that begins its runs draws all four ways itself (app/Starts.tsx).
@@ -197,7 +206,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
         </TipButton>
       )}
       {rules && (
-        <TipButton words={rulesTip(store.game)} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
+        <TipButton words={says} data-control="rules" onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())}>
           {rulesWord(store.game)}
         </TipButton>
       )}
@@ -330,7 +339,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
   const phone = useForm() === "phone";
   const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
   const whole = props.gap === undefined ? {} : { "data-bar-whole": "" };
-  const gap = props.gap ?? 14;
+  // A phone's items are a tap's width already, so they stand closer, and what a game folds beside them has that room.
+  const gap = props.gap ?? (phone ? 10 : 14);
   const unsaved = snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>;
   if (dress === undefined && props.middle === undefined)
     return (

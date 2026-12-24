@@ -24,8 +24,8 @@ const STEP = 1 / 120, GAP = 0.2;
 const SITS = 0.46;
 /** How much further down than its end its lowest strips hang, of its length: as he sits they are not to go into the floor. */
 const HEM = 0.4;
-/** One who sits down on his behind in an apron: which way each piece of it lies out over his legs, by its joint (those of his two legs, that between them, what hangs behind him), in the place, his left to the right of the picture; and how much of its length it is drawn in by: his knees and boots stand out from under the hem of it. */
-const LAP: readonly (readonly [name: RegExp, to: readonly [number, number, number]])[] = [[/^skirt-1$/, [-0.5, -0.5, 0.7]], [/^skirt1$/, [0.5, -0.5, 0.7]], [/back/, [0, -0.3, -0.95]], [/^skirt/, [0, -0.82, 0.57]]];
+/** One who sits down on his behind in an apron: which way each piece of it lies out over his legs, by its joint (those of his two legs, that between them, what hangs behind him), in the place, his left to the right of the picture; and how far its joint, which is inside him, goes down for that, of its length, or his lap would come up over his belt. `LAPS`: how much of its length it is drawn in by: his knees and boots stand out from under the hem of it. */
+const LAP: readonly (readonly [name: RegExp, to: readonly [number, number, number], down: number])[] = [[/^skirt-1$/, [-0.5, -0.5, 0.7], 0], [/^skirt1$/, [0.36, -0.7, 0.62], 0], [/back/, [0, -0.3, -0.95], 0], [/^skirt/, [0, -0.766, 0.643], 0.17]];
 const LAPS = 0.4;
 /** How far off the plumb, degrees. */
 const STANDS = 20;
@@ -45,14 +45,14 @@ type Hung = {
   readonly rest: THREE.Quaternion;
   readonly upright: THREE.Quaternion;
   readonly end: THREE.Vector3;
-  /** Where it lies once he sits, or null for what goes on hanging. */
-  readonly lap: THREE.Vector3 | null;
+  /** Where it lies once he sits, how far its joint is down for it, and where that is while he stands; or null for what goes on hanging. */
+  readonly lap: { readonly to: THREE.Vector3; readonly down: number; readonly from: THREE.Vector3 } | null;
   readonly thigh: { readonly bone: THREE.Object3D; readonly rest: THREE.Quaternion } | null;
   /** A door: which way its pin stands, from it. */
   readonly pin: THREE.Vector3 | null;
   /** The leg a long coat lies on: its joints, and the way from one to the other as he stands, in the figure. */
   readonly leg: { readonly hip: THREE.Object3D; readonly knee: THREE.Object3D; readonly ankle: THREE.Object3D; readonly rest: THREE.Vector3 } | null;
-  /** The furthest corners of a coat's piece each way, from its joint; none of one that is not to lie flat. */
+  /** The furthest corners of a coat's piece each way, from its joint; none of one that is not to lie on the floor. */
   readonly corners: readonly THREE.Vector3[];
   /** Where its end is from the joint now, how fast it goes, and where the joint was. */
   readonly out: THREE.Vector3;
@@ -67,7 +67,7 @@ const DEEP = 0.8;
 /** Every way out of a joint: along its lines, its edges and its corners. */
 const WAYS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new THREE.Vector3(x, y, z)))).filter((way) => way.lengthSq() > 0);
 /** The corners of what a joint holds that stand out furthest each way, in its own lengths. */
-function cornersOf(model: THREE.Object3D, bone: THREE.Object3D): readonly THREE.Vector3[] {
+export function cornersOf(model: THREE.Object3D, bone: THREE.Object3D): readonly THREE.Vector3[] {
   const all = meshesOf(model).flatMap((mesh) => Array.from({ length: Math.ceil(mesh.geometry.getAttribute("position").count / 3) }, (_, i) => i * 3).flatMap((i) => (holderOf(mesh, i) === bone.name ? [bone.worldToLocal(cornerOf(mesh, i, new THREE.Vector3()))] : [])));
   return all.length === 0 ? [] : [...new Set(WAYS.map((way) => all.reduce((far, p) => (p.dot(way) > far.dot(way) ? p : far))))];
 }
@@ -102,7 +102,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
     const leg = by.leg === undefined || hip === null || knee === null || ankle === null ? null : { hip, knee, ankle, rest: model.worldToLocal(ankle.getWorldPosition(new THREE.Vector3())).sub(model.worldToLocal(hip.getWorldPosition(new THREE.Vector3()))).normalize() };
     const stands = thigh === null && leg === null && by.plumb === undefined && (by.drift !== undefined || DOWN.angleTo(new THREE.Vector3(...tip)) > THREE.MathUtils.degToRad(STANDS));
     const lain = by.door === undefined && TRUNK.test(name.replace(/\d+$/, "") === by.on ? all[by.on]!.on : by.on);
-    return [{ bone, by, stands, lain, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), lap: sits ? (LAP.flatMap(([of, to]) => (of.test(name) ? [new THREE.Vector3(...to).normalize()] : []))[0] ?? null) : null, thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, corners: (tails && /^skirt/.test(name)) || by.plumb !== undefined ? cornersOf(model, bone) : [], pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
+    return [{ bone, by, stands, lain, rest: bone.quaternion.clone(), upright, end: new THREE.Vector3(...tip).applyQuaternion(upright.clone().invert()), lap: sits ? (LAP.flatMap(([of, to, down]) => (of.test(name) ? [{ to: new THREE.Vector3(...to).normalize(), down, from: bone.position.clone() }] : []))[0] ?? null) : null, thigh: thigh && { bone: thigh, rest: thigh.quaternion.clone().invert() }, corners: (tails && /^skirt/.test(name)) || by.plumb !== undefined || (sits && LAP.some(([of]) => of.test(name))) ? cornersOf(model, bone) : [], pin: by.door === undefined ? null : new THREE.Vector3(0, 1, 0).applyQuaternion(upright.clone().invert()), leg, out: new THREE.Vector3(), goes: new THREE.Vector3(), was: new THREE.Vector3() }];
   });
   if (things.length === 0) return null;
   let last = Number.NaN;
@@ -116,6 +116,12 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
       if (loose?.has(bone)) continue;
       if (it.thigh !== null || it.lap !== null) {
         bone.scale.y = 1 - (sits ? LAPS : SITS) * spreads;
+        bone.updateMatrixWorld(true);
+      }
+      if (it.lap !== null) {
+        bone.position.copy(it.lap.from);
+        bone.parent!.localToWorld(at.copy(it.lap.from)).y -= it.lap.down * spreads * it.end.length() * bone.parent!.getWorldScale(size).y;
+        bone.position.copy(bone.parent!.worldToLocal(at));
         bone.updateMatrixWorld(true);
       }
       bone.getWorldPosition(at);
@@ -148,7 +154,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
       const long = to.length();
       if (it.lap !== null && spreads > 0) {
         way.copy(to).divideScalar(long);
-        hangs.premultiply(turn.setFromUnitVectors(way, rest.copy(way).lerp(it.lap, spreads).normalize()));
+        hangs.premultiply(turn.setFromUnitVectors(way, rest.copy(way).lerp(it.lap.to, spreads).normalize()));
         to.copy(rest).multiplyScalar(long);
       }
       if (still || out.lengthSq() === 0) {
@@ -180,8 +186,8 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         const swung = Math.atan2(size.crossVectors(goal, way).dot(pin), goal.dot(way)), creaks = Math.sin(time * CREAKS + it.end.x * 7) * (by.sway ?? 0) * (1 - lain) - (by.shut ?? 0) * lain;
         out.copy(goal.applyAxisAngle(pin, THREE.MathUtils.clamp(swung, -most, most) * (1 - lain) + THREE.MathUtils.degToRad(creaks))).addScaledVector(pin, high);
       }
-      // What reaches the floor lies out along it.
-      const under = (floor - at.y) / ((by.low ?? 1) + HEM * (it.thigh === null ? 0 : spreads));
+      // What reaches the floor lies out along it; what is over his lap comes down before him by itself, as far in front of its joint as his belly is, and swings no deeper than it will lie.
+      const reach = (floor - at.y) / ((by.low ?? 1) + HEM * (it.thigh === null ? 0 : spreads)), under = spreads > 0 && it.lap !== null && it.lap.down > 0 ? Math.min(reach, to.y) : reach;
       if (out.y < under && it.pin === null) {
         // A coil on his trunk runs on along him there, one length of it after the other, and not back under him.
         if (it.lain) out.addScaledVector(from.copy(it.end).applyQuaternion(lies.copy(above).multiply(it.rest)).normalize(), 2 * (under - out.y));
@@ -197,8 +203,8 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         bone.updateMatrixWorld(true);
       };
       goesAs();
-      if (it.corners.length === 0) continue;
-      if (by.plumb === undefined) flat(bone, it.corners, at, way, floor);
+      if (it.corners.length === 0 || (it.lap !== null && (spreads === 0 || it.lap.down > 0))) continue;
+      if (by.plumb === undefined && it.lap === null) flat(bone, it.corners, at, way, floor);
       // A wide cloth lies on its lowest corner, which hangs under its end: its end is up by as much as that would be under the floor.
       else for (let k = 0; k < CORNERS; k++) {
         const low = Math.min(...it.corners.map((c) => bone.localToWorld(rest.copy(c)).y)), up = Math.min(long, out.y + floor - low), wide = Math.hypot(out.x, out.z);
@@ -206,6 +212,14 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         const level = Math.sqrt(Math.max(0, long * long - up * up)) / wide;
         out.set(out.x * level, up, out.z * level);
         goesAs();
+      }
+      // What of it is under the floor by the joint itself comes up with that.
+      if (by.plumb !== undefined) {
+        const low = Math.min(...it.corners.map((c) => bone.localToWorld(rest.copy(c)).y));
+        if (low < floor) {
+          bone.position.copy(bone.parent!.worldToLocal(at.setY(at.y + floor - low)));
+          bone.updateMatrixWorld(true);
+        }
       }
     }
   };

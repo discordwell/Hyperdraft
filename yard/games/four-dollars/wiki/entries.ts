@@ -539,6 +539,8 @@ const SHOWS: OwnEntries["shows"] = {
 };
 
 export const entries: OwnEntries = {
+  // A blow's sign is named after what it draws.
+  signLooks: Object.fromEntries(BLOWS.map((sign) => [sign, sign])),
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),

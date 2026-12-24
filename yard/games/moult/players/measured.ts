@@ -26,6 +26,9 @@ export const CARDS: Readonly<Record<string, readonly [number, number?]>> = {
   skinoff: [0.2, 1.1], slab: [-0.5, 2.2], slip: [1.9, 2.3], spall: [0.8, 1.2], split: [0.5, 0.9], stand: [0.8, 2.1], stick: [0.5, 0.8],
   stool: [0.9, 1.5], straps: [0.8, 1.1], stretch: [-0.1, 0.5], stripped: [-0.3, 0.0], swing: [1.2, 1.5], takedoor: [0.9, 1.2], teneral: [-0.2, 0.4],
   tight: [-0.6, 0.7], tomorrow: [0.2, 0.8], topple: [1.0, 1.6], tryon: [0.5, 0.8], twogrew: [-0.4, 1.4], under: [1.9, 2.4], wait: [1.9, 2.4], worry: [1.2, 1.8],
+  // The twelve of 2026-12-24, about 600 fights each side, sure to about 0.8.
+  attention: [-0.2, 0.2], backswing: [0.1, -0.8], hole: [-1.4, -1.3], loaded: [1.2, 0.9], missedme: [-1.1, -1.9], newone: [-1.5, -0.6], plenty: [-0.0, -1.1],
+  scraps: [-1.4, 0.9], second: [0.9, 3.8], setting: [-0.8, -0.4], twomoves: [-1.1, -2.0], windback: [-3.3, -0.7],
 };
 /** A relic in decks of all five ways, by `knows`, sure to about 0.6. A boss's that has changed since is left to what its kind is worth. */
 export const RELICS: Readonly<Record<string, number>> = {
