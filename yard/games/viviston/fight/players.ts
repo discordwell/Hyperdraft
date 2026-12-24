@@ -222,6 +222,13 @@ function seatings(k: Known, s: State): readonly (readonly string[])[] {
     const first: At = { s: held, keys: take }, bays = new Fight(k, held).baysOf(mine);
     // Some hands set a ship down that is not caught yet, and there it may take fewer to catch it. With all others it is caught first.
     for (const r of bays) { const early = down(first, r), all = early === null ? caught(first) : caught(early), at = early !== null || all === null ? all : down(all, r); if (early !== null) add(early); if (at !== null) add(at); }
+    // One that drags a ship along her: it is set down at one end, or stands somewhere, and goes from there.
+    const long = (at: At): boolean => at.s.arms.some((b) => holds(b, x.id) && wordsOf(new Fight(k, at.s), b, "hauls"));
+    const all = caught(first);
+    for (const at of new Set([first, ...(all === null ? [] : [all])])) for (const r of at.s.foes.find((g) => g.id === x.id)?.rib === null ? [0, 4] : [null]) {
+      const from = r === null ? at : down(at, r); if (from === null || !long(from)) continue;
+      for (const to of [0, 1, 2, 3, 4]) { const then = down(from, to); if (then !== null && then !== from) add(then); }
+    }
     const t = caught(first), hand = t?.s.arms.find((b) => b.id === a.id); if (bays.length > 0 || t === null || hand === undefined || !holds(hand, x.id)) continue;
     const now = t.s, there = (r: number): At | null => down(t, r);
     const sides = [0, 1, 2, 3, 4].flatMap((r) => { const at = there(r), b = at?.s.arms.find((q) => q.id === a.id); return at === null || b === undefined ? [] : [{ r, at, by: new Fight(k, at.s).baysOf(b) }]; }).filter((q) => q.by.length > 0);

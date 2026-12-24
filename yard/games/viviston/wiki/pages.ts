@@ -168,7 +168,7 @@ export const leadsTo = (text: string, own?: string, inFight = false): string[] =
 // ---------------------------------------------------------------------------
 // Looking something up.
 
-const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’]/g, "");
+const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "");
 const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
 const hay = once(() => entries().map((e) => ({ e, title: wordsOf(e.title).join(" "), name: e.kind === "foe" ? wordsOf(nameOf(e.id.slice(2))).join(" ") : null, former: e.kind === "part" && FORMER[e.id.slice(2)] !== undefined ? wordsOf(FORMER[e.id.slice(2)] as string).join(" ") : null, text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) })));
 

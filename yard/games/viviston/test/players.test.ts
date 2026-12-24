@@ -10,6 +10,7 @@ import { run } from "../content/index.ts";
 import { PARTS } from "../content/cards.ts";
 import { SAVES } from "../content/worths.ts";
 import { bestFurther, HABITS, partWorth, worst } from "../players/captain.ts";
+import { pilot } from "../players/run.ts";
 import type { CardInDeck, Way } from "../rules/types.ts";
 import { ask, board, K, press } from "./board.ts";
 
@@ -43,6 +44,14 @@ describe("the quick player", () => {
     s = press(s, next(s));
     expect(s.foes).toEqual([]);
   });
+});
+
+// 2026-12-24: whoever played a run left its price of a container behind, and the quick player, with that price, ended its first turn against Capstan: it hung on which test file came before this one.
+it("weighs as before when a run has been played in the same process", () => {
+  const was = { ...WORTH }, choice = pilot({ ...HABITS, crate: was.crate + 5 }); let s = run.newRun({ seed: 1, difficulty: "regular" });
+  for (let i = 0; i < 200 && s.place.at !== "fight"; i++) { const r = run.step(s, choice(s)); if (!r.ok) throw new Error(r.why); s = r.state; }
+  expect(s.place.at).toBe("fight"); choice(s);
+  expect(WORTH).toEqual(was);
 });
 
 // 2026-12-23: it did not see that fewer hands would come, thought less of a rested hand than of a fresh one, and three times too much of one that was out for a turn.
