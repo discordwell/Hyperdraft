@@ -5,8 +5,8 @@
 import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
-import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
+import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
+import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import type { Form } from "../src/layout/screens.ts";
@@ -14,7 +14,7 @@ import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
-import { stillFrom, stillOfPainting } from "./pictures.ts";
+import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
 
 const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
@@ -101,6 +101,49 @@ export function pageOf(texts: readonly string[], rowAt: (row: Row) => number): E
   return { texts: written, text, rows };
 }
 
+/** The shares of the parts that make up a row most nearly (least squares), or null where one part is made of the others. */
+function sharesOf(parts: readonly Row[], row: Row): readonly number[] | null {
+  const dot = (a: Row, b: Row) => a.reduce((sum, x, i) => sum + x * b[i]!, 0);
+  const m = parts.map((a) => [...parts.map((b) => dot(a, b)), dot(a, row)]);
+  for (const [i] of m.entries()) {
+    const p = m.reduce((best, r, j) => (j > i && Math.abs(r[i]!) > Math.abs(m[best]![i]!) ? j : best), i);
+    [m[i], m[p]] = [m[p]!, m[i]!];
+    const pivot = m[i]!;
+    if (Math.abs(pivot[i]!) < 1e-9) return null;
+    for (const r of m) if (r !== pivot) { const f = r[i]! / pivot[i]!; for (const [k, x] of pivot.entries()) r[k]! -= f * x; }
+  }
+  return m.map((r, i) => r.at(-1)! / r[i]!);
+}
+
+/** How far a told row may lie off its numbers: a twentieth of a pixel, and two thousandths of what is small. */
+const OFF = { px: 0.05, share: 0.002 } as const;
+/** How many of the rows written in full another is looked for in. */
+const FULL = 8;
+
+/** A form's rows as the page has them written (early.ts `Told`): in as few shares as say them, each as short as will do. */
+export function toldOf(rows: readonly Row[], grid: Grid): readonly Told[] {
+  const full: number[] = [];
+  const read: Row[] = [];
+  return rows.map((row, n) => {
+    const least = Math.min(OFF.px, OFF.share * Math.max(...row.map(Math.abs)));
+    const names = full.slice(0, FULL);
+    for (const of of [[], ...names.map((a) => [a]), ...names.flatMap((a) => names.flatMap((b) => (a < b ? [[a, b]] : [])))]) {
+      const parts = partsOf(of, read, grid);
+      const shares = sharesOf(parts, row);
+      for (const digits of shares === null ? [] : [2, 3, 4, 5]) {
+        const by = shares!.map((x) => Number(x.toFixed(digits)));
+        const made = madeOf(parts, by);
+        if (made.some((x, i) => Math.abs(x - row[i]!) > least)) continue;
+        read.push(made);
+        return { of, by };
+      }
+    }
+    full.push(n);
+    read.push(row);
+    return row;
+  });
+}
+
 /** The boxes a form's titles are drawn at, row by row. */
 const boxesOf = (form: Form, fills: boolean) =>
   gridOf(form, fills).h.flatMap((h) =>
@@ -124,7 +167,7 @@ const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, 
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true));
   const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), draw.newRunOf(game, NEW_RUN)], boxes);
-  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across)] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
 
@@ -148,10 +191,9 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   const fills = game.fillsWindow === true;
   const devices = game.slice.device?.titles ?? [];
   const pages: EarlyPage[] = [];
-  const rows: Row[] = [];
+  const rows: Partial<Record<Form, readonly Told[]>> = {};
   const drawings: string[] = [];
   const pageAt = placeIn(pages, (page) => JSON.stringify(page));
-  const rowAt = placeIn(rows, (row) => row.join());
   const drawingAt = placeIn(drawings, (svg) => svg);
   const at: Record<string, number> = {};
   const grid: Partial<Record<Form, Grid>> = {};
@@ -160,6 +202,8 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   const kept = (known: Partial<Kept>): Kept => ({ ...NEW_TITLE, ...known });
   for (const form of forms) {
     const g = gridOf(form, fills);
+    const lines: Row[] = [];
+    const rowAt = placeIn(lines, (row) => row.join());
     const sites: number[][] = [];
     const siteAt = placeIn(sites, (by) => by.join());
     const boxes = boxesOf(form, fills);
@@ -199,7 +243,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     } catch (e) {
       console.warn(`${game.id}'s NEW RUN waits for the script (${form}), for its page was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`);
     }
-    [grid[form], runs[form], drawn[form]] = [g, counts, sites];
+    [grid[form], runs[form], drawn[form], rows[form]] = [g, counts, sites, toldOf(lines, g)];
   }
   let upright: string | null = null;
   try {

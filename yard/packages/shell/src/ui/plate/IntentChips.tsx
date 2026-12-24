@@ -28,7 +28,10 @@ export const UNREAD_TIP = { title: "Hidden", line: "Its next move is hidden." } 
 export const UNREAD_GLYPH = "unread";
 
 /** The page contract's attributes of a chip (page.ts): its glyph, its number and how many times. */
-const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times });
+const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times, "data-chip-idle": c.idle === true ? "" : undefined });
+
+/** How faint a chip is drawn that nothing comes of (`IntentChip.idle`). */
+const IDLE: CSSProperties = { opacity: 0.45 };
 
 /** A chip in words. Its number said once: a tip that already says it is the whole label (the HG cold read: "Hit 6. Swing: 6 damage."). */
 const chipSaid = (c: IntentChip, title: string): string =>
@@ -54,7 +57,7 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
-    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }}>
+    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(c.idle === true ? { style: IDLE } : {})}>
       <ChipNumber chip={c} />
     </ChipFace>
   );
@@ -68,7 +71,7 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
   const c = props.chip;
   const title = useGlyphTitle(c.glyph), namePx = useNamePx();
   return (
-    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(c.idle === true ? IDLE : {}) }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
         <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
         <ChipNumber chip={c} />

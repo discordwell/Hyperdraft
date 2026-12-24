@@ -1,0 +1,39 @@
+// What the engine shed's work makes of each card, written on it in its place (packages/shell/src/ui/card/diff.ts
+// `changeIn`): read from the card's own data, so a card added or tuned is written by itself. From yard/:
+//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/bettered.test.tsx
+
+import { describe, expect, it } from "vitest";
+import { cardTextAt } from "../../../../packages/core/src/index.ts";
+import { changeIn } from "../../../../packages/shell/src/ui/card/diff.ts";
+import { game } from "../../content/index.ts";
+import { cardSides } from "../sides.ts";
+
+const bettered = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : [c]));
+const partsOf = (c: (typeof bettered)[number], tier: 0 | 1) => {
+  const text = cardTextAt({ game, combat: null }, c, tier);
+  return cardSides(text) ?? [{ name: "", mark: "", text }];
+};
+
+describe("every card as it is bettered", () => {
+  it("says the whole of what the card will say, and shows on it where it changed", () => {
+    expect(bettered.length).toBeGreaterThan(100);
+    for (const c of bettered) {
+      const [was, now] = [partsOf(c, 0), partsOf(c, 1)];
+      const cheaper = c.base.cost !== c.upgraded.cost;
+      let changes = cheaper ? 1 : 0;
+      // The same parts: one that still costs what it did says so once the card's own cost is another.
+      expect(now.length, c.id).toBe(was.length);
+      if (!cheaper) expect(now.map((s) => s.name), c.id).toEqual(was.map((s) => s.name));
+      now.forEach((side, i) => {
+        const runs = changeIn(was[i]!.text, side.text);
+        const reads = runs.map((run) => run.map((p) => ("text" in p ? p.text : p.now)).join("")).filter((x) => x !== "").join(" ");
+        expect(reads.replace(/ (?=[.,;:!?])/g, ""), `${c.id} ${side.name}`).toBe(side.text.trim());
+        const at = runs.flat().filter((p) => !("text" in p));
+        changes += at.length;
+        // Read at a glance: a part of a card is marked in four places at the most.
+        expect(at.length, `${c.id} ${side.name}`).toBeLessThanOrEqual(4);
+      });
+      expect(changes, c.id).toBeGreaterThan(0);
+    }
+  });
+});

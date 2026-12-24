@@ -201,7 +201,7 @@ export function cardPicture(
   };
 }
 
-export const ORDINAL = ["first", "second", "third", "fourth"] as const;
+export const ORDINAL = ["first", "second", "third", "fourth", "fifth"] as const;
 
 /** The reference sentence for the model sheets a picture passes, in order: the packet's own for one, the same words in the plural for several. */
 export function sheetsReference(recipe: Recipe, whos: readonly string[]): string {

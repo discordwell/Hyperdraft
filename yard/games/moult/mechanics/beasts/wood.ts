@@ -175,7 +175,7 @@ export const WOOD: Table<WoodRule> = {
   reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." }, rests: (a) => shows(a.e) !== "squeaks" },
   // in: he is in a cast; n: the Shell it had.
   dresses: {
-    words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, it gets in and wears its Shell." },
+    words: { name: "Wants a shell", says: () => "If your old shell is lying there when your turn ends, it gets in and wears its Shell." },
     put: (a) => (a.mine.in ? "swings" : null),
     dusk(a, r) {
       const { es, s, e, mine } = a;
@@ -184,10 +184,10 @@ export const WOOD: Table<WoodRule> = {
       Object.assign(mine, { in: true, n: cast });
       s.cast = left;
       plates(es, e, cast, r.is);
-      say(a, "dresses", cast, "Gets into your cast.");
+      say(a, "dresses", cast, "Gets into your old shell.");
     },
     fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
-    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it to have the cast back, with what is left." }] : []),
+    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your old shell", says: "Kill it to have the old shell back, with what is left." }] : []),
     worth: (a) => (a.mine.in ? -6 : 0),
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
@@ -214,7 +214,7 @@ export const WOOD: Table<WoodRule> = {
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
-    words: { name: "Casts in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell.` },
+    words: { name: "Sheds in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell.` },
     begins: (a, r) => plates(a.es, a.e, r.wears, r.is),
   },
   either: {
@@ -343,7 +343,7 @@ export const WOOD_DEEDS = {
     does(a, now) { a.mine.n += now; say(a, "body", now, null); },
   },
   buries: { says: (n) => (n <= 1 ? "the grubs come up after this" : "the grubs come up next turn"), now: (a) => 2 - a.mine.n },
-  watches: { says: () => "gets into your cast if one lies there" },
+  watches: { says: () => "gets into your old shell if one lies there" },
   back: {
     says: (n) => `gains ${n} Might`,
     now: (a) => Math.floor(Math.floor(a.e.block / 2) / TUNING.per),
@@ -363,7 +363,7 @@ export const WOOD_DEEDS = {
   },
   // What the front half was worth is counted before this eats it: it stands after `front` in the move.
   feeds: {
-    says: (n) => `eats the half and your cast${n > 0 ? `, and heals ${n}` : ""}`,
+    says: (n) => `eats the half and your old shell${n > 0 ? `, and heals ${n}` : ""}`,
     now: (a) => Math.min(a.e.maxHp - a.e.hp, a.e.block + Math.floor(a.s.cast / 2)),
     does(a) {
       const { cast } = a.s, eats = loseBlock(a.es, unit(a.e), a.e.block) + Math.floor(cast / 2);

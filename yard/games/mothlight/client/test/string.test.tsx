@@ -178,7 +178,7 @@ describe("what a fight tells the line", () => {
     const works: readonly (readonly [string, readonly string[], readonly string[]])[] = [
       ["candle", ["beam", "fold", "fold", "fold", "fold"], ["play:2", "play:1:e1"]],
       ["grate", ["fold", "fold", "fold", "fold", "fold"], ["endTurn:"]],
-      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1:e1"]],
+      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1"]],
     ];
     for (const [relic, hand, keys] of works) {
       expect.soft(after(fight([...hand], { relics: [relic], foes: [400] }), ...keys).flares[`moth_${relic}`] ?? 0, relic).toBeGreaterThan(0);
