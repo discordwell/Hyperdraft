@@ -1,6 +1,6 @@
 {
   "seed": 27,
-  "later": "The next step comes in your next turn, so end this one.",
+  "later": "Do anything else you like, then end your turn.",
   "else": [
     { "say": "They fire, so let a loaded boat take the hit and fire back.", "do": { "kind": "guard" } },
     { "say": "They fire and no boat can step in, so let it hit.", "do": { "kind": "let" } }
@@ -11,7 +11,7 @@
       "else": [{ "say": "You cannot see it any more, so spend Sonar once again.", "do": { "kind": "look" } }] },
     { "say": "They see a boat that has fired, so let it dive to hide.", "do": { "kind": "dive" } },
     { "say": "Launch a boat down there, to take a hit for your Flagship.", "do": { "kind": "launch", "at": ["depth_2", "depth_3"] }, "or": [{ "kind": "launch" }] },
-    { "say": "They fire, so let a loaded boat take the hit and fire back.", "do": { "kind": "guard" },
-      "else": [{ "say": "End your turn and see what they find.", "do": { "kind": "end" } }] }
+    { "say": "They fire, so let a loaded boat take the hit and fire back.", "do": { "kind": "guard" }, "or": [{ "kind": "let" }, { "by": "foe", "kind": "end" }],
+      "else": [{ "say": "Do anything else you like, then end your turn.", "do": { "kind": "end" } }] }
   ]
 }

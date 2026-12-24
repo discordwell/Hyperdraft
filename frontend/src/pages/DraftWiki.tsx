@@ -53,7 +53,16 @@ export interface WikiPayload {
   manual: { id: string; heading: string; paragraphs: string[]; proof: string; questions?: { ask: string; answer: string }[] }[];
   glossary: { term: string; icon: string | null; sentence: string; proof: string }[];
   cards: WikiCard[];
-  decks: { name: string; cards: { key: WikiCardKey; count: number }[]; line?: string; art?: string | null }[];
+  decks: { id?: string | null; name: string; cards: { key: WikiCardKey; count: number }[]; line?: string; art?: string | null }[];
+  /** What helps, not what holds. A card in these texts stands in square brackets. */
+  hints?: {
+    play: string[];
+    ways: { name: string; lines: string[]; cards?: string[] }[];
+    /** What beginners do, in the first sentence; what to do instead, in the rest. */
+    mistakes: string[];
+    /** What helps against a deck, by its id. */
+    helps: Record<string, string>;
+  } | null;
 }
 
 /** Lowercase; each run outside a-z and 0-9 becomes one `-`; no `-` at either end. */
@@ -108,22 +117,23 @@ interface Named {
 interface Links {
   go: (anchor: string) => void;
   named: (text: string) => { text: string; to: Named | null }[];
+  cards: ReadonlyMap<string, Named>;
   /** How the game draws the signs in a text. */
   signs: (text: string) => ReactNode;
   uses?: GameModule['uses'];
 }
 
-const Linked = createContext<Links>({ go: () => {}, named: (text) => [{ text, to: null }], signs: (text) => text });
+const Linked = createContext<Links>({ go: () => {}, named: (text) => [{ text, to: null }], cards: new Map(), signs: (text) => text });
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const asNamed = (c: WikiCard): Named => ({ anchor: cardAnchor(c.key), says: [c.face.stats.map((s) => `${s.label} ${s.value}`).join(', '), c.rules_text].filter(Boolean).join('. '), art: c.art });
 
 /** Splits a text at the first mention of each word of the glossary (in any case) and of each card made by others. */
 function useNamed(wiki: WikiPayload): Links['named'] {
   return useMemo(() => {
     const to = new Map<string, Named>();
-    for (const c of wiki.cards) {
-      if (c.apart) to.set(c.face.name.toLowerCase(), { anchor: cardAnchor(c.key), says: [c.face.stats.map((s) => `${s.label} ${s.value}`).join(', '), c.rules_text].filter(Boolean).join('. '), art: c.art });
-    }
+    for (const c of wiki.cards) if (c.apart) to.set(c.face.name.toLowerCase(), asNamed(c));
     for (const g of wiki.glossary) to.set(g.term.toLowerCase(), { anchor: wordAnchor(g.term), says: g.sentence });
     if (to.size === 0) return (text) => [{ text, to: null }];
     const names = [...to.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
@@ -142,6 +152,18 @@ function useNamed(wiki: WikiPayload): Links['named'] {
       return [...out, { text: text.slice(at), to: null }];
     };
   }, [wiki]);
+}
+
+/** A mistake as two parts. "Mr." ends no sentence. */
+function mistakeOf(line: string): [wrong: string, instead: string] {
+  const end = [...line.matchAll(/[.!?](?=\s+["“A-Z0-9[])/g)].find((m) => !/\b(?:Mr|Mrs|Ms|Dr|St|No)$/.test(line.slice(0, m.index)));
+  return end ? [line.slice(0, end.index + 1), line.slice(end.index + 1).trim()] : [line, ''];
+}
+
+/** A text of the hints: each `[Card]` is a link that shows the card when pointed at. */
+function Hint({ children }: { children: string }) {
+  const { cards } = useContext(Linked);
+  return <>{children.split(/\[([^[\]]+)\]/).map((s, i) => { const card = i % 2 ? cards.get(s) : undefined; return card ? <TermLink key={i} text={s} to={card} /> : s; })}</>;
 }
 
 function To({ anchor, children, className }: { anchor: string; children: ReactNode; className?: string }) {
@@ -251,7 +273,12 @@ function useFound(wiki: WikiPayload, asked: string) {
     const cards = wiki.cards.filter((c) => has(c.face.name, c.face.type_line, c.rules_text, c.flavor, c.group));
     const groups = new Map<string, WikiCard[]>();
     for (const c of cards) groups.set(c.group ?? '', [...(groups.get(c.group ?? '') ?? []), c]);
+    const h = wiki.hints;
     return {
+      play: h && has(...h.play) ? h.play : [],
+      ways: h?.ways.filter((w) => has(w.name, ...w.lines)) ?? [],
+      mistakes: h?.mistakes.filter((m) => has(m)).map(mistakeOf) ?? [],
+      against: h ? wiki.decks.flatMap((d) => { const text = h.helps[d.id ?? '']; return text && has(d.name, text) ? { deck: d.name, text } : []; }) : [],
       rules: wiki.manual.filter((s) => has(s.heading, ...s.paragraphs, ...(s.questions ?? []).flatMap((x) => [x.ask, x.answer]))),
       words: wiki.glossary.filter((g) => has(g.term, g.sentence)),
       cards, groups,
@@ -272,7 +299,8 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
     setGoal({ anchor });
     if (page) window.history.replaceState(window.history.state, '', `#${anchor}`);
   }, [page]);
-  const links = useMemo(() => ({ go, named, signs: game?.signs ?? String, uses: game?.uses }), [go, named, game]);
+  const cards = useMemo(() => new Map(wiki.cards.map((c) => [c.face.name, asNamed(c)])), [wiki]);
+  const links = useMemo(() => ({ go, named, cards, signs: game?.signs ?? String, uses: game?.uses }), [go, named, cards, game]);
 
   // A link from a card on the table opens the page at its word; the game's own fonts and colours are on by then.
   useEffect(() => {
@@ -299,13 +327,26 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
     return out;
   }, [wiki, named]);
 
-  const nothing = !found.rules.length && !found.words.length && !found.cards.length && !found.decks.length;
+  const hints = [
+    { anchor: 'hints-ways', name: 'Ways to win', some: found.ways.length },
+    { anchor: 'hints-mistakes', name: 'What beginners get wrong', some: found.mistakes.length },
+    { anchor: 'hints-against', name: 'Against each deck', some: found.against.length },
+  ].filter((h) => h.some);
+  const nothing = !found.play.length && !hints.length && !found.rules.length && !found.words.length && !found.cards.length && !found.decks.length;
   const parts: { id: string; name: string; under: { anchor: string; name: string }[] }[] = [
+    { id: 'wiki-play', name: 'How to play', under: [] },
+    { id: 'wiki-hints', name: 'Hints', under: hints },
     { id: 'wiki-manual', name: 'Rules', under: found.rules.map((s) => ({ anchor: `manual-${s.id}`, name: s.heading })) },
     { id: 'wiki-glossary', name: 'Words', under: [] },
     { id: 'wiki-cards', name: 'Cards', under: [...found.groups.keys()].filter(Boolean).map((g) => ({ anchor: `cards-${glossarySlug(g)}`, name: g })) },
     { id: 'wiki-decks', name: 'Decks', under: [] },
-  ].filter((p) => ({ 'wiki-manual': found.rules, 'wiki-glossary': found.words, 'wiki-cards': found.cards, 'wiki-decks': found.decks })[p.id]!.length > 0);
+  ].filter((p) => ({ 'wiki-play': found.play, 'wiki-hints': hints, 'wiki-manual': found.rules, 'wiki-glossary': found.words, 'wiki-cards': found.cards, 'wiki-decks': found.decks })[p.id]!.length > 0);
+
+  const pictures = game && !asked && (
+    <div className="wiki-pictures">
+      {game.intro.map((s) => <OrNothing key={s.title}><figure><div className="t-intro-picture" aria-hidden>{s.picture}</div><figcaption>{s.title}</figcaption></figure></OrNothing>)}
+    </div>
+  );
 
   return (
     <Linked.Provider value={links}><Drawn.Provider value={game?.Art}>
@@ -325,14 +366,42 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
         <div className="wiki-pages">
           {nothing && <p className="wiki-nothing">Nothing here says “{asked.trim()}”.</p>}
 
+          {found.play.length > 0 && (
+            <section aria-labelledby="wiki-play">
+              <h2 id="wiki-play">How to play</h2>
+              {pictures}
+              <div className="wiki-told">{found.play.map((p, i) => <p key={i}><Hint>{p}</Hint></p>)}</div>
+            </section>
+          )}
+
+          {hints.length > 0 && (
+            <section aria-labelledby="wiki-hints">
+              <h2 id="wiki-hints">Hints</h2>
+              {found.ways.length > 0 && (
+                <div className="wiki-hint">
+                  <h3 id="hints-ways">Ways to win</h3>
+                  <dl>{found.ways.map((w) => <div key={w.name}><dt><Hint>{w.name}</Hint></dt><dd>{w.lines.map((l, i) => <p key={i}><Hint>{l}</Hint></p>)}</dd></div>)}</dl>
+                </div>
+              )}
+              {found.mistakes.length > 0 && (
+                <div className="wiki-hint">
+                  <h3 id="hints-mistakes">What beginners get wrong</h3>
+                  <dl>{found.mistakes.map(([wrong, instead]) => <div key={wrong}><dt><Hint>{wrong}</Hint></dt><dd><Hint>{instead}</Hint></dd></div>)}</dl>
+                </div>
+              )}
+              {found.against.length > 0 && (
+                <div className="wiki-hint">
+                  <h3 id="hints-against">Against each deck</h3>
+                  <dl>{found.against.map((a) => <div key={a.deck}><dt><To anchor={deckAnchor(a.deck)}>{a.deck}</To></dt><dd><Hint>{a.text}</Hint></dd></div>)}</dl>
+                </div>
+              )}
+            </section>
+          )}
+
           {found.rules.length > 0 && (
             <section aria-labelledby="wiki-manual">
               <h2 id="wiki-manual">Rules</h2>
-              {game && !asked && (
-                <div className="wiki-pictures">
-                  {game.intro.map((s) => <OrNothing key={s.title}><figure><div className="t-intro-picture" aria-hidden>{s.picture}</div><figcaption>{s.title}</figcaption></figure></OrNothing>)}
-                </div>
-              )}
+              {!found.play.length && pictures}
               {found.rules.map((s) => (
                 <div key={s.id} id={`manual-${s.id}`} className="wiki-rule" data-asked={s.questions?.length ? '' : undefined}>
                   <div>

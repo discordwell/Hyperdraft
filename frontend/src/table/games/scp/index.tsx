@@ -33,7 +33,7 @@ function Turned({ size }: Pick<FaceProps<Card>, 'size'>) {
 export default defineGame<Scp>({
   id: 'scp',
   name: 'SCP: Subvert',
-  line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
+  line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
   credit: <Credit />,
   wiki: true,
   theme: {

@@ -82,6 +82,8 @@ class DeckEntry(_Model):
 
 
 class WikiDeck(_Model):
+    id: str | None = None
+    """As the table knows it (`GET /api/table/games`); None for cards that are no deck to be played."""
     name: str
     cards: list[DeckEntry] = Field(min_length=1)
     line: str = ""
@@ -110,6 +112,26 @@ class GlossaryEntry(_Model):
     proof: str
 
 
+class Way(_Model):
+    """A way to win. ``cards``: what it is built on, by the names on their faces, the ones to look for first."""
+
+    name: str = Field(min_length=1)
+    lines: list[str] = Field(min_length=1)
+    cards: list[str] = []
+
+
+class Hints(_Model):
+    """What helps, not what holds (`src/wiki/hints`). The form every game of the site has for it: `Hints` in
+    `yard/packages/wiki/src/hints.ts`. A card named in a line stands in square brackets."""
+
+    play: list[str] = Field(min_length=1)
+    ways: list[Way] = Field(min_length=3, max_length=5)
+    mistakes: list[str] = Field(min_length=8, max_length=12)
+    """The first sentence of each says what beginners do, the rest what to do instead."""
+    helps: dict[str, str]
+    """What helps against a deck, by the deck's id."""
+
+
 class WikiPayload(_Model):
     game: str
     title: str
@@ -118,6 +140,7 @@ class WikiPayload(_Model):
     glossary: list[GlossaryEntry]
     cards: list[WikiCard]
     decks: list[WikiDeck]
+    hints: Hints | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> "WikiPayload":

@@ -1,6 +1,6 @@
 {
   "seed": 31,
-  "later": "What comes next has to wait, so ring the bell.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Only creatures in front fight, so choose who goes there.", "do": { "kind": "open" } },
     { "say": "Burn a card at it, and the light stays in its cup.",
