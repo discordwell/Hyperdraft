@@ -98,6 +98,9 @@ MANUAL = (
          "where are the diamonds", "how do i get diamonds", "find a diamond", "i need a diamond"),
         ("What are the small pictures over a lane?", "What you get if you mine there now.",
          "little pictures over the rocks", "pictures over the tree stump", "pictures over the cave", "the small blocks over the forest"),
+        ("Why do I get more there the next time?", "You dug one deeper. Every lane gives more the second time you mine it yourself, and most from the third time on. The pictures over it show what it"
+         " gives now.",
+         "why is there more wood now", "there were 2 logs and now there are more", "does mining get better"),
     ), "test_mining_as_the_wiki_tells_it"),
     ("mobs", "Mobs", (
         "From the turn after it comes, a mob does one thing a turn. It strikes down its lane, it mines if it is a worker, or it steps to the "
@@ -111,11 +114,17 @@ MANUAL = (
          "do my mobs heal", "does damage stay"),
         ("Why can't my mob attack?", "It came this turn, or it is tired: it has struck, mined or stepped already. Each mob does one thing a turn.",
          "new monster wont attack", "my mob does nothing", "why cant my guy attack again", "moved my guy and now he cant attack", "it cannot strike",
-         "why cant i attack", "my creature cant attack"),
+         "why cant i attack", "my creature cant attack",
+         "i just put him there and he does nothing", "my skeleton wont shoot"),
         ("What is the difference between folk and monsters?", "Folk come only into lit lanes, monsters only into dark ones. At night monsters can also come into the enemy's base.",
          "folk or monster", "who is a monster", "why are some cards purple", "kinds of mobs"),
         ("What are the three rows in the middle?", "The three lanes: the forest, the hills and the cave. Each leads from your base to theirs. Mobs strike along them, and there you mine.",
          "what are the lanes", "the three paths", "what is the forest", "rows between the bases", "tree rocks and cave"),
+        ("How do I block?", "You do nothing for it. A mob that is not tired guards its lane, and their strikes there must hit it first. So leave one untired in each lane. "
+         "Where nobody guards, walls take the hits before you do.",
+         "guard my base", "defend my lane", "protect myself from mobs"),
+        ("Where did my mob go?", "It was struck down, or what it struck hit back, or a card took it. A Creeper blows itself up as it strikes.",
+         "my mob disappeared", "my monster is gone after it attacked", "my creeper is gone", "it exploded"),
     ), "test_mobs_as_the_wiki_tells_it"),
     ("strikes", "Strikes", (
         "While an enemy mob guards the lane, a strike must be aimed at a guard. If none does, you choose: a mob there, the torch, their "
@@ -140,6 +149,9 @@ MANUAL = (
          "attack the enemy base", "hit the base", "how do i attack", "attack the player", "how do i hurt the other player"),
         ("Why did my mob die when it attacked?", "What it strikes hits back by its attack. Only a mob with Ranged takes no hit back.",
          "i attacked and my guy died", "my mob lost health when it attacked", "they hit back"),
+        ("How do I attack?", "Drag a mob onto what it should strike in its lane. A mob of theirs on guard comes first. If there is none, it can strike their base, and what is "
+         "left of the strike goes through to the player. Once a turn you can strike yourself too.",
+         "how do i strike", "make my mob fight", "how do i fight"),
     ), "test_strikes_as_the_wiki_tells_it"),
     ("light", "Light and dark", (
         "Each side has {DAYS} turns by day, then {NIGHTS} by night. By day everything is lit except the cave. By night only what glows gives light, "
@@ -166,6 +178,9 @@ MANUAL = (
          "how long is the night", "when is it day again", "when does night begin", "why is it dark", "day and night"),
         ("Why did my monster burn?", "It has the sign Burns: it is destroyed at daybreak if it stands in the light. In the dark cave it is safe.",
          "my zombie died at daybreak", "why did my zombie burn", "my zombie is gone", "skeleton burned"),
+        ("Why did I lose health?", "A mob struck down a lane that nobody of yours guards. Or a monster stands inside your base: it strikes you past all walls. Or a card did it. The "
+         "clock at the top of the table shows which.",
+         "lost a heart and nobody hit me", "i took damage at night", "my health went down"),
     ), "test_light_as_the_wiki_tells_it"),
     ("base", "Your base", (
         "Your base is {SQUARES} squares, three behind each lane. What stands on them takes the strikes that come down that lane before you do.",
@@ -209,6 +224,9 @@ MANUAL = (
          "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed"),
         ("How do I heal?", "Only through cards that say so. And the Bed gives you all your health again, once.",
          "get health back", "how to heal", "heal myself"),
+        ("How do I win?", "Strike until they have no health left. The first time they wake up in their Bed with {HEALTH} health again, unless you have broken it. The next "
+         "time you have won. You also win when they have {OIL} oil.",
+         "do i win when his heart is at 0"),
     ), "test_the_bed_as_the_wiki_tells_it"),
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",
@@ -218,7 +236,8 @@ MANUAL = (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
         ("How do I get more cards?", "You draw one at the start of each turn. More come only from cards that say so, such as a Chest.",
          "draw more cards", "no cards left in my hand", "how to get more cards"),
-        ("Why can't I play this card?", "What is grey in its price you do not have yet. Or it has no place now: folk need light, monsters the dark, and a building an empty square.",
+        ("Why can't I play this card?", "What is grey in its price you do not have yet. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
+         "cards you can play now have a gold edge.",
          "cant play a card", "my card is grey", "card does not work", "not enough materials"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("signs", "The signs", (

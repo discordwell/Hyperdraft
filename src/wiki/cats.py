@@ -47,7 +47,8 @@ MANUAL = (
         ("Why did my cat lose?", "Its number was smaller. Or a Scrappy cat led, and then the smaller number wins. Or it answered a cat with the same number: then the one that led "
          "wins. Or the other cat’s power decided it.",
          "why did i lose the round", "i had the bigger number and still lost", "why did the smaller number win", "the smaller number won",
-         "same number but they won", "why did they win"),
+         "same number but they won", "why did they win",
+         "i had the bigger number and they still won", "mine was higher and they won the trick"),
         ("Where did my cat go?", "To the place you played for, in the house of the winner: whoever wins a round takes both cats home. Only a Fluffy cat comes home when it loses.",
          "why did my cat go to their house", "why did they keep the cat that lost", "where did my cat go after i lost", "they took my cat",
          "they kept my cat", "my cat is gone"),
@@ -59,6 +60,11 @@ MANUAL = (
          "why do they get to start this round", "how do i go first again", "who begins the round", "why is it their turn again", "why do they lead twice"),
         ("How many rounds are there?", "There are {ROUNDS}. After the last one, the house with more points wins.",
          "how many rounds", "how long is a match", "when is the match over"),
+        ("Can my cats attack?", "No, and nobody is hurt here. Play a cat for a place, and they answer with one. The bigger number wins, and the winner takes both cats home.",
+         "why cant my cat fight", "can cats hurt each other"),
+        ("How do I block?", "There is nothing to block: nobody attacks your house. To keep a place from them, win the round that is played for it. You need not win it if two "
+         "more cats at their bowl make them sick.",
+         "protect my cats", "defend my house"),
     ), "test_a_round_as_the_wiki_tells_it"),
     ("places", "The three places", (
         "The couch gives no points. Each cat on it makes your cats {COUCH} better in every trick, when they lead and when they answer.",
@@ -72,7 +78,8 @@ MANUAL = (
          "by themselves. The numbers on the cats give none.",
          "how to get more points", "do the numbers on the cats count as points", "what gives points", "get a higher score", "score"),
         ("Do cats on the couch give points?", "No. They make your cats {COUCH} better each, so that you win more rounds. Only Mittens McSophisticated on the couch makes the cats there give points.",
-         "cats on the couch and no points why", "what is the couch for", "why no points for the couch"),
+         "cats on the couch and no points why", "what is the couch for", "why no points for the couch",
+         "won the sofa but my points stay the same", "the couch gave me nothing"),
         ("How do I make my cats stronger?", "Get cats onto your couch: each makes every cat you play {COUCH} better. Lead with Sleek cats, which are {SLEEK} better then.",
          "how do i make my cats numbers higher", "make my cats better", "higher numbers on my cats", "my cats are too weak"),
         ("Why has my cat another number now?", "The couch, the breed and the cats in your house change it from round to round. Rest the mouse on the cat, or a finger, and it says what counts.",
@@ -105,6 +112,8 @@ MANUAL = (
         ("What are the four breeds?", "A small sign on each cat says it. Sleek is better when it leads. Fluffy comes home when it loses. When Scrappy leads, the smaller number wins. "
          "Sneaky leads under a blanket.",
          "what do the four colors of cats mean", "what kinds of cats are there", "the small sign on a cat", "what is a breed"),
+        ("Why did I not get the cat I beat?", "It is Fluffy, and too heavy to take: it lies down in its owner’s house though it lost. Your own cat comes home to you as always.",
+         "i won but they kept their cat", "their cat went back to them", "i beat the fluffy one and did not get it"),
     ), "test_the_breeds_as_the_wiki_tells_it"),
     ("powers", "Powers", (
         "Every cat can do one thing no other cat can. A cat works for the house it lies in, whoever played it, so it can pay to lose a bad one to them.",
@@ -113,7 +122,9 @@ MANUAL = (
         ("Does the Brigadier stop everything the other cat does?", "He stops what it does in this trick. What it does later, by lying in a house, still works. So does its breed."),
         ("Where does a stolen cat lie down?", "At the same place, in your house."),
         ("Where is a cat that has run off?", "Gone for this match. It counts for nobody.",
-         "all my cats ran off the couch", "the cats ran away"),
+         "all my cats ran off the couch", "the cats ran away",
+         "they threw my cat out", "my cat was chased away", "my cat left the house",
+         "threw my cat out on the grass"),
         ("Must I use a power that asks me?", "Where it says “may”, no. The big button then says “Take nobody” or the like."),
         ("When does the power of my cat happen?", "The first sign under it says when: a rosette when it wins, a torn one when it loses, an arrow when it leads, a sleeping cat when it lies down. "
          "With a place, it works while it lies there.",

@@ -53,10 +53,13 @@ MANUAL = (
          "tiny number on the burned cards", "numbers in the row of stones", "number on the cards in the fire", "number on the cards in the hearth"),
         ("How do I take a card back?", "Drag its stone out of your hearth into your hand, in place of burning a card this turn. Drag it onto the table, and it is taken back and played "
          "in one go.",
-         "get a burned card back", "drag a stone out", "take a stone out of the fire", "return a card from the hearth to my hand"),
+         "get a burned card back", "drag a stone out", "take a stone out of the fire", "return a card from the hearth to my hand",
+         "can i get a burned card back", "get it back out of the fire"),
         ("Can I play a card straight from the hearth?", "Yes. Drag it onto the table: it is taken back and played in one go.",
          "play a burned card", "use a card in the fire", "play a stone"),
-        ("When does a card get cheaper?", "At the start of each of your turns."),
+        ("When does a card get cheaper?", "At the start of each of your turns.",
+         "how did they play such a big card so early", "why was their big minion so cheap", "big dragon on an early turn",
+         "how did he get out such an expensive card"),
         ("What if the hearth is full?", "It holds {HEARTH} stones, and you can burn no more. If a card burns another one for you, that one goes "
          "to the graveyard, and its Ember still happens."),
         ("Does it count as my burn when a card burns something?", "No. You can still tend the hearth yourself."),
@@ -77,6 +80,9 @@ MANUAL = (
         ("Can a Trap spring twice?", "Not by itself. Take it back and burn it again, and it waits once more."),
         ("What if two Traps wait for the same thing?", "They spring in the order you burned them, if there is still something to spring at."),
         ("Can I Dim more stones than I have?", "Yes, and only those you have go dark. The hearth's own fire always gives its mana."),
+        ("What happened when I burned that card?", "It has an Ember, the tag with the flame: that happens each time the card is burned. A Glow, the tag with the sun, works for as long as the card "
+         "lies in the hearth.",
+         "burned a card and something happened", "the card did something in the fire", "got a soldier from burning a card"),
     ), "test_what_burned_cards_do_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "You draw {DRAWS} cards. Then do as much as you like, in any order: tend the hearth once, play cards, use your hero power once, attack.",
@@ -94,7 +100,8 @@ MANUAL = (
         "A card costs the mana in its corner. A minion joins your side of the table. A spell does what it says and goes to the graveyard. "
         "A weapon gives your hero Attack, for as many blows as it has uses.",
     ), (
-        ("Why can't I play this card?", "It costs more mana than you have left, your side is full, or a spell has nothing to aim at. A Trap is never played: burn it.",
+        ("Why can't I play this card?", "It costs more mana than you have left, your side is full, or a spell has nothing to aim at. A Trap is never played: burn it. The cards you can "
+         "play now are bright, the others dull.",
          "card wont play", "card goes back to my hand", "why was my card refused", "cant play anything", "cant afford a card"),
         ("Why does a spell say 'Nothing to use it on'?", "It needs something to aim at, such as a minion, and there is none it may choose now.",
          "spell says nothing to use it on", "spell has no target", "why cant i use my spell"),
@@ -132,6 +139,12 @@ MANUAL = (
         ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it."),
         ("Can healing give more health than before?", "No. A minion heals up to its own health, a hero up to {LIFE}."),
         ("Two minions die at once, and both do something then. Which is first?", "Those of the player whose turn it is, from left to right."),
+        ("How do I attack?", "Drag a minion onto one of theirs, or onto their hero. Each can attack once a turn, from the turn after it came. If a minion of theirs has Taunt, "
+         "attack that one first.",
+         "drag my minion to attack", "hit their hero"),
+        ("How do I block?", "You do nothing for it: in their turn they choose what each minion attacks. But a minion of yours with Taunt must be attacked first, before your "
+         "hero and the others.",
+         "protect my hero", "defend my hero", "guard my hero from attacks"),
     ), "test_fighting_as_the_wiki_tells_it"),
     ("abilities", "Words on minions", (
         "Taunt, Rush, Charge, Shield, Lifesteal, Poison, Stealth, Windfury and Freeze mean the same on every card. Each is explained "

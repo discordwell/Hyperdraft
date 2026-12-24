@@ -89,6 +89,7 @@ export default defineGame<DepthsBoard>({
   ),
   endWord: (move) => (move.kind === 'let' ? 'Let it hit' : 'End turn'),
   pickWord: (move) => ({ guard: 'Guard', look: 'Look' }[move.kind] ?? move.label), // the button is round, and what is meant is ringed
+  wants: (id, { cards }) => (cards[id]?.kind === 'boat' ? 'Find which?' : 'Hit which?'), // a Sea Scout; an order that takes one of mine, and then one of theirs
   banner: (board) => (board.shot ? null : 'Your turn'),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'They fire'),
 });

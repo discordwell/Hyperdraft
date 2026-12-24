@@ -113,7 +113,7 @@
 .t-controls > * { pointer-events: auto; }
 .t-controls .t-button { position: relative; min-height: 46px; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
 .t-undo { flex-wrap: wrap; row-gap: 0; }
-.t-end { font: 700 17px var(--t-display); }
+.t-end { font: 700 17px var(--t-display); } .t-end[data-wants] { cursor: default; }
 
 /* ---- over the board */
 .t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }

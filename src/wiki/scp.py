@@ -52,6 +52,8 @@ MANUAL = (
          "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out"),
         ("What happens after the last round?", "When round {ROUNDS} is over and the guards have not won, the thieves win.",
          "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit"),
+        ("How does a turn go?", "Draw a card, and then spend your actions: {GUARDS_ACT} as the guards, {THIEVES_ACT} as the thieves. The guards lay cards in cells, put doors "
+         "before them, and heat a monster until they can lock it up. The thieves break in. Both can play a card, draw one, or gain {GAIN} money."),
     ), "test_how_a_match_is_won"),
     ("site", "The site", (
         "There are {CELLS} cells and an office. Before each of them is room for {DOORS} doors.",
@@ -83,10 +85,13 @@ MANUAL = (
          "why cant i lock up my monster", "lock up does not work"),
         ("How do I put heat on a card?", "One action puts {ONE} heat on a laid card. An alarm the thieves walk through and some cards add more.",
          "make a cell hotter", "add heat", "heat a monster", "raise the fire number"),
-        ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money.",
+        ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money. The cards you "
+         "can play now are white, the others grey.",
          "trap card wont play", "my card does nothing", "cant play a monster", "card is grey", "how do i lay a card"),
         ("Why can't I put another door there?", "There is room for {DOORS} before each cell and before the office.",
          "cant put another door there", "how many doors", "more doors"),
+        ("Why can't I do anything more?", "Your actions for this turn are spent: your lamps are out, or your matches burnt. They are back when your next turn begins. Money alone is not enough.",
+         "i still have money but cant play", "all my matches are burnt", "nothing works any more this turn", "no actions left"),
     ), "test_the_guards_turn"),
     ("thieves", "The thieves' turn", (
         "You draw a card and have {THIEVES_ACT} actions. With one action you break into a place, or play a card, or gain {GAIN} money, "
@@ -124,7 +129,8 @@ MANUAL = (
          " on and take what it does, but not through a wall.",
          "how do i open a door", "how do i get past a door", "get past a wall", "how do i break a door", "get through a wall"),
         ("Why can't I break this door?", "Nobody in your crew breaks that kind, or you lack the money: you pay what their power lacks of the door's strength.",
-         "cannot break the door", "break it is grey", "nobody breaks a wall", "door is too strong", "breaking doors costs too much"),
+         "cannot break the door", "break it is grey", "nobody breaks a wall", "door is too strong", "breaking doors costs too much",
+         "my agent cant open the door with the bricks"),
         ("What are the signs on my crew?", "The kind of door this one breaks, and their power: bricks for a wall, a crosshair for a shot, a siren for an alarm.",
          "siren 3 on my guy", "the number on my crew", "bricks on my thief", "crosshair on my guy"),
         ("What is the question mark on the way to a cell?", "A door that is still open. The thieves learn which one it is when the guards close it.",
@@ -135,6 +141,11 @@ MANUAL = (
          "door stayed open", "why did the door not close", "they walked through my door", "close a door", "how do i close a door"),
         ("What does it cost to close a door?", "The price at the door, once. After that it stays closed.",
          "how much does it cost to close a door", "price of a door"),
+        ("How do I attack?", "As the thieves you break in: drag a match onto a cell with a card in it, or onto the office. That is one action. The guards never attack.",
+         "how do i break in", "how do i steal", "start a break in", "get into a cell"),
+        ("How do I block?", "As the guards you stop thieves with doors. Drag a door before a cell. When they stand before it, you may pay its price, and it closes. The thieves"
+         " are never attacked.",
+         "how do i stop the thieves", "protect my cells", "defend a cell", "keep thieves out"),
     ), "test_a_break_in"),
     ("behind", "Behind the curtain", (
         "A monster is stolen: it leaves the cell, and the thieves have its points.",

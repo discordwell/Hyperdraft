@@ -109,14 +109,21 @@ MANUAL = (
          "how do i attack", "how does attacking work", "send my traders", "end turn doesnt work", "hit them"),
         ("Why can’t my Trader attack?", "It came this turn: it can attack from the next, unless it is Fast. Or you have attacked already: there is one attack a turn, with all of them "
          "together.",
-         "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice"),
+         "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice",
+         "i just bought it and it wont attack"),
         ("How do I block?", "When they attack, drag one of your Traders onto the attacker. The two hit each other, and your Capital is spared.",
          "how do i block", "how do i defend", "stop their attack", "put a trader in the way", "protect my capital"),
         ("Why can’t my Trader block?", "It attacked in your turn, and is spent until your next one. Or the attacker Slips past, and nobody can block that one. Or the attacker has a "
          "blocker already.",
          "why cant i block", "my trader wont block", "cant block the hummingbird", "blocking does not work"),
         ("Can they attack me directly?", "Yes. They always attack your Capital, and you choose who blocks. You cannot choose to attack one of their Traders either.",
-         "can they attack me directly", "can i attack a trader", "attack their trader", "choose whom i attack"),
+         "can they attack me directly", "can i attack a trader", "attack their trader", "choose whom i attack",
+         "they hit me though i had traders standing there"),
+        ("Why did I lose Capital?", "What nobody blocked hits it. When you end your turn, the bill for your Debt comes off it. A Trader that dies in Debt costs it too, and so does "
+         "drawing from an empty deck. The clock at the top of the table shows which.",
+         "i lost points and nobody attacked me", "my number went down", "why is my flag lower now"),
+        ("What do the two numbers on a Trader mean?", "The black ball is its Attack, what it hits for. The white patch is its Health, how much it can take in one turn before it dies.",
+         "black ball and white patch", "numbers on the balloon animals", "which number is which"),
     ), "test_an_attack_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "Your Cash fills up: {FIRST_CASH} on your first turn and {ONE} more every turn, up to {CASH_MOST}. You draw a card. Then play cards, borrow, pay back and "
@@ -144,7 +151,8 @@ MANUAL = (
         ("Can I hold a face-down order back?", "No. It springs at the first thing it waits for."),
         ("Can I lay the same one twice?", "Not while the first still lies there."),
         ("Why does a preview say it is not sure?", "Because something is still open: an order of theirs lies face down and may spring, or a card will be drawn."),
-        ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders.",
+        ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders. "
+         "On what you can pay for the coin is bright.",
          "why cant i play this card", "3 cash short", "cash short", "cant play my card", "what can i pay for"),
         ("How many Traders can I have?", "As many as {FLOOR} on your side at the same time.",
          "how many traders can i have", "is there room for more traders"),
@@ -171,6 +179,8 @@ MANUAL = (
          "can i get my life back", "gain capital", "how do i heal"),
         ("Is it bad to go second?", "No. Whoever goes second begins with {MORE} cards more.",
          "is it bad to go second", "is it better to go first"),
+        ("How do I win?", "Bring their Capital from {CAPITAL} to {ZERO}. Attack with your Traders: what nobody blocks comes off it. Their own Debts cost them Capital too, "
+         "and yours cost you."),
     ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says at that moment.",
