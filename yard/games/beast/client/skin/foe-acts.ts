@@ -44,6 +44,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
     ms: 860, aim: "him",
     at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.22 * swell(t, 0, 130, 230) + 0.3 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620), spin: 2 * PI * ease(t, L + 60, 840) }),
   },
+  // SCP-1471 draws itself up right behind him and comes down on him with both arms.
+  strikes: { ms: 720, aim: "him", at: (t, to) => ({ across: short(to, 0.5, 0) * trip(t, 60, L, L + 80, 720), tall: 1 + 0.16 * swell(t, 0, 160, L), tip: 0.34 * trip(t, 150, L, L + 90, 620), attack: trip(t, 150, L, L + 90, 640) }) },
   // The Office Chair gives a full turn and rolls against the next one in the row.
   rolls: {
     ms: 760, aim: "on",
@@ -267,6 +269,9 @@ export const STANCES = {
   rough: satDown,
   coarse: satDown,
 
+  // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
+  lays: ofItsBody, lays_by: ofItsBody,
+
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
   // What has wings hangs off the floor with them open and up (cast.ts, act3.ts).
@@ -419,6 +424,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   bear: "cocks",
   scp_939: "crouches",
   scp_2006: "looms",
+  scp_1471: "lays",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

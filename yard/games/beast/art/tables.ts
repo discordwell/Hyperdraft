@@ -436,6 +436,15 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
     contact: `one arm thrown out straight toward screen-left with the flat of her hand raised like a stop sign. Her cape flares, the key swings out and all three cameras turn on the same spot; ${LEFT}`,
   }),
+  beast_a2_scp_1471: actThing({
+    name: "SCP-1471", act: 2, height: 1.2, noun: "thing",
+    kind: "SCP-1471, a tall black figure that turns up in every picture taken of a person, a little nearer in each",
+    look: "A very tall, thin, upright figure, half as tall again as the Beast, black all over and shaggy with long hanging hair, with no clothes and nothing in its hands. Its arms hang to its knees. On a long neck sits a bare pale skull like a dog's, long in the snout, with two dark empty eye holes and all its teeth showing. It stands quite still",
+    idle: `standing quite still and straight with its arms hanging, its skull a little to one side, looking at whoever looks, ${LEFT}`,
+    contact: `bent far forward from its height with both long arms coming down and round, its jaw open, ${LEFT}`,
+    caged: "folded up in the cage with its knees at its ears and its skull held still between the bars, looking out",
+    fits: TALL_CAGE,
+  }),
   // Act 3 (story 7.3).
   beast_a3_kennel_dog: { ...KENNEL_DOG, poses: { ...KENNEL_DOG.poses, defeat: CAGED("sitting up in the cage on its back legs, quite still, its small dull eyes on whoever looks", TALL_CAGE) } },
   beast_a3_crawler: actThing({

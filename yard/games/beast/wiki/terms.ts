@@ -566,6 +566,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_scp_914": ["SCP 914", "914"],
   "e:beast_a2_scp_049": ["SCP 049", "049"],
   "e:beast_a2_scp_106": ["SCP 106", "106"],
+  "e:beast_a2_scp_1471": ["SCP 1471", "1471", "photo"],
 };
 
 export const terms: GameTerms = {

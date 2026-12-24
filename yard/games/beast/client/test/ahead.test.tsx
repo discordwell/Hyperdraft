@@ -248,12 +248,13 @@ describe("the plan on each of the three acts", () => {
     expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
   });
 
-  // 2026-12-24: Act 1 ends on one of two bosses, and its map says which from its first step on.
-  it("names on Act 1's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", () => {
-    for (const boss of bossesOf(game.content.acts[0])) {
-      const name = bossOf(game, game.content.cases[boss.fallback])!.name, other = bossesOf(game.content.acts[0]).filter((b) => b !== boss).map((b) => bossOf(game, game.content.cases[b.fallback])!.name);
-      const dealt = packRun({ seed: 70_001, difficulty: "regular", variant: null });
-      endsOn(dealt.run, 1, boss.fallback);
+  // 2026-12-24: Acts 1 and 2 end on one of two bosses each, and their maps say which from the first step on.
+  it.each([1, 2] as const)("names on Act %i's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", (own) => {
+    const bosses = bossesOf(game.content.acts[own - 1]!);
+    for (const boss of bosses) {
+      const name = bossOf(game, game.content.cases[boss.fallback])!.name, other = bosses.filter((b) => b !== boss).map((b) => bossOf(game, game.content.cases[b.fallback])!.name);
+      const first = packRun({ seed: 70_001, difficulty: "regular", variant: null }), dealt = own === 1 ? first : atAct(first, own);
+      endsOn(dealt.run, own, boss.fallback);
       const s = boardWithWays(dealt), o = engine.observe(s), last = o.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
       const markup = renderPage(s, 1024, 768);
       expect(markup).toContain(`data-boss-page="${name}"`);
@@ -264,7 +265,7 @@ describe("the plan on each of the three acts", () => {
       const phone = renderPage(s, 844, 390);
       expect(tagsWith(phone, "data-boss-page", name).map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
       for (const x of other) for (const page of [markup, phone]) expect(page, x).not.toContain(x);
-      for (const act of [2, 3] as const) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
+      for (const act of ([2, 3] as const).filter((x) => x > own)) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
     }
   });
 
