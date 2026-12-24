@@ -13,7 +13,7 @@ import type { Raised } from "./raise.tsx";
 import { Raise } from "./raise.tsx";
 import { ART } from "./shape.tsx";
 import { ROUND, Slip } from "./slip.tsx";
-import { u, unitOf } from "./unit.ts";
+import { u, unit, unitOf } from "./unit.ts";
 
 export type Part = { readonly relic: string; readonly name: string; readonly text: string };
 
@@ -25,11 +25,11 @@ export const BOLTED = {
 /** How each hangs askew, in degrees. */
 const ASKEW = [-2, 1.4, -1.2, 2] as const;
 
-/** All of them: `at`, the middle of each across the page, and `top`, where their bolts begin, in design px. `slip`: how wide a slip is, where not as drawn. */
-export function Bolted(props: { readonly parts: readonly Part[]; readonly keep: (relic: string) => ActionKey | null; readonly fit: (relic: string) => Fit | null; readonly raised: Raised; readonly at: (i: number) => number; readonly top: number; readonly slip?: number }): ReactNode {
-  const box = useDesignBox(), form = useForm(), z = BOLTED[form], k = box === null ? 1 : unitOf(box), wide = props.slip ?? z.slip, phone = form === "phone";
+/** All of them: `at`, the middle of each across the page, and `top`, where their bolts begin, in design px. `slip`: how wide a slip is, where not as drawn; `by`: how many times as large as drawn all of it is. */
+export function Bolted(props: { readonly parts: readonly Part[]; readonly keep: (relic: string) => ActionKey | null; readonly fit: (relic: string) => Fit | null; readonly raised: Raised; readonly at: (i: number) => number; readonly top: number; readonly slip?: number; readonly by?: number }): ReactNode {
+  const box = useDesignBox(), form = useForm(), z = BOLTED[form], k = (box === null ? 1 : unitOf(box)) * (props.by ?? 1), wide = props.slip ?? z.slip, phone = form === "phone";
   return (
-    <div data-region="options">
+    <div data-region="options" style={unit(k)}>
       {props.parts.map((p, i) => (
         <div key={p.relic} data-offer={ART.part(p.relic)} style={{ position: "absolute", left: props.at(i) - (wide * k) / 2, top: props.top, width: wide * k }}>
           <Raise k={props.keep(p.relic)} raised={props.raised} name={p.name} line="It works for the rest of the run." page={`r:${p.relic}`} moveOn="relic" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 0, whiteSpace: "normal" }}>
