@@ -1,12 +1,14 @@
 // What a foe does after the move over its head, on the card a pointer opens on it: each move by the signs it will stand over
 // it by, in their order, and round again. By their names alone (until 2026-12-24) nobody knew what any of them did.
-// 2026-12-24, asked for: "A sign and a number each, as over his head", with its Strength as it stands now in the number.
+// 2026-12-24, asked for: "A sign and a number each, as over his head". The number is the one that will stand there then, with
+// the Strength the foes' own moves have brought it by that turn (core's `movesToCome`), written as it is there.
 
 import type { ReactNode } from "react";
-import type { EnemyId, EnemyView, IntentView, MovesToCome } from "../../../packages/core/src/index.ts";
+import type { EnemyId, EnemyView, MoveToCome, MovesToCome } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { game } from "../content/index.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { glyphs } from "./glyphs.tsx";
@@ -23,28 +25,29 @@ type Order = { readonly once: readonly (readonly Sign[])[]; readonly round: read
  * whole: how many there will be by then nobody knows. So does one that drinks the bottles left, and each hit of the Devil's in
  * the moon, by the cards she keeps.
  */
-function signsOf(kind: string, move: IntentView, strength: number, hard: boolean): readonly Sign[] {
+function signsOf(kind: string, move: MoveToCome, hard: boolean): readonly Sign[] {
   const does = game.content.enemies[kind as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === move.action);
   const effect = (hard ? does?.hardEffect : undefined) ?? does?.effect ?? [];
   const words = effect.flatMap((op) => (op.op === "mech" ? [op] : []));
   const hits = effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : []));
   const kept = foeDataOf(game, kind as EnemyId, hard ? "hard" : "regular")?.moon?.kept;
   const chips = intentOf(move, false, null, holdsFor(kind))!.chips;
+  const strength = strengthOf({ statuses: move.has });
   // The parts and their chips stand in one order, one for one: a move that draws more for a part (a bet, a town's work) is its foe's only one, and is told in words.
   return move.parts.map((p, i): Sign => {
-    const { glyph, n, times } = chips[i]!;
+    const { glyph } = chips[i]!;
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
     const each = word === undefined ? undefined : FOR_EACH[word.ev];
     if (each !== undefined && typeof word!.n === "number") return { glyph, n: `${word!.n}${each}${strength > 0 && p.part === "hit" ? ` + ${strength}` : ""}` };
     if (kept !== undefined && p.part === "hit") return { glyph, n: `${hits.shift()! + strength} + ${kept} a card` };
-    return { glyph, n: n === null ? "" : times > 1 ? `${n}×${times}` : String(n) };
+    return { glyph, n: chipNumber(chips[i]!) };
   });
 }
 
 /** The order as signs, or null where the foe's card says it in words (table.tsx `enemyPlate`). */
 export function orderOf(e: EnemyView, c: MovesToCome | undefined, hard: boolean): Order | null {
   if (c === undefined || sameEachTurn(c)) return null;
-  const signs = (m: IntentView): readonly Sign[] => signsOf(String(e.enemy), m, strengthOf(e), hard);
+  const signs = (m: MoveToCome): readonly Sign[] => signsOf(String(e.enemy), m, hard);
   return { once: c.once.map(signs), round: c.round.map(signs) };
 }
 

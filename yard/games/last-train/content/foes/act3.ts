@@ -171,8 +171,9 @@ export const ACT3_FOES = {
   // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
   // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps, for 4 more damage of his a
   // card (mechanics/train/foe-words/moon.ts). His hits grow with the light, and the first takes the back carriage: so a turn
-  // in the dark is for coupling and for saving, and what is saved has to be worth what it costs. drawn: 1100; 22, 34, 46,
-  // and a good train took it all in the first full moon. Then 22, 40, 54 and nothing for the cards: a full hand was only good,
+  // in the dark is for coupling and for saving, and what is saved has to be worth what it costs. At half his health he puts
+  // the light out and his order begins again: no train takes all of him under one full moon. drawn: 1100; 22, 34, 46, and a
+  // good train took it all in the first full moon. Then 22, 40, 54 and nothing for the cards: a full hand was only good,
   // so a big deck stood behind ten cards and lost next to nothing
   devil_moon: {
     name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", moon: { counts: [0, 1, 2], kept: 4 } }, stands: { tall: 1.5, on: "sky" },

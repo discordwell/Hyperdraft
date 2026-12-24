@@ -31,6 +31,7 @@ export const CARD_PRICES: Readonly<Record<CardKey, number>> = {
   kindling: -1, sleeping_car: -1.9, stokers_pride: -2.5, pressure_cooker: -3.3,
   // New on 24 December 2026 and not read yet: a middling card's.
   milk_it: 3, moove_over: 3, go_down_swinging: 3, twice_cooked: 3, all_change: 3, carry_on: 3, deja_moo: 3, look_no_hooves: 3, youre_hired: 3,
+  dead_ringers: 3, cowpower: 3,
   // In no offer.
   hired_hand: 0,
 };

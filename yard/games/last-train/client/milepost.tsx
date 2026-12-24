@@ -8,6 +8,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Bosses, oneOn } from "./chart.tsx";
 import { waitingAt } from "./chart.tsx";
 import { StopSign } from "./sheet/pictures.tsx";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX } from "./text.ts";
 
 type Next = ReturnType<typeof oneOn>;
 
@@ -20,12 +22,13 @@ const LETTER = 0.52;
 
 export type Post = { readonly x: number; readonly top: number; readonly foot: number; readonly board: number; readonly px: number; /** How far it reaches from the page's left: her train stops clear of it. */ readonly right: number };
 
-/** The post under the page's name, down to `foot`: its boards as tall as they may be with that many of them. */
-export function postLay(next: Next, foot: number, phone: boolean): Post {
+/** The post under the page's name, down to `foot`: its boards as tall as they may be with that many of them, and as wide as their words. */
+export function postLay(next: Next, foot: number, phone: boolean, tx: TextPx = DRAWN_PX): Post {
   const S = SIZE[phone ? "phone" : "desk"];
   const board = Math.min(S.board, (foot - S.top - S.gap) / next.length - S.gap);
-  const words = Math.max(...next.map((s) => s.name.length)) * S.px * LETTER;
-  return { x: S.x, top: S.top, foot, board, px: S.px, right: Math.ceil(S.x + board + words + 2 * S.pad) };
+  const px = Math.max(S.px, Math.min(tx(S.px), board * 0.7));
+  const words = Math.max(...next.map((s) => s.name.length)) * px * LETTER;
+  return { x: S.x, top: S.top, foot, board, px, right: Math.ceil(S.x + board + words + 2 * S.pad) };
 }
 
 export function Milepost(props: { readonly next: Next; readonly act: number; readonly bosses: Bosses; readonly at: Post; readonly phone: boolean }) {

@@ -242,8 +242,12 @@ export type Which = {
  * those named never burn up: when their time is up the fire goes out [any].
  * `spareFires`: the same, for the first n of each fight [add]. `morePasses`: a Highball makes n more [add]. `tuned`: the
  * carriages named work as if upgraded [any]. `mirror`: this one does what the one ahead of it does, n times [add].
+ * `deadMirror`: each dead carriage (a Cinder, an Ear Tag, a boxcar) does what the one ahead of it does, so a row of them all
+ * do what the last that works does; with `better`, as if that one were upgraded [any].
  * `hitsMore`: a hit a carriage lands deals n more [add]. `sharedHerd`: every cow counts as aboard every carriage [any].
- * `cowsCount`: each cow counts n times [times]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
+ * `cowsCount`: each cow counts n times [times]. `cowsGive`: the cows aboard every carriage, or only the one `ahead`, add to
+ * the Heat and the cards its Couple side prints as they do to its damage and Block, but to no Heat that comes `back` and no
+ * energy [any]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
  * train has n more carriages, or fewer [add]. `boxcars`: n empty boxcars ride at the back [add]. `swingLay`: a card may be
  * laid on a loaded carriage, one a turn on each, and the old card is in the hand: it costs `less` to play this turn, or nothing (`all`) [any; the most `less` of them]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and
    * with `activate` the first n of them that you move each turn activate, once each [any; the largest n counts].
@@ -272,6 +276,8 @@ export type Standing =
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
   | { readonly what: "carriesOn"; readonly who: "ahead" | "allAhead" }
   | { readonly what: "swingLay"; readonly less?: number | "all" }
+  | { readonly what: "deadMirror"; readonly better?: true }
+  | { readonly what: "cowsGive"; readonly who?: "ahead" }
   | { readonly what: "moves"; readonly activate?: number }
   | { readonly what: "keepHand" | "sharedHerd" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" | "noHand" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "bothLines" | "alightTimes" | "burnLate" | "spareFires" | "startPasses" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
@@ -335,6 +341,8 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   times, but as your turn starts none does: its pass is about to come to them. No lay: `laid` counts none of them. Any
  *   card couples, a Cinder as a carriage that does nothing. A card laid before a `couple`, `discard` or `drawTo` is played
  *   stays laid: they read what laying it changed.
+ *   From `cinder` it is n new Cinders, made for the fight and never in your hand, on the first empty places behind your back
+ *   carriage (the last that is no boxcar), and each does once, there, what that carriage did as the act began: also in a pass.
  * - `return`: this card, or the one heard, from the discard pile back to your hand (as your turn ends: to the next one's),
  *   or onto its own place on the train next turn. One the Hangman's hook took stays there. `free`: the turn it is back it
  *   costs nothing to couple, or to play once as well (`both`).
@@ -399,6 +407,7 @@ export type Act =
   | { readonly do: "drawTo"; readonly n: number }
   | { readonly do: "shuffle" }
   | { readonly do: "couple"; readonly from: "draw" | "discard" | "lost" | "hand"; readonly n: number | "all"; readonly times?: number }
+  | { readonly do: "couple"; readonly from: "cinder"; readonly n: number }
   | { readonly do: "change"; readonly less?: number }
   | { readonly do: "return"; readonly who: "self" | "heard"; readonly to: "hand" | "train"; readonly free?: "couple" | "both" }
   | ({ readonly do: "next"; readonly what: "draw" | "energy" | "block" | "passes" } & Count)

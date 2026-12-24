@@ -36,10 +36,10 @@ const SEEN: Readonly<Record<DeckWork | "gold", { readonly art: string; readonly 
   upgrade: { art: "thing/hide_upgrade", px: 336 },
   copy: { art: "thing/hide_copy", px: 356 },
   remove: { art: "thing/hide_remove", px: 392 },
-  gold: { art: "thing/hide_gold", px: 336 },
+  gold: { art: "thing/hide_gold", px: 356 },
 };
 const CARD_TALL = 356;
-const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
+const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "You get it now, to spend at a shop." }) } as const;
 const TAKE = { word: "Take it" } as const;
 
 /** What stands under the ledge, on a desk's page and at the least: the words, and the page's edge. */
@@ -58,9 +58,9 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
   const fits = (px: number): number => Math.round(Math.min(px * at.k, slot, at.ledge - EDGE_TOP));
   const find = (key: string): CloseUp | null => {
     const i = things.findIndex((_, n) => keyOf(n) === key), t = things[i];
-    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)] }, take: TAKE, free: true };
+    if (t?.gives === "card") return { key, show: { cards: [faceOf(t.card, 1000 + i)] }, take: TAKE };
     if (t?.gives !== "gold") return null;
-    return { key, show: { picture: <ThingPicture art={SEEN.gold.art} px={fits(280)} />, name: `+${t.n}`, text: COIN.tip(t.n).line }, take: TAKE, free: true };
+    return { key, show: { picture: <ThingPicture art={SEEN.gold.art} px={fits(280)} />, name: `+${t.n}`, text: COIN.tip(t.n).line }, take: TAKE };
   };
   return (
     <WithCloser

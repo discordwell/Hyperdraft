@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 import { useEffect, useRef } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Frame } from "../layout/screens.ts";
+import { Art } from "./Art.tsx";
 import { Beside } from "./Beside.tsx";
 import { undoAt } from "./Undo.tsx";
 
@@ -14,7 +15,7 @@ const GAP = 8;
 
 export function WayBack(props: { readonly frame: Frame }) {
   const store = useStore();
-  const { screen } = useSnap();
+  const { screen, obs } = useSnap();
   const list = useRef<HTMLDivElement>(null);
   const way = store.way();
   const here = way?.lines.find((l) => l.where === "here")?.at;
@@ -47,7 +48,19 @@ export function WayBack(props: { readonly frame: Frame }) {
         {way.lines.map((l) => (
           <button key={l.at} type="button" role="menuitem" data-way={l.at} data-where={l.where} aria-current={l.where === "here" ? "step" : undefined} onClick={() => store.goTo(l.at)}>
             <b>{l.day === null ? "" : `Day ${l.day}`}</b>
-            <span>{l.says}</span>
+            <span>
+              {l.says}
+              {l.took.map((x, i) => (
+                <span key={i} className="way-took">
+                  {x.art !== null && (
+                    <i>
+                      <Art assetKey={x.art} act={obs?.run.act ?? 1} fit={x.art.startsWith("relic/") ? "contain" : "cover"} />
+                    </i>
+                  )}
+                  {x.name}
+                </span>
+              ))}
+            </span>
           </button>
         ))}
         <p>{way.ends}</p>

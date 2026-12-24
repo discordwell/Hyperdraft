@@ -121,6 +121,19 @@ export const ASH_CARDS = {
     ],
     own: { played: "Put {throw} Cinders in your hand, then burn all you have, each for {hit} damage to every foe." },
   },
+  // 24 December 2026, the words of the order for the card. Its Cinders stand at the back, where a hit or Drag finds them, and
+  // each that is destroyed goes to the discard pile to be drawn.
+  dead_ringers: {
+    name: "Dead Ringers", rarity: "uncommon", cost: [1, 1], paint: "ash",
+    played: [
+      [{ do: "couple", from: "cinder", n: 2 }],
+      [{ do: "couple", from: "cinder", n: 3 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "deadMirror" }],
+      [{ do: "while", what: "deadMirror", better: true }],
+    ],
+  },
   till_the_cows_come_home: {
     name: "Till the Cows Come Home", rarity: "rare", cost: [1, 1], paint: "ash",
     played: [

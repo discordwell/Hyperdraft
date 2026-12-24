@@ -79,13 +79,35 @@ describe("Nobody Move", () => {
   // Agnes is enemy 1, Lonnie Pike enemy 2. Uid 1 is a Sweet Talk, 2 to 5 Jabs.
   const s = start(noir, { case: "nobody_move", deck: ["sweet_talk", ...Array<string>(11).fill("jab")] });
 
-  it("a hit on Pike lands on Agnes while he is calm, and on him once he is Shaken", () => {
-    const calm = play(noir, s, 2, 2);
-    expect([hp(calm, 1) < hp(s, 1), hp(calm, 2)]).toEqual([true, hp(s, 2)]);
-    const shaken = play(noir, play(noir, s, 1, 2), 2, 2);
-    expect([hp(shaken, 1), hp(shaken, 2) < hp(s, 2)]).toEqual([hp(s, 1), true]);
+  it("a hit on Pike lands on Agnes while he is calm and shakes him, and the next lands on him", () => {
     const tags = (from: GameState) => { const v = observe(noir, from).screen; return v.view === "encounter" ? (v.enemies[1]!.traits ?? []).map((t) => t.id) : null; };
-    expect([tags(calm), tags(shaken)]).toEqual([["behind_her"], []]);
+    const once = play(noir, s, 2, 2), twice = play(noir, once, 3, 2);
+    expect([hp(once, 1) < hp(s, 1), hp(once, 2)]).toEqual([true, hp(s, 2)]);
+    expect([hp(twice, 1), hp(twice, 2) < hp(s, 2)]).toEqual([hp(once, 1), true]);
+    expect([tags(s), tags(once)]).toEqual([["behind_her"], []]);
+  });
+
+  it("its sign is ticked while the way to him is open, and struck out once nobody stands in front of him", () => {
+    const sign = (from: GameState) => (observe(noir, from).screen as unknown as { mech: { case: { says: { short: string; sign: { off?: true; done?: true } } } } }).mech.case.says;
+    const gone = edit(s, (x) => void (enc(x).enemies = enc(x).enemies.filter((e) => e.uid !== 1)));
+    expect([s, play(noir, s, 2, 2), gone].map((x) => [sign(x).short, sign(x).sign.done, sign(x).sign.off])).toEqual([
+      ["Shake him to hit him", undefined, undefined],
+      ["He's Shaken now", true, undefined],
+      ["Nobody stands in front of him", undefined, true],
+    ]);
+  });
+
+  it("a card that shakes him first spares her", () => {
+    const t = play(noir, play(noir, s, 1, 2), 2, 2);
+    expect([hp(t, 1), hp(t, 2) < hp(s, 2)]).toEqual([hp(s, 1), true]);
+  });
+
+  it("what a relic does to everybody is no hit he can hide from: she takes her share of it and not his", () => {
+    // Two-Headed Coin: 3 to everybody for each Paired card drawn.
+    const t = end(noir, start(noir, { case: "nobody_move", deck: Array<string>(12).fill("jab"), relics: ["two_headed_coin"] }));
+    const [her, him] = [hp(s, 1) - hp(t, 1), hp(s, 2) - hp(t, 2)];
+    expect(her).toBeGreaterThan(0);
+    expect(him).toBe(her);
   });
 
   it("pays no relic once she is down", () => {

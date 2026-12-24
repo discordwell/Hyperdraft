@@ -1,6 +1,6 @@
 // What a card's two sides do now: its Couple side at the tier its carriage works at, and, for one that does what the one
 // ahead of it does, that one's side as well. Every reader of a carriage's acts, of what it hears and of what it holds
-// comes here, so a tuned carriage and a Copycow are one thing to all of them.
+// comes here, so a tuned carriage, a Copycow and a Cinder among Dead Ringers are one thing to all of them.
 
 import type { Act, CardData, HoldOf, StandingName, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
@@ -27,10 +27,33 @@ const isMirror = (a: Act): a is HoldOf<"mirror"> => a.do === "while" && a.what =
 /** How many times a side does what the one ahead of it does. */
 const mirrors = (side: readonly Act[]): number => side.reduce((n, a) => n + (isMirror(a) ? a.n : 0), 0);
 
-/** A card's Couple side at the tier `tierAt` gives it, and for each `mirror` of it the side of the carriage ahead, read the same way; null for a dead carriage. */
+/**
+ * What has dead carriages work now (language.ts `deadMirror`): what stands coupled says it at its printed side, a card played or
+ * a fitting as long as it holds; one that says `better` counts for all. Null where nothing does. It is read here, off the
+ * cards themselves, and never by what holds (holds.ts), which asks each carriage for its side.
+ */
+export function deadMirror(ctx: TrainCtx): { readonly better: boolean } | null {
+  if (!ctx.port.uses("deadMirror")) return null;
+  const { s } = ctx;
+  const says = [
+    ...Object.values(s.cars).flatMap((card) => {
+      const c = s.blind?.includes(card) === true ? null : dataOfCard(ctx, card);
+      return c === null ? NOTHING : c.data.coupled[c.tier];
+    }),
+    ...s.lasting.map((l) => l.rule),
+    ...ctx.port.bolted().flatMap((b) => b.rules),
+  ].filter((a): a is HoldOf<"deadMirror"> => a.do === "while" && a.what === "deadMirror");
+  return says.length === 0 ? null : { better: says.some((a) => a.better === true) };
+}
+
+/** A card's Couple side at the tier `tierAt` gives it, and for each `mirror` of it the side of the carriage ahead, read the same way. A dead carriage has the side of the one ahead where something has it work (`deadMirror`), else null. */
 function sideAt(ctx: TrainCtx, card: number, tierAt: (card: number, printed: 0 | 1) => 0 | 1): readonly Act[] | null {
   const c = dataOfCard(ctx, card);
-  if (c === null) return null;
+  if (c === null) {
+    const works = deadMirror(ctx);
+    const ahead = works === null ? null : cardAhead(ctx, card);
+    return ahead === null ? null : sideAt(ctx, ahead, works!.better ? (uid, printed) => (uid === ahead ? 1 : tierAt(uid, printed)) : tierAt);
+  }
   if (ctx.s.blind?.includes(card) === true) return NOTHING;
   const own = c.data.coupled[tierAt(card, c.tier)];
   const times = ctx.port.uses("mirror") ? mirrors(own) : 0;
@@ -69,11 +92,11 @@ function worksAt(ctx: TrainCtx, card: number, printed: 0 | 1): 0 | 1 {
   return all.some(({ acts, flatcar, card }) => acts.some((a) => a.do === "while" && a.what === "tuned" && carriages(ctx, a.who, { flatcar, card, sharedHerd }).includes(mine))) ? 1 : 0;
 }
 
-/** The tier a coupled card's carriage works at now; a dead one's is no tier's, and nothing reads it. */
+/** The tier a coupled card's carriage works at now; a dead one's own is no tier's, and nothing reads it. */
 export const worksAtNow = (ctx: TrainCtx, card: number): 0 | 1 => worksAt(ctx, card, dataOfCard(ctx, card)?.tier ?? 0);
 
 /**
- * What a card's carriage does each time it activates, hears and holds, in order; null for a dead carriage. A card coupled
+ * What a card's carriage does each time it activates, hears and holds, in order; null for a dead carriage that nothing has work. A card coupled
  * off the draw pile, or drawn first, in a reading of the turn ahead does nothing (types.ts `blind`): nobody knows which it will be.
  */
 export const sideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => sideAt(ctx, card, (uid, printed) => worksAt(ctx, uid, printed));
@@ -81,11 +104,15 @@ export const sideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => si
 /** Whose Couple side a carriage does now, at which tier and how many times: its own, or, for one that does what the one ahead of it does, that one's (or the one's that that one copies). */
 export type Works = { readonly of: number; readonly tier: 0 | 1; readonly times: number };
 
-/** `Works` of a card's carriage; null for a dead one, and for a Copycow with nothing ahead of it to copy. */
-export function worksAs(ctx: TrainCtx, card: number): Works | null {
+/** `Works` of a card's carriage; null for a dead one that nothing has work, and for one with nothing ahead of it to copy. `better`: read as if it were upgraded. */
+export function worksAs(ctx: TrainCtx, card: number, better = false): Works | null {
   const c = dataOfCard(ctx, card);
-  if (c === null) return null;
-  const tier = worksAt(ctx, card, c.tier);
+  if (c === null) {
+    const works = deadMirror(ctx);
+    const ahead = works === null ? null : cardAhead(ctx, card);
+    return ahead === null ? null : worksAs(ctx, ahead, works!.better);
+  }
+  const tier = better ? 1 : worksAt(ctx, card, c.tier);
   const times = mirrors(c.data.coupled[tier]);
   if (times === 0) return { of: card, tier, times: 1 };
   const ahead = cardAhead(ctx, card);

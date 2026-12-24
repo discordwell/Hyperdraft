@@ -1,10 +1,10 @@
-# Only Skating: the three bosses of Act 2 on Hard (live 02e93b241), read by 16:12 UTC on 24 December 2026
+# Only Skating: whole runs on Hard with the gentler Pay Wagon (live from 19:38, e381be605), read by 20:03 UTC on 24 December 2026
 
-- **On Hard a strong human should win about three runs in five.** Our strongest test player won 12 of 20 when it chose its cards, 5 of 20 with cards taken by chance and 7 of 20 with the starting deck alone. That was this morning, before the Two Brothers came.
-- **The three bosses of Act 2 weigh about the same:** The Two Brothers take 15 health, Suet the Cook 17 and The Prizefighter 18, in about four turns. Hardly any run ends at one of them.
-- **At the Brothers a god's Bailiff no longer costs a landing of his own.** What is left of a landing on a brother goes on into him. The same decks pay 19 health there while they owe a god and 11 with the debt paid.
-- **The brother who is left alone is what hurts.** Fell one while the other is unhurt, and he hits for 42 every turn. The closer the two are in health, the softer they hit.
-- **Suet lets nobody by for less than 9 health.** Each pot that goes over splashes her past her Block.
-- **The Last Park ends half of the runs a chosen deck loses,** four of eight. It takes 22 health. Plain fights of Act 3 take only 5 to 7, whatever is in the deck.
-- **What to change first:** in the plain fights of Acts 2 and 3, whoever comes in as the first ones fall strikes as he comes, told a turn before. The Brothers can stay as they are.
-- How: the three bosses were fought before the same nineteen decks, as our strongest test player had brought them there on Hard, each dealt three times; the Brothers on e0c1d8d51, whose rules are those now live, and eight of the decks once more with their debts paid. The whole runs are from 831a20df9 and ed5e65deb, the same twenty starts each. It sees only what a player sees.
+- **A strong human should win more than half of the runs on Hard.** The player that chooses as people do won 11 of 20, our strongest 14 of 20 on the build before.
+- **Somebody new wins now and then,** 11 of 40 runs. Nine of the others ended in Act 1 and sixteen in Act 2.
+- **The Pay Wagon is no longer the last fight that hurts.** It takes 15 health from somebody new, where it took 22, and stands beside The Town Clock and The Giant at the Gate. From somebody good it takes 5.
+- **Old No stands alone among the hard fights of Act 1.** He takes 17 health from good players, and the other three 2 to 5. From somebody new he takes 25, and he ended four of the nine runs lost in that act.
+- **Private View is the dearest hard fight of all,** 25 health in Act 3. The Oathless takes 12.
+- **Good players lose late:** at Lord Alabaster and at The Last Park.
+- **What to change first:** the other hard fights of Act 1, The Unbending and The Provost, which take 2 health from a good player.
+- How: twenty runs by the player that chooses as people do and forty by the beginner on e381be605, twenty by the strongest on 4dd27c4238; the hard fights over all sixty runs of good players. The live build 95aa5a6da has the same foes and cards; at the last Rest a blessing costs 10 health now and no debt. The players see only what a player sees.
