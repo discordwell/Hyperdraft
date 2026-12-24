@@ -62,7 +62,9 @@ const PLATE_W = 170;
 const PLATE_HOLDS = 62;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
 export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44 } as const;
-/** How much more room there is over a Bailiff who asks a debt back: that stands over his splash (phone/fight.tsx `ASKS_OVER`), and not across the horns under it. */
+/** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
+const HEAD_SIDE = 0.2;
+/** How much more room there is over a Bailiff who asks a debt back: that stands over his splash (phone/fight.tsx `asksAt`), and not across the horns under it. */
 const OVER_HORNS = 9;
 /** Room over a foe's head for that, on a page `k` px a drawn one. */
 export const intentRoom = (k: number, foes: number): number => Math.ceil((foes >= CROWDED ? OVER_HEAD.crowd : OVER_HEAD.splash) * k) + OVER_HEAD.gap;
@@ -322,8 +324,14 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
   // of its neighbours'.
   const heads = new Map(foes.map((f) => [f.uid, f.head ?? 1]));
-  const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(p.contact - p.drawn * crest.get(p.uid)! * heads.get(p.uid)!, kerb.y - AT_FEET))));
+  const headOf = (p: (typeof placed)[number]): number => p.contact - p.drawn * crest.get(p.uid)! * heads.get(p.uid)!;
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(headOf(p), kerb.y - AT_FEET))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + room : onHead[i]!]));
+  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, if nobody's stands there. */
+  const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
+    const y = intentY.get(p.uid)!, x = p.x - HEAD_SIDE * p.drawn - OVER_HEAD.half, before = Math.max(part.from - OVER_HEAD.half, ...order.filter((o) => o.x < p.x).map((o) => o.x + OVER_HEAD.half));
+    return y > headOf(p) + 2 && x - OVER_HEAD.half >= before ? { x: Math.round(x), y, ends: true } : { x: Math.round(p.x), y };
+  };
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
   const mids = spread(order.map((p) => p.x), each, part.to - each / 2, part.from + each / 2);
@@ -349,7 +357,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         feet: feetOf(p.x, p.contact, p.drawn),
         height: heightOf(p.drawn),
         plate,
-        intent: { x: Math.round(p.x), y: intentY.get(f.uid)! },
+        intent: intentAt(p),
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, kerb.y) - LAND_HALF) },
       };
     }),

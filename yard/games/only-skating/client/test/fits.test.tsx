@@ -7,6 +7,7 @@ import type { Row } from "../does.tsx";
 import { rowsApart } from "../does.tsx";
 import { landLook, landWide } from "../land.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
+import { under } from "../over.tsx";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
 import { LINES, layoutOf } from "../table.tsx";
 import { shopCard } from "../views.tsx";
@@ -72,10 +73,13 @@ describe("cards to pick from", () => {
   });
 
   it("stand two shelves deep in the shop with their prices and the parts, over the kerb", () => {
-    for (const [w, h] of [[1696, 876], [1600, 780], [2400, 1300]] as const) {
+    // Regression (2026-12-24): in a page of 1024 by 768 the parts lay under the signs at its corner.
+    const least = under({ box: { size: { w: 1024, h: 768 }, form: "desk" } } as unknown as Parameters<typeof under>[0]);
+    for (const [w, h] of [[1696, 876], [1600, 780], [2400, 1300], [least.w, least.h]] as const) {
       const c = shopCard({ w, h });
       expect(7 * c.w + 6 * 12 + 40, `${w}x${h}`).toBeLessThanOrEqual(w);
-      expect(2 * (c.h + 24 + 26) + 162 + 2 * 14, `${w}x${h}`).toBeLessThanOrEqual(h);
+      expect(2 * (c.h + 24 + 26) + c.parts + 2 * 14, `${w}x${h}`).toBeLessThanOrEqual(h);
+      expect(c.parts, `a part's words at ${w}x${h}`).toBeGreaterThanOrEqual(120);
     }
   });
 });

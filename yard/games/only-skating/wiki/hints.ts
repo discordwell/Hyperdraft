@@ -125,6 +125,9 @@ export const hints: Hints = {
     bald_grip_tape: { cards: ["white_knuckles"], line: "White Knuckles spends Grip, and Bald Grip Tape draws 2 cards for each one spent." },
     patchwork_deck: { cards: ["kitchen_sink"], line: "Kitchen Sink puts up the kinds you are missing, and Patchwork Deck gives Block for landing them." },
     heavy_wheels: { cards: ["run_it_back"], line: "Its printed cost is 2, so it gets the 15 points." },
+    wood_chipper: { cards: ["nine_hundred"], line: "Feed it one, and you play the 900 three times in one turn for nothing." },
+    // By the two rules, and not counted.
+    long_ride_home: { relics: ["folded_deck"], line: "A ride takes nothing off the bar with Folded Deck, so ride once in every fight and the bar you carry only grows." },
     juggling_act: { cards: ["showboat"], line: "Juggling Act puts up flips for the cards in your hand, and Showboat gets points for each other flip." },
   },
 };

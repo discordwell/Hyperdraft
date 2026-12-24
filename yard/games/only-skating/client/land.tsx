@@ -81,7 +81,7 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
       attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
-      style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...arrivedStyle(arrived) }}
+      style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: OVER_CARD, pointerEvents: aimed ? "none" : "auto", ...arrivedStyle(arrived) }}
     >
       <LandFace look={look} cannot={aimed || gone} price={props.price} star={uid + 2} part={aimed || gone ? null : firstPart(props.parts)} mark={aimed || gone || then?.trick === false ? undefined : markOf(e, then)} thing={props.thing} brings={e.brings} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} />
       {claimsOf(e).map((s, i) => (
@@ -104,12 +104,14 @@ const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "thrown", 
 /** What it asks is all it costs: none of her health. */
 const onlyAsks = (mark: LandMarked | undefined, price: Priced | undefined): boolean => mark?.asks === true && typeof price?.comes === "object" && "n" in price.comes && price.comes.n === 0;
 
+/** Over a card that stands whole over a phone's hand (phone/fight.tsx): it is looked at for what stands here. */
+const OVER_CARD = "calc(var(--z-live) + 3)";
 const BARE: CSSProperties = { transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", whiteSpace: "nowrap" };
 
 /** The strip that only stands there while a card is looked at that would leave a line to land. It is pressed by nothing. */
 export function LandComes(props: { readonly then: EndNumbers; readonly at: { readonly x: number; readonly y: number }; readonly look: LandLook; readonly uid: number; readonly price: Priced }) {
   return (
-    <span aria-hidden="true" data-would-land="" data-tip-clear="" style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none" }}>
+    <span aria-hidden="true" data-would-land="" data-tip-clear="" style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: OVER_CARD, pointerEvents: "none" }}>
       <LandFace look={props.look} cannot={false} price={{ ...props.price, would: true }} star={props.uid + 2} part={null} thing={null} brings={false} goesOn={props.then.goesOn === true} wins={props.then.wins === true} />
     </span>
   );
@@ -150,7 +152,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
   const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, hp)}`}` });
   return (
     <Asked onAsk={onAsk}>
-      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: "var(--z-live)", pointerEvents: "auto" }}>
+      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: "auto" }}>
         <LandFace look={look} cannot={then === null} price={props.price} star={2} part={firstPart(props.parts)} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
@@ -199,7 +201,7 @@ export function SkateMark(props: { readonly end: End; readonly h?: number; reado
 export function NoLanding(props: { readonly why: NoLand; readonly at: Point; readonly look: LandLook }) {
   const { signs, title, line } = props.why, z = LOOKS[props.look.size], tip = useTip({ title, line }, { focusable: false });
   return (
-    <span {...tip} data-no-landing={signs[0]!.glyph} role="img" aria-label={`${title}. ${line}`.trim()} style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)" }}>
+    <span {...tip} data-no-landing={signs[0]!.glyph} role="img" aria-label={`${title}. ${line}`.trim()} style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: OVER_CARD }}>
       <Strip h={z.h} f={z.f} cannot pad={`0 ${u(z.pad[0])}`}>
         {signs.map((s) => (
           <span key={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: u(2) }}>

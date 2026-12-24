@@ -10,7 +10,7 @@ import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipOpts, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { BlowSplash, Deed, DeedSign, Splash, figureOf, seenStar, u } from "./cost.tsx";
+import { BlowSplash, Deed, DeedSign, Plaster, Splash, figureOf, seenStar, u } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
 
 /** The signs of a blow (foe-signs.ts `hitGlyphOf`), each with what that blow does besides: it takes coin, comes twice if she rides, or once for every trick she played. */
@@ -28,7 +28,7 @@ const useOwn = (of: TipWords, options?: TipOpts): object => {
   return useContext(Whole) ? {} : tip;
 };
 
-const said = (c: IntentChip): string => `${c.times > 1 ? `${c.times}×` : ""}${c.plus === true ? "+" : ""}${c.n ?? ""}`;
+const said = (c: IntentChip): string => `${c.times > 1 ? `${c.times}×` : ""}${c.plus === true ? "+" : ""}${String(c.n ?? "").replace("-", "−")}`;
 const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times });
 
 /** One thing he does besides, in its own words. */
@@ -38,7 +38,7 @@ function Does(props: { readonly chip: IntentChip; readonly h: number }) {
   const says = said(c);
   return (
     <Deed h={props.h} attrs={{ ...tip, ...chipAttrs(c), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
-      <DeedSign name={c.glyph} />
+      {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={c.glyph} />}
       {says}
     </Deed>
   );
