@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A wrecked door falls in; they begin a turn sooner', at: '2026-12-24T20:51:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The crane brings your robot; small ones strike together', at: '2026-12-24T18:31:46Z' } },
+    news: { said: 'Every turn brings you a card now', at: '2026-12-24T21:44:08Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'Press one Trader after another and they all attack', at: '2026-12-24T20:56:00Z' } },
 ];

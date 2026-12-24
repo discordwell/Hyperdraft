@@ -252,11 +252,11 @@ def _attack(s: C.State, sent: list[str], blocks: dict[str, str]) -> None:
 
 def opening_worth(kept: list[tuple[C.Card, float]], deck: list[C.Card]) -> float:
     """An opening hand, in points of 100: what each card kept does better than another drawn for it, and the chance that there is
-    a robot to begin with, among them or in what is drawn from ``deck`` for the rest."""
+    a robot to begin with, among them or in what is drawn from ``deck`` for the rest and as the first turn begins."""
     def begins(c: C.Card) -> bool:
         return c.kind == C.CHASSIS and c.cost <= 3
 
-    drawn = C.HAND - len(kept)
+    drawn = C.HAND - len(kept) + 1
     none = 0.0 if any(begins(c) for c, _ in kept) else math.comb(sum(not begins(c) for c in deck), drawn) / math.comb(len(deck), drawn)
     return sum(n for _, n in kept) - BEGINS * none
 
