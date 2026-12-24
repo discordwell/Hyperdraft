@@ -261,7 +261,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
   // It goes for him.
-  rams: "thing.lunge", cuts: "thing.lunge", barks: "thing.lunge",
+  rams: "thing.lunge", strikes: "thing.lunge", cuts: "thing.lunge", barks: "thing.lunge",
   // More Fright than it can hold, or gone from it.
   overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
   // The cards it takes, hands back and changes.

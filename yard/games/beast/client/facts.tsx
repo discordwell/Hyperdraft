@@ -48,6 +48,8 @@ import { INTRO } from "./intro.ts";
 import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
+import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
+import { stepsOf } from "./from-far.ts";
 import { heldNow } from "./table.tsx";
 import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
@@ -78,7 +80,7 @@ type Chip = { readonly glyph: string; readonly n: number | null; readonly times:
 function partChips(p: PartView): Chip[] {
   switch (p.part) {
     case "hit":
-      return [{ glyph: "hit", n: p.perHit, times: p.hits }];
+      return [{ glyph: "hit", n: p.perHit, times: p.flags?.includes(BEHIND) === true ? 1 : p.hits }];
     case "status":
       return [{ glyph: statusGlyph(p.status), n: p.stacks, times: 1 }];
     case "mech":
@@ -103,6 +105,9 @@ function partChips(p: PartView): Chip[] {
  */
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const own = moveChips(x, turn);
+  // The steps one still has to go stand beside what it hits for (from-far.ts `withSteps`).
+  const steps = own === null || own.unread ? null : stepsOf(turn?.cage.things.find((t) => t.uid === uidOf(x.uid)) ?? null);
+  if (steps !== null) return { unread: false, chips: [...own!.chips, { glyph: "steps", n: steps, times: 1 }] };
   // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
   if (turn?.field?.by !== uidOf(x.uid)) return own;
   return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next ? { glyph: "takes", n: 1, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };

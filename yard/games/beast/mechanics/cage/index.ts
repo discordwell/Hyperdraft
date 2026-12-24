@@ -39,6 +39,7 @@ import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueO
 import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
+import { BEHIND, behindSays } from "./foes/scp_1471.ts";
 import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
@@ -339,7 +340,9 @@ const FOE_RULES: FoeRules = {
     const a = askedOf(es, s, foe, "blow");
     const own = a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
     const who = es.enc.enemies.find((e) => e.uid === foe);
-    const more = who === undefined ? 0 : hardBlowOn(es, who.enemy, { ...as, ...own });
+    const sized = { ...as, ...own };
+    // Hits that are still counted say what each would be, so they are as hard with none yet as with one.
+    const more = who === undefined ? 0 : hardBlowOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized);
     return more === 0 ? own : { ...own, amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {
@@ -542,7 +545,7 @@ export const cage: Mechanic = {
   draw: (es: EncSim, _s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : trousersDraw(es, chassis)),
   standing: heldBack,
   foes: FOE_RULES,
-  hitWords: (_game, flag) => (flag === EACH_LOUD ? EACH_LOUD_SAYS : null),
+  hitWords: (_game, flag, at) => (flag === EACH_LOUD ? EACH_LOUD_SAYS : flag === BEHIND ? behindSays(at === undefined ? undefined : (at.es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[at.enemy]?.away) : null),
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);
