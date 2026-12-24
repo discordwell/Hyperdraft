@@ -619,6 +619,10 @@ export class EncounterFx {
   /** Facts kept for the faces, whatever the speed. */
   private remember(e: GameEvent): void {
     if (e.e === "encounterStarted") {
+      // A case that pays nothing to choose from is followed, in the one replay, by the next day's own. Regression (2026-12-24, an act
+      // played on the page): the boss's room opened with the last case's CASE CLOSED across it and the hand under the window.
+      this.ending = null;
+      this.deeds.clear();
       this.seen.rewritten.clear();
     } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
     else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
