@@ -23,7 +23,7 @@ import { Named } from '../client/picked.tsx';
 import { PICKS, PORT, WHY } from '../client/words.ts';
 import { url } from './art.ts';
 
-import { WRIST, shapeOf } from './dock-lay.ts';
+import { WRIST, numberAt, shapeOf } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
@@ -44,22 +44,25 @@ type Deal = Port['deals'][number];
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = Told & {
   readonly key: string; readonly control: string; readonly who: string; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; /** Nobody chooses among its words: it is its picture, what it costs and its number, and what it is called and does is read when one points at it (asked for so, 2026-12-23). */ readonly serves?: true; readonly grip?: ReactNode; /** Its words as they are written. */ readonly words: ReactNode; /** What a press does, on its name; without it the name says it. */ readonly does?: { readonly does: string; readonly deed: string };
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; /** Nobody chooses among its words: it is its picture, what it costs and its number, and what it is called and does is read when one points at it (asked for so, 2026-12-23). */ readonly serves?: true; readonly grip?: { readonly digits: number; readonly is: ReactNode }; /** Its words as they are written. */ readonly words: ReactNode; /** What a press does, on its name; without it the name says it. */ readonly does?: { readonly does: string; readonly deed: string };
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
+
+/** So large is the number of a hand. */
+const NUMBER = (phone: boolean): number => (phone ? 17 : 38);
 
 function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean): Offer {
   const { goods } = d, paid: Will = { containers: obs.containers - d.price }, own = { key: d.key, control: d.key, who: nameOf(d.who), price: d.price, can: d, done: PORT.done };
   switch (goods.kind) {
     case 'part': {
       const face = faceOf(goods.card);
-      return { ...own, name: face.name, does: PICKS.take(face.name), way: face.way, says: [face.text], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} less={of.place.less} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
+      return { ...own, name: face.name, does: PICKS.take(face.name), way: face.way, says: [face.text], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} {...of} />, grip: { digits: `${face.grip}`.length, is: <Grip face={face} size={NUMBER(phone)} /> }, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
     }
     case 'person': {
       const { gives, asks } = linesOf(goods.id);
       return { ...own, name: nameOf(goods.id), does: PICKS.hire(nameOf(goods.id)), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
     }
-    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), does: PICKS.take(PORT.blood(d.gets).replace('+', '')), says: [says], words: says, serves: true, grip: <span className="hf-grip-of" aria-hidden="true" style={{ fontSize: phone ? 17 : 38 }}><b>+{d.gets}</b></span>, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
+    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), does: PICKS.take(PORT.blood(d.gets).replace('+', '')), says: [says], words: says, serves: true, grip: { digits: `+${d.gets}`.length, is: <span className="hf-grip-of" aria-hidden="true" style={{ fontSize: NUMBER(phone) }}><b>+{d.gets}</b></span> }, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
     case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, serves: true, shape: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
   }
 }
@@ -77,7 +80,7 @@ function Hangs({ o, obs, high, skin, place, paid, away }: { readonly o: Offer; r
   return (
     <Choice {...o.over} k={o.key} className={`lk-offer${up ? '' : ' lk-yet'}${o.serves === true ? ' lk-serves' : ''}${said ? ' lk-said' : ''}`} control={o.control} can={o.can} says quiet>
       <span className="lk-unseen">{o.who}</span>
-      <span ref={hand} className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && up && o.grip}</span>
+      <span ref={hand} className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && up && o.grip?.is}</span>
       {/* What was paid stays on the station beside the empty collar (asked for so, 2026-12-23). */}
       {up && (n > 0 || !gone) && <span className="lk-cost" data-n={gone ? 0 : n} data-paid={gone}>{n > 0 ? <Price n={n} top={top} has={gone ? n : obs.containers} racks={obs.racks.all} away={away} /> : <small>{PORT.home.wants(0)}</small>}</span>}
       {gone ? <small className="lk-why" data-why="done">{o.done}</small> : up && <>
@@ -229,8 +232,8 @@ export function DockPage(props: Props) {
       <div className="lk-dock" style={{ '--letters': `${letters}px`, '--name': `${name}px` } as CSSProperties}>
         <Knife />{rows.map((row, r) => {
           const at = places[r]!, last = at.at(-1), end = last === undefined ? 0 : last.own?.stands.end === 'last' ? w + 20 : last.left + (phone ? last.hand : last.own === null ? last.wrist + 0.2 * high + 72 : last.wide + 8);
-          return <div key={r} className="lk-row" style={{ '--end': `${end}px`, '--high': `${high}px`, '--row': `${highs[r]!}px` } as CSSProperties}><Spine />{row.map((o, i) => { const place = at[i]!, was = at[i - 1]; return (
-            <span key={o.key} className="lk-place" data-end={place.own?.stands.end ?? undefined} data-behind={o.person !== undefined} data-lined={place.lined} style={{ width: place.wide, marginLeft: place.left - (was === undefined ? 0 : was.left + was.wide), '--wrist': `${place.wrist}px`, '--hand': `${place.hand}px`, '--cost': `${place.own?.cost ?? place.cost ?? 0}px` } as CSSProperties}><Hangs o={o} paid={before?.paid.get(o.key) ?? null} away={empty.get(o.key)} obs={obs} high={high} place={place} skin={SKINS[(people + some.indexOf(o)) % SKINS.length]!} /></span>); })}</div>;
+          return <div key={r} className="lk-row" style={{ '--end': `${end}px`, '--high': `${high}px`, '--row': `${highs[r]!}px` } as CSSProperties}><Spine />{row.map((o, i) => { const place = at[i]!, was = at[i - 1], number = o.grip === undefined ? null : numberAt(o.shape ?? BARE.plain, high, place, o.grip.digits, NUMBER(phone)); return (
+            <span key={o.key} className="lk-place" data-end={place.own?.stands.end ?? undefined} data-behind={o.person !== undefined} data-lined={place.lined} style={{ width: place.wide, marginLeft: place.left - (was === undefined ? 0 : was.left + was.wide), '--wrist': `${place.wrist}px`, '--hand': `${place.hand}px`, '--cost': `${place.own?.cost ?? place.cost ?? 0}px`, ...(number === null ? {} : { '--number': `${number.x}px`, '--tips': `${number.up}px` }) } as CSSProperties}><Hangs o={o} paid={before?.paid.get(o.key) ?? null} away={empty.get(o.key)} obs={obs} high={high} place={place} skin={SKINS[(people + some.indexOf(o)) % SKINS.length]!} /></span>); })}</div>;
         })}
       </div>
       {layer}

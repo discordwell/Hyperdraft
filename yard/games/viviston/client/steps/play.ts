@@ -188,7 +188,7 @@ function plays({ cast, steps }: Scene, { s, ids: first, blow }: Board): readonly
       if (act === "next") { const it = next(at, ids); for (const r of ROLES) if (it.ids[r] === undefined) delete ids[r]; Object.assign(ids, it.ids); at = poise(it.s, ids, blow); events = []; continue; }
       const [verb = "", ...who] = act.split(":") as [string, ...Role[]], [from, to] = who;
       // Which cubicle it goes to, the fight says.
-      const key = verb === "stow" ? (keys(K, at).find((k) => k.startsWith(`stow:${from === undefined ? "" : ids[from]}:`)) ?? "") : [verb, ...who.map((r) => (r === "w" && look(at, ids).get("w")?.is === "rib" ? `r${ids.w?.slice(1)}` : ids[r]))].join(":");
+      const key = verb === "stow" ? (keys(K, at).find((k) => k.startsWith(`stow:${from === undefined ? "" : ids[from]}:`)) ?? "") : [verb, ...who.map((r) => (r !== "w" ? ids[r] : verb === "put" ? ids.w?.slice(1) : look(at, ids).get("w")?.is === "rib" ? `r${ids.w?.slice(1)}` : ids.w))].join(":");
       if (!can(K, at, key)) return null;
       const it = step(K, at, key);
       events = it.events as readonly Ev[];
@@ -217,7 +217,7 @@ function plays({ cast, steps }: Scene, { s, ids: first, blow }: Board): readonly
     if (out !== undefined) bodies.push({ ...out, on: [], gone: true });
     const f = new Fight(K, copy(during ? old : at));
     frames.push({
-      says, bodies, arrow: arrow === undefined ? last : arrow, hands: hands ? events.filter((e) => e.t === "draw").length : 0,
+      says, bodies, arrow: arrow === undefined ? last : arrow, hands: hands === "more" ? events.reduce((n, e) => n + (e.t === "more" ? (e.n ?? 0) : 0), 0) : hands ? events.filter((e) => e.t === "draw").length : 0,
       blood: cast.blood === undefined ? null : { n: during ? old.blood : at.blood, by: during ? events.reduce((n, e) => n - (e.t === "bleed" ? (e.n ?? 0) : 0), 0) : 0 },
       places: cast.places === true ? { n: f.taken(), of: f.s.places.length } : null,
     });

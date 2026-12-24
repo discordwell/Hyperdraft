@@ -62,5 +62,5 @@ export function dressed(src: string, skin: Skin): Promise<string> {
 export function InSkin({ src, skin, ...rest }: { readonly src: string; readonly skin: Skin; readonly style?: CSSProperties; readonly 'data-ghost'?: boolean }) {
   const key = `${skin} ${src}`, [, seen] = useState(''), now = made.get(key);
   useEffect(() => { let here = true; void dressed(src, skin).then((url) => { if (here) seen(url); }, () => { made.set(key, src); if (here) seen(key); }); return () => { here = false; }; }, [src, skin, key]);
-  return <img {...rest} src={now} hidden={now === undefined} data-hers={src} alt="" draggable={false} />;
+  return <img {...rest} src={now} hidden={now === undefined} data-hers={src} alt="" decoding="sync" draggable={false} />;
 }

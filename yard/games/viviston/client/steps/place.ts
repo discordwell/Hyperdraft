@@ -46,7 +46,9 @@ export function stand({ bodies, arrow }: Pick<Frame, "bodies" | "arrow">, of: nu
   // A chain that is swung goes slantwise up at the ship.
   const swung = arrow !== null && get(get(arrow[0])?.on[0])?.is === "hand" && get(arrow[1])?.is === "ship", gap = row.length > 2 ? 44 : 50, from = stack.length > 0 ? 62 : middle ? W / 2 - 46 : 22;
   row.forEach((r, i) => at.set(r, of > 1 ? { x: W / 2 + (i - (row.length - 1) / 2) * gap, y: HOME } : swung ? { x: 18 + (i * (row.length > 2 ? 58 : 46)) / (row.length - 1), y: HOME + 4 - (i * 20) / (row.length - 1) } : { x: from + i * gap, y: HOME }));
-  stack.forEach((b, i) => at.set(b.role, { x: of > 1 ? W / 2 : 20, y: HOME + 8 - (stack.length - 1 - i) * (BOX + 1) }));
+  // What has filled the bay that is shown lies under it (asked for so, 2026-12-24).
+  const bay = up.find((b) => b.is === "rib"), pile = of > 1 ? (bay === undefined ? W / 2 : (at.get(bay.role)?.x ?? W / 2)) : 20;
+  stack.forEach((b, i) => at.set(b.role, { x: pile, y: HOME + 8 - (stack.length - 1 - i) * (BOX + 1) }));
   for (const b of bodies) if (isThing(b) && !at.has(b.role)) {
     // Held by two, it lies between them.
     const [h, h2] = hands.filter((o) => o.on.includes(b.role)), one = h === undefined ? undefined : at.get(h.role), two = h2 === undefined ? undefined : at.get(h2.role), p = one === undefined || two === undefined ? one : { x: (one.x + two.x) / 2, y: one.y - 5 }, over = b.over === undefined ? undefined : at.get(b.over);
