@@ -37,7 +37,7 @@ import { STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
 import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
+import { CONTROL, DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
 import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_TITLE, RIM_TITLE, figureBox, putsBack } from "../fight.tsx";
@@ -1259,6 +1259,20 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       expect(row, at(s)).toContain('data-value-of="seam"');
       // One seam chip on the page.
       expect(markup.split('data-value-of="seam"').length - 1, at(s)).toBe(1);
+    }
+  });
+});
+
+// Regression (as asked, 2026-12-24): on the page after a fight the pack stood 6 px higher than in it, over the last digit of
+// the "26 → 28" that Dig on makes of him who waits, and it jumped as the page changed.
+describe("her pack at the belt's end on a phone", () => {
+  it("is as high on every page as in a fight, and Dig on with his health stands over it", () => {
+    for (const s of PHONES) {
+      const page = (id: string) => onPhone(frame(id), s).markup, packIn = (markup: string) => boxOf(tagsWith(markup, { "data-control": CONTROL.pack })[0]!).h;
+      const won = page(FRAME.rewardWaits), high = packIn(page("fight"));
+      expect([packIn(won), packIn(page(FRAME.bossWay)), packIn(page(FRAME.trader))], at(s)).toEqual([high, high, high]);
+      const press = won.indexOf("data-dig-on="), dig = boxOf(won.slice(won.lastIndexOf("<span", press), press));
+      expect(dig.y + dig.h, at(s)).toBeLessThanOrEqual(s.h - high);
     }
   });
 });

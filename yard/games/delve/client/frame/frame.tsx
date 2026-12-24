@@ -257,7 +257,7 @@ export function Depth(props: { readonly o: DelveObs; readonly size: Size; readon
   );
 }
 
-/** Her pack at the belt's end, which is the deck: it bulges with the cards in it. In a fight it rises no higher than the stone under her cards. */
+/** Her pack at the belt's end, which is the deck: it bulges with the cards in it. In a fight, and on a phone's every page, it rises no higher than the stone under her cards (2026-12-24: 6 px higher after a fight won on a phone, it jumped and covered the last digit of what Dig on makes of him who waits). */
 function Pack(props: { readonly n: number; readonly w: number; readonly h: number; readonly phone: boolean; readonly cell: number; readonly open: () => void }) {
   const { n, w, h, phone, cell } = props, tip = useTip({ title: `Your deck, ${n} cards`, line: "Every card you own." }), cells = (d: number) => Math.round(d / cell);
   return (
@@ -319,7 +319,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
           {unsaved && <Unkept phone={phone} />}
           {dealsInCards(o) && <span style={{ ...inBelt(phone), flex: "none" }}><FoundSign o={o} phone={phone} /></span>}
         </div>
-        <Pack n={n} w={packW} h={fight ? tall + LIP[form] : stands + (phone ? 6 : 10)} phone={phone} cell={cell} open={() => send({ kind: "drawer", open: DRAWER.deck })} />
+        <Pack n={n} w={packW} h={fight || phone ? tall + LIP[form] : stands + 10} phone={phone} cell={cell} open={() => send({ kind: "drawer", open: DRAWER.deck })} />
       </div>
     </div>
   );
