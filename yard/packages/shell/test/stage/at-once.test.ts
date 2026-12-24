@@ -28,14 +28,19 @@ it("is in its new place at once, and is as still there as a picture", () => {
   expect(seen({}, 3000, true)[4], "any other breathes").not.toBe(0);
 });
 
-it("stands as straight as ever once it is down", () => {
-  const lean = (goes: { readonly goes?: "at once" }): number => {
+it("stands as straight and as tall as ever once it is down, from the start or as it is defeated", () => {
+  const stands = (goes: { readonly goes?: "at once" }, falls: boolean): readonly number[] => {
     const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", ...goes }), pictured: () => false });
-    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ ...figure(600, 700, 400), kind: "down" }] }, 0);
-    return Math.abs(d.sampleOf(d.rigs.get("e1")!, 3000, { now: 3000, reduced: false, scale: 1, idles: false, level: "lively" }).skew);
+    const place = (kind: StageFigure["kind"], t: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ ...figure(600, 700, 400), kind }] }, t);
+    place(falls ? "fighter" : "down", 0);
+    if (falls) d.beat({ beat: "defeat", who: "e1", how: "fall", weight: "boss" }, 1000, 0);
+    const s = d.sampleOf(d.rigs.get("e1")!, 6000, { now: 6000, reduced: false, scale: 1, idles: false, level: "lively" });
+    return [s.skew, s.sx, s.sy];
   };
-  expect(lean({})).toBeGreaterThan(0.1);
-  expect(lean({ goes: "at once" })).toBe(0);
+  for (const falls of [false, true]) {
+    expect(Math.abs(stands({}, falls)[0]!)).toBeGreaterThan(0.1);
+    expect(stands({ goes: "at once" }, falls).map((x) => x + 0)).toEqual([0, 1, 1]);
+  }
 });
 
 it("ends a move of its own as it goes: that was made where it stood", () => {
