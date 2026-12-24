@@ -8,6 +8,7 @@ export const CARDS = {
   drones: { cost: 1, ship: 1, fly: 1, go: 5, hull: 1, hits: 1, flights: 2, stays: 1 }, // stays: there is no way back aboard
   lead: { cost: 1, ship: 1, fly: 1, go: 6, hull: 1, hits: 1, leads: 1, fuel: 3 },
   guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 3 }, // fuel: 4 until 23 December 2026; right in every deck, 1.1 hull a match (the lead: "a choice that is always right is none")
+  burglar: { cost: 1, ship: 1, fly: 1, go: 12, hull: 1, fuel: 3, robs: 1 }, // go: at 4 it was at a bay with something in it once in three matches or less, for two great ships lie eight to fourteen apart (24 December 2026); it pays with the turn in which he sees it out there. robs: before anybody strikes it takes the card in the bay it lies at, or the shot of a small foe it lies at (foes.mjs, LOOT), and is aboard again with it: both are in her hand (ships.mjs, steals)
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
@@ -50,6 +51,7 @@ up('bombers', { away: 1, beside: 2 }) // away: once they have struck nothing hit
 up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
+up('burglar', { free: 1 }) // what it stole costs no order, and lies in her hand until it is laid
 up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
 up('tug', { pulls: 1 })
 up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs

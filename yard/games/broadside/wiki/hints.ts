@@ -43,10 +43,11 @@ export const hints: Hints = {
         "With a Magazine each of them hits harder and turns once more to meet him.",
         "The Salvo and Closing In are hard for it, and Close Escort and In and Out are easy.", // plans: The Salvo 6.0 (3.5), Closing In 6.2 (4.9), Close Escort 1.6 (2.9), In and Out 0.7 (4.2)
       ] },
-    { name: "Guns and ships", cards: ["gun", "loose", "close", "corvette", "torpedo"], relics: ["gundeck", "telegraph"], // plans: of what it takes from him 15 of 100 come from guns, 35 from torpedoes, 23 from Corvettes. duel.md: a third of the guns laid go off. COUNTS 23 Dec 14:01: the guns' parts
+    { name: "Guns and ships", cards: ["gun", "loose", "close", "burglar", "corvette", "torpedo"], relics: ["gundeck", "telegraph"], // plans: of what it takes from him 15 of 100 come from guns, 35 from torpedoes, 23 from Corvettes. duel.md: a third of the guns laid go off. COUNTS 23 Dec 14:01: the guns' parts
       lines: [
         "Loaded guns hit whoever comes past, and a captain keeps away from the side they are on.",
         "Loose Cannon takes such a gun out to him, and with a Gun Deck it goes off there by itself.", // rules. COUNTS 24 Dec: the deck of guns with it
+        "Send a Burglar to the bay whose gun would hit you: it is gone before it fires, and next turn it is yours to lay.", // rules: steals
         "Let Corvettes and torpedoes do most of the damage, for guns alone do not beat him.",
         "Sealed, Spearhead and One Pass are hard for it, and Dead Stop is easy.", // plans: Sealed 4.9 (2.9), Spearhead 5.3 (2.6), One Pass 5.8 (3.7), Dead Stop 1.9, where its act costs it 4.7
       ] },

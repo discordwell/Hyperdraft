@@ -41,6 +41,7 @@ export const DRAWN = {
   idle: `<path class="b" fill-rule="evenodd" d="M16 2A14 14 0 1 1 15.990 2ZM16 6A10 10 0 1 0 16.010 6Z"/>` + at(11, 16, DART('a', 0.68)),
   rock: p('a', 'M3 18L9 6L20 3L16 14Z') + p('b', 'M20 3L29 11L27 23L15 30L5 26L3 18L16 14Z'),
   push: at(1, 16, DART('b', 0.8)) + p('a', 'M17 5H23V27H17ZM25 11L31 16L25 21Z'),
+  steals: p('a', 'M3 19V13A13 13 0 0 1 29 13V19H21V13A5 5 0 0 0 11 13V19Z') + p('b', 'M3 21H11V24H21V21H29V31H3Z'),
   board: p('b', 'M2 6H20L30 16L20 26H2Z') + p('a', 'M8 11H14V8L22 16L14 24V21H8Z'),
   mend: p('a', 'M11 2H21V11H30V16H2V11H11Z') + p('b', 'M2 16H30V21H21V30H11V21H2Z'),
   refit: p('a', 'M7 2H25V30H7ZM13.500 8.500V13.500H8.500V18.500H13.500V23.500H18.500V18.500H23.500V13.500H18.500V8.500Z'), // a card with the + that it gets. It was a card cut in two, and that reads as a card that is gone (strike)

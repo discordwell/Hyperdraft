@@ -17,6 +17,7 @@ import { clawAt, grapples, holdsHer } from '../board/grapple.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, IDLE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import { overboard } from '../board/overboard.js'
 import { loose } from '../board/loose.js'
+import { loot } from '../board/thief.js'
 import { seams, tore } from '../board/seams.js'
 import { INK } from '../pieces/palette.js'
 import CSS from './page.css?inline'
@@ -410,18 +411,19 @@ function done(t, { work, ends, breaks }, to) {
 }
 /** That in signs: what it takes, what else it does, that he breaks, that it stops a blow at her (stop: the number there, 0 for none), and that she is lost for it. */
 const inSigns = ({ n = null, other, breaks, stop = null, lost }) => { const on = { on: true }; return [
-  n || !other && !breaks && stop === null ? icon('hull', n ?? 0, on) : '', other ? icon(other.how === 'board' ? 'board' : 'push', other.of ? `${other.n}/${other.of}` : other.n, on) : '',
+  n || !other && !breaks && stop === null ? icon('hull', n ?? 0, on) : '', other ? (other.how === 'rob' ? icon('steals', null, { ...on, pic: drawn('steals') + small(other.card, true) }) : icon(other.how === 'board' ? 'board' : 'push', other.of ? `${other.n}/${other.of}` : other.n, on)) : '',
   breaks ? icon('breaks', null, on) : '', stop !== null ? icon('stops', stop || null, on) : '', lost ? icon('torn', null, { ...on, harm: true }) : ''].join('') }
 /** What it would do to each of his that it can get to, all at once: the number there, or in a word what it does, and "stops it" where that is what comes of it. */
-const HOWS = { board: (w) => `boards ${w.n} of ${w.of}`, shove: (w) => (w.n ? `pushes ${w.n}` : 'no room to push'), pull: (w) => `pulls ${w.n}` }
+const HOWS = { board: (w) => `boards ${w.n} of ${w.of}`, shove: (w) => (w.n ? `pushes ${w.n}` : 'no room to push'), pull: (w) => `pulls ${w.n}`, rob: (w) => loot(w.card) }
 /** Where that one of his lies, or that part of the great one: { at, cells }. */
 const bodyAt = (t, id, part) => (id !== 'him' ? bodies(t.seen).find((b) => b.id === id) : t.seen.him.bays[part] ?? { at: from(t.seen.him, part === 'bow' ? 3 : -3, 0), cells: [-1, 0, 1].map((o) => from(t.seen.him, part === 'bow' ? 3 : -3, o)) })
 function could(t) {
   const q = asked(t); if (!q || t.busy) return
   const { low, high, flat, UP } = t.scene, stops = halts(t, q), all = [...q.foes.map((id) => [id, id]), ...q.him.map((n) => [`him:${n}`, 'him'])].map(([to, id]) => ({ id, part: to.slice(4), ...deed(t, `send:${q.id}:${to}`, id) }))
+  if (q.loot) t.smalls?.now([...q.loot.him, ...q.loot.foes].map(([, card]) => `his:${card}`)) // they are wanted now
   const at = (c) => bodyAt(t, c.id, c.part), named = new Set()
   const tell = (g, up, text, key) => { if (g) Object.assign(t.tag(flat(g.at), up ? UP : 4, text, `able${/^\d+$/.test(text) ? '' : ' long'}`).dataset, { gives: key, ...(!up && { onto: g.id }) }) }, stopped = (is) => (!is ? '' : is.left ? `<i>leaves ${is.left}</i>` : '<i>stops it</i>')
-  for (const c of all) { if (c.id === gripped(t)) { named.add(c.id); continue } /* its frame says it (../board/grapple.js) */ const g = at(c), up = c.id === 'him', sum = c.n, says = sum || c.other && HOWS[c.other.how](c.other) || (sum === 0 ? '0' : ''); if (!g) continue; if (!t.held) t.outline(up ? high : low, g.cells, HERS, 0.95, { w: 3, y: up ? UP + 0.5 : 1.4, wash: 0.2 }); if (t.over === c.key) { named.add(c.id); continue } const ends = up ? '' : stopped(stops.get(c.id)), foe = t.seen.foes.find((f) => f.id === c.id), on = [q.work ?? []].flat().some((w) => w.to === c.id), text = `${sum && foe?.size ? `${Math.min(foe.size, (foe.reached ?? 0) + sum)} of ${foe.size}` /* with what reaches it already */ : says}${says && ends ? ', ' : ''}${ends}`; if (text && !on /* what it does there stands there */) { tell(g, up, text, up ? c.key : straight(t, q.id, c.id) ?? c.key); if (!up) named.add(c.id) } }
+  for (const c of all) { if (c.id === gripped(t)) { named.add(c.id); continue } /* its frame says it (../board/grapple.js) */ const g = at(c), up = c.id === 'him', sum = c.n, says = sum || c.other && HOWS[c.other.how](c.other) || (sum === 0 ? '0' : q.loot && c.lost ? icon('torn', null, { on: true, harm: true }) : ''); if (!g) continue; if (!t.held) t.outline(up ? high : low, g.cells, HERS, 0.95, { w: 3, y: up ? UP + 0.5 : 1.4, wash: 0.2 }); if (t.over === c.key) { named.add(c.id); continue } const ends = up ? '' : stopped(stops.get(c.id)), foe = t.seen.foes.find((f) => f.id === c.id), on = [q.work ?? []].flat().some((w) => w.to === c.id), text = `${sum && foe?.size ? `${Math.min(foe.size, (foe.reached ?? 0) + sum)} of ${foe.size}` /* with what reaches it already */ : says}${says && ends ? ', ' : ''}${ends}`; if (text && !on /* what it does there stands there */) { tell(g, up, text, up ? c.key : straight(t, q.id, c.id) ?? c.key); if (!up) named.add(c.id) } }
   for (const [id, is] of stops) if (id !== 'guns' && !named.has(id)) tell(at({ id }), false, stopped(is), straight(t, q.id, id)) // what it stops by lying in its way
 }
 /** A card or a ship in hand, or under the pointer: what it can stop lights up, and the bays from which it does. That is what the card does, and no advice. (The lead, 2026-12-23: a run was lost to a torpedo with Fighters in hand.)

@@ -1,6 +1,7 @@
 // What End turn will do, drawn on the ice before it is pressed: where every ship will lie, what each does to whom and for how much, what is shot at and what stands in its way, where torpedoes arrive.
 // Everything is read from `see` and from END played on a copy (future.js). Numbers and names, no sentences: ../shadow/README.md has the door. Her black is drawn by the page, after this, and stays the loudest.
 import { bodies } from './future.js'
+import { robs } from './thief.js'
 
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, IDLE, PALE, THEIRS } from './tones.js'
 
@@ -8,7 +9,7 @@ const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
 
 /** How a ship looks as a mark, in cells, its bow to the right. Three darts are a flight; the others are as long and broad as they are heavy. */
 const dart = (x, z, s) => [[x + 0.16 * s, z], [x - 0.12 * s, z + 0.12 * s], [x - 0.05 * s, z], [x - 0.12 * s, z - 0.12 * s]], hull = (l, w) => [[l / 2, 0], [l * 0.22, w / 2], [-l / 2, w * 0.42], [-l / 2, -w * 0.42], [l * 0.22, -w / 2]]
-const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boat: [0.46, 0.2], frigate: [0.8, 0.34], cannon: [0.84, 0.24], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], layer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
+const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boat: [0.46, 0.2], burglar: [0.66, 0.2], frigate: [0.8, 0.34], cannon: [0.84, 0.24], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], layer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
 const FLIES = new Set(['fighters', 'bombers', 'drones', 'lead', 'guard', 'flight']) // by their kind: a Lead Flight was drawn as a hull with a ridge, like a house (2026-12-24)
 /** A mine: a ball with its horns, as it lies there afterwards. */
 const MINE = [Array.from({ length: 12 }, (_, i) => [Math.cos(i * TAU / 12) * 0.18, Math.sin(i * TAU / 12) * 0.18]), ...Array.from({ length: 8 }, (_, i) => [[-0.035, 0.16], [-0.03, 0.31], [0.03, 0.31], [0.035, 0.16]].map(([u, w]) => { const a = i * TAU / 8, c = Math.cos(a), n = Math.sin(a); return [u * c - w * n, u * n + w * c] }))]
@@ -70,6 +71,7 @@ export function plan(t, f, idle = new Map(), dim = () => 1) {
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
     const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0, own = t.seen.ships?.find((p) => p.id === q.id), twice = !theirs && w === works[0] && own?.canTwice, asked = looks(q.id) || t.focus === w.to && w.to !== 'him' && w.to !== 'me', half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     if (burn) { blaze(low, [a, b]); continue }
+    if (w.how === 'rob') { robs(t, q, w, b, arrow); continue }
     arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95 * (theirs ? dim(q.id, w.to) : 1), { y: 1.1 }); if (twice) t.tag(half, 4, `<button data-key="twice:${q.id}">×2</button>`, 'work twice')
     if (asked && (w.n || w.how === 'shove')) t.tag(half, 4, `${['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n} ${w.n === 1 ? 'space' : 'spaces'}` /* spaces, and no damage (the phone player, 2026-12-23) */ : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */}${w.times > 1 && !twice /* while the button is pointed at it says so itself: nothing grows or moves under the pointer */ ? ` ×2${!theirs && own?.twice ? '<i>then rests</i>' : ''}` : ''}`, `work${twice ? ' over' : ''}${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
