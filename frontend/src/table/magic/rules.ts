@@ -71,7 +71,7 @@ export function outOf(id: string, step: Pick<Step<MagicBoard>, 'source'>, before
   return id in before.cards || now[by].hand_size < before[by].hand_size ? null : `zone:${by}.library`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'endSays' | 'pickWord' | 'atOnce' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
   says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
@@ -101,7 +101,11 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,
   endWord,
+  endSays: (move, { combat }) => (endWord(move) === 'Go on' ? `You do nothing now, and the ${combat ? 'fight' : 'turn'} goes on.` : undefined),
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
+  // One target on the table, or who crews: Undo takes it back, unless a card is turned up or it is their turn. A finger sees first what comes of it, and only who crews needs no look.
+  atOnce: (move, { active, ask, you, foe }, touch) => active === 'you' && !move.chance && ask?.most === 1 && (!touch || /^Crew\b/.test(ask.prompt))
+    && [you, foe].some((s) => [s.id, ...s.creatures, ...s.others, ...s.lands].includes(move.targets[0])),
   asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;

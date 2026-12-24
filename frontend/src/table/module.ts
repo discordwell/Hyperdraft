@@ -213,8 +213,13 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
+  endSays?: (move: Move, board: B) => string | undefined;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
+   * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
+  atOnce?: (move: Move, board: B, touch: boolean) => boolean;
   /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
@@ -238,6 +243,13 @@ export interface GameModule<B extends Board = Board> {
   /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
    * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
   refusal?: (own: readonly Move[]) => string;
+  /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
+   * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
+  leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
+  elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
+  /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */
+  asksFor?: (board: B, was: B | undefined) => string | undefined;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 

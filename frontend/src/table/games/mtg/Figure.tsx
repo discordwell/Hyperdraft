@@ -1,5 +1,5 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
-import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
 import { Cost, Moon, Out, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
@@ -113,11 +113,14 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : und
 export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, children }: {
   id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
 }) {
-  const play = usePlay<MagicBoard>(), { bind } = play, card = cardAt(play, id, ghost), air = useAir(id);
+  const play = usePlay<MagicBoard>(), { bind } = play, card = cardAt(play, id, ghost), air = useAir(id), stood = useRef(Infinity);
+  useEffect(() => {
+    if (air === null) stood.current = num(card?.loyalty) ?? Infinity;
+  });
   if (!card) return null;
   const at: CSSProperties = { transform: `translate(${u(spot.x)}, ${u(spot.y)})`, zIndex: Math.round(spot.z * 10) };
   if (has(card, 'Planeswalker') && !has(card, 'Creature')) {
-    const says = num(card.loyalty), now = says === undefined ? undefined : says + (air ?? 0), hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
+    const says = num(card.loyalty), now = says === undefined ? undefined : Math.max(0, Math.min(says + (air ?? 0), stood.current)) /* a blow larger than what it had takes only that */, hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
     return (
       <div className="ty-plate" data-of={id} data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
         <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-say={`${now} loyalty. Damage takes it away, and at 0 it is gone.`}>{now}</span>{(changes || fall?.dies) && <em className="ty-will" data-dies={fall?.dies ? '' : undefined} data-way={after! > now! ? 'up' : 'down'} data-say={fall?.dies ? 'It is gone after this.' : `After this it has ${after} loyalty.`}>{fall?.dies ? <Skull /> : after}</em>}</span>
@@ -126,8 +129,9 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
     );
   }
   if (card.power === undefined) return null;
-  const left = (c: Card) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0)) });
-  const is = left(card), was = { ...is, t: is.t === undefined ? undefined : is.t + (air ?? 0) }, next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
+  /** `flies`: of its damage, what has not hit it yet. */
+  const left = (c: Card, flies = 0) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0) + flies) });
+  const is = left(card), was = left(card, air ?? 0), next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : is;
   if (fall && !fall.dies && will.t !== undefined) will.t = Math.max(0, will.t - fall.hurt);
   const warped = (ghost ? then?.cards[id] : card)?.warped;

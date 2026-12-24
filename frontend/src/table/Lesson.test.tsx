@@ -53,6 +53,14 @@ describe('where a lesson stands', () => {
     const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
     expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
   });
+  // SCP waits for the first lie: whoever breaks in and finds a monster has done what it says, though it goes on saying it.
+  it('waits for what comes of a move, and does not end meanwhile', () => {
+    const waits: Lesson = { ...LESSON, steps: [{ say: 'Break in again.', do: { kind: 'run', came: 'lie' }, else: [{ say: 'Break the door.', do: { kind: 'break' } }] }, LESSON.steps[1]] };
+    const RUN = move('run', 'run'), came = (n: number, what: string, did = RUN) => ({ ...step(n, 'you', did, n), beats: [{ kind: '', what }] }) as unknown as Step;
+    const four = [deal, came(1, 'steal'), came(2, 'steal'), came(3, 'wreck', move('break', 'break')), came(4, 'steal')];
+    expect(follow(waits, four, [RUN, END])).toMatchObject({ done: 0, over: false, say: 'Break in again.', moves: [RUN] });
+    expect(follow(waits, [...four, came(5, 'lie')], [STRIKE, END])).toMatchObject({ done: 1, say: 'Strike.' });
+  });
   it('is over at its end, and for somebody who plays three turns of their own', () => {
     expect(follow(LESSON, [deal, burnt, step(2, 'you', STRIKE)], [END]).over).toBe(true);
     const ends = [1, 2, 3].map((n) => step(n, 'you', END, n + 1));
