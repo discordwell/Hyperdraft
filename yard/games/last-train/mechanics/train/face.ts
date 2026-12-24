@@ -36,14 +36,18 @@ export function forEach(c: Count, w: Saying): string {
 }
 
 /**
- * A count as a card says it: `say(n)` for the number ("deal 4 damage"), and `more(n)` for what its tally adds to it ("4
- * more"). A number that grows is a sentence of its own.
+ * A count as a card says it: `say(n)` for the number ("deal 4 damage"), and what its tally adds to it ("plus 4 for each
+ * repeat this turn"). A tally that is a yes or a no gives the whole number it comes to ("generate 4 Heat;
+ * 8 if the carriage ahead generated Heat this pass"). A number that grows is a sentence of its own. In the hand one that
+ * grows with Cinders says first what it comes to now ("gain 34 Block: 7, plus 3 for each Cinder you have").
  */
-export function counted(c: Count, w: Saying, say: (n: number) => string, more: (n: number) => string = (n) => `${n} more`): Part {
+export function counted(c: Count, w: Saying, say: (n: number) => string): Part {
   const least = c.least === undefined ? "" : `, and at least ${c.least}`;
   if (c.per === undefined) return clause(say(c.n + (c.plus ?? 0)));
+  if (c.per === "cinders" && c.plus !== undefined && (w.cinders ?? 0) > 0) return alone(`${say(c.plus + c.n * w.cinders!)}: ${c.plus}, plus ${c.n} ${forEach(c, w)}${least}`);
   if (c.plus === undefined) return alone(`${say(c.n)} ${forEach(c, w)}${least}`);
-  return alone(`${say(c.plus)}, and ${more(c.n)} ${forEach(c, w)}${least}`);
+  if (tallyRow(c.per).each === null && c.least === undefined) return alone(`${say(c.plus)}; ${c.plus + c.n} ${forEach(c, w)}`);
+  return alone(`${say(c.plus)}, plus ${c.n} ${forEach(c, w)}${least}`);
 }
 
 /** A share of what you have, as an act says it: "half of your Block". */
@@ -71,7 +75,7 @@ export function plain(a: Act | undefined, w: Saying): { readonly say: string; re
   if (p.alone) return null;
   switch (a.do) {
     case "hit":
-      return a.times === undefined && a.timesPer === undefined && a.doubles === undefined && a.equal === undefined && a.fells === undefined ? { say: p.clause, short: `deal ${a.n + w.cows}`, n: a.n + w.cows } : null;
+      return a.times === undefined && a.timesPer === undefined && a.doubles === undefined && a.equal === undefined && a.fells === undefined ? { say: p.clause, short: `deal ${a.to === "all" ? "them " : ""}${a.n + w.cows}`, n: a.n + w.cows } : null;
     case "block":
       return a.equal !== undefined ? null : { say: p.clause, short: `gain ${a.n + w.cows}`, n: a.n + w.cows };
     case "heat":
@@ -81,9 +85,10 @@ export function plain(a: Act | undefined, w: Saying): { readonly say: string; re
   }
 }
 
-/** What an act does without the Heat or the Cinder it asks for: "deal 4" where what it is stands said just before, else in full. */
+/** What an act does without the Heat or the Cinder it asks for: "deal 4" where the first thing said just before is the same with another number, else in full. */
 export function without(then: readonly Act[], other: readonly Act[], w: Saying): string {
-  const same = then.length === 1 && other.length === 1 && then[0]!.do === other[0]!.do;
+  const at = (a: Act | undefined): unknown => (a !== undefined && "to" in a ? a.to : undefined);
+  const same = other.length === 1 && then[0]?.do === other[0]!.do && at(then[0]) === at(other[0]);
   return (same ? plain(other[0], w)?.short : undefined) ?? inner(other, w);
 }
 
@@ -91,7 +96,7 @@ export function without(then: readonly Act[], other: readonly Act[], w: Saying):
  * A face's words: its acts' sentences, clauses beside each other joined with "and". "Nothing." for a face with no act.
  * `place`: where a Couple side's carriage stands, for its words there (words.ts `carWords`); a card's own face has none.
  */
-export function faceWords(acts: readonly Act[], face: Face, t: TrainTuning = TRAIN_TUNING, place?: Place, ash: AshTuning = ASH_TUNING): string {
+export function faceWords(acts: readonly Act[], face: Face, t: TrainTuning = TRAIN_TUNING, place?: Place, ash: AshTuning = ASH_TUNING, cinders?: number): string {
   const at = face === "coupled" ? (place ?? null) : null;
   const out: string[] = [];
   let run: string[] = [];
@@ -99,7 +104,7 @@ export function faceWords(acts: readonly Act[], face: Face, t: TrainTuning = TRA
     if (run.length > 0) out.push(sentence(andList(run)));
     run = [];
   };
-  for (const p of partsOf(acts, { face, t, ash, place: at, cows: at?.cows ?? 0 })) {
+  for (const p of partsOf(acts, { face, t, ash, place: at, cows: at?.cows ?? 0, cinders })) {
     if (!p.alone) {
       run.push(p.clause);
       continue;

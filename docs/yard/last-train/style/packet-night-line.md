@@ -8,8 +8,8 @@ LN328, LN357, LN375), in words only, with no picture changed: the chart runs fro
 card's rarity is marked in inks that are none of the paints; the fifth paint, ash; ten flatcars; every foe at one
 height, and the Devil riding above it; the Devil's new black coat from Act 2's close; no rose in Act 1's sky or the
 cab; each card's picture shows its car; every card's car in the pose plan; and the stage's `renderer` slot. The
-pictures these words change are Codex's to paint (LN374): the art tables say which, and `pnpm art:handoff` hands them
-on. The art tool reads the blocks at the end of this file (`yard/tools/art/packets.ts`); the pictures it asks for are
+pictures these words change are Codex's to paint (LN374): the art tables say which, and
+`pnpm yard picture --game last-train --set <table>` hands them on. The art tool reads the blocks at the end of this file (`yard/tools/art/packets.ts`); the pictures it asks for are
 in `yard/games/last-train/art/tables.ts`.
 
 ## On one page

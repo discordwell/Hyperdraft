@@ -2,6 +2,8 @@
 // "One order for each: name and cost, the thing, the sentence, on one plate of one height for the whole row. No words straight on steel." (The lead, 2026-12-23.)
 import { brief } from './card.js'
 import { dots } from './dots.js'
+import { foot as footOf } from './foot.js'
+import { named } from './named.js'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 /** In pixels of a page that was made for: the line under the strip, the beam, where the plates begin, how high the name and the thing stand on them; how wide a plate is at most, and one that takes nothing; between two, between two lots, at the edge of the page; how many pixels one of the board is. */
@@ -19,10 +21,10 @@ export function hung(lots, { W, H, k, phone, at = null, low = false, less = 0, p
   return { ...m, W, H, size, won, mid: [W / 2, m.top + m.head + m.thing / 2], cols, spans, xs: cols.flat().map((q) => q.x + q.w / 2), feet: ends, backs: cols.flat().map((q) => [q.x, m.top, q.w, m.head + m.thing]) }
 }
 
-/** What stands on a card's plate: name, cost, its sentence, where it goes, and of what kind it is. */
-export const said = (w, more = '') => ({ name: w.name, cost: w.cost == null ? '' : dots(w.cost), tone: w.tone, weld: !!w.was, line: esc(brief(w) || w.text).replace(/ (\d+\.)$/, '\u00a0$1'), all: w.text, foot: esc(w.goes ?? ''), more })
+/** What stands on a card's plate: name, cost, its sentence, and its foot (foot.js). */
+export const said = (w, more = '') => ({ name: w.name, cost: w.cost == null ? '' : dots(w.cost), tone: w.tone, weld: !!w.was, line: esc(brief(w) || w.text).replace(/ (\d+\.)$/, '\u00a0$1'), all: w.text, foot: footOf(w, { kind: more }) })
 /** One plate, as `said` gives it. */
-export const plate = ({ name, cost = '', tone, line, all = '', foot = '', more = '' }) => `<header><span>${esc(name)}</span>${cost}</header><i></i><p${all ? ` class="line"` : ''}>${line}</p>${all ? `<p class="whole">${esc(all)}</p>` : ''}${foot || more ? `<footer>${foot ? `<span>${foot}</span>` : ''}${more}</footer>` : '<footer></footer>'}`
+export const plate = ({ name, cost = '', tone, line, all = '', foot = '' }) => `<header><span>${named(name)}</span>${cost}</header><i></i><p${all ? ` class="line"` : ''}>${line}</p>${all ? `<p class="whole">${esc(all)}</p>` : ''}<footer>${foot}</footer>`
 /** The whole row, as wide and as high as it is told; every plate is as high as the one that says most. what: [{ key, slim, on, may, tone, html, cls }] in the order of `cols`. */
 export function plates(box, what, press) {
   const px = (q) => `${q.toFixed(1)}px`, show = box.cols.flat().map((q, i) => ({ ...q, ...what[i], i })).filter((q) => q.x > -1 && q.x < box.W); if (!show.length) return ''; const track = show.flatMap((q, i) => [...(i ? [px(q.x - show[i - 1].x - show[i - 1].w)] : []), px(q.w)]).join(' ')

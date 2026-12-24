@@ -1,6 +1,6 @@
 // A relic that what she owns makes empty is never handed out, and one she had in sight and left does not come again in
 // that act.
-// A player on the stairs of Act 2 met both (2026-12-23): Boot-jack as the only pay of a hard fight while the Horn of the
+// A player on the stairs of Act 2 met both (2026-12-23): Shell Puller as the only pay of a hard fight while the Horn of the
 // Stag made every moult free, and Drover's Blanket the stop
 // after he had left it in a chest; the next one met four more, in a chest, after a fight and at an event.
 

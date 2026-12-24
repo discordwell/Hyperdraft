@@ -21,6 +21,8 @@ export type KitFight = {
   readonly maxHp: number;
   /** The turn it ended on. */
   readonly turns: number;
+  /** The turn health was last lost in, 0 where none was: the turns after it are quiet ones (`quietTurns`). Absent in a row of before 2026-12-24. */
+  readonly lastHurt?: number;
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
   /**

@@ -41,6 +41,31 @@ describe("a fight's start on the stage", () => {
     expect(xAt(d, "hero", t)).toBe(HERO.x);
   });
 
+  it("has him stand there who stood in the picture before it, and only the others walk in", () => {
+    const d = new Director(tableEnv());
+    d.enters = true;
+    d.there = ["hero"];
+    d.place(fight(), 0);
+    expect([xAt(d, "hero", 0), d.present(0)]).toEqual([HERO.x, ["hero"]]);
+    expect(xAt(d, "e1", 0)).toBeGreaterThan(1440);
+  });
+
+  // Regression (filmed, 2026-12-23): on CONTINUE in the middle of a turn everybody walked in again, one straight through another.
+  it("has nobody come in where the fight was long under way, and one who comes later still does", () => {
+    let now = 0;
+    const clock = { now: () => now } as unknown as ConstructorParameters<typeof StageDriver>[0];
+    const s = new StageDriver(clock, { progress: () => null }, tableEnv()), d = s.director;
+    d.enters = s.stands = true;
+    s.place(fight(), false, false);
+    for (const who of ["hero", "e1", "e2"]) expect(xAt(d, who, 0), who).toBe(d.rigs.get(who)!.slot.final());
+    expect([...d.present(0)].sort()).toEqual(["e1", "e2", "hero"]);
+    now = 1000;
+    d.beat({ beat: "arrive", who: "e3", from: "right" }, now, 350, []);
+    s.place(scene([{ id: "e1" }, { id: "e2" }, { id: "e3", x: 1200 }]), false, true);
+    expect(xAt(d, "e3", now)).toBeGreaterThan(1440);
+    expect(d.present(now)).not.toContain("e3");
+  });
+
   // Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures.
   it("comes in once the introduction over it is gone, whoever stood there under it", () => {
     let now = 0;
@@ -58,6 +83,16 @@ describe("a fight's start on the stage", () => {
     now = 10000;
     s.place(fight(), false, false);
     expect(d.present(s.time.now())).toEqual(["e1", "e2", "hero"]);
+  });
+
+  // Regression (the look at last-train's stops, 2026-12-23): the chart's train hung for 600 ms in the arches of the shed she had gone into.
+  it("has nobody of the place before in another one, from its first frame, on their way out or not", () => {
+    const d = staged({ reduced: true });
+    d.reduced = false;
+    d.place(scene([{ id: "e1" }]), 1000);
+    expect(d.rigs.get("e2")!.alpha.at(1001)).toBeGreaterThan(0.9);
+    d.place({ ...scene([]), figures: [], elsewhere: true }, 1010);
+    expect([...d.rigs.keys()]).toEqual([]);
   });
 
   // As the first lesson ends (StageProps.clears): its foes run off in 300 ms, and only the hero, who stays, is there.
@@ -107,6 +142,22 @@ describe("a fight's start on the stage", () => {
     d.beat({ beat: "attack", who: "hero", at: ["e1"], hits: 1, swing: "blow", weight: "medium" }, 9000, 300);
     d.beat({ beat: "hit", who: "e1", amount: 5, blocked: false, by: "medium" }, 9300, 300);
     for (let t = 9000; t < 11000; t += 16) expect(d.present(t), `at ${t} ms`).toContain("hero");
+  });
+
+  it("keeps the plate of a foe carried off as it falls where it stood for as long as its look asks, and no longer", () => {
+    const until = (plateStays?: number): number => {
+      const d = new Director({ ...tableEnv(), looks: () => ({ hit: "flash", defeat: "tumbles", ...(plateStays === undefined ? {} : { plateStays }) }) });
+      d.enters = true;
+      d.place(fight(), 0);
+      for (let t = 0; t < 5000; t += 16) d.present(t);
+      d.beat({ beat: "defeat", who: "e2", how: "fall", weight: "medium" }, 5000, 0);
+      let t = 5000;
+      while (t < 6000 && d.present(t).includes("e2")) t += 10;
+      expect(d.present(t + 10)).not.toContain("e2");
+      return t - 5000;
+    };
+    expect(until()).toBeLessThan(120);
+    expect(until(355)).toBe(360);
   });
 
   // Regression (filmed in the fourth game, 2026-12-23): at every kill the plates and the intents of the foes who closed up

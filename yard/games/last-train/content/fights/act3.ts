@@ -5,17 +5,21 @@ import type { FightRows } from "./rows.ts";
 export const ACT3_FIGHTS = {
   // Each shoots the first carriage of its own paint, or Daisy where there is none. Which paint is your train short of?
   a3_outriders: { kind: "open", trouble: "alongside", scene: "a3-first-riders", room: ["outrider", "outrider_white", "outrider_yellow"] },
-  // He sets your front carriage alight: it does its work twice, and is gone two turns on. What do you stand there?
+  // He sets your front carriage alight: it does its work twice, and is gone as his brand comes down. What do you stand there,
+  // and have you kept a Highball for the brand?
   a3_ties: { kind: "open", trouble: "ahead", scene: "a3-first-ties", room: ["tie_burner"] },
   // Fell one and the other goes mad. Can you wear them both down, and drop them together?
   a3_coyotes: { kind: "plain", trouble: "aboard", scene: "a3-pack", room: ["coyote", "coyote"] },
-  // Each bites once for every hound that stands. Can you drop one now?
+  // Each bites once for every hound that stands, and the second time hardest. Can you drop one now?
   a3_hounds: { kind: "plain", trouble: "alongside", scene: "a3-hounds", room: ["hound", "hound", "hound"] },
-  // Two riders behind a herd nobody wants hurt. Can your train hit the two and leave the cows be?
+  // Two riders behind a herd nobody wants hurt. They sing, and then they hit together. Can your train hit the two and leave
+  // the cows be, and is a Highball kept for that turn?
   a3_herd: { kind: "plain", trouble: "ahead", scene: "a3-herd", room: ["night_rider", "night_rider", "night_herd"] },
-  // A card you play deals them half. Do you lay your guns, and let the train shoot?
+  // A card you play deals them half. Do you lay your guns, and let the train shoot? Each in turn carries off the carriage that
+  // gained you the most Block, holds it till it falls, and strikes hardest the turn after, without it. What do you let it take?
   a3_birds: { kind: "plain", trouble: "alongside", scene: "a3-birds", room: ["vulture", "vulture", "vulture"] },
   // The post makes all three stronger, and the one that hits three times the most of all. Which goes first? Not the engine.
+  // The van stops your third carriage for the turn the engine delivers in. What stands third?
   a3_mail: { kind: "plain", trouble: "alongside", scene: "a3-post", room: ["mail_engine", "gun_car", "mail_van"] },
   // Drag every third turn, and in the smoke you have to count, or hit them, to see it coming. When do you Highball?
   a3_drovers: { kind: "hard", trouble: "alongside", scene: "a3-smoke", room: ["drover"] },

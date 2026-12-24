@@ -1,16 +1,15 @@
-// Every card face Last Train draws holds its words (early slice, verifier r1 finding 1: at the template's 120 by 170
+// Every card Last Train draws holds its words whole (early slice, verifier r1 finding 1: at the template's 120 by 170
 // hand, the drawer's 104 by 146 and the crate's 128 by 180, Steam Hammer's picture went to a hairline and Bellows's,
-// Scalding Jet's, Open Her Up's and Cinder's to strips, in the hand, the shop and the deck drawer). A face of the shell's
-// Card cuts its picture window, a step at a time, until its words fit at 11 px (Card.tsx `fitText`, `ART_STEPS`), and past
-// the last step its words run out of their box. Here:
+// Scalding Jet's, Open Her Up's and Cinder's to strips, in the hand, the shop and the deck drawer). A ticket
+// (ticket.tsx) keeps its cost and its name on its painting and gives the rest to the words, at the size they are read at
+// or, where they are too many, the largest that holds them (`wordsAt`). Here:
 //
-// - each card's words are read as the browser measured them in the game's fonts (art/faces.ts, written to faces.json),
-//   or, for a card tuned since (LN381: the probes tune cards while the screen is built), by a conservative estimate from
-//   the same fonts' measured characters; a card is never failed for having no measure, only for words that do not fit;
-// - every face the client draws, at every size of the grid, holds every card's words whole (the slice's gate,
+// - each card's words are read by the letters' widths as a browser measured them (art/faces.ts, written to faces.json),
+//   a little wide, so a card tuned since needs no new measure (LN381: the probes tune cards while the screen is built);
+// - every ticket the client draws, at every size of the grid, holds every card's words whole (the slice's gate,
 //   2026-12-15, screen.clipping: the Cash Cow's pick of the deck at 93 by 136 and the shed's at 96 by 146 at 1024 by
 //   768, where the Ash Hopper's words ran 2 to 20 px past their box);
-// - at 1440 by 900 each face keeps three quarters of the picture or more, half in the hand and a Berth's row.
+// - in a hand of five at 1728 by 934 they stand at 16 px on the glass, and no card has more words than a ticket has lines.
 //
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/faces.test.tsx --maxWorkers 2
@@ -18,85 +17,44 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ART_STEPS, windowGap, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { TAKE_OUT_FACES } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
-import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import type { FaceMetrics, FaceWords as Measured } from "../../art/faces.ts";
-import { LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, PLUS_CLEAR, wordsWide } from "../../art/faces.ts";
+import type { FaceMetrics, FaceWords, Measured } from "../../art/faces.ts";
+import { CHECKS, faceTexts, linesOf, marksOf, titleWide, wordsHigh } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
-import { FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, drawerFace } from "../faces.ts";
-import { BERTH_FACE, deckRow } from "../chart.tsx";
-import { crateOf, shedRows } from "../pages.tsx";
-import { OFFER_FACE, landLay, offerLay, offerAsks } from "../land.tsx";
+import { cardSides } from "../sides.ts";
+import { FOOT, WORDS_READ, cutOf, nameAt, nameMost, nameWide, wordSizes, wordsAt, wordsMost } from "../ticket.tsx";
+import { BILLED_CARD, FACE_LEAST, FACE_RATIO, drawerFace } from "../faces.ts";
+import { BERTH_FACE } from "../chart.tsx";
+import { benchLay, shopLay } from "../near.ts";
+import { giftLay } from "../gift.tsx";
+import { landLay } from "../land.tsx";
+import { offerLay, offerUnder } from "../offer.ts";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
-import { HAND_LAY, HAND_X, SLOT, endColumn } from "../layout.tsx";
-import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
+import { FITTINGS } from "./page-at.tsx";
+import { HAND_LAY, HAND_X, SLOT, endColumn, handSpots } from "../layout.tsx";
 
-type Heights = { readonly whole: number; readonly cut: number };
-const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly widths: readonly number[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
+const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly checks: readonly { readonly w: number; readonly px: number }[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
 const M = FIXTURE.metrics;
+/** Every card a run can deal, as its words stand now. */
+const FACES = faceTexts();
 
-/** A face's words as the test reads them: the browser's measure where there is one, else the estimate. */
-type Face = { readonly title: string; readonly tier: number; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
-
-/** The estimate of a text at a face `w` wide: its lines at 11 px in each line box, and its widest line. */
-function estimated(f: Pick<Measured, "text" | "marks" | "tier">, w: number): Heights & { readonly widest: number } {
-  const e = estimateText(M, f.text, wordsWide(w, f.tier), f.marks);
-  return { whole: e.lines * LINE_AT_11.whole, cut: e.lines * LINE_AT_11.cut, widest: e.widest };
+/** How tall a card's words stand at `px` in `w`: as the browser drew them where it was asked just that, else as they are read. */
+function high(f: FaceWords, w: number, px: number): number {
+  const i = CHECKS.findIndex((c) => c.w === w && c.px === px);
+  return FIXTURE.faces.find((x) => i >= 0 && x.card === f.card && x.tier === f.tier && x.text === f.text)?.high[i] ?? wordsHigh(M, f, w, px);
 }
 
-/** Every face a run can deal, as its words stand now. */
-const FACES: readonly Face[] = faceTexts().map((f) => {
-  const m = FIXTURE.faces.find((x) => x.card === f.card && x.tier === f.tier && x.title === f.title && x.text === f.text && JSON.stringify(x.marks) === JSON.stringify(f.marks));
-  return {
-    title: f.title,
-    tier: f.tier,
-    rarity: f.rarity,
-    measured: m !== undefined,
-    titleAt10: m?.titleAt10 ?? estimateTitle(M, f.title),
-    at: (w) => {
-      const got = m?.at[String(w)];
-      return got === undefined ? estimated(f, w) : { ...got, widest: 0 };
-    },
-  };
-});
-
-/** The title bar's height (Card.tsx, name.ts `nameSteps`, `nameBox`): the cost disc, or the title's box where it is taller. */
-function barHeight(f: Face, w: number): number {
-  const narrow = w < 136;
-  const pad = padOf(w);
-  const disc = narrow ? 22 : 26;
-  const room = w - 2 * pad - disc - 5 - 4 - rarityCornerRoom(f.rarity as Rarity, w);
-  // A title on one line at its smallest one-line step before it wraps (13 px narrow, 14 wide): 1.15 lines and ink room.
-  const one = narrow ? 13 : 14;
-  if ((f.titleAt10 * one) / 10 <= room) return Math.max(disc, one * 1.45);
-  // Else on two lines at the wrap's first step (14 px narrow, 15 wide).
-  const two = narrow ? 14 : 15;
-  return Math.max(disc, two * 2.6);
-}
-
-/** The step past the last of the picture's (`ART_STEPS`, whose last draws none): the words run out of their box. */
-const PAST = ART_STEPS.length;
-/** The picture's steps as shares of its own height. */
-const [THREE_QUARTERS, HALF] = [ART_STEPS.indexOf(0.75), ART_STEPS.indexOf(0.5)];
-
-/** The picture's step a face of w by h draws a card's words at, 11 px, or `PAST`. */
-function stepOf(f: Face, w: number, h: number): number {
-  const at = f.at(w);
-  const pad = padOf(w);
-  if (at.widest > wordsWide(w, f.tier)) return PAST;
-  const gap = w < 136 ? 2 : 3;
-  for (let step = 0; step < PAST; step++) {
-    const win = windowHeight(w - 2 * pad, h, pad, step);
-    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win) - (f.tier > 0 ? PLUS_CLEAR.foot : 0);
-    if ((step === 0 ? at.whole : at.cut) <= room + 0.3) return step;
-  }
-  return PAST;
+/** The size a card's words stand at on a ticket `w` by `h`, `foot` of it behind the rack's lip, or null where they are not whole at any. */
+function sizeOn(f: FaceWords, w: number, h: number, foot = 0): number | null {
+  const cut = cutOf(w, false);
+  const wide = titleWide(M, f.title.replace(/\+$/, ""));
+  const words = f.title.split(" ").map((x) => titleWide(M, x));
+  const room = nameWide(cut, w, f.rarity);
+  const name = nameAt((px, lines) => (lines === 1 ? wide * px <= room : Math.max(...words) * px <= room && wide * px <= 1.7 * room), nameMost(cut, w, h, false), words.length > 1);
+  return wordsAt((px) => high(f, w - 2 * cut.side, px), h - foot, wordsMost(cut, h - foot, name), wordSizes(w, h, false));
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
@@ -106,93 +64,97 @@ const boxOf = (w: number, h: number): DesignBox => {
 };
 
 const FENCE = game.content.economy.fence;
-/** The deck a run starts with, as the copies of each card: the piles the Cash Cow's pick and the shed draw. */
-const STARTER = Object.values(game.content.starterDeck.reduce<Record<string, number>>((n, c) => ({ ...n, [String(c)]: (n[String(c)] ?? 0) + 1 }), {}));
+/** The shop's shelf at its fullest. */
+const shelf = (box: DesignBox) => shopLay(box, FENCE.cards, FITTINGS.slice(0, FENCE.relics)).cards[0]!;
 
 /** A hand of `n` as the page lays it: a card's size in it. */
 const handFace = (n: number, box: DesignBox): { readonly w: number; readonly h: number } => {
-  const { w, h } = layHand(n, box.size.w - HAND_X - endColumn(box.size), HAND_LAY)[0]!;
+  const { w, h } = handSpots(n, box.size.w - HAND_X - endColumn(box.size))[0]!;
   return { w, h };
 };
 
-/** An offered card on the land a fight was won on, over `below` px of a Berth's row. */
-const offered = (box: DesignBox, below: number) => offerLay(box.size.h, landLay({ obs: null, shown: null }, box, offerAsks(below)).rail, below).face;
+/** One of `n` cards offered on the land a fight was won on. */
+const offered = (box: DesignBox, n = 3) => offerLay(box, landLay({ obs: null, shown: null }, box, offerUnder(box)).rail, { tickets: n }).tickets[0]!;
 
 /** Each face the client draws a card whole at, on a page drawn in `box`. */
-function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w: number; readonly h: number }[] {
+function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w: number; readonly h: number; readonly foot?: number }[] {
   return [
-    { where: "the hand", ...handFace(5, box) },
+    { where: "the hand", ...handFace(5, box), foot: FOOT },
     { where: "the deck drawer", ...drawerFace(box) },
-    { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
-    { where: "the reward", ...offered(box, 0) },
-    { where: "the reward over a Berth's row", ...offered(box, deckRow(1, box.size).h) },
+    { where: "the Cash Cow's car", ...shelf(box) },
+    { where: "Buck's cab", ...giftLay(box, 3, ["a line of his"]).cards[0]! },
+    { where: "the reward", ...offered(box) },
+    { where: "the reward of four", ...offered(box, 4) },
     { where: "a Berth's row", ...BERTH_FACE },
-    { where: "the deck opened at the Cash Cow's", ...OUT_FACE.desk },
-    { where: "the card picked at the Cash Cow's", ...TAKE_OUT_FACES.desk.big },
-    { where: "the engine shed", ...shedRows(box, STARTER).face },
+    { where: "the card his bill goes on", ...BILLED_CARD },
+    ...(["shop", "shed"] as const).flatMap((what) => [5, 7, 14, 30].map((n) => ({ where: `${n} kinds on the bench of the ${what}`, ...benchLay(box, n, what, { lever: what === "shed" }).face }))),
+    { where: "kinds on the bench with what each pays under it", ...benchLay(box, 14, "shop", { feet: true }).face },
   ];
 }
 
-describe("a card's face, at every size the client draws one", () => {
-  it("is read in the client's own words, and every card the game deals is read, measured or estimated", () => {
+describe("a card's ticket, at every size the client draws one", () => {
+  it("is read in the client's own words", () => {
     // The marks a face is read with are the terms the shell marks by (index.tsx `words.terms`).
     expect(marksOf("Gain 5 Block.")).toEqual([[7, 12]]);
     expect(client.words.terms).toBe(terms);
-    expect([...FIXTURE.widths]).toEqual([...WIDTHS]);
-    expect(FACES.length).toBe(faceTexts().length);
-    expect(M.chars.length).toBe(M.text.length);
-    expect(M.chars.length).toBe(M.keyword.length);
-    expect(M.chars.length).toBe(M.title.length);
+    expect(FIXTURE.checks).toEqual(CHECKS);
+    // A card's words stand in their parts, but for the few that are never played.
+    expect([...new Set(FACES.filter((f) => cardSides(f.text) === null).map((f) => f.card))]).toEqual(["cinder", "boxcar", "ear_tag"]);
+    for (const table of [M.text, M.keyword, M.name, M.title]) expect(table.length).toBe(M.chars.length);
   });
 
-  // The estimate stands in for a measure only where it never says less than the browser measured: on every face the
-  // tool measured, at every width, as the fixture holds its words (whatever the cards say now).
-  it("estimates no face's words shorter, and no title narrower, than the browser measured them", () => {
+  // The reading stands in for the browser only where it never says less than the browser drew: on every card that was
+  // measured, as the fixture holds its words (whatever the cards say now).
+  it("reads no card's words shorter, and no title narrower, than the browser drew them", () => {
     const under: string[] = [];
     for (const f of FIXTURE.faces) {
-      if (estimateTitle(M, f.title) < f.titleAt10 - 0.15) under.push(`${f.title}: title ${estimateTitle(M, f.title).toFixed(1)} under ${f.titleAt10}`);
-      for (const w of FIXTURE.widths) {
-        const e = estimated(f, w);
-        const got = f.at[String(w)]!;
-        if (e.whole < got.whole - 0.15 || e.cut < got.cut - 0.15) under.push(`${f.title} at ${w}: ${e.whole.toFixed(1)} under ${got.whole}`);
+      if (titleWide(M, f.title) < f.titleWide - 0.01) under.push(`${f.title}: title ${titleWide(M, f.title).toFixed(2)} under ${f.titleWide}`);
+      for (const [i, { w, px }] of FIXTURE.checks.entries()) {
+        const high = wordsHigh(M, f, w, px);
+        if (high < f.high[i]! - 1) under.push(`${f.title} at ${px} px in ${w}: ${high.toFixed(1)} under ${f.high[i]}`);
       }
     }
     expect(under).toEqual([]);
   });
 
-  it("holds every card's words whole at the least face, and at every width from there to the hand's", () => {
+  it("holds every card's words whole at the least face, and at every width from there to the whole one's", () => {
     for (let w = FACE_LEAST.w; w <= SLOT.w; w++) {
       const h = Math.round(w * FACE_RATIO);
-      const past = FACES.filter((f) => stepOf(f, w, h) === PAST).map((f) => `${f.title}${f.measured ? "" : " (estimated)"} at ${w} by ${h}`);
-      expect(past).toEqual([]);
+      expect(FACES.filter((f) => sizeOn(f, w, h) === null).map((f) => `${f.title} at ${w} by ${h}`)).toEqual([]);
     }
   });
 
   it.each([...SIZE_GRID, [1728, 934] as const].map(([w, h]) => ({ w, h })))("holds every card's words whole on every page at $w by $h", ({ w, h }) => {
-    for (const s of sizesAt(boxOf(w, h))) {
-      const past = FACES.filter((f) => stepOf(f, s.w, s.h) === PAST).map((f) => `${s.where} (${s.w} by ${s.h}): ${f.title}${f.measured ? "" : " (estimated)"}`);
-      expect(past).toEqual([]);
-    }
+    for (const s of sizesAt(boxOf(w, h))) expect(FACES.filter((f) => sizeOn(f, s.w, s.h, s.foot) === null).map((f) => `${s.where} (${s.w} by ${s.h}): ${f.title}`)).toEqual([]);
   });
 
-  // At 1440 by 900 every face keeps its picture: three quarters of it or more, half in the hand's 214 px band (where a
-  // title on two lines leaves half) and a Berth's row (drawn at the hand's face).
-  // The deck opened at the shop is read a card at a time: the one picked keeps its picture.
-  it.each(sizesAt(boxOf(1440, 900)).filter((s) => s.where !== "the reward over a Berth's row" && s.where !== "the deck opened at the Cash Cow's"))("keeps half the picture or more in $where ($w by $h) at 1440 by 900, and three quarters off the hand", ({ where, w, h }) => {
-    const least = where === "the hand" || where === "a Berth's row" || where === "the engine shed" ? HALF : THREE_QUARTERS;
-    const cut = FACES.filter((f) => stepOf(f, w, h) > least).map((f) => `${f.title}: step ${stepOf(f, w, h)}`);
-    expect(cut).toEqual([]);
+  // The Mac, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
+  it("writes every card of a hand of five and every card offered at 16 px on a window 1728 by 934", () => {
+    const box = boxOf(1728, 934);
+    expect(WORDS_READ.desk * box.scale).toBeGreaterThanOrEqual(16);
+    for (const s of [{ ...handFace(5, box), foot: FOOT }, { ...offered(box), foot: 0 }, { ...offered(box, 4), foot: 0 }]) expect(FACES.filter((f) => (sizeOn(f, s.w, s.h, s.foot) ?? 0) < WORDS_READ.desk).map((f) => `${f.card} on ${s.w} by ${s.h}`)).toEqual([]);
   });
 
-  it("draws the crate and the reward at their full size where the page is wide enough", () => {
-    expect(crateOf(boxOf(1440, 900), FENCE.cards, FENCE.relics).card).toEqual(SHOP_CARD);
-    expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(OFFER_FACE.card);
-    const reward = (w: number, h: number, below: number) => offered(boxOf(w, h), below);
-    const drawn = (c: { readonly w: number; readonly grown: number }) => Math.round(c.w * c.grown);
-    expect([reward(1728, 934, 0), reward(1440, 900, 0)].map(drawn)).toEqual([314, 314]);
-    expect(drawn(reward(1728, 934, deckRow(1, boxOf(1728, 934).size).h))).toBeGreaterThanOrEqual(OFFER_FACE.card.w);
-    expect(drawn(reward(1024, 768, 0))).toBeGreaterThan(OFFER_FACE.card.w);
-    // His window: a hand of up to seven at the wide size.
-    expect([5, 7].map((n) => handFace(n, boxOf(1728, 934)).w)).toEqual([HAND_LAY.w, HAND_LAY.w]);
+  // A card that needs more has too many words: fewer say it better than smaller ones.
+  it.each([{ words: 206, lines: 6 }, { words: 167, lines: 7 }])("has no card with more words than $lines lines, $words wide", ({ words, lines }) => {
+    const taken = (f: FaceWords): number => linesOf(f.text, high(f, words, WORDS_READ.desk), WORDS_READ.desk);
+    expect(FACES.filter((f) => taken(f) > lines).map((f) => `${f.title}: ${taken(f)}`)).toEqual([]);
+  });
+
+  it("draws the reward and what the Cash Cow sells at their full size where the page is wide enough", () => {
+    expect(shelf(boxOf(1728, 934)).w).toBeGreaterThanOrEqual(185);
+    expect([offered(boxOf(1728, 934)), offered(boxOf(1440, 900))].map((c) => Math.round(c.w))).toEqual([241, 241]);
+    expect(offered(boxOf(1024, 768)).w).toBeGreaterThan(SLOT.w);
+    // His window: a hand of five at the widest ticket.
+    expect(handFace(5, boxOf(1728, 934)).w).toBe(HAND_LAY.w);
+  });
+
+  // The owner, 2026-12-23: while the cards stand side by side their words are whole, and where there are too many for that they show none.
+  it("reads every card at 14 px on his window in as many as stand side by side, and covers the rest alike", () => {
+    const his = boxOf(1728, 934);
+    expect(FACES.filter((f) => (sizeOn(f, HAND_LAY.whole, HAND_LAY.h, FOOT) ?? 0) * his.scale < 14).map((f) => f.card)).toEqual([]);
+    const whole = (w: number, h: number): number => [...Array(16).keys()].filter((n) => n > 0 && handSpots(n, boxOf(w, h).size.w - HAND_X - endColumn(boxOf(w, h).size)).every((s) => !s.narrow)).at(-1)!;
+    expect([[1728, 934], [1440, 900], [1280, 720], [1024, 768]].map(([w, h]) => whole(w!, h!))).toEqual([8, 6, 6, 5]);
+    for (const n of [9, 10, 12]) expect(new Set(handSpots(n, his.size.w - HAND_X - endColumn(his.size)).slice(0, -1).map((s) => s.inSight)).size, `${n} cards`).toBe(1);
   });
 });

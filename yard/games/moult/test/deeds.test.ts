@@ -151,6 +151,17 @@ describe("Thumb-splitter", () => {
     expect(shed.run.hp - play(shed, "cut", thumb(shed)).run.hp).toBe(52);
   });
 
+  // Hand players, 2026-12-24: fed, it was given two more cards and then a moult, and the arm came down at once where the page had said that the other fist would come.
+  it("is not set off by what she plays while it eats: a moult that calls the meal off brings nothing down but what the page says", () => {
+    const state = back(25, ["chew", "cut", "plate", "plate"]), fed = play(play(play(state, "chew", thumb(state)), "cut", thumb(state)), "plate");
+    expect(fed.run.hp).toBe(200);
+    expect(seen(fed).enemies[0]!.traits!.find((t) => t.id === "smells_moult")!.says).toBe("If you moult this turn, it stops eating and makes its move after all: Fist, bang, 52 damage.");
+    const shed = moult(fed);
+    expect([shed.run.hp, shows(shed, "thumb"), ended(shed).run.hp]).toEqual([200, "blow", 148]);
+    const { said, is } = cost(fed, MOULTS);
+    expect(said).toBe(is);
+  });
+
   it("does nothing sooner to one who does nothing, and is dead before it falls if her first card kills it", () => {
     const state = back(200);
     expect(ended(state).run.hp).toBe(200);

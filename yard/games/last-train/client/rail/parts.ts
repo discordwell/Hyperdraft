@@ -5,18 +5,19 @@
 // The train heads left, so everything of the land goes to the right. Lengths are stage px unless said. A frame that is
 // not `moving` (motion off, a frozen page) is the rest picture: `way`, `clock` and `rush` 0, the same whenever taken.
 
-import type { Container } from "pixi.js";
+import type { Container, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
 import type { Running } from "../scene.tsx";
 import { FIG } from "../shape.tsx";
+import type { Loop, Stride } from "./strides.ts";
 
 /** A foe's own place in the beat, so no two run in step. */
 export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
-export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number };
+export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean };
 
 /**
  * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the
@@ -95,6 +96,14 @@ export type Going = {
   readonly speed: number;
   /** `speed` over the cruising speed: 1 while the player thinks, up to `HARD` at a highball's height. */
   readonly pace: number;
+  /** How much smoke and light she has, 1 to 0 as the fire goes out; whether she is near her end, and it comes thin, with gaps; and whether her last blow has landed, and no more of it comes. */
+  readonly breath: number;
+  readonly low: boolean;
+  readonly out: boolean;
+  /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
+  readonly falls: boolean;
+  /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
+  readonly dark: number;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
   readonly rush: number;
   /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */
@@ -103,6 +112,8 @@ export type Going = {
   readonly rail: number;
   readonly view: SceneryView;
   readonly page: Running["page"];
+  /** `Running.built`. */
+  readonly built: boolean;
   readonly act: 1 | 2 | 3;
   /** The Heat in the boiler, and how that burns: 0 cold to 1, half way at 8. */
   readonly heat: number;
@@ -116,6 +127,12 @@ export type Going = {
 
 /** The engine and tender's length at the train's largest size on the desk (layout.tsx `ENGINE_MOST`): `scale` 1. */
 export const FULL_ENGINE = 557;
+/**
+ * How far past the page's sides the land is drawn, for a heavy blow shoves the whole picture aside for a moment (the
+ * shell's director.ts `punch`, 49 px at its most). Regression (a player's look, 2026-12-24): the page's dark ground showed
+ * down its edge in that moment.
+ */
+export const SHOVED = 56;
 /** Px a ms the rail goes by at `scale` 1 while the player thinks. */
 export const CRUISE = 0.4;
 /** A highball's pace at its height, and a run's as the turn's cars fire. */
@@ -135,9 +152,21 @@ export type Land = {
   destroy(): void;
 };
 
-/** The running gear: wheels, rods and whatever carries a foe on the rails, on each figure's own drawing; true for one it draws whole. */
+/**
+ * The running gear: wheels and rods on each figure's own drawing, `turned` where that is drawn left for right; true for
+ * one it draws whole. `man`: where his feet are drawn this frame, and where in his drawing they are. `loop`: how the rope
+ * over his head is held as he throws it, null while it is out of his hand (ropes.ts).
+ */
 export type Gear = {
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going): boolean;
+  /** The painted horses, cut in pieces, once they are in. */
+  horses(): Texture | null;
+  /** The painted drawings a figure runs in, once they are in; null for one that has none. */
+  strideOf(art: string): Stride | null;
+  /** What carries a man on the rails: it lies behind the figures, on the line. */
+  readonly back: Container;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number }, loop?: Loop | null): boolean;
+  /** Each frame, before the figures are dressed. */
+  draw(g: Going): void;
   destroy(): void;
 };
 
@@ -146,7 +175,7 @@ export type Smoke = {
   readonly back: Container;
   readonly front: Container;
   draw(g: Going): void;
-  /** The whistle blown, a car fired: a burst where it happened, now. */
-  burst(kind: "whistle" | "fire" | "knock", at: Standing): void;
+  /** The whistle blown, a car fired, the last steam gone out of her: a burst where it happened, now. */
+  burst(kind: "whistle" | "fire" | "knock" | "sigh", at: Standing): void;
   destroy(): void;
 };

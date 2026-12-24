@@ -267,7 +267,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   })();
   const screenView = (obs?.screen ?? null) as (Record<string, unknown> & { view?: string }) | null;
   const enc = screenView?.view === "encounter" ? (screenView as Record<string, unknown>) : null;
-  type EnemyObs = { uid: number; hp: number; block: number; statuses: Record<string, number>; intent: { parts: { part: string; perHit?: number; hits?: number }[] } | null };
+  type EnemyObs = { uid: number; hp: number; block: number; statuses: Record<string, number>; intent: { parts: { part: string; perHit?: number; hits?: number; card?: string }[] } | null };
   const enemies = ((enc?.["enemies"] as EnemyObs[] | undefined) ?? []) as EnemyObs[];
   const pendingObs = (enc?.["pending"] as { choice: string } | null | undefined) ?? null;
   const engine = {
@@ -645,7 +645,9 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       const uid = row.getAttribute("data-intent-of");
       const k = [...row.querySelectorAll("[data-chip-hit]")].indexOf(el);
       const later = row.getAttribute("data-just-in") === "true";
-      const part = later ? undefined : (enemies.find((x) => x.uid === Number(uid))?.intent?.parts ?? []).filter((p) => p.part === "hit")[k];
+      const hits = later ? [] : (enemies.find((x) => x.uid === Number(uid))?.intent?.parts ?? []).filter((p) => p.part === "hit");
+      // Cards of yours in his hands are one number for them all.
+      const part = hits.length > 0 && hits.every((p) => p.card !== undefined) ? { perHit: hits.reduce((n, p) => n + num(p.perHit)! * num(p.hits)!, 0), hits: 1 } : hits[k];
       const times = t.match(/(\d+)\s*[×x]\s*(\d+)/);
       const field = `enemy ${uid} hit ${k + 1}`;
       if (times === null) return [{ field, shown: first(t), engine: num(part?.perHit) }];
@@ -730,7 +732,7 @@ export function wordsProblems(f: PageRead): string[] {
   }
   const hub = (page.hub ?? "office") as keyof typeof RUN_TARGETS;
   const s = page.screen;
-  const kind = s === "board" ? hub : s === "study" || s === "fence" || s === "reward" || s === "over" || s === "title" || s === "newRun" ? s : null;
+  const kind = s === "board" ? hub : s === "study" || s === "fence" || s === "reward" || s === "over" || s === "title" || s === "tellers" ? s : null;
   if (kind !== null && runWords > runTarget(kind, engine.leads)) return [`${runWords} words on ${kind} over ${runTarget(kind, engine.leads)}: ${[...screen, ...story].join(" ")}`];
   return clock.map((c) => `a turn number: ${c}`);
 }

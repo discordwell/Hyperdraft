@@ -16,13 +16,13 @@ export const CARDS = {
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
   decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
   destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 1, sends: 2 }, // sends: a torpedo straight ahead every so many turns. hits: 2 until 23 December 2026 (the lead: "the Frigate fights beside him, the Destroyer sends torpedoes: today it does both")
-  layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
+  layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 }, // in no pool, no shop and nothing a captain leaves since 23 December (letter 30 of the lead: worth nothing in any deck, and the Mine she lays three spaces out does its work); captains keep theirs, and a run saved before that may hold one
   // ordnance
-  torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
+  torpedo: { cost: 1, torp: 1, run: 3, hits: 4, turns: 1 }, // turns: once, toward the other great ship when that brings it there (ships.mjs, heading); in a fight without one, to a foe it comes level with (core.mjs, level). Until 24 December 2026 it ran straight out and only the upgrade turned: with the first deck an order was left over in 35 of 100 turns, and in 31 a Torpedo lay there that could only have missed (letter 53 of the lead, after the sixth newcomer: "Torpedoes run sideways"); now 24 and 19
   slow: { cost: 1, torp: 1, run: 2, hits: 8, hull: 2 }, // hull: the first shot does not stop it
   mine: { cost: 0, mine: 1, hits: 4, far: 3 }, // far: she chooses how many spaces straight out from the bay it lies, 1 to 3 (the lead, 23 December 2026: "a mine laid where he will be is a thing he has to answer"; beside her, where he never goes, it was worth less than a blank card). The words are the lead's too: "Lies up to three spaces out. 4 to whoever passes, past any armor."
   spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
-  gun: { cost: 1, gun: 1, brings: 3 },
+  gun: { cost: 1, gun: 1, brings: 3, alone: 2 }, // alone: so much more when nothing lies in the other two bays of its side. The upgrade had that until 24 December 2026, and a plain one brought 1 past his armor (the sixth newcomer: "Guns bring 3 against armor 2")
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
   close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded; and whoever strikes within its spaces is hit first (core.mjs, parry). (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
   // orders
@@ -53,11 +53,11 @@ up('tender', { mends: 4 })
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
-up('torpedo', { turns: 1 }) // turns: once, toward the other great ship when that brings it there (ships.mjs, heading); in a fight without one, to a foe it comes level with (core.mjs, level). (Until 23 December only the second, in a match too, and nobody took it; for a day it ran on over what it broke, taken 1 of 33 times)
+up('torpedo', { run: 4 }) // (it turned once until 24 December 2026, and the plain one did not)
 up('slow', { turns: 1 })
 up('mine', { holds: 2 })
 up('spread', { both: 1 }) // from every free bay of both sides
-up('gun', { alone: 2 })
+up('gun', { brings: 4 })
 up('long', { reach: 8 })
 up('close', { hold: 1 }) // what it hits and does not break does not move this turn
 up('grapple', { draws: 1 })
@@ -76,17 +76,18 @@ export const plain = (id) => CARDS[id]?.of ?? id
 export const PARTS = {
   deck2: { out: 2, from: 2 }, // out: so many more ships can be out (five without). (until 23 December every ship had 1 more hull as well)
   bunkers: { go: 2 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
-  catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
+  // bay: this part works on one bay, the one it hangs at; at a captain's it is this one, wherever his part is drawn (ships.mjs, worksOn)
+  catapult: { bay: 0 }, // what is laid on that bay leaves at once, and no gun lies there
   ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. (Until 23 December her bow began with 2 armor, not 4. That cost 3.4 hull a match, and she rammed less with the part than without. The lead: "a part for ramming that keeps her from ramming is a part against its own plan.")
-  magazine: { hits: 2, turns: 1 }, // on every torpedo of hers: so much more to a hit, and so many turns more (as Torpedo+, and with it two)
-  bowTugs: { cost: 1 }, // once a fight the wheel answers this turn, for so many orders
-  telegraph: { slow: 1, fast: 4 }, // once a turn a space more or less, for no order
-  crew: {}, // a bay that was hit can be used the same turn, and a ship sent home goes out again that turn for no order
+  magazine: { hits: 2, turns: 1 }, // on every torpedo of hers: so much more to a hit, and so many turns more: a Torpedo turns twice with it, a Slow Torpedo once
+  bowTugs: { cost: 0 }, // once a fight the wheel answers this turn, for so many orders (one until 23 December: 0.3 hull a match on decks of act 1 and early act 2, 0.5 for none, 96 matches each; letter 42 of the lead)
+  telegraph: { slow: 1, fast: 4, from: 2 }, // once a turn a space more or less, for no order. from: in a small deck it saves her nothing, in a gun deck 1.2 to 1.4 (the lead, letter 45, 24 December 2026); Held Fire gives his own in act 1
+  crew: {}, // a hit shuts no bay of hers and breaks nothing that lies in it, and a ship sent home goes out again that turn for no order. (Until 23 December what lay in a hit bay was lost: 0.5 hull a match on the decks of act 1 and early act 2, and 0.85 with this, 96 matches each. Letter 42 of the lead: "something it does in every match and not only when a bay was hit")
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
   gundeck: { reach: 3 }, // reach: every loaded gun of hers goes off by itself at whoever is so near, and stays loaded; Fire is for whoever is further off. (Until 23 December a gun lay in both middle bays every turn. What works every turn without an order decides a match: in act 3 a deck of guns costs 6.3 a match with this and 9.5 with that, the players hand)
   plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
   rack: { every: 2, card: 'mine' }, // every so many turns, from the first on, this card lies in her hand beside the five
-  patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
+  patrol: { ship: 'fighters', bay: 1, fuel: 1, out: 0 }, // ship: it is out beside that bay when a fight begins. fuel: every flight of hers has so much more. out: a switch, not counted yet: with 1 it takes no place of the five (letter 30 of the lead); the fuel goes then, and the words say "One more ship can be out."
   escort: { ship: 'frigate', bay: 4, out: 0 }, // out: as for the Patrol. a Corvette until 23 December: worth 0.1 and 2.6 hull a match in acts 1 and 3, a Frigate 2.3 and 2.6 (48 matches each, 0.9 either way)
   bulkheads: { most: 4 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers

@@ -133,49 +133,39 @@ describe("P-giveaway: each word on the fake room", () => {
     expect(r.hero.hand).toBe(2 * GIVEAWAY_TROPHIES.prize_wheel.draw);
   });
 
-  it("Clearance Sale: a card that counts the cards used up counts each twice, Biggest Giveaway Ever's too", () => {
-    const r = fakeRoom([BIG], { used: 3, ctx: ctxOf({}, ["clearance"]) });
-    applyCardEv(r.s, r.port, "barsByUsed", 3, null, r.ctx);
-    expect(r.s.bars).toBe(3 * 3 * GIVEAWAY_TROPHIES.clearance.times);
-  });
-
-  // A3 r2 referee (G2, LN177): every trophy on the count paid it and none made it. Everything Must Go makes it: each card
-  // used up from the hand or as it is played takes the next card a draw would take, and the payers hear both.
-  it("Everything Must Go: each card used up takes one more from the draw pile, Gift Bag hears both, and it takes none of its own", () => {
+  // 2026-12-24: it used up the next card he would draw, unseen.
+  it("Everything Must Go: each card used up counts as 2, for the cards and the trophies that count it, and takes no card of the pile", () => {
+    const reader = fakeRoom([BIG], { used: 3, ctx: ctxOf({}, ["must_go"]) });
+    applyCardEv(reader.s, reader.port, "barsByUsed", 3, null, reader.ctx);
+    expect(reader.s.bars).toBe(3 * 3 * GIVEAWAY_TROPHIES.must_go.times);
     const r = fakeRoom([BIG], { card: card(true), pile: 10, ctx: ctxOf({}, ["must_go", "gift_bag"]) });
-    // The card gives one away, then its noise lands: two heard (one given, itself), two more taken from the pile.
+    // The card gives one away, then its noise lands: two heard (one given, itself), each as 2.
     r.hero.used += 1;
     applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
-    expect([r.hero.used, r.hero.pile, r.hero.block]).toEqual([3, 8, 4 * GIVEAWAY_TROPHIES.gift_bag.block]);
-    expect(r.said("giveaway:must_go").map((e) => e.n)).toEqual([2]);
-    // The card reaches the pile as it is done: the next card, not used up, hears nothing and takes nothing.
+    expect([r.hero.used, r.hero.pile, r.hero.block]).toEqual([1, 10, 4 * GIVEAWAY_TROPHIES.gift_bag.block]);
+    // The card reaches the pile as it is done: the next card, not used up, hears nothing.
     r.hero.used += 1;
     const next = { ...r, port: { ...r.port, card: () => card(false) } };
     applyCardEv(next.s, next.port, "loud", 0, null, r.ctx);
-    expect([r.hero.used, r.hero.pile, r.hero.block]).toEqual([4, 8, 4 * GIVEAWAY_TROPHIES.gift_bag.block]);
-    // Without it, the same play takes nothing from the pile.
-    const plain = fakeRoom([BIG], { card: card(true), pile: 10, ctx: ctxOf({}, ["gift_bag"]) });
-    plain.hero.used += 1;
-    applyCardEv(plain.s, plain.port, "loud", 0, null, plain.ctx);
-    expect([plain.hero.used, plain.hero.pile, plain.hero.block]).toEqual([1, 10, 2 * GIVEAWAY_TROPHIES.gift_bag.block]);
+    expect(r.hero.block).toBe(4 * GIVEAWAY_TROPHIES.gift_bag.block);
   });
 
-  it("Everything Must Go with Clearance Sale: the cards it takes from the draw pile cost no health, the card given from the hand does", () => {
-    const r = fakeRoom([BIG], { health: 20, card: card(true), pile: 10, ctx: ctxOf({}, ["must_go", "clearance"]) });
-    r.hero.used += 1;
-    applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
-    expect([r.hero.used, r.hero.health]).toEqual([3, 20 - GIVEAWAY_TROPHIES.clearance.price]);
-  });
-
-  it("Clearance Sale's price: each card given from the hand costs 2 health, a card played used up costs none, and it never takes his last", () => {
-    const r = fakeRoom([BIG], { health: 10, card: card(true), ctx: ctxOf({}, ["clearance"]) });
+  // 2026-12-24: it made the cards that count the used-up ones count each twice, at 2 health for one used up unplayed.
+  it("Clearance Sale: each card used up, given or played, frightens every loose thing 4 and costs 1 health, never his last", () => {
+    const { fright, price } = GIVEAWAY_TROPHIES.clearance;
+    const r = fakeRoom([BIG, BIG], { health: 10, card: card(true), ctx: ctxOf({}, ["clearance"]) });
     r.hero.used += 2;
     applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
-    expect(r.hero.health).toBe(10 - 2 * GIVEAWAY_TROPHIES.clearance.price);
-    // The card is done (in the pile), and the next gives four away: 8 health, of which he has 6 but the last.
-    r.hero.used += 1 + 4;
+    expect([r.fright(1), r.fright(2), r.hero.health]).toEqual([3 * fright, 3 * fright, 10 - 3 * price]);
+    // The card is done (in the pile), and the next gives eight away, of which his health pays for six.
+    r.hero.used += 1 + 8;
     applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
-    expect(r.hero.health).toBe(1);
+    expect([r.fright(1), r.hero.health]).toEqual([12 * fright, 1]);
+    // With Everything Must Go each counts as 2 for the Fright, and costs its health once.
+    const both = fakeRoom([BIG], { health: 20, card: card(true), ctx: ctxOf({}, ["must_go", "clearance"]) });
+    both.hero.used += 1;
+    applyCardEv(both.s, both.port, "loud", 0, null, both.ctx);
+    expect([both.fright(1), both.hero.health]).toEqual([4 * fright, 20 - 2 * price]);
   });
 });
 
@@ -241,18 +231,18 @@ describe("P-giveaway in a fixture fight", () => {
   });
 
   // The cards round, 2026-12-22.
-  it("Gift Card's better face counts what was used up before it: 2 Block for each, twice that with Clearance Sale", () => {
-    const blockOf = (tier: 0 | 1, trophies: readonly "clearance"[]): number => {
+  it("Gift Card's better face counts what was used up before it: 2 Block for each, twice that with Everything Must Go", () => {
+    const blockOf = (tier: 0 | 1, trophies: readonly "must_go"[]): number => {
       let s = dealt("counting", [["gift_card", tier], ...surprises(10)], ["gift_card"], { trophies });
       s = edit(s, (es) => {
         for (const uid of es.enc.piles.unseen.slice(0, 3)) toExhausted(es, uid);
       });
       return read(play(s, inHand(s, "gift_card")[0]!).state).enc.player.block;
     };
-    expect([blockOf(0, []), blockOf(1, []), blockOf(0, ["clearance"]), blockOf(1, ["clearance"])]).toEqual([6, 6 + 2 * 3, 6, 6 + 2 * 3 * GIVEAWAY_TROPHIES.clearance.times]);
+    expect([blockOf(0, []), blockOf(1, []), blockOf(0, ["must_go"]), blockOf(1, ["must_go"])]).toEqual([6, 6 + 2 * 3, 6, 6 + 2 * 3 * GIVEAWAY_TROPHIES.must_go.times]);
   });
 
-  it("Down the Chute: he gives none, some or all of his hand, draws as many (one more on its better face), and it is as loud as he gave", () => {
+  it("Down the Chute: he gives none, some or all of his hand, draws as many (one more on its better face), and it is Loud 3 whatever he gave", () => {
     const sale = (tier: 0 | 1, give: number): readonly number[] => {
       const s0 = dealt("eyes_alone", [["jumble_sale", tier], ...surprises(14)], ["jumble_sale", "surprise", "surprise", "surprise", "surprise"]);
       const eyes = thingAt(s0, 0);
@@ -262,11 +252,9 @@ describe("P-giveaway in a fixture fight", () => {
       expect(read(s).enc.pending).toBeNull();
       return [usedPile(s), read(s).enc.piles.hand.length, frightOf(s, eyes), cageIn(s).noise];
     };
-    // Three given away make it one of the big noise's.
-    const big = (loud: number): number => (loud >= 3 ? loud : 0);
     for (const give of [0, 1, 3, 4]) {
-      expect(sale(0, give), `${give} given`).toEqual([give, 4, give, big(give)]);
-      expect(sale(1, give), `${give} given, the better face`).toEqual([give, 5, give, big(give)]);
+      expect(sale(0, give), `${give} given`).toEqual([give, 4, 3, 3]);
+      expect(sale(1, give), `${give} given, the better face`).toEqual([give, 5, 3, 3]);
     }
   });
 
@@ -290,31 +278,6 @@ describe("P-giveaway in a fixture fight", () => {
     expect(hand.sort()).toEqual(["duck", "put_up_bars"]);
     // Two Surprise! used up before it reads; itself after. Its Loud 3 lands too.
     expect([usedPile(s), frightOf(s, eyes)]).toEqual([3, 5 * 2 + 3]);
-  });
-
-  // A3 r2 referee (G2): through the real port, it takes the next cards a draw would take, never a kept card and never a
-  // card put back for the next hand, and the used-up count rises with it.
-  it("Everything Must Go takes the next card a draw would take, passing a kept card and the cards put back", () => {
-    let s = dealt("eyes_alone", ["gift_card", "duck", "put_up_bars", ...surprises(7)], ["gift_card"], { trophies: ["must_go"] });
-    s = edit(s, (es) => {
-      const p = es.enc.piles;
-      const uidOf = (k: string): CardUid => p.unseen.find((u) => s.run.deck[u]!.card === cardId(`${PREFIX}${k}`))!;
-      const duck = uidOf("duck");
-      const bars = uidOf("put_up_bars");
-      // Put Up Bars put back on top for the next hand; below it a Surprise! (Gift Card's own draw takes it), Duck, then
-      // the other Surprise!s.
-      const rest = p.unseen.filter((u) => u !== duck && u !== bars);
-      p.unseen = [rest[0]!, duck, ...rest.slice(1)];
-      p.window = [bars];
-    });
-    const before = read(s).enc.piles;
-    const [drawn, duck, taken] = [before.unseen[0]!, before.unseen[1]!, before.unseen[2]!];
-    s = play(s, inHand(s, "gift_card")[0]!).state;
-    const after = read(s).enc.piles;
-    // Gift Card itself, and the Surprise! under Duck; Duck and the card put back stay where they were.
-    expect([after.hand.some((h) => h.uid === drawn), after.exhausted.includes(taken), after.unseen[0], after.window]).toEqual([true, true, duck, before.window]);
-    expect(usedPile(s)).toBe(2);
-    expect(cage.counts!.find((c) => c.id === "used")!.read(read(s), cageIn(s) as never)).toBe(2);
   });
 
   it("Donation Box pays 2 prize money as a won fight closes, and 2 more for each card used up", () => {
@@ -406,19 +369,19 @@ describe("P-giveaway: words and worth", () => {
     expect(text("warehouse", 0)).toContain("Use up your hand.");
     expect(terms.terms.find((t) => t.name === "Used up")!.short).toContain("Using up your hand leaves Put Up Bars, Duck and Hello, Everybody! in it.");
     // A3 r2 (judge-true-text TT-2): "for each card used up" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("Frighten all loose things 2. This fight, 3 with each card used up.");
-    expect(text("giveaway", 1)).toContain("This fight, 4 with each card used up.");
+    expect(text("giveaway", 0)).toContain("Frighten all loose things 2. This fight, 3 more with each card used up.");
+    expect(text("giveaway", 1)).toContain("This fight, 4 more with each card used up.");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });
 
   // B5.29-look-alike: a used-up card opens with a sentence of its own. Regression: Biggest Giveaway Ever opened with its
-  // floor, as Bump in the Night does, and Bury the Tape with its give-away, as Give It Away does; both of those stay.
-  it("Biggest Giveaway Ever and Bury the Tape open with words no card that stays opens with", () => {
+  // floor, as Bump in the Night does, which stays.
+  it("Biggest Giveaway Ever opens with words no card that stays opens with", () => {
     const opening = (k: string, t: number): string => text(k, t).split(/(?<=[.!?])\s+/)[0]!.replace(/\d+/g, "#");
     const staying = Object.values(game.content.cards)
       .filter((d) => d.type !== "junk" && !d.base.keywords.includes("exhaust"))
       .flatMap((d) => [0, 1].map((t) => opening(d.id.slice(PREFIX.length), t)));
-    for (const k of ["giveaway", "bury_tape"]) for (const t of [0, 1]) expect([k, t, staying.includes(opening(k, t))]).toEqual([k, t, false]);
+    for (const t of [0, 1]) expect([t, staying.includes(opening("giveaway", t))]).toEqual([t, false]);
   });
 
   it("each trophy is worded from its numbers (TT-0.3)", () => {
@@ -432,8 +395,8 @@ describe("P-giveaway: words and worth", () => {
       gaffer: "Cards that put up bars put up 1 more. Each card used up puts up 1 more than the last.",
       donation_box: `Each fight you win pays ${PLAIN.donation_box.money} prize money, and ${t.donation_box.money} more for each card used up.`,
       prize_wheel: "The first thing to run in each fight draws you a card, and so does each card used up.",
-      clearance: `Each fight you win pays 5 prize money more. Your cards count each card used up twice. Price: using one up unplayed costs ${t.clearance.price} health, never your last.`,
-      must_go: "Each fight you win pays 3 prize money more. Each card you use up uses up the next you would draw, never Put Up Bars, Duck or Hello, Everybody!",
+      clearance: `Each card used up frightens every loose thing ${t.clearance.fright}. Price: each costs ${t.clearance.price} health.`,
+      must_go: "Each fight you win pays 3 prize money more. Each card used up counts as 2.",
     };
     // A trophy with no relic yet is P-trophies' to write; its words are its family's either way.
     for (const [k, w] of Object.entries(want)) {

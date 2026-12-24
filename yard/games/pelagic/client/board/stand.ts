@@ -4,6 +4,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { subjectOf } from "../../skin/cast.ts";
+import { cornerRoom } from "../frame.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
@@ -79,7 +80,10 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
   const tall = Math.max(0, ...strikes.filter(waves).map((k) => kinSize(k).h * grown(k.view.growth) + 34));
   const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  // Where the hunter lies lower than the water would have him (measure.ts), those at the front do too, the last of them where it was.
+  // On a phone a little less, so that their numbers and the marks beside them keep clear of who waits behind.
+  const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? m.low / 2 : m.low * (1 - i / (n - 1)));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
@@ -88,7 +92,7 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const dark = b.comes?.some((c) => c.kin.some(bites)) === true;
   const right = dark ? W - 336 : W - 62;
   const near = dark && n === 0 ? m.front - 300 : deep ? m.front + (m.phone ? 336 : under ? 150 : 300) : n > 0 ? m.front + 150 : m.front - 110;
-  const high = { x: right, y: 412, to: near };
+  const high = { x: right, y: 412 + (m.phone ? (0.35 * m.low * 694) / m.H : 0), to: near };
   const deeper = { x: right, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : deep ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
   const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
@@ -129,12 +133,21 @@ const sixOf = (spots: Spots): Six => {
   return six;
 };
 
-/** Gives whoever has none the first place that is free, and keeps everyone else's. A place the ring has closed is nobody's. */
+/**
+ * Gives whoever has none the first place that is free, and keeps everyone else's: that of one who goes as another comes only
+ * where there is no other, so that neither is on top of the other (2026-12-23: a Moray that had Bosun strike and die stood on
+ * him, and nobody saw who died). A place the ring has closed is nobody's.
+ */
 function take(six: Map<number, number>, ids: readonly number[], shut: readonly number[]): Map<number, number> {
-  for (const id of [...six.keys()]) if (!ids.includes(id)) six.delete(id);
+  const left = new Set<number>();
+  for (const [id, i] of [...six]) if (!ids.includes(id)) {
+    six.delete(id);
+    left.add(i);
+  }
   for (const id of ids) if (!six.has(id)) {
     const taken = new Set([...six.values(), ...shut]);
-    const free = SIX.findIndex((_, i) => !taken.has(i));
+    const open = SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
+    const free = open.find((i) => !left.has(i)) ?? open[0] ?? -1;
     if (free >= 0) six.set(id, free);
   }
   return six;
@@ -208,6 +221,7 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)], sixOf(spots).shut);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
+  const going = new Set(b.fish.filter((f) => f.dies === "now" && !f.room).flatMap((f) => placesOfSix(spots, b.fish).get(f.id) ?? []));
   const over = new Set<number>();
   for (const g of b.ghosts) if (g.late && !six.has(g.id) && freed.length > 0) {
     six.set(g.id, freed.shift()!);
@@ -216,7 +230,8 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   // That one is there yet: whose place it will be floats higher, and neither's numbers are on the other's.
   const lift = (g: Ghost, p: Pt): Pt => (over.has(g.id) ? { x: p.x, y: p.y - (letter(m, 20, 13) / m.k) * 1.9 } : p);
   let gone = b.fish.filter((f) => f.dies === "now" && f.room).length;
-  return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : lift(g, berth(six.get(g.id), m))]));
+  // One whose place is that of one the card itself has die is not drawn: who dies is seen, and the card in the hand says who comes.
+  return new Map(b.ghosts.flatMap((g) => (!g.late && !g.goes && going.has(six.get(g.id) ?? -1) ? [] : [[g.id, g.goes ? edgeAt(m, gone++) : lift(g, berth(six.get(g.id), m))] as const])));
 }
 
 /** Where a fish held over the hand hangs: at the water's foot, over the empty place there that waits for it. */
@@ -439,7 +454,7 @@ export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly r
 /** Where the hunter is this turn. */
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
-  if (atTheTop(h)) return { x: m.hunter.x, y: hunterSize(b).h * 0.5 - 4 };
+  if (atTheTop(h)) return { x: m.hunter.x, y: cornerRoom(m.phone).foot / m.k + hunterSize(b).h * 0.5 - 4 };
   if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
   if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y + 20 };
   // Only its back is seen there, dark along the foot of the water.

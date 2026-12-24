@@ -113,6 +113,40 @@ describe("the effects layer", () => {
     expect(still.active()).toEqual([]);
   });
 
+  // Regression (filmed in Last Train's first lesson, 2026-12-23): a turn taken back changed one hand for the other in a
+  // single frame, and as most of its cards look alike nobody saw that they were others.
+  it("takes the hand of a turn taken back into the draw pile, and brings the one it began with out of the discard pile", () => {
+    const hand = (uid: number, x: number): [string, Rect] => [`[data-card-uid="${uid}"][data-card-zone="hand"]`, { x, y: 700, w: 120, h: 180 }];
+    let held: readonly number[] = [7, 8];
+    const { clock, fx, page } = make("normal", "light", undefined, () => held);
+    page.set(...hand(8, 540));
+    // 8 is in both hands, and stays.
+    const turns = () => {
+      held = [8, 21, 22];
+      page.delete(hand(7, 0)[0]);
+      page.set(...hand(21, 260));
+      page.set(...hand(22, 400));
+    };
+    fx.handTurns(turns, 400);
+    const at = (uid: number, t: number): number | null => {
+      const it = fx.active().find((x) => x.kind === "card" && x.uid === uid);
+      if (it?.kind !== "card") return null;
+      const r = poseAt(it.keys!, t);
+      return r.x + r.w / 2;
+    };
+    const t0 = clock.now();
+    expect([at(7, t0), at(7, t0 + 400), at(8, t0)]).toEqual([460, 50, null]);
+    expect([at(21, t0), at(21, t0 + 400), at(22, t0 + 400)]).toEqual([1330, 320, 460]);
+    // The page hides those on their way until they are there; the one that goes is no longer its own.
+    expect([7, 8, 21, 22].map((uid) => fx.flying(uid))).toEqual([false, false, true, true]);
+    clock.advance(401);
+    expect(fx.active()).toEqual([]);
+    // Still, it is one hand and then the other; and the next step finds every card in its place.
+    const still = make("normal", "off", undefined, () => [7]);
+    still.fx.handTurns(() => undefined, 400);
+    expect(still.fx.active()).toEqual([]);
+  });
+
   // Regression (the Beast's scare looked at frame by frame, 2026-12-23): a card dragged onto a thing and let go was in the
   // hand again the same moment, and flew from there.
   it("flies a card a drop plays from where the pointer let it go", () => {

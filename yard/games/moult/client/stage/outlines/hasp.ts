@@ -408,9 +408,67 @@ const victualler: Draw = (p) => {
   p.whip(-54, 97, 2.4, -48, 101, 2.2, -48, 116, 1.2);
 };
 
+/** An outline with fur along it: small tufts, each a corner. */
+const furred = (p: Pen, x: number, y: number, rx: number, ry: number, n: number, deep = 3): void => {
+  const pts: number[] = [];
+  for (let i = 0; i < n; i++) for (const [t, r] of [[0, 1], [0.62, 1 + deep / rx]] as const) { const a = ((i + t) / n) * Math.PI * 2; pts.push(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r); }
+  p.plate(...pts);
+};
+/** A leaf-cutter bee up on her hind legs, the piece she has cut held out before her to see whether it fits. */
+const upholsterer: Draw = (p) => {
+  // Her wings lie back over her, two and two.
+  p.mass(18, 92, 44, 118, 84, 124, 98, 112, 84, 96, 48, 84, 22, 80);
+  p.gap(() => { p.whip(24, 88, 0.9, 56, 104, 1, 90, 113, 0.7); p.whip(44, 98, 0.8, 58, 92, 0.8, 82, 98, 0.7); });
+  p.over(() => p.mass(18, 84, 46, 92, 76, 84, 84, 72, 66, 66, 36, 70, 18, 76));
+  p.gap(() => p.whip(24, 80, 0.9, 50, 80, 0.9, 76, 75, 0.6));
+  // The far legs.
+  p.limb(16, 44, 7, 0, 30, 6, 4, 12, 5, -4, 2, 3.4);
+  // Behind her waist, short and round, banded, with the brush she carries her flour in under it.
+  p.over(() => p.mass(14, 66, 30, 74, 52, 66, 66, 46, 66, 26, 54, 14, 40, 14, 26, 26, 14, 46));
+  p.gap(() => { p.whip(26, 72, 1.2, 30, 50, 1.4, 22, 34, 1.2); p.whip(40, 72, 1.2, 46, 46, 1.4, 34, 20, 1.2); p.whip(54, 64, 1.2, 58, 40, 1.4, 48, 14, 1.2); });
+  for (const [x, y] of [[16, 40], [21, 32], [27, 25], [33, 19]] as const) p.plate(x + 4, y + 5, x - 7, y - 5, x + 7, y - 2);
+  // Her breast, all fur, and the head on it.
+  p.over(() => furred(p, 8, 78, 21, 20, 17));
+  p.over(() => p.mass(-14, 104, -28, 110, -42, 104, -46, 90, -42, 78, -30, 72, -18, 76, -12, 88));
+  p.gap(() => { p.round(-30, 94, 4.6, 8.4, 0.25); p.whip(-44, 86, 1, -34, 80, 1, -20, 80, 1); });
+  p.whip(-34, 106, 3, -44, 120, 2.6, -60, 116, 2.2, -68, 104, 2); p.whip(-26, 108, 3, -30, 126, 2.6, -46, 132, 2.2, -58, 124, 2);
+  // Shears for jaws.
+  p.over(() => p.plate(-44, 86, -58, 84, -66, 74, -55, 78, -44, 78)); p.over(() => p.plate(-40, 78, -48, 70, -62, 68, -50, 63, -36, 71));
+  // The leaf: an oval cut clean, its rib and its veins.
+  p.over(() => p.put(-56, 40, 1, () => {
+    p.round(0, 0, 21, 33);
+    p.gap(() => { p.whip(0, -30, 1, 1, 0, 1.6, 0, 30, 1); for (const y of [-18, -6, 6, 18]) { p.whip(0, y, 1.1, 9, y + 5, 0.9, 16, y + 11, 0.6); p.whip(0, y, 1.1, -9, y + 5, 0.9, -16, y + 11, 0.6); } });
+  }, 14));
+  // The near legs: two hold it by its edge, one stands.
+  p.over(() => p.limb(-4, 70, 8, -22, 60, 6.6, -40, 66, 4.6, -47, 62, 3)); p.over(() => p.limb(0, 62, 8, -14, 40, 6.6, -30, 26, 4.6, -40, 22, 3));
+  p.over(() => p.limb(24, 40, 10, 6, 26, 7.6, 16, 10, 6, 6, 3, 4)); p.limb(6, 2.4, 3.6, -3, 2.4, 2.6);
+};
+
+/** A crab that hangs things on itself, high on its legs, the hooks standing up all round its back. What it has on them is laid over it (stage/Worn.tsx). */
+const porter: Draw = (p) => {
+  // The far legs, over the edge of the back and down.
+  for (const [x, y, k, h, f] of [[40, 66, 74, 84, 96], [28, 60, 58, 70, 76], [-10, 62, -34, 72, -52]] as const) { p.limb(x, y, 6, k, h, 5, (k + f) / 2 + 2, h * 0.42, 4, f, 1.4, 2); }
+  // Its back: wide, high in the middle, drawn out to a beak in front.
+  p.over(() => p.mass(-40, 78, -40, 78, -26, 84, -14, 98, 14, 108, 42, 100, 62, 80, 62, 60, 44, 46, 14, 42, -12, 50, -26, 68));
+  // Hooks, each a hair bent at its end.
+  for (const [x, y, u, v] of [[-16, 96, -22, 106], [-2, 103, -6, 114], [14, 107, 14, 119], [30, 104, 35, 115], [45, 97, 54, 106], [57, 84, 68, 90], [62, 70, 73, 72]] as const) p.whip(x, y, 2.8, u, v, 2.2, u + 4, v + 3.4, 1.7, u + 6.4, v - 0.6, 1.2);
+  // The edge of its back, and a seam down the middle.
+  p.gap(() => p.whip(-28, 72, 1, -8, 56, 1.3, 16, 49, 1.3, 42, 53, 1.3, 57, 66, 1));
+  // Its eyes on their stalks, and the two short feelers between them.
+  p.over(() => { p.limb(-26, 82, 4, -34, 92, 3.4); p.round(-36, 95, 4.6); }); p.gap(() => p.round(-37, 96, 1.6));
+  p.whip(-38, 80, 2, -50, 88, 1.6, -58, 84, 1.1); p.whip(-38, 78, 2, -52, 80, 1.6, -60, 74, 1.1);
+  // The near legs, each up to its knee and down to a point.
+  for (const [x, y, k, h, f] of [[48, 56, 82, 62, 106], [34, 50, 60, 48, 80], [4, 46, -4, 36, 12], [-10, 52, -28, 46, -30]] as const) p.over(() => { p.limb(x, y, 8, k, h, 6.6, (k * 2 + f) / 3 + 1, h * 0.5, 5); p.limb((k * 2 + f) / 3 + 1, h * 0.5, 5, f, 1.4, 2); });
+  // Two small claws it does its hanging with, held before it.
+  for (const [x, y, k, h, u, v] of [[-14, 58, -38, 48, -56, 62], [-20, 64, -44, 62, -64, 78]] as const) p.over(() => {
+    p.limb(x, y, 7, k, h, 5.6, u, v, 5);
+    p.put(u, v, 1, () => { p.mass(5, -5, 5, -5, -5, -7, -13, -2, -22, 4, -22, 4, -12, 4, -8, 3, -14, 9, -14, 9, -4, 8, 5, 5, 5, 5); }, -34);
+  });
+};
+
 export const HASP: Readonly<Record<string, Draw>> = {
   "victuallers-man": victuallersMan, "sabre-wasp": sabreWasp, chinch, "chinch/full": chinchFull, dubber, spitter, "long-legs": longLegs,
   blackbeetle, "blackbeetle/headless": blackbeetleHeadless, "chucker-out": chuckerOut, earwig, "earwig-young": earwigYoung,
   "thumb-splitter": thumbSplitter, "queue-1": queue1, "queue-2": queue2, "queue-3": queue3, "queue-4": queue4, "death-watch": deathWatch,
-  "number-nine": numberNine, "number-nine/shut": numberNineShut, robber, victualler: (p) => p.put(0, 0, 0.92, () => victualler(p)),
+  "number-nine": numberNine, "number-nine/shut": numberNineShut, robber, victualler: (p) => p.put(0, 0, 0.92, () => victualler(p)), upholsterer, porter,
 };

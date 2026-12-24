@@ -11,6 +11,7 @@ import { FALL, FALL_EV } from "../../types.ts";
 import { cardByUid, faceAt, wholeCost } from "../data.ts";
 import { byId } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
+import { costNow } from "../mana.ts";
 import { ENDED, happen, oneThing, tell } from "../queue.ts";
 import { grow } from "./food.ts";
 
@@ -186,6 +187,16 @@ export function dearest(es: EncSim, of: readonly number[], kind?: CardKind): num
   for (const uid of of) {
     if (kind !== undefined && kindOf(es, uid) !== kind) continue;
     const n = costOf(es, uid);
+    if (n > cost) [best, cost] = [uid, n];
+  }
+  return best;
+}
+/** The card in her hand that costs most as it stands now, and of those alike the one held longest. Null for an empty hand. */
+export function dearestNow(es: EncSim, s: FallState): number | null {
+  let best: number | null = null;
+  let cost = -1;
+  for (const uid of handOf(es)) {
+    const n = wholeCost(costNow(es, s, uid));
     if (n > cost) [best, cost] = [uid, n];
   }
   return best;

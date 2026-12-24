@@ -156,7 +156,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
   // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
-  if (e === null && attack && es.enc.tookFromYou !== undefined) es.enc.tookFromYou += lost;
+  if (e === null && attack && es.enc.turnState.tookFromYou !== undefined) es.enc.turnState.tookFromYou += lost;
   if (yours && source.src === "card") {
     const t = es.enc.turnState;
     t.dealt = (t.dealt ?? 0) + amount;
@@ -189,18 +189,20 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   settle(es);
 }
 
-export function addBlock(es: EncSim, unit: UnitRef, n: number, by?: EffectSource): void {
+/** `from`: whose it was, where it was somebody else's (the `block` event's `from`). */
+export function addBlock(es: EncSim, unit: UnitRef, n: number, by?: EffectSource, from?: UnitRef): void {
   if (n <= 0 || isGone(es, unit)) return;
   const e = enemyOrNull(es, unit);
+  const was = from === undefined ? {} : { from };
   if (e !== null) {
     e.block += n;
-    es.log.emit({ e: "block", unit, delta: n, after: e.block });
+    es.log.emit({ e: "block", unit, delta: n, after: e.block, ...was });
     return;
   }
   const mine = blockComing(es, n);
   if (mine <= 0) return;
   es.enc.player.block += mine;
-  es.log.emit({ e: "block", unit, delta: mine, after: es.enc.player.block });
+  es.log.emit({ e: "block", unit, delta: mine, after: es.enc.player.block, ...was });
   runBlockGained(es, mine, by);
 }
 
@@ -208,7 +210,8 @@ export function addBlock(es: EncSim, unit: UnitRef, n: number, by?: EffectSource
  * Takes up to `n` Block off a unit, a foe's or the hero's (ask delve A3-block-strip), with its `block` event; returns
  * what it took. Settles nothing: Block lost changes no health.
  */
-export function loseBlock(es: EncSim, unit: UnitRef, n: number): number {
+/** `to`: whose it is from now on, where it goes to somebody else (the `block` event's `to`). */
+export function loseBlock(es: EncSim, unit: UnitRef, n: number, to?: UnitRef): number {
   if (n <= 0 || isGone(es, unit)) return 0;
   const e = enemyOrNull(es, unit);
   const has = e === null ? es.enc.player.block : e.block;
@@ -216,7 +219,7 @@ export function loseBlock(es: EncSim, unit: UnitRef, n: number): number {
   if (took <= 0) return 0;
   if (e === null) es.enc.player.block -= took;
   else e.block -= took;
-  es.log.emit({ e: "block", unit, delta: -took, after: has - took });
+  es.log.emit({ e: "block", unit, delta: -took, after: has - took, ...(to === undefined ? {} : { to }) });
   return took;
 }
 

@@ -1,9 +1,10 @@
 // A figure with no picture yet: the plain dark outline of what it is, feet on the ground line, drawn once on a canvas of its
-// own. The shapes are in outlines/ (the Hasp, the King, Perkin Loy), and each foe's height against hers is here till its picture brings one.
+// own. The shapes are in outlines/ (Hanger Wood, the Hasp, the King, Perkin Loy), and each foe's height against hers is here till its picture brings one.
 
 import { HASP } from "./outlines/hasp.ts";
 import { KING } from "./outlines/king.ts";
 import { LOY } from "./outlines/loy.ts";
+import { WOOD } from "./outlines/wood.ts";
 import type { Draw, Piece } from "./outlines/pen.ts";
 import { Pen } from "./outlines/pen.ts";
 import { PICTURES, TALL } from "./pictures.ts";
@@ -12,16 +13,17 @@ import { PICTURES, TALL } from "./pictures.ts";
 export type Outline = { readonly canvas: HTMLCanvasElement; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
 
 export const INK = "#20282b";
-const DRAWS: Readonly<Record<string, Draw>> = { ...HASP, ...KING, ...LOY };
+const DRAWS: Readonly<Record<string, Draw>> = { ...WOOD, ...HASP, ...KING, ...LOY };
 
 /** How high each foe stands against her, hers 1. */
 const SIZES: Readonly<Record<string, number>> = {
+  dor: 1.3, "forty-legs": 0.9, upholsterer: 1.35, porter: 1.3,
   "victuallers-man": 1, "sabre-wasp": 1.3, chinch: 0.6, dubber: 0.8, spitter: 0.9, "long-legs": 1.5, blackbeetle: 0.7, "chucker-out": 1.2, earwig: 1, "earwig-young": 0.3,
   "thumb-splitter": 1.3, "queue-1": 1.3, "queue-2": 1.15, "queue-3": 1, "queue-4": 0.85, "death-watch": 1.4, "number-nine": 1.5, robber: 1.8, victualler: 1.6,
   vinegaroon: 1.1, "seam-louse": 0.6, courser: 0.9, doorhead: 1.2, "master-gunner": 1, "barber-surgeon": 1.4, taster: 0.8, headsman: 1.5, petitioner: 0.6,
   "sir-aubrey": 1.2, sac: 0.5, "bet-hannaway": 0.9, stinger: 0.4, "lord-left": 0.8, "lord-right": 0.7, "lord-nape": 0.95, "kings-leg": 3, "kings-tongue": 1.8,
   "dowager-1": 1.2, "dowager-2": 1.8, "dowager-3": 2.4, "dowager-empty-1": 1.2, "dowager-empty-2": 1.8, "king-at-nineteen": 3, "lord-claw": 0.7, "lord-legs": 0.7, "lord-head": 0.7,
-  "loy-king": 3, "loy-number-nine": 1.5, "loy-robber": 1.6, "loy-victualler": 1.5, "loy-stag": 1.4, "loy-wallfish": 1.5, "loy-hornet": 1.25, "loy-her": 1.1, "loy-cast": 1, "loy-open": 0.8, loy: 0.55,
+  "loy-king": 3, "loy-number-nine": 1.5, "loy-robber": 1.6, "loy-victualler": 1.5, "loy-stag": 1.4, "loy-wallfish": 1.5, "loy-hornet": 1.25, "loy-dor": 1.35, "loy-forty-legs": 1.25, "loy-upholsterer": 1.35, "loy-porter": 1.35, "loy-her": 1.1, "loy-you": 1.1, "loy-cast": 1, "loy-open": 0.8, "loy-squire": 1, "loy-dressed": 1.03, loy: 0.55,
 };
 /** Those that reach far beyond the place they take: how much of their height they are given before their feet and behind them. */
 const REACH: Readonly<Record<string, readonly [number, number]>> = {

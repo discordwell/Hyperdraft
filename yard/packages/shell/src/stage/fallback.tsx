@@ -4,14 +4,16 @@
 // light under who acts, and the shade under the bottom band. It does not move. Input never waits on it.
 
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { again } from "../art/again.ts";
+import { hasSmall, onSmall, smallAddress, smallTurn } from "../art/small.ts";
 import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
 import type { Measured } from "./drawing.ts";
 import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { StageTokens } from "./light.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA, TURNED, VALUE } from "./light.ts";
+import { lyingAt } from "./lying.ts";
 import { backdropSource, underBackdrop } from "./place.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
 
@@ -31,7 +33,7 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   if (f.dark) parts.push(`brightness(${(1 - DARK_K).toFixed(2)})`);
   else if (value < 1) parts.push(`brightness(${value})`);
   if (f.dark) parts.push(outline(tokens.rim));
-  else if (tokens.keyline !== null) parts.push(outline(tokens.keyline));
+  else if (tokens.keyline !== null && f.bare !== true) parts.push(outline(tokens.keyline));
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
@@ -86,28 +88,38 @@ function useInk(src: string, mirrored = false): Ink | null {
 function Figure(props: { readonly f: StageFigure; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly lit: boolean; readonly pool: StageTable["pool"]; readonly inline?: boolean }) {
   const { f, tokens } = props;
   const poses = props.table.poses(f.art);
-  const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
+  const down = f.lies !== undefined ? "hit" : f.kind === "down" ? "defeat" : null;
+  const rest = down !== null && poses.includes(down) ? down : (poses[0] ?? "idle");
   const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
   const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
-  const about = turnsAbout(props.art, f.art, f.faces);
-  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), about && own.rest !== null), idle: useInk(own.idle ?? svgUrl(standIn), about && own.idle !== null) };
+  const about = (pose: string): boolean => turnsAbout(props.art, f.art, pose, f.faces);
+  // One that has pictures stands in its own small copy until its picture is here (art/small.ts), and in nothing while that is on its way.
+  useSyncExternalStore(onSmall, smallTurn, smallTurn);
+  const small = own.idle === null ? null : smallAddress(own.idle);
+  const stand = small ?? svgUrl(standIn);
+  const ink = { standIn: useInk(stand, small !== null && about(poses[0] ?? "idle")), rest: useInk(own.rest ?? svgUrl(standIn), own.rest !== null && about(rest)), idle: useInk(own.idle ?? svgUrl(standIn), own.idle !== null && about(poses[0] ?? "idle")) };
   // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
   const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;
-  const drawn = picture === null ? standIn : null;
-  const src = picture ?? svgUrl(standIn);
+  const bare = picture === null && small === null && own.idle !== null && hasSmall(own.idle);
+  const drawn = picture === null && small === null ? standIn : null;
+  const src = picture ?? stand;
   const h = f.height;
-  const at = picture === null ? stillBox(f, STAND_IN_BOX, ink.standIn, ink.standIn) : stillBox(f, null, ink.idle, ink.rest);
+  const stands = picture === null ? stillBox(f, small === null ? STAND_IN_BOX : null, ink.standIn, ink.standIn) : stillBox(f, null, ink.idle, ink.rest);
+  const side = f.faces === "right" ? 1 : -1;
+  // One that lies is its whole drawing turned about its middle.
+  const at = f.lies === undefined ? stands : { ...stands, left: f.feet.x - (stands.width ?? 0) / 2, top: f.feet.y - (f.lies.foot + 0.5) * stands.height, transform: `rotate(${-side * f.lies.turn}rad)` };
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
-  const lies = f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : "";
-  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${about && picture !== null ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens) };
+  const lain = f.lies === undefined ? null : lyingAt({ ...f.lies, over: 1 }, side, { h: at.height, x: 0, y: 0 }).shadow;
+  const lies = f.turned === true ? ` rotate(${side * TURNED.lean}rad)` : "";
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${(picture === null ? small !== null && about(poses[0] ?? "idle") : about(rest)) ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens), ...(f.lies?.cut === undefined ? {} : { clipPath: `inset(${f.lies.cut * 100}% 0 0 0)` }) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>
       {props.pool === "glow" && f.kind === "fighter" && floor(shadow * (props.lit ? 2.25 : 1.7), { background: tokens.pool, opacity: POOL_ALPHA })}
       {props.pool === "rings" && props.lit && [0.64, 0.64 * 0.7].map((k) => <div key={k}>{floor(h * k, { border: `2px solid ${tokens.pool}`, boxSizing: "border-box" })}</div>)}
-      {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06, ...(props.table.shadow === "square" ? { borderRadius: 0 } : {}) })}
-      {props.inline === true && drawn !== null ? (
+      {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, ...(lain === null ? { height: shadow * 0.12, top: f.feet.y - shadow * 0.06 } : { left: f.feet.x + lain.x - lain.wide, width: 2 * lain.wide, top: f.feet.y + lain.y - lain.deep, height: 2 * lain.deep }), ...(props.table.shadow === "square" ? { borderRadius: 0 } : {}) })}
+      {bare ? null : props.inline === true && drawn !== null ? (
         <div data-figure={f.id} style={box}>
           <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${at.height / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />
         </div>
@@ -118,10 +130,24 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   );
 }
 
-/** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
+/**
+ * The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here.
+ * Raised over its own place, its ground goes on under it, turned over at its foot. Regression (a game's shop, looked at
+ * 2026-12-23): a flat band of the page's shade lay there.
+ */
 function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
-  const c = useComing(props.url, props.drawing);
-  return <img ref={c.ref} src={c.src} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} onError={c.onError} data-art-coming={c.mark} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
+  return (
+    <>
+      {(props.raised ?? 0) > 0 && <Picture {...props} style={{ top: props.h - props.raised!, transform: "scaleY(-1)" }} />}
+      <Picture {...props} style={{ top: -(props.raised ?? 0) }} />
+    </>
+  );
+}
+
+function Picture(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly style: CSSProperties }) {
+  const at = `center ${props.holds}`;
+  const c = useComing(props.url, props.drawing, { across: props.w, fit: "cover", at });
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} onError={c.onError} data-art-coming={c.mark} style={{ position: "absolute", left: 0, width: props.w, height: props.h, objectFit: "cover", objectPosition: at, ...props.style, ...c.style }} />;
 }
 
 /**

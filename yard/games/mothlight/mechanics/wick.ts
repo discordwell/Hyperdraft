@@ -2,7 +2,7 @@
 // for next turn, and what Powers and relics answer. The cards say what they do in the names of kinds.ts.
 
 import type {
-  CardDef, CardFace, CardId, CardUid, DelayedEffect, Effect, EffectCtx, EnemyUid, EncSim, Game, Json, Mechanic, Op, RunState, StatusId, Subject, UnitRef,
+  CardDef, CardFace, CardId, CardUid, DelayedEffect, Effect, EffectCtx, EnemyUid, EncSim, Game, Json, Mechanic, Op, RelicId, RunState, StatusId, Subject, UnitRef,
 } from "../../../packages/core/src/index.ts";
 import {
   addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, evalAmount, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
@@ -91,7 +91,7 @@ type Play = {
   twins: boolean;
   again: boolean;
   back: boolean;
-  /** The Black Candle lit it: it burns once it is done. */
+  /** The Black Candle lit it, or it says so itself: it burns once it is done. */
   burns: boolean;
   spent: number;
   /**
@@ -175,6 +175,13 @@ const sideOf = (es: EncSim, card: CardUid): Side => dataOf(defOf(es.game, es.run
 /** The numbers of a standing rule, one for each Power or relic that has it. */
 const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === WICK && s.of === of ? [s.n] : []));
 const holds = (es: EncSim, of: Rule): boolean => rules(es, of).length > 0;
+/** The relic that brings a standing rule, where one does. */
+const relicOf = (es: EncSim, of: Rule): RelicId | undefined => es.run.relics.find((r) => relicDef(es.game.content, r).passives.statics.some((s) => s.mod === "mech" && s.id === WICK && s.of === of));
+/** What a relic does by its rule and not by a trigger, it is seen to do (`MechAbout.relic`). */
+function worked(es: EncSim, of: Rule): void {
+  const relic = relicOf(es, of);
+  if (relic !== undefined) emitMech(es, WICK, "relic", 1, () => "", { relic });
+}
 /** Rules that hold or do not: a second Power that brings one brings nothing more. */
 const ONCE: ReadonlySet<Rule> = new Set(["third", "asOne"]);
 const holdsOnce = (game: Game, card: CardId): boolean => {
@@ -195,6 +202,8 @@ export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
 }
 
 export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
+/** What the Bullseye Lantern puts on a card's hit now: your Flame, once more. */
+const flameAgain = (es: EncSim): number => (holds(es, "bullseye") && countsAsOne(es) ? es.enc.player.statuses.grit : 0);
 /** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else, and pays for its energy with every light. */
 export const darkCosts = (game: Game, run: RunState): boolean => run.act > 1 && heldRule(game, run, "neverLit") === null;
 /** The cards a turn brings by the relics of a run in the dark, as core counts them in a fight. */
@@ -332,6 +341,10 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   twice: (_es, s, n) => void (s.twice += n),
   spring: (es) => runLines(es, es.enc.delayed),
   back: (_es, s) => void (s.play.back = true),
+  burnThis: (_es, s) => void (s.play.burns = true),
+  unburn(es, _s, _n, ctx) {
+    if (ctx.source.src === "card" && es.enc.piles.exhausted.includes(ctx.source.card)) toHandOrDiscard(es, ctx.source.card);
+  },
   react: (es, s) => answer(es, s),
   again: (es, s, _n, ctx) => again(es, s, ctx),
   copy: (es, _s, _n, ctx) => ctx.source.src === "card" && copyPower(es, ctx.source.card),
@@ -365,7 +378,8 @@ function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   const { card } = ctx.source;
   const def = defOf(es.game, es.run, card);
   Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, flies: 0, out: 0, dropped: 0 });
-  emitMech(es, WICK, "twice", 1, () => `${def.name} happens twice.`, { card });
+  const lit = candle ? relicOf(es, "candle") : undefined;
+  emitMech(es, WICK, "twice", 1, () => `${def.name} happens twice.`, { card, ...(lit === undefined ? {} : { relic: lit }) });
   const face = es.run.deck[card]!.tier > 0 && def.type !== "junk" ? def.upgraded : def.type === "junk" ? null : def.base;
   if (face === null) return;
   const effect = lensed(es.run, def.id, face).effect;
@@ -405,6 +419,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   deck: (_es, s) => s.deck,
   lacks: (es, _s, ctx) => Math.max(0, 6 - COUNTS.hand(es, _s, ctx)),
   allBleeding: (es) => es.enc.enemies.reduce((n, e) => n + e.statuses.bleeding, 0),
+  halfBlock: (es) => Math.floor(es.enc.player.block / 2),
   came: (_es, s) => s.now?.n ?? 0,
   drew: (_es, s) => s.now?.n ?? 0,
   firefly: (es, s) => (s.now?.card !== undefined && isFirefly(es, s.now.card) ? 1 : 0),
@@ -614,7 +629,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       // What a Power sets as the turn ends is not yours to have now.
       if (s.set || es.enc.piles.resolving === null) return line;
       s.set = true;
-      if (holds(es, "dial")) runLines(es, [line]);
+      if (holds(es, "dial")) {
+        worked(es, "dial");
+        runLines(es, [line]);
+      }
       return line;
     },
     times: (es) => waves(es),
@@ -633,9 +651,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   hitBonus: (es, _s, foe, source) => {
     if (source.src !== "card") return 0;
     const per = rules(es, "red").reduce((n, x) => n + x, 0);
-    return per * (enemyByUid(es, foe)?.statuses.bleeding ?? 0);
+    return per * (enemyByUid(es, foe)?.statuses.bleeding ?? 0) + flameAgain(es);
   },
   afterFoeHit(es, s, hit) {
+    if (hit.source.src === "card" && Object.keys(s.play.dealt).length === 0 && flameAgain(es) > 0) worked(es, "bullseye");
     if (es.enc.piles.resolving !== null && hit.source.src === "card") s.play.dealt[hit.foe] = (s.play.dealt[hit.foe] ?? 0) + hit.lost;
   },
   afterHit(es, s, hit) {
@@ -656,6 +675,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     const to = standingOr(es, foe.uid);
     // One that leaves with its health has not fallen.
     if (times === undefined || to === null || foe.hp > 0) return;
+    if (MARKS.some((id) => foe.statuses[id] > 0)) worked(es, "gaff");
     for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, times * foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
   },
   keepsBlock: (es, s) => (s.raft > 0 || holds(es, "chain") ? es.enc.player.block : 0),
@@ -678,6 +698,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       s.stayed = Object.fromEntries(piles.hand.map((h) => [h.uid, (s.stayed[h.uid] ?? 0) + 1]));
       if (!rules(es, "third").includes(1)) s.plays = 0;
       Object.assign(s, { ashes: 0, caught: 0, free: 0, wave: 0, twice: 0, hold: false, candled: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
+      if (turn > 1 && holds(es, "glass") && es.enc.player.statuses.grit > 1) worked(es, "glass");
       if (turn > 1 && holds(es, "glass")) changeStacks(es, PLAYER, "grit", -Math.floor(es.enc.player.statuses.grit / 2));
       if (turn !== 1) return;
       openFight(es, s.waiting);
@@ -699,6 +720,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       delete s.stayed[card];
       later(es, s, { ev: "drew", card, n: es.enc.turnState.played > 0 || es.enc.piles.resolving !== null ? 1 : 0 });
       if (defOf(es.game, es.run, card).type !== "junk" || !holds(es, "ashpan")) return;
+      worked(es, "ashpan");
       toExhausted(es, card);
       pushEffect(es, [{ op: "draw", n: 1 }], { ...SELF, source: { src: "relic", relic: relicId("moth_ashpan") } }, null);
       burnedWords(es, s);
@@ -759,6 +781,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       drive(es);
       if (holds(es, "grate")) {
         const { thrown } = handAtEndOfTurn(es);
+        if (thrown.length > 0) worked(es, "grate");
         for (const uid of thrown) toExhausted(es, uid);
         kindle(es, thrown.length);
         burnedWords(es, s);
@@ -772,7 +795,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const [flame] = rules(es, "whale");
       const { hit, hurt } = s.struck;
       s.struck = { hit: false, hurt: false };
-      if (flame !== undefined && hit && !hurt) kindle(es, flame);
+      if (flame === undefined || !hit || hurt) return;
+      worked(es, "whale");
+      kindle(es, flame);
     },
   },
   endTurn: {

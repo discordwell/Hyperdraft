@@ -1,6 +1,6 @@
 // The Doorman checks the bag (2026-12-22; types.ts `ThingData.bag`). The owner, 2026-12-22: "Skip is already a meaningful
 // choice in a normal deck builder because adding a card that's kind of mid is a cost." Here a middling card cost next to
-// nothing (sim added-cards.ts), so the last boss of every run looks into the deck: each card past the free ones is 1 on
+// nothing (counted that day), so the last boss of every run looks into the deck: each card past the free ones is 1 on
 // every hit of his, in both his forms. It is a status of its own, not his count, so Lose Count does not undo a deck.
 
 import type { EncSim, EnemyUid, Game } from "../../../../packages/core/src/index.ts";

@@ -1,6 +1,6 @@
 // The run that takes nothing, for measuring: no card, fitting, rider's help or bill of sale is given anywhere, so what is
 // played is the ten starters and the lever to the end. It is what the kinds of deck (cores.ts) are read against, and it
-// should lose. Carriages, Water, money and what the shop does to a deck are the game's.
+// should lose. Carriages, stations, money and what the shop does to a deck are the game's.
 
 import type { VariantFile } from "../../../packages/core/src/index.ts";
 

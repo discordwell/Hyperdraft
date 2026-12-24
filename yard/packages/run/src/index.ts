@@ -11,5 +11,6 @@ export * from "./reckon.ts";
 export { type Run, runOf } from "./run.ts";
 export * from "./run-verbs.ts";
 export * from "./types.ts";
+export { undoSpan } from "./undo.ts";
 export * from "./verbs.ts";
 export type { Doing } from "./work.ts";

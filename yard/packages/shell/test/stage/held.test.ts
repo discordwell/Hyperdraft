@@ -81,4 +81,27 @@ describe("a replay the page holds", () => {
     for (let t = 0; t < 100; t += 16) clock.advance(16);
     expect([r.busy(), r.view()]).toEqual([false, end]);
   });
+
+  // Regression (Last Train, a film on a slow line, 2026-12-23): a page opened on a drawing where its picture was still on
+  // its way. The page waits for it, but only once the step has played what it has on the page it leaves.
+  it("can wait where the next cue is due: what plays before it is played to its end, at any motion level, and by a skip too", () => {
+    const log: Log<FxEvent> = [{ e: "count", ms: 200 }, { e: "hp", who: "e1", hp: 14 }, { e: "hp", who: "hero", hp: 9 }];
+    for (const motion of ["full", "reduced"] as const)
+      for (const skips of [false, true]) {
+        const clock = new ManualClock();
+        let here = false;
+        const r: Replayer<FxShape> = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: { ...fixtureCues, beats: (c, at) => (c.t === "event" && c.event.e === "hp" && c.event.who === "e1" ? [{ beat: "cut" }] : fixtureCues.beats(c, at)) }, obs: () => V, motion: () => motion, strict: true, held: (due) => due && !here });
+        r.reset(V);
+        r.setSpeed("normal");
+        r.play({ shown: log, expected: flat(log).reduce(fold, V), kind: "other", panels: [] });
+        const before = r.progress!();
+        if (motion === "full") expect(before, "it plays until then").not.toBeNull();
+        if (skips) for (let i = 0; i < 3; i++) r.skip();
+        for (let t = 0; t < 5000; t += 16) clock.advance(16);
+        expect([motion, skips, r.busy(), r.view().hp["e1"]]).toEqual([motion, skips, true, V.hp["e1"]]);
+        here = true;
+        for (let t = 0; t < 3000; t += 16) clock.advance(16);
+        expect([motion, skips, r.busy(), r.view().hp["e1"], r.view().hp["hero"]]).toEqual([motion, skips, false, 14, 9]);
+      }
+  });
 });

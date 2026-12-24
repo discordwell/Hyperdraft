@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { legalActions } from "../../../../packages/core/src/index.ts";
-import { cageIn, inHand } from "../helpers/cage-fixture.ts";
+import { cageIn } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
@@ -70,18 +70,4 @@ describe("the Thing in the White Room", () => {
     expect(inside(playIn(now(asShown(h).after), 0, 0))).toHaveLength(1);
   });
 
-  // The critic's ruling (2026-12-22): Lights Flicker as his first card is what ran it in, whatever its Fright came from.
-  it("Lights Flicker, his first card, ran it in: up go bars equal to its push, and as his second card none", () => {
-    const day = now(asShown(spent(0, { pile: ["flicker", ...Array.from({ length: 10 }, () => "duck" as const)] })).after);
-    const flicker = day.hand.indexOf(inHand(day.s, "flicker", day.game)[0]!);
-    const g = playIn(day, flicker);
-    expect(inside(g)).toHaveLength(1);
-    const { push } = lineOf(g, 0);
-    expect(push).toBe(14);
-    expect(viewOf(g)).toMatchObject({ bars: push, push });
-    expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
-    const duck = playIn(day, flicker === 0 ? 1 : 0);
-    expect(inside(duck)).toHaveLength(1);
-    expect(viewOf(playIn(duck, flicker)).bars).toBe(0);
-  });
 });

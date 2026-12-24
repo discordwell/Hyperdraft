@@ -86,11 +86,11 @@ export function machineInside(w: number, h: number, n = 5): Front {
 }
 
 /**
- * The machine: `children` over its hatches, `slot` on the plate under the coin slot, `chute` over the chute's flap. `n`:
+ * The machine: `children` over its hatches, `chute` over the chute's flap. `n`:
  * how many trays; `lamps`: each hatch's light; `shut`: the chute has had its card, and its flap is down. `does`: what it
  * is doing now, in its own coins and coils (vending.tsx).
  */
-export function Machine(props: { readonly w: number; readonly h: number; readonly n?: number; readonly lamps?: readonly Lamp[]; readonly children: ReactNode; readonly slot: ReactNode; readonly chute: ReactNode; readonly shut?: boolean; readonly does?: Does | null }) {
+export function Machine(props: { readonly w: number; readonly h: number; readonly n?: number; readonly lamps?: readonly Lamp[]; readonly children: ReactNode; readonly chute: ReactNode; readonly shut?: boolean; readonly does?: Does | null }) {
   const { w, h, shut = false } = props;
   const n = props.n ?? props.lamps?.length ?? 5;
   const p = plan(w, h, n);
@@ -106,7 +106,6 @@ export function Machine(props: { readonly w: number; readonly h: number; readonl
       )}
       <Alive patches={aliveIn(p)} />
       <div data-window="" style={at(p.window)}>{props.children}</div>
-      <div data-slot="" style={at(p.slot)}>{props.slot}</div>
       <div data-chute="" style={at(p.chute)}>{props.chute}</div>
       <CoinBack p={p} />
       {props.does != null && <Working p={p} does={props.does} />}

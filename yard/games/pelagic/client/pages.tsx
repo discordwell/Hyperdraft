@@ -1,5 +1,5 @@
 // The pages between two hunts: a part of the script behind the title (later.tsx). The run page, the act's
-// map in its drawer, and the stops' pages as they come and go. The fight is fight.tsx's; the ending is ended.tsx's; the
+// map over any page (map-over.tsx), and the stops' pages as they come and go. The fight is fight.tsx's; the ending is ended.tsx's; the
 // Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx), and what a hunt pays is
 // reward.tsx's, which comes with the fight; the Gang page's drawer is gang.tsx's; the bar is bar.tsx's.
 //
@@ -22,6 +22,7 @@ import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Ended } from "./ended.tsx";
 import { GangDrawer } from "./gang.tsx";
+import { MapDrawer } from "./map-over.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
 import { DEEP } from "./later.tsx";
 import { HerPlate } from "./plate.tsx";
@@ -32,12 +33,13 @@ import { leaves } from "./route.ts";
 import type { Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
-import { type Ahead, NarrowSlope, SCROLL_BAR, Slope, useSlopeReady } from "./slope.tsx";
+import { type Ahead, Slope, useSlopeReady } from "./slope.tsx";
 import { footTaken } from "./stays.tsx";
 import { Reward, Treasure, Unknown } from "./stops.tsx";
 
 export { cues } from "./beats.tsx";
 export { SeaBed } from "./bed.tsx";
+export { RunCorner } from "./corner.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page drawn as the game's dress says (dress.tsx), or plain with none. */
@@ -74,18 +76,6 @@ function Run(props: Dressed) {
       <Slept m={props.model} o={o} box={props.box} />
     </>
   );
-}
-
-/** The act's map, opened over any page (the Gang page's kin): looked at, nothing taken from it, scrolled in the drawer. */
-function MapDrawer(props: Props) {
-  const map = layerOf(props.model).map;
-  if (map === undefined) return null;
-  const phone = props.box.form === "phone";
-  // The drawer is a column at the page's side (the shell's Drawer: at most 384 wide on a desk, a sheet on a phone) whose
-  // body scrolls: the map is laid down it, narrow.
-  const w = phone ? Math.round(Math.max(360, props.box.size.w * 0.64)) - 2 * PHONE.edge - SCROLL_BAR : 320;
-  const o = pageObs(props.model);
-  return <NarrowSlope map={map} act={o?.run.act ?? 1} foot={o?.foot} w={w} lost={lostNow(props.model)} alive={levelOf(props.model.shell.settings.motion) !== "off"} />;
 }
 
 // ---- the stops --------------------------------------------------------------------------------------------------------------

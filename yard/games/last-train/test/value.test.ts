@@ -47,7 +47,7 @@ const NO_HAND: HandRates = { dmg: 0, block: 0, cost: 1, draw: 5, plays: 3, spend
 /** The starter's hand: Headbutt 6 and Brace 5, half each, three plays of five. */
 const STARTER_HAND: HandRates = { ...NO_HAND, dmg: 3, block: 2.5 };
 
-const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, cinders: 0, hp: 80, ...o });
+const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, cinders: 0, pan: 0, hp: 80, ...o });
 
 /** A train on a fake fight: the cards on flatcars from 1, a foe of `hp` at `at`. */
 function trainOn(cars: readonly CardKey[], o: { readonly hp?: number; readonly at?: Trouble; readonly heat?: number; readonly drag?: number; readonly flatcars?: number; readonly tuning?: Partial<TrainTuning> } = {}): { readonly f: FakeFight; readonly ctx: TrainCtx } {
@@ -91,6 +91,8 @@ describe("the copy of the train it plays ahead on", () => {
     };
     s.turn.lineup = [7];
     s.turn.landing = { struck: null, none: 0, took: [], gone: [] };
+    s.turn.returned = [7];
+    s.fight.blockLeft = { turn: 2, n: 5 };
     const copy = copyTrain(s);
     expect(copy).toEqual(s);
     const shared: string[] = [];
@@ -215,21 +217,51 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(runsWorth(trainOn(["coal_shovel", "runaway_boiler", "steam_hammer"], { hp: 1000 }).ctx, leafWith({ hp: 1000 }))).toBeGreaterThan(runsWorth(trainOn(["coal_shovel", "runaway_boiler"], { hp: 1000 }).ctx, leafWith({ hp: 1000 })));
   });
 
-  it("a fire: an alight train fires twice in the pass it has left, deals its burn and is gone, so a long fight loses the train by it and one at its end need not", () => {
-    const lit = (hp: number, turns: number): TrainCtx => {
-      const { ctx } = trainOn(["coal_shovel", "steam_hammer"], { hp });
-      ctx.s.alight = { "1": turns, "2": turns };
+  it("a fire: an alight train fires twice in the pass it has left and deals its burn; its cards come back to the hand, where they are worth the plays they would take the place of, so the train is gone", () => {
+    const lit = (hp: number, turns: number, cars: readonly CardKey[] = ["coal_shovel", "steam_hammer"]): TrainCtx => {
+      const { ctx } = trainOn(cars, { hp });
+      ctx.s.alight = Object.fromEntries(cars.map((_, i) => [String(i + 1), turns]));
       return ctx;
     };
-    // The Hammer twice, and 3 for each of the two that burn up; then no train.
-    expect(playRuns(lit(1000, 1), leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * 16 + 2 * 3, 0, 0]);
+    const dmg = (ctx: TrainCtx): number[] => playRuns(ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 4);
+    // The Hammer twice, and 3 for each of the two that burn up.
+    expect(dmg(lit(1000, 1))).toEqual([2 * 16 + 2 * 3, 0, 0, 0]);
     // With two turn ends left, two such passes.
-    expect(playRuns(lit(1000, 2), leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * 16, 2 * 16 + 2 * 3, 0]);
-    const whole = (hp: number): number => runsWorth(trainOn(["coal_shovel", "steam_hammer"], { hp }).ctx, leafWith());
-    for (const hp of [75, 120, 400]) expect(runsWorth(lit(hp, 1), leafWith()), `a foe at ${hp}`).toBeLessThan(whole(hp));
-    expect(runsWorth(lit(30, 1), leafWith())).toBeGreaterThan(whole(30));
+    expect(dmg(lit(1000, 2))).toEqual([2 * 16, 2 * 16 + 2 * 3, 0, 0]);
+    // A long fight loses by the fire what the train would have done, and the more the longer the train.
+    const after = (n: number): number => {
+      const cars = Array.from({ length: n }, (): CardKey => "headbutt");
+      return runsWorth(lit(1000, 1, cars), leafWith()) - runsWorth(trainOn(cars, { hp: 1000 }).ctx, leafWith());
+    };
+    expect(after(3)).toBeLessThan(0);
+    expect(after(8)).toBeLessThan(after(3));
     // A burned-up train is worth what a fight with no train is.
     expect(runsWorth(trainOn([], { hp: 400 }).ctx, leafWith())).toBe(0);
+  });
+
+  it("a Flying Switch lays one of the cards that come back, the best carriage of them", () => {
+    const { f, ctx } = trainOn(["headbutt", "buckshot"], { hp: 1000 });
+    ctx.s.alight = { "1": 1, "2": 1 };
+    f.fittings.add("flying_switch");
+    // Buckshot's three hits, not the Headbutt's one.
+    expect(playRuns(ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * (2 + 3) + 2 * 3, 3, 3]);
+  });
+
+  it("a Knuckle Coupler lays every card that comes back, and the hand plays on", () => {
+    const { f, ctx } = trainOn(["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { hp: 1000 });
+    ctx.s.alight = { "1": 1, "2": 1, "3": 1, "4": 1, "5": 1 };
+    const third = (): number => playRuns(ctx, leafWith()).runs[2]!.dmg;
+    expect(third()).toBe(0);
+    f.fittings.add("knuckle_coupler");
+    expect(third()).toBe(5 * 2);
+  });
+
+  it("the Block the foes leave as a turn starts, for a carriage that asks after it then: what the train and the hand made of it, less their hits", () => {
+    const { f, ctx } = trainOn(["brace", "sleeping_car"], { hp: 1000 });
+    f.block = 3;
+    const draws = (hits: number): number[] => playRuns(ctx, leafWith({ hits, typicalHits: hits })).runs.map((r) => r.draws).slice(0, 3);
+    // 3 left now; then 2 of the Brace and 2 of its own against 3 or against 4.
+    expect([draws(3), draws(4)]).toEqual([[1, 1, 1], [1, 0, 0]]);
   });
 
   it("cows at what they add to the carriage they ride, and to the next one once theirs burns up", () => {
@@ -270,15 +302,16 @@ describe("the train's value on a fake fight: each part priced by the train's own
 
   // A1 r2 (the gate's soft lock on the Company Town, dev seed 1000171): the runs credited a car's hits on the Town's
   // models, though the Town builds another as they fall, so a Headbutt car read as 2 a run on its way to the Town.
-  it("while the Company Town stands, the runs' hits on its models take nothing, but the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
-    const { hp: first, step } = FOES.company_town.data.town!;
+  it("while the Company Town stands, the runs' hits on its models are the Town's to mend, and the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
+    const { hp: first } = FOES.company_town.data.town!;
     const taken = (models: readonly ReturnType<typeof model>[], cars: readonly CardKey[]): number => playRuns(townTrain(models, { cars, town: 150 }).ctx, leafWith()).dealt;
     // A Brace fells nothing: the Town pays for one more model, two stand, and it pays for none after.
     expect(taken([model(16)], ["brace"])).toBe(first);
-    // A Headbutt's runs fell the model of 16, and the Town pays for the next.
-    expect(taken([model(16)], ["headbutt"])).toBe(first + (first + step));
-    // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model.
-    expect(playRuns(townTrain([model(16)], { town: 60 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(first);
+    // A Headbutt's 2 a run never fell the model of 16, which the Town mends each turn for 2 of its own; and it pays for one more.
+    expect(taken([model(16)], ["headbutt"])).toBe(first + 2 * HORIZON);
+    // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model, till the Town falls.
+    const byHand = playRuns(townTrain([model(16)], { town: 60 }).ctx, leafWith({ hand: STARTER_HAND }));
+    expect(byHand.dealt).toBe(first + 2 * (byHand.runs.length - 1));
     expect(playRuns(townTrain([model(2)]).ctx, leafWith()).felled).toBe(1);
     expect(playRuns(townTrain([]).ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([2, ...Array.from({ length: HORIZON - 1 }, () => 0)]);
   });
@@ -316,10 +349,10 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(p.runs[0]!.dmg).toBe(6);
     // Its next model takes the next run's 8, and the one after stands beside it: no hit reaches it again.
     expect(p.runs.slice(1, 3).map((r) => r.dmg)).toEqual([0, 0]);
-    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 32 of its 61 for the next: seven
-    // hits fell that, and the eighth is the Town's. It pays nothing for a third, and the run after takes the 24 it has left.
+    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 35 of its 61 for the next: seven
+    // hits fell that, and one is the Town's. It pays nothing for a third, and the run after takes the 21 it has left.
     const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1, town: 96 }).ctx, leafWith());
-    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 5, 24]);
+    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 5, 21]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.
@@ -448,16 +481,16 @@ function takesTheDrag(g: Game): boolean {
 }
 
 /**
- * A train held by Drag 2 (synthesis 9's turn 3, the Drag reached), with nowhere to lay a car behind: Coal Shovel, Steam
- * Hammer and Salvage Crew coupled on its three flatcars, Heat 2, the Rail Gang at 60 showing its Sledgehammer, and a
- * hand of three Headbutts and two Braces.
+ * A train held by Drag 2, with nowhere to lay a car behind: Salvage Crew, Steam Hammer and Coal Shovel coupled on its three
+ * flatcars, Heat 1, the Rail Gang at 60 showing its Sledgehammer, and a hand of three Headbutts and two Braces. The Shovel
+ * is behind the Hammer, so what its Heat is worth comes with the next pass, and only the train's value sees that far.
  */
 function heldByDrag(g: Game): GameState {
   const s = turn1(g);
   return edit(g, s, (es, t) => {
     const p = es.enc.piles;
     const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
-    const coupled = [SHOVEL, HAMMER, 13] as CardUid[];
+    const coupled = [13, HAMMER, SHOVEL] as CardUid[];
     const hand = [1, 2, 3, 6, 7] as CardUid[];
     p.hand = hand.map((uid) => ({ uid, paired: false }));
     p.exhausted = [...coupled];
@@ -465,8 +498,8 @@ function heldByDrag(g: Game): GameState {
     p.window = [];
     p.discard = [];
     t.flatcars = 3;
-    t.cars = { "1": SHOVEL, "2": HAMMER, "3": 13 };
-    t.heat = 2;
+    t.cars = { "1": 13, "2": HAMMER, "3": SHOVEL };
+    t.heat = 1;
     t.drag = 2;
     const gang = es.enc.enemies[0]!;
     gang.hp = 60;
@@ -575,7 +608,7 @@ describe("the train's value through the engine, on the probe pack", () => {
   // T5 r2: the leaf charged each of the Company Town's models its health as fight still to fight, so the search spent its
   // attacks on models the Town replaces at once, each bigger, and the measuring player felled the Town in none of 50
   // fights (promises 18 and 20: the models leave with the Town, and the answer to them is an attack played at it).
-  it("while the Company Town stands, a model's health is not the fight's: the leaf reads the same with a model hurt or whole, and more with the Town hurt", () => {
+  it("while the Company Town stands, what a model lacks is the Town's to mend: the leaf reads a model hurt as the Town hurt by as much", () => {
     const built = act(game, fightOf("a2_town", STARTER), "endTurn:");
     const town = (es: EncSim) => es.enc.enemies.find((e) => e.enemy === "company_town")!;
     const model = (es: EncSim) => es.enc.enemies.find((e) => e.enemy === "town_model")!;
@@ -590,7 +623,7 @@ describe("the train's value through the engine, on the probe pack", () => {
           }),
         ),
       );
-    expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16), 6);
+    expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16) + FOE_HP * 12, 6);
     expect(leaf(84, 16)).toBeGreaterThan(leaf(100, 16) + FOE_HP * 12);
   });
 });

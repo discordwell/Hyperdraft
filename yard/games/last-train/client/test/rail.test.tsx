@@ -1,15 +1,26 @@
 // The train's motion (rail/travel.ts, rail/ride.ts), stepped as the stage steps it: how fast it goes and how each car
 // rides. What it draws is looked at, not tested here.
 
-import { Container, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { StageFigure } from "../../../../packages/shell/src/game.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
+import { weightOf } from "../blow.ts";
+import { NUMBER_MS } from "../numbers.tsx";
+import { Bearing } from "../rail/bearing.ts";
+import { Drives } from "../rail/drives.ts";
+import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
+import FOES from "../rail/foes.json" with { type: "json" };
 import { landFiles } from "../rail/land.ts";
-import type { Going } from "../rail/parts.ts";
-import { HARD, RUN } from "../rail/parts.ts";
-import { Ride } from "../rail/ride.ts";
+import type { Going, Standing } from "../rail/parts.ts";
+import { HARD, RUN, SHOVED } from "../rail/parts.ts";
+import { Plates } from "../rail/plates.ts";
+import { gaitOf, Ride, starred } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
+import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
+import { Trip } from "../rail/trip.ts";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 
@@ -32,6 +43,26 @@ function highball(fps: number, cars: number, see: (t: Travel, ride: Ride) => voi
   }
   return travel;
 }
+
+describe("the land under a train that goes to a new page's place", () => {
+  // Regression (a film on a slow machine, 2026-12-23): it went by a clock of its own, and the train hung in the sky over its rails.
+  it("is as far on its way as the engine is, however few frames are drawn, and stays there", () => {
+    const [low, high] = [{ y: 560, height: 180 }, { y: 100, height: 60 }];
+    const trip = new Trip();
+    trip.aim({ rail: 560, scale: 1, land: 1 }, null, low, true);
+    expect(trip.value(low)).toEqual({ rail: 560, scale: 1, land: 1 });
+    trip.aim({ rail: 100, scale: 0.4, land: 0.8 }, low, high, false);
+    for (const u of [0, 0.31, 0.9]) {
+      const at = trip.value({ y: 560 - 460 * u, height: 180 - 120 * u });
+      expect(at.rail).toBeCloseTo(560 - 460 * u, 6);
+      expect(at.scale).toBeCloseTo(1 - 0.6 * u, 6);
+      expect(at.land).toBeCloseTo(1 - 0.2 * u, 6);
+    }
+    expect(trip.value(high)).toEqual({ rail: 100, scale: 0.4, land: 0.8 });
+    // A knock that moves her once she is there moves no land.
+    expect(trip.value({ y: 104, height: 60 })).toEqual({ rail: 100, scale: 0.4, land: 0.8 });
+  });
+});
 
 describe("how fast the train goes", () => {
   it("gathers speed at a highball, holds it and settles back to its cruise", () => {
@@ -61,6 +92,66 @@ describe("how fast the train goes", () => {
     }
     expect(held).toBeGreaterThan(700);
     expect(travel.pace).toBeCloseTo(1, 3);
+  });
+
+  it("rolls back as a turn comes again, and runs on, with a speed every blur can be drawn from", () => {
+    const travel = new Travel();
+    for (let t = 0; t < 4000; t += 16) travel.step(16);
+    const was = travel.way;
+    travel.back();
+    for (let t = 0; t < 400; t += 16) (travel.step(16), expect(travel.quick).toBeGreaterThanOrEqual(1));
+    expect(was - travel.way).toBeGreaterThan(300);
+    for (let t = 0; t < 2000; t += 16) (travel.step(16), expect(travel.quick).toBeGreaterThanOrEqual(1));
+    expect(travel.pace).toBeCloseTo(1, 3);
+    expect(travel.way).toBeGreaterThan(was);
+  });
+
+  it("goes on in the fight she died in when UNDO brings it back, with nobody run on ahead of her", () => {
+    const travel = new Travel();
+    travel.fire(false, false, false);
+    for (let t = 0; t < 4000; t += 16) travel.step(16);
+    expect(travel.stands).toBe(true);
+    expect(travel.ahead).toBeGreaterThan(1000);
+    travel.fire(true, false, true);
+    expect([travel.dying, travel.ahead, travel.pace]).toEqual([false, 0, 1]);
+  });
+
+  it("comes to a stand where a page has her stand, all of her still, and runs on from it", () => {
+    const travel = new Travel();
+    travel.stand(true, false);
+    for (let t = 0; t < 2000; t += 16) travel.step(16);
+    const at = travel.way;
+    for (let t = 0; t < 500; t += 16) travel.step(16);
+    expect(travel.way).toBe(at);
+    travel.stand(false, false);
+    for (let t = 0; t < 2000; t += 16) travel.step(16);
+    expect(travel.pace).toBeCloseTo(1, 3);
+    // A page opened from the save finds her standing.
+    const saved = new Travel();
+    saved.stand(true, true);
+    saved.step(16);
+    expect(saved.way).toBe(0);
+  });
+
+  // Regression (a look at a won run's page, 2026-12-23): she slid into the last field on locked wheels.
+  it("rolls in on turning wheels: as far along the line as she comes nearer, slower and slower, and then she stands", () => {
+    const travel = new Travel();
+    travel.arrives(1500, 1000);
+    const from = travel.way;
+    let pace = Number.POSITIVE_INFINITY;
+    for (let t = 0; t < 990; t += 16) {
+      travel.step(16);
+      expect(travel.way - from + travel.left).toBeCloseTo(1500, 6);
+      if (t > 0) expect(travel.pace).toBeLessThanOrEqual(pace + 1e-9);
+      pace = travel.pace;
+    }
+    for (let t = 0; t < 200; t += 16) travel.step(16);
+    expect([travel.left, travel.pace, travel.stands]).toEqual([0, 0, true]);
+    expect(travel.way - from).toBeCloseTo(1500, 6);
+    // Where nothing moves she stands there at once.
+    const there = new Travel();
+    there.arrives(1500, 0);
+    expect([there.left, there.stands]).toEqual([0, true]);
   });
 
   it("runs quicker while the turn's cars fire, and settles by itself where nothing says they are done", () => {
@@ -114,16 +205,172 @@ describe("how a foe keeps up", () => {
     for (let t = 0; t < 1_200_000; t += 100) travel.step(100);
     travel.whistle();
     let changes = 0;
-    let was = ride.foe("e1", "enemy/hound", 100, 0)?.pose;
+    let was = ride.foe("e1", "enemy/coyote", 100, 0)?.pose;
     for (let t = 0; t < 1000; t += 16) {
       travel.step(16);
-      const now = ride.foe("e1", "enemy/hound", 100, 0)?.pose;
+      const now = ride.foe("e1", "enemy/coyote", 100, 0)?.pose;
       if (now !== was) changes++;
       was = now;
     }
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
+  });
+});
+
+// Regression (a film of a turn's end, 2026-12-23): the Heeler that had bitten trotted home over the front one's drawing
+// while the train shot at that one, two heads on one body for half a second.
+// Regression (a film of a held blow, 2026-12-23): of the plates left over as her turn starts all but the first were gone from
+// the engine at once, and each came back out of nothing already falling; and they fell with the number of the blow they
+// had held still over them, as if it had beaten them off.
+describe("the plates of the Block that is left as a turn starts", () => {
+  const engine: Standing = { id: "engine", art: "engine", x: 424, y: 364, w: 578, h: 187, turn: 0 };
+  const sees = () => engine;
+  /** Her Block of 12 held a blow at 1000, and is gone at 1280: how many plates hang on her, and since when each that fell does. */
+  const scene = () => {
+    const fell: number[] = [];
+    const layer = new Container();
+    const plates = new Plates({ add: (from: number) => fell.push(from) } as unknown as Marks);
+    const hang = (t: number): number => {
+      plates.frame(t, sees);
+      plates.dress(layer, t, true);
+      return (layer.children[0] as Graphics).context.instructions.length;
+    };
+    // What is drawn with none of them on her, with the first, and so on to all four: those under the cab are of another cut.
+    const drawn = [0, 3, 6, 9, 12].map((block) => (plates.place(block, 0, true, sees), hang(0)));
+    plates.struck(1000, 1, 1);
+    return { plates, fell, hangs: (t: number) => drawn.indexOf(hang(t)) };
+  };
+
+  it("hang till the number of the blow they held is gone, and each until it falls", () => {
+    const { plates, fell, hangs } = scene();
+    plates.place(0, 1280, false, sees);
+    for (let t = 1280; t < 2000; t += 16) expect(hangs(t) + fell.length, String(t)).toBe(4);
+    expect(hangs(2000)).toBe(0);
+    expect(Math.min(...fell)).toBe(1000 + NUMBER_MS.gone);
+    expect(new Set(fell).size).toBe(4);
+  });
+
+  it("make way at once for new ones, and those a blow takes go with it", () => {
+    const more = scene();
+    more.plates.place(0, 1280, false, sees);
+    more.plates.place(6, 1500, false, sees);
+    expect(more.fell).toEqual([1500, 1500, 1500, 1500]);
+    const taken = scene();
+    taken.plates.place(3, 1010, false, sees);
+    expect(taken.fell).toEqual([1000, 1000, 1000]);
+    expect(taken.hangs(1016)).toBe(1);
+  });
+});
+
+describe("the sign of what a foe gains on his way home", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // Regression (a film, 2026-12-23): Strength's fist flew to the biter's place over bare grass, 400 ms ahead of him, and
+  // drawn at his chest it lay on the dog he passed behind.
+  it("goes over his head till he is there, then in at his chest, and lands on his plate after that", () => {
+    // There is no page here to read the glyph's own drawing with.
+    vi.spyOn(Graphics.prototype, "svg").mockReturnThis();
+    const signs = new Signs();
+    const HOME = 300, chest = { x: 0, y: 500 };
+    let t = 0;
+    const x = (): number => Math.min(0, t - HOME);
+    signs.gained({ who: "e1" as never, glyph: "strength", from: () => ({ x: x(), y: chest.y }), to: () => ({ x: 40, y: 700 }), carried: () => (t < HOME ? { x: x(), y: 300 } : null) }, 0, 1);
+    const seen: { readonly t: number; readonly x: number; readonly y: number }[] = [];
+    for (; t < 1200; t += 10) {
+      signs.draw(t, true);
+      const g = signs.root.children[0];
+      if (g?.visible === true) seen.push({ t, x: g.position.x, y: g.position.y });
+    }
+    for (const s of seen) if (s.t < HOME) expect([s.x, s.y < 300], `${s.t} ms`).toEqual([s.t - HOME, true]);
+    expect(seen.find((s) => s.t === HOME + 130)).toMatchObject(chest);
+    const gone = seen.at(-1)!;
+    expect(gone.t).toBeGreaterThanOrEqual(HOME + 390);
+    expect(gone.t).toBeLessThan(HOME + 430);
+    expect(gone.y).toBeGreaterThan(650);
+  });
+});
+
+describe("a foe that is struck", () => {
+  /** How far it is turned as it gets up, back (more than 0) and forward, and how high it goes, at most. */
+  const getsUp = (kind: string): { readonly back: number; readonly forward: number; readonly high: number } => {
+    const bearing = new Bearing();
+    const f: StageFigure = { id: "e1", art: `enemy/${kind}`, faces: "left", feet: { x: 1000, y: 700 }, height: 200, weight: "medium", kind: "fighter", dark: false };
+    bearing.struck({ beat: "hit", who: "e1", amount: 9, blocked: false, by: null }, f, 0);
+    const out = { back: 0, forward: 0, high: 0 };
+    for (let t = 0; t < 1200; t += 16) {
+      const c = bearing.carry(f, { dx: 0, dy: 0, turn: 0, breathes: true, value: 1 }, t, [f]);
+      out.back = Math.max(out.back, c.turn);
+      out.forward = Math.max(out.forward, -c.turn);
+      out.high = Math.max(out.high, -c.dy);
+    }
+    return out;
+  };
+  const kinds = (of: (kind: string) => boolean) => Object.keys(FOES).filter((k) => SIZES[`char.${k}.idle`] !== undefined && of(k));
+  const machine = (k: string) => gaitOf(`enemy/${k}`) === "wheels";
+  const painted = (k: string) => SIZES[`char.${k}.hit`] !== undefined;
+
+  it("springs up out of its struck painting, and where it has none only leans", () => {
+    for (const kind of kinds((k) => !machine(k))) {
+      const { back, forward, high } = getsUp(kind);
+      expect([Math.max(back, forward) > 0.1, high > 10], kind).toEqual([painted(kind), painted(kind)]);
+    }
+  });
+
+  // Regression (seen on the stage, 2026-12-23): the Rail Gang's car, drawn at rest in every pose, stood on its nose at 15
+  // degrees with its front wheels through the rail.
+  it("is tipped back on its hind wheels where it is a machine, painted so or not, and never forward", () => {
+    for (const kind of kinds(machine)) {
+      const { back, forward } = getsUp(kind);
+      expect(back, kind).toBeGreaterThan(0.05);
+      expect(back, kind).toBeLessThan(0.09);
+      expect(forward, kind).toBeLessThan(0.001);
+    }
+  });
+});
+
+// Regression (2026-12-24, seen in stills): the Bronc Rider, the Night Rider and the Ramrod strike from their own ground, so
+// with only the star of their pictures the blow burst out on the grass and nothing marked the train.
+describe("a foe whose picture has its star painted", () => {
+  it("goes up to the train with it, or throws what it strikes with", () => {
+    const rows = Object.keys(FOES).filter((k) => starred(`enemy/${k}`));
+    expect(rows.length).toBeGreaterThan(15);
+    for (const k of rows) expect(gaitOf(`enemy/${k}`), k).not.toBe("hooves");
+  });
+});
+
+// Regression (a player's look, 2026-12-24): the Hook Car's own hook hung there while the one it threw flew out and back,
+// and it ran on over the tender of the engine it is coupled to.
+describe("a crane that throws its hook", () => {
+  const crane = { id: "e1", art: "enemy/hook_car", faces: "left", feet: { x: 1200, y: 600 }, height: 160, weight: "medium", kind: "fighter", dark: false } as StageFigure;
+  const LANDS = 1000;
+  const film = (ahead: number) => {
+    const drawn: { from: number; to: number; draw: (pen: never, t: number) => void }[] = [];
+    const drives = new Drives({ add: (from: number, to: number, draw: never) => void drawn.push({ from, to, draw }) } as unknown as Marks);
+    drives.strikes(crane, { lands: LANDS, pace: 1, first: true, size: 1, at: () => ({ id: "e1", art: crane.art, x: 1200, y: 600, w: 300, h: 160, turn: 0 }), hangs: () => ({ x: 1060, y: 560 }), to: () => ({ x: 400, y: 300 }), room: 200, ahead, k: 1 });
+    return Array.from({ length: 100 }, (_, i) => {
+      const t = LANDS - 350 + i * 8;
+      let out = false;
+      const pen: unknown = new Proxy({}, { get: () => () => ((out = true), pen) });
+      // The brakes' sparks are drawn first; the hook is the last mark it makes.
+      const hook = drawn.at(-1)!;
+      if (t >= hook.from && t < hook.to) hook.draw(pen as never, t);
+      return { t, out, ...drives.carry(crane, { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 }, t) };
+    });
+  };
+
+  it("is shown in the picture without one for as long as that one is out, and no longer", () => {
+    const seen = film(Infinity);
+    expect(seen.filter((s) => s.out).length).toBeGreaterThan(20);
+    for (const s of seen) if (s.out) expect(s.pose, `${s.t - LANDS} ms`).toBe("attack");
+    expect(seen[0]!.pose).toBeUndefined();
+    expect(seen.at(-1)!.pose).toBeUndefined();
+  });
+
+  it("runs on at the train, but never into the one before it on its rail", () => {
+    expect(Math.min(...film(Infinity).map((s) => s.dx))).toBeLessThan(-40);
+    expect(Math.min(...film(20).map((s) => s.dx))).toBeGreaterThanOrEqual(-20);
+    expect(Math.min(...film(-30).map((s) => s.dx))).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -166,6 +413,18 @@ describe("the wheels on a drawing", () => {
 });
 
 describe("the land going by", () => {
+  it("reaches as far past the page's sides as the hardest blow shoves the picture", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "slides" }), pictured: () => true });
+    d.level = "lively";
+    const f = (id: string, x: number): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y: 600 }, height: 200, weight: "boss", kind: "fighter", dark: false });
+    d.place({ rect: { x: 0, y: 0, w: 1728, h: 934 }, backdrop: "b", acting: null, bandTop: null, figures: [f("hero", 400), f("e1", 900)] }, 0);
+    const { force } = weightOf(99);
+    d.hit("hero", 99, false, "boss", 1000, 300, force);
+    const shoved = Math.max(...Array.from({ length: 60 }, (_, i) => Math.abs(d.punchAt(1000 + i * 8))));
+    expect(shoved).toBeGreaterThan(20);
+    expect(shoved).toBeLessThan(SHOVED);
+  });
+
   const all = (act: number, but = ""): Record<string, string> =>
     Object.fromEntries(["far", "floor", "gorge", "line", "mist", "near", "rim", "sheet", "side-track", "sky", "track"].filter((key) => key !== but).map((key) => [`../../art/land/${act}-${key}.webp`, `/assets/${act}-${key}.webp`]));
 

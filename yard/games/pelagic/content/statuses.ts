@@ -8,9 +8,9 @@ import { STATUS } from "./keys.ts";
 
 /** What each mark does, said in one place: a foe's hover, the text game and the word's page (content/terms.ts) all read it here. */
 export const MARK_SAID = {
-  grown: "It is this much bigger than it was until the fight ends: the hunter in each of its strikes, its kin in power and toughness.",
+  grown: "It is this much bigger than it was until the fight ends: the hunter in each of its strikes, a small one in power and toughness.",
   stung: "It takes N as its side's turn starts, then 1 less each turn.",
-  dazzled: "The hunter's kin do nothing this turn once Dazzled. Each Dazzle on the hunter halves one of its strikes this turn.",
+  dazzled: "A small one that is Dazzled does nothing this turn. Each Dazzle on the hunter halves one of its strikes this turn.",
 } as const;
 
 const mark = (id: string, name: string, note: string): StatusDef => ({ id, behaviour: "takesMore", ticks: "never", name, note });

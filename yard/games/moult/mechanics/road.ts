@@ -207,7 +207,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
   if ("limb" in x) return waits("limb", x.limb, `Walk into ${starts(x.lasts)} ${x.limb === 1 ? "a limb" : `${x.limb} limbs`} short`);
   if ("holds" in x) return waits("holds", x.holds, `Your shell holds ${x.holds} ${cost ? "less" : "more"} ${inFights(x.lasts)}`);
   if ("might" in x) return waits("might", x.might, `Walk into ${starts(x.lasts)} with ${x.might} Might`);
-  if ("stands" in x) return waits("cast", x.stands, `A cast in front of you takes the first ${x.stands} damage ${typeof x.lasts === "number" && x.lasts > 1 ? `in each of your next ${x.lasts} fights` : inFights(x.lasts)}`);
+  if ("stands" in x) return waits("cast", x.stands, `An old shell in front of you takes the first ${x.stands} damage ${typeof x.lasts === "number" && x.lasts > 1 ? `in each of your next ${x.lasts} fights` : inFights(x.lasts)}`);
   if ("foesWear" in x) return waits("shell", x.foesWear, `Every foe wears ${x.foesWear} Shell as ${starts(x.lasts)} ${begins}`);
   if ("foesMight" in x) return waits("might", x.foesMight, `Every foe has ${x.foesMight} Might ${inFights(x.lasts)}`);
   if ("foesCracked" in x) return waits("cracked", x.foesCracked, `Every foe starts ${starts(x.lasts)} Cracked ${x.foesCracked}`);
@@ -397,7 +397,7 @@ export function carriedLines(r: Json | null | undefined): string[] {
   return [...all.values()].flatMap(({ o, n }) => {
     if (n === 0) return [];
     const when = o.lasts === "run" ? "for good" : o.lasts === 1 ? "next fight" : `next ${o.lasts} fights`;
-    const what = o.what === "wears" ? `walks in wearing ${more(n)} Shell` : o.what === "limb" ? `walks in ${n === 1 ? "a limb" : `${n} limbs`} short` : o.what === "holds" ? `her shell holds ${more(n)}` : o.what === "might" ? `walks in with ${n} Might` : o.what === "stands" ? `a cast with ${n} Shell stands in front of her`
+    const what = o.what === "wears" ? `walks in wearing ${more(n)} Shell` : o.what === "limb" ? `walks in ${n === 1 ? "a limb" : `${n} limbs`} short` : o.what === "holds" ? `her shell holds ${more(n)}` : o.what === "might" ? `walks in with ${n} Might` : o.what === "stands" ? `an old shell with ${n} Shell stands in front of her`
       : o.what === "foesWear" ? `foes wear ${n} Shell` : o.what === "foesMight" ? `foes have ${n} Might` : o.what === "foesCracked" ? `foes start Cracked ${n}` : `foes start Leaking ${n}`;
     return [`${when}: ${what}`];
   });

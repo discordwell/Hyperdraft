@@ -1,7 +1,7 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk } from "./strokes.ts";
 
 // The deep store (2026-12-23): crates to the ceiling, every one shut and marked, under one lamp that has been knocked and
 // still swings. Something in here hides in a crate: one lid is up, and the lace of a left shoe hangs out of it.
@@ -9,7 +9,7 @@ import { disc, dusk } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.crates;
 
 /** Where the lamp hangs from, how long its cord is, and how far to one side it is when the room is held still. */
-const LAMP = { x: -520, long: 206, still: 0.12 } as const;
+const LAMP = { x: -520, long: 206, still: 0.12 } as const, SWINGS = 4.6;
 /** The crate with its lid up. */
 const OPEN = { x: -470, y: 318, w: 330, h: 196 } as const;
 
@@ -102,21 +102,13 @@ export const crates: Room = {
     vec3 color = mix(gap, board*(.72+.5*fract(lane*.61+floor(along+.5)*.27)), .25+.75*seam) * (.07 + .13*near);
     color *= .92 + .1*sin(pos.x*9.+3.*sin(row*2.));
     color += shine(pos, vec2(.02,.09)) * .1;
-    float over = length(vec2(pos.x + 5.2 - .9*cos(clock*1.35)*${LAMP.still * 6}, (pos.y + 3.7)*1.35));
+    float over = length(vec2(pos.x + 5.2 - .9*cos(clock*${(TAU / SWINGS).toFixed(4)})*${LAMP.still * 6}, (pos.y + 3.7)*1.35));
     color += lamp * (.7 + .3*seam) * .2 * exp(-over*over*.12);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const w = 180, h = 260;
-    const swinging = patch({ x: LAMP.x - w / 2, y: 0, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2, 0); lamp(pen); }) }));
-    const pool = patch({ x: LAMP.x - 560, y: -180, w: 1120, h: 860 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const a = LAMP.still * Math.cos(time * 1.35), at = (d: number): readonly [number, number] => [(LAMP.x + d * Math.sin(a)) / 100, (540 - d * Math.cos(a)) / 100];
-      const [x, y] = at(h / 2), [px, py] = at(LAMP.long + 40);
-      swinging.rotation.z = a;
-      swinging.position.set(x, y, swinging.position.z);
-      pool.position.set(px, py, pool.position.z);
-      pool.material.opacity = 0.24;
-    };
-  },
+  moves: [
+    // The lamp, and its light with it, on the wall as on the floor.
+    { w: 1120, h: 860, at: [LAMP.x, 0], hold: [560, 390 - LAMP.long], color: light, lit: true, does: swing({ by: LAMP.still, every: SWINGS, late: 0.25, seen: 0.24 }) },
+    { w: 180, h: 260, at: [LAMP.x, 0], hold: [90, 0], does: swing({ by: LAMP.still, every: SWINGS, late: 0.25 }), paint(pen) { pen.translate(90, 0); lamp(pen); } },
+  ],
 };

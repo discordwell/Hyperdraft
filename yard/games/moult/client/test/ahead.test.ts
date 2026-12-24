@@ -60,12 +60,12 @@ describe("Loy in the open", () => {
     state.run.relics.push(...(relics as unknown as typeof state.run.relics));
     enc(state).player.block = 25;
     const { o, now, loy } = page(state), shell = now.mech!["moult"] as unknown as MoultView, then = o.climb!;
-    expect(sign(state, "Wants a shell")!.tip).toBe("Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, 30.");
+    expect(sign(state, "Wants a shell")!.tip).toBe("Leave an old shell while Loy is not attacking, and Loy comes for it: Boathook, 30.");
     expect(shell.moult.smells).toEqual([loy.uid]);
-    expect(climbWords(shell, { then, hit: undefined })).toContain("Perkin Loy comes for your cast.");
+    expect(climbWords(shell, { then, hit: undefined })).toContain("Perkin Loy comes for your old shell.");
     // Over his head stands then what comes: the hurdle halves it, for she is Soft.
     const over = enemyPlate(foeShown(loy, then), null, false, [], then).intent!.chips.find((c) => c.glyph === "hit")!;
-    expect(over.tip).toMatch(/^Boathook: 15 damage\. It would be 30: the Wattle Hurdle halves it/);
+    expect(over.tip).toMatch(/^Boathook: 15 damage\. It would be 30: the Bit of Fence halves it/);
     expect(page(goes(state, MOULT_KEY)).now.incoming.total).toBe(over.n);
   });
   it("does not turn on a moult that leaves him nothing, nor while a shell still comes down", () => {
@@ -102,7 +102,7 @@ describe("the shell he goes into next", () => {
       if (shell === second) state = broken(state);
     }
     const told = ahead(state);
-    expect(told).toContain("Hits again. When a hit of Loy's misses, Loy hits again, once.");
+    expect(told).toContain("Knows you. Loy's first hit each turn cannot miss, and no limb or old shell takes it for you.");
     state = broken(state);
     expect(page(state).loy.enemy).toBe("loy_her");
     expect(told).toEqual(rules(state));

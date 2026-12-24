@@ -10,8 +10,7 @@
 import { textParts } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import type { CardMark } from "../../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
-import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
-import { terms } from "../pack.tsx";
+import { RULES } from "../pack.tsx";
 
 /** One line of the ruled page, px: every part of an entry begins on one. */
 export const LINE = 22;
@@ -30,7 +29,6 @@ export const WORDS_X = 25, NAME_X = 2 * LINE + 7;
 /** How wide a piece of text is: in the book's hand, or in the pen its names are written with. */
 export type Measure = (text: string, px: number, hand: "book" | "pen") => number;
 
-const RULES = compileTerms(terms);
 /** The words as they are drawn, a rule's name on one line with its number; a sign in a sentence is about as wide as this. */
 const plain = (text: string): string => textParts(text, RULES).map((p) => (p.t === "glyph" ? "MM" : p.text)).join("");
 

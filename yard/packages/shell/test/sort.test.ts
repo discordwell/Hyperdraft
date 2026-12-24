@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Gesture } from "../src/page.ts";
 import type { SortCardView } from "../src/ui/sort.ts";
-import { SORT_WORDS, keptOf, lookIn, moveTo, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, wordsOf, sortSel } from "../src/ui/sort.ts";
+import { SORT_WORDS, keptOf, lookIn, moveTo, placeOver, plainFace, sortChoiceOf, sortGesture, sortKey, sortLine, wordsOf, sortSel } from "../src/ui/sort.ts";
 
 const card = (uid: number, name = `Card ${uid}`): SortCardView => ({ uid, card: `c${uid}`, name, type: "skill", rarity: "common", cost: 1, text: "Do a thing.", tierMark: { word: null, plus: 0 } });
 const obs = (window: SortCardView[], revealed: SortCardView[]) => ({ screen: { view: "encounter", pending: { choice: "scryPlace", window, revealed, shuffledAt: null, by: null } } });
@@ -53,6 +53,15 @@ describe("the shared look, its pure part", () => {
     expect(moveTo([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
     expect(moveTo([1, 2, 3], 2, 9)).toEqual([1, 3, 2]);
     expect(moveTo([1, 2, 3], 5, 0)).toEqual([1, 2, 3]);
+  });
+
+  // The owner, 2026-12-24, of every game in which something is carried: "The thing's own middle decides the place", and "Let go anywhere else, it goes home".
+  it("a card dragged is over the place its middle is over, the end ones a little past their edge, and over none clear of the row", () => {
+    const row = { n: 3, pitch: 150, w: 120, h: 170 };
+    expect([0, 70, 80, 220, 230, 300].map((dx) => placeOver(row, 0, dx, 0))).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([-70, -80, 0, 80].map((dx) => placeOver(row, 1, dx, 20))).toEqual([1, 0, 1, 2]);
+    expect([0, 110, 125].map((dx) => placeOver(row, 2, dx, 0))).toEqual([2, 2, null]);
+    expect([0, -140, 140, -150, 150].map((dy) => placeOver(row, 1, 0, dy))).toEqual([1, 1, 1, null, null]);
   });
 
   it("answers with the kept cards front first, as core's key, and reads such a key back", () => {

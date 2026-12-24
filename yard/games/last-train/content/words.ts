@@ -22,7 +22,7 @@ export const EAR_TAG: JunkCardDef = {
 /**
  * The chassis's sentences in the game's words: Daisy, health, a lone foe with no number, the money she pays and the
  * fittings she bolts on, and a fight as trouble on the line, won by clearing it. The lead board's days off are the
- * line's stops (section 11): Water heals, the engine shed takes a card a tier, the Cash Cow's shop sells. Strength says
+ * line's stops (section 11): a station heals or its engine shed takes a card a tier, the Cash Cow's shop sells. Strength says
  * what it adds.
  */
 export const words: Partial<Words> = {

@@ -8,7 +8,7 @@ import { DECKS, FOES_OF, legal, over, start, step, veiled } from './rules.mjs'
 import { FOES, fid } from './core.mjs'
 import { answer } from '../players/captain.mjs'
 import { REGULAR } from '../players/match.mjs'
-FOES_OF['one of each'] = Object.keys(FOES).map((kind, i) => [0, kind, 12 - 5 * (i % 5), i < 5 ? 6 : -7]); const every = start(1, 'one of each', 'hard', { deck: DECKS.first })
+FOES_OF['one of each'] = Object.keys(FOES).filter((kind) => !FOES[kind].great /* half of a captain: with him only */).map((kind, i) => [0, kind, 12 - 5 * (i % 5), i < 5 ? 6 : -7]); const every = start(1, 'one of each', 'hard', { deck: DECKS.first })
 const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined

@@ -42,7 +42,7 @@ describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("the relics a
 });
 
 // With "Your cards cost nothing" beside it, a card of 2 was offered at 2 (seen on a phone, 2026-12-23).
-it("with the Bill of Fare a card costs nothing on every page she sees one", () => {
+it("with Everything Must Go a card costs nothing on every page she sees one", () => {
   const costs = (relics: readonly string[]): readonly (number | null)[] => {
     const storage = memoryStore(), store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
     store.newRun("regular", { seed: 3, intro: false });

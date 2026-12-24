@@ -30,22 +30,28 @@ export const FITTINGS = {
   spark_arrestor: {
     name: "Spark Arrestor", rarity: "common",
     rules: [{ do: "on", hears: "played", first: 1, then: [{ do: "hit", n: 3 }] }, { do: "while", what: "fewerCinders", n: 1 }],
-    says: "The first card you play each turn also deals {hit} damage. A Highball throws {fewerCinders} fewer Cinder.",
+    says: "The first card you play each turn also deals {hit} damage. A Highball drops {fewerCinders} fewer Cinder.",
   },
   asbestos_gloves: {
     name: "Asbestos Gloves", rarity: "common",
     rules: [{ do: "on", hears: "fight", then: [{ do: "throw", n: 1, to: "hand" }] }, { do: "while", what: "playCinders", n: 4 }, { do: "while", what: "softCinders", n: 1 }],
-    says: "Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals {playCinders} damage, and burns you for {softCinders} if you hold it.",
+    says: "Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals {playCinders} damage. One you still hold as your turn ends burns you for only {softCinders}.",
   },
-  coal_scuttle: { name: "Coal Scuttle", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "heat", n: 4 }, { do: "hit", n: 4, to: "all" }] }], says: "Start each fight with {heat} Heat, and deal {hit} damage to every foe." },
+  // Some of the coal goes over the side every turn, for early in a run no energy is left over; what she does not burn goes
+  // after it. One hit with the whole sum, so Block and Exposed meet it once.
+  coal_scuttle: {
+    name: "Coal Scuttle", rarity: "common", rules: [{ do: "on", hears: "turnEnd", then: [{ do: "hit", n: 2, per: "energy", plus: 2, to: "all" }] }],
+    says: "As your turn ends, deal {hit.plus} damage to every foe, and {hit} more for each energy you have left.",
+  },
   loose_screw: { name: "Loose Screw", rarity: "common", rules: [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 1, to: "all" }] }], says: "Whenever a carriage repeats, every foe takes {hit} damage." },
   dinner_triangle: { name: "Dinner Triangle", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 3 }] }], says: "Draw {next} more cards on your first turn." },
   fire_bucket: { name: "Fire Bucket", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "rattle", n: 1, to: "all" }] }, { do: "while", what: "spareFires", n: 2 }] },
   nose_ring: { name: "Nose Ring", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "block", n: 8 }] }], says: "Start each fight with {next} Block." },
   crash_helmet: { name: "Crash Helmet", rarity: "common", rules: [{ do: "on", hears: "lost", then: [{ do: "block", n: 4 }] }] },
   salt_lick: { name: "Salt Lick", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start each fight with {cows|cows} in the cab. They climb aboard the first card you couple." },
+  // 2026-12-24: Sand Dome before, a railwayman's word. Butter on the axles, and the first Drag slides off.
   sand_dome: {
-    name: "Sand Dome", rarity: "common",
+    name: "Butter Dish", rarity: "common",
     rules: [{ do: "on", hears: "coupled", first: 1, inFight: true, then: [{ do: "activate", who: "heard" }] }, { do: "while", what: "dragSlips", n: 2 }],
     says: "The first card you couple each fight activates once more. The first {dragSlips} Drag each fight do nothing.",
   },
@@ -53,6 +59,11 @@ export const FITTINGS = {
   turnstile: { name: "Turnstile", rarity: "common", rules: [{ do: "on", hears: "boarded", first: 1, inFight: true, then: [{ do: "hit", n: 12, to: "heard" }, { do: "throwOff", to: "heard" }] }], says: "The first foe to climb aboard each fight takes {hit} damage and is thrown off." },
   ticket_roll: { name: "Ticket Roll", rarity: "common", rules: [{ do: "while", what: "pickMore", n: 1 }] },
   cab_lantern: { name: "Cab Lantern", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }], says: "Gain {next} more energy on your first turn." },
+  breakfast_shovel: {
+    name: "Breakfast Shovel", rarity: "common",
+    rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", when: { count: "heat", least: 5 }, then: [{ do: "heal", n: 5 }] }],
+    says: "As each pass starts, generate {heat} Heat. After each fight, heal {heal} if you have {on#2.least} Heat or more.",
+  },
   // Uncommon.
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
   brass_bell: { name: "Cowbell", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "twice", who: { first: 1 } }] },
@@ -63,7 +74,8 @@ export const FITTINGS = {
     rules: [{ do: "while", what: "highballCost", n: 0 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "rattle", n: 1, to: "all" }] }],
     says: "A Highball costs no energy. The {on.nth|nth} pass each turn Rattles every foe for {rattle} turn.",
   },
-  ash_pan: { name: "Ash Pan", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
+  // Its picture is a pan heaped with hot ash. Its first name, Ash Pan, is what every train has now (mechanics/ash/pan.ts).
+  ash_pan: { name: "Brazier", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
   calf_bell: { name: "Calf Bell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: "rear" }] },
   steam_dome: {
     name: "Steam Dome", rarity: "uncommon",
@@ -87,15 +99,16 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "couple", from: "discard", n: 1 }] }],
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
+  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to lay that turn." },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
   old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 10 }] }], says: "Gain {scrip} more money after each fight." },
-  grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at Water, a random card is upgraded too." },
+  grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at a station, a random card is upgraded too." },
   // Rare.
   superheater: {
     name: "Superheater", rarity: "rare", from: 2,
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 2 }, { do: "if", when: { count: "heat", least: 5 }, then: [{ do: "spend", n: 5 }, { do: "while", what: "hitsMore", n: 3, till: "pass" }] }] }],
-    says: "As each pass starts, generate {heat} Heat. If you then have {if.least} or more, spend {spend}: every hit your carriages land that pass deals {hitsMore} more.",
+    says: "As each pass starts, generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that pass.",
   },
   mailbag: { name: "Mailbag", rarity: "rare", rules: [{ do: "while", what: "moreDraw", n: 1 }] },
   fireproof_paint: {

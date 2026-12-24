@@ -2,7 +2,7 @@
 // colour of its kind, a bar of penwork growing out of it down the left, its name, its miniature, and its words. It has no
 // frame. Taken up, it is a slip cut out of the leaf. Laid wide and low here, for entries that stand under one another.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -63,6 +63,14 @@ const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
 export const Initial = (props: { readonly cost: number | null }): ReactNode => <i className="m-initial">{props.cost ?? ""}</i>;
 
 export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded ? "+" : ""}`;
+/**
+ * The name as it is written on a card and in every list. The owner, 2026-12-24, for every game: "cards should show if they have an upgrade
+ * or not. Little + next to the card title!" An exact wish, and it stays through later changes: the + has a colour of its own, goes with
+ * the last word of the name and is never what a narrow place leaves out.
+ */
+export const Named = (props: { readonly face: CardFace }): ReactNode => <>{props.face.title}{props.face.upgraded && <i className="m-plus">+</i>}</>;
+/** Larger than the name, for a hand of ten has names of 14 px; it gives back more width than that adds, and before itself, where the line is still being filled, so that no name takes another line for it (two of eight did). */
+export const PLUS_CSS = `.m-plus { font-style: normal; font-weight: 700; font-size: 1.4em; line-height: 0; position: relative; left: .3em; margin-left: -.3em; color: ${INK.hornDark}; }`;
 
 /**
  * What it costs now, where that is other than it was: marked as a changed word is, and first among its words. A cost that
@@ -75,21 +83,26 @@ export const costsAnew = (face: CardFace): boolean => face.was !== undefined && 
 /** How large its initial is, how high a line of its words, and how large its name is written, in the size of the words. */
 export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
-/** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
-export function EntryFace(props: { readonly face: CardFace; /** How many alike there are, where that is said. */ readonly n?: number; /** What is written in red under its words. */ readonly note?: string | null; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string }): ReactNode {
-  const face = withArt(props.face), el = useRef<HTMLSpanElement>(null);
-  // So that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts).
+/** For what draws a card: so that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts). */
+export function useFace(face: CardFace): RefObject<HTMLSpanElement | null> {
+  const el = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const on = el.current!;
     setCardFace(on, face);
     return () => setCardFace(on, null);
   });
+  return el;
+}
+
+/** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
+export function EntryFace(props: { readonly face: CardFace; /** How many alike there are, where that is said. */ readonly n?: number; /** What is written in red under its words. */ readonly note?: string | null; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string; /** It is what is said of one of the cards, and none of them itself. */ readonly said?: boolean }): ReactNode {
+  const face = withArt(props.face), el = useFace(face);
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone={props.zone ?? "reward"} data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone={props.zone ?? "reward"} data-pick={props.said === true ? undefined : ""} data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={Math.max(0, props.h - INITIAL * props.e)} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
-      <b className="m-entry-name"><span>{nameOf(face)}</span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
+      <b className="m-entry-name"><span><Named face={face} /></span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
       <span className="m-entry-says" data-words="rules"><Costs face={face} />{face.was === undefined ? <Marked text={face.text} /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
     </span>

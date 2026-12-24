@@ -61,12 +61,12 @@ export const pressed = (r: Rect, at: number = TAP): Rect => {
 };
 
 /**
- * A letter's width as a share of the type's size, generous: the display face is Avenir Next Condensed or its fallbacks
- * (skin.tsx `FACES`: Arial Narrow, Helvetica Neue, Arial), which on a machine without it is Arial's wider letters; the
- * body face Avenir Next or its fallbacks. `caps` is a word set in the display face's capitals, with the display's
- * tracking: HEADBUTT at 11 px stood about 62 px wide in Chromium on a machine without the face (0.71 a letter), so 0.74.
+ * A letter's width as a share of the type's size, generous, in the game's own letters (letters.ts; until they are here
+ * the page writes in others of the same width). Of a card's name or a word of its text the widest takes 0.62 a letter in
+ * the cut's capitals (`caps`, `display`), and 0.56 at their narrowest (`slip`, a name on a phone's hand), a figure 0.48;
+ * a sentence takes 0.45 a letter in the words' face.
  */
-export const EM = { display: 0.64, body: 0.56, digits: 0.6, caps: 0.74 } as const;
+export const EM = { display: 0.64, body: 0.5, digits: 0.5, caps: 0.64, slip: 0.57 } as const;
 export type Face = keyof typeof EM;
 
 /** How wide `chars` letters stand at `px` in `face`. */
@@ -96,29 +96,3 @@ export function wrap(text: string, px: number, w: number, face: Face = "body"): 
 
 /** A line's height at `px`: the shell's body leading, generous. */
 export const lineH = (px: number): number => Math.ceil(px * 1.32);
-
-/**
- * What a part of a phone page is, for the tests and the wireframes:
- *   "control": acts on a tap, its words on a hold; a finger's size on its smaller side;
- *   "explain": says what it is on a tap (a pinned tip); a finger's size too;
- *   "words": text with no tap of its own, at `px` (11 at least, 12 for a card's rules);
- *   "picture": a figure, a face, art, with no tap of its own;
- *   "area": a room other parts stand in (`in`), with no tap of its own; "drop": where a dragged card lands.
- */
-export type PartKind = "control" | "explain" | "words" | "picture" | "area" | "drop";
-
-/**
- * A labelled part of a phone page. `in` names the part it stands inside (the tests hold it there); pressed parts of one
- * `layer` share no area; a higher layer (a raised card's sheet) stands over a lower one. `rules`: a card's own words,
- * held to 12 px. `over`: a pressed part drawn over another on purpose (a target ringed while a card is held).
- */
-export type Part = { readonly name: string; readonly kind: PartKind; readonly r: Rect; readonly in?: string; readonly layer?: number; readonly px?: number; readonly rules?: boolean };
-
-/** A page's arrangement: its size and its parts. */
-export type Page = { readonly size: Size; readonly parts: readonly Part[] };
-
-/** A part of a page. */
-export const part = (name: string, kind: PartKind, r: Rect, more: Omit<Part, "name" | "kind" | "r"> = {}): Part => ({ name, kind, r, ...more });
-
-/** Whether a part is pressed by a finger. */
-export const isPressed = (p: Part): boolean => p.kind === "control" || p.kind === "explain";

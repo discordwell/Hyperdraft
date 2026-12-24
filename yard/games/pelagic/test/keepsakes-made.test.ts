@@ -90,6 +90,17 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "twin-pearl": [[{ hand: ["plain", "big", "big"] }, (w) => w.cast("plain").cast("big").cast("big"), { floor: ["plain 2/2", "big 5/5", "big 5/5", "big 5/5"] }]],
   "bill-chip": [[{ floor: ["big", "plain"] }, (w) => w.end([["big", "s"], ["plain", "s"]]), { dealt: 5 + 4 + 2 }]],
   "torn-sail": [[{ floor: ["big", "plain"], hand: ["drown", "drown"], deck: ["nip", "scraps"] }, (w) => w.cast("drown", { name: ["big"] }).cast("drown", { name: ["plain"] }).end().cast("big"), { hand: ["nip", "scraps"], paid: 0, floor: ["big 5/5"] }]],
+  // It is the one that costs most as the turn ends, so a second turn may make another cheaper. One cast has it no more.
+  "long-whisker": [
+    [{ hand: ["plain", "big"] }, (w) => w.end().cast("big").cast("plain"), { paid: 3 + 2 }],
+    [{ hand: ["plain", "big"] }, (w) => w.end().end().end().cast("big").cast("plain"), { paid: 1 + 0 }],
+  ],
+  // Of ten health, five are left as her turn starts: three cards more than she draws, free, and no more of them the turn after.
+  "stolen-catch": [
+    [{ floor: ["big"], health: 10, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]).cast("big").cast("big").cast("big"), { paid: 0, hand: ["big", "big"], floor: Array(4).fill("big 5/5") as string[] }],
+    [{ floor: ["big"], health: 12, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]), { hand: ["big", "big"] }],
+    [{ floor: ["big"], health: 10, deck: Array(12).fill("still") as string[] }, (w) => w.end([["big", "s"]]).end(), { hand: Array(2 + 3 + 2).fill("still") as string[] }],
+  ],
   "scrap-of-glims-light": [
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }],
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).end().cast("dim", { at: H1 }), { kin: [] }],

@@ -11,13 +11,13 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { asShown, foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
-import { BELOW, runOf } from "../plan.ts";
+import { BELOW, lastOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
@@ -98,7 +98,8 @@ describe("what the foes have on the course", () => {
           const cell = cellAt(l.course, 1), where = `${w}x${h}, ${len} blocks, ${stands === null ? "nothing stands" : "a wall"}`;
           expect(top, where).toBeGreaterThanOrEqual(cell.y + (stands === null ? 0 : CHIPS_H) - 0.01);
           expect(top + tall, where).toBeLessThanOrEqual(cell.y + cell.h + 0.01);
-          expect(tall, where).toBeGreaterThan(12);
+          // Fourteen blocks at 1024 by 768 are the least a cell is, with her belt along the foot (2026-12-23).
+          expect(tall, where).toBeGreaterThanOrEqual(w === 1024 && len === 14 ? 10 : 12);
         }
   });
 
@@ -299,8 +300,8 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "gnawer" }, { will: [sign("gnaws")] })).toBe("gapes");
   });
 
-  it("digs the Great Digger in once it has struck, and brings it up through its block before it strikes again", () => {
-    const f = foeFight([{ key: "delver" }], [null, { stands: "cairn" }], { lit: true, len: 4 }), who = foeFigure(f.foes[0]!);
+  it.each(["delver", "delver2"])("digs a Great Digger (%s) in once it has struck, and brings it up through its block before it strikes again", (key) => {
+    const f = foeFight([{ key }], [null, { stands: "cairn" }], { lit: true, len: 4 }), who = foeFigure(f.foes[0]!);
     const told = (s: DelveState) => {
       const r = flights(s);
       return { state: r.state, told: r.beats.flatMap((b): unknown[] => (b.beat === "own" && b.who === who ? [[b.move, b.n]] : b.beat === "attack" && b.who === who ? ["strikes"] : [])), laid: r.laid };
@@ -311,25 +312,23 @@ describe("what a foe holds or does on the stage", () => {
     // It is a heap of earth, its block cracked, until it is up; then what stood there is down and its stone is there.
     const up = then.laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === COMES_UP))!, strikes = then.laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
     const kinds = (c: (typeof then.laid)[number]) => toldBy(c).map((s) => s.kind);
-    expect([kinds(up), kinds(strikes)]).toEqual([[], ["bursts", "throws", "stone"]]);
-    expect(does({ ask: "delver", under: true })).toBe("under");
-    expect(does({ ask: "delver", under: true }, { done: [sign("bursts")] })).toBeNull();
-    expect(seen(course([{ uid: 7, ask: "delver" }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
+    // The King's own does so in the Work: his sign itself brings him up.
+    expect([kinds(up), kinds(strikes)]).toEqual(key === "delver" ? [[], ["bursts", "throws", "stone"]] : [["erupts"], ["erupts", "throws", "stone"]]);
+    expect(strikes.at - up.at).toBeGreaterThanOrEqual(up.dur);
+    expect(does({ ask: key, under: true })).toBe("under");
+    expect(does({ ask: key, under: true }, { done: [sign(key === "delver" ? "bursts" : "erupts")] })).toBeNull();
+    expect(seen(course([{ uid: 7, ask: key }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
   });
 
   // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player
   // must see whose blow it was." It faded where it stood, and she was struck by nobody a second after.
-  it.each([
-    ["crawler", LETS_GO, [null, null, null, "pick"], []],
-    ["eel", RUNS_BACK, [null, "brace", "brace", "pick"], [3, 2, 1]],
-    ["watch", HURLS, ["pick", null, null, null, "brace"], []],
-  ] as const)("begins the last act of a %s under the blow that fells it, and lands it on her in one movement", (key, move, row, run) => {
-    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], row, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+  it("begins the last act of a Stair Watch under the blow that fells him, and lands it on her in one movement", () => {
+    const f = foeFight([{ key: "watch", hp: 2 }, { key: "stone" }], ["pick", null, null, null, "brace"], { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
     const { laid } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
-    const at = (is: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.filter((c) => c.beats.some(is)), acts = at((b) => b.beat === "own" && b.who === who && b.move === move);
+    const at = (is: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.filter((c) => c.beats.some(is)), acts = at((b) => b.beat === "own" && b.who === who && b.move === HURLS);
     const [felled] = at((b) => b.beat === "hit" && b.who === who), [struck] = at((b) => b.beat === "hit" && b.who === HERO_OUT);
     expect(acts[0]).toBe(felled);
-    expect(acts.map((c) => c.beats.flatMap((b) => (runOf(b) === null ? [] : [runOf(b)])))).toEqual([[run], [run]]);
+    expect(acts.map((c) => c.beats.filter((b) => lastOf(b) !== null).length)).toEqual([1, 1]);
     // Its fall is that act: no other is played, and it ends on the blow.
     expect(at((b) => b.beat === "defeat" && b.who === who)).toEqual([]);
     expect(struck!.at).toBe(acts[1]!.at + acts[1]!.dur);

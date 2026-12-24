@@ -15,19 +15,22 @@
 // one a picture carries: its `when` says what the picture shows.
 //
 // A scene's `day` is its row on the chart of the line (6.2): 0 where the act's line comes in, 1 the first switch, 6
-// the junction every line crosses, 10 the last junction, 11 the water towers, 12 the end of the line. A pool scene's
+// the junction every line crosses, 10 the last junction, 11 the station, 12 the end of the line. A pool scene's
 // row is the lowest it can stand on. A run can deal it on any later row before the boss, after that row's scene, so a
 // piece says nothing that a later row makes untrue (LN275; `test/story.test.ts`, "the rows a run deals"). Who is away
 // for a while, and between which scenes, is the cast's `away`. A piece's kind on the chart, and for a fight the mark
 // that says where its trouble comes from, are in `chart` at the foot of this file.
 //
-// 2026-12-13, LN210, the owner's words, kept as he wrote them (WORDS rule 10): "You are a cow and you died in a
-// slaughterhouse and then, to add insult to injury, went to Cow Hell. And then you stole a train and now you're
-// escaping Cow Hell." They are the intro's three captions, split at the end of a clause, every word his.
+// 2026-12-23, the owner's wording: she was eaten "by the worst fucking people in the world", which "caused you to be sent
+// to Human Hell", where the Devil asks what he is going to do with her; and it is "more of a throwaway joke than
+// something I want to be a major part of the game", the rest of which is "mostly cowboy themed". So the intro and what
+// the Devil says himself are all that is left of Hell: everywhere else this is a western, with a cow, a stolen train,
+// riders and saloons. It took the place of his sentence of 2026-12-13 (LN210), whose end "And then you stole a train"
+// is the last picture's.
 //
 // 2026-12-13, LN213, the owner's example, loose, built first exactly as given: "Keep the boiler hot, pick up damned
-// souls, and don't stop for anything." It is the stoker's advice to a new driver, a line of its own in the call. The
-// ending pays each clause back: the damned step down, the fire is let out, and the train stops.
+// souls, and don't stop for anything." It is the stoker's advice to a new driver, the first thing said in the cab. The
+// ending pays each clause back: the riders step down, the fire is let out, and the train stops.
 //
 // 2026-12-13, the pitch (BRIEF 5.37), the owner's words, kept: "You stole a locomotive from the Devil. He's noticed."
 // It is the title screen's one line, in `strings`.
@@ -40,7 +43,7 @@
 // The lines the owner worded are listed in `bible/owner-words.json`.
 //
 // 2026-12-15, LN304, LN308, LN310 and LN313 (the owner: "we need Caltrain and Caltrans references"): CowTrain is the
-// railway Daisy stole her engine from, and CowTrans the authority over Cow Hell's roads and rails. The people who would
+// railway Daisy stole her engine from, and CowTrans the authority over the roads and rails. The people who would
 // say so name them where such a body shows itself: its gate crews, rail gangs, notices, signs and inspectors
 // (CowTrans), its engines, its scrip and its repossessions (CowTrain). The hands still call the Devil the Boss.
 
@@ -73,16 +76,16 @@ const cast: Bible["cast"] = [
   { id: "stoker", name: "Clinker", role: "ally", want: "to see the engine run flat out, just once", fear: "the fire going out", voice: ["We'll have to go across flat out."] },
   // Away (LN275): the hook lifts him off with the back car, and he climbs back over the tender as the boss's fight closes.
   { id: "ox", name: "Buck", role: "recurring", want: "to be yoked beside Bright again", fear: "hoping, since he has watched every runaway hauled back", voice: ["I'm Buck. I laid this track."], away: [{ from: "a1-late", back: "a1-boss" }] },
-  // Away: walking the Company Town's wheel from before the run, until he is seen in it by the line.
+  // Away: walking a wheel in the Steerworks from before the run, until he is seen in it by the line.
   { id: "yokemate", name: "Bright", role: "recurring", want: "to stop walking and lie down beside Buck", fear: "the wheel", voice: ["Buck? You took your time."], away: [{ back: "a2-late" }] },
-  { id: "trader", name: "the Cash Cow", role: "recurring", want: "a good deal, always", fear: "Cow Hell running short of customers", voice: ["The first one's free, dear."] },
+  { id: "trader", name: "the Cash Cow", role: "recurring", want: "a good deal, always", fear: "running short of customers", voice: ["The first one's free, dear."] },
   // The Hangman drives the Hangman Express and keeps a ledger of everything he has hooked.
   { id: "boss-1", name: "the Hangman", role: "boss", gone: "a1-close", want: "never once to go back empty", fear: "an empty hook", voice: ["I'll just take the train, one carriage at a time."] },
   // The Company Town speaks for itself, through loudspeakers on poles all over the works.
   { id: "boss-2", name: "the Company Town", role: "boss", gone: "a2-close", want: "output", fear: "stopping", voice: ["Every model is an improvement on the last."] },
   // Who stands in one scene alone, each met in it: some say what the place is, the rest are seen.
   { id: "checker", name: "the Brand Inspector", role: "minor" },
-  { id: "filer", name: "an imp at the counter", role: "minor" },
+  { id: "filer", name: "the clerk", role: "minor" },
   { id: "runner", name: "Mabel", role: "minor", want: "her name back" },
   { id: "elder", name: "an old milker", role: "minor", want: "the seat with the view" },
   { id: "penman", name: "a tally clerk", role: "minor" },
@@ -95,7 +98,7 @@ const cast: Bible["cast"] = [
   { id: "watcher", name: "the lookout", role: "minor" },
   { id: "holder", name: "the lamplighter", role: "minor" },
   { id: "reaper", name: "Death", role: "minor" },
-  { id: "grocer", name: "an imp at the till", role: "minor" },
+  { id: "grocer", name: "the storekeeper", role: "minor" },
   { id: "pourer", name: "the barman", role: "minor" },
   { id: "organiser", name: "the steward", role: "minor" },
   { id: "oiler", name: "Nell", role: "minor" },
@@ -105,15 +108,15 @@ const cast: Bible["cast"] = [
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
 
 const facts: Bible["facts"] = [
-  { id: "hook.died", says: "Daisy is a cow who died in a slaughterhouse and then, to add insult to injury, went to Cow Hell." },
+  { id: "hook.died", says: "Daisy is a cow who was eaten at a company barbecue and sent to Human Hell." },
   { id: "villain.bought", says: "The Devil buys every head that comes up for sale. He wrote her into his book and took her name: she is lot nine hundred and four.", harm: { by: "villain", to: "player" } },
-  { id: "hook.stole", says: "She took the Devil's own engine out from under his hand and is driving it out of Cow Hell." },
-  { id: "hook.road", says: "The stoker's rules of the road: keep the boiler hot, pick up the damned, and never stop." },
+  { id: "hook.stole", says: "She took the Devil's own engine out from under his hand and is driving it out of his country." },
+  { id: "hook.road", says: "The stoker's rules of the road: keep the boiler hot, pick up whoever waits by the line, and never stop." },
   { id: "world.guard", says: "The line runs up and out over the Devil's cattle guard." },
   { id: "boss-1.tie", says: "The Hangman Express is the Devil's, and he sends it after her.", tie: { from: "boss-1", to: "villain", how: "serves" } },
   { id: "boss-1.harm", says: "The Hangman Express took the back carriage with Buck in it.", harm: { by: "boss-1", to: "ox" } },
   { id: "boss-2.tie", says: "The Company Town is the Devil's works, and he sets it on her.", tie: { from: "boss-2", to: "villain", how: "serves" } },
-  { id: "boss-2.harm", says: "The Company Town has Buck's partner Bright walking a wheel.", harm: { by: "boss-2", to: "yokemate" } },
+  { id: "yokemate.works", says: "Buck's partner Bright walks a wheel in the Steerworks, and comes aboard as the train goes by." },
   { id: "boss-2.makes", says: "The Company Town builds what is sent after the train, and each model is worse than the last." },
   { id: "turn.mask", says: "In the last act the Devil drops the cattleman: no joke, no offer and no \"ma'am\". He rides beside the train without a word, as tall as the engine, until he comes for the cab." },
   { id: "world.rim", says: "At the rim the cows who walked all the way up stand at the cattle guard, and not one will step on it." },
@@ -124,34 +127,29 @@ const facts: Bible["facts"] = [
 // ---- 7.1 Act 1, the Low Country -------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8.1: three pictures. The captions are the owner's sentence (LN210, 2026-12-13), every word his. The Devil's first
-  // words to her take her name; his next give her a title she did not ask for.
+  // 8.1: three pictures. She says nothing in any of them: her face does. The pictures hold the rest of the joke, a banner,
+  // a sign and the names on some doors (art/scenes), and no line explains it.
   {
-    key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Lot Nine Hundred and Four", fight: false,
+    key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Human Hell", fight: false,
     meets: meet(["player", "narrator"], ["villain", "villain"]),
-    objects: ["obj.hook", "obj.book", "obj.coat"], states: ["hook.died", "villain.bought", "hook.stole"],
+    objects: ["obj.hook", "obj.book", "obj.coat"], states: ["hook.died", "hook.stole"],
     lines: [
-      say("narrator", "You are a cow and you died in a slaughterhouse", { when: "the first picture: the road down" }),
-      say("narrator", "and then, to add insult to injury, went to Cow Hell.", { when: "the second picture: the Devil's desk at the foot of the road" }),
-      say("villain", "Name?"),
-      say("player", "Daisy."),
-      say("villain", "Not down here. Down here you're lot nine hundred and four."),
-      say("narrator", "And then you stole a train and now you're escaping Cow Hell.", { when: "the third picture: the engine pulling out, his hand on the cab rail" }),
+      // 2026-12-23, the owner's wording: keep it.
+      say("narrator", "You are a cow and you were eaten by the worst fucking people in the world.", { when: "the first picture: a company's barbecue" }),
+      say("narrator", "And so you were sent to Human Hell.", { when: "the second picture: the Devil's reception, and she the only one in the line who does not care" }),
+      say("villain", "Now, what am I going to do with you?"),
+      say("narrator", "And then you stole a train.", { when: "the third picture: the Devil riding up beside the engine she has taken" }),
       say("villain", "That's my engine, ma'am. Step down, and we'll say no more about it."),
     ],
   },
-  // LN213 (2026-12-13): the owner's line, exactly as given, alone under its picture: the stoker, climbing over the coal with his shovel.
-  {
-    key: "a1-call", act: 1, day: 0.5, slot: "call", title: "Who's Driving?", fight: false,
-    meets: meet(["stoker", "stoker"]), states: ["hook.road"],
-    lines: [say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything.")],
-  },
-  // 7.1: the first of the damned, picked up at the first switch out of the yards on every run, at a walk. It plays before
-  // the first fight, so the card he brings is on the train in it.
+  // 7.1: the first rider, picked up at the first switch out of the yards on every run, at a walk. It plays before the
+  // first fight, so the card he brings is on the train in it. The first thing said in the cab is the stoker's, to a new driver.
   {
     key: "a1-switch", act: 1, day: 1, slot: "office", title: "The First Switch", fight: false,
-    meets: meet(["ox", "ox"]), states: ["world.guard"],
+    meets: meet(["stoker", "stoker"], ["ox", "ox"]), states: ["hook.road", "world.guard"],
     lines: [
+      // LN213 (2026-12-13): the owner's line, exactly as given: keep it.
+      say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
       say("ox", "I'm Buck. I laid this track. It goes up, and out over the Devil's cattle guard."),
       // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
       say("ox", "This was lying by the switch. Couple it on and see what it does."),
@@ -177,7 +175,7 @@ const act1: Scene[] = [
     lines: [
       say("villain", "Pull in at the next pen, ma'am, and I'll give you the best one I've got."),
       say("player", "No."),
-      say("villain", "Then I'll send my Hangman Express."),
+      say("villain", "Then I'll send my Hangman Express.", { boss: "a1-boss" }),
     ],
     close: shown("he touches his hat and drops back"),
   },
@@ -186,6 +184,8 @@ const act1: Scene[] = [
   {
     key: "a1-late", act: 1, day: 10, slot: "late", title: "The Back Carriage", fight: false,
     names: { people: ["boss-1"] }, states: ["boss-1.harm"],
+    // His alone: that is what a hook does (the owner, 2026-12-24).
+    boss: "a1-boss",
     opening: say("stoker", "That's the Hangman Express. It always takes the back carriage first."),
     lines: [say("ox", "I'm in the back carriage.")],
     close: say("player", "I'm not stopping. I'm catching up."),
@@ -199,7 +199,7 @@ const act1: Scene[] = [
   // 8.2: the closing.
   {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Till the Cows Come Home", fight: false,
-    names: { people: ["boss-1"] },
+    showsBoss: true,
     lines: [say("villain", "I can ride beside you till the cows come home, ma'am.")],
   },
 
@@ -224,7 +224,7 @@ const act1: Scene[] = [
   hard("a1-crossing", 1, 4, "Right of Whey", { follows: "a1-desk" }),
   // The riders: each stands by the line at a Pick-up, beside another, and the train slows for one of the two. The one it
   // passed has caught it up by the act's second. A rider calls out once, as the train slows, where who she is can't be seen.
-  stop("a1-next", 1, 2, "Lot Nine Hundred and Five", say("runner", "You were right in front of me in the line! Wait for me!"), { meets: meet(["runner", "runner"]) }),
+  stop("a1-next", 1, 2, "Lot Nine Hundred and Five", say("runner", "Wait for me!"), { meets: meet(["runner", "runner"]) }),
   stop("a1-pair", 1, 3, "Two Old Milkers", say("elder", "Is this the train out, dear?"), { meets: meet(["elder", "elder"]) }),
   stop("a1-line", 1, 2, "A Cow on the Line", say("stoker", "There's a cow on the line.")),
   // The Unknown stops of the act, each with two ways to answer it (content/events/act1.ts).
@@ -240,18 +240,20 @@ const act1: Scene[] = [
 // ---- 7.2 Act 2, the Steerworks --------------------------------------------------------------------------------------
 
 const act2: Scene[] = [
-  // 8.2: the opening. Buck says what stands ahead, and who is in it.
+  // 8.2: the opening. Buck says where they are, and who of his is there. Whichever boss waits at the act's end, nobody
+  // speaks of it here, and Bright is no prisoner of its (the owner, 2026-12-24).
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Slag Flats", fight: false,
-    meets: meet(["boss-2", "ox"], ["yokemate", "ox"]), states: ["boss-2.harm"],
-    lines: [say("ox", "That's the Company Town. They've got my partner Bright walking a wheel in there.")],
+    meets: meet(["yokemate", "ox"]), states: ["yokemate.works"],
+    showsBoss: true,
+    lines: [say("ox", "That's the Steerworks. My partner Bright's in there somewhere, walking a wheel.")],
   },
-  first("a2-first-model", 2, "Model One", { names: { people: ["boss-2"] } }),
+  first("a2-first-model", 2, "Model One"),
   first("a2-first-gang", 2, "The Rail Gang"),
   // The second offer. What he wants is the herd.
   {
     key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "The Second Offer", fight: false,
-    names: { people: ["boss-2"] }, states: ["boss-2.tie", "villain.herd"],
+    meets: meet(["boss-2", "villain"]), states: ["boss-2.tie", "villain.herd"],
     opening: shown("he comes up beside the train again"),
     lines: [
       say("villain", "Set the herd down at the next siding, ma'am, and I'll take you out myself.", { only: "!billed" }),
@@ -259,31 +261,31 @@ const act2: Scene[] = [
       // To one who has taken an offer of his, whose card has his bill of sale on it.
       say("villain", "Set the herd down at the next siding, ma'am, and I'll tear your bill up.", { only: "billed" }),
       say("player", "Not them.", { only: "billed" }),
-      say("villain", "My Company Town will see to you."),
+      say("villain", "My Company Town will see to you.", { boss: "a2-boss" }),
     ],
-    drawn: [{ what: "He looks along the carriages at the cows on the roofs, and he is not smiling.", hint: { cover: "a cattleman counts his herd" } }],
+    drawn: [{ what: "Seen from straight above, he rides level with the carriages the herd stands on, and nothing of his face shows under his hat.", hint: { cover: "a cattleman counts his herd" } }],
     close: shown("he spurs ahead toward the smoke"),
   },
-  // The harm, seen: Bright in the wheel by the line, with the other half of Buck's yoke on.
+  // Bright in the wheel by the line, with the other half of Buck's yoke on. He gets out of it and climbs aboard.
   {
     key: "a2-late", act: 2, day: 10, slot: "late", title: "Company Property", fight: false,
-    meets: meet(["yokemate", "ox"]), names: { people: ["boss-2"] }, states: ["boss-2.harm"],
+    meets: meet(["yokemate", "ox"]), states: ["yokemate.works"],
+    showsBoss: true,
     opening: say("ox", "That's Bright, in the wheel by the line."),
-    lines: [say("yokemate", "Buck? You took your time.")],
-    close: say("ox", "I had to wait for a train."),
+    lines: [say("yokemate", "Buck? You took your time."), say("ox", "I had to wait for a train.")],
+    close: say("ox", "Come and sit at the back with me."),
   },
   {
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "The Company Town", fight: true,
-    names: { people: ["boss-2", "yokemate"] }, states: ["boss-2.makes"],
+    names: { people: ["boss-2"] }, states: ["boss-2.makes"],
     opening: say("boss-2", "Every model is an improvement on the last."),
-    // As it closes, Bright stepping out of the stopped wheel: the page that says it is beaten says both (client/said.ts `closingOf`).
-    lines: [say("yokemate", "Is it over?")],
-    close: say("ox", "Come and sit at the back with me."),
+    close: shown("the wheels stopped, and its windows dark"),
   },
   // 8.3: the closing: he watches his town go dark and says nothing.
   {
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "Shift's Over", fight: false,
     names: { people: ["boss-2"] },
+    boss: "a2-boss",
     lines: [say("boss-2", "The Company Town is closed until further notice.")],
     drawn: [{ what: "He sits his horse on the ridge and watches the Town go dark without a word, and his shadow reaches all the way down the slag to the line.", hint: { cover: "it was his town" } }],
   },
@@ -296,8 +298,8 @@ const act2: Scene[] = [
   fight("a2-paper", 2, 3, "Repossession", { meets: meet(["bailiff", "narrator"]) }),
   fight("a2-slag", 2, 2, "The Slag Run"),
   fight("a2-band", 2, 7, "The Company Band"),
-  // Hell's own cold day.
-  fight("a2-cold", 2, 3, "The Cold Front"),
+  // The one cold day.
+  fight("a2-cold", 2, 3, "The Ice Car"),
   // The Town makes worse as she gets closer (LN220): a run that met Model One can meet Model Two.
   hard("a2-second", 2, 7, "Model Two", { follows: "a2-first-model", names: { people: ["boss-2"] } }),
   // A price on the long train: he charges for every car.
@@ -363,7 +365,7 @@ const act3: Scene[] = [
     lines: [say("villain", "Daisy. Stop the train.", { when: "as he goes off the front of the train, thrown from the carriage he stood on" })],
     close: shown("the rim ahead"),
   },
-  // 8.4: five pictures, no fight. The owner's line is paid back clause by clause, and his own phrase is the Devil's
+  // 8.4: five pictures, no fight. The owner's line is paid back clause by clause, and a phrase of his first message is the Devil's
   // last word. Two of the five say nothing.
   {
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "You Can Stop Now", fight: false,
@@ -388,12 +390,12 @@ const act3: Scene[] = [
   hard("a3-smoke", 3, 7, "The Drovers"),
   stop("a3-rock", 3, 2, "The Lookout", say("watcher", "I can see the rim from up here. Can you get me to it?"), { meets: meet(["watcher", "watcher"]) }),
   hard("a3-saws", 3, 5, "The Trestle Gang", { follows: "a3-rock" }),
-  hard("a3-veil", 3, 6, "The Hangman's Widow"),
+  hard("a3-veil", 3, 6, "The Widow"),
   stop("a3-lamp", 3, 2, "The Lamplighter", undefined, { meets: meet(["holder", "narrator"]) }),
   // The one price the story does not refund.
   stop("a3-pen", 3, 4, "The Top Pen"),
   // The Unknown stops of the act (content/events/act3.ts).
-  // The slaughterhouse, touched once and lightly.
+  // That she was eaten, touched once and lightly.
   stop("a3-wait", 3, 3, "Hello Again", say("reaper", "Hello again."), { meets: meet(["reaper", "reaper"]) }),
   stop("a3-moon", 3, 3, "The Big Moon", say("yokemate", "A cow jumped over that once.")),
   stop("a3-auction", 3, 3, "The Auction"),
@@ -411,7 +413,7 @@ export const story: Bible = {
     villain: "villain",
     bosses: [
       { act: 1, boss: "boss-1", scene: "a1-boss", why: ["boss-1.tie", "boss-1.harm"] },
-      { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.tie", "boss-2.harm", "boss-2.makes"] },
+      { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.tie", "boss-2.makes"] },
       // The last boss is the villain himself (LN220).
       { act: 3, boss: "villain", scene: "a3-boss", why: ["villain.bought", "villain.herd"] },
     ],
@@ -445,7 +447,7 @@ export const story: Bible = {
   limits: { cutsceneWords: 50 },
   method: {
     "2": { taken: true },
-    "3": { taken: true },
+    "3": { taken: false, because: "a boss stands in its own act only and nobody tells what wrong it did: the one villain is the Devil (the owner, 2026-12-24)" },
     "4": { taken: true },
     "5": { taken: true },
     "6": { taken: false, because: "the herd a run picked up is already its count of what it found, seen on the train and standing in the ending's field (7.5); a kit beside it would be two counts for one job" },
@@ -471,14 +473,14 @@ export const story: Bible = {
     { path: "start/slag/fire", text: "An alight carriage activates twice each turn, then burns up.", story: true },
     { path: "start/slag/cows", text: "Each cow adds 1 to every number on her carriage.", story: true },
     { path: "start/slag/wide", text: "Pull that lever all the way and the whole train burns.", story: true },
-    { path: "start/slag/run", text: "This train was a loan. A run starts with four bare carriages, and you build your own all the way out of Cow Hell.", story: false },
+    { path: "start/slag/run", text: "This train was a loan. A run starts with four bare carriages, and you build your own all the way out.", story: false },
     // 6.1: the chart's key, the game's own plain words for the kinds of stop. T7 sets the final words.
     { path: "chart/key/fight", text: "Fight", story: false },
     { path: "chart/key/hard-fight", text: "Hard fight", story: false },
     { path: "chart/key/pick-up", text: "Pick-up", story: false },
     { path: "chart/key/unknown", text: "Unknown", story: false },
     { path: "chart/key/wreck", text: "Wreck", story: false },
-    { path: "chart/key/water", text: "Water", story: false },
+    { path: "chart/key/water", text: "Station", story: false },
     { path: "chart/key/shop", text: "Shop", story: false },
     // LN276 (T2 referee finding 4): his hands call the Devil the Boss, the cattle trade's word for the owner and an old
     // call for a cow (`a1-sorry`), so the chart names its last stop by the line's end, and the boss there by name.

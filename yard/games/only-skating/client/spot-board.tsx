@@ -30,6 +30,8 @@ import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
+import type { Takes } from "./takes.tsx";
+import { TakesRing } from "./takes.tsx";
 import { clamp01, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers } from "./would.ts";
 
@@ -306,7 +308,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -321,6 +323,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
     return (
       <>
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
+        {props.takes != null && <TakesRing place={DROP.thing} at={{ x: p.x, y: p.y + size.h * 0.2 }} wide={size.w} takes={props.takes} phone={props.phone === true} />}
         <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: true }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
       </>
     );

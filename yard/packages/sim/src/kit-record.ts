@@ -21,6 +21,9 @@ type Owned = GameState["run"]["deck"][keyof GameState["run"]["deck"]];
 /** The run's own cards: none lent for a fight. */
 const ownedOf = (run: GameState["run"]): Owned[] => Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
 
+/** The turns of a fight won after the last health was lost in it; null where the row doesn't say. */
+export const quietTurns = (f: Pick<KitFight, "turns" | "lastHurt" | "won">): number | null => (f.lastHurt === undefined || !f.won ? null : f.turns - f.lastHurt);
+
 export const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
 
 /** The turns before a run is cut off that say whether its player could have done more. */
@@ -105,7 +108,9 @@ export class RunRecord {
     for (const e of flatten(events)) {
       if (e.e === "hp" && e.unit.unit === "player") {
         hp = e.after;
-        if (this.fighting) this.fights.at(-1)!.health[e.delta > 0 ? "healed" : e.cause === "damage" ? "hits" : "pastBlock"] += Math.abs(e.delta);
+        const f = this.fighting ? this.fights.at(-1)! : null;
+        if (f !== null) f.health[e.delta > 0 ? "healed" : e.cause === "damage" ? "hits" : "pastBlock"] += Math.abs(e.delta);
+        if (f !== null && e.delta < 0) f.lastHurt = f.turns;
       }
       // One step can end a fight and begin the next, so fights are read off the events and never off the screen.
       else if (e.e === "encounterStarted") this.open(e.case, hp, after.screen.screen === "encounter" && after.screen.enc.caseId === e.case ? after : before);
@@ -159,7 +164,7 @@ export class RunRecord {
     this.fighting = true;
     const held = { gold: at.run.gold, relics: [...at.run.relics], deck: ownedOf(at.run).map((c) => cardName(this.game, c)) };
     const health = { hits: 0, pastBlock: 0, healed: 0 };
-    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false, held, health });
+    this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, lastHurt: 0, won: false, held, health });
   }
 
   private close(won: boolean, hp: number): void {

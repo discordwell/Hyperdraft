@@ -58,8 +58,8 @@ export type DesignBox = {
   readonly form?: Form;
   /**
    * How far the window reaches past the box, in design px: at its sides for a game whose stage is drawn out to them
-   * (`StageTable.bleeds`), and above and below too in the phone form of one whose pages are (`GameClient.bleeds`), under
-   * a notch and a home bar: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
+   * (`StageTable.bleeds`), and above and below too for one whose pages are (`GameClient.bleeds`), under a notch and a
+   * home bar in the phone form, and in a desk window that is taller than its box: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
    */
   readonly bleed?: { readonly left: number; readonly right: number; readonly top?: number; readonly bottom?: number };
 };
@@ -142,7 +142,8 @@ function past(viewport: Size, { size, scale, offset }: DesignBox): Insets {
  * The box a game gets: its first form that fits the window inside its insets, placed inside them. None fitting, a
  * window held upright that would fit turned is asked to turn (`turn` for a phone-form game, `landscape` for a desk-only
  * one); any other, a window already on its side among them, gets `small`, which never asks for a turn. `fills`: a desk
- * box as wide as the window (`boxFor`). `bleeds`: a phone's box says how far the window goes past it (`DesignBox.bleed`).
+ * box as wide as the window (`boxFor`). `bleeds`: a phone's box says how far the window goes past it (`DesignBox.bleed`),
+ * and a desk box in a window taller than itself does.
  */
 export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills: Fills = false, bleeds = false): BoxResult {
   const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
@@ -151,7 +152,10 @@ export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = N
     const r = boxFor(room, form, fills);
     if (!r.ok) continue;
     const box = insets.left === 0 && insets.top === 0 ? r.box : { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } };
-    return { ok: true, box: bleeds && form === "phone" ? { ...box, bleed: past(viewport, box) } : box };
+    // Regression (2026-12-24): a desk window held upright (a tablet, 820 by 1100) is taller than any box, and the pages of a
+    // game that draws them over the whole window were clipped to the box: its top bar and its hand were cut off.
+    const over = bleeds ? past(viewport, box) : null;
+    return { ok: true, box: over !== null && (form === "phone" || over.top + over.bottom > 1) ? { ...box, bleed: over } : box };
   }
   // Regression (the YARD kit, 2026-12-20; the hosted King Below at 844 by 390 and 932 by 430): a desk-only game asked a
   // phone already held on its side to "turn the device to landscape". An ask to turn is given only to a window held

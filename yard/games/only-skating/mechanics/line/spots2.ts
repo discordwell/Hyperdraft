@@ -12,7 +12,7 @@ import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
-import { landingOf } from "./landing.ts";
+import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
@@ -24,7 +24,7 @@ const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP
 /** How far a line goes: its points times the multiplier that stands on it, whatever put that up. What a part or a blessing adds to every landing after that is no part of it: a good one would put the far lip behind her for good. */
 const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
 /** The same of the line as it stands. */
-const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
+const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingUntold(es, s, theirs(es)[0]!)));
 /** The health it costs her to come down on the far side, whoever falls to it. */
 const drop = (hard: boolean): number => (hard ? 6 : 4);
 /** The one on the far side of it, while there is anybody on hers. */
@@ -104,13 +104,19 @@ const HE_LEAVES = 40;
 
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket. */
 const held = (hard: boolean): number => (hard ? 5 : 3);
-/** What a ride with the line as it is drags him for, half of what it would land on him for; null with nobody's hand on her, or nothing on the line to ride with. */
-function drag({ es, s }: SpotAt): { readonly him: number; readonly n: number } | null {
-  const him = s.cards.length > 0 ? grabber(es, s) : null;
-  return him === null ? null : { him: him as number, n: Math.floor(landingOf(es, s, him as number).deals / 2) };
+/**
+ * What a ride with the line as it is drags him for, half of what it would land on him for; the health he loses by it, and
+ * what he bites her for: a tenth of that health, so never more than a tenth of what he has. Null with nobody's hand on her,
+ * or nothing on the line to ride with.
+ */
+function drag({ es, s }: SpotAt): { readonly him: number; readonly n: number; readonly loses: number; readonly bite: number } | null {
+  const him = s.cards.length > 0 ? grabber(es, s) : null, he = him === null ? null : enemyByUid(es, him);
+  if (he === null) return null;
+  const n = Math.floor(landingUntold(es, s, he.uid as number).deals / 2), loses = Math.min(he.hp, Math.max(0, n - he.block));
+  return { him: he.uid as number, n, loses, bite: Math.floor(loses / BITES[isHard(es) ? "hard" : "regular"]) };
 }
-/** What he bites her for as she drags him for so much. */
-const biteOf = (hard: boolean, dragged: number): number => Math.floor(dragged / (hard ? 10 : 20));
+/** One bitten off her for so much of his health. */
+const BITES = { hard: 10, regular: 20 } as const;
 
 /**
  * Where a landing on the row of holes comes to a stop: the Crawler whose hole it is, or null for an empty one; undefined
@@ -155,14 +161,13 @@ function level(s: LineState): boolean {
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
     says: (h) => `Landing costs ${held(h)} health. Ride on: he takes half the damage, and bites you.`,
-    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of that, though it fells him. Block stops the bite, and what gets through takes a Grip, as on any ride. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
-    more: (h) => `You needn't tear loose of him, and you keep the line. The bite is a ${h ? "tenth" : "twentieth"} of what he takes, and then he does what he shows; Block stops both.`,
+    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
+    more: (h) => `You needn't tear loose of him, and you keep the line. The bite is a ${h ? "tenth" : "twentieth"} of the health he loses and goes past Block, and then he does what he shows.`,
     name: "Drag him",
     thing: "furrow",
     sign: (h, at) => {
       const by = at === null ? null : drag(at);
-      const bite = by === null ? null : biteOf(h, by.n);
-      return figure(bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.n), costs(held(h))], { bad: bite !== null && bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
+      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.loses), costs(held(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
     },
     pays: [],
     allFight: true,
@@ -171,13 +176,12 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     does: (at, end) => {
       const by = end.t === "ride" ? drag(at) : null;
       if (by === null) return null;
-      const bite = biteOf(isHard(at.es), by.n);
-      return { n: by.n, foe: by.him, mark: strikes(by.n), says: `You drag him along: he takes ${by.n}${bite === 0 ? "" : `, and bites you for ${bite}`}.` };
+      return { n: by.loses, foe: by.him, mark: strikes(by.loses), takes: { foe: by.him, n: by.n }, costs: by.bite, says: `You drag him along: he takes ${by.loses}${by.bite === 0 ? "" : `, and bites you for ${by.bite}`}.` };
     },
     // He bites before the drag is done with him.
-    did: ({ es }, _, did) => {
-      placeHitsHer(es, biteOf(isHard(es), did.n));
-      placeHits(es, did.foe!, did.n);
+    did: (at, _, did) => {
+      placeCostsHer(at, did.costs!);
+      placeHits(at.es, did.foe!, did.takes!.n);
     },
     landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: held(isHard(es)), says: `With him on your jacket: you lose ${held(isHard(es))} health.` }),
     opens: ({ es, s }) => lineEnemyOp.apply(es, s, "grab", 1, theirs(es)[0] as EnemyUid),
@@ -474,7 +478,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     name: "Over go the pots",
     thing: "pots",
     sign: (_, at) => {
-      const each = at === null || at.s.cards.length === 0 ? 0 : landingOf(at.es, at.s, null, POTS).deals;
+      const each = at === null || at.s.cards.length === 0 ? 0 : landingUntold(at.es, at.s, null, POTS).deals;
       return figure(null, each === 0 ? [{ does: "strikes", n: HALF }, { does: "costs" }] : [strikes(each), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
     },
     allFight: true,

@@ -3,7 +3,8 @@
 import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
 import type { ActionDef, Difficulty, PatternDef, PatternSwap } from "../content.ts";
-import type { ActorRef } from "../ops.ts";
+import type { ActorRef, Effect } from "../ops.ts";
+import { fact } from "../fact.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -13,9 +14,10 @@ import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { caseHere } from "../run/jobs.ts";
 import { fixTold, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
-import { hasStatic } from "./triggers.ts";
+import { hasStatic } from "./in-force.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 import { hesitate } from "../ops/changeIntent.ts";
+import { hisHits } from "../ops/playsYours.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -245,12 +247,15 @@ export function refreshSwappedIntents(es: EncSim): void {
   refresh({ actor: "scene" }, es.enc.scene.intent);
 }
 
+/** A move as Hard makes it. */
+const asHard = fact((a: ActionDef): ActionDef => (a.hardEffect ? { ...a, effect: a.hardEffect } : a));
+
 /** The ActionDef for an id in a pattern, or HESITATE. */
 export function actionDef(pattern: PatternDef | null, id: ActionId, difficulty: Difficulty = "regular"): ActionDef {
   if (id === HESITATE.id) return HESITATE;
   const found = pattern?.actions.find((a) => a.id === id);
   if (found === undefined) throw new Error(`action ${id} is not in the pattern`);
-  return difficulty === "hard" && found.hardEffect ? { ...found, effect: found.hardEffect } : found;
+  return difficulty === "hard" ? asHard(found) : found;
 }
 
 /** The pattern of an enemy or the Scene. */
@@ -268,12 +273,25 @@ export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
   return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
 }
 
-/** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
-export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
-  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
-  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
-  return opsIn(action.effect).some((op) => op.op === "attack");
+const strikes = fact((effect: Effect): boolean => opsIn(effect).some((op) => op.op === "attack"));
+/** The words of a move that have him play cards of yours at you. */
+const borrows = fact((effect: Effect) => opsIn(effect).flatMap((op) => (op.op === "playsYours" ? [op] : [])));
+
+const NOTHING: Effect = [];
+/** What this enemy does at the end of this turn, as things stand: nothing where he was just let in (rule 54) or Hesitates (rule 57). */
+function doesNow(es: EncSim, e: EnemyState): Effect {
+  if (e.intent === null || e.intent.hesitate || e.justIn) return NOTHING;
+  return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect;
 }
+
+/** Whether this enemy attacks you at the end of this turn: what he does holds an attack, or cards of yours that hit in his hands. */
+export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
+  const does = doesNow(es, e);
+  return strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+}
+
+/** How many of your coming cards he plays at you at the end of this turn. */
+export const aboutToPlay = (es: EncSim, e: EnemyState): number => borrows(doesNow(es, e)).reduce((n, op) => n + op.n, 0);
 
 /**
  * Whether he swings at the end of this turn at all: at you, or at somebody here who is theirs to hit and not yours

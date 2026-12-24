@@ -317,6 +317,11 @@ export const voice = {
     const bays = Math.floor(breaks / step) - 2, late = seen(breaks) - breaks; breaks += late; yields(); if (A) { quiet = due(breaks + 2.2); if (stood) { stood = false; tore.stays = now(); wait(quiet - now(), stays) } }
     later(bays, (i) => { if (r() < 0.75) play('inside', { at: seen(step * i) + 0.04 * r(), k: 0.022 + 0.004 * i, rate: 1.15 - 0.03 * i, low: 1100, high: 150, p: p + 0.3 * (r() - 0.5), wet: 0 }) }); const was = shift; shift += (breaks - 0.36) / pace; play('shove', { at: 0.32, k: 0.5, rate: 0.9, wet: 0.6, high: 45 }); play('slam', { at: 0.42, k: 1.2, rate: 0.82, wet: 0.8 }); play('split', { at: 0.42, k: 1.25, rate: 0.72, wet: 0.7 }); play('buckles', { at: 0.52, k: 0.72, rate: 0.72, p, wet: 0.8 }); play('crushed', { at: 0.44, k: 1.25, rate: 0.95, wet: 0.7, high: 160 }); play('torn', { at: 0.5, k: 0.5, rate: 0.75, wet: 0.7 }); play('groan', { at: 0.8, k: 0.15, rate: 0.9, wet: 0.7 }); later(26, (i) => { const u = i / 26; play(r() < 0.2 ? 'stopped' : 'rap', { at: 0.62 + 1.5 * u ** 1.4 + 0.1 * r(), k: 0.24 * (1 - u) ** 1.2 * (0.3 + r()) + 0.02, p: r() * 2 - 1, wet: 0.4 }) }); shift = was; soon(breaks + 0.32, () => dips(0.09, 3.4, 0.36)); if (A && due() - ended < 1) stills(breaks)
   },
+  /** One half of him goes and the other fights on: his bays go out as at his end, he breaks as a ship does that is rammed, and all else goes on as it was */
+  halved(p = 0, step = 0.1, breaks = 0.9) {
+    if (!on) return; const at = seen(breaks); later(Math.floor(breaks / step) - 2, (i) => play('inside', { at: seen(step * i) + 0.04 * r(), k: 0.022 + 0.004 * i, rate: 1.15 - 0.03 * i, low: 1100, high: 150, p, wet: 0 }))
+    play('split', { at, k: 0.6, rate: 0.84, p: p * 0.6, wet: 0.5 }); play('slam', { at, k: 0.5, p: p * 0.6, wet: 0.6 }); play('buckles', { at: at + 0.09, k: 0.45, rate: 0.82, p, wet: 0.7 }); play('torn', { at: at + 0.08, k: 0.45, rate: 0.9, p, wet: 0.6 }); play('groan', { at: at + 0.5, k: 0.2, rate: 0.8, p, wet: 0.8 }); play('loose', { at: at + 0.8, k: 0.12, p, wet: 0.6 })
+  },
   // The three captains who hold the end of an act have an end of their own. `won` is the break in each of them, said with it and for the same second; what is before it climbs, what is after it falls, and 3 s after the last blow it is quiet. p: where he is; breaks: in so many seconds. The seconds are those of the picture (the look hand, 2026-12-23)
   /** The Carrier heels over, and flight after flight slides over his edge. After the break one of his flights comes home and dives through the gap, the next strikes the edge, and the engines of the last two cough and are out */
   slides(p = 0, breaks = 1.6) {
@@ -386,6 +391,8 @@ const FAR = {
   stopped: [['stopped', { k: 0.08, rate: 1.2, high: 500 }]], held: [['stopped', { k: 0.05, rate: 0.9, high: 300 }], ['inside', { at: 0.05, k: 0.06, rate: 1.2, low: 1200, high: 150 }]], in: [['inside', { k: 0.12, rate: 1.1, low: 1400, high: 110 }], ['loose', { at: 0.12, k: 0.03, high: 500 }]],
   // a flight runs dry, in the seconds of the picture (../pieces/ridges.js, OUT and TOGETHER): its engines cough and are out, one after another, each lower, and then its craft drift together and touch
   dries: [...[0, 1, 2, 3, 4].map((i) => ['rap', { at: 0.18 + 0.24 * i, k: 0.075 - 0.008 * i, rate: 0.72 - 0.07 * i, high: 180 }]), ['laid', { at: 1.75, k: 0.05, rate: 0.7, high: 200 }], ['laid', { at: 2.2, k: 0.06, rate: 0.6, high: 160 }]],
+  // on the map the other ship pushes one plate more into the last gap, far away, and it locks there (../board/gap.js): 24 times in a run, so it is low and soft
+  plate: [['shut', { k: 0.11, rate: 0.55, low: 700, high: 60 }], ['inside', { at: 0.05, k: 0.07, rate: 0.6, low: 600 }]],
   // four quick shots of a flight that goes through where a torpedo was, in the seconds of the picture (../pieces/boats.js, pass)
   sweeps: [0, 1, 2, 3].map((i) => ['rap', { at: 0.12 + 0.07 * i, k: 0.035 + 0.012 * i, rate: 1.45 + 0.08 * i, high: 500 }]),
   // a torpedo of hers: armor throws it off, or it is in him. His strikes her as hard

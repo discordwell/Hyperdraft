@@ -113,7 +113,7 @@ export const actGoes = (name: string): false | 'goes' => (actNamed(name) === nul
  * Builds him on `kit`: `root` holds what flies and what he has let go of, `mover` carries him about, `close` keeps his
  * raised hand in by his head. `finish` closes a piece's shape in his own gloss.
  */
-export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight; /** How afraid he is, 0 to 1. */ readonly fear?: () => number }): Hero {
+export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight; /** How afraid he is, 0 to 1. */ readonly fear?: () => number; /** How far his eyes are on what he keeps still, and how far he looks away from it, each 0 to 1. */ readonly gaze?: () => number; readonly away?: () => number }): Hero {
   const { body, joint, hand, root, mover, close } = kit;
   const legs: Piece[] = [], feet: Piece[] = [];
   for (const side of sides) {
@@ -211,8 +211,16 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     if (f === 0) eyes.scale.y = min(1, eyes.scale.y);
     else cowers(f, time);
     look(kit.sight(), time);
+    watches(kit.gaze?.() ?? 0, kit.away?.() ?? 0);
     if (no > 0) refuses(no);
   };
+  /** On what stands still while he looks at it: his head goes out to it and is still too (`on`), and turns off it (`off`). */
+  function watches(on: number, off: number): void {
+    head.rotation.set(mix(head.rotation.x, .04, on), mix(head.rotation.y, .42, on) - .75 * off, mix(head.rotation.z, -.09, on));
+    head.position.x = 4 * on;
+    head.position.y = mix(head.position.y, 31, on);
+    eyes.scale.y *= 1 + .12 * on;
+  }
   /** His No by `f` (no.ts): his empty palms out to the lens on both sides of him, his shoulders up and his head on one side. */
   function refuses(f: number): void {
     suit.position.y += 2 * f;

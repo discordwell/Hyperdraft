@@ -6,6 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { block, hit, move, word } from "../content/foes/rows.ts";
 import type { Act, FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
 import { boardsAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
+import { playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { foeTraitsSay, foeWordRow } from "../mechanics/train/foe-words/table.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "../mechanics/train/foes.ts";
 import { carHit, hitLanded, hitWords } from "../mechanics/train/hits.ts";
@@ -14,6 +15,7 @@ import { ctxOf } from "../mechanics/train/port.ts";
 import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { trainObserve } from "../mechanics/train/view.ts";
+import { endsAsSaid } from "./helpers/ahead.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
@@ -258,7 +260,7 @@ describe("the foes' words on the train", () => {
     ]);
     const hctx = ctxOn(hang, { flatcars: 3 });
     couple(hctx, hang, [1, 2]);
-    enemyOpApply(hctx, "hook", 0, 101);
+    enemyOpApply(hctx, "hook:rear", 0, 101);
     hang.foes[1]!.hp = 0;
     hang.log = [];
     settleFoes(hctx);
@@ -281,6 +283,43 @@ describe("the foes' words on the train", () => {
     expect(enemyOpText("light:hardest", 0)).toBe("sets the carriage that hit hardest in your last pass alight");
   });
 
+  it("the carriage that gained the most Block in the last pass: the back one of those tied, and the back one where none did or no pass is known", () => {
+    const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
+    const ctx = ctxOn(f, { flatcars: 5 });
+    couple(ctx, f, [1, 2, 3, 4]);
+    const reads = (lastBlock: Record<string, number> | undefined): number | null => (lastBlock === undefined ? delete ctx.s.lastBlock : (ctx.s.lastBlock = lastBlock), foesCar(ctx, "blocker", null));
+    expect(reads({ "1": 4, "2": 9, "3": 2 })).toBe(2);
+    expect(reads({ "1": 9, "2": 9, "3": 2 })).toBe(2);
+    expect(reads({})).toBe(4);
+    // A fight saved before the Block was kept, or its first turn.
+    expect(reads(undefined)).toBe(4);
+    // One that is gone, and one about to burn up, are not there to be named.
+    expect(reads({ "3": 6, "9": 40 })).toBe(3);
+    ctx.s.alight = { "3": 1 };
+    expect(reads({ "3": 6, "1": 2 })).toBe(1);
+    // In the foes' turn it is the one it was as the turn began, wherever it stands by then.
+    ctx.s.alight = {};
+    ctx.s.turn.lineup = [1, 2, 3, 4];
+    ctx.s.cars = { "1": 4, "2": 3, "3": 2, "4": 1 };
+    expect(reads({ "2": 9 })).toBe(3);
+  });
+
+  it("the hook takes the carriage its word names: the back one, or the one that gained the most Block", () => {
+    const after = (word: string, lastBlock: Record<string, number>): readonly [readonly number[], readonly number[]] => {
+      const f = fakeFight([{ key: "hangman", hp: 90, at: "alongside", role: "hangman" }, { key: "hook_car", hp: 30, at: "alongside", role: "hook" }]);
+      const ctx = ctxOn(f, { flatcars: 4 });
+      couple(ctx, f, [1, 2, 3]);
+      ctx.s.lastBlock = lastBlock;
+      enemyOpApply(ctx, word, 0, 101);
+      return [coupledFlatcars(ctx), ctx.s.hook];
+    };
+    expect(after("hook:rear", { "1": 9 })).toEqual([[1, 2], [3]]);
+    expect(after("hook:blocker", { "1": 9 })).toEqual([[2, 3], [1]]);
+    expect(after("hook:blocker", {})).toEqual([[1, 2], [3]]);
+    // Which carriage is the move's to say, so a move that says none is refused.
+    expect(() => enemyOpApply(ctxOn(fakeFight()), "hook", 0, 100)).toThrow();
+  });
+
   it("a word that names a carriage follows it in the foes' turn: the front one as the turn began, wherever it stands", () => {
     const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
     const ctx = ctxOn(f);
@@ -289,7 +328,7 @@ describe("the foes' words on the train", () => {
     ctx.s.cars = { "1": 3, "2": 2, "3": 1 };
     enemyOpApply(ctx, "light:front", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 1 });
-    expect([foesCar(ctx, "rear", null), foeWordRow("hook").names!(ctx, { n: 0, by: null, car: null }, [])]).toEqual([1, 1]);
+    expect([foesCar(ctx, "rear", null), foeWordRow("hook").names!(ctx, { n: 0, by: null, car: "rear" }, [])]).toEqual([1, 1]);
   });
 
   // Regression: the second of two Rustlers climbed onto a carriage that wore no brackets, for the first had just knocked off
@@ -309,7 +348,7 @@ describe("the foes' words on the train", () => {
   });
 
   // Regression: the carriages about to burn up still counted in your turn, so a Cow Tipper's brackets were on one of them and
-  // it climbed onto another, and a Notice Imp's bill said more than it took.
+  // it climbed onto another, and a Notice Man's bill said more than it took.
   it("a foe's brackets and its bill leave out the carriages that burn up as the turn ends", () => {
     const f = fakeFight([{ key: "rustler", hp: 30, at: "aboard" }]);
     const ctx = ctxOn(f, { flatcars: 4 });
@@ -333,20 +372,22 @@ describe("the foes' words on the train", () => {
     expect(enemyOpText("drag", 2)).toBe("adds 2 Drag to your train");
     expect(enemyOpText("board:rear", 0)).toBe("climbs aboard your back carriage, or the carriage nearest it");
     expect(enemyOpText("board:third", 0)).toBe("climbs aboard your third carriage, or the carriage nearest it");
-    expect(enemyOpText("hook", 0)).toBe(`takes your back carriage off the train and holds it until it falls, and the foe it works for gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage held`);
-    for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
+    // Regression (2026-12-23): "the foe it works for gains 1 Strength" was said of a Vulture's too, and it works for nobody.
+    expect(enemyOpText("hook:rear", 0)).toBe(`takes your back carriage off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`);
+    expect(enemyOpText("hook:blocker", 0)).toBe(`takes the carriage that gained the most Block in your last pass, or your back one if none did, off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`);
+    for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook:rear", "hook:blocker", "pull", "town", "light:front", "light:hardest"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
   });
 });
 
 // ---- promise 15: the Town's words ----------------------------------------------------------------------------------
 
 describe("promise 15: no rule activates on an announced turn, and no count on the screen counts down", () => {
-  it("promise 15: the Company Town's words say both of its ways, and no word of a foe's counts down", () => {
+  it("promise 15: the Company Town's words say all it does, and no word of a foe's counts down", () => {
     const town = enemyOpText("town", 8);
     expect(town).toContain("builds a model");
-    expect(town).toContain("it hits you and your back carriage for 8 instead");
+    expect(town).toContain("if fewer than two stand, and hits you and your back carriage for 8");
     const words = [
-      ...["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"].map((ev) => enemyOpText(ev, 3)),
+      ...["drag", "board:rear", "board:front", "board:third", "hook:rear", "hook:blocker", "pull", "town", "light:front", "light:hardest"].map((ev) => enemyOpText(ev, 3)),
       ...["car:rear", "car:front", "car:third", "car:mine"].map((flag) => hitWords(flag)!),
     ];
     for (const w of words) expect(w).not.toMatch(/\bturns?\b|\bcount(?:s|ing)? ?down\b|\bin \d+\b|\bnext\b/i);
@@ -406,7 +447,7 @@ describe("promise 20: felling the Company Town ends the fight, its models leave 
 
   // Regression: its models cost it nothing and stand in the way, so a train that felled one a turn met the next for ever,
   // and a fight with the Town ran thirty turns and more.
-  it("the Town pays for each model out of its own health, so felling them fells it; with too little left for the next, it shells", () => {
+  it("the Town pays for each model out of its own health, so felling them fells it; with too little left for the next, it builds none", () => {
     const f = fakeFight([{ key: "company_town", hp: 60, at: "alongside", role: "town" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2]);
@@ -420,24 +461,38 @@ describe("promise 20: felling the Company Town ends the fight, its models leave 
     fellAll();
     // The third would be 28 and it has 22.
     enemyOpApply(ctx, "town", 8, 100);
-    expect([town(), standing(f, "town_model"), f.hp]).toEqual([22, 0, 72]);
+    expect([town(), standing(f, "town_model")]).toEqual([22, 0]);
   });
 
-  it("the Town builds while fewer than two models stand, each bigger by the number built; else it shells Daisy and the back carriage", () => {
+  it("the Town builds while fewer than two models stand, each bigger by the number built, and shells Daisy and the back carriage whether it builds or not", () => {
     const f = fakeFight([{ key: "company_town", hp: 120, at: "alongside", role: "town" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2]);
     enemyOpApply(ctx, "town", 8, 100);
     enemyOpApply(ctx, "town", 8, 100);
     expect(f.foes.filter((x) => x.key === "town_model").map((x) => x.hp)).toEqual([16, 22]);
-    expect(ctx.s.built).toBe(2);
+    // The first shell took the back carriage, and the second the one that was then the last.
+    expect([ctx.s.built, f.hp, f.discard]).toEqual([2, 80 - 16, [2, 1]]);
     enemyOpApply(ctx, "town", 8, 100);
-    expect(f.hp).toBe(72);
-    expect(ctx.s.cars["2"]).toBeUndefined();
-    expect(f.discard).toEqual([2]);
+    expect([ctx.s.built, f.hp]).toEqual([2, 80 - 16 - 16]);
     f.foes.find((x) => x.key === "town_model")!.hp = 0;
     enemyOpApply(ctx, "town", 8, 100);
     expect(f.foes.filter((x) => x.key === "town_model").map((x) => x.maxHp)).toEqual([16, 22, 28]);
+  });
+
+  it("the Town that mends brings every model still standing back to full health out of its own as it moves, but not on a turn nobody works for it", () => {
+    const mends = (idle: number): number[] => {
+      const f = fakeFight([{ key: "company_town", hp: 120, at: "alongside", role: "town" }]);
+      const base = ctxOn(f);
+      const ctx: TrainCtx = { ...base, foe: (key) => (key === "company_town" ? { ...FOE_DATA["company_town"]!, mends: true } : base.foe(key)) };
+      enemyOpApply(ctx, "town", 8, 100);
+      ctx.port.hit(101, 10, 1, true);
+      if (idle > 0) ctx.s.fight.notes["idle"] = idle;
+      enemyOpApply(ctx, "town", 8, 100);
+      return f.foes.map((x) => x.hp);
+    };
+    expect([mends(0), mends(9)]).toEqual([[120 - 16 - 10 - 22, 16, 22], [120 - 16, 6]]);
+    expect(foeTraitsSay({ at: "alongside", mends: true }, () => "")).toEqual(["As it moves, it mends each model still standing, out of its own health."]);
   });
 });
 
@@ -493,8 +548,8 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     ]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2]);
-    enemyOpApply(ctx, "hook", 0, 101);
-    enemyOpApply(ctx, "hook", 0, 101);
+    enemyOpApply(ctx, "hook:rear", 0, 101);
+    enemyOpApply(ctx, "hook:rear", 0, 101);
     expect(ctx.s.hook).toEqual([2, 1]);
     expect(Object.keys(ctx.s.cars).filter((k) => ctx.s.cars[k] !== undefined)).toEqual([]);
     expect(strengthOf(f, 100)).toBe(2 * ctx.t.hangmanStep);
@@ -521,7 +576,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     ]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2]);
-    enemyOpApply(ctx, "hook", 0, 101);
+    enemyOpApply(ctx, "hook:rear", 0, 101);
     f.foes[0]!.hp = 0;
     f.log = [];
     settleFoes(ctx);
@@ -539,7 +594,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     ]);
     const ctx = ctxOn(f, { flatcars: 4, tuning: { hook: "flatcar" } });
     couple(ctx, f, [1, 2]);
-    enemyOpApply(ctx, "hook", 0, 101);
+    enemyOpApply(ctx, "hook:rear", 0, 101);
     expect(ctx.s.flatcars).toBe(3);
     ctx.port.hit(101, 25, 1, true);
     settleFoes(ctx);
@@ -601,17 +656,30 @@ describe("a foe that becomes another as it falls (the Devil, aboard)", () => {
     expect(won.screen.screen).not.toBe("encounter");
   });
 
+  // Regression (a look at the Devil on Hard, 2026-12-23): the turn that felled him on his horse said nothing of what comes
+  // after, and he came to stand on the only carriage the train had.
+  it("the turn that fells it says who comes, with how much health and on which carriage; so does a card held over it", () => {
+    const held = fightWith(game, { foes: "second", hand: ["headbutt"], cars: ["brace", "brace"] });
+    const front = seen(game, held.s).enemies[0]!.uid as number;
+    expect(playAhead(game, held.s, `play:${held.hand[0]!}:e${front}`, "")!.arrives).toMatchObject([{ key: "second_half", came: 30, on: 2 }]);
+    const guns = gameWith({ rivet_gun: { coupled: [strike] } }, {}, game);
+    const { s } = fightWith(guns, { foes: "second", hand: [], cars: ["brace", "rivet_gun"] });
+    const { said, state } = endsAsSaid(guns, s, ":hb");
+    expect(said.arrives).toMatchObject([{ key: "second_half", came: 30, on: 2 }]);
+    expect(Object.keys(trainIn(state, guns).boarders)).toEqual(["2"]);
+  });
+
   it("so its fall is not said to win the fight, and its badge says what comes", () => {
     const { s } = fightWith(game, { foes: "second", hand: [] });
     expect(endsTheFight(ctxOf(read(s, game), trainIn(s, game)))).toEqual([]);
-    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls, the fight isn't over."]);
+    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls, the fight isn't over: it climbs aboard your back carriage with 30 health."]);
   });
 });
 
 // ---- a hook of a foe's own -------------------------------------------------------------------------------------------
 
 describe("a foe whose hook keeps carriages for another (Her Hook)", () => {
-  const [take, wait] = [move("Take", null, [word("hook")]), move("Wait", null, [block(1)])];
+  const [take, wait] = [move("Take", null, [word("hook:rear")]), move("Wait", null, [block(1)])];
   const game = gameWith(
     { headbutt: { cost: 0, played: [{ do: "hit", n: 40 }] } },
     {},
@@ -657,41 +725,47 @@ describe("a foe whose hook keeps carriages for another (Her Hook)", () => {
 
   it("says so on its badge, by the other's name", () => {
     expect(foeTraitsSay({ at: "alongside", keeps: "widow" }, () => "the Widow")).toEqual([`It holds each carriage it takes until it falls, and the Widow has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.`]);
+    // Regression (the Vultures' own hook, 2026-12-23): "the foe it works for" was said of a bird that works for itself.
+    expect(foeTraitsSay({ at: "alongside", keeps: "vulture" }, () => "a Vulture")[0]).toContain("every Vulture has");
   });
 });
 
-// ---- a foe a card can't fell -----------------------------------------------------------------------------------------
+// ---- a foe that moves twice -----------------------------------------------------------------------------------------
 
-describe("a foe that clings to the carriage it stands on (the Devil, aboard)", () => {
-  const game = gameWith(
-    { headbutt: { cost: 0, played: [{ do: "hit", n: 40 }], coupled: [{ do: "hit", n: 1 }] }, buckshot: { cost: 0, played: [{ do: "hit", n: 40, to: "all" }] } },
-    {},
-    gameOfFoes({ rider: { name: "Rider", role: "boss", hp: 60, data: { at: "aboard", clings: true }, first: move("Climb", null, [word("board:rear")]), cycle: [move("Hit", "fist", [hit(5)])] } }),
-  );
-  const start = fightWith(game, { foes: "second", hand: ["headbutt", "headbutt"], cars: ["headbutt", "brace"], draw: ["headbutt", "headbutt", "buckshot"] });
-  const hp = (at: GameState): number => seen(game, at).enemies[0]!.hp;
-  const butts = (at: GameState): number[] => seen(game, at).hand.filter((h) => h.name === "Headbutt").map((h) => h.uid as number);
-  const foe = seen(game, start.s).enemies[0]!.uid as number;
+describe("a foe that makes two moves each turn (the Devil)", () => {
+  const cycle = [move("Ride", "club", [hit(5)], 2), move("Reach", "reach", [hit(9)]), move("Rest", null, [block(3)])] as const;
+  const rows = {
+    rider: { name: "Rider", role: "boss", hp: 90, data: { at: "alongside", twice: true }, cycle: [...cycle] },
+    walker: { name: "Walker", role: "boss", hp: 90, data: { at: "alongside" }, cycle: [move("Kick", "club", [hit(1)])] },
+  } as const;
+  const fielding = (room: readonly (keyof typeof rows)[]) => gameWith({ headbutt: { cost: 0, coupled: [{ do: "hit", n: 1 }] } }, {}, gameOfFoes(rows, room));
+  const [game, pair] = [fielding(["rider"]), fielding(["rider", "walker"])];
+  const start = (g = game) => fightWith(g, { foes: "second", hand: ["headbutt", "brace"], cars: ["headbutt", "headbutt"], draw: ["brace", "brace", "brace", "brace", "brace"] }).s;
+  const shows = (s: GameState): string | undefined => seen(game, s).enemies[0]!.intent?.name;
 
-  it("is left at 1 health by any card played, past its Block and Flagged too, and felled by a carriage", () => {
-    const on = endTurn(start.s, "", game).state;
-    expect(hp(on)).toBe(59);
-    const flagged = edit(on, (es) => void ((es.enc.enemies[0]!.statuses as Record<string, number>)["exposed"] = 2), game);
-    const [a, b] = butts(flagged);
-    const one = play(flagged, a!, foe, game).state;
-    expect(hp(one)).toBe(1);
-    expect(hp(play(one, b!, foe, game).state)).toBe(1);
-    const all = seen(game, one).hand.find((h) => h.name === "Buckshot")!.uid as number;
-    expect(hp(play(one, all, null, game).state)).toBe(1);
-    const [ended, pulled] = [endTurn(one, "", game), endTurn(one, ":hb", game)];
-    expect([ended, pulled].map((x) => x.state.screen.screen)).not.toContain("encounter");
-    // The turn's pass comes after the foes have moved, and a Highball's before.
-    expect([ended, pulled].map((x) => x.events.some((b) => b.block === "enemyTurn"))).toEqual([true, false]);
+  it("makes the move it shows and the next of its order, with the Strength of the first, and shows the one after, whatever the lever does", () => {
+    const s = start();
+    expect(shows(s)).toBe("Ride");
+    const after = ["", ":hb", ":wo"].map((p) => endTurn(s, p, game).state);
+    expect(after.map((x) => [s.run.hp - x.run.hp, shows(x)])).toEqual(Array(3).fill([5 + 9 + 2, "Rest"]));
+    // Rest, and Ride again at 7.
+    const then = endTurn(after[0]!, "", game).state;
+    expect([after[0]!.run.hp - then.run.hp, shows(then)]).toEqual([5 + 2, "Reach"]);
   });
 
-  it("falls to a card while it stands on none", () => {
-    const [a, b] = butts(start.s);
-    expect(play(play(start.s, a!, foe, game).state, b!, foe, game).state.screen.screen).not.toBe("encounter");
+  it("is told before the turn is ended: both moves with their numbers, before the next foe's", () => {
+    const s = start(pair);
+    const [rider, walker] = seen(pair, s).enemies.map((e) => e.uid as number);
+    for (const p of ["", ":hb", ":wo"]) {
+      const a = turnAhead(pair, s, p)!;
+      expect(a.acts.map((x) => [x.foe, x.move?.name ?? null, x.hits.map((h) => h.amount)])).toEqual([[rider, null, [5]], [rider, "Reach", [11]], [walker, null, [1]]]);
+      expect(a.acts[1]!.move!.parts).toEqual([expect.objectContaining({ part: "hit", perHit: 11 })]);
+      expect(a.daisy.n).toBe(endTurn(s, p, pair).state.run.hp);
+    }
+  });
+
+  it("says so on its badge", () => {
+    expect(foeTraitsSay({ at: "alongside", twice: true }, () => "")).toEqual(["It makes two moves each turn."]);
   });
 });
 

@@ -4,7 +4,7 @@ import { NOTHING } from "../../../../packages/shell/src/cinema/sight.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { actNamed } from "./acts.ts";
 import { makeCast } from "./cast.ts";
-import { Piece, gloss, ink, navy, plum, steel, white } from "./kit.ts";
+import { Piece, gloss, ink, plum, white } from "./kit.ts";
 import { MOTIONS, READY } from "./motions.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { ROOM, type Room } from "./places.ts";
@@ -27,7 +27,6 @@ export type Set = {
   /** The hair on the back of his head, which no fight sees and so he is built without. */
   readonly mane: THREE.Object3D;
   readonly crowd: THREE.Group;
-  readonly cage: THREE.Group;
   /** The eye straight before them, and the one that stands where the shot has it. */
   readonly flat: THREE.OrthographicCamera;
   readonly eye: THREE.PerspectiveCamera;
@@ -38,27 +37,11 @@ export type Set = {
 };
 type Lamps = { readonly sky: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly key: THREE.DirectionalLight; readonly spark: THREE.PointLight; /** As every picture has them. */ readonly own: { readonly sky: number; readonly rim: number; readonly key: number; readonly from: THREE.Vector3 } };
 
-/** The cage as a figure one unit tall: its front bars apart from its back ones, so that what is in it stands between. */
-function makeCage(material: THREE.Material): THREE.Group {
-  const cage = new Piece();
-  const wide = 92, high = 100, deep = 26;
-  for (const z of [-deep, deep]) {
-    for (let k = 0; k < 5; k++) cage.shape(steel, new THREE.CylinderGeometry(3.4, 3.4, high, 14), (k / 4 - .5) * (wide - 6), 0, z);
-    for (const side of [-1, 1]) cage.box(navy, 0, side * (high / 2 - 4), z, wide + 6, 9, 9);
-  }
-  for (const side of [-1, 1]) for (const up of [-1, 1]) cage.box(navy, side * (wide / 2), up * (high / 2 - 4), 0, 9, 9, deep * 2);
-  cage.finish(material);
-  cage.scale.setScalar(.01);
-  const root = new THREE.Group();
-  root.add(cage);
-  return root;
-}
-
 export const castHim = (): Set["him"] => makeCast("hero", true);
 export const castThing = (): Set["thing"] => makeCast("enemy/hall_moth");
 
 export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
-  const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss(), cage = makeCage(material);
+  const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss();
   light(scene, { rim: 0xbdfff6, key: 0xfff0e4 });
   const sky = scene.children.find((one) => one instanceof THREE.HemisphereLight)!, [rim, key] = scene.children.filter((one) => one instanceof THREE.DirectionalLight) as [THREE.DirectionalLight, THREE.DirectionalLight];
   // Always there, so that no shader is made anew for a picture that lights it.
@@ -80,9 +63,9 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   // Never drawn: there when the shaders are made, so that the first shape in one colour (`shadeOf`) waits for none.
   const plain = new THREE.Mesh(new THREE.BufferGeometry(), shadeOf([0, 0xffffff]));
   plain.visible = false;
-  scene.add(him.root, crowd, cage, spark, plain);
+  scene.add(him.root, crowd, spark, plain);
   return {
-    scene, him, thing, lids, gasp, mane, crowd, cage, material, built: new Map(),
+    scene, him, thing, lids, gasp, mane, crowd, material, built: new Map(),
     flat: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), eye: new THREE.PerspectiveCamera(40, WIDE / HIGH, .02, 60),
     lamps: { sky, rim, key, spark, own: { sky: sky.intensity, rim: rim.intensity, key: key.intensity, from: key.position.clone() } },
   };
@@ -107,7 +90,6 @@ export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -
   set.mane.visible = false;
   him.sees?.(NOTHING);
   set.crowd.clear();
-  set.cage.visible = false;
   return shot.staged === null ? act(set, card, shot) : staged(set, shot.staged);
 }
 
@@ -119,7 +101,7 @@ const CLEAR: Room = { ...ROOM, cage: [-3, -2] };
 
 /** Stands him and what is with him as the picture wants them; which way he faces in it. */
 function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
-  const { him, thing, cage, flat: camera, crowd } = set;
+  const { him, thing, flat: camera, crowd } = set;
   const name = `beast_${card}`, row = actNamed(name)!, stand = row.stand ?? MOTIONS[row.motion].stand;
   const face = stand === "behind" || stand === "end" || stand === "door" || (row.motion === "selfie" && stand !== "cage") ? -1 : 1;
   const room = stand === "cage" || stand === "door" ? ROOM : CLEAR;
@@ -142,16 +124,14 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
     it.position.set(left + side(across) * wide, top - down * high, z);
     it.scale.setScalar(tall * high);
   };
-  cage.visible = shot.cage !== null;
-  if (shot.cage !== null) put(cage, shot.cage, head.z - .1);
-  const scared = shot.kind === "scare", asleep = shot.kind === "calm";
+  const scared = shot.kind === "scare";
   thing.animate(scared ? .12 : 1.2, scared ? 1 : 0, 0);
-  set.lids.visible = asleep;
-  set.gasp.visible = !asleep && shot.kind !== "block";
+  set.lids.visible = false;
+  set.gasp.visible = shot.kind !== "block";
   shot.things.forEach((at, k) => {
     const one = thing.root.clone();
-    put(one, at, shot.cage !== null ? head.z - .1 - .02 * k : head.z + (shot.before ? .9 : -.9 - .1 * k));
-    one.rotation.z = face * (scared ? .3 - .22 * k : asleep ? -.35 : k * .1);
+    put(one, at, head.z - .9 - .1 * k);
+    one.rotation.z = face * (scared ? .3 - .22 * k : k * .1);
     crowd.add(one);
   });
   return { face, eye: camera };
@@ -232,6 +212,8 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     stood(one, moth.at, moth.tall, moth.turn, moth.shade);
     crowd.add(one);
   }
+  // The flash of a blow is in the coat all of them share: out, or whoever is thrown makes every one of them white.
+  thing.animate(.5, 0, 0);
   for (const { name, at, size = 1, turn, shade } of shot.things ?? []) {
     const one = new THREE.Group().add(thingOf(set, name));
     stood(one, at, size * UNIT, turn, shade);

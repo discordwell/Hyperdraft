@@ -10,7 +10,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { onOne, signOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { comesSaid, endingOf, laysBack } from "../fight.tsx";
+import { comesSaid, endingOf, energyAfter, laysBack } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -139,7 +139,7 @@ it("a card can be taken back after a foe has turned its move for it", () => {
   if (!r.ok) throw new Error(r.reason);
   const now = client.engine.observe(r.state).screen;
   expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
-  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+  expect(client.engine.undoable(attack.action, r.log, state)).toBe(true);
 });
 
 it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
@@ -187,6 +187,22 @@ it("ends no turn by a press on words that count a card still in hand: the card i
   };
   expect(press(["play:1"])).toEqual(["no press", "no turn ended", "laid back"]);
   expect(press([])).toEqual([]);
+});
+
+// A judge of the films, 2026-12-24: a held card did not say what it leaves of the energy.
+it("says of a held card the energy the fight then has", () => {
+  let said = 0;
+  for (const state of [room(["salt", "fold", "wake", "comet", "dust", "spark"]), withEnergy(room(["fold", "wake", "salt"], { foes: [30, 9] }), 2)]) {
+    const obs = client.engine.observe(state), was = encounterOf(obs)!, m = { obs, view: { encounter: { energy: was.energy } } } as unknown as Parameters<typeof energyAfter>[0];
+    for (const h of was.hand) {
+      const keys = obs.legal.flatMap((l) => (l.action.t === "play" && l.action.card === h.uid ? [l.key] : []));
+      const then = keys.map((key) => { const r = client.engine.step(state, key as unknown as ActionKey); return r.ok && r.state.screen.screen === "encounter" ? r.state.screen.enc.player.energy : null; });
+      const says = energyAfter(m, h.uid as unknown as number, keys);
+      if (says === null) expect(then.every((n) => n === was.energy) || new Set(then).size > 1 || keys.length === 0, h.name).toBe(true);
+      else { expect(then, h.name).toEqual(keys.map(() => says)); said++; }
+    }
+  }
+  expect(said).toBeGreaterThan(5);
 });
 
 // From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
@@ -390,6 +406,15 @@ it("says in one place what 1 energy is worth, on every energy, and lights what i
   expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
   // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
   expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
+});
+
+// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
+it("keeps End turn in the window with the longer count of Double Wick over it", () => {
+  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
+  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
+  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
+  expect(html).toMatch(/justify-self:end;min-width:100%/);
+  expect(html).toContain("1–2</b>");
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {

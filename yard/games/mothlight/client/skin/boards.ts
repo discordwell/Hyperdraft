@@ -127,18 +127,18 @@ function nameBoard(is: "dark" | "lit" | "off"): Drawn {
 /** A round one, for a sign or two letters: a port with a brass ring. */
 const port = (): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><defs><linearGradient id="b" x2=".3" y2="1"><stop stop-color="${brass.light}"/><stop offset=".45" stop-color="${brass.base}"/><stop offset="1" stop-color="${brass.dark}"/></linearGradient><linearGradient id="a" x2=".2" y2="1"><stop stop-color="#2f5288"/><stop offset="1" stop-color="#10224a"/></linearGradient></defs><circle cx="30" cy="32" r="27" fill="#1d1118"/><circle cx="30" cy="29.500" r="27" fill="url(#b)" stroke="#2a1716"/><circle cx="30" cy="29.500" r="22" fill="#08102a"/><circle cx="30.800" cy="30.600" r="21.500" fill="url(#a)"/></svg>`;
 
-/** A plank whose place is only stretched: what is picked of two or three, on a page that stands before any script does. */
-function way(lit: boolean): Drawn {
+/** A plank whose place is only stretched: what the deals lie on. */
+function plate(): Drawn {
   const w = 480, h = 96, roll = rolls(29), d = sawn(w, h - 5, roll, 1.8);
   let deep = "";
   for (let y = 9; y < h - 9; y += 9 + roll() * 6) { const a = roll() * 5 - 2.5; deep += `M0 ${f(y)}C${f(w * 0.3)} ${f(y + a)} ${f(w * 0.6)} ${f(y - a)} ${w} ${f(y + a * 0.6)}`; }
-  const nail = (x: number, y: number): string => `<circle cx="${x}" cy="${y + 1}" r="3.900" fill="${HOLE}"/><circle cx="${x}" cy="${y}" r="3.200" fill="${lit ? brass.base : DRY.nail}"/><circle cx="${x - 1}" cy="${y - 1}" r="1.300" fill="${lit ? brass.light : DRY.glint}"/>`;
+  const nail = (x: number, y: number): string => `<circle cx="${x}" cy="${y + 1}" r="3.900" fill="${HOLE}"/><circle cx="${x}" cy="${y}" r="3.200" fill="${DRY.nail}"/><circle cx="${x - 1}" cy="${y - 1}" r="1.300" fill="${DRY.glint}"/>`;
   const two = (x: number): string => nail(x, 13) + nail(x, h - 18);
   return {
     w, h, left: two(12), right: two(w - 12),
-    defs: `<linearGradient id="a" x2="0" y2="1"><stop stop-color="${DRY.top}"/><stop offset=".6" stop-color="${DRY.mid}"/><stop offset="1" stop-color="${DRY.low}"/></linearGradient><linearGradient id="l"><stop stop-color="#ffb45e" stop-opacity="${lit ? 0.13 : 0.07}"/><stop offset=".6" stop-color="#ffb45e" stop-opacity="${lit ? 0.09 : 0}"/><stop offset="1" stop-color="#ffb45e" stop-opacity="${lit ? 0.06 : 0}"/></linearGradient><linearGradient id="e"><stop stop-color="${lit ? "#ffe3b0" : "#c98f60"}"/><stop offset="1" stop-color="${lit ? "#e0a052" : "#7d5642"}"/></linearGradient><clipPath id="c"><path d="${d}"/></clipPath>`,
+    defs: `<linearGradient id="a" x2="0" y2="1"><stop stop-color="${DRY.top}"/><stop offset=".6" stop-color="${DRY.mid}"/><stop offset="1" stop-color="${DRY.low}"/></linearGradient><linearGradient id="l"><stop stop-color="#ffb45e" stop-opacity="0.07"/><stop offset=".6" stop-color="#ffb45e" stop-opacity="0"/></linearGradient><linearGradient id="e"><stop stop-color="#c98f60"/><stop offset="1" stop-color="#7d5642"/></linearGradient><clipPath id="c"><path d="${d}"/></clipPath>`,
     body: `<path d="${d}" transform="translate(0 4.500)" fill="#1a1016"/><path d="${d}" fill="url(#a)"/>
-    <g clip-path="url(#c)" fill="none"><path d="${deep}" stroke="${DRY.grain}" stroke-opacity=".5" stroke-width="1.500"/><rect width="${w}" height="${h}" fill="url(#l)"/><path d="${d}" transform="translate(0 1)" stroke="url(#e)" stroke-width="${lit ? 4 : 2.6}" stroke-opacity=".9"/><path d="M0 ${h - 6.5}H${w}" stroke="${HOLE}" stroke-width="4" stroke-opacity=".5"/></g>`,
+    <g clip-path="url(#c)" fill="none"><path d="${deep}" stroke="${DRY.grain}" stroke-opacity=".5" stroke-width="1.500"/><rect width="${w}" height="${h}" fill="url(#l)"/><path d="${d}" transform="translate(0 1)" stroke="url(#e)" stroke-width="2.6" stroke-opacity=".9"/><path d="M0 ${h - 6.5}H${w}" stroke="${HOLE}" stroke-width="4" stroke-opacity=".5"/></g>`,
   };
 }
 
@@ -162,11 +162,14 @@ const buttons = (at: string, on: string): string => `
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;
 
 const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), .story-row [data-control="rules"], ${PANEL} :is(${SIGN})`;
-const PLAINS = [".harbour nav button", ".shore button.quiet", ".road-quiet", '.story button:not([data-control="rules"])', ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
-const ONES = [".harbour nav button.first", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`].join(", ");
+const ASKS = '[data-control="why-lost"], [data-control="why-lost-show"]';
+/** Undo on a last page, which leads back into the fight. */
+const BACK = '[data-region="ending"] [data-control="undo"]';
+const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", '.story button:not([data-control="rules"])', ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
+const ONES = [".harbour nav button[data-lit]", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`].join(", ");
 
 export const BOARD_CSS = `
-:root { --board: ${ends(nameBoard("dark"), 30)}; --board-lit: ${ends(nameBoard("lit"), 30)}; --board-off: ${ends(nameBoard("off"), 30)}; --board-way: ${ends(way(false), 40)}; --board-way-lit: ${ends(way(true), 40)}; --board-pin: ${urlOf(PIN)}; --board-ear: ${urlOf(EAR)}; --board-port: ${urlOf(port())}; }
+:root { --board: ${ends(nameBoard("dark"), 30)}; --board-lit: ${ends(nameBoard("lit"), 30)}; --board-off: ${ends(nameBoard("off"), 30)}; --board-way: ${ends(plate(), 40)}; --board-pin: ${urlOf(PIN)}; --board-ear: ${urlOf(EAR)}; --board-port: ${urlOf(port())}; }
 ${buttons(PLAINS, ONES)}
 :is(${PLAINS}, ${ONES}) { transition: translate 90ms ease-out, filter 90ms ease-out, opacity 140ms; }
 
@@ -179,18 +182,36 @@ ${buttons(PLAINS, ONES)}
 .planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .plank-lit { opacity: 1; }
 .planked:not(:disabled) { transition: translate 90ms ease-out, filter 90ms ease-out, opacity 150ms; }
 .planked:is(:hover, :focus-visible):not(:disabled) { translate: 0 -2px; outline: none; }
-.planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .display { color: #ffd994; }
+.planked:is(:hover, :focus-visible, [data-picked], [data-given]):not(:disabled) .display:not([data-card] *) { color: #ffd994; }
 .planked:is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.88); transition-duration: 0s; }
 :root[data-input="keys"] .planked:focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 5px; }
 .posts { position: absolute; pointer-events: none; }
-.shore button.way { border: 0; border-radius: 6px; background: var(--board-way); box-shadow: ${HARD}; color: #e9e2d8; outline: none; }
-.shore button.way[data-on] { background: var(--board-way-lit); box-shadow: 0 0 20px rgba(255, 185, 79, 0.34), ${HARD}; color: #f8f1e4; }
-.shore button.way:not([data-on]):hover { filter: brightness(1.2); }
 .shore [data-region="deal-wall"] { border-radius: 6px !important; background: var(--board-way) !important; box-shadow: ${HARD}; }
 
 /* What explains */
-.tip { border: 0 !important; border-radius: 2px !important; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 7px 14px rgba(2, 4, 12, 0.6) !important; }
+.tip { --chart-sea: #f7efdc; border: 0 !important; border-radius: 2px !important; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 7px 14px rgba(2, 4, 12, 0.6) !important; }
 .tip[data-pinned] { background: var(--board-pin) 2px 2px / 12px 12px no-repeat, ${PAPER}; outline: none !important; }
+
+/* "Why did I lose?" and "Show me" (the shell's lookback/WhyLost.tsx) */
+:is(${ASKS}) { flex: none; min-height: 52px; padding: 0 30px; font-size: 21px !important; line-height: 1; text-transform: none; letter-spacing: 0; }
+[data-form="phone"] :is(${ASKS}) { min-height: calc(48px * var(--k, 1)) !important; padding: 0 18px; font-size: 19px !important; }
+${BACK} { flex: none; flex-direction: row !important; gap: 9px !important; min-height: 52px; padding: 0 26px !important; font-size: 21px !important; text-transform: none; letter-spacing: 0; }
+${BACK} > span { display: inline-block; text-transform: lowercase; }
+${BACK} > span::first-letter { text-transform: uppercase; }
+[data-form="phone"] ${BACK} { min-height: calc(48px * var(--k, 1)); padding: 0 18px !important; font-size: 19px !important; }
+/* What is answered: a slip out of the ship's log, as low as the page's own words, so that no lamp of the way is under it. It takes the place of what the page says of other runs. */
+[data-region="why-lost"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; gap: 8px 24px; width: auto; min-height: 138px; padding: 12px 22px 14px; border: 0; border-radius: 2px; font-size: 19px; line-height: 1.28; color: #1b1420; background: var(--board-ear) 100% 100% / 17px 17px no-repeat, ${PAPER}; box-shadow: 0 1px 0 #8d7853, 0 10px 24px rgba(2, 4, 12, 0.6); text-shadow: none; }
+[data-region="why-lost"] > div > p + p { margin-top: 3px; }
+[data-region="why-lost"] > button { align-self: center; }
+[data-why-lost="thinking"] { grid-column: 1 / -1; font-size: 18px; }
+[data-why-lost="thinking"] > progress { appearance: none; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; background: #d9caa6; overflow: hidden; }
+[data-why-lost="thinking"] > progress::-webkit-progress-bar { background: #d9caa6; }
+[data-why-lost="thinking"] > progress::-webkit-progress-value { background: #b8722c; transition: width 200ms linear; }
+[data-why-lost="thinking"] > progress::-moz-progress-bar { background: #b8722c; }
+.road-page header > [data-region="why-lost"] { flex: 1 1 0; }
+.road-page header > [data-region="why-lost"] ~ * { display: none !important; }
+.shore-foot > [data-region="why-lost"] { position: absolute; left: 24px; right: 24px; bottom: calc(100% + 4px); min-height: 100px; padding: 9px 16px 11px; font-size: 15px; }
+.shore:has([data-region="why-lost"]) .ph-last > :is(header, .ph-last-row, [data-late]) { visibility: hidden; }
 
 /* A port */
 :is(${PORTS}) { border: 0; border-radius: 50%; background: var(--board-port) center / 100% 100% no-repeat; color: #f3f0e4; box-shadow: none; outline: none; transition: translate 90ms ease-out, filter 90ms ease-out, opacity 140ms; }

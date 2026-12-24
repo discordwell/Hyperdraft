@@ -64,6 +64,8 @@ export const KEEPSAKE_WITH: Readonly<Record<string, readonly string[]>> = {
   "torn-sail": ["sea-spider", "eelpout", "sinking"],
   "silkys-tooth": ["hoff-crab", "bait-ball", "mussel-bed"],
   "white-glove": ["frilled-shark", "opah", "spawning-run"],
+  "long-whisker": ["giant-squid", "sperm-whale", "megamouth"],
+  "stolen-catch": ["sperm-whale", "giant-squid", "leatherback"],
   "scrap-of-glims-light": ["bomber-worm", "octopus-squid"],
   "glims-rod": ["viperfish", "giant-squid"],
   "yellow-bell": ["wreckfish", "herring-ball", "carve-the-marrow"],

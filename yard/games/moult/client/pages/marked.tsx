@@ -3,10 +3,8 @@
 
 import { textParts } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { compileTerms } from "../../../../packages/wiki/src/registry.ts";
-import { terms } from "../pack.tsx";
+import { RULES } from "../pack.tsx";
 
-const RULES = compileTerms(terms);
 const joined = (text: string): string => textParts(text, RULES).map((p) => (p.t === "glyph" ? `{${p.name}}` : p.text)).join("");
 
 export const Marked = (props: { readonly text: string }) => <Words text={joined(props.text)} way="mark" />;

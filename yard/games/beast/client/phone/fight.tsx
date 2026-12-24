@@ -3,13 +3,13 @@
 // where the desk's window, band and lines leave the stage 36 px tall at 844 by 390 (the kit's map, "beast").
 //
 // Top to bottom (the reasons are in the notes' "fight"):
-//   the run bar, 48 tall, with the piles and UNDO in it (bar.tsx);
+//   the corners of his camera along the top, 48 tall, with UNDO in them (bar.tsx);
 //   the caption band under it, the whole width: the lines said over the stage, two lines at 13 px (down to 11 for the
 //     longest beat), a height that never changes, so the figures never move when a line is said;
-//   the stage: him at the left with his camera on the floor behind him and his counts (Hype, the big noise, the chalk,
+//   the stage: him at the left with his camera on the floor behind him and his counts (Hype, the turn's Loud, the chalk,
 //     the powers) in a row over his head; the open cage beside him; every thing's home across the rest, each with its
-//     intent over its head; in the right corner, over the ends, his channel's mark, his dares and notes;
-//   the plates under the feet, one row a tap tall: his (health, Block, statuses), the cage's (bars, push, short), and a
+//     intent over its head; in the right corner, over the ends, his dares and notes;
+//   the plates under the feet, one row a tap tall: his two piles (his health is the battery above), the cage's (bars, push, short), and a
 //     line for each thing at its home (its Fright against its nerve, its class, its push; the rest one tap away);
 //   the hand at the foot, a row of tabs, each card's name whole, and in the right corner, the right thumb's, the ends of
 //     the turn: END TURN on the play disc, HOLD DOOR stacked over it while the pack offers it.
@@ -17,10 +17,10 @@
 // stands its things' lines in two rows, each line two homes wide, their intents in their lines, and the things on the
 // floor behind the second row (`crowded`).
 //
-// A tap on a hand card picks it: its name and words stand in the read band over the bar and the captions, and the
-// forecast stands where it always does, on the lines, the cage's plate, his plate, his counts and under END TURN, all in
-// sight; a tap on a thing's column (or its line) plays it there, a second tap on the card plays a card with no thing to
-// aim at. A finger held on a card shows its whole face while it is down (`heldFace`); the band's face opens the card's
+// A tap on a hand card picks it: it stands large over his side with all its words (`heldFace`), and the forecast stands
+// where it always does, on the lines, the cage's plate, his plate, his counts and under END TURN, all in sight; a tap on
+// a thing's column (or its line) plays it there, and a card with no thing to aim at anywhere in the lit room. A finger
+// held on a card in the hand shows it in the same place while it is down; held on the card picked it opens the card's
 // sheet, the made-better one beside it (`phoneCardSheet`).
 //
 // Pure: no React, no DOM. `phoneFightLayout` takes what `layoutFrom` takes and returns the desk's shape with the phone's
@@ -35,12 +35,11 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
-import { fightBarSlots } from "./bar.tsx";
-import { LOOK } from "../look.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { rightCorner } from "./bar.tsx";
 import { nameIn, setName } from "../names.ts";
 import type { NameSet } from "../names.ts";
-import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -77,8 +76,6 @@ export const LINE = { least: TAP, full: 96, most: 150 } as const;
 export const LINE_GAP = 4;
 /** The least share of the room a home takes before the room is a crowd: a line a tap wide and its gap. */
 export const CROWD_SHARE = LINE.least + LINE_GAP;
-/** His channel's mark in the stage's top right corner. */
-export const MARK = 28;
 /** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle (shares.ts). */
 const BOX_HALF = 0.3;
 const THING_SCALE = 0.9;
@@ -106,8 +103,6 @@ export type Column = { readonly id: FigureId; readonly r: Rect };
 export type PhoneFightParts = {
   /** The lines said over the stage: under the bar, the whole width, its height fixed. */
   readonly caption: Rect;
-  /** The read band: a picked card's name and words, over the bar and the captions, the stage in sight under it. */
-  readonly band: Rect;
   /** His column (his counts, his figure, his plate), the cage's (its intents, the cage, its plate), each thing's. */
   readonly heroColumn: Rect;
   readonly cageColumn: Rect;
@@ -122,8 +117,6 @@ export type PhoneFightParts = {
   readonly thingsGround: number;
   /** The ends' column split for HOLD DOOR over END TURN. */
   readonly split: { readonly top: Rect; readonly bottom: Rect };
-  /** The right corner over the ends: his channel's mark, his dares and notes. */
-  readonly mark: Rect;
   /** The rail the snapshots hang on: a strip under the feet, no words, no pointer. */
   readonly rail: Rect;
   /** A hand tab's height. */
@@ -131,9 +124,8 @@ export type PhoneFightParts = {
 };
 
 /**
- * The desk's shape with the phone's parts. Its `piles.draw` and `.discard` are the bar's items; `.played` and
- * `exhausted` the discard pile's item too (the cards out and used up stand in the bar where its row has room for them,
- * bar.tsx, else in the discard pile's drawer); `undo` is the bar's; `ends` the right corner's column; `choice` the
+ * The desk's shape with the phone's parts. Its `piles.draw` and `.discard` stand under him; `.played` and
+ * `exhausted` the discard pile's item too (the cards out and used up stand in its drawer); `undo` is the bar's; `ends` the right corner's column; `choice` the
  * captions' room and `done` the ends' column while a choice is pending; `dares` and `notes` the right corner's room over the ends; `counts`
  * the row over his head.
  */
@@ -155,9 +147,8 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
-  // In the look being tried (look.ts) the picture goes to the top edge, behind what stands in its corners.
-  const top = LOOK === null ? BAR_H : 0;
-  const win: Rect = { x: 0, y: top, w: W, h: H - top };
+  // The picture goes to the top edge, behind what stands in its corners (corners.ts).
+  const win: Rect = { x: 0, y: 0, w: W, h: H };
 
   // The foot, from the bottom up: the hand's row and the ends; the plates' row.
   const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
@@ -173,7 +164,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const caption: Rect = { x: SIDE, y: BAR_H + 4, w: W - 2 * SIDE, h: CAPTION_H };
   const capBottom = caption.y + caption.h;
   const ground = plateTop - UNDER_FEET;
-  const stage: Rect = { x: 0, y: top, w: W, h: plateTop - top };
+  const stage: Rect = { x: 0, y: 0, w: W, h: plateTop };
 
   // Him, his camera behind him, his plate under him.
   const heroH = Math.round(ground - capBottom - COUNTS_ROOM);
@@ -364,7 +355,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const plate: Rect = { x: cageFrom, y: plateTop, w: cageW, h: PLATE_H };
 
   // The columns a tap opens (rule 1), or plays a picked card on.
-  const heroColumn: Rect = { x: heroPlate.x, y: counts.y, w: heroPlate.w, h: heroPlate.y + heroPlate.h - counts.y };
+  const heroColumn: Rect = { x: heroPlate.x, y: counts.y, w: heroPlate.w, h: plateTop - UNDER_FEET - counts.y };
   const cageTop = crowded ? cage.y : Math.max(capBottom + 2, cage.y - INTENT_ROOM);
   const cageColumn: Rect = { x: cageFrom, y: cageTop, w: cageW, h: plate.y + plate.h - cageTop };
   const columns: Column[] = [...spots.keys(), ...row].map((uid) => {
@@ -375,17 +366,16 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
   });
 
-  // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it.
-  const mark: Rect = { x: W - SIDE - MARK, y: capBottom + 4, w: MARK, h: MARK };
-  const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
+  // The right side over the ends: the dares and notes.
+  const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
   const rail: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
   // The fallen lie past the last home (fallen.tsx), on the floor over the ends.
   const fallen = fallenLaid(i.fallen, { ground, tall: heroH, right: W - SIDE, standing: [cage, ...homes] });
 
-  const bars = fightBarSlots(W);
-  // Where his health stood under him, in the look with the battery in the corner: the two piles, beside the hand they feed.
-  const slots = LOOK === null ? bars : { ...bars, draw: { x: SIDE, y: plateTop, w: 58, h: PLATE_H }, discard: { x: SIDE + 62, y: plateTop, w: 58, h: PLATE_H } };
+  // His two piles stand under him, beside the hand they feed: his health is the battery in the corner.
+  const draw: Rect = { x: SIDE, y: plateTop, w: 58, h: PLATE_H };
+  const discard: Rect = { ...draw, x: SIDE + 62 };
   return {
     size: { w: W, h: H },
     bar,
@@ -409,17 +399,18 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: slots.undo,
+    undo: rightCorner(W).first,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,
     done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
-    exhausted: slots.discard,
-    piles: { draw: slots.draw, discard: slots.discard, played: slots.discard },
+    exhausted: discard,
+    battery: rightCorner(W).health,
+    piles: { draw, discard, played: discard },
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, overSigns, crowded, thingsGround, split, mark, rail, tabH },
+    phone: { caption, heroColumn, cageColumn, columns, intents, overSigns, crowded, thingsGround, split, rail, tabH },
   };
 }
 
@@ -481,53 +472,6 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
 }
 
-// ---- a picked card's read band ------------------------------------------------------------------------------------
-
-/** The band's words: the card's name at 15 px in the display face, its rules at 13 px, 12 where 13 does not hold them. */
-export const BAND_TITLE_PX = 15;
-export const BAND_RULES_PX = 13;
-
-/** The parts of a picked card's read band. */
-export type ReadBand = {
-  readonly box: Rect;
-  /** Opens the card's whole face (`phoneCardSheet`): its picture, a finger wide. */
-  readonly face: Rect;
-  /** Its name, its kind and Loud, then its rules. */
-  readonly words: Rect;
-  /** Lets go of the card. */
-  readonly close: Rect;
-  /** Plays a card that aims at no thing (the desk's free play): the tap-then-tap play beside a tap on him or the cage; null for a card aimed at a thing. */
-  readonly play: Rect | null;
-};
-
-/** The read band's PLAY: its words at 14 px in the display face. */
-export const BAND_PLAY_W = 76;
-
-/**
- * A picked card's read band in the fight's `band`: the face's control at the left, the words, PLAY for a card with no
- * thing to aim at, the close mark at the right.
- */
-export function phoneReadBand(room: Rect, free = false): ReadBand {
-  const pad = 4;
-  const face: Rect = { x: room.x + SIDE, y: room.y + pad, w: TAP, h: Math.min(room.h - 2 * pad, Math.round(TAP * 1.4)) };
-  const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + pad, w: TAP, h: TAP };
-  const play: Rect | null = free ? { x: close.x - GAP - BAND_PLAY_W, y: room.y + pad, w: BAND_PLAY_W, h: Math.min(room.h - 2 * pad, 56) } : null;
-  const right = play === null ? close.x : play.x;
-  const words: Rect = { x: face.x + face.w + GAP, y: room.y + pad, w: right - GAP - (face.x + face.w + GAP), h: room.h - 2 * pad };
-  return { box: room, face, words, close, play };
-}
-
-/** The px a band's words set a card's words at, or null where they do not stand whole at 12: its name on its own line. */
-export function bandHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
-  const title = wrap(name, BAND_TITLE_PX, words.w, "display");
-  if (!title.fits || title.lines > 1) return null;
-  for (const px of [BAND_RULES_PX, RULES_LEAST]) {
-    const body = wrap(text, px, words.w);
-    if (body.fits && lineH(BAND_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
-  }
-  return null;
-}
-
 // ---- a card's whole face: its face, its words and its made-better face --------------------------------------------------
 
 /** The least a raised face is wide where the box has room for it: the shell's card face stops drawing narrow at 136. */
@@ -537,27 +481,25 @@ export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
 /** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
 export const ACT_W = 180;
+/** The least width of what a sheet says beside its cards in a fight (`sheetNote`). */
+const NOTE_W = 96;
 /** Between the card as it is and the card made better, where the arrow stands. */
 export const SHEET_BETWEEN = 36;
 
-/** The face of the card a finger is held on: the largest, and the room left over his plate for what the card adds there. */
-const HELD_FACE_H = 241, HELD_OVER_PLATE = 30, HELD_IN = 4;
+/** The card picked, or the one a finger is held on: the tallest it stands and the least its words need, the room left over his plate for what it adds there, and its words' size. */
+const HELD_H = { least: 176, most: 241 } as const, HELD_OVER_PLATE = 30, HELD_IN = 4;
+export const HELD_PX = 13;
 
 /**
- * Where the face of a held card stands: at the top left, over him and his counts, so the finger on its tab hides none of
- * it and what the card would do to his plate, the cage and the things stands in sight.
+ * Where the card picked, or the one a finger is held on, stands with all its words: one place, over him and his counts,
+ * so what it would do to his plate, the cage and the things stands in sight, and under the corners where the phone is
+ * tall enough. A strip over the whole top told the card picked a second time, over the corners and a third of the room
+ * (out as asked, 2026-12-23).
  */
-export function heldFace(l: Pick<PhoneFightLayout, "heroPlate">): Rect {
-  const h = Math.min(HELD_FACE_H, l.heroPlate.y - HELD_OVER_PLATE - HELD_IN);
-  return { x: HELD_IN, y: HELD_IN, w: Math.round(h / 1.4), h };
-}
-
-/** The card taken up, large under its words' band, on the side its place is not on: `right` where that is him or the cage. */
-export function pickedFace(l: Pick<PhoneFightLayout, "heroPlate" | "phone" | "size">, right: boolean): Rect {
-  const y = l.phone.band.y + l.phone.band.h + HELD_IN;
-  const h = l.heroPlate.y - HELD_OVER_PLATE - y;
-  const w = Math.round(h / 1.4);
-  return { x: right ? l.size.w - HELD_IN - w : HELD_IN, y, w, h };
+export function heldFace(l: Pick<PhoneFightLayout, "heroPlate" | "phone">): Rect {
+  const foot = l.heroPlate.y - HELD_OVER_PLATE, y = Math.max(HELD_IN, Math.min(BAR_H + 2, foot - HELD_H.least));
+  const h = Math.min(HELD_H.most, foot - y);
+  return { x: HELD_IN, y, w: Math.min(READ_FACE_MOST.w, l.phone.cageColumn.x - HELD_IN), h };
 }
 
 /** The parts of a card's sheet. */
@@ -578,17 +520,41 @@ export type CardSheet = {
  * drawer): the card as large as the room lets it be and, where it has one (`pair`), the card made better as large beside
  * it; at the right the close mark, where a right thumb reaches, the way to the wiki and the page's action. The card says
  * its words itself: they stood once more between the two, and both cards stood small for it (as asked, 2026-12-23).
+ * `note`: it says something beside them.
  */
-export function phoneCardSheet(room: Rect, act = false, pair = true): CardSheet {
+export function phoneCardSheet(room: Rect, act = false, pair = true, note = false): CardSheet {
   const top = room.y + TAG_ABOVE + 2, end = room.y + room.h - SHEET_PAD - 2, right = room.x + room.w - SIDE;
   const close: Rect = { x: right - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, y: close.y + TAP + GAP };
   const a: Rect | null = act ? { x: right - ACT_W, y: end - TAP, w: ACT_W, h: TAP } : null;
-  const left = room.x + SIDE, across = (a ?? close).x - 2 * GAP - left;
+  const left = room.x + SIDE, across = right - (act ? ACT_W : note ? NOTE_W : TAP) - 2 * GAP - left;
   const w = Math.floor(Math.min((across - SHEET_BETWEEN) / 2, (end - top) / 1.4)), h = Math.round(w * 1.4);
   const both = pair ? 2 * w + SHEET_BETWEEN : w;
   const face: Rect = { x: left + Math.round((across - both) / 2), y: top + Math.round((end - top - h) / 2), w, h };
   return { box: room, face, peek: pair ? { ...face, x: face.x + w + SHEET_BETWEEN } : null, close, page, act: a };
+}
+
+/** Beside a sheet's cards, under its two controls: what the card does now, or why it can't be played. */
+export function sheetNote(s: CardSheet): Rect {
+  const last = s.peek ?? s.face, x = last.x + last.w + 2 * GAP, y = s.page.y + s.page.h + GAP;
+  return { x, y, w: s.close.x + s.close.w - x, h: (s.act?.y ?? s.box.y + s.box.h - SHEET_PAD) - GAP - y };
+}
+
+/** The gap between two marks in an end's row, and a mark's picture. */
+export const END_ROW = { gap: 5, glyph: 12 } as const;
+/**
+ * The row of what an end costs, in `w`: its letters' size, and whether the bars that break stand in it (`broken`: how many,
+ * 0 for none). The health (`price`, its letters; 0 for none) and the rare marks (`rare` of them) always do. Regression (a
+ * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
+ * END TURN's edges. The bars lost are in the button's own words too.
+ */
+export function endRow(w: number, of: { readonly broken: number; readonly price: number; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
+  const wide = (px: number, bars: boolean): number => {
+    const parts = [...(bars ? [END_ROW.glyph + textW(1 + String(of.broken).length, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW(1, px, "display")), ...(of.price > 0 ? [textW(of.price, px, "display")] : [])];
+    return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
+  };
+  for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
+  return { px: TEXT_LEAST, bars: false };
 }
 
 /** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */

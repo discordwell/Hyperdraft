@@ -6,7 +6,7 @@
 
 import type { Locator } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { TITLE_BEGINS, isDirect, waysIn } from "./begin.ts";
+import { begin, wayTo } from "../drive.ts";
 
 const NONE = { now: 0, best: 0, wins: 0, runs: 0 };
 const PAST = {
@@ -22,16 +22,7 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
     test.setTimeout(120_000);
     await page.setViewportSize(sizes[0]);
     await page.goto("index.html");
-    const begins = page.locator(`${TITLE_BEGINS}:not([data-early] *)`).first();
-    await begins.waitFor();
-    const start = page.locator(`${(await waysIn(page)).at(-1)!}:not([data-early] *)`);
-    if (!(await isDirect(page))) await press(begins);
-    // START that has only just come up takes no press (`GameClient.settleMs`): it is pressed again.
-    await expect(async () => {
-      await page.waitForTimeout(500);
-      if ((await start.count()) > 0) await press(start.first());
-      await expect(start).toHaveCount(0, { timeout: 2000 });
-    }).toPass({ timeout: 40_000 });
+    await begin(page, { press: (at) => press(page.locator(at).first()) });
     const slot = () => page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith("yard.") && k.endsWith(".save")) ?? null);
     await expect.poll(slot, { timeout: 40_000 }).not.toBeNull();
     await page.evaluate(([save, past]) => localStorage.setItem(save!.replace(/\.save$/, ".past"), past!), [await slot(), JSON.stringify(PAST)]);
@@ -40,7 +31,7 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
       await page.reload();
       await page.locator('[data-control="continue"]:not([data-early] *)').waitFor({ timeout: 40_000 });
       await page.waitForTimeout(700);
-      const cut = await page.evaluate(() => {
+      const cutNow = () => page.evaluate(() => {
         const out: string[] = [];
         const inside = (r: DOMRect, by: { left: number; top: number; right: number; bottom: number }, slack = 1, over = slack) => r.left >= by.left - slack && r.top >= by.top - over && r.right <= by.right + slack && r.bottom <= by.bottom + slack;
         const box = (r: DOMRect) => `${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
@@ -57,7 +48,24 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
         }
         return out;
       });
-      expect(cut, `at ${size.width} by ${size.height}`).toEqual([]);
+      expect(await cutNow(), `at ${size.width} by ${size.height}`).toEqual([]);
+      // Regression (2026-12-24): on the shell's own title the button to press looked like every other. A game's own title draws it its own way.
+      const grounds = (lit: boolean) => page.evaluate((lit) => [...document.querySelectorAll('[data-region="starts"] button')].filter((el) => el.hasAttribute("data-lit") === lit).map((el) => getComputedStyle(el).backgroundColor), lit);
+      for (const ground of await grounds(true)) expect(await grounds(false), "the one to press has a ground of its own").not.toContain(ground);
+      // 2026-12-24, the owner's rule for every title: a button that asks about the saved run asks in its own place, and nothing moves.
+      const stands = () => page.evaluate(() => [...document.querySelectorAll('[data-region="app"] :is(button, h1)')].map((el) => [el.getAttribute("data-control"), ...(({ x, y, width, height }) => [x, y, width, height])(el.getBoundingClientRect())]));
+      for (const way of ["regular", "hard"] as const) {
+        const button = page.locator(wayTo(way)).first();
+        if ((await button.count()) === 0) continue;
+        const before = await stands();
+        await press(button);
+        await expect(button).toHaveAttribute("data-asking", "");
+        // The button comes up again from the press by itself.
+        await expect.poll(stands, { message: `${way} asks at ${size.width} by ${size.height}` }).toEqual(before);
+        expect(await cutNow(), `${way} asks at ${size.width} by ${size.height}`).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(button).not.toHaveAttribute("data-asking", "");
+      }
     }
   });
 }

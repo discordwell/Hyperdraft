@@ -75,7 +75,8 @@ const SIGNS: NonNullable<OwnPlan["signs"]> = {
   pickup: `${CARRIAGE}<path d="M10 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM9.500 8h5l-.5 7h-4Z"/>`,
   // A carriage off its rails.
   find: `<g transform="rotate(-24 7 18)">${CARRIAGE}</g>${line("M2 22h20", 1.6)}`,
-  water: line("M6 4h12v7H6zM8 11l-2 10M16 11l2 10M8.500 16h7M18 7.500h3v3"),
+  // The station's board over its platform.
+  water: line("M3 4h18v8H3zM7 12v8M17 12v8M2 20.500h20M7 8h10"),
   shop: `<path d="M8 6h8l2.500 12H5.500Z"/>${line("M10 6V3.500h4V6", 1.8)}<circle cx="12" cy="20" r="1.800"/>`,
   [UNKNOWN_STOP]: line("M9 9a3 3 0 1 1 4.500 2.600c-.9.5-1.500 1.200-1.500 2.400M12 18v.5"),
   // The buffer stop at the end of the track.
@@ -104,7 +105,7 @@ export const own: OwnPlan = {
     },
   },
   hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On day ")) }] },
-  taken: `What an Unknown can give is not counted, nor that cards of the builds you hold most come up more often, nor what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
+  taken: `Four things are not counted: what an Unknown can give, that the first fight offers no card your deck cannot use yet, that cards of the builds you hold most come up more often, and what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
   deal: {
     game: counted,
     lays: (state) => {

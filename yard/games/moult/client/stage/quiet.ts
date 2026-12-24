@@ -18,6 +18,8 @@ let on = false, dealing = false, playing = false;
 let at = { x: 0, y: 0 }, lay = { x: 0, y: 0 }, mouse = false;
 /** Where it was as the play began. */
 let from = at;
+/** The page is up and its play has not begun: a mouse that moves by then has moved in it. */
+let before = false;
 /** What it was on when it fell quiet. */
 let was: Element | null = null;
 
@@ -63,6 +65,7 @@ function hears(e: MouseEvent): void {
 export const quiet = {
   /** A hand is being dealt; `fresh`: on a page that has only just come up, which knows nothing of the mouse yet. */
   falls(fresh: boolean): void {
+    if (!playing) [from, before] = [at, true];
     if (on || !mouse) return;
     on = true;
     dealing = true;
@@ -71,9 +74,10 @@ export const quiet = {
   },
   /** Whether the step still plays: once a frame. Where the mouse lies as it ends is where it has to be moved from. */
   plays(now: boolean): void {
-    if (now && !playing) from = at;
+    if (now && !playing && !before) from = at;
     if (playing && !now && mouse && far(at, from)) setTimeout(pointed, SETTLES_MS);
     playing = now;
+    before = false;
     if (dealing && !now) lay = at;
     dealing = now;
   },

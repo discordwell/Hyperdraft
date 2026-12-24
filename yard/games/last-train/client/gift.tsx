@@ -1,184 +1,256 @@
-// Buck's three cards (mechanics/train/runstate.ts `BUCKS_CARDS`), held out in the scene where he climbs aboard: its last
-// picture, with the cards in it to read and take where CONTINUE stood. They are drawn wherever the board holds them out,
-// by the acts it offers and never by the scene's name, so the rules may move the choice: over the last picture the step
-// played, or with none playing (a run come back to) over the cab he climbs into, his line under it.
+// Buck's three cards (mechanics/train/runstate.ts `BUCKS_CARDS`), held out where he climbs aboard: the cab over the whole
+// page, Clinker's word to a new driver at Clinker's mouth, the three on its floor to read and take, what Buck says of
+// himself and of them at his own, and the lever as the way past them. They are drawn wherever the board holds them out, by
+// the acts it offers and never by the scene's name, so the rules may move the choice: over the last picture the step
+// played, or with none playing (a run come back to) over the scene he climbs aboard in.
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
-import type { ActionKey, DesignBox, MotionLevel, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { cardLabel } from "../../../packages/core/src/index.ts";
+import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ONE_ROW, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
-import { at } from "../../../packages/shell/src/ui/place.ts";
 import { story } from "../bible/story.ts";
-import { BAR_H } from "./chart.tsx";
-import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
-import { useTakenOver } from "./going.ts";
-import { OfferedCard, Plain, UnderStrip, picturedOf, picturesOver } from "./pages.tsx";
-import { GAP } from "./phone/rect.tsx";
-import { phoneGiftLayout, phoneSeamPanel } from "./phone/pages.tsx";
-import { PhoneScenePanel } from "./phone/scene.tsx";
+import { paceOf, useTakenOver } from "./going.ts";
+import { BarOver } from "./chart.tsx";
+import { useKeysGoOn } from "./keys.ts";
+import { Say } from "./kit.tsx";
+import type { Near } from "./near.ts";
+import { leverAt, nearOf } from "./near.ts";
+import { breathes, placed } from "./near.tsx";
+import { Offered, needsOf } from "./needs.tsx";
+import { TicketCorners } from "./offer.tsx";
+import { OfferedCard, picturedOf, picturesOver } from "./pages.tsx";
+import { clamp01 } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
+import type { StoryPicture } from "./scenes.tsx";
+import { plateSize } from "./scenes.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
+import { Front, painted } from "./staged.tsx";
+import type { Gift } from "./way.tsx";
+import { brought, giftOf, useWayKeys, useWayOn } from "./way.tsx";
 import { offeredFace } from "./wiki.tsx";
 
-/** What is held out: each card's kind with the act that takes it, and the act that leaves them. */
-export type Gift = { readonly cards: readonly { readonly key: ActionKey; readonly kind: string }[]; readonly leave: ActionKey | null };
-
-/** What Buck holds out now, from the legal actions (the train's `buck:<kind>` and `buck:pass`), or null. */
-export function giftOf(m: Pick<Model, "legal">): Gift | null {
-  const held = m.legal.flatMap((l) => {
-    const kind = l.action.t === "inner" && l.action.action.t === "mech" ? /^buck:([a-z_]+)$/.exec(l.action.action.payload)?.[1] : undefined;
-    return kind === undefined ? [] : [{ key: l.key, kind }];
-  });
-  return held.length === 0 ? null : { cards: held.filter((h) => h.kind !== "pass"), leave: held.find((h) => h.kind === "pass")?.key ?? null };
-}
-
-/** The scene he climbs aboard in, for a page that holds his cards out with no picture playing: its last line. */
+/** The scene he climbs aboard in, for a page that holds his cards out with no picture playing. */
 const ABOARD = "a1-switch";
-function aboard(): ScenePicture {
-  const line = story.scenes.find((s) => s.key === ABOARD)?.lines?.at(-1);
-  return picturedOf(`scene/${ABOARD}`, line === undefined ? [] : [{ by: castName(line.by), text: line.text }]);
+function aboard(): StoryPicture {
+  return picturedOf(`scene/${ABOARD}`, (story.scenes.find((s) => s.key === ABOARD)?.lines ?? []).map((l) => ({ by: castName(l.by), text: l.text })));
 }
 
-/** A held-out card on the desk: at most a little over a reward's, for a scene is wider than its page. */
-const FACE_MOST = 224;
-/** Where the row of cards begins under the picture's top; the share of the picture it ends at, over the crew's heads. */
-const TOP = 20;
-const ENDS = 0.41;
-/** About what the scene's lines take under its picture. */
-const LINES = 92;
+export const CAB = "panel/home_cab";
+/** Where the chart hangs in the cab, in shares of its painting. */
+const WALL = { x: 0.655, y: 0.26, w: 0.205, h: 0.33 } as const;
+/** Everyone in it: the file of each, its size there, and where the mouth is in Buck's and in Clinker's. */
+const FOLK = { stoker: { w: 207, h: 279 }, player: { w: 958, h: 485 }, ox: { w: 1180, h: 873 } } as const;
+export const IN_CAB = Object.keys(FOLK);
+const MOUTH = { ox: { x: 0.13, y: 0.32 }, stoker: { x: 0.58, y: 0.25 } } as const;
+/** Who speaks before Buck, as the scene names him. */
+const CLINKER = castName("stoker");
 
-/**
- * The cards come in one after another, and take no press until they have: the last CONTINUE is pressed at the same place
- * as one of them on a phone, and a second press of it would take a card unread.
- */
-const COME_MS = 260;
-const STEP_MS = 90;
-const HELD_MS = 600;
-const KEYFRAMES = "@keyframes lt-gift-in { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } } @keyframes lt-gift-held { from, to { pointer-events: none; } }";
+/** What a finger is told, about as wide as it stands on a phone. */
+export const HOW_W = 142;
 
-/** The held-out cards' face on the desk. */
-export function giftFace(box: DesignBox): { readonly w: number; readonly h: number } {
-  const picture = box.size.h - BAR_H - 32 - LINES;
-  const w = Math.round(Math.max(FACE_LEAST.w, Math.min(FACE_MOST, (picture * ENDS - TOP) / FACE_RATIO)));
-  return { w, h: Math.round(w * FACE_RATIO) };
+export type GiftLay = Near & {
+  readonly cards: readonly Rect[];
+  readonly folk: { readonly stoker: Rect | null; readonly player: Rect; readonly ox: Rect };
+  /** His words: how large, and the corner of their plate, px from its left. */
+  readonly says: Rect & { readonly px: number; readonly mouth: number };
+  /** Clinker's words before them, or null: over his head on a desk; on a phone at his right, he behind the first card. */
+  readonly first: (Rect & { readonly px: number; readonly side: "below" | "left"; readonly mouth: number }) | null;
+  /** What a finger is told (`HOW`). */
+  readonly how: { readonly x: number; readonly y: number; readonly px: number };
+};
+
+/** The cab with `n` cards on its floor, `says` said by Buck and `first` by Clinker before him, as drawn (1728 by 934; a phone 844 by 390) and for any other window. */
+export function giftLay(box: DesignBox, n: number, says: readonly string[], first: readonly string[] = []): GiftLay {
+  const near = nearOf(box);
+  const { phone, s, u, top } = near;
+  const { w, h } = box.size;
+  // A figure `wide` as drawn, its feet `foot` over the page's: narrow windows draw all of them smaller, or he would stand on her.
+  const k = Math.min(s, 1.15 * u);
+  const stands = (of: { readonly w: number; readonly h: number }, x: number, wide: number, foot: number): Rect => ({ x, y: h - foot * s - (wide * k * of.h) / of.w, w: wide * k, h: (wide * k * of.h) / of.w });
+  if (phone) {
+    const [side, gap, px] = [12, 7, Math.max(12, 12.5 * s)];
+    const line = plateSize(first, 12, 290, { x: 20, y: 13 });
+    // Over the cards: Clinker's head, his line at its right, and then what a finger is told.
+    const at = (cw: number) => {
+      const [y, x] = [h - side - cw * 1.4, side + n * (cw + gap) + 4];
+      const over = { x: side + 60 + 14, y: y - 2 - line.h, ...line };
+      const how = { x: first.length === 0 ? side : over.x + over.w + 6, y: y - 18, px: 13 };
+      // Buck's words keep clear of both: on a phone lower than most the cards leave them more room than that.
+      return { x, y, over, how, says: plateSize(says, px, w - 8 - Math.max(x, first.length === 0 ? 0 : how.x + HOW_W + 6), { x: 20, y: 13 }) };
+    };
+    // What he says stands over the lever: on a low phone the cards make room for a wider plate of it.
+    let cw = Math.min((w - side - Math.max(186, 238 * u) - n * gap) / n, (h - top - (first.length > 0 ? 50 : 20) - side) / 1.4);
+    while (cw > 132 && top + 6 + at(cw).says.h > leverAt(box).r.y - 4) cw -= 3;
+    const { x, y, over, how, says: size } = at(cw);
+    const cards = Array.from({ length: n }, (_, i): Rect => ({ x: side + i * (cw + gap), y, w: cw, h: cw * 1.4 }));
+    const clinker = first.length === 0 ? null : { x: side, y: y - 48, w: 60, h: (60 * FOLK.stoker.h) / FOLK.stoker.w };
+    const ox = stands(FOLK.ox, x + 4 * u, 330, -22);
+    const plate = { x: w - 8 - size.w, y: top + 6, ...size };
+    return {
+      ...near,
+      cards,
+      folk: { stoker: clinker, player: stands(FOLK.player, 190 * u, 440, 51), ox },
+      says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.ox.x - plate.x) },
+      first: clinker === null ? null : { ...over, px: 12, side: "left", mouth: Math.max(8, Math.min(over.h - 8, clinker.y + clinker.h * MOUTH.stoker.y - over.y)) },
+      how,
+    };
+  }
+  const gap = 14 * u;
+  // A window as narrow as it is tall has more of him past its edge. She stands up to his face, and the cards lie before
+  // it: whoever speaks is never behind them. The lever stands before him in its corner.
+  const ox = stands(FOLK.ox, w - (478 - 80 * clamp01((s - u) / 0.2)) * k, 742, 33);
+  const player = stands(FOLK.player, Math.min(330 * u, ox.x + 38 * k - 958 * k), 958, 93);
+  // Clinker's face stands clear at their left where he speaks.
+  const from = Math.max(44 * u, first.length === 0 ? 0 : 0.72 * 256 * k);
+  const to = Math.min(ox.x + 28 * k, leverAt(box).r.x - 14);
+  const cw = Math.min(276 * s, (to - from - (n - 1) * gap) / n);
+  const ch = (cw * 378) / 276;
+  const wide = n * cw + (n - 1) * gap;
+  const x0 = Math.max(from, Math.min(to - wide, 0.49 * w - wide / 2));
+  const foot = 50 * s;
+  const cards = Array.from({ length: n }, (_, i): Rect => ({ x: x0 + i * (cw + gap), y: h - foot - ch, w: cw, h: ch }));
+  const px = Math.max(16, 26 * s);
+  const size = plateSize(says, px, 460 * s, { x: 36, y: 26 });
+  const plate = { x: Math.min(w - 12 - size.w, 1290 * u), y: Math.max(top + 10 * s, ox.y - 60 * s - size.h), ...size };
+  const stoker = stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69);
+  const line = plateSize(first, px, 560 * s, { x: 36, y: 26 });
+  const from0 = stoker.x + stoker.w * MOUTH.stoker.x;
+  // Over his horns, and never over a card.
+  const over = { x: Math.max(12, from0 - 0.5 * line.w), y: Math.min(stoker.y - 20 * s, h - foot - ch - 8) - line.h, ...line };
+  return {
+    ...near,
+    cards,
+    folk: { stoker, player, ox },
+    says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.ox.x - plate.x) },
+    first: first.length === 0 ? null : { ...over, px, side: "below", mouth: from0 - over.x },
+    how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 },
+  };
 }
 
 type Props = ViewProps<Shape>;
 
-function Cards(props: { readonly gift: Gift; readonly face: { readonly w: number; readonly h: number }; readonly level: MotionLevel; readonly style: CSSProperties }) {
-  const cards = useRef<HTMLDivElement>(null);
-  useTakenOver(cards, props.gift.cards);
-  return (
-    <div ref={cards} data-zone={ZONE.reward} style={{ display: "flex", justifyContent: "center", animation: `lt-gift-held ${HELD_MS}ms`, ...props.style }}>
-      <style>{KEYFRAMES}</style>
-      {props.gift.cards.map(({ key, kind }, i) => {
-        const face = offeredFace(kind);
-        if (face === null) return null;
-        return (
-          <div key={key} data-tip-clear="" style={{ flex: "none", ...(props.level === "off" ? {} : { animation: `lt-gift-in ${COME_MS}ms ease-out ${i * STEP_MS}ms backwards` }) }}>
-            <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={props.face.w} h={props.face.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
+/** How long the cab takes to be as it stays, in ms at Normal: longer than the opening's painting is on its way off it (turn.tsx `TURNS.cab`). */
+const COMES_MS = 400;
 /**
- * What there is to do with the three. Regression (a player's run on a phone, 2026-12-23): a tap on a word of the first card,
- * to have it explained, took that card for good, and nothing said that a hold explains.
+ * He climbs in, sets them down one after another and says it, from when the opening is left: this page stands under the
+ * opening's paintings all along. The cab is empty of him first, until the last of them has opened as far as the door he
+ * comes in by.
+ * Regression (the look at the stops, 2026-12-23): he climbed in as the run began, under the first painting, and what was
+ * seen when the last one went was one picture fading into the next.
  */
-const HOW = { mouse: "Take one of these cards.", keys: "Take one of these cards.", touch: "Tap to take, hold to read." } as const;
+const COMES = { climbs: { from: 0.3, takes: 0.7 }, sets: { from: 0.45, next: 0.14, takes: 0.27 }, first: { from: 0.3, takes: 0.3 }, says: { from: 0.7, takes: 0.3 } } as const;
+const KEYFRAMES = "@keyframes lt-climbs-in { from { translate: 60% 6% } } @keyframes lt-set-down { from { translate: 0 -34px; rotate: -5deg; opacity: 0 } } @keyframes lt-speaks { from { scale: .7; opacity: 0 } }";
+const EASE = "cubic-bezier(.12, .8, .3, 1)";
+const CLIMBS = "cubic-bezier(.3, .5, .3, 1)";
 
-/** The way past the cards, at the left: CONTINUE stood at the right, where a press more would have left them unread. */
-function Ways(props: { readonly gift: Gift; readonly px?: number }) {
+/** What a finger is told. Regression (a player's run on a phone, 2026-12-23): a tap on a word of the first card, to have it explained, took that card for good, and nothing said that a hold explains. */
+const HOW = "Tap to take, hold to read.";
+
+const Person = (props: { readonly id: "stoker" | "player" | "ox"; readonly r: Rect; readonly model: Model; readonly after?: number; readonly turned?: true }) => (
+  <span aria-hidden="true" data-stood={props.id} style={{ ...placed(props.r), pointerEvents: "none", ...(props.turned === true ? { transform: "scaleX(-1)" } : {}) }}>
+    <span {...breathes(props.model, props.after)} style={{ position: "absolute", inset: 0 }}>
+      <Art artKey={`char/${props.id}/idle`} w={props.r.w} h={props.r.h} fit="fill" alt="" />
+    </span>
+  </span>
+);
+
+function GiftScene(props: Props & { readonly gift: Gift; readonly picture: StoryPicture }) {
+  const { gift, picture, box, model } = props;
+  const page = useRef<HTMLDivElement>(null);
+  useOpenedByPress();
+  useTakenOver(page, gift.cards, WALL);
+  useKeysGoOn(page);
+  const touch = useInputKind() === "touch";
+  const { lever, leaves } = useWayOn(model, box);
+  useWayKeys(model, props.send);
+  const [first, says] = [picture.lines.filter((l) => l.by === CLINKER), picture.lines.filter((l) => l.by !== CLINKER)].map((of) => of!.map((l) => l.text)) as [string[], string[]];
+  const l = giftLay(box, gift.cards.length, says, first);
+  const needs = needsOf(model);
+  const { left, right } = box.bleed ?? { left: 0, right: 0 };
+  const ms = model.shell.intro ? 0 : COMES_MS * paceOf(model.shell);
+  const comes = (name: string, from: number, takes: number, ease = EASE): CSSProperties => (ms === 0 ? {} : { animation: `${name} ${Math.round(ms * takes)}ms ${ease} ${Math.round(ms * from)}ms backwards` });
   return (
-    <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12, whiteSpace: "nowrap" }}>
-      {props.gift.leave !== null && (
-        <Plain actionKey={props.gift.leave} tip={{ title: "Leave them", line: "Take none of the three." }} moveOn="leave" style={{ ...QUIET, minHeight: 44, ...(props.px === undefined ? {} : { fontSize: props.px }) }}>
-          LEAVE THEM
-        </Plain>
-      )}
-      {/* Words, not a control: it stands where CONTINUE stood. */}
-      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85, ...(props.px === undefined ? {} : { minWidth: 0, whiteSpace: "normal", lineHeight: 1.2, textAlign: "right" }) }}>{HOW[useInputKind()]}</span>
+    <div ref={page} data-region="scene-over" style={{ position: "absolute", left: -left, right: -right, top: l.top, bottom: 0, overflow: "hidden" }}>
+      <style>{KEYFRAMES}</style>
+      <span data-region="scene-picture" style={{ position: "absolute", inset: 0 }}>
+        <Front s={painted(picture.picture ?? CAB)} />
+      </span>
+      <div data-region="scene" style={{ position: "absolute", left, top: -l.top, width: box.size.w, height: box.size.h }}>
+        <Person id="player" r={l.folk.player} model={model} turned />
+        {l.folk.stoker !== null && <Person id="stoker" r={l.folk.stoker} model={model} after={0.6} />}
+        <div style={comes("lt-climbs-in", COMES.climbs.from, COMES.climbs.takes, CLIMBS)}>
+          <Person id="ox" r={l.folk.ox} model={model} after={1.3} />
+        </div>
+        {l.first !== null && (
+          <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.first.x, top: l.first.y, transformOrigin: l.first.side === "below" ? `${l.first.mouth}px 100%` : `0 ${l.first.mouth}px`, ...comes("lt-speaks", COMES.first.from, COMES.first.takes) }}>
+            <Say mouth={{ side: l.first.side, at: l.first.mouth }} style={{ fontSize: l.first.px, width: l.first.w, maxWidth: "none" }}>
+              <span className="sr-only" data-words="screen">{`${CLINKER}: `}</span>
+              {first.map((line, i) => (
+                <span key={i} data-words="story" style={{ display: "block" }}>
+                  {line}
+                </span>
+              ))}
+            </Say>
+          </div>
+        )}
+        <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.says.x, top: l.says.y, transformOrigin: `${l.says.mouth}px 100%`, ...comes("lt-speaks", COMES.says.from, COMES.says.takes) }}>
+          <Say mouth={{ side: "below", at: Math.min(l.says.mouth, l.says.w - 40), toward: "right" }} style={{ fontSize: l.says.px, width: l.says.w, maxWidth: "none" }}>
+            <span className="sr-only" data-words="screen">{`${picture.lines.at(-1)?.by ?? ""}: `}</span>
+            {says.map((line, i) => (
+              <span key={i} data-words="story" style={{ display: "block", ...(i > 0 ? { marginTop: ".35em" } : {}) }}>
+                {line}
+              </span>
+            ))}
+          </Say>
+        </div>
+        <div {...brought(leaves)} data-zone={ZONE.reward}>
+          {gift.cards.map(({ key, kind }, i) => {
+            const face = offeredFace(kind);
+            const r = l.cards[i]!;
+            if (face === null) return null;
+            return (
+              <div key={key} data-lies-on-floor="" style={placed(r)}>
+                <span aria-hidden="true" style={{ position: "absolute", left: "-4%", right: "-4%", bottom: -r.h * 0.035, height: r.h * 0.07, borderRadius: "50%", background: "radial-gradient(closest-side, var(--game-ink-plum-deep), transparent)", opacity: 0.75 }} />
+                <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", COMES.sets.from + i * COMES.sets.next, COMES.sets.takes) }}>
+                  <TicketCorners w={r.w} h={r.h} phone={l.phone} />
+                  <Offered signs={needs(face)}>
+                    <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${cardLabel(face)}`, line: "It joins your deck." }} />
+                  </Offered>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {touch && (
+          <span data-words="screen" style={{ position: "absolute", left: l.how.x, top: l.how.y, fontSize: l.how.px, lineHeight: 1.1, padding: "0 .4em", borderRadius: 3, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)", whiteSpace: "nowrap" }}>
+            {HOW}
+          </span>
+        )}
+        {lever}
+      </div>
     </div>
   );
 }
 
-function GiftScene(props: Props & { readonly gift: Gift; readonly picture: ScenePicture }) {
-  const { gift, picture, box } = props;
-  const level = levelOf(props.model.shell.settings.motion);
-  // On a phone the cards leave his picture the size of a stamp, so he comes aboard first, in a picture as large as every other
-  // scene's, and holds them out on the next page with his last line. Regression (a player's look, 2026-12-23): the ox who
-  // rides with her all run was met in a thumbnail.
-  if (box.form === "phone") {
-    const last = { ...picture, lines: picture.lines.slice(-1) };
-    const met = picture.lines.length < 2 || props.model.seamAt >= picturesOf(props.model).length;
-    if (!met) return <PhoneScenePanel rect={phoneSeamPanel(box.size)} pictures={[{ ...picture, lines: picture.lines.slice(0, -1) }, last]} n={0} level={level} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
-    const L = phoneGiftLayout(box.size, last.lines, gift.cards.length);
-    return (
-      <div data-region="scene-over" style={{ position: "absolute", inset: 0 }}>
-        <div data-region="scene" style={{ ...at(L.panel), borderRadius: 12, overflow: "hidden", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))" }}>
-          <div data-region="scene-picture" style={{ ...at(L.picture), overflow: "hidden" }}>
-            {picture.picture !== null && <Art artKey={picture.picture} w={L.picture.w} h={L.picture.h} fit="cover" />}
-            {picture.front}
-          </div>
-          <div data-scene-lines="" style={{ ...at(L.words), overflowY: "auto", ["--fs-lg" as string]: `${L.px}px`, ["--fs-sm" as string]: `${L.namePx}px` }}>
-            <Captions lines={last.lines} words="story" by={{ words: "screen" }} />
-          </div>
-          <div style={{ ...at(L.go), display: "flex", alignItems: "center" }}>
-            <div style={{ flex: 1 }}>
-              <Ways gift={gift} px={14} />
-            </div>
-          </div>
-          <Cards gift={gift} face={L.face} level={level} style={{ ...at(L.cards), gap: GAP, alignItems: "center" }} />
-        </div>
-      </div>
-    );
-  }
-  const { w, h } = box.size;
-  const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
-  return (
-    <>
-      <UnderStrip box={box} top={BAR_H} ends />
-      <div data-region="scene-over" style={{ position: "absolute", inset: 0 }}>
-        <SceneWindow
-          at={{ rect, radius: 12 }}
-          picture={picture.picture}
-          lines={picture.lines}
-          words="story"
-          by={{ words: "screen" }}
-          {...(rect.w >= ONE_ROW ? { oneRow: true as const } : {})}
-          over={
-            <>
-              {picture.front}
-              <Cards gift={gift} face={giftFace(box)} level={level} style={{ position: "absolute", left: 0, right: 0, top: TOP, gap: 20 }} />
-            </>
-          }
-        >
-          <Ways gift={gift} />
-        </SceneWindow>
-      </div>
-    </>
-  );
-}
-
-const picturesOf = (m: Model): readonly ScenePicture[] => {
+const picturesOf = (m: Model): readonly StoryPicture[] => {
   const played = picturesOver(m);
   return played.length > 0 ? played : [aboard()];
 };
 
 function GiftOver(props: Props) {
   const gift = giftOf(props.model);
-  return gift === null ? null : <GiftScene {...props} gift={gift} picture={picturesOf(props.model).at(-1)!} />;
+  if (gift === null) return null;
+  return (
+    <>
+      <GiftScene {...props} gift={gift} picture={picturesOf(props.model).at(-1)!} />
+      <BarOver model={props.model} send={props.send} train />
+    </>
+  );
 }
 
 /** Over the page: what Buck holds out, once the pictures before it have been gone on from; null with nothing held out. */
@@ -186,5 +258,5 @@ export const giftOver: Views<Shape>["over"] = (m) => {
   if (giftOf(m) === null || (m.before !== undefined && pageObs(m) === m.before)) return null;
   const pictures = picturesOf(m);
   if (m.seamAt < pictures.length - 1) return null;
-  return { name: `${SCENE_OVER}:${pictures.length}`, view: GiftOver, holds: true, says: pictures.at(-1)!.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
+  return { name: `${SCENE_OVER}:${pictures.length}`, view: GiftOver, bar: true, holds: true, says: pictures.at(-1)!.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
 };

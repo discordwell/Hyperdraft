@@ -16,8 +16,10 @@
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
-import { carries, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
+import { carries, isThere, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sew } from "./sewn.ts";
+import { moved } from "./stall.ts";
 import { holds, saidOf } from "./sums.ts";
 import { asLamp, bump, lastRelic, pour, takeAway } from "./taken.ts";
 
@@ -33,9 +35,9 @@ type Spot = { readonly x: number; readonly y: number };
  * The trading boat that lies `alongside` already is there sooner, and she falls `astern` as she is left. What `rises` is a
  * fight's hand, gone on with from the title.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
-const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
+const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), :is([data-over-sea], [data-sea]) [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
@@ -45,7 +47,7 @@ const NAMED = "small[data-region]";
 /** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
 /** What begins a run: the page answers it at once, though a newer build may have to be asked for first (the shell's app/newest.ts). */
-const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal]';
+const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal], [data-sets-out]';
 /** Longer than the shell takes to begin a run whatever happens. */
 const GONE_MS = 4000;
 /** What lies over every page of a run, and is not the page's own. */
@@ -138,16 +140,10 @@ export function middle(el: Element, inside: HTMLElement): Spot {
 const landing = (thing: Element): Element | null =>
   (thing.matches(".thing") ? lastRelic() : null) ?? document.querySelector('[data-value-of="deck"]');
 
-/** Where a page has what is chosen go, in its own px (`data-goes`, "x y"): the lantern in Pip's hand. */
-function handOf(page: HTMLElement): Spot | null {
-  const said = page.dataset["goes"]?.split(" ").map(Number);
-  return said === undefined ? null : { x: said[0]!, y: said[1]! };
-}
-
-/** That, or the deck's or the relic's own place. */
+/** Where what is chosen goes: the deck's place or the lamp's own. The first lantern went into Pip's hand, and another came on the line by itself (from film, 2026-12-24). */
 function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
-  const at = handOf(page) === null ? landing(thing) : null;
-  return at === null ? handOf(page) : middle(at.querySelector(".lamp-picture") ?? at, page);
+  const at = landing(thing);
+  return at === null ? null : middle(at.querySelector(".lamp-picture") ?? at, page);
 }
 
 /** Puts a copy over `home` and thins it to nothing in `ms`. */
@@ -211,7 +207,7 @@ function waitOf({ copy, form }: Left): number {
   if (sleptIn(copy)) return TURNS.sleeps;
   // A phone's card goes from the sheet it was read on (phone/sheet.tsx).
   if (form !== "open" || (chosenOf(copy) === null && copy.dataset["sent"] === undefined)) return 0;
-  return handOf(copy) !== null ? TURNS.hands : sews(copy) ? TURNS.sews : TURNS.waits;
+  return sews(copy) ? TURNS.sews : TURNS.waits;
 }
 /** How long one with no way of its own takes to come. */
 const comesOf = (it: Left | null): number => (it !== null && sews(it.copy) && waitOf(it) > 0 ? TURNS.beside : TURNS.comes);
@@ -260,10 +256,25 @@ function risesIn(home: HTMLElement, pace: number): readonly Animation[] {
   return all;
 }
 
+/** On the way back the page before stands as it was left: nothing sails, comes in or is laid out again, and this one only fades off it. */
+const BACK_MS = 140;
+function goesBack(el: HTMLElement, home: HTMLElement, pace: number): void {
+  left?.copy.remove();
+  left?.dark?.remove();
+  left = cornerStood = null;
+  isThere();
+  const copy = copyAsItStands(el), over = (): void => copy.remove();
+  copy.style.zIndex = "3";
+  home.append(copy);
+  rollsTo(copy);
+  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: BACK_MS * pace, fill: "forwards" }).finished.then(over, over);
+}
+
 /** The page `el` is about to be taken off: a copy of it stands in its place until the next page is there. */
-function leave(el: HTMLElement, form: PageForm, pace: number): void {
+function leave(el: HTMLElement, form: PageForm, pace: number, back: boolean): void {
   const home = el.parentElement;
   if (pace === 0 || home === null || !moves(el)) return;
+  if (back) return goesBack(el, home, pace);
   setsOut(el, form === "covered", pace);
   left?.copy.remove();
   left?.dark?.remove();
@@ -288,16 +299,6 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
   });
 }
 
-/** The lantern is in Pip's hand: its own fire flares up there once. */
-function flares(copy: HTMLElement, at: Spot, thing: Element, pace: number, after: number): Animation {
-  const fire = document.createElement("i");
-  fire.className = "hand-flare";
-  fire.setAttribute("data-fire", thing.closest<HTMLElement>("[data-fire]")?.dataset["fire"] ?? "");
-  Object.assign(fire.style, { left: `${at.x}px`, top: `${at.y}px` });
-  copy.append(fire);
-  return fire.animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, offset: 0.3, easing: "ease-out" }, { opacity: 0, scale: 1.25 }], { duration: 420 * pace, delay: after, fill: "both" });
-}
-
 /** The title's name goes up, and its boards one by one into the water they stand in, the lowest first: the next page's come up out of it (skin/pages.ts). */
 function sinks(side: HTMLElement, pace: number): readonly Animation[] {
   const boards = [...side.querySelectorAll("nav > *")].reverse();
@@ -318,10 +319,19 @@ function outOfList(piece: HTMLElement, copy: HTMLElement): void {
   copy.append(out);
 }
 
+/** The trading boat falls astern: Pip sails on. On the sea itself (skin/scenes/shop.ts) what hung on her goes in one drawing with her. */
+function fallsAstern({ copy, form, pace }: Left): readonly Animation[] {
+  const boat = copy.dataset["left"] === undefined ? null : copy.querySelector(".trader-comes");
+  if (!moves(boat)) return [];
+  const goes = boat.animate(form === "open" ? [{ left: "0px" }, { left: "-760px" }] : [{}, { translate: "-760px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.8)", fill: "forwards" });
+  moved("astern", goes);
+  return [goes];
+}
+
 /** Sends the page left behind on its way. `over`: the next one, where that is a picture that takes `comes` to come over it. */
 function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
   if (left === null) return [];
-  const { copy, dark, overs, form, pace, had } = left, ends: Animation[] = [], waits = waitOf(left);
+  const { copy, dark, overs, form, pace, had } = left, ends: Animation[] = [...fallsAstern(left)], waits = waitOf(left);
   left = null;
   if (dark !== null) {
     const goes = over !== null ? dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: (waits + comes) * pace }) : dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURNS.falls * pace, easing: "ease-in-out", fill: "forwards" });
@@ -329,9 +339,6 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
     if (over !== null) ends.push(goes);
   }
   if (form === "covered") {
-    // The trading boat falls astern: Pip sails on.
-    const boat = copy.dataset["left"] === undefined ? null : copy.querySelector(".trader-comes");
-    if (moves(boat)) ends.push(boat.animate([{}, { translate: "-760px 0", scale: 0.94 }], { duration: TURNS.astern * pace, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.8)", fill: "forwards" }));
     if (over !== null) {
       copy.style.zIndex = "0";
       copy.parentElement?.prepend(copy);
@@ -374,12 +381,11 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
       const about = middle(shown, piece);
       piece.style.transformOrigin = `${about.x}px ${about.y}px`;
       const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, piece.querySelector<HTMLElement>(".deal-was > .deal-face"), pace, TURNS.sews) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
-      const lamp = thing!.matches(".thing") && handOf(copy) === null ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
+      const lamp = thing!.matches(".thing") ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
       const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
       ends.push(...sewn, way);
-      if (handOf(copy) !== null) ends.push(flares(copy, to, thing!, pace, TURNS.flies * 0.9 * pace));
       const relic = thing!.matches(".thing"), sum = relic ? "relics" : "deck", lands = sews(copy) ? () => {} : holds(sum, had[sum]);
-      void way.finished.then(() => { lands(); if (lamp !== null) piece.style.visibility = "hidden"; if (handOf(copy) === null) bump(landing(thing!), pace); }, () => lands());
+      void way.finished.then(() => { lands(); if (lamp !== null) piece.style.visibility = "hidden"; bump(landing(thing!), pace); }, () => lands());
     }
   }
   void Promise.allSettled(ends.map((a) => a.finished)).then(() => copy.remove());
@@ -409,16 +415,17 @@ function noPressIn(el: HTMLElement, ms: number): Animation {
 }
 
 export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivElement | null> {
-  const page = useRef<HTMLDivElement>(null), now = useRef({ form, pace });
+  const page = useRef<HTMLDivElement>(null), now = useRef({ form, pace }), store = useStore(), back = (): boolean => store.getSnapshot().shell.back === true;
   now.current = { form, pace };
   useLayoutEffect(() => {
     const el = page.current;
     if (el === null) return;
-    const { form: into, pace: takes } = now.current;
+    const { form: into } = now.current, takes = back() ? 0 : now.current.pace;
+    if (back()) el.dataset["stands"] = "";
     const last = el.dataset["region"] === "ending", over = corner();
     if (takes > 0 && moves(over)) over.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (left !== null) el.dataset["follows"] = "";
-    if (left?.bare === true) for (const x of document.querySelectorAll(OVERS)) x.setAttribute("data-comes", "");
+    if (left?.bare === true) for (const x of document.querySelectorAll(`${OVERS}, [data-region="corner"]`)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
       const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
@@ -444,17 +451,19 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     };
     el.addEventListener("pointermove", moved);
     let going: ReturnType<typeof setTimeout> | undefined;
-    const pressed = (e: Event) => {
+    const pressed = (e: MouseEvent) => {
       if (!(e.target instanceof Element)) return;
       keepCorner();
-      if (e.target.closest(SETS_OUT) !== null && now.current.pace > 0) {
+      // The second click of a double one begins nothing on the title: it has only just been asked there (the shell's starts.ts, `SURE_MS`).
+      if (e.target.closest(SETS_OUT) !== null && e.detail < 2 && now.current.pace > 0) {
         el.dataset["going"] = "";
         clearTimeout(going);
         going = setTimeout(() => { delete el.dataset["going"]; }, GONE_MS);
       }
       const rests = e.target.closest('[data-action-key][data-control="rest"]') !== null;
       if (rests) el.dataset["slept"] = "";
-      if (now.current.form === "covered") {
+      // What is bought off the trading boat goes as from any page with a picture of its own, on the sea itself too.
+      if (now.current.form === "covered" || el.dataset["region"] === "fence") {
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
         if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
@@ -474,7 +483,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
       clearTimeout(going);
       el.removeEventListener("click", pressed, true);
       el.removeEventListener("pointermove", moved);
-      leave(el, now.current.form, now.current.pace);
+      leave(el, now.current.form, now.current.pace, back());
     };
   }, []);
   return page;

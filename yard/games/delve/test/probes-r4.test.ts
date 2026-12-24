@@ -42,10 +42,10 @@ describe("looker-first-timer F1: after a forge, a row typed as the actions name 
     const s = fold([["drive", 2], ["pick", 1], ["pick", 1], ["wall", 1]], "regular");
     const drive = held(s, "drive");
     const obs = observe(game, s);
-    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home (bluesilver) #${drive}`))).toBe(true);
+    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home (level 2) #${drive}`))).toBe(true);
     // Two cards, so the list (one-card rows) does not hold the row as a name of its own: the looker's row.
     const pick = held(s, "pick");
-    const r = parseCommand(`Work: Pick (stone) #${pick} on 1, Drive Home (bluesilver) #${drive} on 2`, actionNames(obs), obs, game);
+    const r = parseCommand(`Work: Pick (level 1) #${pick} on 1, Drive Home (level 2) #${drive} on 2`, actionNames(obs), obs, game);
     expect(r.ok ? r.legal.key : r.error).toBe(`endTurn:${pick}@0,${drive}@1`);
     // The "+" forms the list used before still read the same row.
     const old = parseCommand(`Work: Pick+ #${pick} on 1, Drive Home++ #${drive} on 2`, actionNames(obs), obs, game);
@@ -69,8 +69,8 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
       // T5 r8 F7: with blocks free, the refusal says when a card may go over a thing that stands; T5 r9 looker-screen V7:
       // in two short sentences.
       [`Work: Drive Home #${d} on 2`, "Cairn is on block 2, so lay Drive Home on block 1, 3 or 4"],
-      [`Work: Mattock #${m} on 4`, "Mattock is 2 blocks wide, so from block 4 it runs past the course's 4 blocks"],
-      [`Work: Pick #${p} on 5`, "the course has 4 blocks, so there is no block 5 for Pick"],
+      [`Work: Mattock #${m} on 4`, "Mattock is 2 blocks wide, so from block 4 it runs past the last of 4 blocks"],
+      [`Work: Pick #${p} on 5`, "there are 4 blocks, so there is no block 5 for Pick"],
       [`Work: Drive Home #${d} on 3, Pick #${p} on 3`, "Drive Home is already on block 3"],
       [`Work: Drive Home #${d} on 3, Drive Home #${d} on 4`, "Drive Home is in the row twice"],
       // S25: Rubble's refusal read "card #11 is not in your hand".
@@ -167,13 +167,13 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   });
 
   // Regression (R6, F2): "fires at bluesilver" for a card whose tier changes nothing, and no line said what a tier was.
-  it("R6: the screen names the ladder; a fire names a tier only where the card's numbers have one, and how many it gained", () => {
+  it("R6: the screen says what a level is; a fire names a tier only where the card's numbers have one, and how many it gained", () => {
     const s = fightOf("tor", ["cairn", "pick", "brace", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "cairn")[0]}@0,${inHand(s, "pick")[0]}@1`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
     expect(lines).toContain("Block 1: Cairn activates.");
-    expect(lines).toContain("Block 2: Pick activates, a level higher, at bluesilver.");
-    expect(renderObservation(observe(fixture, s))).toMatch(/Levels, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal \+1 and on\./);
+    expect(lines).toContain("Block 2: Pick activates, a level higher, at level 2.");
+    expect(renderObservation(observe(fixture, s))).toContain("A card's numbers grow with its level.");
   });
 
   // Regression (R7, S29, F3): "Noise: o..; the next mark wakes Starving Wolf at noise level 1", "its tell".
@@ -234,19 +234,19 @@ describe("looker-screen S33, S34: the forge's lines and its short command", () =
     return { name, legal: { key: actionKey(action), action } };
   };
   const forgeActs: readonly NamedAction[] = [
-    forge("Forge Drive Home+ #8 to bluesilver (3 bluesilver ore)", 8),
-    forge("Forge Pick+ #1 to bluesilver (3 bluesilver ore)", 1),
-    forge("Forge Pick+ #2 to bluesilver (3 bluesilver ore)", 2),
+    forge("Raise Drive Home+ #8 to level 2 (3 bluesilver ore)", 8),
+    forge("Raise Pick+ #1 to level 2 (3 bluesilver ore)", 1),
+    forge("Raise Pick+ #2 to level 2 (3 bluesilver ore)", 2),
   ];
 
   // Regression (S34): "Forge Drive Home" and "forge pick" read "unknown command"; so did a card the forge did not offer.
   it("S34: a forge typed by its card's name takes that offer; a card not offered is answered with what is", () => {
-    const r = parseCommand("Forge Drive Home", forgeActs);
+    const r = parseCommand("Raise Drive Home", forgeActs);
     expect(r.ok ? r.legal.key : r.error).toBe("mech:course:raise:8");
-    const pick = parseCommand("forge pick", forgeActs);
+    const pick = parseCommand("raise pick", forgeActs);
     expect(pick.ok ? pick.legal.key : pick.error).toBe("mech:course:raise:1");
-    const cairn = parseCommand("Forge Cairn", forgeActs);
-    expect(cairn.ok ? cairn.legal.key : cairn.error).toMatch(/^"Forge Cairn" is not offered now\. Offered: Forge Drive Home\+ #8/);
+    const cairn = parseCommand("Raise Cairn", forgeActs);
+    expect(cairn.ok ? cairn.legal.key : cairn.error).toMatch(/^"Raise Cairn" is not offered now\. Offered: Raise Drive Home\+ #8/);
   });
 
   // Regression (S33): the forecast's header read "Nothing is changed; the foes' turn is not in it".

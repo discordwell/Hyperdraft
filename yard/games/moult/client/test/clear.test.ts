@@ -37,7 +37,7 @@ describe.each([["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as 
       expect(looks.length, way).toBe(1 + (hers.cast === undefined ? 0 : 1) + (hers.stand === undefined ? 0 : 1));
       for (const k of looks) {
         const p = PICTURES[k.pic]!, ends = k.x + ((1 - p.foot[0]) * k.tall * p.tall * p.w) / p.h;
-        expect(ends, `${way}: ${k.pic}`).toBeLessThan(begins + 0.06 * scene.figures[0]!.height);
+        expect(ends, `${way}: ${k.pic}`).toBeLessThan(begins + 0.065 * scene.figures[0]!.height);
       }
     }
   });

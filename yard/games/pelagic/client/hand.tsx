@@ -28,7 +28,7 @@ import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
-import { meant } from "./meant.ts";
+import { called, meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
 import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf, takesPlace } from "./play.ts";
 import { laysLine } from "./pool.tsx";
@@ -119,7 +119,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       ...(any === undefined ? {} : { any }),
       gives: ink,
       ...(shut ? { over: () => <Shade ink={inks} /> } : {}),
-      ...(any?.most === 1 ? { tip: { title: h.name, line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
+      ...(any?.most === 1 ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
 }

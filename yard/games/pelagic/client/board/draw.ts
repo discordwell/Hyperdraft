@@ -307,6 +307,14 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     current(g, r.way, r.seen, lerp(r.seen, len, smooth(0, 0.8, r.open)), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells });
   }
 
+  // And those the card in the hand would have strike at once.
+  for (const [i, way] of s.swiftWays().entries()) {
+    const n = s.swift[i]!.n;
+    if (way === null) continue;
+    const w = width(Math.max(1, n), 1) * 0.94;
+    current(g, way, 0, lerp(0, way.len, smooth(0, 0.8, s.mood.swift)), w * 0.5, w * 0.8, LOOKS[act].run, clock + i, { alpha: clamp(s.mood.swift * 1.2) });
+  }
+
   paintBottomUnder(g, s, act);
   paintSparksUnder(g, s, act);
 

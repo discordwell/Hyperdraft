@@ -55,7 +55,7 @@ export function Place(props: {
   const { e, highs } = useFits(all, key, at.most * u, at.least * u), wide = at.wide(size.w, u) - (INITIAL + 0.62) * e;
   const title = Math.max(TITLE.least, Math.min(TITLE.most, wide / (Math.max(...[face, up].map((f) => (f === undefined ? 0 : nameOf(f).length))) * NAMED * e)));
   useRewrite(all, props.making === true, up !== undefined && up.cost !== face.cost);
-  const entry = (f: CardFace, i: number, more: { readonly n?: number; readonly note?: string | null } = {}): ReactNode => <EntryFace face={f} {...more} h={highs[i] ?? 0} e={e} k={form === "leaf" ? 0.6 : (form === "over" ? 0.8 : 1.05) * u} zone={`${props.zone}-large`} />;
+  const entry = (f: CardFace, i: number, more: { readonly n?: number; readonly note?: string | null } = {}): ReactNode => <EntryFace said face={f} {...more} h={highs[i] ?? 0} e={e} k={form === "leaf" ? 0.6 : (form === "over" ? 0.8 : 1.05) * u} zone={`${props.zone}-large`} />;
   return (
     <aside ref={all} className="m-place" data-form={form} data-picked={props.picked} data-mends={props.mends === true ? "" : undefined} data-making={props.making === true ? "" : undefined} aria-live="polite" style={{ width: size.w, height: size.h, ["--e" as string]: `${e}px`, ["--title" as string]: title.toFixed(3), ["--k" as string]: `${u}px` }}>
       {form !== "leaf" && <Slip />}

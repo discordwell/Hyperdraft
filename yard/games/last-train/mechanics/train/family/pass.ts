@@ -234,7 +234,7 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -252,7 +252,7 @@ export const PASS: Family<
       // 2026-12-21, the owner: nothing does a keyword's job in spelled-out words.
       says: (a, w) => {
         const now = `highball now${a.per === undefined ? "" : `, once ${forEach({ n: 1, per: a.per }, w)}`}`;
-        return a.clean === true ? alone(now, "it throws no Cinders") : alone(now);
+        return a.clean === true ? alone(now, "it drops no Cinders") : alone(now);
       },
       worth: (a, v) => (2 * ONE_MORE + (a.clean === true ? 1 : 0)) * (a.per === undefined ? 1 : v.count({ n: 1, per: a.per })),
     },
@@ -266,7 +266,7 @@ export const PASS: Family<
     },
     copy: {
       does: (ctx, a, d) => cardsOn(ctx, a.who, d).forEach((uid) => ctx.port.copies(uid, a.n)),
-      says: (a, w) => clause(`put ${a.n === 1 ? "a copy" : `${a.n} copies`} of ${cardOf(a.who, w)} in your hand this fight`),
+      says: (a, w) => alone(`put ${a.n === 1 ? "a copy" : `${a.n} copies`} of ${cardOf(a.who, w)} in your hand`, a.n === 1 ? "it lasts only this fight" : "they last only this fight"),
       worth: (a) => howMany(a.who) * a.n * PRICE.draw,
     },
     // Half the fights lay some, and each off is one activation more.
@@ -288,8 +288,9 @@ export const PASS: Family<
     },
     repeatsSince: {
       reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.turn.since[String(d.at.card)]?.n ?? 0)),
-      each: "repeat since it last activated this turn",
-      many: "repeats since it last activated this turn",
+      // Those since it last activated: "this turn since it last activated" was two limits in a row, and read twice.
+      each: "new repeat this turn",
+      many: "new repeats this turn",
       asks: (least) => (least === 1 ? "if a carriage has repeated since it last activated this turn" : `if carriages have repeated ${numberWord(least)} times since it last activated this turn`),
       mean: 1,
       found: 0.5,
@@ -328,6 +329,14 @@ export const PASS: Family<
       asks: (least) => `if it has activated ${numberWord(least)} times this turn`,
       mean: 2,
       grows: SCALE_COUNTS.repeats,
+    },
+    // Kept by the card, so one that was destroyed counts on when it is laid again.
+    worked: {
+      reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.fight.worked[String(d.at.card)] ?? 0)),
+      each: "time it has activated this fight",
+      many: "times it has activated this fight",
+      asks: (least) => `if it has activated${least === 1 ? "" : ` ${times(least)}`} this fight`,
+      mean: 2.5,
     },
     cars: {
       reads: (ctx) => Object.keys(loadedCars(ctx)).length,

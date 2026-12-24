@@ -3,7 +3,7 @@
     {
       "id": "course.work-order",
       "by": "course",
-      "text": "Work activates the cards on the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included.",
+      "text": "Work activates the cards on the blocks once, from left to right: each laid card once in its block, and every built thing, the one built this turn included.",
       "kind": "exact",
       "examples": [
         "work-order"
@@ -31,7 +31,7 @@
     {
       "id": "course.tier",
       "by": "course",
-      "text": "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own metal, never by a level it was given. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight.",
+      "text": "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own level, never by one it was given. Past level 4 each level adds as much as the step from 3 to 4 did. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight.",
       "kind": "stacks",
       "examples": [
         "tier-stacks"
@@ -41,7 +41,7 @@
     {
       "id": "course.stands",
       "by": "course",
-      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the course: they hold no block, they activate there as each later Work starts, and a light there still lights.",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and activates every turn. A Lampstone, Light the Room, Keld's Mark, a Glowworm Jar, an Ore Cart, a Fault Line and a Prospector's Lamp keep their block only for the Work they are laid. Then they stand beside the blocks: they hold no block, they activate there as each later Work starts, and a light there still lights.",
       "kind": "behaviour",
       "examples": [
         "stands",
@@ -51,7 +51,7 @@
     {
       "id": "course.full",
       "by": "course",
-      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
+      "text": "When no block is free, a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
       "kind": "behaviour",
       "examples": [
         "full-course"
@@ -82,7 +82,7 @@
     {
       "id": "course.count",
       "by": "course",
-      "text": "Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the Works it has stood. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the course as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
+      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Raise the Fold your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
       "kind": "stacks",
       "examples": [
         "drive-home",
@@ -95,7 +95,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives the number on its card, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. With two Folds standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds more: a level at stone or under, 3 at bluesilver, 6 at lake-iron, 12 at roots-metal. So at bluesilver it gives 2, then 5, then 8. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings only in a Work it lifts a tool.",
+      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own level: 1 at level 1, 2 at level 2, 4 at level 3, 8 at level 4. Each Work it has stood adds more: 1 at level 1, 3 at level 2, 6 at level 3, 12 at level 4. So at level 2 it gives 2, then 5, then 8. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings only in a Work it lifts a tool.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -134,7 +134,7 @@
     {
       "id": "course.face",
       "by": "course",
-      "text": "While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is no more than one below the seam's metal. Ore goes to the pack as the fight is won.",
+      "text": "Most seams hold 4 bluesilver ore on the meadow, 6 lake-iron in the caves and 8 roots-metal in the Old Country. While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: bluesilver ore takes level 1, lake-iron level 2 and roots-metal level 3. Ore goes to the pack as the fight is won.",
       "kind": "exact",
       "examples": [
         "face-dig",
@@ -162,7 +162,7 @@
     {
       "id": "course.draw",
       "by": "course",
-      "text": "Each turn Wren draws two more cards than the course has blocks.",
+      "text": "There are 4 blocks on the meadow, 5 in the caves and 6 in the Old Country. Each turn Wren draws two more cards than there are blocks.",
       "kind": "pile",
       "examples": [
         "draw",
@@ -248,7 +248,7 @@
     {
       "id": "light.fell",
       "by": "course",
-      "text": "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
+      "text": "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent, and its hits pass Guard, not walls. A light lights every foe.",
       "kind": "exact",
       "examples": [
         "unlit-strike"
@@ -257,7 +257,7 @@
     {
       "id": "course.snaps",
       "by": "course",
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
       "kind": "exact",
       "examples": [
         "snap",
@@ -267,7 +267,7 @@
     {
       "id": "light.fell-shy",
       "by": "course",
-      "text": "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move.",
+      "text": "On the meadow a night thing in the dark shies once, when a light Wren set first falls on it or as it comes in while one stands: it loses its next move.",
       "kind": "exact",
       "examples": [
         "shy-once",
@@ -277,7 +277,7 @@
     {
       "id": "light.salt",
       "by": "course",
-      "text": "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous.",
+      "text": "In the caves every unlit night thing is Ravenous: each of its hits deals 3 more. A light settles it, and it is no longer Ravenous.",
       "kind": "behaviour",
       "examples": [
         "ravenous"
@@ -286,7 +286,7 @@
     {
       "id": "light.hall",
       "by": "course",
-      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same, and so does a move that is none of those it repeats.",
+      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats.",
       "kind": "behaviour",
       "examples": [
         "hall-dark"
@@ -295,7 +295,7 @@
     {
       "id": "light.order",
       "by": "course",
-      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
+      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats. Such a foe begins with the first of them, unless its page says it can open on another. A foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
       "kind": "exact",
       "examples": [
         "moves-order",
@@ -333,7 +333,7 @@
     {
       "id": "noise.bill",
       "by": "noise",
-      "text": "One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: the first in the first act, the third in the second act and the fourth in the third act. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.",
+      "text": "One thing sleeps in the rock beside each fight's seam. It wakes at 3 noise in Act 1, 9 in Act 2 and 12 in Act 3. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It does not act on the turn it comes in.",
       "kind": "exact",
       "examples": [
         "noise-bill",
@@ -352,7 +352,7 @@
     {
       "id": "noise.draws-in",
       "by": "noise",
-      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer once it has lost a quarter of its full health since that last happened, or it falls. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.",
+      "text": "There is no safe place to wait. When 6 Works pass and no foe has fallen in that time, or lost a quarter of its full health, the dark draws in. Each turn then starts with Rise for every foe standing: 1, then 2, then 4, twice as much each turn, until one does. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.",
       "kind": "exact",
       "examples": [
         "draws-in"
@@ -361,7 +361,7 @@
     {
       "id": "noise.level",
       "by": "noise",
-      "text": "It comes at the first size, and one size bigger for each other mark the fight has had by then. The act's count can add more. Each size above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
+      "text": "It wakes at size 1 in Act 1, size 3 in Act 2 and size 4 in Act 3, and one size bigger for each further mark its Work passes. The act's count can add more. Each size above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
       "kind": "exact",
       "examples": [
         "noise-level"
@@ -389,7 +389,7 @@
     {
       "id": "noise.waits",
       "by": "noise",
-      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come one size bigger instead. The boss's fight shows him from its first turn, and he steps in front of the boss on turn 2, or as soon as he has lost half his health. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes bigger by all of his sizes, or he waits there himself. He does not wait past his act.",
+      "text": "Only one waits with an act's boss, the first to go ahead. Each after him that a fight's noise woke makes him one size bigger instead. The boss's fight shows him from its first turn, and he steps in front of the boss on turn 2, or as soon as he has lost half his health. What is left of that Work lands on him, and he does not act that turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. If that is the boss's own fight, he waits there, or makes the one who does bigger by as many sizes as he has. Nobody waits past the act.",
       "kind": "exact",
       "examples": [
         "noise-waits",
@@ -409,7 +409,7 @@
     {
       "id": "course.forge",
       "by": "course",
-      "text": "After each fight won, the forge raises cards one level at a time while the ore lasts, each no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a level.",
+      "text": "After each fight won, the forge raises cards one level at a time while the ore lasts: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a level. Bluesilver ore raises a card as high as level 2, lake-iron level 3 and roots-metal level 4.",
       "kind": "exact",
       "examples": [
         "forge-raise"
@@ -418,7 +418,7 @@
     {
       "id": "course.forge-more",
       "by": "course",
-      "text": "Keld's Heirloom rises two levels a raise, both for one raise's price, past the metal of the ore it is paid in. A raise the forge owes costs no ore, and is for a card below the metal of the act's own seams.",
+      "text": "Keld's Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does.",
       "kind": "exact",
       "examples": [
         "forge-step",
@@ -428,7 +428,7 @@
     {
       "id": "course.dig-on",
       "by": "course",
-      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: 2 on the meadow, 5 in the caves and 8 in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health where it is more than his own. Each of his hits is one harder for every 20 health he has gained so.",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: 2 on the meadow, 5 in the caves and 8 in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every 20 health he has gained so.",
       "kind": "exact",
       "examples": [
         "dig-on"
@@ -806,7 +806,7 @@
     },
     {
       "n": 33,
-      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a level for each step of the lights lit, itself among them, from the third.",
+      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work, lifts the next card a level (on block 1, from beside the course), and lifts every card laid a level for each step of the lights lit, itself among them, from the third.",
       "rules": [
         "course.stands",
         "course.spike"

@@ -19,6 +19,11 @@ function keeperPart(obs: MothObs): number | null {
   return keepers.length === 0 ? null : keepers.reduce((n, e) => (e.maxHp === most ? n + e.hp * 2 - e.maxHp : n), 0) > 0 ? 1 : 2;
 }
 
+/** How a page's paper turns, each time a little higher or lower than the last: 8 of 31 were the same take twice running (a film's count, 2026-12-24). */
+const PAPERS = [1, 0.93, 1.06, 0.97, 1.1] as const;
+let papers = 0;
+const turned = () => ({ sound: "page", rate: PAPERS[papers++ % PAPERS.length]! }) as const;
+
 /**
  * Where else the run stands, where the page's kind does not say it. A fight without a keeper has its act's tune (tune.ts):
  * a hard one the pulse as well; the others come in at its beginning or its middle, by their name, so a fight sounds the
@@ -92,7 +97,7 @@ export const audio: GameAudio<Shape> = {
   },
   muffled: failsNow,
   // A fight begun and a fight ended have their own.
-  page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
+  page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : turned()),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
   touch: byHand((what, on) => {
     switch (what) {
@@ -116,5 +121,5 @@ export const audio: GameAudio<Shape> = {
     }
   }),
   // A story's pages turn; what opens one has its own.
-  over: (from) => (from === null ? null : { sound: "page" }),
+  over: (from) => (from === null ? null : turned()),
 };

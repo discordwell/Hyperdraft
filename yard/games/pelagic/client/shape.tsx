@@ -28,7 +28,7 @@ import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
-import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers, StealView } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
@@ -146,6 +146,8 @@ export type Outcome = {
   /** Who of hers goes into the hunter's mouth, and what it eats as the hunt's turn begins, in that order (observe.ts `EndView`). */
   readonly enters: readonly number[];
   readonly meals: readonly MealView[];
+  /** The card he takes out of her hand as the hunt's turn begins; null for none. */
+  readonly steals: StealView | null;
   /** Whom each of a boss's pack goes for, by who has bled when it strikes; and the kin still to come once the hunt's turn has ended. */
   readonly pack: readonly PackView[];
   readonly arrivals: FallView["arrivals"];
@@ -592,7 +594,7 @@ export const THING = {
 // ---- the page's hooks (page.ts attributes) ---------------------------------------------------------------------------
 
 /** `data-zone`: where a card flies from and to (a `card` beat). The floor and the sources are where a laid card stands. */
-export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall" } as const;
+export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall", /** What a thief of a hunter has of her hand, in the water by him. */ loot: "loot", /** The cards of her draw pile under Carmine's ink. */ inked: "inked" } as const;
 /** What a card of words hides as little of as it can (Tip.tsx `TIP_SPARE`): what she weighs a card by, all alike. The lead, 2026-12-23: a card's words lay over the strikes and her life. */
 export const SPARED = { "data-tip-spare": "fight" } as const;
 /** Where a keepsake hangs, as a place cards come out of: what it draws or takes back for her comes from there. */

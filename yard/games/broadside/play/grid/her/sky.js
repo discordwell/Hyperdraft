@@ -39,6 +39,6 @@ export function makeSky() {
   const g = new T.Group(), all = far(), rim = close(), worlds = []; let now = null; g.name = 'sky'; g.add(all, rocks(), rim)
   rim.onBeforeRender = (R, scene, cam) => { rim.material.uniforms.uLow.value = cam.low ?? 0; rim.material.uniformsNeedUpdate = true } // while the eye is on its way they are still under the page (../board/flight.js)
   g.world = (act) => { if (now) now.w.visible = false; if (!worlds[act]) { const q = worlds[act] = world(act, 1); q.dark = 1; q.act = act; q.w.renderOrder = -85; q.w.traverse((m) => { m.renderOrder = -85 }); g.add(q.w) } now = worlds[act]; now.w.visible = true }
-  all.onBeforeRender = (R, scene, cam) => { if (!now) return; const disc = seat(now.act, cam.aspect, U.uEye.value.z); hang(now, cam, cam.lies = cam.disc?.(disc) ?? disc) } // the first thing that is drawn: it lies where this camera has that corner. disc: a camera that has it elsewhere on the page (../board/title.js, ../board/flight.js)
+  all.onBeforeRender = (R, scene, cam) => { if (!now) return; const disc = seat(now.act, cam.aspect, U.uEye.value.z); cam.lies = cam.disc?.(disc) ?? disc; now.dark = cam.lies.dark ?? 1; hang(now, cam, cam.lies) } // the first thing that is drawn: it lies where this camera has that corner. disc: a camera that has it elsewhere on the page (../board/title.js, ../board/flight.js)
   g.world(0); return g
 }

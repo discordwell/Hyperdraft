@@ -9,13 +9,13 @@ import type { Drawn } from "../../../packages/shell/src/game.ts";
 import { DRAW, PAINT } from "./skin.tsx";
 
 const LINE = 3;
-const shape = (d: string, ink: string, w = LINE): string => `<path d="${d}" fill="${ink}" stroke="${DRAW.line}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-const stroke = (d: string, w = LINE, ink: string = DRAW.line): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+export const shape = (d: string, ink: string, w = LINE): string => `<path d="${d}" fill="${ink}" stroke="${DRAW.line}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+export const stroke = (d: string, w = LINE, ink: string = DRAW.line): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 /** A thick limb or horn: its line under it, so it is edged as a shape is. */
-const limb = (d: string, w: number, ink: string): string => stroke(d, w + 2 * LINE) + stroke(d, w, ink);
-const oval = (x: number, y: number, rx: number, ry: number, ink: string, w = LINE): string => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${ink}" stroke="${DRAW.line}" stroke-width="${w}"/>`;
-const dot = (x: number, y: number, r: number, ink: string = DRAW.line): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/>`;
-const shade = (d: string, a = 0.2): string => `<path d="${d}" fill="${DRAW.line}" fill-opacity="${a}"/>`;
+export const limb = (d: string, w: number, ink: string): string => stroke(d, w + 2 * LINE) + stroke(d, w, ink);
+export const oval = (x: number, y: number, rx: number, ry: number, ink: string, w = LINE): string => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${ink}" stroke="${DRAW.line}" stroke-width="${w}"/>`;
+export const dot = (x: number, y: number, r: number, ink: string = DRAW.line): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/>`;
+export const shade = (d: string, a = 0.2): string => `<path d="${d}" fill="${DRAW.line}" fill-opacity="${a}"/>`;
 const at = (x: number, y: number, s: number, body: string, turned = false): string => `<g transform="translate(${x} ${y}) scale(${turned ? -s : s} ${s})">${body}</g>`;
 
 /** A leg from y0 down to the ground at y1, with its hoof. */

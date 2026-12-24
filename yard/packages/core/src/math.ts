@@ -37,6 +37,11 @@ export function markAt(bps: Bps): number {
   return bps / 10000;
 }
 
+/** Halfway between two whole numbers: exact in floating point, and only ever compared (new-run.ts: when a run's map showed a boss). */
+export function midway(a: number, b: number): number {
+  return (a + b) / 2;
+}
+
 export function clamp(x: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, x));
 }

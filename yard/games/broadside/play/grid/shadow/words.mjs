@@ -3,35 +3,45 @@ import given from '../names/shadow.json' with { type: 'json' }
 import { CARDS, plain } from './cards.mjs'
 import { RULES } from './core.mjs'
 import { INK } from '../pieces/palette.js'
+import { TAKEN } from '../../run/table.mjs'
 
 const toneOf = (K) => (K.order ? INK.order : !K.ship ? INK.ordnance : K.fly ? INK.craft : INK.escort)
 const foe = (id, more = {}) => { const { name, who, text, piece, falls, acts } = given.foes[id]; return { name, who, text, piece, falls, acts, ...more } }
 
 export const NOTES = given.notes
+/** Her six bays, by their number. */
+export const BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
 /** { id: its upgrade } */
 export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
+/** Where a card is laid, as the foot of it shows (../board/foot.js), and the number that goes with that. far: how many spaces it goes in a turn. */
+const lies = (K) => (K.order ? { foe: ['foe', K.within], me: ['her'], wheel: ['swing'] }[K.order] : K.mine ? ['lay', K.far] : K.torp ? ['bow'] : ['bay'])
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
   if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
-  if (id === 'claw') return [id, { name: given.cards.grapple.name, text: 'It holds the great ship it hangs on. Any hit breaks it.', brief: 'It holds the great ship it hangs on.', goes: 'On a great ship', tone: toneOf(CARDS.grapple), pic: 'grapple', cost: 0 }] // no card: what a Grapple is while it hangs there
-  const { name, text, drilled, brief, beside = brief, drilledBrief, goes, short } = given.cards[plain(id)]
-  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { was: { text, brief: beside, cost: CARDS[K.of].cost } /* what it said before it was refitted, with today's number where a number changes (the lead, 2026-12-23): ../board/weld.js */ }) }]
+  if (id === 'claw') return [id, { name: given.cards.grapple.name, text: 'From the turn after it closes, it holds the great ship it hangs on for two turns. Any hit breaks it.', brief: 'It holds the great ship it hangs on from the next turn.', goes: 'On a great ship', tone: toneOf(CARDS.grapple), pic: 'grapple', cost: 0 }] // no card: what a Grapple is while it hangs there
+  const { name, text: says, drilled, brief, beside = brief, drilledBrief, goes, short } = given.cards[plain(id)], text = says.replace('{taken}', TAKEN.steel)
+  return [id, { name: K.of ? `${name}+` : name /* the owner, 2026-12-24, for every game: "cards should show if they have an upgrade or not. Little + next to the card title!" (../board/named.js) */, ...(K.of && { plain: name }), text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, lies: lies(K), ...((K.ship || K.torp) && { far: K.go ?? K.run }), tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short: K.of ? `${short}+` : short }), ...(K.of && { was: { text, brief: beside, cost: CARDS[K.of].cost } /* what it said before it was refitted, with today's number where a number changes (the lead, 2026-12-23): ../board/weld.js */ }) }]
 }))
 export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
-  cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
-  /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, and in the last three turns it stands there by itself (now). gone: what End turn says on the last turn.
-   *  soon: what End turn says in the two before it, the turn as it would leave him: 'away in 3', 'beaten in 3' (the lead's words, 2026-12-23). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
+  cards, parts: given.parts,
+  /** A part where it hangs: what works on its own bay says which one that is. (The lead, 2026-12-23.) */
+  hung(id, bay) { const w = this.parts[id], at = (t) => t?.replace('the bay it hangs at', `her ${BAYS[bay]} bay`); return w && { ...w, text: at(w.text), brief: at(w.brief) } },
+  ground: given.ground, // ground: of each act, in a sentence
+  /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, while one points at him (in the last three turns the sign on End turn says it unasked). gone: what End turn says on the last turn.
+   *  soon: the sign that stands on End turn in the two before it, the turn as it would leave him, and in how many turns (../board/icons.js). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
   half: (hull) => Math.floor(hull / 2), here: (turn) => `At this line when turn ${turn} ends, he is beaten.`, // (the lead's words, 2026-12-23, letter 42: "Down to here by turn 12 and he is beaten" was not true in turn 10)
   lasts(v) {
     if (v.left == null) return null
     const of = v.turn + v.left - 1, half = v.him ? this.half(v.him.hullMax) : 0, near = v.left > 1 && v.left <= 3
-    return { of, half, near: v.left <= 4, now: v.left <= 3, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
+    return { of, half, near: v.left <= 4, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? { id: 'leaves', in: v.left, name: 'They break off', says: 'Whoever is left breaks off when these turns are over, and she has won.' } : { id: hull <= half ? 'beaten' : 'leaves', in: v.left }) }
   },
+  /** What the turn at the top of the page means in this fight. */
+  turns(v) { const q = this.lasts(v); return !q ? `This is turn ${v.turn}.${v.him ? ' He stays until one of them is beaten.' : ''}` : v.him ? `${q.when} With ${q.half} hull or less by then he is beaten.` : `After turn ${q.of} whoever is left breaks off, and she has won.` },
   most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
   gone: { won: 'He breaks off, beaten', away: 'He gets away' },
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
-  rubble: given.rubble, mass: given.mass, kinds: {
+  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),
     ...Object.fromEntries(Object.keys(CARDS).filter((id) => given.cards[id]?.piece).map((id) => [id, { name: given.cards[id].name, text: given.cards[id].text, piece: given.cards[id].piece }])),

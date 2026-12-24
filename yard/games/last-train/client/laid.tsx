@@ -9,7 +9,6 @@ import type { ReactNode, PointerEvent } from "react";
 import { useSyncExternalStore } from "react";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
-import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { Held } from "./ahead.tsx";
 import { ZONE, layKey, liftKey } from "./shape.tsx";
 
@@ -73,11 +72,6 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
     },
   });
 }
-
-/** A free carriage while a laid card is in the air: ringed as a held card's places are, and lit where it would go. */
-export const LaidRing = (props: { readonly rect: Rect; readonly lit: boolean }) => (
-  <span data-laid-ring={props.lit ? "lit" : ""} aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", border: `2px ${props.lit ? "solid" : "dashed"} var(--game-ring)`, borderRadius: 6, background: props.lit ? "color-mix(in srgb, var(--focus) 16%, transparent)" : undefined, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />
-);
 
 /** The laid card under the pointer, at the size it has on its carriage: `face` is what is drawn there. */
 export function LaidGhost(props: { readonly face: (card: number) => ReactNode }) {

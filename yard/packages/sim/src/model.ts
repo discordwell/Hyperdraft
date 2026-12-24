@@ -12,9 +12,10 @@
 // functions instead of `step`, which re-derives every legal action to check
 // the one given (the search only applies actions it enumerated itself).
 
-import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
+import type { Action, CardUid, CaseProgress, EncSim, EnemyState, Game, GameState, HandCard, Json, Seed, StatusStacks, Statuses } from "@yard/core";
 import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, giveAnswer, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { deckKey } from "./deck-change.ts";
+import { Fingerprint } from "./fingerprint.ts";
 import { honestSample } from "./honest-sample.ts";
 import { listsMoves } from "./moves.ts";
 import { restKey } from "./rest-key.ts";
@@ -113,7 +114,7 @@ const quiet = createLog(false);
 
 /** An EncSim over a fresh copy of an encounter state. */
 export function simOf(game: Game, state: GameState): EncSim {
-  return encSim({ game, state: cloneState(state), log: quiet });
+  return encSim({ game, state: cloneState(state, game), log: quiet });
 }
 
 /** An EncSim over this very state (mutates it). */
@@ -167,26 +168,51 @@ export function metChance(before: ChanceMark, es: EncSim): boolean {
  * sample; planKey compares a sample with the real state.
  */
 export function nodeKey(es: EncSim): string {
-  const enc = es.enc;
-  const p = enc.player;
-  const ts = enc.turnState;
-  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
-  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""}${h.free === true ? "f" : ""},`;
-  k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
+  const { enc, run } = es;
+  const { player: p, piles, progress, turnState: ts } = enc;
+  const f = new Fingerprint();
+  f.whole(run.hp).whole(p.energy).whole(p.block).whole(p.drunk).whole(p.firstDrinkUsed ? 1 : 0);
+  putStatuses(f, es.game, p.statuses);
+  f.whole(piles.hand.length);
+  for (const h of piles.hand) f.whole(h.uid).whole((h.paired ? 1 : 0) + (h.miss === true ? 2 : 0) + (h.dead === true ? 4 : 0) + (h.free === true ? 8 : 0));
+  f.wholes(piles.window).wholes(piles.discard).wholes(piles.exhausted).wholes(piles.habits).wholes(piles.unseen);
+  f.whole(enc.enemies.length);
   for (const e of enc.enemies) {
-    k += `${e.uid}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}${e.nextStopped === true ? "s" : ""};`;
+    f.whole(e.uid).whole(e.hp).whole(e.block);
+    putStatuses(f, es.game, e.statuses);
+    putIntent(f, e);
   }
-  for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""}${st.def.name},`;
-  const o = enc.progress.optional;
-  if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
-  const m = enc.progress.meter;
-  if (m !== null) k += `m${m.filled}`;
-  if (enc.rack !== undefined) k += `r${enc.rack.map((f) => f.card).join(",")}`;
-  if (enc.taken !== undefined) k += `t${enc.taken.map((t) => `${t.card}:${t.by}`).join(",")}`;
-  k += `|${ts.spendDelta - (ts.answered ?? 0)},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  for (const st of progressSteps(progress)) f.whole(st.placed).whole(st.filled ? 1 : 0).text(st.def.name);
+  putExtras(f, progress);
+  f.whole(enc.rack?.length ?? -1);
+  if (enc.rack !== undefined) for (const r of enc.rack) f.whole(r.card);
+  f.whole(enc.taken?.length ?? -1);
+  if (enc.taken !== undefined) for (const t of enc.taken) f.whole(t.card).whole(t.by);
+  f.wholes(ts.bothPlayed).whole(ts.bothPaired.length).whole(ts.bothDead.length);
   // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
-  k += `|${ts.drinksPlayed}`;
+  putTurn(f, es).whole(ts.drinksPlayed);
+  const k = f.toString();
   return k + restKey(es);
+}
+
+/** What a foe is about to do. */
+function putIntent(f: Fingerprint, { intent, justIn, nextStopped }: EnemyState): void {
+  f.whole((justIn ? 1 : 0) + (intent === null ? 2 : intent.hesitate ? 4 : 0) + (nextStopped === true ? 8 : 0));
+  if (intent !== null) f.text(intent.action);
+}
+
+/** The optional step and the meter. */
+function putExtras(f: Fingerprint, { optional, meter }: CaseProgress): void {
+  if (optional === null) f.whole(-1);
+  else f.whole(optional.placed).whole(optional.filled ? 1 : 0);
+  f.whole(meter === null ? -1 : meter.filled);
+}
+
+/** The turn's own counts, and how much of the rest there is. */
+function putTurn(f: Fingerprint, { enc, run }: EncSim): Fingerprint {
+  const ts = enc.turnState;
+  f.whole(ts.spendDelta - (ts.answered ?? 0)).whole(enc.encounterSpendDelta).whole(ts.placed ? 1 : 0).whole(ts.played).whole(ts.nextPlayHasBoth ? 1 : 0);
+  return f.whole(enc.delayed.length).whole(enc.swaps.length).whole(run.flags.length).whole(enc.bonusRewards.length).text(enc.outcome ?? "");
 }
 
 /** The key of the one sample every planKey is read on. */
@@ -204,6 +230,17 @@ export function planKey(game: Game, state: GameState): string {
 }
 
 const statusIds = new WeakMap<Game, readonly string[]>();
+function statusIdsOf(game: Game): readonly string[] {
+  let ids = statusIds.get(game);
+  if (ids === undefined) statusIds.set(game, (ids = statusTableOf(game).map((d) => d.id)));
+  return ids;
+}
+
+/** A unit's stacks as `statusKey` tells them. */
+function putStatuses(f: Fingerprint, game: Game, s: Statuses): void {
+  const stacks = s as unknown as StatusStacks;
+  for (const id of statusIdsOf(game)) f.whole(stacks[id] ?? 0);
+}
 
 /**
  * A unit's stacks of each of the game's statuses, in its table's order (core statuses.ts): the four classic ids read as
@@ -211,15 +248,8 @@ const statusIds = new WeakMap<Game, readonly string[]>();
  * states that differed only in a game's own status shared a key, and the search took one for the other).
  */
 export function statusKey(game: Game, s: Statuses): string {
-  let ids = statusIds.get(game);
-  if (ids === undefined) {
-    ids = statusTableOf(game).map((d) => d.id);
-    statusIds.set(game, ids);
-  }
   const stacks = s as unknown as StatusStacks;
-  let k = "";
-  for (let i = 0; i < ids.length; i++) k += `${i === 0 ? "" : ","}${stacks[ids[i]!] ?? 0}`;
-  return k;
+  return statusIdsOf(game).map((id) => stacks[id] ?? 0).join(",");
 }
 
 /**
@@ -236,31 +266,38 @@ export function outcomeKey(es: EncSim): string {
   const enc = es.enc;
   if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}` + deckKey(es, true);
   if (enc.outcome === "loss" || es.run.hp <= 0) return "lost";
-  const p = enc.player;
-  const ts = enc.turnState;
-  const card = (uid: CardUid): string => {
+  const { player: p, piles, progress, turnState: ts } = enc;
+  const f = new Fingerprint();
+  const put = (one: Fingerprint, uid: CardUid): Fingerprint => {
     const c = es.run.deck[uid];
-    return c === undefined ? "?" : c.tier > 0 ? `${c.card}+` : c.card;
+    return c === undefined ? one.whole(-1) : one.text(c.card).whole(c.tier > 0 ? 1 : 0);
   };
-  const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
-  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
-  const hand = enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "") + (h.free === true ? "f" : ""));
+  const inHand = (one: Fingerprint, h: HandCard): void => void put(one, h.uid).whole((h.paired ? 1 : 0) + (h.free === true ? 2 : 0));
+  f.whole(es.run.hp).whole(p.energy).whole(p.block).whole(p.drunk).whole(p.firstDrinkUsed ? 1 : 0);
+  putStatuses(f, es.game, p.statuses);
   // Playing one copy of a card or the other leaves the same hand in another order. A game whose modules list its moves
   // reads its hand as a set; the others' keys keep the order they always had.
-  k += (listsMoves(es.game) ? hand.sort() : hand).join(",");
-  k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
-  k += enc.enemies
-    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}${e.nextStopped === true ? "s" : ""}`)
-    .sort()
-    .join(";");
-  if (enc.rack !== undefined) k += `;owed ${enc.rack.map((f) => f.favor).join(",")}`;
-  if (enc.taken !== undefined) k += `;taken ${bag(enc.taken.map((t) => t.card))}`;
-  for (const d of enc.down ?? []) k += `;down ${d.enemy.enemy}:${d.enemy.maxHp}:${d.up}`;
-  for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;
-  const o = enc.progress.optional;
-  if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
-  const m = enc.progress.meter;
-  if (m !== null) k += `m${m.filled}`;
-  k += `|${ts.spendDelta - (ts.answered ?? 0)},${enc.encounterSpendDelta},${bag(ts.bothPlayed)},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  f.whole(piles.hand.length);
+  if (listsMoves(es.game)) f.anyOrder(piles.hand, inHand);
+  else for (const h of piles.hand) inHand(f, h);
+  f.whole(piles.window.length);
+  for (const uid of piles.window) put(f, uid);
+  f.anyOrder(piles.discard, put).anyOrder(piles.exhausted, put).anyOrder(piles.habits, put).anyOrder(piles.unseen, put);
+  f.anyOrder(enc.enemies, (one, e) => {
+    one.text(e.enemy).whole(e.hp).whole(e.block).text(e.ownStep ?? "").json(e.cursor as unknown as Json);
+    putStatuses(one, es.game, e.statuses);
+    putIntent(one, e);
+  });
+  f.whole(enc.rack?.length ?? -1);
+  if (enc.rack !== undefined) for (const r of enc.rack) f.text(r.favor);
+  f.whole(enc.taken?.length ?? -1);
+  if (enc.taken !== undefined) f.anyOrder(enc.taken, (one, t) => void put(one, t.card));
+  f.whole(enc.down?.length ?? 0);
+  if (enc.down !== undefined) for (const d of enc.down) f.text(d.enemy.enemy).whole(d.enemy.maxHp).whole(d.up);
+  for (const st of progressSteps(progress)) f.whole(st.placed).whole(st.filled ? 1 : 0);
+  putExtras(f, progress);
+  f.anyOrder(ts.bothPlayed, put).whole(ts.bothPaired.length);
+  putTurn(f, es);
+  const k = f.toString();
   return k + restKey(es, true);
 }

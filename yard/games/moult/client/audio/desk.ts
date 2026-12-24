@@ -162,6 +162,16 @@ export class Desk {
     return g;
   }
 
+  /** A way past her: what is played into it from `at` on, s, goes from one side to the other in so many seconds. */
+  across(at: number, seconds: number, from: number, to: number, o: { readonly gain: number; readonly far: number }): GainNode {
+    const g = this.gain(db(o.gain)), side = this.ctx.createStereoPanner();
+    side.pan.setValueAtTime(from, this.from + at);
+    side.pan.linearRampToValueAtTime(to, this.from + at + seconds);
+    g.connect(side).connect(this.near);
+    side.connect(this.away(o.far));
+    return g;
+  }
+
   /** `f` over the round (0 to 1), on a parameter, for the whole loop and its tail. */
   curve(p: AudioParam, f: (round: number) => number, points = 500): void {
     const end = this.seconds + this.tail;

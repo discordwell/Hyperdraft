@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { playLesson } from "../../../../packages/shell/src/lesson/play.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -47,7 +49,15 @@ describe("the first fight's cards", () => {
     expect(store.replayer.busy()).toBe(false);
     store.closeIntro();
     expect(steps(dealt())).toEqual(ONE_BY_ONE);
-    // No tutorial lies itself over it.
+  });
+
+  it("are dealt as the lesson is left, and not before it", () => {
+    const { store, dealt } = browser();
+    const any = store as unknown as Store<GameShape>;
+    store.newRun("regular");
+    store.closeIntro();
+    playLesson(any);
+    store.lesson()!.buttons.find((b) => b.is === "skip")!.go();
     expect(store.lesson()).toBeNull();
   });
 

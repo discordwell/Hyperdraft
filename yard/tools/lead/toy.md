@@ -12,7 +12,8 @@ A brief for a designer is this page, the owner's words about the fight, and one 
 3. Why build a deck around it: how does it become a way to win, and not only a way to be hit less?
 4. How do I read a foe's plan and act on it, without guessing and without solving the fight on turn one?
 
-And three for the lead, before one is chosen: what is always or never done? What do all wins share? Where is it safe to wait?
+And five for the lead, before one is chosen: what is always or never done? What do all wins share? Where is it safe to wait? What becomes of
+somebody who never plays a card? What does the run carry on from this fight into the next?
 
 ## Files
 
@@ -22,7 +23,7 @@ And three for the lead, before one is chosen: what is always or never done? What
 - `test.mjs`: the forecast is what happens, on hundreds of random turns; `step` never changes its input; the same seed gives the same
   fight; no fight locks up; an opening hand can bring turn one's damage to about zero.
 
-`rules.mjs` gives:
+`rules.mjs` gives this, by the names of the run's own fight door (`yard/packages/run/src/fight-door.ts`), so that the rules of the one that is picked become the game's:
 
 ```js
 start({ seed, fight, deck, health })  // -> state
@@ -46,7 +47,7 @@ over(state)                           // null | 'won' | 'lost'
 - **A rule nobody knows from elsewhere is taught first,** as the battleship does it: about six small steps on the real board, one thing to do
   and one sentence each; a wrong move plays out, so that it is seen, and runs back. Skip is there at every step. The
   shell plays it before the first fight (`GameClient.lesson`); `harness/ground/client/lesson.ts` is one of three steps.
-- Clear shapes with a front and a side, several hues, weight in how things move. Few words.
+- Clear shapes with a front and a side, several hues, weight in how things move. An icon and its number, and no sentence beside it.
 
 ## The fight
 
@@ -67,6 +68,6 @@ and `yard/design/broadside/grid/lesson/` makes the refresher's positions. Use th
 what that README asks for, `start` and `see` in its form, in place of the list above. For another kind of fight, copy the shape of
 `minds.mjs`: a plan is the keys before 'end', every player weighs the same plans, and only what it looks at afterwards differs.
 
-The link goes to the owner as soon as the fight can be played to its end. Meanwhile a stranger plays it, with no word from you, and tells its rules back: what they
+The link goes to the owner as soon as the fight can be played to its end. Meanwhile a stranger plays it, with no word from you, tells its rules back and says which card made a difference: what they
 can't say after pointing at it, the icon, its explanation or the lesson doesn't show yet, and that is the next version. That they had to point is no fault, and no
 sentence goes on the page for it.

@@ -19,7 +19,7 @@ import { parseArgs } from "node:util";
 import { type Manifest, ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
 import { withBrowser } from "../../packages/lock/src/index.ts";
 import { launch } from "../../packages/shell/gfx/browser.ts";
-import { type Manner, type MannersRead, type Picture, mannerLines, mannersOf } from "../../packages/shell/gfx/card-manners.ts";
+import { type Manner, type MannersRead, type Picture, allWell, mannerLines, mannersOf, unreadLines } from "../../packages/shell/gfx/card-manners.ts";
 import { serve } from "../../packages/shell/gfx/serve.ts";
 import { drawsSlowly, no3d } from "../../loops/no-3d.ts";
 import { nowBuilt } from "../../loops/now-built.ts";
@@ -36,20 +36,6 @@ const windowOf = (s: string): Window | null => {
   const m = /^(\d{3,4})x(\d{3,4})(t?)$/.exec(s);
   return m === null ? null : { said: `${m[1]}x${m[2]}`, width: Number(m[1]), height: Number(m[2]), touch: m[3] === "t" };
 };
-
-/** A processor that draws for the browser and says so: `drawsSlowly` goes by time alone, and on eight quick cores the time is a card's (20 ms, 2026-12-23). */
-async function onProcessor(browser: Browser): Promise<boolean> {
-  const page = await browser.newPage();
-  try {
-    const name = await page.evaluate(() => {
-      const gl = document.createElement("canvas").getContext("webgl"), named = gl?.getExtension("WEBGL_debug_renderer_info");
-      return gl === null || named == null ? "" : String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
-    });
-    return /swiftshader|llvmpipe|software/i.test(name);
-  } finally {
-    await page.close();
-  }
-}
 
 type Read = MannersRead & { readonly window: Window; readonly pictures: readonly Picture[]; readonly failed: string | null };
 
@@ -93,6 +79,13 @@ async function sheet(browser: Browser, title: string, reads: readonly Read[], fi
     await ctx.close();
   }
 }
+
+/** What could not be looked at, said once, and in which windows where it could in others. */
+const unreadIn = (reads: readonly Read[]): readonly string[] =>
+  [...new Set(reads.flatMap((r) => r.unread))].map((what) => {
+    const at = reads.filter((r) => r.unread.includes(what));
+    return at.length === reads.length ? what : `${what} (${at.map((r) => r.window.said).join(" and ")})`;
+  });
 
 /** The same thing found in several windows is said once, in all of them. */
 function together(reads: readonly Read[]): readonly (Manner & { readonly at?: string })[] {
@@ -141,7 +134,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         return MACHINE_EXIT;
       }
       try {
-        const t0 = performance.now(), flat = (await onProcessor(browser)) || (await drawsSlowly(browser));
+        const t0 = performance.now(), flat = await drawsSlowly(browser);
         const [first, ...rest] = windows as readonly Window[];
         // Beside each other: a window waits for its page most of the time.
         const reads = await Promise.all([first!, ...rest].map((w) => read(browser, m, url, w, counts, flat)));
@@ -153,10 +146,11 @@ export async function main(argv: readonly string[]): Promise<number> {
           mkdirSync(dirname(resolve(v.out)), { recursive: true });
           writeFileSync(resolve(v.out), `${JSON.stringify(reads.map(({ pictures: _, ...r }) => r), null, 1)}\n`);
         }
-        console.log(`hand ${m.id}: ${hands.length === 0 ? "no hand of its own cards could be laid" : `hands of ${hands.join(", ")} cards`}, and ${lists.length === 0 ? "no list of cards was found" : `${lists.length} lists (${lists.join(", ")})`}; ${windows.map((w) => w!.said).join(", ")}; in ${Math.round((performance.now() - t0) / 1000)} s`);
+        console.log(`hand ${m.id}: ${hands.length === 0 ? "no hand" : `hands of ${hands.join(", ")} cards`}, and ${lists.length === 0 ? "no list of cards was found" : `${lists.length} lists (${lists.join(", ")})`}; ${windows.map((w) => w!.said).join(", ")}; in ${Math.round((performance.now() - t0) / 1000)} s`);
         for (const l of mannerLines(found)) console.log(`  ${l}`);
-        if (found.length === 0 && reads.every((r) => r.failed === null)) console.log("  nothing is covered, cut, too small or jumps");
-        for (const what of new Set(reads.flatMap((r) => r.unread))) console.log(`  not looked at: ${what}`);
+        const well = reads.every((r) => r.failed === null) ? allWell({ hands, lists, found }) : null;
+        if (well !== null) console.log(`  ${well}`);
+        for (const l of unreadLines(unreadIn(reads))) console.log(`  ${l}`);
         for (const r of reads) if (r.failed !== null) console.log(`  ${r.window.said} was not read to its end: ${r.failed}`);
         console.log(`  pictures: ${file}`);
         return 0;

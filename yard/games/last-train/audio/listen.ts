@@ -1,11 +1,11 @@
 // Last Train's sound as files, for somebody to judge by ear and for a tool to measure: each of its own sounds, its takes
 // in a row, and whole turns as the page plays them, over the music (listen-turns.tsx). Run from yard/, with ffmpeg on the
-// machine and the track built (tools/audio/build.ts):
+// machine and the music built (build.ts):
 //
-//   node games/last-train/audio/listen.ts --out <dir> [--stems] [--fast]
+//   node games/last-train/audio/listen.ts --out <dir> [--stems] [--fast] [--turns]
 //
 // It prints each file's loudness and true peak, and every sound of each turn with its time. `--stems`: each turn's effects
-// alone and its music alone as two more files, to see what covers what. `--fast`: the turns at the speed Fast.
+// alone and its music alone as two more files, to see what covers what. `--fast`: the turns at the speed Fast. `--turns`: they alone.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -15,11 +15,13 @@ import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import { loadClientWith } from "../../../packages/shell/node/load.ts";
 import { ebur128 } from "../../../tools/audio/report.ts";
-import { PATCHES } from "./patches.ts";
+import { HAND } from "./hand.ts";
+import { SOUNDS } from "./sounds.ts";
+import { PRE, SCORES } from "./score-list.ts";
 import { audio } from "./table.ts";
 
 type Turn = { readonly name: string; readonly channels: readonly Float32Array[]; readonly started: readonly { readonly at: number; readonly sound: string; readonly rate: number; readonly gain: number }[] };
-type Turns = { turns(client: unknown, ctx: unknown, track: readonly Float32Array[] | null, set: { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" }): Promise<readonly Turn[]> };
+type Turns = { turns(client: unknown, ctx: unknown, pieces: Readonly<Record<string, readonly Float32Array[]>>, set: { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" }): Promise<readonly Turn[]> };
 
 /** Between one take and the next, s. */
 const GAP = 0.45;
@@ -40,9 +42,9 @@ function write(file: string, channels: readonly Float32Array[]): string {
   return `${file.slice(file.lastIndexOf("/") + 1).padEnd(30)} ${(n / RATE).toFixed(2).padStart(6)} s  ${integrated.toFixed(1).padStart(6)} LUFS  ${truePeak.toFixed(1).padStart(6)} dBTP`;
 }
 
-/** The built track, as the page's element plays it. */
-function trackOf(): readonly Float32Array[] {
-  const raw = ffmpeg(["-i", join(audio.bedDir!, `${audio.beds[0]!.file}.webm`), "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]);
+/** A built piece of music as the page lays it, by its bed's name. */
+function pieceOf(file: string): readonly Float32Array[] {
+  const raw = ffmpeg(["-ss", String(PRE), "-i", join(audio.bedDir!, `${file}.webm`), "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]);
   const all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
   return [0, 1].map((c) => Float32Array.from({ length: all.length / 2 }, (_, i) => all[i * 2 + c]!));
 }
@@ -52,7 +54,7 @@ if (flag < 0 || process.argv[flag + 1] === undefined) throw new Error("--out <di
 const out = resolve(process.argv[flag + 1]!);
 mkdirSync(out, { recursive: true });
 
-for (const [id, p] of Object.entries(PATCHES)) {
+for (const [id, p] of process.argv.includes("--turns") ? [] : Object.entries({ ...SOUNDS, ...HAND })) {
   const takes: Float32Array[] = [];
   for (let v = 0; v < p.variants; v++) takes.push(await audio.render(id, v));
   const row = new Float32Array(takes.reduce((n, t) => n + t.length + Math.round(GAP * RATE), 0));
@@ -65,11 +67,11 @@ for (const [id, p] of Object.entries(PATCHES)) {
 }
 
 const { client, other } = await loadClientWith<Turns>(readManifest("last-train"), join(import.meta.dirname, "listen-turns.tsx"));
-const track = trackOf();
+const pieces = Object.fromEntries(SCORES.map((s) => [s.id, pieceOf(s.file)]));
 const mixes = [{ as: "", music: 1, effects: 1 }, ...(process.argv.includes("--stems") ? [{ as: ".effects", music: 0, effects: 1 }, { as: ".music", music: 1, effects: 0 }] : [])];
 const speed = process.argv.includes("--fast") ? "fast" : "normal";
 for (const { as, ...volumes } of mixes)
-  for (const t of await other.turns(client, OfflineAudioContext, track, { ...volumes, speed })) {
+  for (const t of await other.turns(client, OfflineAudioContext, pieces, { ...volumes, speed })) {
     console.log(write(join(out, `${t.name}${as}.m4a`), t.channels));
     if (as === "") for (const s of t.started) console.log(`    ${s.at.toFixed(3).padStart(7)} s  ${s.sound}${s.rate === 1 ? "" : ` at ${s.rate.toFixed(2)}`}${Math.abs(s.gain) < 0.05 ? "" : ` ${s.gain > 0 ? "+" : ""}${s.gain.toFixed(0)} dB`}`);
   }

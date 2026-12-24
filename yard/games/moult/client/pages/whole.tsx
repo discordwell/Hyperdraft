@@ -4,7 +4,7 @@
 // the foot all move it. One pointed at stands large in its place beside them (place.tsx). Where something can be done to a
 // card, a press holds it there, and the button under it, or a second press, does it. On a phone a press opens it.
 
-import type { PointerEvent, ReactNode, RefObject } from "react";
+import type { ComponentProps, PointerEvent, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
@@ -18,6 +18,8 @@ import { pilesOf } from "./deck.tsx";
 import { EntryFace, INITIAL, LINE, Penwork, TITLE, costsAnew, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { MARGIN } from "./hers.tsx";
+import { useHeld } from "./held.ts";
+import { useTipOfCard } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { onPhone, pictureOf, roomOf, sized, unitOf } from "./page.tsx";
 import type { Next } from "./place.tsx";
@@ -101,13 +103,13 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
     addEventListener("keydown", lets, true);
     return () => removeEventListener("keydown", lets, true);
   }, [free]);
-  const press = (c: One, again: boolean): void => {
+  const press = (c: One, alone: boolean): void => {
     see(c.uid);
     if (phone) return hold(c.uid);
     if (deed === undefined || c.stays === true) return hold(null);
     if (held !== c.uid) return hold(c.uid);
     // Twice in a moment is one press, and does nothing yet.
-    if (again) place.current?.querySelector<HTMLElement>("[data-action-key]")?.click();
+    if (alone) place.current?.querySelector<HTMLElement>("[data-action-key]")?.click();
   };
   const picked = (c: One): "all" | "one" | undefined => (deed?.how !== "strikes" || c.uid !== held || c.stays === true || done !== null ? undefined : c.n > 1 ? "one" : "all");
   /** The one that stands large is pressed as in the list: a stranger pressed it there first (2026-12-23). */
@@ -134,13 +136,13 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
             >
               {cards.map((c, i) => (
                 <div key={c.uid} className="m-of" onPointerEnter={(e) => { if (e.pointerType === "mouse") see(c.uid); }}>
-                  <button
-                    type="button" className="m-card" data-control={deed === undefined ? undefined : deed.control(c.uid)} data-on={c === one ? "" : undefined} data-held={c.uid === held ? "" : undefined} data-picked={picked(c)} data-stays={c.stays === true ? "" : undefined}
+                  <Listed
+                    phone={phone} face={c.face} className="m-card" data-control={deed === undefined ? undefined : deed.control(c.uid)} data-on={c === one ? "" : undefined} data-held={c.uid === held ? "" : undefined} data-picked={picked(c)} data-stays={c.stays === true ? "" : undefined}
                     aria-label={(deed === undefined || c.stays === true ? nameOf : (f: CardFace) => deed.label(f.title))(c.face)} aria-description={c.face.text} aria-pressed={deed === undefined ? undefined : c.uid === held}
-                    onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) see(c.uid); }} onClick={(e) => press(c, e.detail < 2)}
+                    onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) see(c.uid); }} onOpen={(alone) => press(c, alone)}
                   >
                     <EntryFace face={c.face} n={left(c)} note={c.note ?? null} h={highs[i] ?? highOf(c, laid)} e={laid.e} k={Math.max(0.5, laid.e / 30)} zone={zone} />
-                  </button>
+                  </Listed>
                 </div>
               ))}
             </div>
@@ -158,6 +160,17 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
       </div>
     </section>
   );
+}
+
+type Press = Omit<ComponentProps<"button">, "onClick"> & { readonly face: CardFace; /** `alone`: not the second of two in a moment. */ readonly onOpen: (alone: boolean) => void };
+/** One of the list. A press is the list's own; a right click on it says what it means and what it is made better, and a finger held on it is a press. */
+const Listed = ({ phone, ...rest }: Press & { readonly phone: boolean }): ReactNode => phone ? <Held {...rest} /> : <Pointed {...rest} />;
+function Pointed({ face, onOpen, ...own }: Press): ReactNode {
+  return <button type="button" {...useTipOfCard(face)} {...own} onClick={(e) => onOpen(e.detail < 2)} />;
+}
+function Held({ face: _, onOpen, ...own }: Press): ReactNode {
+  const opens = (): void => onOpen(false);
+  return <button type="button" {...own} onClick={opens} {...useHeld(opens)} />;
 }
 
 /** How high each of them came out, for its bar; nothing before it is there. */

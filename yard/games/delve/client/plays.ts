@@ -86,7 +86,7 @@ export function widthOf(card: string): number {
  */
 export function stoppedBy(e: DelveEvent): number | null {
   const sign = e.e === "mech" ? signIn(e) : null;
-  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring") ? sign.foe : null;
+  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring" || (sign.kind === "chips" && "card" in sign.on)) ? sign.foe : null;
 }
 
 /** Whom a blow of hers lands on, one that is stopped too; null for any other event. */
@@ -110,7 +110,7 @@ export function herBlows(does: readonly DelveEvent[]): DelveEvent[] {
 /** What a foe does as it falls, told right after its fall; null for one that only falls. */
 export function lastActOf(rest: readonly DelveEvent[], foe: number): FoeSign | null {
   const sign = rest.find((e) => e.e === "mech" && e.by === COURSE), said = sign === undefined ? null : signIn(sign as Mech);
-  return said !== null && said.foe === foe && (said.kind === "drops" || said.kind === "runs" || said.kind === "spear" || said.kind === "topples") ? said : null;
+  return said !== null && said.foe === foe && (said.kind === "spear" || said.kind === "topples") ? said : null;
 }
 
 /** Whom she lands the blows of a fire on, a blow each. */
@@ -157,9 +157,9 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const stood = spot === null || (type && !built && at.view.row.every((l) => l.uid !== (fired.about?.card as unknown as number)));
   const next = fires[i+1], then = next === undefined ? null : cardOf(next.fired.about?.card, at);
   const hers = herBlows(does), last = hers.length === 0 ? -1 : does.lastIndexOf(hers.at(-1)!);
-  // What a felled foe sends after her finds her on her way; what comes down on her finds her under it.
+  // What a felled foe sends after her finds her on her way.
   const after = does.slice(last+1), fell = after.findIndex((e) => e.e === "defeated"), sent = fell < 0 ? null : lastActOf(after.slice(fell+1), (after[fell] as Extract<DelveEvent, { readonly e: "defeated" }>).enemy as unknown as number);
-  const answered = last >= 0 && (sent === null || sent.kind === "drops") && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
+  const answered = last >= 0 && sent === null && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
     spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
     metal: metalOf(at),

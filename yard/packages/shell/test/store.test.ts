@@ -9,7 +9,7 @@ import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
 import { newRun } from "./fixture/engine.ts";
 import { driveTo, tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { paged, render, tagsWith, testStore } from "./helpers.ts";
 
 const key = (s: string) => s as never;
 
@@ -17,8 +17,6 @@ describe("the store", () => {
   it("opens on the title, starts a run on the fight, and routes by the game's model", () => {
     const { store } = testStore();
     expect(store.getSnapshot().shell.screen).toBe("title");
-    store.send({ kind: "newRunPage" });
-    expect(store.getSnapshot().shell.screen).toBe("newRun");
     store.send({ kind: "newRun", difficulty: "regular", variant: null });
     const s = store.getSnapshot();
     expect(s.shell.screen).toBe("game");
@@ -185,6 +183,26 @@ describe("the store", () => {
     expect(keys(store.getSnapshot().offered)).toContain("first");
   });
 
+  // Regression (a game's reward, 2026-12-23): it comes as the last foe falls, and its cards took no press until the cut.
+  it("offers all of a page that the game has turned to before the picture's cut", () => {
+    let turned = false;
+    const { store } = testStore({ speed: "normal", game: { ...tiny, slice: { ...tiny.slice, turned: () => turned } } });
+    const keys = (of: readonly { readonly key: unknown }[]) => of.map((l) => l.key);
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    for (let i = 0; i < 40 && store.getSnapshot().obs!.page === "fight"; i++) {
+      store.settleNow();
+      const o = store.getSnapshot().obs!, hit = o.hand.find((h) => h.card === "hit");
+      store.press(store.getSnapshot().legal.find((l) => (l.key as string).startsWith(hit !== undefined ? `play:${hit.uid}` : o.pile > 0 ? "draw" : "end"))!.key);
+    }
+    expect(keys(store.getSnapshot().offered)).not.toContain("take:hit");
+    turned = true;
+    store.setStatus(null);
+    const now = store.getSnapshot();
+    expect(now.shell.busy).toBe(true);
+    expect(keys(now.offered)).toEqual(keys(now.legal));
+    expect(keys(now.model.legal)).toContain("take:hit");
+  });
+
   it("says why a key is refused, and never sends one with no run", () => {
     const { store } = testStore();
     expect(store.press("end")).toBe("That is no longer possible.");
@@ -291,12 +309,26 @@ describe("the store", () => {
     expect(store.send({ kind: "continue" })).toBe("no save to continue");
   });
 
+  // What the stage goes by, so that a fight's figures do not walk in a second time (StageProps.stands).
+  it("knows a run taken up from one just begun, until something is done in it", () => {
+    const { store, clock } = testStore({ storage: memoryStore() });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    expect(store.takenUp()).toBe(false);
+    expect(store.press("end")).toBeNull();
+    clock.advance(INERT_MS + 1);
+    store.send({ kind: "title" });
+    expect(store.send({ kind: "continue" })).toBeNull();
+    expect(store.takenUp()).toBe(true);
+    expect(store.press("end")).toBeNull();
+    expect(store.takenUp()).toBe(false);
+  });
+
   // Ask T7-title-pages (the second game's slice, 2026-12-09): after a lost run, the title offered CONTINUE, which opened
   // the loss page again, whose only control went back to the title. A run that has ended is not offered; its profile is.
-  it("offers no CONTINUE for a run that has ended, and keeps its profile for the next", () => {
+  it("offers no CONTINUE for a run lost on Hard, and keeps its profile for the next", () => {
     const storage = memoryStore();
     const { store, clock } = testStore({ storage });
-    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.send({ kind: "newRun", difficulty: "hard", variant: null });
     for (let i = 0; i < 100 && store.getSnapshot().obs?.page !== "over"; i++) {
       expect(store.press("end")).toBeNull();
       clock.advance(INERT_MS + 1);
@@ -306,12 +338,28 @@ describe("the store", () => {
     expect(store.getSnapshot().shell.save).toEqual({ kind: "none" });
     expect(store.send({ kind: "continue" })).toBe("no save to continue");
     // The lost run counts in the next run's profile, as a fresh one's would not ({ runs: 1 }).
-    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.send({ kind: "newRun", difficulty: "hard", variant: null });
     expect(store.currentSession()?.profile).toEqual({ runs: 2, wins: 0 });
   });
 
+  it("goes on with a run lost on Regular on the page of its loss, which UNDO leads back out of", () => {
+    const storage = memoryStore();
+    const { store, clock } = testStore({ storage });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    for (let i = 0; i < 100 && store.getSnapshot().obs?.page !== "over"; i++) {
+      expect(store.press("end")).toBeNull();
+      clock.advance(INERT_MS + 1);
+    }
+    store.send({ kind: "title" });
+    expect(store.getSnapshot().shell.save).toMatchObject({ kind: "ok", lost: true });
+    expect(store.send({ kind: "continue" })).toBeNull();
+    expect(store.getSnapshot().obs?.result).toBe("lost");
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().obs?.page).not.toBe("over");
+  });
+
   it("says on the new-run page that a new run gives up the saved one, and words each difficulty in a tooltip", () => {
-    const { store } = testStore({ storage: memoryStore() });
+    const { store } = testStore({ storage: memoryStore(), game: paged() });
     store.send({ kind: "newRunPage" });
     expect(render(store)).not.toContain('data-region="replaces-save"');
     expect(tagsWith(render(store), { "data-setting": "difficulty-regular", "data-tip": "Regular" })).toHaveLength(1);
@@ -324,7 +372,7 @@ describe("the store", () => {
 
   it("starts a run under the new-run page's variant, and moves the page's address when it names another", () => {
     const moved: string[] = [];
-    const { store } = testStore({ variant: "base", onVariant: (n) => moved.push(n) });
+    const { store } = testStore({ variant: "base", onVariant: (n) => moved.push(n), game: paged() });
     store.send({ kind: "newRunPage" });
     expect(store.getSnapshot().shell.variant).toBe("base");
     store.send({ kind: "newRun", difficulty: "hard", variant: "sharp" });

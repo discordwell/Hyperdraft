@@ -15,6 +15,7 @@ import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
+import { choices, wreck } from "../content/road.ts";
 import type { TermId } from "../wiki/terms.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model } from "./engine.tsx";
@@ -96,11 +97,16 @@ const NAMED: readonly Named[] = [
   ...Object.entries(game.content.enemies).map(thing("e")),
 ];
 
+/** What waits in the dark water and the wreck, each by its whole name. */
+const EVENTS: ReadonlyMap<string, string> = new Map([...choices, wreck].map((c) => [c.name, `v:${c.id}`]));
+
 /**
- * The wiki page of a thing on the game's screens by its tooltip's title: what `TITLED` says of it, else the first card,
+ * The wiki page of a thing on the game's screens by its tooltip's title: an event's, what `TITLED` says of it, else the first card,
  * relic, foe or term the title names ("Fight: Bottlecap" is Bottlecap's, "Take Limpet" is Limpet's). Null for one that names none.
  */
 export function thingPage(title: string): string | null {
+  const event = EVENTS.get(title);
+  if (event !== undefined) return event;
   const named = findHits(NAMED, title);
   const foe = named.find((h) => h.term.page.startsWith("e:"));
   if (foe !== undefined) return foe.term.page;
@@ -121,11 +127,11 @@ export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, n
 }
 
 /** A hand card's tooltip where it can't be played now: why, and a way on that asks the wiki about it. */
-export function whyNot(m: Model, card: HandCard, rule: string | undefined): TipWords {
+export function whyNot(m: Model, card: HandCard): TipWords {
   const enc = encounterOf(m.obs);
   const asks = enc?.hand.find((h) => (h.uid as unknown as number) === card.uid);
   const reason = refusal(card, m.view?.encounter?.energy ?? enc?.energy ?? 0, asks?.refused === true ? asks.why : null);
-  return { title: cardLabel(card), line: rule === undefined || rule === card.text ? reason : `${rule} ${reason}`, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
+  return { title: cardLabel(card), line: reason, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
 }
 
 /** The fight as a refused card's Why sends it, in the game's words and only what the page shows. */

@@ -1,12 +1,13 @@
 // The shell's ending, for a game that gives none (game.ts `Views.ending`), and for one that places it on a page of its
 // own with its own words for how the run ended: what beat him, by its picture; what the run did to his wins in a row;
-// his last runs; and one main control that starts the next run on the difficulty just played (ui/Again.tsx), the ways
-// to the other difficulty and the title quieter beside it (the owner's wins in a row, 2026-12-22).
+// his last runs; and one main control that starts the next run on the difficulty just played (ui/Again.tsx), the other
+// difficulty and the title quieter beside it (the owner's wins in a row, 2026-12-22).
 
 import { PHONE } from "../theme/css.ts";
-import { AgainButton, ChooseButton, QUIET } from "../ui/Again.tsx";
+import { AgainButton, OtherButton, QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { BeatBy, EndLine, LastRuns } from "../ui/Past.tsx";
+import { WhyLost } from "../lookback/WhyLost.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { sendOf } from "./store.ts";
@@ -28,9 +29,10 @@ export function EndingParts(props: { readonly title?: string; readonly again?: s
       <BeatBy />
       <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
       <LastRuns />
+      <WhyLost />
       <AgainButton label={props.again ?? "New run"} difficulty={difficulty} send={send} />
       <div className="row" style={{ gap: 10, justifyContent: "center" }}>
-        <ChooseButton send={send} />
+        <OtherButton difficulty={difficulty} />
         <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" style={QUIET} onClick={() => send({ kind: "title" })}>
           TITLE
         </TipButton>

@@ -114,6 +114,18 @@ importers:
 
   packages/core: {}
 
+  packages/count:
+    dependencies:
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/run':
+        specifier: workspace:*
+        version: link:../run
+      '@yard/sim':
+        specifier: workspace:*
+        version: link:../sim
+
   packages/discover:
     dependencies:
       '@yard/core':
@@ -136,6 +148,8 @@ importers:
   packages/lint: {}
 
   packages/lock: {}
+
+  packages/lookback: {}
 
   packages/mechanics:
     dependencies:

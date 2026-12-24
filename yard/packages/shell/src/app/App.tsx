@@ -1,5 +1,5 @@
 // The app (SPEC §3.4, §5.4, §6.10, §6.12): fits the design box to the window, routes to the page the game's model says
-// (game.ts `Views.route`) or the shell's own title and new-run pages before a run, draws the stage behind the fight
+// (game.ts `Views.route`) or, before a run, the title and what may stand between it and the run, draws the stage behind the fight
 // from `views.stage`, lays the panel, the drawer, the tooltip layer and the live region over the page, routes keys, and
 // turns a press during a replay the player did not start into a skip, so it never lands on a new control. Keys go
 // where keys.ts says. It writes
@@ -9,8 +9,8 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { DesignBox, FigureId, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
-import { lessonOf } from "../game.ts";
+import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import { introScreens, lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Fills, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
@@ -20,14 +20,18 @@ import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
-import { swallowReleaseClick } from "../ui/click.ts";
-import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
+import type { PressAt } from "../ui/again.ts";
+import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
+import { isKept } from "../ui/kept-press.ts";
+import { Settling, clickSettled, pressSettled, watchSettling, wouldTake } from "../ui/settle.ts";
+import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
-import { CornerLayer } from "../ui/Corner.tsx";
+import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
+import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import { RefusedLayer } from "../ui/Refused.tsx";
@@ -38,9 +42,11 @@ import { stagePart } from "../stage/Stage.tsx";
 import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { hasCorner } from "./corner.ts";
+import { PressAhead, browserAhead } from "./ahead.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
-import { letGo } from "../art/coming.ts";
+import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
+import { filesOf } from "../art/resolve.ts";
 import { leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -48,14 +54,16 @@ import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
-import { routeKey, spendsOnSpace } from "./keys.ts";
+import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
-import { NewRun } from "./NewRun.tsx";
+import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
+import { wikiTakes } from "../wiki/glance.ts";
 import { WikiLayer } from "../wiki/Layer.tsx";
+import { StepBack } from "../wiki/StepBack.tsx";
 import { wiki } from "../wiki/store.ts";
 import { CoachedLayer } from "../wiki/Coached.tsx";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
@@ -181,9 +189,9 @@ export function Page(props: { readonly box: DesignBox }) {
   const { views } = store.game;
   const send = useMemo(() => sendOf(store), [store]);
   const T = views.title;
-  const N = views.newRun;
+  const N = views.newRun ?? views.deals?.Page;
   if (snap.shell.screen === "title") return T === undefined ? <Title /> : <T box={props.box} model={snap.model} send={send} />;
-  if (snap.shell.screen === "newRun") return N === undefined ? <NewRun /> : <N box={props.box} model={snap.model} send={send} />;
+  if (snap.shell.screen === "newRun") return N === undefined ? <DealsPage /> : <N box={props.box} model={snap.model} send={send} />;
   const V = viewOf(views, routeOf(views, snap));
   // The shared look at the draw pile, over the game's page whenever its engine waits on one (ui/Sort.tsx).
   return (
@@ -230,6 +238,8 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        stands={() => store.takenUp()}
+        jump={snap.shell.back === true ? (snap.shell.jump ?? null) : null}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -247,8 +257,14 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   );
 }
 
+/** A game's own page of settings: the second of two quick presses on what opened it falls on it, and does not shut it again (seen by finger, 2026-12-23: the menu's button tapped twice opened nothing). A drawer sees to that itself (ui/Drawer.tsx). */
+function OwnSettings(props: { readonly children: ReactNode }) {
+  useOpenedByPress();
+  return props.children;
+}
+
 /**
- * The drawer open now: the shell's settings, or the game's by its name. When the last one shuts, the focus goes back to
+ * The drawer open now: the settings and the credits, the shell's or a page of the game's own, or a game's by its name. When the last one shuts, the focus goes back to
  * what opened the first, and opens no tooltip there (ask G2-tip-escape). Regression (2026-12-23): SETTINGS opens CREDITS
  * over a page still inert, which takes no focus between the two, and Escape out of CREDITS left the focus on nothing.
  */
@@ -264,9 +280,11 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   useEffect(() => () => focusQuietly(opener.current), []);
   // As wide as what is in it asks for once that is here, where it comes behind the title.
   useComingPart(store.game.views.part ?? null);
-  const Own = store.game.views.settings;
-  if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
-  if (props.name === CREDITS_DRAWER) return <Credits />;
+  const { views } = store.game;
+  const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
+  const own = Own === undefined ? null : <Own box={props.box} model={snap.model} send={send} />;
+  if (own !== null) return props.name === SETTINGS_DRAWER ? <OwnSettings>{own}</OwnSettings> : own;
+  if (Shells !== undefined) return <Shells />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
@@ -324,6 +342,30 @@ function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
 }
 
 /**
+ * Whether the run's introduction has the line to itself. A game's own drawing of it covers the whole page (game.ts
+ * `Intro.draw`), so until every picture of it has come, and what its drawing asks for with them (the page right after it),
+ * nothing of the page under it is drawn or asked for, and what the pages before it had asked for is let go. Regression
+ * (a first visit at 75 KB a second, 2026-12-23): the title he had left, the page under the story and its stage shared the
+ * line with the first of its four paintings, and none of them came before the story was over.
+ */
+function useAlone(game: GameClient<GameShape>, intro: Intro | null, inRun: boolean): boolean {
+  const [, look] = useState(0);
+  const waits = (): boolean => awaited().length > 0 || introScreens(intro!).some(({ picture }) => picture !== null && filesOf(game.art, picture).some((url) => !hasCome(url)));
+  const over = useRef(false);
+  const covers = inRun && intro?.draw !== undefined;
+  // Once: the page under it asks for pictures of its own from then on.
+  over.current = covers && (over.current || !waits());
+  const alone = covers && !over.current;
+  useEffect(() => {
+    if (!alone) return;
+    letGo();
+    const at = setInterval(() => waits() || look((n) => n + 1), LOOK_MS);
+    return () => clearInterval(at);
+  }, [alone]);
+  return alone;
+}
+
+/**
  * Whether the page's fight has begun, `was` as it was drawn last: every fighter of it has come to its place once. The
  * guide's words wait for that. Regression (played, 2026-12-23): they stood where the plates came in half a second later,
  * and moved out of their way.
@@ -367,6 +409,44 @@ export function replayThing(target: EventTarget | null): string | null {
 /** How far from the last press a mouse's press stands, in the window's pixels, to have come to what it lands on. */
 const CAME = 24;
 
+/** How soon after the press that took a step a second in the same place is that press again, in ms. */
+const TWICE_MS = 500;
+
+/**
+ * Whether a press during a replay is the second of two quick ones, whose first (`took`) took the step that plays: it is
+ * made before there was anything to hurry, and hurries nothing. One after that hurries as ever. Pure.
+ *
+ * Regression (played by mouse and by finger, 2026-12-23): END TURN pressed twice in a quarter of a second ran the whole of
+ * the foes' turn past him.
+ */
+export const pressedTwice = (took: PressAt | null, next: PressAt): boolean => took !== null && next.at - took.at < TWICE_MS && Math.hypot(next.x - took.x, next.y - took.y) <= CAME;
+
+/**
+ * The presses a later one is told by: the last that may have taken a step (`took`), and the last since that did nothing but
+ * hurry its replay on (`hurried`). While a replay plays the second of two that took its step hurries nothing; once it is
+ * over the second of two that hurried it takes no step. Any other press counts, however soon it comes.
+ *
+ * Regression (the shell's own check of a card game, 2026-12-23): against that second press END TURN took none at all for
+ * 0.4 s after the foes' turn, and a first one, made as soon as the turn was the player's, was lost.
+ */
+export class Presses {
+  private took: PressAt | null = null;
+  private hurried: PressAt | null = null;
+  hurries(press: PressAt): void {
+    this.hurried = press;
+  }
+  /** Whether this press is the first since the step: nothing hurried its replay, and it is not the step's own made again. */
+  first(press: PressAt): boolean {
+    return this.hurried === null && !pressedTwice(this.took, press);
+  }
+  /** Whether this press is only the last one made again; `playing`: a replay the player did not start plays. */
+  again(press: PressAt, playing: boolean): boolean {
+    if (pressedTwice(playing ? this.took : this.hurried, press)) return true;
+    if (!playing) [this.took, this.hurried] = [press, null];
+    return false;
+  }
+}
+
 /** How far a press moves, in the window's pixels, before its click is a drag's. */
 const STEADY = 4;
 
@@ -386,13 +466,14 @@ export function mouseGoesOn(thing: string, step: string | null, came: boolean): 
 
 /**
  * A press just after a replay the player did not start: the still moment (`INERT_MS`) is for those that hurried it on, made
- * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played.
+ * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played, and so does the `first` since
+ * the step (`Presses`); to the control of the step that played too: the turn it ends has begun.
  *
  * Regression (a stranger's run, 2026-12-23): the map stood there after a win, and the first press on the next stop did
  * nothing, three times over.
  */
-export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn" | "lastStep">, thing: string | null, came: boolean): void {
-  if (thing !== null && store.isInert() && mouseGoesOn(thing, store.lastStep()?.key ?? null, came)) store.goOn();
+export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn">, thing: string | null, came: boolean, first: boolean): void {
+  if (thing !== null && store.isInert() && mouseGoesOn(thing, null, came || first)) store.goOn();
 }
 
 /** The thing `replayThing` names, where it stands on the page now; null when it is gone, or under a layer that takes the press. */
@@ -453,10 +534,25 @@ export function App() {
    * the control or card it landed on (`replayThing`), and `step` the step whose replay plays.
    */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly thing: string | null; readonly step: string | null } | null>(null);
+  const [presses] = useState(() => new Presses());
   /** Where the last press was, in the window. */
   const lastPress = useRef<{ readonly x: number; readonly y: number } | null>(null);
   /** A mouse's press that ended a replay the player did not start and went on to `thing`, until it moves or its click comes. */
   const onward = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly thing: string; readonly step: string | null } | null>(null);
+  /** A press for the page about to come (ahead.ts), and what presses it once that page takes it. */
+  const madeAhead = useRef<PressAhead<HTMLElement> | null>(null);
+  madeAhead.current ??= new PressAhead(browserAhead);
+  const landAhead = (): boolean => {
+    const on = store.turning === "goes" ? null : madeAhead.current!.lands();
+    if (on === null) return false;
+    store.skipToEnd();
+    store.goOn();
+    swallowClick.current = false;
+    on.click();
+    return true;
+  };
+  // Once React has drawn the page that came, and before that is seen.
+  useLayoutEffect(() => queueMicrotask(() => void landAhead()));
   /** The thing a finger's tap during a replay landed on, once its tap ended the replay: its click may press it. */
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -493,19 +589,22 @@ export function App() {
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
   useNextPictures(store, snap.obs);
+  useFinished(s.jump ?? 0);
 
   // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
   // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
   // the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
+  const alone = useAlone(store.game, intro, s.screen === "game");
+  const none = alone || store.passing;
   useEffect(() => {
-    if (s.screen !== "title") void part?.want();
-  }, [part, s.screen]);
+    if (s.screen !== "title" && !none) void part?.want();
+  }, [part, s.screen, none]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
-  const covered = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
+  const unready = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
   const waiting = useRef(false);
   waiting.current = waits;
   // The pictures of the page he left give the line to it.
@@ -521,7 +620,7 @@ export function App() {
   }, [variant?.name, store.commit]);
 
   // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
-  const soon = s.screen === "game" ? (views.soon?.(snap.model) ?? []) : [];
+  const soon = s.screen === "game" && !alone ? (views.soon?.(snap.model) ?? []) : [];
   useEffect(() => {
     if (soon.length > 0) load?.(store.game, soon);
   }, [soon.join("|")]);
@@ -530,7 +629,7 @@ export function App() {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
-      if (!asking.current && !waiting.current && !wiki.isOpen() && store.turning !== "goes") void routeKey(store, e);
+      if (!asking.current && !waiting.current && !wiki.isOpen() && (store.turning !== "goes" || onTheWay(e))) void (wikiTakes(store, e) || routeKey(store, e));
     };
     // A browser may press a button as Space is let go, whatever became of its going down.
     const onKeyUp = (e: KeyboardEvent) => void (spendsOnSpace(e) && e.preventDefault());
@@ -543,14 +642,18 @@ export function App() {
   }, [store]);
 
   const first = useFirstAlone(store, intro !== null);
+  /** Whether the stage stands already, its canvas with it. */
+  const built = useRef(false);
   const began = useRef(false);
 
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
-  // A stage that stood on the page before stays where it is.
-  const drawn = staged.includes(on) && (first || on !== kind) ? views.stage(snap.model, f, on) : null;
+  // A stage that stood on the page before stays where it is; one not built yet is not under a story that covers it.
+  const covered = s.screen === "game" && intro?.draw !== undefined;
+  const drawn = staged.includes(on) && (first || on !== kind) && (!covered || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
+  built.current = drawn !== null && !partComing;
   // As the first lesson's things leave, the player's own stands there alone.
   const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
@@ -558,72 +661,82 @@ export function App() {
   const send = sendOf(store);
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
-  // Under the introduction the fight has yet to begin, and nobody stands there, whether its stage is built already or not.
+  // On a page one came back to everyone stands there at once. Under the introduction the fight has yet to begin, and nobody
+  // does, whether its stage is built already or not.
   const before = intro !== null && on === kind;
-  const present = Stage === null || levelOf(s.settings.motion) === "off" || (scene === null && !before) ? null : before ? NONE : (store.stagePresent() ?? NONE);
+  const present = Stage === null || levelOf(s.settings.motion) === "off" || (scene === null && !before) ? null : before ? NONE : (store.stagePresent() ?? (s.back === true ? null : NONE));
   began.current = !before && begun(began.current, kind, scene, present);
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
-  const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
+  const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null || s.way === true });
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
   const coachedOver = s.coached !== null && s.coached.at >= (store.game.coached?.steps.length ?? 0);
   const taughtBy = lessonOf(store.game);
-  const inert = { page: under.page || coachedOver || wikiOpen, panel: under.panel || wikiOpen };
-  // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
-  const layers: ReactNode = (
-    <BoxContext.Provider value={f}>
+  // In a game with the wiki every game is to have, all of the page steps back under it as one, and is inert as one (wiki/StepBack.tsx).
+  const framed = store.game.wiki?.frame !== undefined;
+  const wikiOver = wikiOpen && !framed;
+  const inert = { page: under.page || coachedOver || wikiOver, panel: under.panel || wikiOver };
+  const page: ReactNode = (
+    <>
       {waits ? (
         <Waiting title={store.game.words.title} inks={SKIN_INKS} at="absolute" says={WAIT_WORDS} />
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && !covered && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
+          {scene !== null && !unready && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
-          {!covered && (
+          {!unready && (
             <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
               <PresenceContext.Provider value={present}>
                 <AlongContext.Provider value={store.stageAlong()}>
-                  <Page box={f} />
+                  {!alone && <Page box={f} />}
                 </AlongContext.Provider>
               </PresenceContext.Provider>
-              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+              {((s.screen === "game" && kind === "ending" && !hasCorner(views, snap)) || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
             </div>
           )}
         </>
       )}
-      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
-      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
+      {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone box={f} fight={kind === "fight"} inert={inert.page} />}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} strays={(who) => store.stageApi?.strays?.(who) ?? 0} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} drawnAt={(who) => store.stageApi?.drawnAt?.(who) ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} {...(store.game.stamps === undefined ? {} : { stamps: store.game.stamps })} />
         </div>
       )}
-      {Over !== undefined && (
+      {Over !== undefined && !alone && (
         <div inert={inert.panel} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <Over box={f} model={snap.model} send={send} />
         </div>
       )}
       {intro !== null && (
-        <div inert={wikiOpen} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+        <div inert={wikiOver} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} frame={frame} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
         </div>
       )}
       {s.drawer !== null && (
-        <div inert={wikiOpen} style={{ display: "contents" }}>
+        <div inert={wikiOver} style={{ display: "contents" }}>
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
-      {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
-          screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
-      {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
-      {taughtBy === "lesson" && <LessonLayer covered={inert.page || waits} />}
-      {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
+      {s.way === true && <WayBack box={f} />}
+      {/* The game's Tutorial, by the way it is played (game.ts `lessonOf`). */}
+      {taughtBy === "guided" && <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />}
+      {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer covered={inert.page || wikiOpen || waits} />}
+      {taughtBy === "boards" && <BoardsLayer covered={inert.page || wikiOpen || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
+    </>
+  );
+  // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
+  const layers: ReactNode = (
+    <BoxContext.Provider value={f}>
+      {framed ? <StepBack box={f} motion={motionOn}>{page}</StepBack> : page}
+      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOver || s.way === true} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
-      <WikiLayer />
+      <WikiLayer box={f} />
       {/* One tooltip layer over every page. */}
       <TipLayer />
       {/* And one refusal, said where the press was. */}
@@ -650,6 +763,17 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
+        // UNDO takes every press, however fast one follows another: while the page it left still goes, and in a foe's turn that it takes back.
+        const undo = e.target instanceof Element && e.target.closest('[data-control="undo"]') !== null && (!store.interceptsInput() || store.undoesNow());
+        // What was pressed for the page to come is let go by it too: that page does not come now.
+        const next = !undo && e.button === 0 && s.screen === "game" ? (views.ahead?.(store.getSnapshot().model) ?? null) : null;
+        if (madeAhead.current!.begins(e, next, (el) => store.isInert() || store.getSnapshot().shell.busy || (settling !== null && !wouldTake(settling, el, e.timeStamp)))) {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
+        if (undo) return;
         // The page that goes is a picture already (turn.ts): what it shows is no longer there to press.
         if (store.turning === "goes") {
           e.preventDefault();
@@ -664,15 +788,25 @@ export function App() {
           return;
         }
         const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
+        const press: PressAt = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+        /** Nothing hears it, nor the click it ends in. */
+        const ends = (): void => {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+        };
         if (!store.interceptsInput()) {
-          if (e.button === 0) pressInStill(store, replayThing(e.target), came);
-          return;
+          if (e.button !== 0) return;
+          const first = presses.first(press);
+          if (presses.again(press, false)) return ends();
+          return pressInStill(store, replayThing(e.target), came, first);
         }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
         // and the lesson: reading them during the foe's turn skips nothing.
         if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules]") !== null) return;
+        if (e.button === 0 && presses.again(press, true)) return ends();
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;
@@ -695,6 +829,7 @@ export function App() {
           // Regression (shell-things verify r1): the right click that held the trophy's explanation also skipped the turn.
           if (e.button !== 0) return;
           swallowClick.current = true;
+          presses.hurries(press);
           store.skip();
           return;
         }
@@ -725,6 +860,9 @@ export function App() {
         if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
       }}
       onPointerUpCapture={(e) => {
+        madeAhead.current!.ends(e);
+        // Where it is pressed right away, the click this press makes besides presses nothing.
+        if (landAhead()) swallowReleaseClick(window);
         const p = replayPress.current;
         if (p === null || p.pointerId !== e.pointerId) return;
         replayPress.current = null;
@@ -732,15 +870,20 @@ export function App() {
         // Regression (three games' touch players, 2026-12-19 and 20): a tap on a control during a replay the player did
         // not start only skipped it, so LEAVE after a buy, the map's next stop and UNDO after a play each took a second
         // tap. A tap on a thing ends the replay and goes on to it; a tap on nothing skips as a mouse's press does.
+        if (p.thing === null || p.thing === `key:${p.step}`) presses.hurries({ x: p.x, y: p.y, at: e.timeStamp });
         if (p.thing === null) return store.skip();
         store.skipToEnd();
         replayTap.current = { thing: p.thing, step: p.step };
       }}
-      onPointerCancelCapture={() => (replayPress.current = null)}
+      onPointerCancelCapture={(e) => {
+        madeAhead.current!.ends(e, true);
+        replayPress.current = null;
+      }}
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
-        if (!swallowClick.current && !early && !store.waits) return;
+        // One kept for this page while it came is a press of its own (ui/kept-press.ts).
+        if ((!swallowClick.current || isKept(e.nativeEvent)) && !early && !store.waits) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();

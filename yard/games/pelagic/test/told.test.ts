@@ -23,10 +23,10 @@ const GIVEN: Readonly<Record<string, Said>> = {
   "a keyword Siphonophore gets": [{ hand: ["siphonophore", "snipe-eel"], floor: ["rockfish"] }, (w) => w.cast("siphonophore").cast("snipe-eel"), "Siphonophore 200 has Rise from the others now, 4/5."],
   "and one it loses": [{ hand: ["siphonophore", "sinking"], floor: ["snipe-eel"] }, (w) => w.cast("siphonophore").cast("sinking", { name: ["snipe-eel"] }), "Siphonophore 200 has no keyword from the others now, 2/3."],
   "who can rise under Night Rise": [{ hand: ["night-rise"], floor: ["rockfish", "krill", "fry"] }, (w) => w.cast("night-rise"), "The Night Rise: Rockfish 100 and Krill 101 can rise now."],
-  "what costs less under it": [{ hand: ["night-rise+"], floor: ["nautilus"] }, (w) => w.rise("nautilus").cast("night-rise+"), "The Night Rise: Nautilus #2 costs 1 mana now."],
+  "what costs less under it": [{ hand: ["night-rise+"], floor: ["nautilus"] }, (w) => w.rise("nautilus").cast("night-rise+"), "The Night Rise+: Nautilus #2 costs 1 mana now."],
   "a trick held twice": [{ hand: ["eight-arms", "marine-snow"] }, (w) => w.cast("eight-arms").cast("marine-snow"), "Marine Snow stays in your arms, and all it does happens twice."],
-  "a trick that comes back": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: Scraps #10 comes to your hand."],
-  "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: the next trick you play that costs mana costs nothing."],
+  "a trick that comes back": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows+: Scraps #10 comes to your hand."],
+  "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows+: the next trick you play that costs mana costs nothing."],
   "the mana of a source as it is laid": [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), "Whale Ribs is laid and gives 1 mana of any colour."],
   "a source that gives none yet": [{ hand: ["drop-off"] }, (w) => w.cast("drop-off"), "Drop-off is laid, and gives no mana this turn."],
   "what the rope gives a guard": [{ floor: ["rockfish^3"], keepsakes: ["mooring-rope"] }, (w) => w.end([["rockfish", "g>h"]]), "Mooring Rope: Rockfish 100 has +1 toughness this turn."],
@@ -139,7 +139,7 @@ describe("what comes past a card nobody has seen is said ahead", () => {
   it("The Feast's growth, from the follower that sank and not only from who sank for room", () => {
     const w = new Water({ hand: ["the-feast+", "sinking"], floor: ["rockfish^10", "krill"] }).cast("the-feast+");
     const said = ahead(w, "play Sinking on Rockfish 100");
-    expect(said).toEqual(expect.arrayContaining(["You draw 6 unseen cards.", "The Feast: Krill 101 grows 12, to 13/13.", "The Feast: Fry 200 grows 12, to 13/13."]));
+    expect(said).toEqual(expect.arrayContaining(["You draw 6 unseen cards.", "The Feast+: Krill 101 grows 12, to 13/13.", "The Feast+: Fry 200 grows 12, to 13/13."]));
   });
 
   it("the kin a Black Swallower gives back", () => {

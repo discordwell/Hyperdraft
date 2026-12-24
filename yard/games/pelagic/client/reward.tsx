@@ -64,7 +64,7 @@ const DRESS = `
 [data-rises] > button:is(:hover, :focus-visible):not(:disabled) > .card { outline: 3px solid var(--focus); }
 [data-rises] > button:is(:hover, :focus-visible):not(:disabled) > [data-animal] { translate: -8px -5px; scale: 1.14; }
 @keyframes pelagic-stands { from { opacity: 0; } }
-[data-won-page] :is([data-region="foot"], [data-region="run-bar"] > [data-zone="deck"]) { animation: pelagic-stands calc(.24s * var(--pace)) backwards; }
+[data-won-page] [data-region="foot"] { animation: pelagic-stands calc(.24s * var(--pace)) backwards; }
 [data-homing] [data-animal] > *, [data-there] :is([data-out], [data-rises] .card, [data-animal] > *), [data-still] :is([data-out], [data-rises] .card, [data-animal] > *) { animation: none; }
 `;
 

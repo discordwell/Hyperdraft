@@ -35,7 +35,7 @@ import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { cardsFor, heldOf } from "./fit.ts";
 import { ownFoes, risesYet, secondPart } from "./habits.ts";
-import { landingOf } from "./landing.ts";
+import { landingUntold } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
@@ -134,12 +134,12 @@ const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead, mult: number): number {
   const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar }, mult: s.mult + mult };
   let best = 0;
-  for (const foe of landable(es, s)) best = Math.max(best, landingOf(es, line, foe as EnemyUid as number).takes);
+  for (const foe of landable(es, s)) best = Math.max(best, landingUntold(es, line, foe as EnemyUid as number).takes);
   const thing = thingInReach(es, s);
   if (thing === null) return best;
   // Suet's pot goes over at one landing of all its heat, so a line on its way there is worth its share of that. Read as nothing, no card is worth playing before a pot she can't tip this turn, and the player rides on behind her Block until they have closed in.
-  const way = thing.all === undefined ? 1 : Math.min(1, landingOf(es, line, null).deals / thing.all);
-  return Math.max(best, way * landingOf(es, line, null, thing).takes);
+  const way = thing.all === undefined ? 1 : Math.min(1, landingUntold(es, line, null).deals / thing.all);
+  return Math.max(best, way * landingUntold(es, line, null, thing).takes);
 }
 
 /**

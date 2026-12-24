@@ -1,21 +1,24 @@
 // The slack line of lights over every page of a run, in the place of a bar: each relic a lamp of its own shape with its
-// words when pointed at, Pip's lantern at the lowest point as bright as it is strong, and at the quay's end the book of
-// rules and the burner whose wick is turned for the settings. It hangs still. It stirs as a page comes and as a heavy
-// blow lands, a relic that goes off flares, and Pip's lantern swings as it is lit or goes out. What is owned and spent
-// lies in the boat under it (boat.tsx).
+// words when pointed at, and Pip's lantern at the lowest point as bright as it is strong. On the quay at its end lie the
+// deck, the chart, the book of rules and the burner whose wick is turned for the settings (`Quay`, a layer of its own).
+// It hangs still. It stirs as a page
+// comes and as a heavy blow lands, a relic that goes off flares, and Pip's lantern swings as it is lit or goes out. What
+// is spent lies in the boat under it (boat.tsx).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { DealInBar } from "../../../packages/shell/src/ui/Deals.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs } from "./engine.tsx";
 import { useLanternSaid } from "./lantern.tsx";
 import type { Flares, Gust, Hook, Line } from "./line.ts";
-import { LAMP_H, STIR_MS, drawnAt, hooksOf, lineOf, stirred } from "./line.ts";
+import { LAMP_H, QUAY, STIR_MS, drawnAt, hooksOf, lineOf, stirred } from "./line.ts";
 import { paceOf } from "./pace.ts";
 import { listed } from "./phone/words.tsx";
 import { POST, ROPE, THREAD, aboardUrl, installStringCss, lanternUrl, quaySvg, shineOf } from "./skin/string.ts";
@@ -74,10 +77,11 @@ function useStirs(line: Line, loads: readonly number[], gust: Gust | null, pace:
 function useFlares(n: number, pace: number) {
   const el = useRef<HTMLSpanElement>(null), was = useRef(n);
   useEffect(() => {
-    const more = n > was.current, [flare, picture] = [el.current?.querySelector(".lamp-flare"), el.current?.querySelector(".lamp-picture")];
+    const more = n > was.current, [flare, picture, says] = [el.current?.querySelector(".lamp-flare"), el.current?.querySelector(".lamp-picture"), el.current?.querySelector(".lamp-says")];
     was.current = n;
     if (!more || pace === 0 || typeof flare?.animate !== "function" || picture == null) return;
     const all = [
+      ...(says == null ? [] : [says.animate([{ opacity: 0, scale: 0.4, translate: "-50% -14px" }, { opacity: 1, scale: 1.35, translate: "-50% 0", offset: 0.14, easing: "ease-out" }, { opacity: 1, scale: 1, translate: "-50% 0", offset: 0.3 }, { opacity: 1, scale: 1, translate: "-50% 0", offset: 0.78 }, { opacity: 0, scale: 0.9, translate: "-50% 4px" }], { duration: 1100 * pace })]),
       flare.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, offset: 0.16, easing: "ease-out" }, { opacity: 0.75, scale: 0.8, offset: 0.4 }, { opacity: 0, scale: 0.9 }], { duration: 900 * pace }),
       picture.animate([{ scale: 1, rotate: "0deg", filter: "brightness(1)" }, { scale: 1.42, rotate: "-9deg", filter: "brightness(1.5)", offset: 0.16, easing: "ease-out" }, { scale: 1.16, rotate: "7deg", filter: "brightness(1.2)", offset: 0.42 }, { scale: 1, rotate: "-3deg", filter: "brightness(1)", offset: 0.7 }, { scale: 1, rotate: "0deg", filter: "brightness(1)" }], { duration: 1000 * pace }),
     ];
@@ -88,12 +92,16 @@ function useFlares(n: number, pace: number) {
 
 type Lamp = { readonly relic: Relic; readonly at: Hook; readonly size: number; readonly flares: number; /** It is on its way here. */ readonly comes: boolean; readonly pace: number };
 
+/** What a relic does to a card as it does it, said under its lamp for a moment. */
+const DOES: Readonly<Record<string, string>> = { moth_candle: "×2" };
+
 const Hung = ({ relic, size, thread }: { readonly relic: Relic; readonly size: number; readonly thread: number }) => (
   <>
     <i className="lamp-light" />
     <i className="lamp-flare" />
     <svg width={size} height={size} aria-hidden="true"><path d={`M${size * 0.2} ${thread + size * 0.5}L${size / 2} ${thread}V${-size * 0.03}V${thread}L${size * 0.8} ${thread + size * 0.5}`} fill="none" stroke={THREAD} strokeWidth={size > 30 ? 1.6 : 1.1} /></svg>
     <span className="lamp-picture" style={{ left: 0, top: thread + size * (LAMP_H - 1), width: size, height: size }}><Art artKey={`relic/${relic.relic}`} w={size} h={size} fit="contain" /></span>
+    {DOES[relic.relic] !== undefined && <b className="lamp-says" aria-hidden="true" style={{ top: thread + size * LAMP_H - 4 }}>{DOES[relic.relic]}</b>}
   </>
 );
 
@@ -164,23 +172,40 @@ function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Li
   );
 }
 
-function Quay({ line, high }: { readonly line: Line; readonly high: number }) {
-  const store = useStore(), { press, quay, to } = line;
-  const phone = press < 48 || quay === 2 * press + 2, top = high - (phone ? 7 : 12), size = phone ? 32 : 42, post = phone ? 7 : 10;
-  const thing = (key: string, x: number) => ({ style: { left: x, width: press, minWidth: press, height: press, padding: 0 }, picture: <img src={aboardUrl(key)} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} /> });
-  const book = thing("book", quay - 2 * press), wick = thing("burner", quay - press);
+/**
+ * The corner of every page of a run, which the shell lays over it: the deck, the map, the rules and the settings, in this
+ * order (the owner, 2026-12-24: "You should always have a map button that you can pull up"; the order is every game's).
+ * `map`: the page is the map itself, where its sign stands pressed; null where there is none yet. `back`: what was done
+ * at this stop can be taken back.
+ */
+export function Quay({ box, cards, map, back }: { readonly box: DesignBox; readonly cards: number; readonly map: "here" | "away" | null; readonly back: boolean }) {
+  const store = useStore(), { press, quay, to } = lineOf(box), high = topOf(box), phone = box.form === "phone", deck = useLanded("deck", cards);
+  const top = high - (phone ? 7 : 12), size = phone ? 32 : 42, post = phone ? 7 : 10;
+  const at = (i: number): CSSProperties => ({ left: quay - (QUAY - i) * press, width: press, minWidth: press, height: press, padding: 0 });
+  const picture = (key: string): ReactNode => <img src={aboardUrl(key)} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} />;
   return (
-    <span className="string-quay" style={{ width: quay, height: high }}>
+    <div className="string-quay display" {...(phone ? { "data-tip-through": "" } : {})} style={{ width: quay, height: Math.max(high, press) }}>
       <img src={quaySvg(quay + 12, high - top, 0)} alt="" style={{ left: -12, top }} />
       {/* The post the line is made fast to. */}
       <svg width={24} height={high} style={{ left: -24, top: 0 }} aria-hidden="true">
         <path d={`M${24 - post} ${to.y - 6}H24V${top + 2}H${24 - post}Z`} fill={POST.body} /><path d={`M${24 - post} ${to.y - 6}h${post * 0.34}V${top + 2}h${-post * 0.34}Z`} fill={POST.top} /><path d={`M${22 - post} ${to.y - 8}H26V${to.y - 4}H${22 - post}Z`} fill={POST.dark} />
         <path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.wound} strokeWidth={3.6} /><path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.rope} strokeWidth={2} />
       </svg>
-      {store.game.words.terms !== undefined && <RulesButton style={book.style}>{book.picture}</RulesButton>}
-      <SettingsButton style={wick.style}>{wick.picture}</SettingsButton>
-    </span>
+      <DeckButton n={cards} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} style={at(0)}>{picture("deck")}<span className="quay-n" style={{ bottom: Math.max(0, press - top) }}><span data-value-of="deck">{deck}</span></span></DeckButton>
+      {map !== null && <MapButton here={map === "here"} tip={{ title: "The map", line: "Every stop of this coast and the ways between them." }} style={at(1)}>{picture("chart")}</MapButton>}
+      {store.game.words.terms !== undefined && <RulesButton style={at(2)}>{picture("book")}</RulesButton>}
+      <SettingsButton style={at(3)}>{picture("burner")}</SettingsButton>
+      {back && <UndoButton style={backAt(box, store.deal() !== null)} />}
+    </div>
   );
+}
+
+/** Where that sign hangs: under the quay on the desk; on a phone, whose cards stand right under it, at the line's other end, clear of a deal's mark. */
+function backAt(box: DesignBox, deal: boolean): CSSProperties {
+  const { quay, press } = lineOf(box);
+  return box.form === "phone"
+    ? { position: "absolute", top: 0, left: quay - box.size.w + (deal ? press : 0) + 4, width: 62, height: 48, padding: "8px 0 0", fontSize: 13 }
+    : { position: "absolute", top: topOf(box) - 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 };
 }
 
 /** The run's deal, or the tuning it plays where that is not the game's own, on the line's far end. */
@@ -207,7 +232,6 @@ export function LightString({ box, o, gust = null, flares = {} }: { readonly box
       <PipsLantern o={o} line={line} pace={pace} />
       <Relics o={o} line={line} hooks={hooks} next={next} flares={flares} pace={pace} phone={phone} />
       <Plays name={o.run.tuning?.name ?? null} phone={phone} />
-      <Quay line={line} high={high} />
       {snap.shell.saveError !== null && <span className="string-unsaved" role="status" style={{ right: 12, top: high + 6 }}>Not saving: this browser blocked storage.</span>}
     </div>
   );

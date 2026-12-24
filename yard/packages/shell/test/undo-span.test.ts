@@ -13,7 +13,7 @@ type Span = NonNullable<Engine<TinyShape>["undoSpan"]>;
 
 /** The fixture with a draw (`draw`, which the fixture takes back when it shows nothing) as a step the game's undo may go past. */
 function sessionWith(undoSpan?: Span): Session<TinyShape> {
-  const e: Engine<TinyShape> = { ...engine, undoable: (a, log) => a.t === "draw" || engine.undoable(a, log), ...(undoSpan === undefined ? {} : { undoSpan }) };
+  const e: Engine<TinyShape> = { ...engine, undoable: (a, log, before) => a.t === "draw" || engine.undoable(a, log, before), ...(undoSpan === undefined ? {} : { undoSpan }) };
   return Session.newRun({ ...tiny, engine: e }, { seed: 3, difficulty: "regular", variant: null }, { mode: "fixture", store: null, profile: engine.profiles.fresh });
 }
 

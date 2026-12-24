@@ -500,13 +500,25 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     }
     return false;
   };
+  /**
+   * Where a control is asked what answers there: five points of its box, and of one cut to a shape (`clip-path`) every
+   * point of a grid that lies in its shape, for beside it its box is its neighbour's to answer. One that answers at none
+   * is asked at the five. Regression (a lever's three wedges, 2026-12-23): they lie side by side, their boxes over each
+   * other, and each was told as covered by the next at points neither of them has.
+   */
+  const pointsOf = (el: Element, r: DOMRect): readonly (readonly [number, number])[] => {
+    if (getComputedStyle(el).clipPath === "none") return POINTS;
+    const grid = Array.from({ length: 81 }, (_, i) => [0.05 + 0.1125 * (i % 9), 0.05 + 0.1125 * Math.floor(i / 9)] as const);
+    const own = grid.filter(([fx, fy]) => document.elementsFromPoint(r.left + r.width * fx, r.top + r.height * fy).some((e) => el.contains(e)));
+    return own.length > 0 ? own : POINTS;
+  };
   const promptShown = [...document.querySelectorAll<HTMLElement>("[data-words=prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
   const controls = controlEls.map((el, i) => {
     const tag = el.tagName.toLowerCase();
     const r = el.getBoundingClientRect();
     const c = clipOf(r, el);
     const id = idOf(el, tag, i);
-    const probes = POINTS.map(([fx, fy]) => {
+    const probes = pointsOf(el, r).map(([fx, fy]) => {
       const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
       const own = hit !== null && (el.contains(hit) || hit.contains(el));
       return { at: [fx, fy] as const, by: own ? null : hitOf(hit, hit === null ? null : { id, el }), own };

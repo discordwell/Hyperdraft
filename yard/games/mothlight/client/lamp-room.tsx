@@ -94,7 +94,8 @@ function Wick(props: { readonly name: "music" | "effects"; readonly title: strin
 }
 
 function Plate(props: { readonly way: SettingWay }) {
-  const { id, title, line, go } = props.way, tip = useTip({ title, line });
+  // The lesson has the name the title gives it.
+  const { id, line, go } = props.way, title = id === "lesson" ? "Tutorial" : props.way.title, tip = useTip({ title, line });
   return <button type="button" {...tip} className="room-plate" data-control={id} onClick={go}>{title}</button>;
 }
 

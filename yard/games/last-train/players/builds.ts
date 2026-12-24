@@ -86,7 +86,29 @@ const bursts = (act: "act2" | "act3"): Record<string, Build> => {
   return Object.fromEntries([...two, ...fitted]);
 };
 
+/** What each kind of deck takes for one of its own, in place of another: the card that goes, and the one that comes. */
+const NEWER: Readonly<Partial<Record<keyof typeof CORES, readonly (readonly [Build["deck"][number], Build["deck"][number]])[]>>> = {
+  firebox: [["runaway_boiler", "blast_pipe"]],
+  works: [["crankshaft", "asleep_at_the_switch"]],
+  dining: [["mail_car", "on_the_fly"]],
+  ash: [["spark_shower", "clinkers_rake"]],
+  bullbar: [["switchback", "sleeping_car"]],
+  wreckers: [["insurance_job", "kindling"], ["ghost_car", "meltdown"]],
+  herd: [["round_up", "cow_chips"], ["branding_iron", "chuck_wagon"]],
+};
+/** Each kind's deck as Act 2 ends, on that act's carriages: the core's, and with those of its cards that are newer than the core. */
+const ENGINES: Record<string, Build> = Object.fromEntries(
+  (["plain", "firebox", "works", "dining", "ash", "bullbar", "wreckers", "herd"] as const).flatMap((k): [string, Build][] => {
+    const { deck, fittings } = CORES[k].act3;
+    const was: Build = { deck, flatcars: 6, fittings: fittings.slice(0, 4) };
+    const more = NEWER[k];
+    return more === undefined ? [[k, was]] : [[k, was], [`${k} new`, { ...was, deck: more.reduce<Build["deck"]>((d, [out, one]) => d.toSpliced(d.lastIndexOf(out), 1, one), deck) }]];
+  }),
+);
+
 export const SETS: Readonly<Record<string, BuildSet>> = {
+  // Each engine as Act 2 ends, in two of its rooms and at the Town.
+  engines: { fights: ["a2_repo", "a2_committee", "a2_town"], hp: 72, builds: ENGINES },
   // Which two end a boss by turn 3: `--cap 3 --top 20`.
   "bursts-town": { fights: ["a2_town"], hp: 72, builds: bursts("act2") },
   "bursts-devil": { fights: ["a3_devil"], hp: 72, builds: bursts("act3") },

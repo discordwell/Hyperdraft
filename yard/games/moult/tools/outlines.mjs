@@ -1,7 +1,7 @@
 // All the outlines side by side beside her, each at the size it has in the fight, with its name and the marks it can carry
 // under it, in one picture; and with --check, every foe of every act against the marks that stand for its rules and states.
 //
-//   node games/moult/tools/outlines.mjs [--out all.png] [--only hasp,king,loy | <id>,<id>] [--blind] [--big]
+//   node games/moult/tools/outlines.mjs [--out all.png] [--only wood,hasp,king,loy | <id>,<id>] [--blind] [--big]
 //
 //   --blind   no names and no marks: say what each is        --big, --small   for the drawing of one; for all on one page
 //   --marks   a page of the marks alone, large and at 20 px   --check [N]   every fight played N times (12), and what has no mark
@@ -14,13 +14,14 @@ import { INK, OUTLINES, lay, piecesOf, tallOf } from "../client/stage/outline.ts
 import { HASP } from "../client/stage/outlines/hasp.ts";
 import { KING } from "../client/stage/outlines/king.ts";
 import { LOY } from "../client/stage/outlines/loy.ts";
+import { WOOD } from "../client/stage/outlines/wood.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), opts = {};
 for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].slice(2); opts[k] = process.argv[i + 1]?.startsWith("--") === false ? process.argv[++i] : true; }
 const { STYLE, allMarks, check, marksUnder } = await import("./marks-of.mjs");
 if (opts.check !== undefined) process.exit(check(opts.check === true ? 12 : Number(opts.check)) === 0 ? 0 : 1);
-const PARTS = { hasp: HASP, king: KING, loy: LOY };
-const only = opts.only?.split(",") ?? ["hasp", "king", "loy"];
+const PARTS = { wood: WOOD, hasp: HASP, king: KING, loy: LOY };
+const only = opts.only?.split(",") ?? ["wood", "hasp", "king", "loy"];
 const keys = only.flatMap((o) => (PARTS[o] === undefined ? OUTLINES.filter((k) => k === o || k.startsWith(`${o}/`)) : Object.keys(PARTS[o])));
 
 /** Her height on the page, and the highest a foe is let stand (client/table.tsx). */

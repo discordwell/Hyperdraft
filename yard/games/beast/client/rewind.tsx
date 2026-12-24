@@ -8,33 +8,40 @@
 // press on nothing ends the running back.
 
 import type { ReactNode, RefObject } from "react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
-import type { DesignBox, Rect, Send, StageScene } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, GameShape, Rect, Send, StageScene } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { notBegun, seenFirst } from "../../../packages/shell/src/ui/seen-first.ts";
+import { sparing } from "../../../packages/shell/src/ui/spare.ts";
+import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { pictureNow, usePicturesOf } from "./back_in.tsx";
 import { run } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { engine } from "./engine.tsx";
-import { DrawnBox, cageNow } from "./fight.tsx";
+import { DrawnBox, InFront, cageNow } from "./fight.tsx";
 import { GATE_STARTS, gateStartOf } from "./gate.ts";
 import { mapGlyphs } from "./grid.tsx";
+import { HEAD } from "./corners.ts";
 import { keepPlan } from "./history.tsx";
 import { Machine } from "./machine.tsx";
 import { CagePay } from "./pay.tsx";
 import { RoomWon } from "./room-behind.tsx";
 import type { TapeStop } from "./run-tape.ts";
-import { SHADE, WINDS, mayRun, shadeFrames, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt } from "./run-tape.ts";
-import type { BeastObs, Model, Shape, TapeAt } from "./shape.tsx";
+import { AGAIN, PACE, SHADE, WINDS, mayRun, openedIn, shadeFrames, speedOf, tapeFrames, tapeOf, tapeTimes, timeAt } from "./run-tape.ts";
+import type { BeastObs, KeptPlan, Model, Shape, TapeAt } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
+import { inFront } from "./skin/front.ts";
 import { TapeGround, trophies } from "./skin/site.tsx";
 import { fightLayout, pageObs, sceneOf } from "./table.tsx";
 
@@ -54,13 +61,27 @@ const runs = (m: Model): "normal" | "fast" | null => (m.lost == null || levelOf(
 /** How far back the tape is now; null on every page but a lost run's ending. */
 export const tapeNow = (m: Model): TapeAt | null => (lostObs(m) === null ? null : runs(m) === null ? "first" : m.lost!.tape);
 
+/** The plans of the run's acts, the one it ended in with them. */
+const plansOf = (m: Model, o: BeastObs): readonly KeptPlan[] => [...(m.plans ?? []), ...[keepPlan(o)].flatMap((p) => p ?? [])];
+
+/** One who has seen every room a run may open in but this: his next run opens there (core `coldOpenFor`). */
+function seenAllBut(room: string): Profile {
+  const { coldOpens, coldOpensHard = [] } = game.content.acts[0];
+  return { ...NEW_PROFILE, runsPlayed: 1, coldOpensSeen: [...coldOpens, ...coldOpensHard].filter((c) => (c as string) !== room) };
+}
+
 const firsts = new Map<string, BeastObs>();
-/** The first room of the run he would shoot again: every run opens in the same hall, and one that set out at the last fight before the gate. */
-function firstObs(o: BeastObs): BeastObs {
-  const from = gateStartOf(o), key = `${from} ${o.run.difficulty} ${o.run.tuning?.name}`;
+/**
+ * The first room of the run that was lost, as a run that opens there finds it; one that set out at the last fight opened
+ * before the gate. Regression (the page suite, 2026-12-23): a run opens in one of three rooms, and every tape halted in the
+ * one a player's very first run opens in.
+ */
+function firstObs(m: Model, o: BeastObs): BeastObs {
+  const from = gateStartOf(o), room = from === null ? openedIn(plansOf(m, o)) : null, key = `${from} ${room} ${o.run.difficulty} ${o.run.tuning?.name}`;
   const has = firsts.get(key);
   if (has !== undefined) return has;
-  const first = engine.observe(from === null ? engine.newRun({ seed: 1, difficulty: o.run.difficulty, variant: o.run.tuning?.name ?? null }, NEW_PROFILE) : GATE_STARTS[from]!(1));
+  const setup = { seed: 1, difficulty: o.run.difficulty, variant: o.run.tuning?.name ?? null };
+  const first = engine.observe(from === null ? engine.newRun(setup, room === null ? NEW_PROFILE : seenAllBut(room)) : GATE_STARTS[from]!(1));
   firsts.set(key, first);
   return first;
 }
@@ -70,7 +91,7 @@ function roomAt(m: Model, at: TapeAt | null): Model | null {
   const o = lostObs(m);
   if (o === null || at === null || at === "between") return null;
   if (at === "blow") return m.lost == null ? null : { ...m, ...m.lost, aim: null, cuts: [] };
-  const first = firstObs(o);
+  const first = firstObs(m, o);
   return { ...m, obs: first, shown: first, view: null, told: null, aim: null, cuts: [] };
 }
 
@@ -87,13 +108,24 @@ export function tapeScene(m: Model, box: DesignBox): StageScene | null {
 /** The run's stops so far, but for its first and the one he is at. */
 function stopsOf(m: Model): readonly TapeStop[] {
   const o = pageObs(m);
-  return o === null ? [] : tapeOf(o, [...(m.plans ?? []), ...[keepPlan(o)].flatMap((p) => p ?? [])]);
+  return o === null ? [] : tapeOf(o, plansOf(m, o));
 }
 
-/** Has everybody the tape would show drawn while the run goes on: thirty pictures at once, as he falls, would hold the tape up. */
+let spare: (() => Promise<void>) | null = null;
+/**
+ * Has everybody the tape would show drawn while the run goes on, and the room it would halt in worked out in a fight's
+ * spare moment: thirty pictures at once, as he falls, would hold the tape up, and so would that room (filmed on a Mac,
+ * 2026-12-23: two frames of 75 and 92 ms as the page came).
+ */
 export function useTapePictures(m: Model): void {
   const o = pageObs(m);
   usePicturesOf(useMemo(() => stopsOf(m).flatMap((s) => s.met.map((x) => x.enemy)), [o, m.plans]));
+  useEffect(() => {
+    if (o?.screen.view !== "encounter") return;
+    let here = true;
+    void (spare ??= sparing(window))().then(() => void (here && firstObs(m, o)));
+    return () => void (here = false);
+  }, [m.shell.session, o?.run.act, o?.run.day, o?.screen.view]);
 }
 
 // ---- the tape ------------------------------------------------------------------------------------------------------------
@@ -119,7 +151,7 @@ function StopThing(props: { readonly stop: TapeStop; readonly side: number }) {
     return (
       <span style={{ display: "block", width: side * 0.8, height: side }}>
         <span style={{ display: "block", width: MACHINE * 0.8, height: MACHINE, transform: `scale(${side / MACHINE})`, transformOrigin: "0 0" }}>
-          <Machine w={MACHINE * 0.8} h={MACHINE} slot={null} chute={null}>{null}</Machine>
+          <Machine w={MACHINE * 0.8} h={MACHINE} chute={null}>{null}</Machine>
         </span>
       </span>
     );
@@ -174,8 +206,8 @@ function laid(stops: readonly TapeStop[], h: number, least: number) {
 
 /** The bars of his own cell and its foot, from his feet, in his heights: his face, from -0.28 to 0.14, is free between the middle two. */
 const CELL = { bars: [-0.46, -0.32, 0.18, 0.4], foot: 0.05, tall: 1.03, side: 0.035 } as const;
-/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). */
-function LockedUp(props: { readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
+/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). `place`: the backdrop of the room he stands in. */
+function LockedUp(props: { readonly place: string; readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
   const { tall } = props, side = CELL.side * tall, lock = tall * 0.17;
   const bars = CELL.bars.map((b) => Math.min(props.x + b * tall, props.most - side - 2));
   const left = bars[0]! - side, w = bars.at(-1)! + side - left, h = CELL.tall * tall;
@@ -183,18 +215,39 @@ function LockedUp(props: { readonly x: number; readonly y: number; readonly tall
   // SHOOT IT AGAIN "goes on from there": in the new run's first moment the cell goes up off him, on the stage both pages stand on.
   useLayoutEffect(() => {
     const el = own.current;
+    // The room as it stood at the press: by the time this page goes, the stage may be built anew for another.
+    let stood: HTMLElement | null = null, dark = false;
+    const pressed = (e: Event): void => {
+      if (!onAgain(e)) return;
+      // Before the cell has landed nothing stands here yet to go on from.
+      if (el?.getAnimations().some((a) => a.playState === "running") === true) {
+        dark = true;
+        lightOut(store)();
+      } else stood = stageCopied(() => store.stageApi?.draw());
+    };
+    window.addEventListener("click", pressed, true);
     return () => {
-      const model = store.getSnapshot().model as Model, stage = stageOn();
-      if (el === null || stage === null || model.shown?.screen.view !== "encounter" || levelOf(model.shell.settings.motion) === "off" || store.clock.frozen()) return;
+      window.removeEventListener("click", pressed, true);
+      const model = store.getSnapshot().model as Model, stage = stageOn(), { speed, motion } = model.shell.settings;
+      if (dark || el === null || stage === null || model.shown?.screen.view !== "encounter" || speed === "instant" || levelOf(motion) === "off" || store.clock.frozen()) return;
+      const cuts = look.backdrop(model.shown.screen.case.id as string) !== props.place;
+      if (cuts && stood !== null) {
+        Object.assign(stood.style, { left: "0", top: "0" });
+        stage.append(stood);
+      }
       const goes = el.cloneNode(true) as HTMLElement, [is, on] = [el.getBoundingClientRect(), stage.getBoundingClientRect()], k = is.width / el.offsetWidth;
       const y = (is.top - on.top) / k;
       Object.assign(goes.style, { left: `${(is.left - on.left) / k}px`, top: `${y}px`, animation: "none" });
       stage.append(goes);
-      void goes.animate([{ transform: "none" }, { transform: `translateY(${-(y + h)}px)` }], { duration: 260, easing: "cubic-bezier(.5, 0, .9, .5)" }).finished.finally(() => goes.remove());
+      void goes.animate([{ transform: "none" }, { transform: `translateY(${-(y + h)}px)` }], { duration: AGAIN.lifts * PACE[speed], easing: "cubic-bezier(.5, 0, .9, .5)" }).finished.finally(() => {
+        goes.remove();
+        if (cuts) lightOut(store)();
+        stood?.remove();
+      });
     };
   }, []);
   return (
-    <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: "beast-cell-falls 260ms cubic-bezier(.5, 0, .9, .5)" }}>
+    <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: `beast-cell-falls ${FALLS_IN}` }}>
       <DrawnBox svg={look.bareCell({ w, h }, bars.map((b) => (b - left) / w))} w={w} h={h} style={{ position: "absolute", inset: 0 }} />
       <svg aria-hidden="true" viewBox="0 0 40 50" width={lock * 0.8} height={lock} style={{ position: "absolute", left: bars[2]! - left - lock * 0.4, top: h * 0.56 }}>
         <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke={PALETTE.ink} strokeWidth="9" />
@@ -206,10 +259,44 @@ function LockedUp(props: { readonly x: number; readonly y: number; readonly tall
   );
 }
 
-const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } [data-tape-hall] > div { animation: none !important; }`;
+/** What is pinned over the picture falls into it with his cell, from over its upper edge (2026-12-23, as asked: "it comes in as the other things of that page do"). */
+const FALLS_IN = "260ms cubic-bezier(.5, 0, .9, .5)";
+const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } @keyframes beast-pinned-falls { from { transform: translateY(calc(-100% - 130px)); } } [data-tape-over] :is([data-region="ending-run"], [data-region="ending-block"]) { animation: beast-pinned-falls ${FALLS_IN}; } [data-tape-hall] > div { animation: none !important; }`;
+
+/** What the tape moves is a layer of its own from the start, painted under the copy of the blow while the picture stands, and not as it begins to run. */
+const TO_MOVE = `[data-region="stage"] { will-change: transform; }`;
 
 /** The shell's own stage on the page: what of it there is to move with the tape. */
 const stageOn = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="stage"]');
+
+/** Whether a press is on SHOOT IT AGAIN. */
+const onAgain = (e: Event): boolean => (e.target as Element | null)?.closest?.('[data-control="again"]') != null;
+
+/**
+ * The whole picture dark at once, under the words and keys in his camera's corners. What it answers, once called, brings
+ * the light back when the next run's picture stands, `AGAIN.dark` after it went at the soonest; `stays` is told instead
+ * where the run is still the one that was lost.
+ */
+function lightOut(store: Store<GameShape>): (stays?: () => void) => void {
+  const { speed } = store.getSnapshot().shell.settings, dark = document.createElement("div");
+  dark.dataset["lightOut"] = "";
+  dark.style.cssText = "position: absolute; inset: 0; z-index: calc(var(--z-live) - 1); background: #000; pointer-events: none";
+  document.querySelector('[data-region="app"]')?.append(dark);
+  const least = dark.animate([{ opacity: 1 }, { opacity: 1 }], { duration: AGAIN.dark * (speed === "instant" ? 0 : PACE[speed]) }).finished;
+  return (stays) => {
+    const look = (): void => {
+      const lost = (store.getSnapshot().model as Model).obs?.screen.view === "over";
+      // The page he goes to may still wait for its pictures (`GameClient.needs`).
+      if (!lost && document.querySelector("[data-tape]") !== null) return void requestAnimationFrame(look);
+      if (lost) stays?.();
+      requestAnimationFrame(() => void least.finally(() => dark.remove()));
+    };
+    requestAnimationFrame(look);
+  };
+}
+
+/** The end of a press: a click, where it makes one, comes with it. */
+const UPS = ["pointerup", "pointercancel", "keyup"] as const;
 
 /** A lost run's tape on the page: `still` at the blow, `back` through the run, `halted` at its first cage. */
 export type Tape = {
@@ -247,7 +334,7 @@ function stageCopied(draw: (() => void) | undefined): HTMLElement | null {
 export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>): Tape | null {
   const store = useStore();
   const shows = tapeNow(m), speed = runs(m), o = shows === null ? null : lostObs(m);
-  const blow = useMemo(() => roomAt(m, "blow"), [o, m.lost?.view, m.lost?.told]), first = useMemo(() => roomAt(m, "first"), [o]);
+  const blow = useMemo(() => roomAt(m, "blow"), [o, m.lost?.view, m.lost?.told]), first = useMemo(() => roomAt(m, "first"), [o, m.plans]);
   const scene = useMemo(() => (first === null ? null : sceneOf(first, box)), [first, box]);
   const h = scene?.rect.h ?? 0;
   const strip = useMemo(() => laid(o === null ? [] : stopsOf(m), h, w * 1.5), [o, m.plans, h, w]);
@@ -268,15 +355,16 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
     if (at === "still") {
       const copy = stageCopied(() => store.stageApi?.draw());
       if (copy !== null) stood.current?.replaceChildren(copy);
+      // Whoever came out before the cage to strike him was drawn over it once more with that, and stays as he stood.
+      inFront(null);
       // With no stage between the two rooms, whoever stands in the first is in his place there and does not walk in.
       say("between");
     } else {
       const frames: KeyframeAnimationOptions = { duration: t.runs, fill: "both" };
       for (const [el, from] of [[mover.current, 0], [stageOn(), -far]] as const) if (el !== null) moves.push(el.animate(tapeFrames(from, far), frames));
       if (shade.current !== null) moves.push(shade.current.animate(shadeFrames(), frames));
-      for (const a of moves) a.startTime = document.timeline.currentTime;
     }
-    const stop = run(store.clock, (ms) => {
+    const goes = (): (() => void) => run(store.clock, (ms) => {
       if (at === "back") {
         if (ms >= t.runs) setAt("halted");
         else if (ms >= next) {
@@ -291,12 +379,23 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
       }
       // Drawn, and a frame more for it to be on the glass.
       there = set && store.stagePresent()?.has(HERO) === true ? there + 1 : 0;
-      const goes = mayRun(ms, t.still, there > 1);
-      if (goes) setAt("back");
-      return !goes;
+      const may = mayRun(ms, t.still, there > 1);
+      if (may) setAt("back");
+      return !may;
     });
-    // A press anywhere ends it, and does what it does besides: the buttons stand there from the first moment.
-    const ends = (): void => setAt("halted");
+    // It runs, and is heard, from when its first frame is on the glass (seen-first.ts), and the line at the picture's foot with it.
+    let stop = at === "back" ? seenFirst(notBegun(), () => (stop = goes())) : goes();
+    // A press anywhere ends it, and does what it does besides: the buttons stand there from the first moment. One on SHOOT
+    // IT AGAIN goes dark at once, and the next run's picture is the first seen after it. Regression (filmed on a Mac,
+    // 2026-12-23): the hall the tape would halt in flashed up for 100 ms before the new run's, which was another.
+    const ends = (e: Event): void => {
+      if (!onAgain(e)) return setAt("halted");
+      const lights = lightOut(store), up = (): void => {
+        for (const u of UPS) window.removeEventListener(u, up, true);
+        lights(() => setAt("halted"));
+      };
+      for (const u of UPS) window.addEventListener(u, up, true);
+    };
     for (const e of ["pointerdown", "keydown"] as const) window.addEventListener(e, ends, true);
     return () => {
       stop();
@@ -347,15 +446,16 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   const { h } = scene.rect, top = scene.rect.y - at.y, floor = floorOf(scene.backdrop);
   const l = fightLayout(props.dress, first, box), hero = l?.stands.get(HERO) ?? null;
   const parts = box.form === "phone" ? woundBack(props.dress, tape)?.bar(pageObs(props.model)!).progress?.parts : undefined;
-  const room = (own: Model, left: number) => (
+  const room = (own: Model, left: number, out: ReactNode = null) => (
     <div key={left} style={{ position: "absolute", left: left - at.x, top: -at.y, width: 0, height: 0, ...litBy(scene.backdrop) }}>
       <RoomWon won={own} dress={props.dress} box={box} />
+      {out}
       <Pays room={own} dress={props.dress} box={box} />
     </div>
   );
   return (
     <div data-region="scene" data-tape={tape.at} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", boxSizing: "border-box" }}>
-      <style>{tape.at === "back" && speed !== null ? STYLES + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES}</style>
+      <style>{tape.at === "back" && speed !== null ? STYLES + TO_MOVE + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES + TO_MOVE}</style>
       {/* The room's floor goes on under the words to the window's foot, as it does under the hand in a fight. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: top + h - MELTS, bottom: 0, zIndex: 1, background: `linear-gradient(transparent, ${floor.near} ${MELTS}px, ${floor.far})` }} />
       <div data-region="scene-picture" style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.h, overflow: "hidden" }}>
@@ -365,7 +465,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
               <>
                 {/* Its key keeps it from being taken for the halted room, with the copy of the blow still in it. */}
                 <div key="stood" ref={tape.stood} style={{ position: "absolute", left: -at.x, top: -at.y, width: 0, height: 0 }} />
-                {blow !== null && room(blow, 0)}
+                {blow !== null && room(blow, 0, <InFront stage={scene.rect} />)}
                 <div style={{ position: "absolute", left: -strip.wide, top, width: strip.wide, height: h }}>
                   {strip.acts.map((a) => (
                     <div key={a.act} data-tape-hall={a.act} style={{ position: "absolute", left: a.from, top: 0, width: a.to - a.from, height: h, overflow: "hidden" }}>
@@ -379,12 +479,12 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
               </>
             )}
           </div>
-          {halted && hero !== null && <LockedUp x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
-          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0 }} />}
-          {!halted && <Sign on={tape.at} />}
+          {halted && hero !== null && <LockedUp place={scene.backdrop} x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
+          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0, willChange: "opacity" }} />}
+          {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>
-        {halted && props.over}
+        {halted && <div data-tape-over="" style={{ display: "contents" }}>{props.over}</div>}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: props.h, bottom: 0 }}>{props.children}</div>
     </div>
@@ -400,11 +500,11 @@ function Pays(props: { readonly room: Model; readonly dress: Dress | null; reado
 /** How far up the picture its floor begins to go into the dark under it. */
 const MELTS = 40;
 
-/** What his camera says of itself in the picture's corner: the red light gone out, then two arrows back. */
-function Sign(props: { readonly on: "still" | "back" }) {
+/** What his camera says of itself in the picture's corner: the red light gone out (a desk's own corner says that), then two arrows back. */
+function Sign(props: { readonly on: "still" | "back"; readonly at: { readonly left: number; readonly top: number } }) {
   const line = { stroke: PALETTE.ink, strokeWidth: 3, strokeLinejoin: "round" } as const;
   return (
-    <span data-tape-sign={props.on} className="display" style={{ position: "absolute", left: 14, top: 14, zIndex: 3, display: "flex", alignItems: "center", gap: 6, color: PALETTE.paper, fontSize: "var(--fs-lg)", textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}` }}>
+    <span data-tape-sign={props.on} className="display" style={{ position: "absolute", ...props.at, zIndex: 3, display: "flex", alignItems: "center", gap: 6, color: PALETTE.paper, fontSize: "var(--fs-lg)", textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}` }}>
       {props.on === "still" ? (
         <>
           <span style={{ width: 16, height: 16, boxSizing: "border-box", borderRadius: "50%", border: `2.5px solid ${PALETTE.paper}` }} />

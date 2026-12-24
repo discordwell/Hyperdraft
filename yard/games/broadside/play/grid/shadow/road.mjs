@@ -60,7 +60,7 @@ const act3 = {
 export const TRADES = ['Small Craft', 'Escorts', 'Ordnance']
 const list = (o = {}, name = null) => Object.entries(o).map(([id, f], i) => ({ id: `road.${id}`, name: name ?? TRADES[i], ...f, ground: groundOf(f) }))
 /** The matches, act by act: a captain in the other chair, by the same rules (../../../duel.md). Whoever `stays` is the end of the act. part: the first of his own, and what the map shows. */
-const match = ({ id, name, foes = [], rubble, drift, mass, again, first, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, great: first ?? id, form: first ? 2 : 1, ...captain } })
+const match = ({ id, name, foes = [], rubble, drift, mass, again, first, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, who: first ?? id, great: first ?? id, form: first ? 2 : 1, ...captain } })
 export const BY_ACT = CAPTAINS.map((l) => l.map(match))
 /** Those of them who are met an act later than their own, as they are then: { the id of the first form: the match }. */
 export const AGAIN = Object.fromEntries(GROWN.map((c) => [`match.${c.first}`, match(c)]))

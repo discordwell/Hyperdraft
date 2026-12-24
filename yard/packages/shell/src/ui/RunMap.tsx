@@ -438,8 +438,8 @@ function KeyItem(props: { readonly glyph: string; readonly word: string; readonl
   );
 }
 
-/** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off. */
-export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off." } as const;
+/** What a stop ahead says of a press on it: it marks the stop on the way the player plans, or takes it off; and of one marked where no press does. */
+export const PLOT_LINE = { mark: "Press to mark it on the way you plan.", marked: "Marked on the way you plan. Press to take it off.", planned: "Marked on the way you plan." } as const;
 
 function Stop(props: {
   readonly stop: MapStopFacts;

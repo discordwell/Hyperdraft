@@ -212,7 +212,7 @@ describe("finding 6: the highball's price and run are shown before it is taken (
 describe("finding 7: the Hook Car's intent says what a hooked card gives the Hangman", () => {
   // Three seats were surprised by "Hook Car: The Hangman Express has Strength +4": the intent said "hooks your rear car".
   it("finding 7: the hook's words name the Strength each card it holds gives the Hangman", () => {
-    expect(enemyOpText("hook", 0)).toMatch(/Strength/);
+    expect(enemyOpText("hook:rear", 0)).toMatch(/Strength/);
   });
 });
 
@@ -300,8 +300,8 @@ describe("finding 13: the screen says what the train has and what a foe will do"
 
   it("finding 13: the Cinder's face says what it burns with Asbestos Gloves bolted on", () => {
     const says = (held: readonly string[]) => cardWords(game, cardDef(game.content, CINDER), 0, held);
-    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn}.`);
-    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${fittingHolds("asbestos_gloves", "softCinders")}.`);
+    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn} and is gone.`);
+    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${fittingHolds("asbestos_gloves", "softCinders")} and is gone.`);
   });
 });
 

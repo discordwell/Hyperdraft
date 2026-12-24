@@ -1,5 +1,5 @@
-// What hangs on the sounding line at the left of every page (client/line.tsx): the net her catch is in, the lead at its end,
-// the snail and the seahorse that hold on to it, and her cards at its foot. Drawn as large as they stand there, in the
+// What hangs on the sounding line at the left of every page (client/line.tsx): the net her catch is in and the lead at its
+// end; and what is on the run's signs at the top right (client/corner.tsx): her cards, the map, a seahorse and a snail. In the
 // title's manner: an ink line, flat colour, a soft light from above. The client's first script has this file, so it is small.
 import { p } from './palette.ts'
 
@@ -72,3 +72,9 @@ export const cardsArt = (() => {
     run('M20 28Q17 35 13.8 34M22.6 29.4Q22 37 18.6 38.6M25.4 29.4Q26 37 29.4 38.6M28 28Q31 35 34.2 34', p.ink, 3.6) + run('M20 28Q17 35 13.8 34M22.6 29.4Q22 37 18.6 38.6M25.4 29.4Q26 37 29.4 38.6M28 28Q31 35 34.2 34', '#a4608a', 1.7) +
     `<circle cx="21.6" cy="23.6" r="1.5" fill="${p.lemon}"/><circle cx="26.6" cy="23.6" r="1.5" fill="${p.lemon}"/></g>`)
 })()
+/** The map, 46 by 44: a sheet of the slope, the way down it from where she is to what waits dark at its foot. */
+export const mapArt = pic(46, 44,
+  fill('M4 8Q13 3 23 7T42 6V36Q32 41 23 37T4 38Z', p.paper, 2.6) + `<path d="M5.4 24Q14 20 23 24T40.6 23V35Q32 39.4 23 35.6T5.4 36.4Z" fill="#7fb7a6"/>` +
+  run('M12 13Q22 12 20 19T30 28', p.ink, 2.6, ' stroke-dasharray="3 4.4"') + run('M12 13Q8 19 11 27', '#8a9a86', 2.2, ' stroke-dasharray="1.6 4.4"') +
+  `<circle cx="11" cy="28" r="2.6" fill="#8a9a86" stroke="${p.ink}" stroke-width="1.6"/><circle cx="20.4" cy="19.4" r="3" fill="${p.lemon}" stroke="${p.ink}" stroke-width="1.8"/><circle cx="12" cy="12.6" r="3.8" fill="#a4608a" stroke="${p.ink}" stroke-width="2"/>` +
+  fill('M25 32Q27 25 33 26Q39 27 39 33Q36 36 31.6 35.6Q27 35 25 32Z', '#3a1f45', 2) + `<circle cx="30.4" cy="30.4" r="1.3" fill="${p.lemon}"/><circle cx="34.6" cy="30.6" r="1.3" fill="${p.lemon}"/>`)

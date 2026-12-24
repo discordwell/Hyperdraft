@@ -9,6 +9,7 @@ import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -58,7 +59,7 @@ export function MapPage(props: Props) {
   );
 }
 
-export const MapDrawer = (props: Props) => ((map) => map === undefined ? null : <RunMap map={map} open={{}} w={330} h={Math.max(480, props.box.size.h - 140)} direction={WAY.runs} backdrop="map/act1" />)(mapOf(props.model));
+export const MapDrawer = (props: Props) => ((map) => map === undefined ? null : <RunMap map={map} open={{}} {...fullDrawer(props.box.size, false)} direction={WAY.runs} backdrop="map/act1" />)(mapOf(props.model));
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.

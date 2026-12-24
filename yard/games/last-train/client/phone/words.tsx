@@ -25,9 +25,10 @@ export const CHOOSE_LINE = { tap: "Tap it to choose it.", press: "Press it to ch
  * What a card's tab in a phone's hand says: how it is taken from there. A finger's hold prints the card's own words under
  * it (ui/Tip.tsx `CardSection`), which the tab has no room for; a mouse's hover does not, so its line begins with them.
  * Regression (played at 844 by 390, 2026-12-22): a hold read "Play: Deal 6 damage." twice. `owes`: the health it takes
- * now (words.tsx `owesLine`), which its own words do not say.
+ * now (words.tsx `owesLine`), which its own words do not say. `known`: he has played cards before, and is told no more how.
  */
-export const heldTabLine = (text: string, can: boolean, kind: InputKind, owes = ""): string => `${kind === "touch" ? "" : `${text} `}${owes === "" ? "" : `${owes} `}${can ? "Tap it, then where it goes, or slide it there." : "It can't be played or laid now."}`;
+export const heldTabLine = (text: string, can: boolean, kind: InputKind, owes = "", known = false): string =>
+  [kind === "touch" ? "" : text, owes, !can ? "It can't be played or laid now." : known ? "" : "Tap it, then where it goes, or slide it there."].filter((x) => x !== "").join(" ");
 
 /**
  * A hand card's words for a finger (fight.tsx `handLine`'s, the tap first): how it is played (a tap on it, then a tap on

@@ -5,7 +5,7 @@
 // 2026-12-23, the lead: the lines here are his, word for word, and what has no line is told by its picture. A new one has
 // to tell a player something true that they want and cannot see. Six weeks is the road: 45 stops, a stop a day.
 
-import type { ActNo, EndingSlot, FlagDef, FlagId, IntroData, Line, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, EndingSlot, FlagDef, FlagId, IntroData, Line, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "./people.ts";
 import { PEOPLE } from "./people.ts";
 
@@ -29,9 +29,9 @@ type Shown = { readonly panel: string; readonly says: readonly [] | readonly [Sa
 const shown = ({ panel, says }: Shown, when: EndingSlot[0]["when"] = []): EndingSlot[0] => ({ when, panel, says: says.map(line) as unknown as readonly [Line] });
 
 export const brokeFlag = (boss: string): FlagId => `broke_${boss}` as FlagId;
-/** One picture for each boss it could have been, all with the same words or none; the first is told where none is known. */
+/** One picture for each boss it could have been, all with the same words or none. Of a boss that has none here nothing is told: no picture, rather than another's. */
 const byBoss = (of: readonly (readonly [boss: string, panel: string])[], says: Shown["says"] = []): EndingSlot =>
-  [...of.map(([boss, panel]) => shown({ panel, says }, [{ cond: "flag", flag: brokeFlag(boss), set: true }])), shown({ panel: of[0]![1], says })] as unknown as EndingSlot;
+  of.map(([boss, panel]) => shown({ panel, says }, [{ cond: "flag", flag: brokeFlag(boss), set: true }])) as unknown as EndingSlot;
 
 /** After the boss of Hanger Wood: the dealer has its shell on his cart, and Loy wears it. */
 const SOLD: readonly EndingSlot[] = [
@@ -78,8 +78,10 @@ export const scenesOf = (acts: number): readonly RowScene[] => WAYS.filter((w) =
 /** What a run of so many acts ends on. */
 export const endingOf = (acts: number): readonly EndingSlot[] => (acts === 1 ? SOLD : acts === 2 ? KING : ENDS);
 
-const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"], ["kings_tongue", "the King’s Tongue"], ["dowager_1", "the Dowager"], ["king_at_nineteen", "the King at Nineteen"]];
-export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries([
-  ...BOSSES.map(([id, name]) => ({ id: brokeFlag(id), meaning: `she broke ${name}` })),
+/** Hard fights of the third act that are flagged as its bosses are. */
+const HARD: readonly (readonly [string, string])[] = [["kings_tongue", "The King’s Tongue"], ["dowager_1", "The Dowager"], ["king_at_nineteen", "The King at Nineteen"]];
+/** The flags of a game with these fights: each boss on the way has one, whoever it is. */
+export const flagsOf = (fights: readonly CaseDef[]): Readonly<Record<FlagId, FlagDef>> => Object.fromEntries([
+  ...[...fights.filter((c) => c.tier === "boss" && c.act < 3).map((c) => [c.enemies[0]!.enemy as string, c.name] as const), ...HARD].map(([id, name]) => ({ id: brokeFlag(id), meaning: `she broke: ${name}` })),
   { id: LEFT.dead, meaning: "she hit Perkin Loy with nothing on him" }, { id: LEFT.alive, meaning: "she let Perkin Loy go" },
 ].map((f) => [f.id, f]));

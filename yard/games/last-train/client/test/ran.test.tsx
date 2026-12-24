@@ -19,10 +19,7 @@ import { memoryStore, writePast } from "../../../../packages/shell/src/session/s
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { client } from "../index.tsx";
 import { AGAIN } from "../ran.ts";
-import { ENDING_LINE_PX, phoneEndingLayout, phoneTitleLayout } from "../phone/pages.tsx";
-import { PHONE_GRID, inside, least, meets, TAP } from "../phone/rect.tsx";
 import type { Shape } from "../shape.tsx";
-import { START_LINK } from "../start.tsx";
 import { boxAt } from "./page-at.tsx";
 
 const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
@@ -63,8 +60,8 @@ describe("his runs, remembered", () => {
       // Regression (a player's three runs, 2026-12-23): the ticks and crosses stood there with no word of what they were.
       expect(m).toMatch(/data-region="last-runs"[^>]*><span[^>]*>Last runs</);
       expect(m).toContain(`aria-label="${run.by} beat you"`);
-      expect(m).toMatch(new RegExp(`data-control="again"[^>]*>(?:<[^>]+>)*${AGAIN}(?:<!-- -->)?, on (?:<!-- -->)?Hard`));
-      for (const c of ["choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
+      expect(/<button[^>]*data-control="again"[^>]*>(.*?)<\/button>/s.exec(m)?.[1]?.replace(/<[^>]*>/g, "")).toMatch(new RegExp(`^${AGAIN}.*on Hard$`));
+      for (const c of ["new-regular", "to-title"]) expect(m).toContain(`data-control="${c}"`);
     }
   });
 
@@ -114,20 +111,5 @@ describe("his runs, remembered", () => {
       expect(m).not.toContain("Save not loaded");
       expect(m).toContain("3 in a row on Hard. Your best.");
     }
-  });
-
-  it("stands both endings and the title's marks whole on every phone, each control a finger tall and nothing over another", () => {
-    const lines = [{ by: "The Devil", text: "Back in line, nine hundred and four." }, { by: "Daisy", text: "I'll take it again." }];
-    for (const s of PHONE_GRID)
-      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK, stands: true }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SEE THE ENDING", "SETTINGS", "CREDITS"]], marks: 5, link: START_LINK })]) {
-        const solid = l.parts.filter((p) => p.kind !== "area" && p.layer !== -1);
-        for (const p of solid) {
-          expect(inside(p.r, s), `${p.name} at ${s.w}x${s.h}`).toBe(true);
-          if (p.kind === "control" || p.kind === "explain") expect(least(p.r), `${p.name} at ${s.w}x${s.h}`).toBeGreaterThanOrEqual(TAP);
-          for (const q of solid) if (p !== q) expect(meets(p.r, q.r), `${p.name} over ${q.name} at ${s.w}x${s.h}`).toBe(false);
-        }
-        if ("board" in l) for (const r of l.buttons.flat()) expect(r.x >= l.board.x && r.x + r.w <= l.board.x + l.board.w, `a button of the board at ${s.w}x${s.h}`).toBe(true);
-      }
-    expect(ENDING_LINE_PX).toBeGreaterThanOrEqual(11);
   });
 });

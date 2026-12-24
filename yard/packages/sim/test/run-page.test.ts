@@ -118,6 +118,17 @@ describe("the page about one run", () => {
     expect(page({}, other)).not.toContain("not from the same start");
   });
 
+  it("says how many turns of a fight won came after the last health was lost, for the person and for a test player, and of an older row nothing", () => {
+    const row: KitRow = { ...facts.row, v: 1, game: "toy", commit: "abcdef12", player: "strongest", seed: 5, difficulty: "hard", salt: 0, seconds: 1, fights: [fight("Rats", 1, 70, 67, { turns: 3, lastHurt: 2 })], plays: "x", kit: "k" };
+    const mine = [fight("Rats", 1, 70, 60, { turns: 8, lastHurt: 3 }), fight("Bats", 2, 60, 60, { turns: 4, lastHurt: 0 }), fight("Ogre", 4, 30, 0, { won: false, lastHurt: 4 })];
+    const text = page({ row: { ...facts.row, fights: mine }, fightMs: [1000, 1000, 1000] }, [{ name: "the strongest player", row }]);
+    expect(text).toContain("| 70 to 60 of 70 | 8, 5 quiet | 1 s | 3 (3 turns, 1 quiet) |");
+    expect(text).toContain("| 60 to 60 of 70 | 4, 4 quiet |");
+    expect(text).toContain("| 30 to 0 of 70, lost | 4 | 1 s |");
+    expect(text).toContain("Quiet: the turns of a fight won that came after the last health was lost in it.");
+    expect(page()).not.toContain("uiet");
+  });
+
   it("sets a fight met a second time beside the other player's second", () => {
     const twice = (a: number, b: number): Fight[] => [fight("Rats", 1, 70, 70 - a), fight("Rats", 3, 60, 60 - b)];
     const row: KitRow = { ...facts.row, v: 1, game: "toy", commit: "abcdef12", player: "strongest", seed: 5, difficulty: "hard", salt: 0, seconds: 1, fights: twice(11, 22), plays: "x", kit: "k" };

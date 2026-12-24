@@ -1,0 +1,320 @@
+// What only a person can say of Only Skating for its wiki (packages/wiki/src/entries-own.ts): how it is played, each word
+// said without another of the game's words in it, what the cards are about, what a foe looks like and what makes it
+// another than the rest, and the gods' blessings, which are neither cards nor parts. Tips on play are in hints.ts, the
+// words with their rules in terms.ts, and every number here is read from the game.
+
+import type { CardDef } from "../../../packages/core/src/index.ts";
+import { cardTextAt, goldRange } from "../../../packages/core/src/index.ts";
+import { moduleRules } from "../../../packages/wiki/src/ask.ts";
+import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
+import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
+import { gods } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import { MAP } from "../content/map.ts";
+import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { askWords } from "../mechanics/feats.ts";
+import { caseLineOf, cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
+import { keepsBonus } from "../mechanics/line/spots.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
+import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
+import type { Kind } from "../mechanics/types.ts";
+import { KINDS } from "../mechanics/types.ts";
+import { caseParts } from "./index.ts";
+
+const { content } = game, { economy: eco, tuning } = content;
+const t = lineTuning(game), d = debtTuning(game);
+const closes = [0, 1, 2, 3].map((n) => t.closing.first * t.closing.times ** n);
+const spins = t.seven20 + 4 * t.adds.perTrick;
+
+const HOW: OwnEntries["how"] = {
+  turn: [
+    { head: "Look what is coming", text: "The signs over a foe say what it does once your turn is over, and how hard it hits.", shows: ["e:trooper", "glyph:hit"] },
+    { head: "Build a line", text: `You have ${numberWord(tuning.draw)} cards and ${numberWord(eco.energy)} energy. A card you play hits nobody yet. Its points go into your line, and its symbols go up on the bar.`, shows: ["c:ollie_180", "c:five_o", "glyph:line"] },
+    { head: "Make it bigger", text: `Every symbol on the bar multiplies the line. Mix the four kinds, or stack one: ${numberWord(4)} spins alone make it ${numberWord(spins)} times as big.`, shows: ["glyph:spin", "glyph:grind", "glyph:hands", "glyph:flip"] },
+    { head: "Get your guard up", text: "Block stops their hits until your next turn starts. Play it first, because your turn is over as soon as you land.", shows: ["c:brace", "glyph:guard"] },
+    { head: "Land it", text: "Drag the line onto a foe. He takes all of it, and what is left over when he falls goes on to the next one. Then the foes have their turn, and you start a new line.", shows: ["glyph:land", "e:trooper"] },
+    { head: "Or ride on", text: "You keep the line for your next turn and make it bigger still. The foes have their turn now, and you lose one symbol of each kind.", shows: ["glyph:ride", "glyph:decay"] },
+  ],
+  hard: [
+    { head: "They close in", text: `For each turn you don't land they hit you once more: ${closes.join(", then ")}. Land, and it starts again at ${closes[0]}.`, shows: ["glyph:closing"] },
+    { head: "You can fall off", text: `Get hurt while you ride and it costs you a [[t:grip|Grip]]. With none left you wipe out: ${t.wipeOut.hp} more health gone, and ${numberWord(t.wipeOut.energy)} energy less next turn. Every hand trick gives you a Grip.`, shows: ["glyph:grip", "glyph:wipeout"] },
+    { head: "The same card wears out", text: "Play the same card again in one line and it does half, then a quarter, then nothing. Another card does all it says.", shows: ["glyph:stale"] },
+    { head: "A gift is a debt", text: "The dark gods give you strong things for nothing. Then somebody comes to every fight to collect, until you land what they ask for.", shows: ["glyph:debt", "e:bailiff_spin"] },
+  ],
+  run: [
+    { head: "Choose your road", text: "Each act is a map. You see every fight, shop and Rest on it, and the boss at its end.", shows: ["s:fight", "s:shop", "s:rest"] },
+    { head: "Win, and take a card", text: `You get coin and one of ${numberWord(eco.offerSize)} cards, or none. Your first fight and every hard fight give you a board part as well.`, shows: ["glyph:gold", "glyph:relic"] },
+    { head: "Every fight has a place", text: "Most places have a rule of their own, and many pay you for playing along. You read it as the fight opens. Later it is the sign in the top left corner.", shows: ["glyph:at-bell"] },
+    { head: "Three acts, and one last fight", text: "Health you lose stays lost. A Rest gives some of it back, and so does beating a boss.", shows: ["glyph:health", "glyph:last"] },
+  ],
+};
+
+/** A word said to somebody who knows none of the others. */
+const PLAIN: OwnEntries["plain"] = {
+  trick: "A card that puts one of the four symbols up. Most of your cards are tricks.",
+  line: "All the cards you have played since you last hit somebody, added up. It hits nobody until you say so.",
+  bar: "The row where your symbols stand. The more there are, and the more kinds, the harder you hit.",
+  land: "You hit a foe with everything you have built up. That ends your turn.",
+  ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
+  decay: "Go a turn without hitting, and you lose one symbol of each kind.",
+  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing.",
+  style: "A card that stays on the table and helps you for the whole fight.",
+  spin: "One of the four symbols. It makes your hit bigger than the others do.",
+  grind: "One of the four symbols. Most cards that have it also guard you.",
+  hands: "One of the four symbols. Each one saves you from one fall.",
+  flip: "One of the four symbols. Each one saves another symbol when you wait a turn.",
+  ultimate: "Four symbols of the same kind.",
+  "seven-twenty": "Four spins. It is the biggest step up your hit can get.",
+  "god-trick": "What you get for four symbols of one kind: a different thing for each of the four.",
+  "last-rail": "What four grinds do when you wait a turn: your guard stays up.",
+  "dead-hang": "What four hand tricks do when you wait a turn: the extra hit for waiting doesn't come yet.",
+  "four-under": "What four flips do when you wait a turn: you lose no symbols.",
+  "hat-trick": "Three different symbols, one of each.",
+  "four-by-four": "Four symbols of one kind, and one of each of the others.",
+  "emperors-own-groove": "Four of all four symbols, sixteen in all.",
+  "eight-by-four": "Eight of all four symbols, thirty-two in all.",
+  block: "Your guard. Hits take it before they take your health. It is gone when your next turn starts.",
+  grip: "What keeps you on the board. If you get hurt while you wait with your cards out, one is used up. With none, you fall.",
+  "wipe-out": "You fall off the board. You lose more health and have less energy next turn, but your cards stay out.",
+  "closing-in": "The extra hit you take for every turn you don't hit anybody. It is twice as hard each time.",
+  energy: `What you pay for cards with. You get ${numberWord(eco.energy)} every turn, and what is left over is gone.`,
+  health: "At 0 the run is over. What you lose in a fight stays lost after it.",
+  "most-health": "How much health you can have. Nothing heals you past it.",
+  grabbed: "He is holding you. You can hit only him, and to wait a turn you have to tear yourself loose.",
+  roped: "You can't play grinds on your next turn.",
+  whistled: "You can't wait on your next turn: you have to hit somebody.",
+  marked: "Your next hit is a fifth smaller, whenever it comes.",
+  heckled: "On your next turn, two cards of the same kind in a row: the second scores nothing.",
+  shorthanded: "He has taken a card, so you draw one fewer next turn.",
+  framed: "He has your best card on his wall. It counts only if you hit him.",
+  sand: "Your next hit does that much less.",
+  lantern: "He hits harder for every gift you have taken from the gods.",
+  oath: "He hits harder for every debt you owe.",
+  cue: "His hit is doubled, because you didn't land.",
+  "up-late": "It hits harder for each turn you waited. Hit it, and that is over.",
+  interest: "It hits harder every turn.",
+  yanked: "Its hits do half until your next turn.",
+  dues: "How hard he will hit you. It is twice as much every turn he stands there.",
+  blessing: "A gift from the dark gods. It is strong, it works at once, and it is not free.",
+  debt: "What a gift of the gods costs. Somebody comes to every fight to collect it, until you land what the gods ask for.",
+  bailiff: "The man who comes for a debt. Each turn he hits twice as hard as the last. Knock him out, and he is back in the next fight.",
+  feat: "What you have to land to pay a debt. It takes a lot of symbols at once, and more in each act.",
+  "the-carver": "One of the four dark gods. Spins are his.",
+  "the-scab": "One of the four dark gods. Grinds are his.",
+  "the-catch": "One of the four dark gods. Hand tricks are his.",
+  "the-kick": "One of the four dark gods. Flips are his.",
+  exhaust: "You can use that card once in a fight.",
+  pocket: "The card stays in your hand when your turn ends.",
+  scry: "You see the next cards you would draw. Throw out the ones you don't want.",
+  spot: "The place you fight at. Many have a trick of their own, and it pays if you do it.",
+};
+
+// ---- the cards ------------------------------------------------------------------------------------------------------
+
+const cardOf = (id: string): CardDef => content.cards[id as never] as CardDef;
+/** The kinds a card prints a symbol of. */
+const printed = (id: string): readonly Kind[] => ((line) => (line === null ? [] : KINDS.filter((k) => (symbolsAt(line, 0)[k] ?? 0) > 0)))(cardLineOf(game, cardOf(id)));
+function groupOf(id: string): string {
+  const { type } = cardOf(id), kinds = printed(id);
+  if (type === "junk") return "junk";
+  if (type === "habit") return "styles";
+  return kinds.length === 0 ? "plain" : kinds.length > 1 ? "mixed" : kinds[0]!;
+}
+const GROUPS: OwnEntries["groups"] = [
+  { id: "spin", name: "Spins", line: "The biggest hits. Four of them are worth more than four of any other kind." },
+  { id: "grind", name: "Grinds", line: "They guard you, and some turn your guard into a hit." },
+  { id: "hands", name: "Hand tricks", chip: "Hands", line: "They keep you on the board, so you can wait and build a bigger line." },
+  { id: "flip", name: "Flips", line: "Quick and cheap. They keep your symbols up when you ride on." },
+  { id: "mixed", name: "More than one kind", chip: "Mixed", line: "Two symbols or more on one card, for a bar with all four kinds." },
+  { id: "plain", name: "Plain cards", chip: "Plain", line: "No symbol. They guard you, draw cards, or add damage that nothing multiplies." },
+  { id: "styles", name: "Styles", line: "Play one, and it helps you until the fight ends." },
+  { id: "junk", name: "Only on Hard", chip: "Junk", line: "It starts in your deck, and nothing takes it out." },
+];
+const textOf = (id: string): string => { const c = cardOf(id), tc = { game, combat: null }; return `${cardTextAt(tc, c, 0)} ${c.type === "junk" ? "" : cardTextAt(tc, c, 1)}`; };
+/** What a card does, by its text, as one looks for it. */
+const DOES: readonly (readonly [string, RegExp])[] = [
+  ["points", /to the line/], ["damage", /damage|loses? \d+ health|takes \d/], ["block", /\bgain[^.]*Block/i], ["multiplier", /multiplier/], ["draw", /\bdraws?\b/i], ["energy", /gains? [^.]*energy|costs \d less/i], ["grip", /\bGrip\b/],
+  ["every foe", /every foe/i], ["coin", /\bcoin\b/], ["wipe out", /wipe out/i], ["when you ride", /\bRide:|ride on|each ride/], ["when you land", /\bLand:|When you land|landing/], ["free", /costs? 0/i],
+];
+/** The words that pair what gives them with what uses them, the nearest pairs first. */
+const PAIRS: OwnEntries["pairsBy"] = {
+  "wipe-out": ["These make you wipe out", "These do something when you wipe out"],
+  grip: ["These give Grip", "These use Grip, or count it"],
+  spin: ["These put spins up", "These do more for each spin"],
+  grind: ["These put grinds up", "These do more for each grind"],
+  hands: ["These put hand tricks up", "These do more for each hand trick"],
+  flip: ["These put flips up", "These do more for each flip"],
+  "closing-in": ["These turn the closing-in hit to good use", "These use the closing-in hit"],
+  energy: ["These give energy", "These want more energy"],
+};
+
+// ---- the foes -------------------------------------------------------------------------------------------------------
+
+/** What makes a foe another than the rest, where its own first rule does not say it. */
+const RULES: Readonly<Record<string, string>> = {
+  provost: "He blows his Whistle, and you can't ride on next turn. That is the turn he fires his Pistol.",
+  sister: "Her Penance hits you once for every trick you played that turn.",
+  wright: "Takes a trick out of your discard pile. You get it back when this foe falls.",
+  attendant: "Ride on while he shows Polish, and he takes the last trick of your line.",
+  crater_attendant: "Ride on while he shows Polish, and he takes the last trick of your line. Then he ropes off your grinds.",
+  deep_attendant: "Ride on while he shows Polish, and he takes the last two tricks of your line.",
+  knight: "Slow. He guards himself, swings his Hammer hard, and needs a turn to come round again.",
+  brute: "He grabs you. Then you can land on nobody else until he falls.",
+  crawler: "Weak alone. But every one you leave standing brings another.",
+  bought: "What he passes on makes your next landing a fifth smaller.",
+  privateer: "He charges you coin if you ride on, and takes a card out of your next hand.",
+  mummer: "Your Cue hits twice as hard if you ride on.",
+  framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
+  lord: "Nobody can land on him until there are marks on his floor. Every trick you play makes one.",
+  no_grind: "Each grind you play costs you health while this sign stands.",
+  no_hands: "Each hand trick you play costs you health while this sign stands.",
+  no_flip: "Each flip you play costs you health while this sign stands.",
+  no_spin: "Each spin you play costs you health while this sign stands.",
+  bailiff_spin: "He comes for a debt you owe the Carver. He hits half again as hard as the other Bailiffs, and twice as hard every turn.",
+  bailiff_grind: "He comes for a debt you owe the Scab. Half your Block rots away before he hits, and he hits twice as hard every turn.",
+  bailiff_hands: "He comes for a debt you owe the Catch. If he hurts you it costs you a Grip, and he hits twice as hard every turn.",
+  bailiff_flip: "He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn, and he hits twice as hard every turn.",
+};
+const SKELETON = "skeleton spear black coat", BAILIFF = "devil demon horns hook whip", SOLDIER = "soldier helmet rifle bayonet coat", SIGN = "round red road sign";
+const LOOKS: Readonly<Record<string, string>> = {
+  trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: `${SOLDIER} marching`, sergeant: "soldier officer moustache peaked cap pistol sword", provost: "policeman black coat peaked cap pistol whistle", marshal: "policeman cape black coat peaked cap pistol",
+  sister: "nun white hood sword bell door shield", wright: "hood mechanic wrench censer robe", attendant: SKELETON, crater_attendant: SKELETON, deep_attendant: `${SKELETON} cap`, knight: "knight armour hammer bell helmet", knight_captain: "knight armour cape hammer bell helmet", oathless: "knight armour black sword purple",
+  shrine_walker: "church house on legs organ pipes", pay_wagon: "tank cannon chest wagon tracks", unpaid: SOLDIER, many: "monk brown robe hands", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle legs", inspector: "eyes hard hat orange vest clipboard", quiet: "librarian grey robe pink face glasses", lost: "treasure chest arms legs", old_no: "green blob no entry sign eyes",
+  no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre green big cleaver bib", cook: "orc ogre green big cleaver apron", crawler: "maggots grubs worms heap", swarm_mother: "big heap of maggots grubs worms", bought: "skater purple eyes long fingers blue cap", privateer: "pirate hat cutlass paper", huntsman: "hood green cloak rifle wheels",
+  mummer: "jester clown bells daggers", seer: "long white mask spear", critic: "top hat long nose giant pencil", framer: "skeleton gold picture frame", lord: "skeleton white gloves waistcoat", velvet: "woman black hair black coat skateboard", receiver: "black shadow devil horns axe", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+};
+const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }) }]));
+
+const ruleOf = new Map(moduleRules(game).map((r) => [r.id, r.text]));
+const NUMBER = /\d+/g;
+/** What Hard changes in a rule: only the numbers, where nothing else is another. */
+function onHard(plain: string, hard: string): string {
+  const numbers = (x: string): readonly string[] => x.match(NUMBER) ?? [], [was, is] = [numbers(plain), numbers(hard)];
+  if (plain.replace(NUMBER, "#") !== hard.replace(NUMBER, "#")) return `On Hard: ${hard}`;
+  return `On Hard it is ${[...new Set(was.flatMap((n, i) => (n === is[i] ? [] : [`${is[i]}, not ${n}`])))].join(", and ")}.`;
+}
+/** What a fight's place does: its own trick as the wiki has it (index.ts), and what it gives for the kinds it favours. */
+function fightLines(id: string): readonly string[] {
+  const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
+  const said = own.map((x) => (x.startsWith("On Hard: ") ? onHard(own.find((y) => y.length > 40 && y.replace(NUMBER, "#") === x.slice(9).replace(NUMBER, "#")) ?? "", x.slice(9)) : x));
+  if (its === null || !keepsBonus(its.trick)) return said;
+  if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
+  return [...said, ...its.kinds.map((k) => ruleOf.get(`line.spot-${k}`)!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];
+}
+
+// ---- the gods and the road ------------------------------------------------------------------------------------------
+
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+const godName = (k: Kind): string => gods[k].name;
+/** What a god takes for a debt, the acts that ask the same together. */
+function asked(k: Kind): string {
+  const by = new Map<string, number[]>();
+  for (const { act } of content.acts) by.set(askWords(k, act), [...(by.get(askWords(k, act)) ?? []), act]);
+  return [...by].map(([says, acts]) => `In ${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}: ${says.charAt(0).toLowerCase()}${says.slice(1)}`).join(" ");
+}
+const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. What pays him: ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
+const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
+  id: b.id, name: b.name, kind: b.god, act: b.from, ...(b.from > 1 ? { waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
+  text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his Bailiff comes to every fight until you have paid.`,
+}));
+
+const pays = (tier: "normal" | "elite" | "boss"): string => (({ lo, hi }) => (lo === hi ? `${lo}` : `${lo} to ${hi}`))(goldRange(eco, tier));
+const [under] = MAP.detours!;
+const stops: readonly StopEntry[] = [
+  { id: "fight", name: "Fight", word: "fight", pic: "glyph:fight", line: `It pays ${pays("normal")} coin and one of ${numberWord(eco.offerSize)} cards. The first of a run gives you a board part as well.` },
+  { id: "hard", name: "Hard fight", word: "hard-fight", pic: "glyph:hard", line: `Drawn bigger on the map. It pays ${pays("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and one of ${numberWord(eco.offerSize)} cards.` },
+  { id: "stash", name: "Stash", word: "stash", pic: "glyph:stash", line: "Three of these, and you take one.", text: ["A rare card.", "Throw one card out of your deck.", "Fix two cards.", "A copy of a card you have.", "120 coin."] },
+  { id: "shop", name: "Shop", word: "shop", pic: "glyph:shop", line: `It sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} board parts. One card is at half price.`, text: [`It takes a card out of your deck for ${eco.removal.base} coin. That gets dearer each time.`] },
+  { id: "rest", name: "Rest", word: "rest", pic: "glyph:rest", line: `Heal ${eco.restHeal / 100}% of your health, or fix a card. Not both.`, text: ["The dark gods show you two gifts here. Take what you want of them, or walk on."] },
+  { id: "undercity", name: "The undercity", pic: "e:many", line: "A side road under Act 1. Nobody makes you go down.", text: ["Two fights and a Stash, then a ladder back up, or one hard fight more. The fights pay double coin.", `Win the hard one for a board part you get nowhere else: ${under!.holds!.map((h) => `[[r:${h.relic}|${content.relics[h.relic]!.name}]]`).join(", ").replace(/, ([^,]*)$/, " or $1")}.`] },
+  { id: "boss", name: "Boss", word: "boss", pic: "glyph:boss", line: `The end of the act. It pays ${pays("boss")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and a rare card, and you throw a card out of your deck.`, text: ["You heal before the next act."] },
+];
+
+// ---- the signs ------------------------------------------------------------------------------------------------------
+
+const signs: readonly SignEntry[] = [
+  { sign: "hit", name: "Hit", line: "It hits you for that much. With a small number behind it, that many times." },
+  { sign: "hit_coin", name: "Hit, and takes coin", line: "It hits you for that much. Whatever your Block doesn't stop costs you as much coin, too." },
+  { sign: "cue", name: "Hit, twice if you ride", line: "It hits you for that much, or twice as much if you ride on this turn." },
+  { sign: "penance", name: "Hit for each trick", line: "It hits you that much for every trick you played this turn.", to: "t:trick" },
+  { sign: "grows", name: "Next time", line: "How hard the hit beside it will be the next time." },
+  { sign: "aim", name: "Aim", line: "The hit beside it misses if you take that much health off him first." },
+  { sign: "armour", name: "Block", line: "It guards itself, or the one beside it. Your landing has to go through that first.", to: "t:block" },
+  { sign: "mend", name: "Heals", line: "It heals that much, itself or its friends." },
+  { sign: "arrive", name: "Comes in", line: "That many more foes come in. Each waits a turn before it does anything." },
+  { sign: "flee", name: "Leaves", line: "It walks out of the fight." },
+  { sign: "spares", name: "Doesn't hit you", line: "It does nothing when you end your turn. A number says for how many turns." },
+  { sign: "seized", name: "Takes a trick", line: "It takes a trick of yours. Its own words say which one, and whether you get it back." },
+  { sign: "whistle", name: "Whistle", line: "You can't ride on next turn.", to: "t:whistled" },
+  { sign: "roped", name: "Rope", line: "You can't play grinds next turn. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
+  { sign: "grabbed", name: "Grabs you", line: "You can land only on him until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
+  { sign: "marked", name: "Marks you", line: "Your next landing is a fifth smaller.", to: "t:marked" },
+  { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
+  { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
+  { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
+  { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
+  { sign: "net", name: "Net", line: "Ride on with that many points in your line, or more, and you lose a Grip.", to: "t:grip" },
+  { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
+  { sign: "floor", name: "Clears the floor", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
+  { sign: "sand", name: "Sand", line: "Your next landing does that much less.", to: "t:sand" },
+  { sign: "sign", name: "Sign here", line: "It puts a card in your hand." },
+  { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
+  { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
+  ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
+  { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
+  { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
+  { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or his Bailiff.", to: "t:the-catch" },
+  { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or his Bailiff.", to: "t:the-kick" },
+];
+
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  land: "c:big_spin", line: "c:ollie_180", grip: "c:white_knuckles", spin: "c:three_sixty", ride: "c:let_it_ride", "wipe-out": "c:drop_in", bar: "c:powerslide", "closing-in": "c:hangtime", blessing:
+  "c:say_your_prayers", debt: "c:pay_them_back", bailiff: "c:say_yes", health: "c:take_the_hit", trick: "c:slow_grind", style: "c:sparks", roped: "e:attendant", coin: "c:lunch_money", block:
+  "c:brace", energy: "c:energy_drink", grind: "c:five_o", hands: "c:nose_grab", flip: "c:kickflip", "seven-twenty": "c:blur", "up-late": "e:bedtime", exhaust: "c:duck", scry: "c:long_game", spot:
+  "c:when_in_rome", stale: "c:primo", "draw-pile": "c:sticky_feet", fight: "s:fight", "hard-fight": "s:hard", boss: "s:boss", rest: "s:rest", shop: "s:shop", stash: "s:stash",
+};
+
+export const entries: OwnEntries = {
+  say: {
+    relic: ["board part", "board parts"], upgraded: "Fixed", money: "coin",
+    acts: content.acts.map((a, i) => ({ name: a.name, ground: ["bg/city/stair", "bg/front/trench", "bg/dome/pool", "bg/park/last"][i]! })),
+    rarities: { fence: "shop" },
+    relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
+    helper: { name: "Wheels", pic: "person/mentor" },
+    examples: ["why did my line do nothing", "when should I land", "skeleton with a spear", "how do I stop wiping out", "720", "how do I get more coin"],
+  },
+  sections: {
+    how: { pic: "char/player/idle" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
+    hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "glyph:map" },
+  },
+  how: HOW,
+  plain: PLAIN,
+  shows: SHOWS,
+  first: ["line", "land", "ride", "bar", "grip", "closing-in", "block"],
+  wordGroups: [
+    { id: "line", name: "Your line", words: ["line", "trick", "bar", "land", "ride", "decay", "stale", "style"] },
+    { id: "kinds", name: "The four kinds", words: ["spin", "grind", "hands", "flip"] },
+    { id: "staying", name: "Staying on the board", words: ["block", "grip", "wipe-out", "closing-in", "energy", "health", "most-health"] },
+    { id: "many", name: "Many symbols at once", words: ["ultimate", "seven-twenty", "god-trick", "last-rail", "dead-hang", "four-under", "hat-trick", "four-by-four", "emperors-own-groove", "eight-by-four"] },
+    { id: "foes", name: "What foes do to you", words: ["grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed", "sand", "cue", "yanked", "up-late", "lantern", "oath", "interest", "dues"] },
+    { id: "gods", name: "The dark gods", words: ["blessing", "debt", "bailiff", "feat", "the-carver", "the-scab", "the-catch", "the-kick"] },
+    { id: "cards", name: "On a card", words: ["exhaust", "pocket", "scry", "draw-pile", "discard-pile"] },
+    { id: "map", name: "On the map", words: ["act", "spot", "fight", "hard-fight", "stash", "shop", "rest", "boss", "coin", "the-crowd", "skate-with-her"] },
+  ],
+  groups: GROUPS,
+  groupOf,
+  does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),
+  pairsBy: PAIRS,
+  asks: {
+    "t:block": ["armour", "armor", "shield", "defence"], "t:exhaust": ["exhaust", "one use"], "t:pocket": ["retain", "keep a card"], "t:rest": ["campfire", "heal"], "t:hard-fight": ["elite"], "t:stash": ["treasure", "chest", "event"], "t:energy": ["mana"], "t:bar": ["multiplier", "combo"], "t:style": ["power"], "t:land": ["attack", "hit"], "t:ride": ["end turn", "wait"],
+    "t:closing-in": ["extra hit", "2 4 8 16"], "t:blessing": ["gift", "dark gods"], "t:coin": ["money", "gold"],
+  },
+  foes: FOES,
+  unsaid: ["receiver"],
+  everyday: ["v:more", "v:again"],
+  fightLines,
+  events, eventKinds, stops,
+  signs,
+};

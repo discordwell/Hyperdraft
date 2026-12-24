@@ -37,15 +37,17 @@ const pictureOf = (laid: Laid, id: string): Rect => ({ x: laid.at[id]!.x - 38 * 
 
 /** The part of another stop's picture a name may hide. */
 const MUCH = 0.28;
+/** A letter's width in the display face as a stop's name is written in it, for its size, with room to spare. */
+const SMALL_LETTER = 0.5;
 
 /**
  * The slip with a stop's own name on it: by its picture, in one line or two, where it hides the least of the stops round
  * it (`others`; those that are `gone`, behind her or closed, matter little), and there under its track sooner than over
  * it or beside it. Regression (a player's look, 2026-12-23):
- * the names of two Unknowns lay on the Water stops under them. Null where every place by it hides much of another stop, as
- * on the shortest phones: its words name it there.
+ * the names of two Unknowns lay on the stations under them. Null where every place by it hides much of another stop, as
+ * on the shortest phones: its words name it there. `taken`: what other names have, which it keeps clear of.
  */
-export function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[] = []): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
+function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[], taken: readonly Rect[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
   const { u, w: W, h: H, rim } = laid;
   const p = laid.at[id]!;
   const px = u < 0.75 ? 12 : 14;
@@ -58,7 +60,7 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
   const own = pictureOf(laid, id);
   let best: { readonly at: Rect; readonly lines: readonly string[]; readonly cost: number } | null = null;
   for (const lines of [[name], inTwo(name)]) {
-    const w = Math.max(...lines.map((l) => l.length)) * px * 0.72 + 14;
+    const w = Math.max(...lines.map((l) => l.length)) * px * SMALL_LETTER + 15;
     const h = lines.length * px * 1.25 + 3;
     // Round its picture, touching it or nearly: from beside it on the left to beside it on the right, over it to under it.
     for (let y = p.y - 68 * u - h; y <= p.y + 20 * u; y += 3)
@@ -68,7 +70,7 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
         const [middle, level] = [x + w > p.x - 14 * u && x < p.x + 14 * u, y + h / 2 > p.y - 62 * u && y + h / 2 < p.y - 4 * u];
         if (!middle && !level) continue;
         const at = { x, y, w, h };
-        if (shared(at, plate) > 0) continue;
+        if (shared(at, plate) > 0 || taken.some((q) => shared(at, q) > 0)) continue;
         const hidden = shared(at, own) + near.reduce((n, q) => n + shared(at, q), 0);
         // A name against a stop's edge reads as its name too, and lies on the ring round it once it is marked.
         const close = near.reduce((n, q) => n + shared(at, { x: q.x - 9 * u, y: q.y - 9 * u, w: q.w + 18 * u, h: q.h + 18 * u }), 0);
@@ -79,6 +81,56 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
   if (best === null) return null;
   const { at, lines } = best;
   return near.some((q) => shared(at, q) > MUCH * q.w * q.h) ? null : { ...at, px, lines };
+}
+
+/** The least a name's press is, on a desk: a line of it and a hair. */
+const NAME_LEAST = 26;
+/**
+ * The press on a stop's own name: its slip (`slipOf`), grown to a finger's size on a phone, to whichever side the stops'
+ * pictures (`stops`) and the other names (`taken`) leave it, so that each keeps its own.
+ */
+function namePress(laid: Laid, slip: Rect, stops: readonly string[], taken: readonly Rect[]): Rect {
+  const least = laid.phone ? PHONE.tap : NAME_LEAST;
+  const [w, h] = [Math.max(slip.w, least), Math.max(slip.h, least)];
+  const near = [...stops.map((x) => pictureOf(laid, x)), ...taken].filter((q) => shared(q, { x: slip.x - w, y: slip.y - h, w: 3 * w, h: 3 * h }) > 0);
+  let best: { readonly at: Rect; readonly cost: number } | null = null;
+  for (let i = 0; i <= 8; i++)
+    for (let j = 0; j <= 8; j++) {
+      const at = { x: clamp(slip.x - ((w - slip.w) * i) / 8, 0, laid.w - w), y: clamp(slip.y - ((h - slip.h) * j) / 8, 0, laid.h - h), w, h };
+      const cost = near.reduce((n, q) => n + shared(at, q), 0) * 10 + Math.abs(i - 4) + Math.abs(j - 4);
+      if (best === null || cost < best.cost) best = { at, cost };
+    }
+  return best!.at;
+}
+
+/** The room a name leaves between its slip and another's press where it can, and how much of its own press may lie on that one. */
+const NAME_ROOM = 13;
+const ON_ANOTHER = 0.1;
+const wider = (by: number) => (r: Rect): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by });
+
+/** A name on the chart: the slip it is written on, its letters and lines, and the press on it. */
+export type NameLaid = { readonly slip: Rect; readonly px: number; readonly lines: readonly string[]; readonly press: Rect };
+
+/**
+ * Every name there is on the chart, by its stop, each with a slip and a press that lie clear of the ones before it: two
+ * names by one another are two things to press. `others`, `gone`: as `slipOf` has them. One with no room for it is left out.
+ * Regression (2026-12-24): on a phone the Company Store's name lay over the Offer's, and a finger held on the one was told
+ * of the other.
+ */
+export function namesLaid(laid: Laid, named: readonly { readonly id: string; readonly name: string }[], others: readonly string[], gone: readonly string[] = []): Readonly<Record<string, NameLaid>> {
+  const out: Record<string, NameLaid> = {};
+  for (const { id, name } of named) {
+    const taken = Object.values(out).map((x) => x.press);
+    // With room round it for its press, where there is any.
+    const slip = slipOf(laid, id, name, others, gone, taken.map(wider(NAME_ROOM))) ?? slipOf(laid, id, name, others, gone, taken);
+    if (slip === null) continue;
+    const { px, lines, ...at } = slip;
+    const press = namePress(laid, at, others, taken);
+    if (taken.every((q) => shared(press, q) <= press.w * press.h * ON_ANOTHER)) out[id] = { slip: at, px, lines, press };
+  }
+  // Once all stand, each press is grown again, to the side the names that came after it have left.
+  for (const [id, x] of Object.entries(out)) out[id] = { ...x, press: namePress(laid, x.slip, others, Object.entries(out).flatMap(([y, o]) => (y === id ? [] : [o.press]))) };
+  return out;
 }
 
 /** The press on a stop: a round one over its picture, larger where she can go now; the last stop's, over who waits there and his `name`. */

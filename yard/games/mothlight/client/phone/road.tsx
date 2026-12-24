@@ -5,14 +5,15 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { game } from "../../content/index.ts";
@@ -24,12 +25,12 @@ import { FACE } from "../pages/face.ts";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { BED, bedShown, restSaid, useCove } from "../road/cove.tsx";
-import { Line, answerKey, nameOfAnswer } from "../road/dark.tsx";
+import { Line, answerKey, nameOfAnswer, useDark } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
+import { DeckPack, Why, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
@@ -39,11 +40,11 @@ import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
 import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
-import { Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
+import { Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { wayStyle } from "../road/skin/way-line.ts";
-import { Hung, Laid, Rail, Shade, litOf } from "../road/trader.tsx";
+import { Hung, Laid, Rail, Shade, goodsOf, useTrader } from "../road/trader.tsx";
 import { Plank } from "../plank.tsx";
 import type { AnswerView, ChoiceView } from "../road/view.ts";
 import { WayLine } from "../road/way-line.tsx";
@@ -74,11 +75,11 @@ export function PhoneRoad(props: Props) {
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) && map.at !== null ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
-/** The chart held open over a fight or another page. */
+/** The chart as the drawer named `map` has it, over a fight or another page. */
 export function PhoneChartOver(props: Props) {
   const o = obsOf(props);
   if (o?.run.map === undefined) return null;
-  return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
+  return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "drawer", open: "map" })} />{props.bar}</>;
 }
 
 function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonly goes?: (() => void) | null | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
@@ -93,10 +94,10 @@ function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonl
 }
 
 /** One card of the deck to burn, over the page that asked; copies of one card in a pile. */
-function BurnPage(props: PageProps & { readonly region: string; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
+function BurnPage(props: PageProps & { readonly region: string; /** It lies on the sea itself. */ readonly open?: boolean; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
   const cards = pilesOf(props.cards).map(({ card: c, uids }): Dealt => ({ copies: uids.slice(1).map(props.keyFor), face: faceOf(c), k: props.keyFor(c.uid), deed: props.deed }));
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} ground={props.ground} quiet={props.dark !== true} strip wide head={props.title === undefined ? undefined : <h2>{props.title}</h2>} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
+    <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} open={props.open === true} ground={props.ground} quiet={props.dark !== true} strip wide head={props.title === undefined ? undefined : <h2>{props.title}</h2>} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
       <Deal zone="burn" cards={cards} fit={fitCards(Math.max(1, cards.length), roomOf(props.box, false), unitOf(props.box), true)} />
     </Shore>
   );
@@ -118,7 +119,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
   // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
   const [asked, setAsked] = useState(0);
   const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
-  const hold = useBelow(40);
+  const hold = useBelow(40), hers = useTrader(act), goods = goodsOf(stock, gold, props.sold, light !== null);
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice, pace = paceOf(model);
   // Her stern stays until the card is seen to burn there; Back does not wait for it.
@@ -128,7 +129,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
     return () => clearTimeout(burned);
   }, [burning, stock.removalUsed]);
   if (burning && (stock.removalUsed ? pace > 0 : !short))
-    return <BurnPage {...props} region="fence" ground={<Stern box={box} act={act} stop={stop} />} dark title={stock.removalUsed ? undefined : <span className="ph-deed">Remove a card <Money n={stock.removalPrice} size={17} /></span>} deed={<>Remove it</>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+    return <BurnPage {...props} region="fence" open={hers.open} ground={<Stern box={box} act={act} stop={stop} aboard={hers} goods={goods} />} dark title={stock.removalUsed ? undefined : <span className="ph-deed">Remove a card <Money n={stock.removalPrice} size={17} /></span>} deed={<>Remove it</>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
   const finds = stock.relics.filter((r) => !r.sold);
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
@@ -140,10 +141,11 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
       model={model}
       bar={bar}
       region="fence"
+      open={hers.open}
       wide
       strip
       ground={
-        <Aboard box={box} act={act} stop={stop} lit={litOf(stock.cards, gold)} seen={hold.ref} past={hold.past}>
+        <Aboard box={box} act={act} stop={stop} aboard={hers} goods={goods} seen={hold.ref} past={hold.past}>
           {stock.cards.map((c, i) => (
             <Hung key={i} i={i} form="phone" tag={low} act={act} out={c.price > gold} sold={c.sold} price=<Money n={c.price} size={17} />>
               <DealCard at={FACE.phone} size={card.w / FACE.phone.w} zone="shop" face={faceOf(c.card, 2000 + i)} k={c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card)} deed={<>Buy <Money n={c.price} size={17} /></>} />
@@ -223,15 +225,14 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
   const { box, choice, given } = props;
   const [picked, setPicked] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  useLightOut(choice.id, props.act);
+  const { open, picture, goes, shade } = useDark(choice.id, props.act, [34, 54, 0.55, 0.78]), of = picture === undefined ? {} : { of: picture };
   const answer = choice.answers.find((a) => a.id === picked) ?? null;
-  const of = pictureOf(choice.id, props.act);
   if (answer !== null && asking && given === null)
-    return <BurnPage {...props} region="dark" ground={<Ground box={box} of={of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
+    return <BurnPage {...props} region="dark" open={open} ground={<Ground box={box} {...of} />} title={`${answer.says}: which card?`} deed="Remove it" cards={props.deck.filter((c) => answer.burns!.some((uid) => uid === c.uid))} keyFor={(uid) => keyOf(props.model.legal, (a) => a.t === "mech" && a.payload === `${answer.id}:${uid}`)} back={() => setAsking(false)} />;
   const card = answer?.lines.find((l) => l.card !== undefined)?.card;
   const high = Math.min(250, box.size.h - 150);
   return (
-    <Shore box={box} model={props.model} bar={props.bar} region="dark" wide ground={<Ground box={box} of={of} shade={`linear-gradient(90deg, transparent 34%, ${night(0.55)} 54%, ${night(0.78)})`} />}>
+    <Shore box={box} model={props.model} bar={props.bar} region="dark" wide open={open} ground={<Ground box={box} {...of} goes={goes} shade={shade} />}>
       <div className="ph-dark" data-given={given ?? undefined}>
         <div className="ph-dark-gives">
           {card !== undefined && <ReadCard face={faceOf(card, 0)} w={Math.round(high * 0.7)} h={high} zone="shown" />}
@@ -244,7 +245,7 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
             ))}
         </div>
         <Scrolls className="ph-dark-asks" region="answers">
-          <h2>{choice.name}</h2>
+          <h2 data-thing={`v:${choice.id}`}>{choice.name}</h2>
           <p>{choice.line}</p>
           {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
@@ -287,7 +288,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome();
+  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome(), back = undoStands(useSnap());
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
   const stood = lostStood(props.model), sea = won ? home : drawn && stood !== null, stands = sea || standsOver(foe), at = stood !== null && sea ? lostBy(box, stood, foe) : null;
@@ -304,8 +305,10 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       ground={sea && !won ? undefined : <Ground box={box} {...(home && !late ? {} : { of: pictureOf(won ? "won" : lostTo(foe), run.act), over: won && <FerryIn wide={w} high={h} /> })} goes={late ? gone : null} shade={shade} />}
       foot={
         <>
+          <Why />
+          {back && <UndoButton />}
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
-          <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          <OtherButton difficulty={run.difficulty} className="quiet" />
           {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>

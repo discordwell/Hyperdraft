@@ -71,15 +71,13 @@ cards of the presented view, and `fired` from the slice's `onCue` for core's `tr
 
 The shell counts each finished run by itself. A game says where it stands and what beat it with `runSaid` (`howFar` and
 `whatBeat` in `packages/protocol`), and a page it draws itself places the parts from `src/ui/Past.tsx`: `<StreakLine />` and
-`<LastRuns />` by NEW RUN, `<GivesUp />` where a new run ends a saved one, `<BeatBy />` and `<EndLine />` on an ending. A streak
-ends at a loss; a run given up counts as neither, and the page says so. A browser that finished no run sees none of it.
+`<LastRuns />` on the title, `<BeatBy />` and `<EndLine />` on an ending. A streak ends at a loss; a run given up counts as
+neither, and the question before it is given up says so. A browser that finished no run sees none of it.
 
-## The new-run page
+## How a run starts
 
-The shell draws one, and most games keep it. A game that wants its own ground gives `views.newRun` and puts the shell's parts on
-it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Hard, `difficultyLine(words, difficulty)` says what
-that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
-are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
+The title starts it, in one press, and every title in the same way: [starts.md](starts.md). A game whose `views.newRun` still
+stands has the page of before behind NEW RUN, made of the shell's parts (`src/app/NewRun.tsx`), until its title has taken the ways over.
 
 ## The settings
 
@@ -89,33 +87,47 @@ drawer's place and is opened and shut as it is, Escape too. What there is to set
 - `rows`, one for each thing: its `title`, a `note` where the title does not say it, its `options` with what each does in a
   sentence, the `value` that is on, and `pick(v)`. A volume has `slides` as well: `at` from 0 to 1, `to(n)` as it is moved, and
   `let(n)` as it is let go, which sounds a blow of the game's own. `<Slider>` (`src/ui/Settings.tsx`) is the shell's.
-- `ways`, one for each way out: the rules, the first lesson, the guide again, the credits, the title. Each has its `go()`.
+- `ways`, one for each way out: the rules, the Tutorial, the story on the title, the credits, the title. Each has its `go()`.
 
 Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
 `data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
 the size of the words will, is then on a page of the game's own with nothing written.
 
+The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
+link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
+
 ## A run begins on the newest build
 
-A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
-way on, first ask which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
+A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now a press that begins a
+run, on the title or an ending, first asks which build is live (`src/app/newest.ts`): the page's own first script against the one `build.json` names.
 Where it is a newer one the page loads itself anew and that run begins on it, with the difficulty and the deal he picked: one
 press and one run. Nothing has to be written for it.
 
-- The page asks ahead, on the new-run page and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
+- The page asks ahead, on the title and at a run's end, so the press seldom waits, and never longer than 400 ms. With no
   answer, or a newer page that does not come in 3 s, the run begins where he is.
 - A title he comes back to loads itself anew by itself, once the browser has the newer build. A title with a run to go on with
   does not, for the newer build may not open that run, and an ending stays until he leaves it.
 - A game begins a run by `send({ kind: "newRun", ... })`, as before. A page under `?hooks=1` stays the build it was opened on.
 
+## A page that stops
+
+Where a page of the game throws as it is drawn, React takes everything away, and the player had an empty window. Now it says "The
+page stopped. Your run is saved." with GO ON under it (`src/app/stopped.tsx`): the press loads the page anew and opens the run
+where it was saved. If it stops again within half a minute, the button leads to the title instead. Nothing has to be written for
+it. The error is the page's own still: the console has it, and a check that listens for `pageerror` hears it. For such a check the
+page is `[data-region="stopped"]`.
+
+A game's own stage that throws is caught before that, and the shell's drawing stands in its place (`src/stage/Stage.tsx`); so is a
+part of the script that does not come (`src/app/later.ts`), which only says that it is lost.
+
 ## The title over a saved run
 
 `goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
-stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won has only its ending left: SEE THE ENDING, after
-NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
-label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
+stands before the ways to a new run. A run that goes on has Continue, first. One that is won has only its ending left: SEE THE
+ENDING, last, and nothing is asked before a new run, for nothing is given up. The shell's title does this by itself; a title a game
+draws has both from `useStarts()` (`onward`, `ending`). The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
 
-Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
+Under Continue stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
 (`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
 `<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
 `[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
@@ -146,6 +158,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- On a card that others cover a part of (`src/ui/hand/NarrowFace.tsx`) `rarity` is drawn over the picture, at the right end of
+  what is in sight. Each part of it that would lie on the cost there stands under the cost.
 - A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its
   explanation says those.
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
@@ -169,13 +183,31 @@ where the row, the open table and the places stand, and keeps which card is up i
   card by card. `look` is how large a raised card is, or the game's own drawing of it; `lifted` on a spot is how large that one
   card is, for a game whose cards are raised each in its own size. `tight` is what is left between two cards that go aside, and
   `until` how far across the row they may spread, where something else stands in it past the last one.
-- While cards are drawn and played, the card under the pointer stays there. The row is laid anew half a second after the pointer
-  has left it. `[data-hand-card]` stands where each card is now: read it there and not off the spots.
+- While cards are drawn and played, the card under the pointer stays there. Whole cards keep their words meanwhile: where others
+  come, those beside that one are drawn narrower, down to `whole` of your lay, and are covered only where there is no room for
+  that. The row is laid anew half a second after the pointer has left it. `[data-hand-card]` stands where each card is now:
+  read it there and not off the spots.
 - On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside. A finger that rests on a card
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
-- `heldOver` is how the card in hand is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
+- A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,
+  raised, where it was taken up, and one arrow goes from its upper edge to the pointer. Let go over a place that takes it, it is
+  played there; let go anywhere else, the open table too, nothing is played, though only one foe stands. Under a finger the
+  arrow's point stands 56 px over it (`FINGER_UP`).
+- The arrow looks alike in every game (the owner, 2026-12-24, of a rope with a hook: "the leash look is a bit too annoying"): one
+  slim curve that goes straight up out of the card and then over, out of nothing at the card's end, a little broader toward the
+  tip, with a solid head whose point is where the pointer is, in every frame. It is no thing: it does not swing, stretch, lag or
+  take hold. A game gives its two colours and no more (`arrow={{ ink, on }}`; `on` while it is over a place that takes the card;
+  absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page it is drawn in, where it
+  lies under something of the game's. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
+  is no `data-drag-ghost` then.
+- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide })` (`src/ui/AimLayer.tsx`)
+  keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
+  the arrow points up at them.
+- A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
+  it starts and which places take the card, and draws itself as the pointer moves.
+- `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
@@ -210,6 +242,7 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
 `data-card-uid` and `data-card-zone="hand"` (or `data-hand-card`), and `data-peek` on a card shown large.
 
 - The cards that stay glide to their new places (180 ms at Normal).
+- Where one of them loses its words, or has them again, its new face comes down over the old one (120 ms, `turns`).
 - A card shown large grows out of its place (100 ms) and goes back into it (80 ms). The ones it would cover go aside meanwhile,
   as far as they must (`way: 1`; 0 for none of it). `data-peek-of`, a card's uid, says whose it is; without it the shell takes the
   card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while the next one grows.
@@ -257,11 +290,11 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 
 ## Before the script
 
-A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
-size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
-difficulties answer at once; a press on any other button is kept until the script stands. The script is fetched with the page and
-starts once the title is on the screen. A game does nothing for it. It loses
-it where its title cannot be drawn in Node, and the build says so.
+A game's script takes five seconds and more on a poor line. The build draws the title in Node, for each size and for what a
+browser keeps, and puts it into the page (`node/early.ts`, `src/app/early.ts`). A press on any of its buttons is kept, the button
+lit, and made once the script stands. The title's letters and the script are asked for after the title itself, and the script
+starts once the title is on the screen. `display: "block"` on a `FontFace` has its words wait for it there too; absent they swap.
+A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
 ## Pictures
 
@@ -273,7 +306,7 @@ it where its title cannot be drawn in Node, and the build says so.
 - `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
   `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
-  says the run came to it (`Engine.begins`): behind the new-run page, the introduction or the lesson. Absent: they stand there.
+  says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
 
 ## Looking at a page
 
@@ -283,4 +316,5 @@ engines.
 
 `pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
 minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
-gives the same lines.
+gives the same lines. What it could not read (the hand of a game whose fight is no engine's here) is a line of its own, `not
+looked at: ...`, and is never counted as well.

@@ -1,6 +1,6 @@
 // What a foe with no Shell and no rule of its own loses to a card is the number on that card times the times it says, with
 // every relic, every jar and every lasting card there is. Two players could trust only the sign over the foe (2026-12-23):
-// with the Long Sledge, Clout Him With It read 11 on a phone and took 21, and Hold of a Leg read 12 and took 24.
+// with the Sledgehammer, Clout Him With It read 11 on a phone and took 21, and Hold of a Leg read 12 and took 24.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";

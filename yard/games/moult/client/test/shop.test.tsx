@@ -37,7 +37,7 @@ function shop(form: Form, size: { readonly w: number; readonly h: number }) {
   if (!at.ok) throw new Error("no box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
   const said = (as: string): number => (page.match(new RegExp(`${as}="buy`, "g")) ?? []).length;
-  return { can: store.getSnapshot().legal.filter((l) => (l.key as string).startsWith("buy")).length, buys: said("data-action-key"), shows: said("data-see"), page, h: at.box.size.h };
+  return { can: store.getSnapshot().legal.filter((l) => (l.key as string).startsWith("buy")).length, buys: said("data-action-key"), shows: said("data-see"), page, w: at.box.size.w, h: at.box.size.h };
 }
 
 it("no first press on a phone buys: it shows what one is", () => {
@@ -50,6 +50,12 @@ it.each([{ w: 844, h: 390 }, { w: 667, h: 375 }])("at rest on a phone of $w by $
   expect(tops.length).toBeGreaterThan(2);
   expect(Math.min(...tops)).toBeGreaterThanOrEqual(h - COUNTER);
   expect(page).toContain(`aria-label="${tops.length} more below"`);
+});
+// The fifth card hung behind the tabs at the leaf's edge, with a sliver of it to press (2026-12-24).
+it.each([{ w: 844, h: 390 }, { w: 740, h: 360 }, { w: 667, h: 375 }])("on a phone of $w by $h all that he sells hangs and lies on the leaf", (size) => {
+  const { page, w } = shop("phone", size), at = [...page.matchAll(/class="m-(?:on-cord|lies)[^>]*?left:([\d.]+)px;width:([\d.]+)px/g)].map((m) => Number(m[1]) + Number(m[2]));
+  expect(at.length).toBeGreaterThan(7);
+  expect(Math.max(...at)).toBeLessThanOrEqual(w);
 });
 it("on a desk every one of the goods is read where it stands, and a press buys it", () => {
   const { can, buys, shows } = shop("desk", { w: 1728, h: 934 });

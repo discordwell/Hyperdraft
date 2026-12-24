@@ -11,6 +11,8 @@ import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Stones } from "./frame/corner.tsx";
+import { STONE } from "./frame/room.ts";
 import { usePace } from "./lively.ts";
 import type { Shape } from "./shape.tsx";
 import { INK as I, tone } from "./skin.tsx";
@@ -143,11 +145,12 @@ function Drawer({ b, way, at }: { readonly b: Bench; readonly way: SettingWay; r
   );
 }
 
-export function SettingsBench({ box }: ViewProps<Shape>) {
+export function SettingsBench({ box, model }: ViewProps<Shape>) {
   const store = useStore(), { rows, ways } = useSettings(), phone = box.form === "phone", b = useMemo(() => benchOf(box.size, phone), [box.size.w, box.size.h, phone]);
-  const ref = useRef<HTMLDivElement>(null), closes = useTip(CLOSE_TIP), close = () => store.openDrawer(null);
+  const ref = useRef<HTMLDivElement>(null), closes = useTip(CLOSE_TIP), close = () => store.openDrawer(null), framed = model.obs !== null;
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
+    // A browser that gives a pressed button no focus leaves it on the page: then it is the settings' stone.
+    const on = document.activeElement as HTMLElement | null, opener = on === null || on === document.body ? document.querySelector<HTMLElement>('[data-control="settings"]') : on;
     ref.current?.focus();
     return () => focusQuietly(opener);
   }, []);
@@ -172,7 +175,8 @@ export function SettingsBench({ box }: ViewProps<Shape>) {
         <p style={px(b, b.note)}><Thing b={b} r={paper} x={0} foot={b.note.h} /><span>{record.note}</span></p>
         {ways.map((way, i) => <Drawer key={way.id} b={b} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
       </div></div>
-      <button type="button" {...closes} className="bench-close" data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
+      {framed && <div style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}><Stones shuts={close} /></div>}
+      <button type="button" {...closes} className="bench-close" style={{ right: framed ? STONE[phone ? "phone" : "desk"].w + 12 : 12 }} data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
   );
 }
@@ -202,6 +206,6 @@ const CSS = `
 .bench[data-phone] [role=radio] span{padding:2px 5px}
 .bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}
-.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${WORD}}
-.bench[data-phone] .bench-close{top:3px;right:8px;width:44px;height:44px;font-size:20px}
+.bench .bench-close{position:absolute;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${WORD}}
+.bench[data-phone] .bench-close{top:3px;width:44px;height:44px;font-size:20px}
 `;

@@ -12,8 +12,11 @@ export type RunMark =
   | { readonly t: "fight"; readonly id: string; readonly name: string; readonly hp: number }
   /** A card was played in the fight: its card id (not a copy's uid) and name. */
   | { readonly t: "play"; readonly card: string; readonly name: string }
-  /** The fight ended: won, lost (the hero fell) or away (the foe got away and both live), the hero's health then, and the turn it ended on. */
-  | { readonly t: "fought"; readonly result: "won" | "lost" | "away"; readonly hp: number; readonly turns: number };
+  /**
+   * The fight ended: won, lost (the hero fell) or away (the foe got away and both live), the hero's health then, and the turn
+   * it ended on. `act`: it was the last fight of an act, its boss's.
+   */
+  | { readonly t: "fought"; readonly result: "won" | "lost" | "away"; readonly hp: number; readonly turns: number; readonly act?: true };
 
 /** A fight's opening, as a mark. */
 export type FightMark = Extract<RunMark, { readonly t: "fight" }>;
@@ -44,9 +47,10 @@ function playedUid(children: readonly LogEntry[]): number | null {
 export function coreMarks(game: Game, events: readonly LogEntry[], before: Observation): RunMark[] {
   const out: RunMark[] = [];
   const hand = before.screen.view === "encounter" ? before.screen.hand : [];
-  const cases = game.content.cases as Readonly<Record<CaseId, { readonly name: string } | undefined>>;
+  const cases = game.content.cases as Readonly<Record<CaseId, { readonly name: string; readonly tier: string } | undefined>>;
   const cards = game.content.cards as Readonly<Record<CardId, { readonly name: string } | undefined>>;
   let hp = before.run.hp;
+  let fight: CaseId | null = before.screen.view === "encounter" ? before.screen.case.id : null;
   const walk = (entries: readonly LogEntry[]): void => {
     for (const x of entries) {
       if ("block" in x) {
@@ -61,8 +65,10 @@ export function coreMarks(game: Game, events: readonly LogEntry[], before: Obser
       }
       const e = x as GameEvent;
       if (e.e === "hp" && e.unit.unit === "player") hp = e.after;
-      else if (e.e === "encounterStarted") out.push({ t: "fight", id: e.case, name: cases[e.case]?.name ?? e.case, hp });
-      else if (e.e === "encounterEnded") out.push({ t: "fought", result: e.result === "victory" ? "won" : "lost", hp, turns: e.turn });
+      else if (e.e === "encounterStarted") {
+        fight = e.case;
+        out.push({ t: "fight", id: e.case, name: cases[e.case]?.name ?? e.case, hp });
+      } else if (e.e === "encounterEnded") out.push({ t: "fought", result: e.result === "victory" ? "won" : "lost", hp, turns: e.turn, ...(fight !== null && cases[fight]?.tier === "boss" ? { act: true as const } : {}) });
     }
   };
   walk(events);

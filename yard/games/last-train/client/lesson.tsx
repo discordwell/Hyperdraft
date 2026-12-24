@@ -2,10 +2,11 @@
 // beside the thing it speaks of, that thing lit. The ticket's stub holds six spots, a hole punched through each as its
 // step is done, and SKIP under them. It is slid in from the roll and taken away when punched, each heard as it is seen
 // (audio.ts). Nothing here takes the pointer but SKIP, and that not while a card is held; the ticket gives way to a card
-// held over what it covers.
+// held over what it covers. After a turn ended without what was asked, the ticket says what was missed, with AGAIN beside it
+// over the same light: the next card goes on.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -13,12 +14,12 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { FACES, notchRect } from "./lever.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { meets } from "./layout.tsx";
-import type { Step } from "./lesson.ts";
+import type { Miss, Step } from "./lesson.ts";
 import { STEPS } from "./lesson.ts";
 import { wrap } from "./phone/rect.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
 import { COMES, FIG } from "./shape.tsx";
-import { SKIP_LESSON, lessonLine } from "./words.tsx";
+import { MISSED, SKIP_LESSON, TURN_AGAIN, lessonLine } from "./words.tsx";
 
 // ---- the ticket's shapes and where it stands -----------------------------------------------------------------------
 
@@ -29,10 +30,10 @@ export type TicketShape = Size & { readonly words: number; readonly lines: numbe
 export type TicketAt = { readonly rect: Rect; readonly shape: TicketShape; readonly side: Side; readonly along: number };
 
 /** Its type, the room round its words, its stub, and the spots there: a stub is a finger's size on a phone. */
-type Dress = { readonly px: number; readonly line: number; readonly pad: number; readonly side: number; readonly stub: number; readonly least: number; readonly spot: number };
+type Dress = { readonly px: number; readonly line: number; readonly pad: number; readonly side: number; readonly stub: number; readonly least: number; readonly spot: number; /** AGAIN and the room before it. */ readonly again: Size & { readonly gap: number; readonly px: number } };
 const DRESS: { readonly desk: Dress; readonly phone: Dress } = {
-  desk: { px: 17, line: 23, pad: 11, side: 15, stub: 64, least: 58, spot: 4.4 },
-  phone: { px: 13, line: 17, pad: 6, side: 10, stub: 46, least: 46, spot: 3.2 },
+  desk: { px: 17, line: 23, pad: 11, side: 15, stub: 64, least: 58, spot: 4.4, again: { w: 82, h: 38, gap: 14, px: 17 } },
+  phone: { px: 13, line: 17, pad: 6, side: 10, stub: 46, least: 46, spot: 3.2, again: { w: 62, h: 46, gap: 8, px: 14 } },
 };
 /** How far its corner stands out, and the least it keeps from the thing it points at. */
 const NIB = 9;
@@ -44,12 +45,13 @@ const ROUND = 7;
 /** The least its corner that points keeps from either end of its side. */
 const ENDS = ROUND + NIB + 3;
 
-/** The shapes a line can take, its words in one line to four. */
-export function shapesOf(line: string, dress: Dress): readonly TicketShape[] {
+/** The shapes a line can take, its words in one line to four, with room for AGAIN after them where the ticket has it. */
+export function shapesOf(line: string, dress: Dress, again = false): readonly TicketShape[] {
+  const beside = again ? dress.again.gap + dress.again.w : 0;
   return [2, 3, 1, 4].flatMap((lines) => {
     for (let words = 60; words <= 520; words += 4) {
       const { lines: takes, fits } = wrap(line, dress.px, words);
-      if (fits && takes <= lines) return takes < lines ? [] : [{ words, lines, w: words + 2 * dress.side + dress.stub, h: Math.max(dress.least, 2 * dress.pad + lines * dress.line) }];
+      if (fits && takes <= lines) return takes < lines ? [] : [{ words, lines, w: words + beside + 2 * dress.side + dress.stub, h: Math.max(dress.least, 2 * dress.pad + lines * dress.line) }];
     }
     return [];
   });
@@ -125,7 +127,11 @@ const CSS = `
 .lesson b{font-family:var(--font-display);font-weight:700;letter-spacing:.02em;color:${ink("raspberry")}}
 .lesson-skip.lesson-skip.lesson-skip,.lesson-skip.lesson-skip.lesson-skip:hover{position:absolute;min-width:0;min-height:0;padding:0;margin:0;border:none;border-radius:6px;background:transparent;display:flex;justify-content:center;align-items:flex-start;box-shadow:none;color:${ink("plum")};font:700 1em var(--font-display);letter-spacing:.06em;opacity:.72;pointer-events:auto}
 .lesson-skip.lesson-skip.lesson-skip:hover,.lesson-skip.lesson-skip.lesson-skip:focus-visible{opacity:1;background:${ink("lemon")}}
-.lesson[data-held] .lesson-skip.lesson-skip.lesson-skip{pointer-events:none}
+.lesson-again.lesson-again.lesson-again,.lesson-again.lesson-again.lesson-again:hover{position:absolute;min-width:0;min-height:0;margin:0;border:none;background:transparent;box-shadow:none;display:grid;pointer-events:auto}
+.lesson-again>span{display:grid;place-items:center;height:100%;box-sizing:border-box;border:2px solid ${ink("plum")};border-radius:8px;background:${ink("lemon")};color:${ink("plum")};font:700 1em/1 var(--font-display);letter-spacing:.06em;box-shadow:0 2.5px 0 ${ink("plum")}}
+.lesson-again:hover>span,.lesson-again:focus-visible>span{background:${ink("raspberry")};color:${ink("bone")}}
+.lesson-again:active>span{transform:translateY(2px);box-shadow:0 .5px 0 ${ink("plum")}}
+.lesson[data-held] :is(.lesson-skip.lesson-skip.lesson-skip,.lesson-again.lesson-again.lesson-again){pointer-events:none}
 @keyframes lesson-comes{from{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(-2.5deg)}60%{opacity:1}}
 @keyframes lesson-punched{0%{transform:none}9%{transform:scale(.955) rotate(-1.4deg)}24%,46%{transform:none;opacity:1}to{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(2deg)}}
 @keyframes lesson-goes{to{opacity:0;transform:translate(var(--fx),var(--fy))}}
@@ -133,7 +139,14 @@ const CSS = `
 .lesson-light{position:absolute;pointer-events:none;will-change:opacity;animation:lesson-lit ${BREATH} both,lesson-dawns .3s ease-out backwards}
 @keyframes lesson-lit{from{opacity:.45}to{opacity:1}}
 @keyframes lesson-dawns{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.lesson-light{animation:none}}
+`;
+/** With motion off a ticket stands where it is and only comes and goes, and its light is steady. Regression (filmed, 2026-12-23): by the system's word alone, so the game's own Motion off left the light breathing and the ticket sliding. */
+const STILL = `
+@keyframes lesson-comes{from{opacity:0}}
+@keyframes lesson-punched{46%{opacity:1}to{opacity:0}}
+@keyframes lesson-goes{to{opacity:0}}
+@keyframes lesson-chad{to{opacity:0}}
+@keyframes lesson-lit{from,to{opacity:1}}
 `;
 
 /** The ticket's outline: its corners rounded, a bite out of both edges at the perforation, its corner pointing out, and a hole for each step done. */
@@ -154,9 +167,13 @@ function outline(t: TicketAt, stub: number, holes: readonly Point[], hole: numbe
 /** The lever's words in a line stand in the lever's own letters. */
 const worded = (line: string): ReactNode[] => line.split(/(END TURN|HIGHBALL|WIDE OPEN)/).map((part, i) => (i % 2 === 1 ? <b key={i}>{part}</b> : part));
 
-type TicketNow = { readonly step: Step; readonly line: string; readonly done: readonly Step[]; readonly place: TicketAt; readonly phone: boolean };
+/** How long the ticket jogs at a press lost to it. */
+const JOG_MS = 200;
 
-function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onGone: () => void }) {
+/** `missed`: it says what the last turn was ended without, and has AGAIN. */
+type TicketNow = { readonly step: Step; readonly missed: boolean; readonly line: string; readonly done: readonly Step[]; readonly place: TicketAt; readonly phone: boolean };
+
+function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly knocks?: number; readonly still?: boolean; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onAgain: () => void; readonly onGone: () => void }) {
   const { place, phone, leaves } = props;
   const d = phone ? DRESS.phone : DRESS.desk;
   const { w, h } = place.rect;
@@ -174,9 +191,17 @@ function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" |
   const [fx, fy] = FROM[place.side];
   const comes = leaves === null ? `lesson-comes ${COMES.ms}ms cubic-bezier(.2,1.25,.4,1) ${COMES.after}ms backwards` : leaves === "punched" ? `lesson-punched ${COMES.goes}ms ease-in both` : `lesson-goes ${COMES.goes / 2}ms ease-in both`;
   const style = { ...at(place.rect), ["--fx" as string]: `${fx * far}px`, ["--fy" as string]: `${fy * far}px`, animation: comes } as CSSProperties;
+  const again = props.missed ? d.again : null;
   const own = props.done.includes(props.step) ? spot(STEPS.indexOf(props.step)) : undefined;
+  const root = useRef<HTMLDivElement>(null);
+  const heard = useRef(props.knocks);
+  useEffect(() => {
+    if (heard.current === props.knocks) return;
+    heard.current = props.knocks;
+    root.current?.animate(props.still === true ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ translate: "0 0" }, { translate: `0 ${phone ? 4 : 7}px`, offset: 0.3 }, { translate: "0 0" }], { duration: JOG_MS, easing: "ease-out" });
+  }, [props.knocks]);
   return (
-    <div className="lesson" data-lesson={leaves === null ? props.step : undefined} data-tip-clear={leaves === null && !props.givesWay ? "" : undefined} data-held={props.held || leaves !== null ? "" : undefined} data-gives-way={props.givesWay ? "" : undefined} style={style} onAnimationEnd={(e) => leaves !== null && e.target === e.currentTarget && props.onGone()}>
+    <div ref={root} className="lesson" data-lesson={leaves === null ? (props.missed ? "again" : props.step) : undefined} data-tip-clear={leaves === null && !props.givesWay ? "" : undefined} data-held={props.held || leaves !== null ? "" : undefined} data-gives-way={props.givesWay ? "" : undefined} style={style} onAnimationEnd={(e) => leaves !== null && e.target === e.currentTarget && props.onGone()}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <path className="shade" d={path} transform="translate(2.5 4)" />
         <path className="card-stock" d={path} />
@@ -184,9 +209,14 @@ function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" |
         {STEPS.map((s, i) => (props.done.includes(s) ? null : <circle key={s} className="spot" data-now={s === props.step ? "" : undefined} cx={spot(i).x} cy={spot(i).y} r={r - 0.7} />))}
         {leaves === "punched" && own !== undefined && <circle className="chad" cx={own.x} cy={own.y} r={r - 0.7} style={{ transformOrigin: `${own.x}px ${own.y}px`, animation: `lesson-chad ${COMES.goes}ms cubic-bezier(.4,0,1,1) 40ms both` }} />}
       </svg>
-      <span data-words="line" style={{ position: "absolute", left: from + d.side, top: 0, width: w - d.stub - 2 * d.side, height: h, display: "grid", alignContent: "center", fontSize: d.px, lineHeight: `${d.line}px`, fontWeight: 600, textWrap: "balance" } as CSSProperties}>
+      <span data-words="line" style={{ position: "absolute", left: from + d.side, top: 0, width: w - d.stub - 2 * d.side - (again === null ? 0 : again.w + again.gap), height: h, display: "grid", alignContent: "center", fontSize: d.px, lineHeight: `${d.line}px`, fontWeight: 600, textWrap: "balance" } as CSSProperties}>
         <span>{worded(props.line)}</span>
       </span>
+      {again !== null && (
+        <TipButton className="lesson-again" data-control="lesson-again" words={TURN_AGAIN.tip} focusOpens={false} onClick={props.onAgain} style={{ left: from + w - d.stub - d.side - again.w, top: (h - again.h) / 2, width: again.w, height: again.h, fontSize: again.px, padding: phone ? "6px 0" : 0 }}>
+          <span>{TURN_AGAIN.word}</span>
+        </TipButton>
+      )}
       <TipButton className="lesson-skip" data-control="skip-lesson" words={SKIP_LESSON.tip} focusOpens={false} onClick={props.onSkip} style={{ left: left ? 0 : stub, top: 0, width: d.stub, height: h, paddingTop: h / 2 + (phone ? 6 : 8), fontSize: phone ? 12 : 14, lineHeight: 1 }}>
         {SKIP_LESSON.word}
       </TipButton>
@@ -257,57 +287,68 @@ export function thingsOf(step: Step, see: LessonSees, phone: boolean): readonly 
 }
 
 /** Where the step's ticket stands on a page of this size: by the first of the empty carriages, by the foe nearest the middle of them all. */
-export function placeOf(step: Step, line: string, see: LessonSees, taken: Taken, size: Size, phone: boolean): TicketAt | null {
+export function placeOf(step: Step, missed: boolean, line: string, see: LessonSees, taken: Taken, size: Size, phone: boolean): TicketAt | null {
   const things = thingsOf(step, see, phone);
   const by = step === "lay" ? things.slice(0, 1) : things;
   const middle = by.reduce((sum, t) => sum + t.x + t.w / 2, 0) / Math.max(1, by.length);
-  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk), things, middle, taken, size, phone ? 6 : 14);
+  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk, missed), things, middle, taken, size, phone ? 6 : 14);
 }
 
 type LessonProps = {
   readonly step: Step | null;
+  /** The last turn was ended without that step, and AGAIN brings it back. */
+  readonly missed: boolean;
+  /** The steps with a hole punched (lesson.ts `punched`). */
   readonly done: readonly Step[];
   readonly see: LessonSees;
   readonly taken: Taken;
   readonly size: Size;
   readonly phone: boolean;
+  /** Motion is off. */
+  readonly still: boolean;
+  /** How many presses of END TURN were lost to the offer of a turn (lever.tsx `offered`): at each the ticket jogs, so that none goes unanswered. */
+  readonly knocks: number;
   readonly kind: InputKind;
-  /** What Highball costs now, and whether the turn's end activates a carriage: what two of the lines say. */
-  readonly says: { readonly highball: number; readonly rides: boolean };
+  /** Whether the turn's end activates a carriage: what one of the lines says. */
+  readonly rides: boolean;
   /** The places a held card can go: null while none is held. */
   readonly held: readonly Rect[] | null;
   readonly onSkip: () => void;
+  readonly onAgain: () => void;
 };
 
+/** One ticket from another: that of a step missed is not the step's own. */
+const ticketOf = (t: TicketNow | null): string | null => (t === null ? null : t.missed ? `${t.step} again` : t.step);
+
 export function LessonOn(props: LessonProps) {
-  const { step, see, phone, held } = props;
-  const line = step === null ? "" : lessonLine(step, props.kind, props.says);
+  const { step, missed, see, phone, held } = props;
+  const line = step === null ? "" : missed ? MISSED[step as Miss] : lessonLine(step, props.kind, props.rides);
   const last = useRef<TicketNow | null>(null);
   const stood = last.current;
   const place = useMemo(() => {
     if (step === null) return null;
     // It stands where it stood while that is still clear: a ticket that moved with every card would be read twice.
-    const kept = stood !== null && stood.step === step && stood.line === line && stood.phone === phone ? stood.place : null;
+    const kept = stood !== null && stood.step === step && stood.missed === missed && stood.line === line && stood.phone === phone ? stood.place : null;
     const stays = kept !== null && kept.rect.x + kept.rect.w <= props.size.w && kept.rect.y + kept.rect.h <= props.size.h && ![...props.taken.never, ...thingsOf(step, see, phone)].some((r) => meets(r, kept.rect));
-    return stays ? kept : placeOf(step, line, see, props.taken, props.size, phone);
-  }, [step, line, phone, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see, phone)])]);
-  const now: TicketNow | null = step === null || place === null ? null : { step, line, done: props.done, place, phone };
+    return stays ? kept : placeOf(step, missed, line, see, props.taken, props.size, phone);
+  }, [step, missed, line, phone, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see, phone)])]);
+  const now: TicketNow | null = step === null || place === null ? null : { step, missed, line, done: props.done, place, phone };
   // The one that stood goes as the next comes: kept while it is taken away.
-  const [seen, setSeen] = useState<{ readonly step: Step | null; readonly going: (TicketNow & { readonly how: "punched" | "goes" }) | null }>({ step, going: null });
-  if (seen.step !== (now?.step ?? null)) setSeen({ step: now?.step ?? null, going: stood === null || stood.step === now?.step ? null : { ...stood, done: props.done, how: props.done.includes(stood.step) ? "punched" : "goes" } });
+  const [seen, setSeen] = useState<{ readonly ticket: string | null; readonly going: (TicketNow & { readonly how: "punched" | "goes" }) | null }>({ ticket: ticketOf(now), going: null });
+  if (seen.ticket !== ticketOf(now)) setSeen({ ticket: ticketOf(now), going: stood === null || ticketOf(stood) === ticketOf(now) ? null : stood.missed || !props.done.includes(stood.step) ? { ...stood, how: "goes" } : { ...stood, done: props.done, how: "punched" } });
   last.current = now;
   const over = now !== null && held !== null && held.some((r) => meets(r, now.place.rect));
   const notch = step === null ? undefined : NOTCH[step];
   return (
     <>
-      <style>{CSS}</style>
+      <style>{props.still ? CSS + STILL : CSS}</style>
       {(step === "foe" || step === "lay") && see.cards.length > 0 && <style>{ringed(see.cards.map((uid) => `[data-hand-card="${uid}"]`), 0, 8)}</style>}
       {step === "after" && <style>{`${NUMBER}{position:relative}${ringed([NUMBER], 4, 7)}`}</style>}
       {held === null && step === "foe" && see.foes.map((f) => <Pool key={f.uid} rect={f.rect} after={0} />)}
       {held === null && step === "lay" && see.free.map((c, i) => <Deck key={i} rect={c.deck} after={i * 170} />)}
       {notch !== undefined && <NotchLight notch={notch} lever={see.lever} />}
-      {seen.going !== null && <LessonTicket key={`${seen.going.step} going`} {...seen.going} leaves={seen.going.how} held={false} givesWay={false} onSkip={() => undefined} onGone={() => setSeen((s) => ({ ...s, going: null }))} />}
-      {now !== null && <LessonTicket key={now.step} {...now} leaves={null} held={held !== null} givesWay={over} onSkip={props.onSkip} onGone={() => undefined} />}
+      {seen.going !== null && <LessonTicket key={`${ticketOf(seen.going)} going`} {...seen.going} leaves={seen.going.how} held={false} givesWay={false} onSkip={() => undefined} onAgain={() => undefined} onGone={() => setSeen((s) => ({ ...s, going: null }))} />}
+      {now !== null && <LessonTicket key={ticketOf(now)} {...now} leaves={null} knocks={props.knocks} still={props.still} held={held !== null} givesWay={over} onSkip={props.onSkip} onAgain={props.onAgain} onGone={() => undefined} />}
     </>
   );
 }

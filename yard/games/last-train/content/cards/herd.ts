@@ -119,6 +119,30 @@ export const HERD_CARDS = {
     ],
     own: { played: "Each carriage gains {cows|cows} for every cow aboard it.", coupled: ["The carriage ahead gains {cows|cows} for every {cows.every|word} cows aboard it, and at least {cows.least|word}.", "The carriage ahead gains {cows|cows} for each cow aboard it, and at least {cows.least|word}."] },
   },
+  cow_chips: {
+    name: "Cow Chips", rarity: "common", cost: [1, 1], paint: "lemon",
+    played: [
+      [{ do: "hit", n: 6 }, { do: "heat", n: 1, per: "cows" }],
+      [{ do: "hit", n: 6 }, { do: "heat", n: 2, per: "cows" }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 2 }, { do: "heat", n: 1, per: "ownCows", plus: 2 }],
+      [{ do: "hit", n: 3 }, { do: "heat", n: 1, per: "ownCows", plus: 3 }],
+    ],
+    own: { played: "Deal {hit} damage, and generate {heat} Heat for each cow aboard." },
+  },
+  chuck_wagon: {
+    name: "Chuck Wagon", rarity: "uncommon", cost: [1, 1], paint: "pink",
+    played: [
+      [{ do: "draw", n: 1, per: "cowCars", plus: 2 }],
+      [{ do: "draw", n: 1, per: "cowCars", plus: 3 }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 2 }, { do: "on", hears: "drawnPast", then: [{ do: "cows", who: "self", n: 1 }] }],
+      [{ do: "hit", n: 4 }, { do: "on", hears: "drawnPast", then: [{ do: "cows", who: "self", n: 1 }] }],
+    ],
+    own: { coupled: "Deal {hit} damage. Whenever you draw an extra card, a cow climbs aboard." },
+  },
   mad_cow: {
     name: "Mad Cow", rarity: "rare", cost: [2, 2], paint: "azure",
     played: [
@@ -129,6 +153,6 @@ export const HERD_CARDS = {
       [{ do: "on", hears: "foeHits", then: [{ do: "hit", n: 5, to: "heard" }, { do: "cows", who: "self", n: 1 }] }],
       [{ do: "on", hears: "foeHits", then: [{ do: "hit", n: 8, to: "heard" }, { do: "cows", who: "self", n: 1 }] }],
     ],
-    own: { coupled: "Whenever a foe hits, blocked or not, deal {hit} damage back, and a cow climbs aboard this carriage." },
+    own: { coupled: "Whenever a foe hits, blocked or not, this carriage deals {hit} back and gains {cows|cows}." },
   },
 } satisfies CardRows;

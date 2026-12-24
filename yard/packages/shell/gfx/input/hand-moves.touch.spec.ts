@@ -32,14 +32,14 @@ type Hand = {
   /** Where each card's face and each card shown large is seen, `ms` after what was drawn last. */
   seen(ms: number): Promise<Record<string, Box>>;
 };
-type Win = { hand: Hand; moves: { glide: number; grows: number; back: number; way: number } | null; Moves: typeof import("../../src/ui/hand/moves.ts") };
+type Win = { hand: Hand; moves: { glide: number; grows: number; back: number; turns: number; way: number } | null; Moves: typeof import("../../src/ui/hand/moves.ts") };
 
 async function open(page: Page, step = 130): Promise<void> {
   await page.setContent(HTML);
   await page.addScriptTag({ content: `${code}\nwindow.Moves = Moves;` });
   await page.evaluate((step) => {
     const w = window as unknown as Win;
-    w.moves = { glide: 180, grows: 100, back: 80, way: 1 };
+    w.moves = { glide: 180, grows: 100, back: 80, turns: 120, way: 1 };
     const app = document.getElementById("app")!;
     const zone = app.querySelector<HTMLElement>('[data-zone="hand"]')!;
     w.Moves.watchHand(document.body, { moves: () => w.moves, away: () => false });
@@ -253,12 +253,61 @@ test("a fanned card that stands up and grows in its own place turns and grows fr
   expect(last["5"]!.x).toBeGreaterThan(before["5"]!.x + 10);
 });
 
+// Regression (a judge's film, 2026-12-24): as others were drawn, the whole cards of a hand were narrow ones without a word
+// from one frame to the next.
+test("a card that loses its words as the row closes up has its new face come down over the old one, and neither is clear", async ({ page }) => {
+  await open(page);
+  const made = (still: boolean) =>
+    page.evaluate(async (still) => {
+      const w = window as unknown as Win;
+      w.moves = still ? null : { glide: 180, grows: 100, back: 80, turns: 120, way: 1 };
+      const painted = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const zone = document.querySelector<HTMLElement>('[data-zone="hand"]')!;
+      const face = (uid: number, words: string | null) => {
+        const el = document.createElement("div");
+        Object.assign(el.dataset, { cardUid: String(uid), cardZone: "hand", ...(words === null ? { cardSpine: "" } : {}) });
+        el.style.cssText = "position: relative; height: 100%; background: #eee";
+        el.textContent = words ?? "a name";
+        return el;
+      };
+      zone.replaceChildren();
+      for (const uid of [1, 2]) {
+        const place = Object.assign(document.createElement("div"), { className: "place" });
+        Object.assign(place.dataset, { handCard: String(uid) });
+        place.style.left = `${uid * 130}px`;
+        place.append(face(uid, "It says what it does."));
+        zone.append(place);
+      }
+      await painted();
+      const place = zone.querySelector<HTMLElement>('[data-hand-card="1"]')!;
+      // As React does it: the old face off, the new one in its place.
+      place.firstElementChild!.remove();
+      place.append(face(1, null));
+      await Promise.resolve();
+      const read = (ms: number) => {
+        for (const a of document.getAnimations()) (a.pause(), (a.currentTime = ms));
+        const now = place.querySelector<HTMLElement>("[data-card-spine]")!;
+        return { faces: [...place.children].map((el) => el.textContent), marked: place.querySelectorAll("[data-card-uid]").length, clip: getComputedStyle(now).clipPath, seen: [...place.children].every((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) };
+      };
+      const [first, half] = [read(0), read(60)];
+      for (const a of document.getAnimations()) a.finish();
+      await painted();
+      return { first, half, last: read(120), other: zone.querySelector('[data-hand-card="2"]')!.childElementCount };
+    }, still);
+  const { first, half, last, other } = await made(false);
+  expect(first).toMatchObject({ faces: ["It says what it does.", "a name"], marked: 1, seen: true });
+  expect(first.clip).toMatch(/ 100%/);
+  expect(half.clip).toMatch(/ (calc\()?(50%|38%)/);
+  expect([last.faces, last.clip, other]).toEqual([["a name"], "none", 1]);
+  expect((await made(true)).first).toMatchObject({ faces: ["a name"], clip: "none" });
+});
+
 test("what already moves by itself, a hand given another size, and a player who wants no motion are left alone", async ({ page }) => {
   await open(page);
   const made = (act: string) =>
     page.evaluate(async (act) => {
       const w = window as unknown as Win;
-      w.moves = { glide: 180, grows: 100, back: 80, way: 1 };
+      w.moves = { glide: 180, grows: 100, back: 80, turns: 120, way: 1 };
       const zone = document.querySelector<HTMLElement>('[data-zone="hand"]')!;
       const own = act === "itself" ? { transition: "left .16s linear" } : { transition: "none" };
       zone.style.width = "900px";

@@ -412,12 +412,12 @@ describe("Holy Cow, coupled: when a hit would get past your Block, this carriage
     const met = ends(f);
     expect([met.state.run.hp, Object.keys(carsOf(f, met.state))]).toEqual([f.s.run.hp, ["1", "2"]]);
     const past = ends(f, edit(met.state, (es) => void (es.enc.player.block = 5), f.game));
-    expect(past.said.acts[0]!.hits).toEqual([{ amount: 12, none: 0, blocked: 0, cars: [{ card: f.cars[0], flatcar: 1, n: 12 }], reached: 0 }]);
+    expect(past.said.acts[0]!.hits).toEqual([{ struck: f.cars[1], amount: 12, none: 0, blocked: 0, cars: [{ card: f.cars[0], flatcar: 1, n: 12 }], reached: 0 }]);
     expect([past.state.run.hp, Object.keys(carsOf(f, past.state)), pilesOf(f, past.state).discard.includes(f.cars[0]!)]).toEqual([f.s.run.hp, ["2"], true]);
     expect(told(f, edit(met.state, (es) => void (es.enc.player.block = 5), f.game))).toContain("saved");
   });
 
-  it("two of them meet a hit each, and the third lands; upgraded, one meets every hit until your next turn", () => {
+  it("two of them meet a hit each, and the third lands; one that saves for the `rest` of the turn meets every hit until your next turn", () => {
     const f = fight({ foes: [foe([[hit(9, 3)]])], cards: saves(), cars: ["steam_hammer", "steam_hammer"] });
     const s = ends(f).state;
     expect([carsOf(f, s), s.run.hp]).toEqual([{}, f.s.run.hp - 9]);
@@ -597,7 +597,7 @@ describe("Model Two: your front carriage for 32, and what it can't hold goes on 
   it("each carriage takes 10 in turn and is destroyed, and Daisy takes what is left; Block is met first", () => {
     const f = fight({ foes: [foe([[FRONT(32, true)]])], cars: ["brace", "headbutt", "brace"], block: 1 });
     const next = ends(f);
-    expect(next.said.acts[0]!.hits).toEqual([{ amount: 32, none: 0, blocked: 1, cars: f.cars.map((card, i) => ({ card, flatcar: i + 1, n: 10 })), reached: 1 }]);
+    expect(next.said.acts[0]!.hits).toEqual([{ struck: f.cars[0], amount: 32, none: 0, blocked: 1, cars: f.cars.map((card, i) => ({ card, flatcar: i + 1, n: 10 })), reached: 1 }]);
     expect([carsOf(f, next.state), next.state.run.hp]).toEqual([{}, f.s.run.hp - 1]);
   });
 
@@ -674,5 +674,31 @@ describe("a foe's hit in company", () => {
     expect(trainIn(once, f.game).fight.worn).toEqual({ [String(f.cars[0])]: 16 });
     const twice = ends(f, once).state;
     expect([carsOf(f, twice), twice.run.hp]).toEqual([{}, f.s.run.hp - 2]);
+  });
+});
+
+describe("the Block she still has as her turn starts", () => {
+  const bed: Act = { do: "on", hears: "turnStart", when: { count: "blockLeft" }, then: [{ do: "draw", n: 2 }] };
+  const hand = (f: Fight, s: GameState): number => pilesOf(f, s).hand.length;
+
+  it("is what the foes left of it, asked as the turn starts, though none of it stays", () => {
+    const night = (block: number, coupled: readonly Act[] = [bed]): Fight => fight({ foes: [foe([[hit(6)]])], cards: { steam_hammer: { coupled } }, cars: ["steam_hammer"], block });
+    const [kept, spent] = [night(7), night(6)];
+    const after = ends(kept).state;
+    expect([hand(kept, after), blockOf(kept, after)]).toEqual([7, 0]);
+    expect(hand(spent, ends(spent).state)).toBe(5);
+    // The turn after, with none left, is not answered for the turn before.
+    expect(hand(kept, ends(kept, after).state)).toBe(5);
+    // As many as it was, and it says so.
+    const each = night(9, [{ do: "on", hears: "turnStart", then: [{ do: "heat", n: 1, per: "blockLeft" }] }]);
+    expect(trainIn(ends(each).state, each.game).heat).toBe(3);
+  });
+
+  it("is the same beside a carriage that keeps it or turns it into Heat", () => {
+    for (const [what, block, heat] of [["keepBlock", 4, 0], ["blockToHeat", 0, 8]] as const) {
+      const f = fight({ foes: [foe([[hit(6)]])], cards: { steam_hammer: { coupled: [bed] }, buckshot: { coupled: [what === "keepBlock" ? { do: "while", what } : { do: "while", what, n: 2 }] } }, cars: ["steam_hammer", "buckshot"], block: 10 });
+      const { state } = ends(f);
+      expect([hand(f, state), blockOf(f, state), trainIn(state, f.game).heat]).toEqual([7, block, heat]);
+    }
   });
 });

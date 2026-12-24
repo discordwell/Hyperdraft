@@ -21,7 +21,7 @@ import { castTrick } from "../play.ts";
 import { DID, LAST, SANK } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
-import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
+import { costOf, dearest, dearestNow, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
 import { SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
@@ -117,6 +117,16 @@ export const NAMES: Readonly<Record<string, Name>> = {
   }),
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
+  /** 1 while the hunter has half its health or less, 0 before. */
+  hunterhalf: count((c) => {
+    const hunter = hunterOf(c.es);
+    return hunter !== null && hunter.hp * 2 <= hunter.maxHp ? 1 : 0;
+  }),
+  /** The card in her hand that costs most as it stands now. Null for an empty hand. */
+  dear_hand: now((c) => {
+    const uid = dearestNow(c.es, c.s);
+    return uid === null ? null : { uid };
+  }),
   lastblow: now((c) => me(c) !== null && c.s.flags[LAST_BLOW] === me(c)!.id),
   all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), followers: word("followers"), now: word("now"), fight: word("fight"),
   // Of the event, and of what she named.
@@ -517,6 +527,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   remember: v("n", 1, (c, n) => void (c.me !== null && "num" in c.me && (c.me.num = whole(n)))),
   // ---- cards
   draw: v("n", 0, (c, n = 1) => draw(c.es, c.s, Math.min(whole(n), 99), c.cause)),
+  drawfree: v("n", 1, (c, n) => {
+    const had = new Set(handOf(c.es));
+    draw(c.es, c.s, Math.min(whole(n), 99), c.cause);
+    for (const uid of handOf(c.es)) if (!had.has(uid)) {
+      cheaper(c.es, c.s, uid, { n: FREE, until: null });
+      tell(c.es, c.s, FALL_EV.given, 0, { who: { c: uid }, cause: c.cause, gives: "costs" });
+    }
+  }),
   look: v("n spend grow", 1, (c, n, spend, grows) => look(c.es, c.s, whole(n), c.cause, { spend: Boolean(spend), ...(grows ? { grow: whole(grows) } : {}) })),
   totop: v("me", 1, (c, x) => {
     const uid = cardIn(x);

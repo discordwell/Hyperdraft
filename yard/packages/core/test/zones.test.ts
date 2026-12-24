@@ -355,6 +355,21 @@ describe("drawing (rules 14, 18-20, 88)", () => {
     expect(names(b, b.es.enc.piles.unseen).sort()).toEqual(["DuckA", "JabA", "RoughUp"]);
   });
 
+  it("what a module puts in the discard pile as it is about to be shuffled goes in with it (`hooks.shuffling`); with no discard pile it is not asked", () => {
+    const b = build(CELLAR_DECK);
+    let asked = 0;
+    const shuffling = (es: EncSim): void => {
+      asked += 1;
+      toDiscard(es, b.u("Snoop"));
+    };
+    const { game } = b.es;
+    const es = { ...b.es, enc: { ...b.es.enc, mech: { pan: {} } }, game: { ...game, rules: { ...game.rules, mechanics: { defining: { id: "pan", role: "defining", hooks: { shuffling } } } } } } as unknown as EncSim;
+    expect([shuffleIn(es), asked]).toEqual([0, 0]);
+    es.enc.piles.discard = [b.u("DuckA")];
+    expect([shuffleIn(es), asked, es.enc.piles.discard]).toEqual([2, 1, []]);
+    expect(names(b, es.enc.piles.unseen).sort()).toEqual(["DuckA", "Snoop"]);
+  });
+
   it("hooks (order): each drawn card's pair check runs before its cardDrawn hook, and its triggers finish before the next card is drawn", () => {
     const b = build(CELLAR_DECK);
     putHand(b, ["JabA"]);

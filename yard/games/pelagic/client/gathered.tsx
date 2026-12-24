@@ -20,8 +20,9 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, inOrder } from "./deck.tsx";
 import { Face } from "./large.tsx";
+import { cornerRoom } from "./frame.ts";
 import { DRAWINGS } from "./later.tsx";
-import { useCardTip } from "./meant.ts";
+import { called, useCardTip } from "./meant.ts";
 import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
 
@@ -29,8 +30,6 @@ import { Figure } from "./stays.tsx";
 
 /** One kind of card in a place, and every one of it there. */
 export type Kind = { readonly key: string; readonly cards: readonly CardView[] };
-/** What one is called: with its + once it is practised, as its card has it. */
-export const called = (c: CardView): string => (c.tier > 0 ? `${c.name}+` : c.name);
 /** The kinds among `cards`, in the order her cards stand in everywhere. One that differs from its like (a shark grown for the run) is a kind of its own. */
 export function kindsIn(cards: readonly CardView[]): readonly Kind[] {
   const kinds = new Map<string, CardView[]>();
@@ -101,14 +100,7 @@ const COMES = 220;
 const LEANS = 0.08;
 
 const CSS = `
-[data-region="drawer-gang"] { width: 100% !important; border: none !important; border-radius: 0; padding: 0 !important; overflow: hidden; }
-[data-region="drawer-gang"] > .row { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 14px 18px; pointer-events: none; justify-content: flex-end !important; }
-[data-region="drawer-gang"] > .row > * { pointer-events: auto; }
-[data-region="drawer-gang"] > .row button { width: 46px; height: 46px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
-[data-region="drawer-gang"] h2 { position: absolute; left: var(--gathered-wall, 50%); transform: translateX(-50%); margin: 0; font-size: 30px; line-height: 40px; pointer-events: none; }
-[data-region="drawer-gang"][data-sheet] > .row { padding: 6px 8px; }
-[data-region="drawer-gang"][data-sheet] h2 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-[data-gathered] :is(h3, .gathered-word), [data-region="drawer-gang"] h2 { font-family: var(--font-display); color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+[data-gathered] :is(h3, .gathered-word) { font-family: var(--font-display); color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 [data-gathered] h3 { margin: 0; display: flex; align-items: baseline; gap: .4em; white-space: nowrap; }
 [data-gathered] h3 > [data-words] { align-self: center; pointer-events: auto; -webkit-text-stroke-width: 4px; }
 [data-gathered] h3 b { font-size: 1.9em; line-height: 1; font-weight: inherit; font-variant-numeric: tabular-nums; display: inline-block; }
@@ -200,6 +192,8 @@ export function Gathered(props: Page) {
     else rests.current = { uid, timer: setTimeout(go, RESTS) };
   };
   const { phone, cells } = lay;
+  // Those who go down are named left of the run's signs.
+  const signs = cornerRoom(phone);
   const l = LAY[phone ? "phone" : "desk"];
   const one = (s: Side, k: Kind, w: number): ReactNode => <Those key={k.key} of={k} side={s} w={w} figure={cells.figure} phone={phone} act={act} up={!phone && k === kind} press={props.press} instead={props.instead} points={points} leaves={leaves} />;
   const side = (s: Side, where: "left" | "right"): ReactNode => {
@@ -216,7 +210,7 @@ export function Gathered(props: Page) {
             </div>
           </List>
         </div>
-        <header style={{ position: "absolute", left: phone ? room.x + 4 : room.x, width: room.w, top: phone ? 8 : 18, pointerEvents: "none", fontSize: phone ? 15 : 27, display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center" }}>
+        <header style={{ position: "absolute", ...(where === "right" ? { right: signs.wide + (phone ? 6 : 16) } : { left: phone ? room.x + 4 : room.x, width: room.w }), top: phone ? 8 : 18, pointerEvents: "none", fontSize: phone ? 15 : 27, display: "flex", flexDirection: "column", alignItems: where === "right" ? "flex-end" : phone ? "flex-start" : "center" }}>
           <h3>
             {s.head}
             <b key={s.count}>{s.count}</b>
@@ -229,7 +223,7 @@ export function Gathered(props: Page) {
   };
   return (
     <div data-region="gang-drawer" data-gathered={pace === 0 ? "still" : "alive"} style={{ position: "absolute", inset: 0, overflow: "hidden", ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>
-      <style>{CSS + `[data-region="drawer-gang"] { --gathered-wall: ${lay.left.w}px; }`}</style>
+      <style>{CSS}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
         <Art artKey={props.art} w={box.size.w} h={box.size.h} fit="cover" />
         {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: props.shade }} />}

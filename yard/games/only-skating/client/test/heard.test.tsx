@@ -7,6 +7,8 @@ import type { ActionKey, GameAudio } from "../../../../packages/shell/src/game.t
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { LineState } from "../../mechanics/types.ts";
+import { LINE } from "../../mechanics/types.ts";
 import { fight } from "../../content/keys.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { fallsFor, standsIn } from "../bodies.ts";
@@ -139,7 +141,7 @@ describe("the fight, heard", () => {
         es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === "cook");
         es.enc.enemies[0]!.hp = 1;
         // His last pot is over: she can land on him.
-        Object.assign(es.enc.mech.line.spot!.trick, { n: 0, on: [3, 0] });
+        Object.assign((es.enc.mech![LINE] as unknown as LineState).spot!.trick!, { n: 0, on: [3, 0] });
       });
       const asked = await askedIn(state, ["play:", "endTurn:land:"]);
       const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, lids = asked.filter((a) => a.sound === "foe.lid");

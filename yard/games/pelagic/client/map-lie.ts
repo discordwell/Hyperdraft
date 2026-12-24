@@ -201,8 +201,8 @@ function laid(map: MapFacts, seed: number, g: Ground): Lie & { readonly over: nu
 // ---- the map in its box ---------------------------------------------------------------------------------------------------
 
 type Size = { readonly w: number; readonly h: number };
-/** Where a map is laid: over a desk's whole page, down a phone's, or in the drawer's narrow column. */
-export type Laid = "desk" | "phone" | "drawer";
+/** Where a map is laid: over a desk's whole page, or down a phone's. */
+export type Laid = "desk" | "phone";
 
 /** The boss in a slope's drawing `w` by `h`: his middle and how far his dark reaches. */
 const bossIn = ({ w, h }: Size): Ground["boss"] => {
@@ -214,7 +214,6 @@ const ground = (w: number, h: number, more: Omit<Ground, "w" | "h" | "boss">): G
 const GROUNDS: Readonly<Record<Laid, Ground>> = {
   desk: ground(1728, 900, { picture: { w: 100, h: 69 }, clear: [0.7, 0.74], apart: [1.4, 1.9], from: 66, to: 640, low: 750, sides: [[160, 1230], [300, 1090]] }),
   phone: ground(820, 900, { picture: { w: 88, h: 62 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 60, to: 644, low: 730, sides: [[112, 770], [112, 520]] }),
-  drawer: ground(320, 880, { picture: { w: 76, h: 54 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 40, to: 640, low: 716, sides: [[38, 282], [38, 236]] }),
 };
 /** How high a map is drawn that scrolls. */
 export const highOf = (laid: Laid): number => GROUNDS[laid].h;

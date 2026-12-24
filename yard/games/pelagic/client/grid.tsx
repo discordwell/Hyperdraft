@@ -6,9 +6,12 @@
 // dig grid and its lead board's view ahead are gone.
 
 import type { MapView } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import { HUNTER_SPECS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
+import { FIGHTS, LAST_ACT } from "../content/keys.ts";
 import { mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, Shape, Stop, StopKind } from "./shape.tsx";
 import { STOP_KINDS, pageObs } from "./shape.tsx";
@@ -44,8 +47,15 @@ export function layerOf(m: Pick<Model, "obs" | "shown" | "legal">): RunLayer<Sto
       const place = stopOf(s);
       return key === undefined || place === null ? [] : [{ key, place }];
     }),
-    map: mapWithBehind(game, map, o),
+    map: mapWithBehind(game, withCarmine(map, o.foot), o),
   };
+}
+
+/** Who waits at the last act's foot is known from the start, and only how he will fight is new: pointed at from the act's first step, he says it (the lead's brief, 2026-12-24). */
+function withCarmine(map: MapView, foot: string): MapView {
+  const hunt = FIGHTS.find((f) => f.key === foot);
+  const spec = hunt?.act === LAST_ACT ? HUNTER_SPECS[hunt.key] : undefined;
+  return spec?.own === undefined ? map : { ...map, stops: map.stops.map((s) => (s.kind === LAST_STOP ? { ...s, name: spec.name, says: spec.own!.says.replace(/\.$/, "") } : s)) };
 }
 
 /** The mark each kind of stop draws (shape.tsx GLYPHS: `stop-<kind>`), one mark a kind wherever it shows (LN2088). */

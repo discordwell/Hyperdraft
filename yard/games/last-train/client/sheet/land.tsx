@@ -27,10 +27,20 @@ const Tree = (props: { readonly x: number; readonly y: number; readonly s: numbe
   <path transform={`translate(${n1(props.x)} ${n1(props.y)}) scale(${n2(props.s)})`} d="M0 0V-22M0 -12L-12 -24L-13 -34M-7 -19L-18 -21M0 -20L10 -32L9 -42M5 -26L17 -29M0 -22L-3 -36" stroke={props.ink} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
 );
 
-export const Land = memo(function Land(props: { readonly laid: Laid; readonly act: number; readonly own: readonly (readonly [string, string])[]; readonly seed: number }) {
+type LandProps = { readonly laid: Laid; readonly act: number; readonly own: readonly (readonly [string, string])[]; readonly seed: number };
+
+/** The land under each chart, for as long as its lay-out is kept (Sheet.tsx `laidFor`): it takes longer to reckon than all that lies on it, and the chart is called up over any page. */
+const drawn = new WeakMap<Laid, ReactNode>();
+
+export const Land = memo(function Land(props: LandProps) {
+  const id = useId();
+  if (!drawn.has(props.laid)) drawn.set(props.laid, landOf(props, id));
+  return drawn.get(props.laid);
+});
+
+function landOf(props: LandProps, id: string): ReactNode {
   const { laid, act } = props;
   const { w: W, u, phone } = laid;
-  const id = useId();
   const turned = (p: Place): Place => ({ x: W - p.x, y: p.y });
   const at = (id: string): Place => laid.at[id]!;
   const from = (a: Place, b: Place): readonly Pt[] => way(a, b, u).map(([x, y]) => [W - x, y]);
@@ -43,7 +53,7 @@ export const Land = memo(function Land(props: { readonly laid: Laid; readonly ac
       {country(act, round, id)}
     </g>
   );
-});
+}
 
 /** The whole land. These are plain functions and no components: each draws the next numbers of the one row of them. */
 function country(act: number, round: Round, id: string): ReactNode {

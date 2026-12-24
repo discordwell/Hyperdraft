@@ -106,7 +106,7 @@ function more({ per, of }: Exclude<Amount, number>, again: string): string {
 function equal(of: Count): string | null {
   if (of.count === "block") return "your Block";
   if (of.count === "statusStacks" && of.status === "bleeding") return of.target.sel === "subject" ? "its Bleeding" : "the foe's Bleeding";
-  return of.count === "mech" && of.of === "allBleeding" ? "the Bleeding on every foe" : null;
+  return of.count !== "mech" ? null : of.of === "allBleeding" ? "the Bleeding on every foe" : of.of === "halfBlock" ? "half your Block" : null;
 }
 
 const number = (n: number, noun: Noun): string => noun(n);
@@ -228,8 +228,11 @@ export function lineWords(es: EncSim, line: DelayedEffect): string {
   return `${when}, ${does}.`;
 }
 
+const sourceName = ({ es, ctx: { source } }: Now): string => (source.src === "card" ? es.game.content.cards[es.run.deck[source.card]!.card]!.name : "It");
 const VERB: Partial<Record<Op["op"], string>> = { damage: "deal", block: "gain", draw: "draw", gainEnergy: "gain", gainGrit: "gain", applyStatus: "apply" };
 function clause(op: Op, now: Now): string {
+  if (op.op === "mech" && op.ev === "bleedAll") return "every foe bleeds at once";
+  if (op.op === "mech" && op.ev === "unburn") return `${sourceName(now)} comes back to your hand`;
   if (op.op !== "repeat") return `${VERB[op.op] ?? op.op} ${phrase(op, now, false)}`;
   const what = and(op.effect.map((x) => clause(x, now)));
   return op.times === 1 ? what : `${what}, ${op.times} times`;

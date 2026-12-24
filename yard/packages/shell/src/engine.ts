@@ -141,8 +141,13 @@ export type Engine<G extends GameShape> = {
   narrate(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly string[];
   /** Whether a step's replay is the player's own (their play): a press during it finishes it; any other replay a press skips. */
   own(action: ActionOf<G>): boolean;
-  /** Whether undo may take a step back: one that showed nothing hidden before it. */
-  undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
+  /**
+   * Whether a step may be taken back on either difficulty: one that showed nothing hidden before it, and what one chose at a
+   * stop until one moves on (session/way.ts has the owner's words, 2026-12-24). `before`: the state it was taken from (a game
+   * on packages/core asks its `takesBack`). On Regular UNDO goes further, and the shell alone knows it: no game asks its
+   * difficulty here.
+   */
+  undoable(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
   /**
    * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
    * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:
@@ -155,8 +160,10 @@ export type Engine<G extends GameShape> = {
   closesChunk(log: Log<EventOf<G>>): boolean;
   /**
    * What a step means to the reader of people's runs (`pnpm yard runs`, @yard/protocol RunMark): the fight it opens,
-   * each card played, the fight's end, with the hero's health. Read only when a run is replayed in Node, never in the
-   * page. A game that leaves it out has its runs counted with no table per fight, and the reader says so.
+   * each card played, the fight's end, with the hero's health. Read when a run is replayed in Node, and on the page: by a
+   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the last
+   * fight of an act won (`act`). A game that leaves it out has its runs counted with no table per fight, and the reader says
+   * so; UNDO goes back to its run's start.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
   /**

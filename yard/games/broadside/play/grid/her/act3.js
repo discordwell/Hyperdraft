@@ -3,7 +3,7 @@ import { barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine } from './his.js'
 import { beak, both, dart, drum, GAPS, gun, LIP, mine, nest, rim } from './parts.js'
-import { fails } from './last.js'
+import { fails, sinks } from './last.js'
 import { hersIn } from './slabs.js'
 
 const engine = (g, x, z, r, y = -2, long = r * 1.9) => bell(g, x, y, z, r, { long, skin: O.steel, inner: INK.himDark })
@@ -78,11 +78,23 @@ function more(g) {
   nest(g, -72, 112, -6, 6, 34.4); for (const x of [-40, 10, 60]) dart(g, x, 35, 0, 1.3)
   hue(g, O.deck).prism(mirror([[-136, 10], [-100, 10], [-90, 5]]), 42, 56, { bev: 1, taper: 2.4 }); hue(g, O.slab).prism(mirror([[-128, 5.4], [-108, 5.4], [-102, 2.4]]), 55, 66, { bev: 0.9, taper: 1.4 }); hue(g, INK.lamp, KIND.lamp).box(-95, 48, 0, 1.6, 2, 9, { bev: 0 }); hue(g, L).prism(rect(-117, -113, -22, 22), 60, 63, { bev: 0.4 })
 }
+/** HE HOLDS ON: her ship again, gone dark, and with a claw at each of his four corners, dug in; no engine of his is lit. Where her bow is he has a round mouth, ring in ring, and that is where everything falls */
+function clings(g) {
+  const L = INK.himEdge, claw = [[112, 36], [134, 36], [148, 60], [172, 71], [192, 66], [203, 46], [202, 72], [184, 88], [150, 85], [122, 66]] /* no further out than a gun: beside him lies whoever is beside him */, inner = [[120, 43], [131, 43], [145, 65], [171, 77], [186, 76], [182, 82], [152, 79], [128, 62]]
+  for (const [m, d, k] of [[1, 0, 1], [-1, -29, 0.92]]) both(g, (o, s) => {
+    const at = (l) => o(l.map(([x, z]) => [m * (112 + (x - 112) * k) + d, z])); hue(g, INK.himToo).prism(at(claw), -20, 8, { bev: 1 }); plate(g, at(claw), () => 24, INK.himToo, { thick: 16, edge: 2 }); plate(g, at(inner), () => 30, INK.himDark, { thick: 7, edge: 1.2 })
+    rim(g, at([[203, 46], [206, 48], [205.4, 73.6], [185.4, 91], [149, 88], [150, 85], [184, 88], [202, 72]]), () => 23)
+  })
+  for (const [r, h, c] of [[46, 14, L], [42, 15, INK.himDark], [31, 19, L], [28, 20, INK.himDark], [17, 24, L], [14, 25, INK.space]]) drum(g, 146, 14, 0, r, h, c)
+  for (const x of [-63, 35]) { drum(g, x, 24, 0, 17, 12, INK.himToo); drum(g, x, 35, 0, 12, 2, L); drum(g, x, 36, 0, 9.6, 2, INK.himDark) }
+}
+const DARK = { [INK.her]: INK.himToo, [INK.herToo]: INK.himDark, [INK.herSide]: INK.himDark, [INK.herDark]: INK.space, [INK.herEdge]: INK.himEdge, [INK.bay]: INK.himBay }
 const RED = { [INK.her]: INK.foe, [INK.herToo]: INK.himToo, [INK.herSide]: INK.himToo, [INK.herDark]: INK.himDark, [INK.herEdge]: INK.himEdge, [INK.bay]: INK.himBay }
 
 /** by the ids of ../shadow/captains.mjs */
 export const ACT3 = {
   twice: built(twice, [[-188, -3, -32, 16], [-188, -3, 32, 16]], { line: [[146, 5], [192, 32], [146, 61]] }), deadstop: built(deadstop, [[-191, -8, -40, 6], [-191, -8, -14, 6], [-191, -8, 14, 6], [-191, -8, 40, 6]], { line: [[173, 0], [173, 70]], wide: 20 }), blindside: built(blindside, [], { all: [[126, -70], [144, -71], [176, -54], [192, -22], [195, 16], [185, 52]] }),
   onepass: built(onepass, [[-196, -4, -42, 20], [-196, 4, 0, 20], [-196, -4, 42, 20]], { line: [[197, 0], [197, 3], [151, 17], [129, 38], [114, 70]] }), closing: built(closing, [[-189, -2, -38, 12], [-189, -2, -14, 9], [-189, -2, 14, 9], [-189, -2, 38, 12]], { line: [[157, 0], [157, 34], [170, 58], [194, 72]], wide: 13 }),
-  other: hersIn(RED, more, { bow: { line: [[200, 0], [199, 10], [150, 62], [140, 68]] }, inks: { slab: INK.foe, edge: INK.himEdge, wall: INK.himToo, dark: INK.himDark, rib: INK.himToo, tube: { wide: 10.5, cheek: INK.himToo, ring: INK.foe, leaf: INK.himDark, edge: INK.himEdge, dark: INK.himDark } }, edge: INK.himEdge, burns: [INK.foe, INK.fire], last: fails })
+  other: hersIn(RED, more, { bow: { line: [[200, 0], [199, 10], [150, 62], [140, 68]] }, inks: { slab: INK.foe, edge: INK.himEdge, wall: INK.himToo, dark: INK.himDark, rib: INK.himToo, tube: { wide: 10.5, cheek: INK.himToo, ring: INK.foe, leaf: INK.himDark, edge: INK.himEdge, dark: INK.himDark } }, edge: INK.himEdge, burns: [INK.foe, INK.fire], last: fails }),
+  fall: hersIn(DARK, clings, { inks: { slab: INK.foe, edge: INK.himEdge, wall: INK.himDark, dark: INK.space, rib: INK.himDark, tube: { wide: 10.5, cheek: INK.himDark, ring: INK.himToo, leaf: INK.himDark, edge: INK.himEdge, dark: INK.space } }, edge: INK.himEdge, burns: [INK.foe, INK.fire], engines: [], last: sinks })
 }

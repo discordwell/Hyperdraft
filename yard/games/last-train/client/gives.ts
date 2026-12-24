@@ -1,0 +1,138 @@
+// What a half of a card gives, read from its own words as signs, for a ticket too small for the sentence: the hand on a
+// phone, and one a full hand on a desk covers. No sign says a thing its words do not, and none says two things: a half
+// with no true sign has none. A sign whose number is not simply given waits (`Sign.waits`), and a half that says more
+// than plain signs do has `more`: ticket.tsx draws the first in the dashes of what is only foretold and the second as a
+// corner folded over. The dashes say already that there is more to read, so a half has one of the two and never both. No
+// words are cut short for either. The owner, 2026-12-23, of every hand: "Words stand there whole or not at all: never
+// three dots."
+//
+// With no letters or pictures in it, as sides.ts.
+
+import type { CardMark } from "../../../packages/shell/src/game.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
+import type { GlyphName } from "./shape.tsx";
+import { cardSides } from "./sides.ts";
+
+/**
+ * `waits`: it comes only with something said before it ("Every third card …"), or so much for each of something there may
+ * be none of. `of`: what its number is a share of, a sign after it: damage "=½" of the Block is one sign and never stands
+ * in part.
+ */
+export type Sign = CardMark & { readonly waits?: true; readonly of?: GlyphName };
+/** One half of a card: its signs, two at the most, whether it says more than they and their dashes do, and what coupling costs where the card's own cost is another. */
+export type Gives = { readonly signs: readonly Sign[]; readonly more: boolean; readonly price?: string };
+
+const COUNTED: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+/** Which of her carriages, and that it is every foe: no sign says it, not even one that says how many. */
+const WHICH = /\b(?:front|back) carriage|\b(?:ahead|behind|either side|every foe)\b/;
+const TIMES: Readonly<Record<string, string>> = { double: "×2", triple: "×3" };
+const SHARE: Readonly<Record<string, string>> = { "half of ": "½", "one and a half times ": "1½" };
+const one = (n: string | undefined): string => (n === "a" || n === undefined ? "1" : n);
+
+/** What each of its sentences gives, by the sign for it. A number the card takes from her or bears itself is none. */
+const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
+  { find: /(?<!taken? |\d)(\d+) (?:(?:more )?damage|back\b)(?: (\w+) times)?/i, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined || COUNTED[m[2]] === undefined ? "" : `×${COUNTED[m[2]]}`}` },
+  { find: /damage equal to (half of |one and a half times )?your Block/i, glyph: "hit", text: (m) => `=${SHARE[m[1] ?? ""] ?? ""}`, of: "guard" },
+  { find: /(\d+) Block/, glyph: "guard" },
+  { find: /(?:gain|generate|becomes) (\d+) Heat/i, glyph: "heat" },
+  { find: /(double|triple) your Heat/i, glyph: "heat", text: (m) => TIMES[m[1]!.toLowerCase()]! },
+  { find: /gain back (?:all|twice) the Heat/i, glyph: "heat", text: () => "" },
+  { find: /gain (\d+) more\b/, glyph: "guard", text: (m) => `+${m[1]}` },
+  { find: /(double|triple) your Block/i, glyph: "guard", text: (m) => TIMES[m[1]!.toLowerCase()]! },
+  { find: /foes' hits deal nothing/, glyph: "guard", text: () => "" },
+  { find: /draws? (?:you )?(\d+|a) card/i, glyph: "draw", text: (m) => one(m[1]) },
+  { find: /draw until you hold (\d+)/i, glyph: "draw", text: (m) => `→${m[1]}` },
+  // A card that comes to the hand undrawn: not from the draw pile, and no drawn card to what counts them.
+  { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "hand", text: (m) => one(m[1]) },
+  { find: /get back the last (\d+) cards/i, glyph: "hand" },
+  { find: /comes back (?:to your hand|\d+ cheaper)/, glyph: "hand", text: () => "1" },
+  { find: /uncouple [\w ]+ to your hand/i, glyph: "hand", text: () => "1" },
+  { find: /(?:gain|gives? you) (\d+) energy/i, glyph: "energy" },
+  { find: /activate/i, glyph: "fire" },
+  { find: /highball (?:now|once)/i, glyph: "highball" },
+  { find: /your Highballs make (one|two) more pass(?:es)?/i, glyph: "highball", text: (m) => (m[1] === "one" ? "+1" : "+2") },
+  { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
+  { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
+  { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
+  { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
+  { find: /(?:next|first) (?:(two|three) cards|card) you lay/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
+  { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
+  { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
+  { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
+  { find: /gains (\d+|a) cows?\b/, glyph: "cows", text: (m) => one(m[1]) },
+];
+/**
+ * For a half whose sentences are none of those: the first of these it names, with no number. Only what no other half
+ * has the bare sign of for something else. Regression (a stranger's look at every card, 2026-12-23): the carriage's sign
+ * stood for whatever named a carriage, on five cards for five things, and the fire's on the one that keeps fires off.
+ */
+const NAMES: readonly (readonly [RegExp, GlyphName])[] = [[/energy/i, "energy"], [/heat/i, "heat"], [/cows?\b/i, "cows"], [/hits?\b/i, "guard"], [/\bcouples?\b/i, "couple"], [/\bdraw/i, "draw"]];
+
+/** The words a sign says already. */
+const SAID = /\b(?:deal|gain|draw|generate|and|if you do|cards?|cow|s|a)\b|[\s.,;:]/gi;
+const says = (words: string): boolean => words.replace(SAID, "") !== "";
+/** What a number waits for, up to its comma: nothing in it is given. */
+const FIRST = /\b(?:if|when|whenever|each time)\b[^,.;]*,/gi;
+/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") after it. */
+const BEFORE = /\b(?:if|when|whenever|each time|every (?:second|third|fourth)|the first|next card|a foe that)\b|(?<!equal )\bto (?:\w+ )?$|\beach (?!turn|carriage|of )\w/i;
+const AFTER = /^(?: every\b|[^.;,]* for (?:each|every)\b)/;
+
+/** A half with these of its signs. `more`: its words say more than they do; not told where one of them stands in dashes, which say so. */
+const told = (signs: readonly Sign[], more: boolean): Gives => ({ signs, more: more && !signs.some((s) => s.waits) });
+/** The first `n` of its signs, where there is no room for them all. */
+export const only = (half: Gives, n: number): Gives => (n >= half.signs.length ? half : { ...half, ...told(half.signs.slice(0, n), true) });
+
+/** One half of a card in signs. */
+function halfGives(words: string): Gives {
+  const given = words.replace(FIRST, (c) => "·".repeat(c.length));
+  const found = RULES.flatMap((r) => {
+    const m = given.match(r.find);
+    if (m === null) return [];
+    const [from, to, text] = [m.index!, m.index! + m[0].length, r.text?.(m) ?? m[1]];
+    // A share of what there is ("×2", "½") waits for nothing.
+    const waits = !/^[×½=]/.test(text ?? "") && (BEFORE.test(words.slice(words.lastIndexOf(". ", from) + 1, from)) || AFTER.test(words.slice(to)));
+    return [{ from, to, sign: { glyph: r.glyph, ...(text === undefined ? {} : { text }), ...(r.of === undefined ? {} : { of: r.of }), ...(waits ? { waits } : {}) } as Sign }];
+  }).sort((a, b) => a.from - b.from);
+  const first = found[0];
+  if (first === undefined) {
+    const [name] = NAMES.map(([find, glyph]) => ({ at: words.search(find), glyph })).filter((n) => n.at >= 0).sort((a, b) => a.at - b.at);
+    return { signs: name === undefined ? [] : [{ glyph: name.glyph }], more: says(words) };
+  }
+  const next = found.find((x) => x.from >= first.to);
+  const between = words.slice(first.to, next?.from);
+  const two = next !== undefined && !says(between) ? [first, next] : [first];
+  // What a sentence says first is waited for by all it gives: "Spend 2 Heat to draw a card and gain 1 energy."
+  const same = first.sign.waits === true && !between.includes(".");
+  const more = says(words.slice(0, first.from)) || says(words.slice(two.at(-1)!.to)) || two.some((x) => WHICH.test(words.slice(x.from, x.to)));
+  return told(two.map((x) => (same ? { ...x.sign, waits: true } : x.sign)), more);
+}
+
+/** What coupling a card costs by its words, where that is not the card's own cost ("Couple for 1"). */
+export const layPrice = (words: string): string | undefined => cardSides(words)?.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0];
+
+const NOTHING: Gives = { signs: [], more: false };
+/**
+ * One that is never played gives nothing: what it costs her stands for it, as a stop says it, and in dashes, for it may yet
+ * be laid (the Cinder). Regression (a stranger's look at a phone, 2026-12-24): among nine tabs with a sign and its number it
+ * was a name alone.
+ */
+function costGives(words: string): Gives {
+  const burn = words.match(/burns you for (\d+)/);
+  return told(burn === null ? [] : [{ glyph: "health", text: `−${burn[1]}`, waits: true }], says(words));
+}
+const READ = new Map<string, readonly [Gives, Gives]>();
+/** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. */
+export function givesOf(words: string): readonly [Gives, Gives] {
+  const had = READ.get(words);
+  if (had !== undefined) return had;
+  const parts = cardSides(words);
+  const [play, couple] = parts ?? [];
+  const price = layPrice(words);
+  const both = [
+    play === undefined ? costGives(words) : halfGives(play.text),
+    couple === undefined ? NOTHING : { ...halfGives(couple.text), ...(price === undefined ? {} : { price }) },
+  ] as const;
+  READ.set(words, both);
+  return both;
+}

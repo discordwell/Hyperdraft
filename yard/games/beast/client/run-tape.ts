@@ -17,6 +17,12 @@ export type TapeStop = { readonly act: number; readonly kind: MapFacts["stops"][
 /** The case of a room, by the act it stands in and its name on the plan. */
 const caseNamed = (act: number, name: string | undefined) => (name === undefined ? undefined : Object.values(game.content.cases).find((c) => c.act === act && c.name === name));
 
+/** The case a run opened in, by the first room taken on its plans; null where they hold none of Act 1 (a run an older build saved). */
+export function openedIn(plans: readonly KeptPlan[]): string | null {
+  const first = plans.find((p) => p.act === 1)?.map.stops.find((s) => s.row === 0 && s.been === "taken");
+  return caseNamed(1, first?.name)?.id ?? null;
+}
+
 /** The stops of a lost run between its last and its first, the newest first: both of those stand on the page's own stage. */
 export function tapeOf(o: Pick<BeastObs, "run" | "block">, plans: readonly KeptPlan[]): readonly TapeStop[] {
   const rows = game.content.map!.rows + 1, rowOf = (act: number, row: number): number => (act - 1) * rows + row;
@@ -47,11 +53,19 @@ const RUNS = { most: 2000, least: 650, each: 62 } as const, STILL = 600;
 const UP = 0.16, STOPS = 0.3;
 const V = 1 / (1 - UP / 2 - STOPS / 2);
 
+/** The share of its time at Normal a moment of the tape takes. */
+export const PACE = { normal: 1, fast: 1 / 3 } as const;
 /** How long it stands still and how long it runs, in ms, past `stops` stops: a third of it at Fast. */
-export function tapeTimes(stops: number, speed: "normal" | "fast"): { readonly still: number; readonly runs: number } {
-  const k = speed === "fast" ? 1 / 3 : 1;
+export function tapeTimes(stops: number, speed: keyof typeof PACE): { readonly still: number; readonly runs: number } {
+  const k = PACE[speed];
   return { still: STILL * k, runs: Math.min(RUNS.most, RUNS.least + stops * RUNS.each) * k };
 }
+
+/**
+ * SHOOT IT AGAIN, in ms at Normal: his cell goes up off him, and where the new run opens in another room the light goes out
+ * for so long, and he stands in that room as it comes back: a cut, as in a video (asked for so, 2026-12-23).
+ */
+export const AGAIN = { lifts: 260, dark: 120 } as const;
 
 /** How long the picture at the blow waits for the room the tape halts in to be drawn, in ms from its coming. */
 export const TAPE_WAITS = 1200;

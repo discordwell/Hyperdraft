@@ -5,6 +5,7 @@
 import { Container, Geometry, GlProgram, Mesh, Shader } from "pixi.js";
 import { DRAW, NIGHT } from "../skin.tsx";
 import type { Going } from "./parts.ts";
+import { SHOVED } from "./parts.ts";
 import { shares } from "./ink.ts";
 
 const COLS = 56;
@@ -72,7 +73,7 @@ export class Light {
     if (!this.root.visible) return;
     const lamp = shares(DRAW.lamp);
     const night = shares(NIGHT[g.act].foot).map((v) => v * 0.42);
-    const { left, right } = g.view;
+    const [left, right] = [g.view.left - SHOVED, g.view.right + SHOVED];
     let i = 0;
     let j = 0;
     for (const row of ROWS) {

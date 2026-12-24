@@ -174,10 +174,12 @@ export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty
   return DIFFICULTIES.find((d) => d === kept) ?? "regular";
 }
 
-/** Whether somebody has played here before: a run was started or kept in this browser, or its first steps were shown. */
+/** What a browser somebody has played in holds: a run started or kept, the Tutorial gone through or left, the guide an earlier build had beside a first fight. */
+const PLAYED = [KEY.last, KEY.save, KEY.aside, KEY.past, KEY.lesson, "guide"] as const;
+/** Whether somebody has played here before. What a title keeps on the device by itself says nothing of it. */
 export function playedBefore(store: KeyValueStore, ns: Namespace): boolean {
   try {
-    return [KEY.last, KEY.save, KEY.aside, KEY.past, KEY.device, KEY.lesson, "guide"].some((k) => store.getItem(storageKey(ns, k)) !== null);
+    return PLAYED.some((k) => store.getItem(storageKey(ns, k)) !== null);
   } catch {
     return true;
   }

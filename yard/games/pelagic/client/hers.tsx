@@ -12,6 +12,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { DRAWERS } from "./drawers.ts";
+import { called } from "./meant.ts";
 import type { PgObs } from "./shape.tsx";
 import { ART, THING } from "./shape.tsx";
 
@@ -21,7 +22,7 @@ export type Beater = { readonly foe: string; readonly name: string };
 export type Own = { readonly card: string; readonly name: string };
 
 /** Her gang as a run ended with it: every follower of her deck, each as often as she had it. */
-export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.flatMap((c) => (cardOf(game, c.card)?.kind === "follower" ? [{ card: c.card as string, name: c.name }] : []));
+export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.flatMap((c) => (cardOf(game, c.card)?.kind === "follower" ? [{ card: c.card as string, name: called(c) }] : []));
 
 type Form = "desk" | "phone";
 /** How large one of hers is drawn and the room it keeps, how large she is, and how large who beat her is and how far off it hangs. */
@@ -104,6 +105,8 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
               <Art artKey={ART.crew(props.card)} w={w} h={h} fit="contain" />
             </span>
           </span>
+          {/* One practised has its + here too (the owner, 2026-12-24: mechanics/fall/say.ts `withPlus`). */}
+          {props.name.endsWith("+") && <span aria-hidden="true" className="display" style={{ position: "absolute", right: 0, top: -6, fontSize: 22, lineHeight: 1, color: "var(--game-glow)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink)" }}>+</span>}
         </span>
       </span>
     </span>

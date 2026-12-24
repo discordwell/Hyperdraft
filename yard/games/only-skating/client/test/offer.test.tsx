@@ -55,7 +55,7 @@ function cornerIn(state: GameState, [w, h]: readonly [number, number]): string {
   store.loadFixture(state as Shape["state"]);
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CornerLayer, { box: b.box, panel: null, inert: false })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CornerLayer, { box: b.box, panel: null, inert: false, fight: false })));
 }
 
 const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");

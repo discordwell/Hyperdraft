@@ -6,8 +6,10 @@ import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import { legalAction, legalActions } from "../../../../packages/core/src/index.ts";
 import type { Act } from "../../mechanics/types.ts";
 import { endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
+import { move, onCar } from "../../content/foes/rows.ts";
 import { fightWith, gameWith, inHand } from "../helpers/own-cards.ts";
-import { act, endTurn, fixture, play, read, trainIn } from "../helpers/train-fixture.ts";
+import { gameOfFoes } from "../helpers/own-foes.ts";
+import { act, edit, endTurn, fixture, play, read, trainIn } from "../helpers/train-fixture.ts";
 
 const hits = (n: number): Act => ({ do: "hit", n });
 const foeOf = (game: Game, s: GameState) => read(s, game).enc.enemies[0]!;
@@ -211,5 +213,54 @@ describe("Rivet Gun", () => {
     expect([took(s), took(one), took(two)]).toEqual([5, 10, 15]);
     expect(legalAction(fixture, two, `mech:train:lift:${hand[1]!}`)).not.toBeNull();
     expect(legalAction(fixture, play(two, hand[0]!, foe.uid).state, `mech:train:lift:${hand[1]!}`)).toBeNull();
+  });
+});
+
+// ---- a card that came back to the hand ------------------------------------------------------------------------------
+
+describe("Knuckle Coupler: every card that came back to your hand costs nothing to lay that turn", () => {
+  const game = gameWith({ rivet_gun: { cost: 0, played: [{ do: "destroy", who: "front", to: "hand" }] }, headbutt: { cost: 2, played: [hits(6)], coupled: [hits(2)] } }, { ash_pan: [{ do: "while", what: "freeBack" }], salt_lick: [{ do: "while", what: "freeLays", first: 1 }] });
+  const paid = (s: GameState, uid: number, on: number): number => energy(game, s) - energy(game, lay(game, s, uid, on));
+
+  it("one taken off a carriage lays for nothing, one that was in the hand costs what it did, and neither is any cheaper to play", () => {
+    const { s, hand, cars } = fightWith(game, { hand: ["rivet_gun", "headbutt"], cars: ["headbutt"], energy: 5, fittings: ["ash_pan"] });
+    const off = playsAsSaid(game, s, `play:${hand[0]!}`);
+    expect([paid(off, cars[0]!, 1), paid(off, hand[1]!, 1), inHand(game, off, cars[0]!).cost]).toEqual([0, 2, 2]);
+    // With the end of the turn it is the same price, whatever stands beside it in the payload.
+    const broke = edit(off, (es) => void (es.enc.player.energy = 2), game);
+    expect(legalAction(game, broke, `endTurn:${cars[0]!}@1,${hand[1]!}@2`)).not.toBeNull();
+    expect(legalAction(game, edit(off, (es) => void (es.enc.player.energy = 1), game), `endTurn:${cars[0]!}@1,${hand[1]!}@2`)).toBeNull();
+    const without = fightWith(game, { hand: ["rivet_gun"], cars: ["headbutt"], energy: 5 });
+    expect(paid(playsAsSaid(game, without.s, `play:${without.hand[0]!}`), without.cars[0]!, 1)).toBe(2);
+  });
+
+  it("takes no use of what makes the first lay free", () => {
+    const { s, hand, cars } = fightWith(game, { hand: ["rivet_gun", "headbutt"], cars: ["headbutt"], energy: 5, fittings: ["ash_pan", "salt_lick"] });
+    const off = playsAsSaid(game, s, `play:${hand[0]!}`);
+    const one = lay(game, off, cars[0]!, 1);
+    expect([energy(game, off) - energy(game, one), paid(one, hand[1]!, 2)]).toEqual([0, 0]);
+  });
+
+  it("is for that turn alone, and not for a card played and drawn again", () => {
+    const { s, hand, cars } = fightWith(game, { hand: ["rivet_gun"], cars: ["headbutt"], energy: 5, fittings: ["ash_pan"] });
+    const off = playsAsSaid(game, s, `play:${hand[0]!}`);
+    const foe = foeOf(game, off).uid;
+    const played = play(off, cars[0]!, foe, game).state;
+    const again = edit(played, (es) => {
+      es.enc.piles.discard = es.enc.piles.discard.filter((u) => u !== cars[0]);
+      es.enc.piles.hand.push({ uid: cars[0]!, paired: false });
+    }, game);
+    expect([paid(again, cars[0]!, 1), trainIn(off, game).turn.returned, trainIn(played, game).turn.returned]).toEqual([2, [cars[0]], []]);
+    expect(trainIn(endTurn(off, "", game).state, game).turn.returned ?? []).toEqual([]);
+  });
+
+  it("counts a carriage that burned up as the last turn ended, and one a foe took off in its turn", () => {
+    const { s, cars } = fightWith(game, { hand: [], cars: ["headbutt", "headbutt"], energy: 5, fittings: ["ash_pan"] });
+    const { state } = endsAsSaid(game, edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 1 }), game));
+    expect([trainIn(state, game).turn.returned, paid(state, cars[0]!, 1)]).toEqual([[cars[0]], 0]);
+    const own = gameWith({ brace: { coupled: [{ do: "on", hears: "lost", who: "self", then: [{ do: "return", who: "self", to: "hand" }] }] } }, { ash_pan: [{ do: "while", what: "freeBack" }] }, gameOfFoes({ own: { name: "Hand", role: "regular", hp: 60, data: { at: "alongside" }, cycle: [move("Bite", "fist", [onCar(9, "car:rear")])] } }, ["own"]));
+    const f = fightWith(own, { hand: [], cars: ["brace"], energy: 5, fittings: ["ash_pan"], foes: "second" });
+    const next = endsAsSaid(own, f.s).state;
+    expect([handOf(own, next).includes(f.cars[0]!), energy(own, next) - energy(own, lay(own, next, f.cars[0]!, 1))]).toEqual([true, 0]);
   });
 });

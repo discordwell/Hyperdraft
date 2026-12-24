@@ -146,7 +146,7 @@ function levelTo(n: Node, out: Node, t?: number): number {
 /** A recording world: the page's sound as a graph a test reads. `now` is the audio clock, moved by the test. */
 export class RecordingWorld implements AudioWorld {
   now = 0;
-  /** How many contexts the page made: none before its first press. */
+  /** How many contexts the page made: none before its first press, or one that waits for it (`GameAudio.early`). */
   contexts = 0;
   readonly started: Started[] = [];
   /** Every take the page drew, in order. */

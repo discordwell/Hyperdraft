@@ -166,6 +166,7 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   } finally {
     wiki?.drop();
   }
+  if (c.kind === "app") await (await import("../../packages/wiki/bin/entries.ts")).writeEntries(m, dist);
   const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
   for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);

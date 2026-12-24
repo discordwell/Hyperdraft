@@ -1,26 +1,30 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads (with where it stands: GoesOn.tsx), NEW RUN (which comes
-// first over a run that is won: going-on.ts), the first lesson for a game with one (game.ts `lesson`), SETTINGS, RULES for a
-// game with terms, and CREDITS for a game with credits. A save this build cannot load says why in one line; its profile is
-// kept.
+// sentence, the ways to begin (Starts.tsx: Continue with where the saved run stands, Regular, Hard, Tutorial), and under
+// them, smaller, what is no beginning: the ending of a run that is over, SETTINGS, RULES for a game with terms, and CREDITS
+// for a game with credits. A save this build cannot load says why in one line; its profile is kept.
+// A game that still has a new-run page of its own (game.ts `Views.newRun`) is led there by NEW RUN, in the place of
+// Regular and Hard.
 
 import type { ReactNode } from "react";
 import { PHONE } from "../theme/css.ts";
+import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
+import { SETTINGS_TIP, rulesTip, rulesWord } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
 import { openWiki } from "../wiki/store.ts";
-import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
-import { GoesOn } from "./GoesOn.tsx";
-import { goingOn } from "./going-on.ts";
+import { RecordNotice } from "./NewRun.tsx";
+import { StartButton, useStarts } from "./Starts.tsx";
+import { startsHere } from "./starts.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
-import { LESSON_LABEL, askLesson, lessonTip } from "../lesson/play.ts";
 
 /** The title's size on a phone, where the desk's 56 px would take a third of the page's height. */
 const PHONE_TITLE = 40;
+/** A control that begins nothing: quieter than the ways to begin. */
+const SMALL = { ...QUIET, fontSize: "inherit" } as const;
 
 /** `more`: controls of the game's own, after the shell's. `newRunSays` false: NEW RUN says nothing more when pointed at, for a game whose line under its name stands where that would open. */
 export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: false }) {
@@ -44,41 +48,45 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
       <LastRuns />
     </div>
   );
-  const going = goingOn(save);
-  const onward = going !== null && (
-    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
-      {going.label}
-      <GoesOn going={going} />
-    </TipButton>
-  );
+  const { onward, regular, hard, tutorial, ending } = useStarts();
   const newRun = { "data-control": "new-run", "data-move-on": "new-run", onClick: () => store.send({ kind: "newRunPage" }), children: "NEW RUN" };
-  const controls = (
-    <div className="col" style={{ gap: phone ? PHONE.gap : 10, alignItems: "stretch", minWidth: 240, marginTop: phone ? 0 : 12 }}>
-      {going?.first === true && onward}
-      {props.newRunSays === false ? <button type="button" {...newRun} /> : <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} {...newRun} />}
-      {going?.first === false && onward}
-      {!phone && past}
-      {store.game.lesson !== undefined && (
-        <TipButton words={lessonTip(store)} data-control="lesson" onClick={() => askLesson(store)}>
-          {LESSON_LABEL}
-        </TipButton>
+  const begins = (
+    <div className="col" data-region="starts" style={{ gap: phone ? PHONE.gap : 10, alignItems: "stretch", width: phone ? 340 : 440 }}>
+      {onward !== null && <StartButton way={onward} style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", padding: phone ? "4px 12px" : "10px 16px" }} />}
+      {startsHere(store) ? (
+        <>
+          <StartButton way={regular} />
+          <StartButton way={hard} />
+        </>
+      ) : props.newRunSays === false ? (
+        <button type="button" {...newRun} />
+      ) : (
+        <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} {...newRun} />
       )}
-      <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+      {tutorial !== null && <StartButton way={tutorial} />}
+    </div>
+  );
+  const rest = (
+    <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", fontSize: "var(--fs-md)" }}>
+      {ending !== null && <StartButton way={ending} style={SMALL} />}
+      <TipButton words={SETTINGS_TIP} data-control="settings" style={SMALL} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
       {words.terms !== undefined && (
-        <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
-          RULES
+        <TipButton words={rulesTip(store.game)} data-control="rules" style={SMALL} onClick={() => openWiki()}>
+          {rulesWord(store.game)}
         </TipButton>
       )}
       {(words.credits ?? []).length > 0 && (
-        <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>
+        <TipButton words={CREDITS_TIP} data-control="credits" style={SMALL} onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>
           CREDITS
         </TipButton>
       )}
       {props.more}
     </div>
   );
+  // Read before the first run begins, for a browser that has recorded none (as one game had it first).
+  const notice = startsHere(store) && <RecordNotice holds style={phone ? { textAlign: "left" } : undefined} />;
   const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
   // On a phone, held landscape: the title, its hook and any word on the save at the left, the controls in a column at
   // the right, so the page is two short columns and not one tall one.
@@ -90,16 +98,23 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
           {hook}
           {past}
           {stale}
+          {notice}
         </div>
-        {controls}
+        <div className="col" style={{ gap: PHONE.gap, width: 340, flex: "none" }}>
+          {begins}
+          {rest}
+        </div>
       </div>
     );
   return (
     <div data-region="title" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: 24, textAlign: "center" }}>
       <h1 style={{ fontSize: "var(--fs-title)", lineHeight: 1 }}>{words.title}</h1>
       {hook}
-      {controls}
+      {begins}
+      {rest}
+      {past}
       {stale}
+      {notice}
     </div>
   );
 }

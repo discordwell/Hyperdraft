@@ -1,0 +1,12 @@
+{
+  "//": "The opening's two scenes in three (render.ts draws them). three and its types come from the shell's package, as the client's do: pnpm hoists nothing to yard/node_modules.",
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "paths": { "three": ["../../../../packages/shell/node_modules/@types/three"], "three/examples/*": ["../../../../packages/shell/node_modules/@types/three/examples/*"] }
+  },
+  "include": ["**/*.ts"]
+}

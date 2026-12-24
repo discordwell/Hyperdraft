@@ -95,7 +95,7 @@ function readPage(page: Page): Promise<Shown> {
         // The scry panel shows every card at once (BRIEF 5.12), its new ones counted «+N» (ScryPanel's Count "new").
         remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
       };
-    } else if (screen !== "title" && screen !== "newRun") {
+    } else if (screen !== "title" && screen !== "tellers") {
       // A card at the desk is picked up first; its key is on the press that upgrades it.
       out["keys"] = all("[data-action-key]:not([disabled]), [data-pick-up]")
         .map((e) => e.dataset["actionKey"] ?? e.dataset["pickUp"]!)

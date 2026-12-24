@@ -35,7 +35,7 @@
     {
       "id": "train.leaves",
       "by": "train",
-      "text": "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless a card put it in your hand or the hook holds it.",
+      "text": "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless it burned up, a card put it in your hand, or the hook holds it.",
       "kind": "pile",
       "examples": [
         "loose-comes-round",
@@ -122,7 +122,7 @@
     {
       "id": "train.highball",
       "by": "train",
-      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder into your next hand for every two carriages that activated in it, rounded up.",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It drops one Cinder into your ash pan for every carriage that activated in it.",
       "kind": "exact",
       "examples": [
         "highball-runs-all",
@@ -141,7 +141,7 @@
     {
       "id": "train.alight",
       "by": "train",
-      "text": "An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed, and every foe takes 3 damage. Setting it alight again changes nothing.",
+      "text": "An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed and deals 3 damage to every foe, and its card comes back to your hand as the turn after starts. Setting it alight again changes nothing.",
       "kind": "exact",
       "examples": [
         "alight-twice"
@@ -314,13 +314,30 @@
     {
       "id": "ash.throw",
       "by": "ash",
-      "text": "A highball throws one Cinder for every 2 carriages that activated in it, rounded up. They land on top of your draw pile at the start of your next turn, before you draw.",
+      "text": "A Highball drops one Cinder into your ash pan for every carriage that activated in it.",
+      "kind": "exact",
+      "examples": [
+        "cinders-in-pan"
+      ]
+    },
+    {
+      "id": "ash.shuffle",
+      "by": "ash",
+      "text": "When you shuffle your discard pile into your draw pile, every Cinder in your ash pan goes in with it. With no discard pile there is no shuffle, and they stay in the pan.",
       "kind": "pile",
       "examples": [
-        "cinders-on-top",
-        "cinders-shuffle"
+        "pan-shuffled-in"
       ],
-      "shuffle": "cinders-shuffle"
+      "shuffle": "pan-shuffled-in"
+    },
+    {
+      "id": "ash.hand",
+      "by": "ash",
+      "text": "What burns, counts, discards or plays Cinders takes those in your hand first, then those in your ash pan.",
+      "kind": "exact",
+      "examples": [
+        "pan-after-hand"
+      ]
     },
     {
       "id": "ash.burn",
@@ -343,7 +360,7 @@
     {
       "id": "ash.apart",
       "by": "ash",
-      "text": "The ash never touches the train: it costs you cards in your next hand and health, never a carriage, Heat or Drag.",
+      "text": "The ash never touches the train: it costs you cards you would have drawn and health, never a carriage, Heat or Drag.",
       "kind": "behaviour",
       "examples": [
         "ash-apart"
@@ -452,14 +469,18 @@
     },
     {
       "n": 10,
-      "text": "A highball's Cinders, one for every two carriages that ran in it, rounded up, are on top of the next draw. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+      "text": "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
       "rules": [
         "ash.throw",
+        "ash.shuffle",
+        "ash.hand",
         "ash.burn",
         "ash.gone"
       ],
       "examples": [
-        "cinders-on-top",
+        "cinders-in-pan",
+        "pan-shuffled-in",
+        "pan-after-hand",
         "cinder-burns",
         "cinders-gone"
       ]

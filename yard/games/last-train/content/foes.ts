@@ -1,6 +1,7 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
-// Regular's are made from them here (`regularOf`): 15% less health, and 1 less on each hit in Act 1, 10% less in Act 2
-// and 15% less in Act 3. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
+// Regular's are made from them here (`regularOf`): 15% less health, and on each hit 1 less in Act 1, 10% less in Act 2 and
+// 15% less in Act 3. The bosses of Acts 2 and 3 have shares of their own (`REGULAR.boss`). A foe's definition carries both,
+// so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
 //
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
 
@@ -46,42 +47,52 @@ export const PRESS = 6;
 /** Every foe at Hard's numbers. */
 export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
-/** Regular's share of a foe's health on Hard, and of each of its hits by act, in ten thousandths. A hit is always at least 1 less than Hard's, and in Act 1 it is that. */
-const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 } } as const;
+/**
+ * Regular's share of a foe's health on Hard, and of each of its hits, in ten thousandths: by act, and for the bosses of
+ * Acts 2 and 3. A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares, and again with
+ * only their hits less, the two bosses took from Regular more than one in four of the runs it had won (24 and 18 runs,
+ * 2026-12-23). At the Devil's share the Company Town cost less than the hard fights before it, and a boss is never lighter
+ * than those: it has half of what that share took off it back (24 runs: 15 health where it cost 7, and none ended there).
+ */
+const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 7500, hitBps: 7000 } } } as const;
 
-const regularHp = (hp: number): number => Math.round((hp * REGULAR.hpBps) / 10000);
-const regularHit = (n: number, act: ActNo): number => Math.max(1, Math.min(n - 1, Math.round((n * REGULAR.hitBps[act]) / 10000)));
+/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and the models the Town builds. */
+type Share = { readonly hpBps: number; readonly hitBps: number };
+const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
+const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
+const regularHit = (n: number, { hitBps }: Share): number => Math.max(1, Math.min(n - 1, Math.round((n * hitBps) / 10000)));
 
 /** The words to the train whose number is one hit of the foe's. A number for each of something (`bill`, `pack`) stands as it is on both: the least off would halve it. */
 const HITS: readonly TrainEnemyEv[] = ["town", "kick", "call"];
 
 /** A move on Regular: each hit less; Block, Drag and Strength as they are. */
-const regularMove = (m: Move, act: ActNo): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: regularHit(d.hit, act) } : "train" in d && HITS.includes(d.train) ? { ...d, n: regularHit(d.n ?? 0, act) } : d)) });
+const regularMove = (m: Move, share: Share): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: regularHit(d.hit, share) } : "train" in d && HITS.includes(d.train) ? { ...d, n: regularHit(d.n ?? 0, share) } : d)) });
 
 /** Another foe a foe brings or becomes, on Regular. */
-const regularOther = <T extends { readonly hp: number }>(other: T): T => ({ ...other, hp: regularHp(other.hp) });
+const regularOther = <T extends { readonly hp: number }>(other: T, share: Share): T => ({ ...other, hp: regularHp(other.hp, share) });
 
 /** A foe's train data on Regular. */
-function regularData(d: FoeData, act: ActNo): FoeData {
+function regularData(d: FoeData, share: Share): FoeData {
   const { town, calls, then } = d;
   return {
     ...d,
-    ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp), step: regularHp(town.step), shell: regularHit(town.shell, act) } }),
-    ...(calls === undefined ? {} : { calls: regularOther(calls) }),
-    ...(then === undefined ? {} : { then: regularOther(then) }),
+    ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp, share), step: regularHp(town.step, share), shell: regularHit(town.shell, share) } }),
+    ...(calls === undefined ? {} : { calls: regularOther(calls, share) }),
+    ...(then === undefined ? {} : { then: regularOther(then, share) }),
   };
 }
 
 /** A foe on Regular, from its numbers on Hard. */
 export function regularOf(f: Foe): Foe {
   const [head, ...rest] = f.cycle;
+  const share = shareOf(f);
   return {
     ...f,
-    hp: regularHp(f.hp),
-    data: regularData(f.data, f.act),
-    ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, f.act) }),
-    ...(f.first === undefined ? {} : { first: regularMove(f.first, f.act) }),
-    cycle: [regularMove(head, f.act), ...rest.map((m) => regularMove(m, f.act))],
+    hp: regularHp(f.hp, share),
+    data: regularData(f.data, share),
+    ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, share) }),
+    ...(f.first === undefined ? {} : { first: regularMove(f.first, share) }),
+    cycle: [regularMove(head, share), ...rest.map((m) => regularMove(m, share))],
   };
 }
 

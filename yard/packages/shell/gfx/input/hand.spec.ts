@@ -3,7 +3,8 @@
 // (the client template's `fight-hand-15`). Every card is in sight by its spine, its cost and its glyph, with no word of a
 // card cut; its whole face, name and text, is shown when it is pointed at, focused by the keys or touched; and each is
 // playable by Enter once focused but never by repeated touches. The words at rest and the covered controls
-// are read off the same page. A game that scripts no such frame skips it.
+// are read off the same page. A game that scripts no such frame skips it, and so does one whose rules deal no hand so large
+// and which draws its cards otherwise than by their spines (a classic's hand of ten lines of words, 2026-12-23).
 
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
@@ -47,6 +48,24 @@ const handCards = (page: Page) =>
       .map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? "", spine: el.matches("[data-card-spine]") || el.querySelector("[data-card-spine]") !== null })),
   );
 
+/**
+ * Whether the fan of spines is none of this game's: its rules let a hand hold fewer cards than these fifteen, as the
+ * observation states it (core observe.ts `handCap`, wherever in the game's own observation the fight stands), and no card
+ * of theirs is drawn by its spine. A game that does draw spines is read here whatever its rules allow.
+ */
+async function drawsNoFan(page: Page, cards: Awaited<ReturnType<typeof handCards>>): Promise<boolean> {
+  if (cards.some((c) => c.spine)) return false;
+  const most = await page.evaluate(() => {
+    const at = (v: unknown): number | null => {
+      if (typeof v !== "object" || v === null) return null;
+      const cap = (v as { readonly handCap?: unknown }).handCap;
+      return typeof cap === "number" ? cap : Object.values(v).reduce<number | null>((found, x) => found ?? at(x), null);
+    };
+    return at((window as unknown as Win).__yard.observation());
+  });
+  return most !== null && most < cards.length;
+}
+
 /** The card shown whole over the row now, by its name, or null. */
 const peekName = (page: Page) => page.evaluate(() => document.querySelector('[data-peek] [data-card]')?.getAttribute("data-card") ?? null);
 
@@ -58,14 +77,17 @@ for (const size of SIZES) {
     test.skip(!(await bigHand(page)), "the game scripts no hand of fifteen");
     const cards = await handCards(page);
     expect(cards).toHaveLength(15);
+    test.skip(await drawsNoFan(page, cards), "the game's hand holds fewer than fifteen, and is no fan of spines");
     // Every card but the last is drawn by its spine; each has a point in sight a pointer presses.
     expect(cards.slice(0, -1).every((c) => c.spine)).toBe(true);
     for (const c of cards) expect(await seenPoint(page, `[data-zone="hand"] [data-card-uid="${c.uid}"]`), `card ${c.uid}`).not.toBeNull();
     const read = await page.evaluate(collectFacts, { png: null });
     const f = { ...read, version: 2, frame: { id: "fight-hand-15", tags: [], hash: "" }, size: { w: size.width, h: size.height }, build: "" } as FrameFacts;
-    // No word of a card is cut or covered at rest, and the fight's words stay within the owner's budget.
+    // No word of a card is cut or covered at rest, and the fight's words stay within the owner's budget. The cards' own names
+    // are beside it: he asked for each in sight where cards cover each other ("cost, name, picture", 2026-12-23).
     expect(f.text.filter((t) => t.kind === "cards" && (t.clip !== "none" || t.inkCut === true || t.over !== null)).map((t) => t.text)).toEqual([]);
-    expect(fightWords(f).length).toBeLessThanOrEqual(fightBudget());
+    const names = new Set(cards.map((c) => c.name));
+    expect(fightWords({ ...f, text: f.text.filter((t) => t.kind !== "cards" || !names.has(t.text)) }).length).toBeLessThanOrEqual(fightBudget());
     // Every card's edge is its own: in reach, nothing but its row over it.
     for (const c of f.cards.filter((x) => x.zone === "hand")) expect(c.edge.own, `card ${c.uid}`).toBe(true);
     expect(covered(f)).toEqual([]);
@@ -77,6 +99,7 @@ for (const size of SIZES) {
     await page.setViewportSize(size);
     test.skip(!(await bigHand(page)), "the game scripts no hand of fifteen");
     const cards = await handCards(page);
+    test.skip(await drawsNoFan(page, cards), "the game's hand holds fewer than fifteen, and is no fan of spines");
     const sel = (uid: number) => `[data-zone="hand"] [data-card-uid="${uid}"]`;
     // Pointed at: its whole face over the row, by its name.
     for (const c of cards.slice(0, -1)) {

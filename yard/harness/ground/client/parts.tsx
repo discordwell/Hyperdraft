@@ -11,6 +11,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { WAY, words } from "../content/words.ts";
@@ -43,7 +44,6 @@ export const Gold = (props: { readonly n: number | string; readonly size?: numbe
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model;
   if (o === null || v === null) return null;
-  const open = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H }}
@@ -54,15 +54,12 @@ export function Bar(props: Props) {
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }
-      right={
-        <>
-          <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} cards`, line: "Every card you own." }} />
-          <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: WAY.name, line: "Every stop, and the ways between them." }} />
-        </>
-      }
     />
   );
 }
+
+/** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). */
+export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0 }} map={{ tip: { title: WAY.name, line: "Every stop, and the ways between them." } }} />;
 
 /** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
 function Fitted(props: { readonly room: number; readonly children: ReactNode }) {

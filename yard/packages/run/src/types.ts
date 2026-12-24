@@ -72,7 +72,7 @@ export type Face<U extends Use = Use> = {
 
 export type Card<U extends Use = Use> = Face<U> & {
   readonly rarity: Rarity;
-  /** The deck it belongs in: offers show what a deck has least of. */
+  /** The deck it belongs in: an offer shows one of what the deck has least of, or most of (`offers.leans`). */
   readonly build: string;
   /** What this card does that no other card does: for whoever adds the next one. */
   readonly job?: string;

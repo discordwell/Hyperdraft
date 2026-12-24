@@ -10,21 +10,27 @@ import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
-import { withRun } from "../session/past.ts";
+import { withRun, withoutRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
+import type { WayList } from "../session/lines.ts";
+import { endsWith, linesOf, stepLines } from "../session/lines.ts";
+import type { Leads } from "../session/stood.ts";
+import { stoodAt } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
+import type { FightKept } from "../lookback/kept.ts";
 import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import { CLEARS } from "../stage/timing.ts";
+import { playLesson } from "../lesson/play.ts";
 import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
+import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
-import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
 import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -33,6 +39,8 @@ import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
 export const INTRO_OPEN = "the introduction is drawn over the page";
+/** Why nothing is done while the way back shows an earlier moment (`peek`). */
+const ONLY_SHOWN = "the page is only shown";
 export const COACHED_OVER = "the lesson is over";
 
 /** SPEC §6.10: how long controls that commit ignore presses once a replay the player did not start is over, or once the page it led to stands or the player last hurried it. */
@@ -40,6 +48,9 @@ export const INERT_MS = 300;
 
 /** How long a replay waits at most for its scene (`Views.waits`), in ms: a stage that never draws never stops a fight. */
 export const WAIT_MOST_MS = 12_000;
+
+/** How long a page that has nothing else to do steps an older part of a run again at a time, in ms: under one frame. */
+const RECALL_MS = 8;
 
 /** The shell's drawer: the game's are named by the game (Views.drawers). */
 export const SETTINGS_DRAWER = "settings";
@@ -108,8 +119,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
   readonly letGo?: EffectsOptions["letGo"];
-  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts). None: it is drawn, and no more. */
-  readonly undone?: (draw: () => void) => void;
+  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts), or, a whole `turn` taken back, the hands of both. None: it is drawn, and no more. */
+  readonly undone?: (draw: () => void, turn: boolean) => void;
   /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
   readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
@@ -135,6 +146,10 @@ function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknow
 
 /** How a run comes to where it begins (Engine.begins). */
 type Opening<G extends GameShape> = ReturnType<NonNullable<GameClient<G>["engine"]["begins"]>>;
+
+/** The seed of the Tutorial's one fight, and how many steps of a run are gone at most to come to it. */
+const TUTORIAL_SEED = 1;
+const TUTORIAL_STEPS = 60;
 
 type OnBoards = {
   readonly now: BoardsNow;
@@ -189,8 +204,6 @@ export class Store<G extends GameShape> {
   private introAt = 0;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
-  /** The lesson opens once the introduction of the run just begun is closed. */
-  private boardsNext = false;
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
@@ -230,12 +243,16 @@ export class Store<G extends GameShape> {
   /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
   private keptOn: string | null = null;
   /**
-   * The game's slice as it stood before each step an undo can take back, by the session's undo frame (index n: the
-   * frame the session's depth n + 1 stands on); a hole where the session's frame came from a save. An undo brings the
-   * page back as it stood: a game's opening scene of a fight, gone through, came back over the page when its first
-   * play was undone, since the play's `onStep` had counted no picture of it seen (2026-12-19).
+   * The game's slice and `keptOn` as they stood when each moment one can go back to was left, by its observation; none for a
+   * moment that came from a save. Going back brings the page back as it stood: a game's opening scene of a fight, gone
+   * through, came back over the page when its first play was undone, since the play's `onStep` had counted no picture of it
+   * seen (2026-12-19).
    */
-  private undoLocals: (LocalOf<G> | undefined)[] = [];
+  private readonly stood = new WeakMap<object, { readonly local: LocalOf<G>; readonly keptOn: string | null }>();
+  /** The page was gone back to, or forward to again, and no step was taken since (ShellState.back). */
+  private back = false;
+  /** Counts the times one went back or forward to another page or fight (ShellState.jump). */
+  private jumps = 0;
   /**
    * What the replay playing waits for (`ReplayerDeps.held`): the player, at a panel that holds it (`Views.over`), or the
    * scene (`Views.waits`), and since when.
@@ -257,6 +274,8 @@ export class Store<G extends GameShape> {
   /** The run last started, until its first step: how it comes to where it begins (Engine.begins). */
   private opens: { readonly session: Session<G>; readonly begins: () => Opening<G> } | null = null;
   private clearing = false;
+  /** Whether the run on the page is one he took up again. */
+  private resumed = false;
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
   /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
@@ -287,20 +306,21 @@ export class Store<G extends GameShape> {
       cues: deps.game.cues,
       obs: () => this.session?.obs() ?? null,
       motion: () => this.settings.motion,
-      held: () => this.held(),
+      held: (due) => this.held(due),
       strict: deps.strict,
     });
     this.replayer.setSpeed(this.settings.speed);
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    const { handMoves, numbers } = this.game;
+    const { handMoves, numbers, stamps } = this.game;
     this.fx = new Effects(this.replayer, deps.clock, {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
       ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits }),
       ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
+      ...(stamps === undefined ? {} : { stamps }),
     });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
@@ -316,9 +336,20 @@ export class Store<G extends GameShape> {
     return box !== null && box.sending && !box.started;
   }
 
-  /** The difficulty the new-run page opens on: what the player started last in this browser, Regular for someone new. */
+  /** Whether this page records runs at all, the switch aside: whether a title has the line about it. */
+  get records(): boolean {
+    return this.deps.runlog?.sends === true;
+  }
+
+  /** The difficulty that is lit, or that a new-run page opens on: the one it was asked for, else what the player started last in this browser, Regular for someone new. */
   get lastDifficulty(): Difficulty {
-    return this.dealsOpen ? "hard" : this.last;
+    return this.dealsOpen ? "hard" : (this.asked ?? this.last);
+  }
+
+  /** Whether somebody has played the game in this browser (session/save.ts `playedBefore`). */
+  get played(): boolean {
+    const { storage } = this.deps;
+    return this.pastNow.last.length > 0 || (storage !== null && playedBefore(storage, this.game.ns));
   }
 
   // -------------------------------------------------------------------------
@@ -356,10 +387,17 @@ export class Store<G extends GameShape> {
     if (s === null || !s.over()) return null;
     const step = this.lastCommitted?.ended == null ? null : this.lastCommitted;
     const end = s.runKept()?.end ?? null;
-    const won = step !== null ? step.ended === "won" : s.isWon() ? true : null;
+    const won = step !== null ? step.ended === "won" : s.isWon() ? true : s.mode === "run" || s.lostFight() !== null ? false : null;
     const { where, by } = this.said(s.obs(), step);
     // Nothing beat a run that was won, whatever last hit him in it.
     return { won, where, by: won === true ? null : by, end };
+  }
+
+  /** The fight the run on the page was lost in, or with none on it the last run (lookback/kept.ts): what "Why did I lose?" is asked about. Null for a run that goes on, or ended otherwise. */
+  lostFight(): FightKept<G> | null {
+    if (this.session !== null) return this.session.lostFight();
+    const now = this.slot.env?.fights?.now ?? null;
+    return now?.lost === true ? now : null;
   }
 
   /**
@@ -393,13 +431,17 @@ export class Store<G extends GameShape> {
   /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
   private opensOnFight(state: G["state"]): boolean {
     try {
-      const { engine, slice, views } = this.game;
-      const obs = engine.observe(state);
-      const shell = this.shellState();
-      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
+      return this.isFight(this.game.engine.observe(state), state);
     } catch {
       return false;
     }
+  }
+
+  /** Whether the page an observation is drawn on is a fight. */
+  private isFight(obs: ObsOf<G>, state: G["state"] | null): boolean {
+    const { engine, slice, views } = this.game;
+    const shell = this.shellState(), view = state === null ? null : engine.present(state);
+    return views.route(slice.model({ obs, shown: obs, view, legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
   }
 
   /** The run's first fight has begun once a page of it is a fight: from there, leaving the run for a new one loses it. */
@@ -430,6 +472,8 @@ export class Store<G extends GameShape> {
   page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
+  /** The press that turned the page as it last turned, or null where it turned by itself (ui/kept-press.ts). */
+  turnedBy: PressAt | null = null;
   /** The box the pages are drawn in (App.tsx), null before the first. */
   box: DesignBox | null = null;
   /** The page that goes stands there until what the next one needs is here (`GameClient.needs`): a click on it goes nowhere, a key's too. */
@@ -480,16 +524,16 @@ export class Store<G extends GameShape> {
     writeTold(this.deps.storage, this.game.ns, this.pictures);
   }
 
-  /** Whether pictures of the story went by here, which asking for the guide or the lesson again brings back (`tellAgain`). */
+  /** Whether pictures of the story went by here, which asking for the story again brings back (`readStory`). */
   get tells(): boolean {
     return this.pictures.size > 0;
   }
 
-  /** Asked for the guide or the lesson again: the pictures of the story's way come again too. */
-  tellAgain(): void {
+  /** Asked for the story before a run: it is read now, and the pictures on its way come again too. */
+  readStory(): void {
     this.pictures = NOTHING_TOLD;
     writeTold(this.deps.storage, this.game.ns, this.pictures);
-    this.emit();
+    this.openIntro();
   }
 
   /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
@@ -518,15 +562,15 @@ export class Store<G extends GameShape> {
   }
 
   /** Reads whether the replay waits now, and tells the page when that changed. */
-  private held(): boolean {
-    const now = this.waitsFor();
+  private held(due: boolean): boolean {
+    const now = this.waitsFor(due);
     if (now === (this.wait?.for ?? null)) return now !== null;
     this.wait = now === null ? null : { for: now, since: this.deps.clock.now() };
     queueMicrotask(() => this.emit());
     return now !== null;
   }
 
-  private waitsFor(): "panel" | "scene" | null {
+  private waitsFor(due: boolean): "panel" | "scene" | null {
     if (this.screen !== "game" || this.session === null) return null;
     const m = this.modelNow();
     if (this.game.views.over(m)?.holds === true) return "panel";
@@ -544,7 +588,7 @@ export class Store<G extends GameShape> {
       const at = this.stoodAt.get(id);
       return at === undefined ? null : now - at;
     };
-    return waits(m, { stood, hurried: this.hurried }) ? "scene" : null;
+    return waits(m, { stood, hurried: this.hurried, due }) ? "scene" : null;
   }
 
   private shellState(): ShellState {
@@ -559,6 +603,11 @@ export class Store<G extends GameShape> {
       status: this.status,
       announce: this.announce,
       undoDepth: s?.undoDepth() ?? 0,
+      aheadDepth: s?.aheadDepth() ?? 0,
+      free: s?.difficulty === "regular",
+      back: this.back || this.peeked !== null,
+      ...(this.wayOpen === null ? {} : { way: true }),
+      jump: this.jumps,
       settings: this.settings,
       save: this.slot.view,
       saveError: s?.saveError ?? null,
@@ -570,26 +619,49 @@ export class Store<G extends GameShape> {
       introAt: this.intro === null ? 0 : this.introAt,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
+      ...(this.hurried ? { hurried: true } : {}),
       told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
     };
   }
 
   private build(): Snapshot<G> {
     const shell = this.shellState();
-    const obs = this.session?.obs() ?? null;
+    if (this.peeked !== null) {
+      const { obs } = this.peeked, legal = this.game.engine.legal(obs);
+      return { shell, model: this.modelNow(shell), obs, legal, offered: legal, shown: obs };
+    }
+    const obs = this.standsOn();
     return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], offered: this.offered(), shown: this.shownObs ?? obs };
   }
 
   /** What the page that stands offers. */
   private offered(): readonly Legal<G>[] {
-    return this.leftWith ?? this.session?.legal() ?? [];
+    const obs = this.session?.obs() ?? null;
+    const left = this.game.slice.turned?.({ obs, shown: this.shownObs ?? obs, local: this.local }) === true ? null : this.leftWith;
+    return left ?? this.session?.legal() ?? [];
+  }
+
+  /** Whether the lesson's step has ended its fight: what comes after that is no board of the lesson, and never shown. */
+  private offBoard(obs: ObsOf<G>): boolean {
+    return this.under !== null && this.boardStands?.(obs) === false;
+  }
+
+  /** The observation the page draws: the newest, or the lesson's last board where its fight is over. */
+  private standsOn(): ObsOf<G> | null {
+    const obs = this.session?.obs() ?? null;
+    return obs !== null && !this.replayer.busy() && this.offBoard(obs) ? this.shownObs : obs;
   }
 
   /** The game's model of this moment. */
   private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
-    const obs = this.session?.obs() ?? null;
+    if (this.peeked !== null) {
+      const { obs, view, local } = this.peeked;
+      return this.game.slice.model({ obs, shown: obs, view, legal: this.game.engine.legal(obs), local, shell, profile: this.profileNow() });
+    }
+    const obs = this.standsOn();
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal: this.offered(), local: this.local, shell, profile: this.profileNow() });
+    const turnAt = this.session?.turnAt() ?? null;
+    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal: this.offered(), local: this.local, shell, profile: this.profileNow(), ...(turnAt === null ? {} : { turnAt }) });
   }
 
   // -------------------------------------------------------------------------
@@ -607,6 +679,14 @@ export class Store<G extends GameShape> {
 
   isLegal(key: string): boolean {
     return this.session?.isLegal(key) ?? false;
+  }
+
+  /**
+   * Whether this action is a play of the fight on the page that UNDO could take back, were it taken now: a finger's slow
+   * press on such a one still presses it (ui/Tip.tsx `slowPress`). A stop's choice can be taken back too, and is asked about.
+   */
+  putsDown(key: string): boolean {
+    return this.pageNow() === "fight" && (this.session?.takesBack(key) ?? false);
   }
 
   /** The run's seed, once the run is over (§7.8). */
@@ -644,6 +724,8 @@ export class Store<G extends GameShape> {
 
   /** Every press a view makes. `act` returns the refusal reason, "skipped" or "inert", or null when it was taken. */
   send = (input: Input<MsgOf<G>>): string | null => {
+    // A moment shown from the way back is a picture: what its page would do as it comes is not done.
+    if (this.peeked !== null && input.kind !== "undo" && input.kind !== "redo") return ONLY_SHOWN;
     switch (input.kind) {
       case "act":
         return this.press(input.key);
@@ -661,12 +743,22 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
-        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it).
-        if (this.interceptsInput() || this.tried()) {
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it), but where the
+        // step that plays can be taken back UNDO does it: a thing bought, and on Regular a foe's turn too.
+        if (this.tried() || (this.interceptsInput() && !this.undoesNow())) {
           this.skip();
           return "skipped";
         }
         return this.undo() ? null : "nothing to undo";
+      case "redo":
+        if (this.interceptsInput()) return "skipped";
+        return this.redo() ? null : "nothing ahead";
+      case "turnBack":
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
+        return this.turnBack() ? null : "no turn to take back";
       case "cancel":
         this.cancel();
         return null;
@@ -698,7 +790,7 @@ export class Store<G extends GameShape> {
         this.toTitle();
         return null;
       case "newRunPage":
-        this.openNewRun();
+        this.openNewRun(input.difficulty);
         return null;
     }
   };
@@ -707,6 +799,7 @@ export class Store<G extends GameShape> {
   press(key: string): string | null {
     const s = this.session;
     if (s === null) return NO_LONGER_POSSIBLE;
+    if (this.peeked !== null) return ONLY_SHOWN;
     if (this.interceptsInput() || this.tried()) {
       this.skip();
       return "skipped";
@@ -727,7 +820,7 @@ export class Store<G extends GameShape> {
       this.replayer.finish();
     }
     const page = this.pageNow(), had = s.legal();
-    const r = s.act(key);
+    const r = s.act(key, this.game.slice.holds?.(this.modelNow()) ?? null);
     if (!r.ok) {
       this.status = r.reason;
       this.emit();
@@ -754,12 +847,10 @@ export class Store<G extends GameShape> {
     if (this.opens?.session === this.session) this.opens = null;
     this.lastCommitted = c;
     this.changedAt = this.deps.clock.now();
+    this.back = false;
+    this.leaves(c.before);
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
-    const depth = this.session?.undoDepth() ?? 0;
-    if (depth === 0) this.keptOn = this.pageNow();
-    // The slice before this step, beside the session's frame of it, for an undo of it to bring back.
-    this.undoLocals = this.undoLocals.slice(0, Math.max(0, depth - 1));
-    if (depth > 0) this.undoLocals[depth - 1] = this.local;
+    if (this.session?.undoDepth() === 0) this.keptOn = this.pageNow();
     this.status = null;
     this.announce = c.lines;
     this.shownObs = c.before;
@@ -771,15 +862,23 @@ export class Store<G extends GameShape> {
     this.waited = false;
     this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
-    const s = this.session;
-    // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
-    if (c.ended !== null && s !== null && s.mode === "run" && s.runKept()?.end === undefined && this.counts(s.variant())) {
-      const difficulty = s.runKept()?.difficulty ?? this.last;
-      const { where, by } = this.said(c.after, c);
-      s.keepRun(difficulty, { end: this.remember({ won: c.ended === "won", difficulty, where, by: c.ended === "won" ? null : (by?.name ?? null) }) });
-    }
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
+    this.countEnd(c);
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: (e: EventOf<G>) => this.game.engine.closesChunk([e]) } : {}) });
     this.emit();
+  }
+
+  /** Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too. */
+  private countEnd(c: Committed<G>): void {
+    const s = this.session;
+    if (c.ended === null || s === null || s.mode !== "run" || s.runKept()?.end !== undefined || !this.counts(s.variant())) return;
+    const difficulty = s.runKept()?.difficulty ?? this.last;
+    const { where, by } = this.said(c.after, c);
+    s.keepRun(difficulty, { end: this.remember({ won: c.ended === "won", difficulty, where, by: c.ended === "won" ? null : (by?.name ?? null) }) });
+  }
+
+  /** The page is left as it stands now: going back to this moment brings it so. */
+  private leaves(obs: ObsOf<G> | null): void {
+    if (typeof obs === "object" && obs !== null) this.stood.set(obs, { local: this.local, keptOn: this.keptOn });
   }
 
   private onCue(d: Delivered<EventOf<G>>): void {
@@ -809,7 +908,7 @@ export class Store<G extends GameShape> {
     session.ready();
     this.changedAt = this.deps.clock.now();
     this.show(session.obs());
-    this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
+    this.local = this.game.slice.onSettle?.(this.shownObs ?? session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
     // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start. One that led to another
     // page has shown it for as long already. Regression (2026-12-23): a press 0.3 to 0.6 s after a page came did nothing.
@@ -819,9 +918,9 @@ export class Store<G extends GameShape> {
     this.noteFight();
   }
 
-  /** The page is drawn from here on from this observation, the newest. */
+  /** The page is drawn from here on from this observation, the newest, but where a lesson's last board stays. */
   private show(obs: ObsOf<G> | null): void {
-    this.shownObs = obs;
+    if (obs === null || !this.offBoard(obs)) this.shownObs = obs;
     this.leftWith = null;
   }
 
@@ -886,7 +985,7 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
-  /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
+  /** Esc: close a drawer first, then let go of what a view holds, then leave the Tutorial, then end a replay. Never skips a choice. */
   cancel(): void {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
     if (this.intro !== null) return this.closeIntro();
@@ -895,8 +994,7 @@ export class Store<G extends GameShape> {
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
-    // Out of the first lesson at any moment of it, a turn that plays too, as by its own Skip.
-    else if (this.under !== null) return this.saying?.buttons.find((b) => b.is === "skip")?.go();
+    else if (this.leaveTutorial()) return;
     else if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
@@ -910,9 +1008,11 @@ export class Store<G extends GameShape> {
   /**
    * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
    * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
-   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone).
+   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone), and
+   * "boss" on Regular, where the way back begins at the last act's.
    */
-  nothingToUndo(): "yet" | "kept" {
+  nothingToUndo(): "yet" | "kept" | "boss" {
+    if (this.session?.difficulty === "regular") return this.session.undoDepth() === 0 && this.session.begins() === "later" ? "boss" : "yet";
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
@@ -922,6 +1022,12 @@ export class Store<G extends GameShape> {
    */
   undoName(): string | null {
     return this.session?.undoName() ?? null;
+  }
+
+  /** Where one press of UNDO leads, and the step it stands before, for the button's words; null with nothing to take back. */
+  undoLeads(): Leads | null {
+    const obs = this.session?.undoTo() ?? null, before = this.undoName();
+    return obs === null || before === null ? null : { to: stoodAt(this.game, obs), before };
   }
 
   undo(): boolean {
@@ -935,24 +1041,153 @@ export class Store<G extends GameShape> {
     }
     const s = this.session;
     const name = s?.undoName() ?? null;
-    if (s === null || name === null || !s.undo()) return false;
-    const before = this.undoLocals[s.undoDepth()];
-    this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
-    // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
-    // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
-    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
-    this.replayer.reset(s.view());
-    this.show(s.obs());
-    this.status = null;
-    // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
-    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing).
-    this.announce = [`Taken back: ${name}.`];
-    this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
-    this.saveKept();
-    const draw = () => this.emit();
-    if (this.deps.undone === undefined) draw();
-    else this.deps.undone(draw);
+    return s !== null && name !== null && this.goes(s, () => s.undo(), `Taken back: ${name}.`);
+  }
+
+  /** Whether UNDO takes back what plays now, though the player did not start it: a run that goes back freely has the foes' turn to take back too, and on Hard the last step played is still open where it showed nothing. */
+  undoesNow(): boolean {
+    return (this.session?.undoDepth() ?? 0) > 0;
+  }
+
+  /** Takes again the step gone back over last: the page stands where it led to. */
+  redo(): boolean {
+    if (this.intro !== null || this.coachedOver()) return false;
+    const s = this.session;
+    const name = s?.redoName() ?? null;
+    let step: Committed<G> | null = null;
+    if (s === null || name === null || !this.goes(s, () => (step = s.redo()) !== null, `Taken again: ${name}.`, () => this.countEnd((this.lastCommitted = step!)))) return false;
     return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // The way back as a list (ui/WayBack.tsx)
+
+  /** The list open now: what it says, and the element it stands by. */
+  private wayOpen: { readonly by: HTMLElement | null; list: WayList } | null = null;
+  /** The moment of it the page shows while the player points at its line; null for where the run stands. */
+  private peeked: { readonly at: number; readonly obs: ObsOf<G>; readonly view: ViewOf<G>; readonly local: LocalOf<G> } | null = null;
+
+  /** The list open now, or null. */
+  wayList(): { readonly by: HTMLElement | null; readonly list: WayList } | null {
+    return this.wayOpen;
+  }
+
+  private listed(s: Session<G>): WayList {
+    const { moments, at } = s.whole();
+    const regular = s.difficulty === "regular";
+    // On Hard what goes back is a few steps of one place: each has its line.
+    const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepNames(), at);
+    return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
+  }
+
+  /** Opens the way back by the button pressed (`by`); false where nothing goes back or forward. */
+  openWay(by: HTMLElement | null): boolean {
+    const s = this.session;
+    if (s === null || this.intro !== null || this.coachedOver() || this.drawer !== null || (s.undoDepth() === 0 && s.aheadDepth() === 0)) return false;
+    // What plays stands at its end under it; on Hard a foe's turn is hurried on by the press, as by any other.
+    if (this.replayer.busy()) this.skipToEnd();
+    this.goOn();
+    this.wayOpen = { by, list: this.listed(s) };
+    this.emit();
+    return true;
+  }
+
+  closeWay(): void {
+    if (this.wayOpen === null) return;
+    this.wayOpen = null;
+    this.peek(null);
+    this.emit();
+  }
+
+  /** Shows the page as it stood at a moment of the list, still and silent, or as it stands (null). The run does not move. */
+  peek(at: number | null): void {
+    const s = this.session;
+    if (s === null || at === (this.peeked?.at ?? null)) return;
+    const { moments, at: here } = s.whole();
+    const obs = at === null || at === here ? undefined : moments[at];
+    if (obs === undefined && this.peeked === null) return;
+    this.peeked = obs === undefined ? null : { at: at!, obs, view: s.viewAt(at!), local: this.localAt(obs, false) };
+    this.jumps++;
+    this.fx.clear();
+    this.emit();
+  }
+
+  /** Goes to a moment of the list, which stays open. */
+  goTo(at: number): boolean {
+    const s = this.session;
+    if (s === null || this.wayOpen === null) return false;
+    this.peeked = null;
+    let step: Committed<G> | null = null;
+    const line = this.wayOpen.list.lines.find((l) => l.at === at);
+    const went = this.goes(s, () => s.goTo(at, (taken) => (step = taken)), `${at < this.wayOpen.list.at ? "Back to" : "Forward to"} ${line?.says ?? "where you were"}.`, () => {
+      if (step !== null) this.countEnd((this.lastCommitted = step));
+    });
+    if (!went) this.emit();
+    return went;
+  }
+
+  /** Takes back the whole turn the slice holds (`Slice.holds`), its end included: the page is where the turn began. */
+  turnBack(): boolean {
+    const s = this.session;
+    return this.intro === null && s !== null && this.goes(s, () => s.turnBack(), "Taken back: the whole turn.", undefined, true);
+  }
+
+  /**
+   * The run goes to another moment of its way by `move`, and the page stands there: nothing plays (ShellState.back). `says`:
+   * the live region's line, by the action's name as the game says it (ask T7-undo-said, the second game's slice, 2026-12-09:
+   * an undo changed the page and a screen reader heard nothing). `then`: what is kept of the moment before the page is drawn.
+   */
+  private goes(s: Session<G>, move: () => boolean, says: string, then: () => void = () => {}, turn = false): boolean {
+    const [stretch, page, end] = [s.stretch(), this.pageNow(), s.runKept()?.end];
+    const obs = s.obs(), left = { local: this.local, keptOn: this.keptOn };
+    if (!move()) return false;
+    if (typeof obs === "object" && obs !== null) this.stood.set(obs, left);
+    // A run lost and gone back into has not ended: it counts when it does.
+    if (end !== undefined && s.runKept()?.end === undefined) {
+      this.pastNow = withoutRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, end);
+      writePast(this.deps.storage, this.game.ns, this.pastNow);
+    }
+    then();
+    this.back = true;
+    this.peeked = null;
+    if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, list: this.listed(s) };
+    this.replayer.reset(s.view());
+    this.inertUntil = 0;
+    this.show(s.obs());
+    // Nothing changed by a step of the game just now: numbers stand (ui/count.ts).
+    this.changedAt = -Infinity;
+    this.status = null;
+    this.announce = [says];
+    this.keptOn = this.stood.get(s.obs() as object)?.keptOn ?? null;
+    this.local = this.localAt(s.obs(), s.stretch() === stretch);
+    this.saveKept();
+    const other = s.stretch() !== stretch || this.pageOf(s) !== page;
+    if (other) {
+      this.jumps++;
+      this.fx.clear();
+    }
+    const draw = () => this.emit();
+    if (other || this.deps.undone === undefined) draw();
+    else this.deps.undone(draw, turn);
+    return true;
+  }
+
+  /**
+   * The slice's local state for a moment one goes back to: as it was left there, else as it is now where `same` fight or
+   * stop, else none. What was held as the step was taken (the card it played) is not in the player's hand again. Regression
+   * (a player's look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
+   */
+  private localAt(obs: ObsOf<G>, same: boolean): LocalOf<G> {
+    const { slice } = this.game;
+    const held = this.stood.get(obs as object)?.local ?? (same ? this.local : slice.init());
+    const free = this.withDevice(slice.cancel?.(held) ?? held);
+    return slice.onSettle?.(obs, free) ?? free;
+  }
+
+  /** The kind of page the run stands on now. */
+  private pageOf(s: Session<G>): string {
+    const { engine, slice, views } = this.game, shell = this.shellState();
+    return views.route(slice.model({ obs: s.obs(), shown: s.obs(), view: s.view(), legal: engine.legal(s.obs()), local: this.local, shell, profile: this.profileNow() }), shell).view;
   }
 
   openDrawer(name: string | null): void {
@@ -1062,9 +1297,10 @@ export class Store<G extends GameShape> {
     return this.game.engine.variants.find((v) => v.isDefault)?.name ?? null;
   }
 
-  /** The new-run page's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
+  /** The variant a new run plays: the one the page's address names, else the game's default (null with none). A new-run page of the game's own opens on the saved run's before that. */
   private firstChoice(): string | null {
     if (this.pageVariant !== null) return this.pageVariant;
+    if (this.game.views.newRun === undefined) return this.defaultVariant();
     // A saved run's deal was taken for that run alone.
     const saved = this.knownVariant(this.slot.env?.variant);
     return (this.dealNamed(saved) === null ? saved : null) ?? this.defaultVariant();
@@ -1090,9 +1326,12 @@ export class Store<G extends GameShape> {
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
-    if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
-    const at = env.won === true ? null : this.standsAt(env.state);
-    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
+    // So is a run lost in a fight the game can look back at, whose ending is where he asks why, and one he can go back into
+    // (the owner, 2026-12-24).
+    const lost = over(env) && ((this.game.lookback !== undefined && env.fights?.now?.lost === true) || env.undo !== null);
+    if (over(env) && !lost) return { view: { kind: "none" }, profile: env.profile, env: null };
+    const at = env.won === true || lost ? null : this.standsAt(env.state);
+    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}), ...(lost ? { lost: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -1132,6 +1371,14 @@ export class Store<G extends GameShape> {
   /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on; null with none asked for. */
   private takeBack: (() => void) | null = null;
 
+  /** Whether the title and the new-run page are only gone through: the run he asked for before the script stood is about to begin (main.tsx). No stage is built for them, so its canvas does not come before what the run opens with. */
+  passing = false;
+  /** No run began: the page he is on is the one he stays on. */
+  stay(): void {
+    this.passing = false;
+    this.emit();
+  }
+
   /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
   private beginRun(run: NextRun): void {
     let begun = false;
@@ -1146,6 +1393,7 @@ export class Store<G extends GameShape> {
     if (!begun)
       this.takeBack = () => {
         this.takeBack = null;
+        this.passing = false;
         stop();
       };
   }
@@ -1162,11 +1410,9 @@ export class Store<G extends GameShape> {
    */
   newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null; readonly intro?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
+    this.passing = false;
     this.lift();
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
-    // Read before the run is written: the first steps are for somebody who has not played here.
-    const { storage, uncounted } = this.deps;
-    const teaches = mode === "run" && this.boards().length > 0 && uncounted !== true && storage !== null && !playedBefore(storage, this.game.ns);
     const gone = mode === "run" ? this.leaving() : null;
     const profile = gone?.left(this.profileNow()) ?? this.profileNow();
     if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
@@ -1195,14 +1441,11 @@ export class Store<G extends GameShape> {
     this.opens = begins === undefined ? null : { session, begins: () => begins(setup, profile) };
     const intro = run && opts.intro !== false && this.game.words.intro !== undefined && !this.told();
     this.asOne(() => {
-      // Under the introduction or the boards nobody would see them come.
-      this.begin(session, this.game.slice.init(), intro || teaches ? {} : { opens: this.comesIn(session) });
+      // Under the introduction nobody would see them come.
+      this.begin(session, this.game.slice.init(), intro ? {} : { opens: this.comesIn(session) });
       // A new run opens with the game's introduction, when it has one (L109), until a run is behind him: from then on he
       // reads it when he asks for it (`story`). It stood before every run, between him and his first card (2026-12-23).
-      if (intro) {
-        this.boardsNext = teaches;
-        this.openIntro();
-      } else if (teaches) this.openBoards();
+      if (intro) this.openIntro();
     });
   }
 
@@ -1211,15 +1454,15 @@ export class Store<G extends GameShape> {
     return this.pastNow.last.length > 0;
   }
 
-  /** Whether the new-run page offers the introduction, since the next run does not open with it by itself (ui/RunBar.tsx `PageRules`). */
+  /** Whether the introduction is offered to read, since the next run does not open with it by itself (ui/settings.ts; on a new-run page ui/RunBar.tsx `PageRules`). */
   get story(): boolean {
     return this.game.words.intro !== undefined && this.told();
   }
 
   /**
-   * Draws the run's introduction over the page (a new run, a press on the title or the new-run page, or a frame tagged
-   * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run,
-   * what the story has shown since follows it (GameClient.storySince).
+   * Draws the run's introduction over the page (a new run, somebody who asks for the story before one, or a frame tagged
+   * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run, what
+   * the story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
     const first = this.game.words.intro;
@@ -1246,14 +1489,9 @@ export class Store<G extends GameShape> {
     this.intro = null;
     this.introAt = 0;
     // Read before a run, it leads back there.
-    if (this.screen !== "game") return this.emit();
-    if (this.boardsNext) this.openBoards();
-    else if (this.coachedDue()) this.openCoached();
-    else {
-      const { session } = this, opens = session === null ? undefined : this.comesIn(session);
-      if (session === null || opens === undefined) this.emit();
-      else this.asOne(() => this.begin(session, this.local, { opens }));
-    }
+    const { session } = this, opens = this.screen !== "game" || session === null ? undefined : this.comesIn(session);
+    if (session === null || opens === undefined) this.emit();
+    else this.asOne(() => this.begin(session, this.local, { opens }));
   }
 
   /** How the run nobody has seen yet comes to its first fight; undefined where it stands there: a run gone on with, or motion off. */
@@ -1263,11 +1501,105 @@ export class Store<G extends GameShape> {
 
   /** The same, for a page that shows it every time (`GameClient.comesIn`). */
   private comesIn(session: Session<G>): Opening<G> | undefined {
-    return this.game.comesIn !== true ? undefined : this.openingOf(session);
+    return this.game.comesIn === true ? this.openingOf(session) : undefined;
   }
 
   // -------------------------------------------------------------------------
-  // The lesson of small boards (game.ts `LessonBoard`; app/Boards.tsx draws it)
+  // The Tutorial (2026-12-24, the owner: "as well as a tutorial that you can click on"). It opens by a press and never by
+  // itself, a run waits under it as it stands, and it can be left at every moment.
+
+  /** How the game's Tutorial is played (game.ts `lessonOf`); null for a game with none. */
+  get tutorial(): ReturnType<typeof lessonOf> {
+    return lessonOf(this.game);
+  }
+
+  /** The Tutorial on the page, by its kind; null outside one. */
+  inTutorial(): ReturnType<typeof lessonOf> {
+    return this.board !== null ? "boards" : this.coached !== null ? "coached" : this.under === null ? null : this.guides ? "guided" : "lesson";
+  }
+
+  /** Opens it over the page, whatever that is. False for a game with none. */
+  openTutorial(): boolean {
+    switch (this.tutorial) {
+      case "boards":
+        return this.openBoards();
+      case "coached":
+        return this.openCoached(), true;
+      case "lesson":
+        return playLesson(this as unknown as Store<GameShape>), true;
+      case "guided":
+        return this.openGuided(), true;
+      case null:
+        return false;
+    }
+  }
+
+  /** Out of it, wherever it is: his run as it stood, or the title. False outside one. */
+  leaveTutorial(): boolean {
+    switch (this.inTutorial()) {
+      case "boards":
+        return this.leaveBoards(), true;
+      case "coached":
+        return this.endCoached(), true;
+      case "lesson":
+        return this.saying?.buttons.find((b) => b.is === "skip")?.go(), this.lift(), true;
+      case "guided":
+        return this.lift(), true;
+      case null:
+        return false;
+    }
+  }
+
+  /** This browser has had the Tutorial, or left it: from now on it is not what the title lights. */
+  private hadTutorial(): void {
+    try {
+      this.deps.storage?.setItem(storageKey(this.game.ns, KEY.lesson), "1");
+    } catch {
+      // A store that refuses: the title lights it again.
+    }
+  }
+
+  /** Whether the fight that is laid is the Tutorial's (game.ts `GameClient.guided`). */
+  private guides = false;
+
+  /** Lays the Tutorial's one fight on the page. It ends with that fight: the page keeps its last board until it is left. */
+  private openGuided(): void {
+    const { guided } = this.game;
+    this.hadTutorial();
+    this.asOne(() => {
+      this.tutorialOn(guided?.begins?.() ?? this.firstFight());
+      if (guided?.msg !== undefined) this.send({ kind: "local", msg: guided.msg });
+    });
+  }
+
+  /** The Tutorial at another position of its own, for one that has several (game.ts `guided.own`): what waits under it waits on. */
+  tutorialOn(state: G["state"]): void {
+    this.lay(state, () => true, (obs) => this.isFight(obs, null));
+    this.guides = true;
+  }
+
+  /** Whether the Tutorial's fight is over, and its last board stands. */
+  guidedOver(): boolean {
+    const obs = this.guides ? (this.session?.obs() ?? null) : null;
+    return obs !== null && !this.replayer.busy() && this.offBoard(obs);
+  }
+
+  /** The first fight of a run on Regular, by a seed that never changes: the first way on is taken until one stands. */
+  private firstFight(): G["state"] {
+    const { engine } = this.game;
+    let state = engine.newRun({ seed: TUTORIAL_SEED, difficulty: "regular", variant: this.defaultVariant() }, engine.profiles.fresh);
+    for (let i = 0; i < TUTORIAL_STEPS; i++) {
+      const obs = engine.observe(state);
+      if (this.isFight(obs, state)) return state;
+      const next = engine.legal(obs)[0];
+      const r = next === undefined ? null : engine.step(state, next.key);
+      if (r?.ok !== true) break;
+      state = r.state;
+    }
+    throw new Error(`${this.game.ns}: no fight within ${TUTORIAL_STEPS} steps of a run, for its Tutorial to begin in (GameClient.guided.begins)`);
+  }
+
+  // The Tutorial as small boards (game.ts `LessonBoard`; app/Boards.tsx draws it)
 
   private boards(): NonNullable<GameClient<G>["boards"]> {
     return this.game.boards ?? [];
@@ -1281,11 +1613,7 @@ export class Store<G extends GameShape> {
   /** Opens the lesson at a step, over a run (which waits in its slot as it stands) or from the title; false for a game with none. */
   openBoards(at = 0): boolean {
     if (this.boards()[at] === undefined) return false;
-    try {
-      this.deps.storage?.setItem(storageKey(this.game.ns, KEY.lesson), "1");
-    } catch {
-      // A store that refuses: the lesson opens again with the next page's first run.
-    }
+    this.hadTutorial();
     this.openBoard({ at, of: this.boards().length, wrong: 0 }, this.board?.back ?? (this.session?.mode === "run" ? "run" : "title"));
     return true;
   }
@@ -1321,23 +1649,16 @@ export class Store<G extends GameShape> {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // The lesson on the fight page (game.ts `Coached`; wiki/Coached.tsx draws it and says when a step is done)
+  // The Tutorial on the fight page (game.ts `Coached`; wiki/Coached.tsx draws it and says when a step is done)
 
-  /** Whether the run just begun is this browser's first, by a player's own hand: no lesson yet, no fight of a run, no run remembered. */
-  private coachedDue(): boolean {
-    const { storage } = this.deps;
-    return this.game.coached !== undefined && storage !== null && this.deps.uncounted !== true && this.session?.mode === "run" && readTaught(storage, this.game.ns) === null && readGuide(storage, this.game.ns) === null && this.pastNow.last.length === 0;
-  }
-
-  /** Opens the lesson at its first step, over the run on the page or from the title. It is never opened by itself again on this device. */
+  /** Opens the lesson at its first step, over the run on the page or from the title. */
   openCoached(): void {
     const steps = this.game.coached?.steps ?? [];
     const begins = steps[0]?.begins;
     if (begins === undefined || this.coached !== null) return;
     const s = this.session;
     const run = s !== null && s.mode === "run" ? { session: s, local: this.local } : null;
-    if (readTaught(this.deps.storage, this.game.ns) === null) writeTaught(this.deps.storage, this.game.ns, []);
+    this.hadTutorial();
     this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run });
   }
 
@@ -1351,7 +1672,6 @@ export class Store<G extends GameShape> {
     const { coached, session } = this;
     if (coached === null || session === null) return;
     const steps = this.game.coached!.steps;
-    this.taught(steps.slice(coached.at, coached.at + 1));
     const next = steps[coached.at + 1];
     if (next === undefined && this.game.coached!.end === undefined) return this.endCoached();
     if (!serves && next?.begins !== undefined) return this.coachedOn({ ...coached, at: coached.at + 1, wrong: 0, began: Session.fixture(this.game, next.begins(), session.profile) });
@@ -1374,18 +1694,12 @@ export class Store<G extends GameShape> {
     return this.coached?.began.obs() ?? null;
   }
 
-  /** What steps teach, kept on this device: the first fight's guide does not say it again. */
-  private taught(steps: Coached<G>["steps"]): void {
-    writeTaught(this.deps.storage, this.game.ns, [...(readTaught(this.deps.storage, this.game.ns) ?? []), ...steps.flatMap((s) => s.teaches ?? [])]);
-  }
-
-  /** Out of the lesson, done or skipped: his run as it stood, or the title. SKIP ends all of it, the guide's words too. */
+  /** Out of the lesson, done or skipped: his run as it stood, or the title. */
   endCoached(): void {
     if (this.coached === null) return;
-    this.taught(this.game.coached!.steps);
     const { run } = this.coached;
     if (run === null) return this.toTitle();
-    // His first fight begins now, and nobody has seen its foes and cards come in: at motion off they stand there.
+    // A first fight nobody has seen begins now, and its foes and cards come in: at motion off they stand there.
     const opens = this.openingOf(run.session);
     if (opens !== undefined) this.fx.handDrops(CLEARS.offMs);
     this.asOne(() => this.begin(run.session, run.local, { opens, clears: true }));
@@ -1396,12 +1710,31 @@ export class Store<G extends GameShape> {
     return this.clearing;
   }
 
+  /** The run was taken up where he left it, and nothing has been done in it since: whoever is on the page has been there all along (game.ts `StageProps.stands`). */
+  takenUp(): boolean {
+    return this.resumed && this.lastCommitted === null;
+  }
+
   continueRun(): boolean {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
+    this.recallSoon(this.session!);
     return true;
+  }
+
+  /** What a save's way back leaves to be stepped again is, a little at a time while the page has nothing else to do. */
+  private recallSoon(s: Session<G>): void {
+    const soon = (go: () => void): void => void (typeof requestIdleCallback === "function" ? requestIdleCallback(go) : setTimeout(go, 20));
+    const go = (): void => {
+      if (this.session !== s) return;
+      const depth = s.undoDepth(), until = performance.now() + RECALL_MS;
+      const all = s.recall(() => performance.now() < until);
+      if (s.undoDepth() !== depth) this.emit();
+      if (!all) soon(go);
+    };
+    soon(go);
   }
 
   /** Opens one of the game's starts by its name (Engine.starts); false for a name the game has none by. */
@@ -1423,7 +1756,9 @@ export class Store<G extends GameShape> {
   }
 
   /** What waits under the first lesson, as it stood (`lay`), or null outside one. */
-  private under: { readonly session: Session<G> | null; readonly local: LocalOf<G>; readonly undoLocals: (LocalOf<G> | undefined)[] } | null = null;
+  private under: { readonly session: Session<G> | null; readonly local: LocalOf<G>; readonly last: Committed<G> | null } | null = null;
+  /** Whether an observation is a board of the step that is laid (`lay`). */
+  private boardStands: ((obs: ObsOf<G>) => boolean) | null = null;
   private saying: Said | null = null;
 
   /** What the first lesson's box says now (lesson/lesson.tsx), or null outside one. */
@@ -1438,9 +1773,13 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
-  /** Lays a position of the first lesson on the page, with only these actions open. The run waits under it as it stands: nothing of the lesson is saved, recorded or counted. */
-  lay(state: G["state"], opens: (obs: ObsOf<G>, key: string) => boolean): void {
-    const under = this.under ?? { session: this.session, local: this.local, undoLocals: this.undoLocals };
+  /**
+   * Lays a position of the first lesson on the page, with only these actions open. The run waits under it as it stands:
+   * nothing of the lesson is saved, recorded or counted. `stands`: whether an observation is still a board of the lesson.
+   * Where a step ends the fight, what comes next is not, and the page keeps the last board, with nothing open on it.
+   */
+  lay(state: G["state"], opens: (obs: ObsOf<G>, key: string) => boolean, stands: (obs: ObsOf<G>) => boolean = () => true): void {
+    const under = this.under ?? { session: this.session, local: this.local, last: this.lastCommitted };
     const { engine } = this.game;
     const only: GameClient<G>["engine"] = Object.assign(Object.create(engine) as GameClient<G>["engine"], {
       legal: (obs: ObsOf<G>) => engine.legal(obs).filter(({ key }) => opens(obs, key)),
@@ -1448,6 +1787,7 @@ export class Store<G extends GameShape> {
     });
     this.begin(Session.fixture({ ...this.game, engine: only }, state, this.profileNow()), this.game.slice.init());
     this.under = under;
+    this.boardStands = stands;
   }
 
   /** The lesson is over: the page has what waited under it again. */
@@ -1458,7 +1798,11 @@ export class Store<G extends GameShape> {
     const opens = this.comesIn(under.session);
     if (opens !== undefined) this.fx.handDrops(CLEARS.offMs);
     this.begin(under.session, under.local, { opens, clears: true });
-    this.undoLocals = under.undoLocals;
+    // What a run ended by stays on its ending.
+    if (under.session.over() && under.last !== null) {
+      this.lastCommitted = under.last;
+      this.emit();
+    }
   }
 
   /** Opens a state as a fixture (a frame's save, a test): nothing is written or recorded. */
@@ -1467,19 +1811,21 @@ export class Store<G extends GameShape> {
   }
 
   /** `on`: the lesson's board, or step, that the session is; or how a run nobody has seen yet comes to where it stands, and whether a lesson's things leave the page first. */
-  private begin(session: Session<G>, local: LocalOf<G>, on: { readonly board?: OnBoards; readonly coached?: NonNullable<Store<G>["coached"]>; readonly opens?: Opening<G> | undefined; readonly clears?: boolean } = {}): void {
+  private begin(session: Session<G>, local: LocalOf<G>, on: { readonly board?: OnBoards; readonly coached?: NonNullable<Store<G>["coached"]>; readonly opens?: Opening<G> | undefined; readonly clears?: boolean; readonly resumed?: true } = {}): void {
     this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
     this.board = on.board ?? null;
     this.nameStart(null);
     this.under = null;
+    this.guides = false;
     this.saying = null;
     this.session = session;
     this.coached = on.coached ?? null;
     this.sessions++;
     this.lastCommitted = null;
+    this.resumed = on.resumed === true;
     this.keptOn = null;
-    this.undoLocals = [];
+    this.back = false;
     this.screen = "game";
     this.clearUi();
     const { engine } = this.game;
@@ -1508,9 +1854,11 @@ export class Store<G extends GameShape> {
     this.screen = "title";
     this.nameStart(null);
     this.under = null;
+    this.guides = false;
+    this.asked = null;
     this.session = null;
     this.coached = null;
-    this.undoLocals = [];
+    this.back = false;
     this.show(null);
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
@@ -1539,17 +1887,22 @@ export class Store<G extends GameShape> {
     return this.pageVariant;
   }
 
-  openNewRun(): void {
+  /** The difficulty the page between the title and a run was asked for (`openNewRun`), or null. */
+  private asked: Difficulty | null = null;
+
+  /** Turns to the page between the title and a run (`ShellState.screen`): for a game whose title begins its runs, the one its deals lie on, and with none laid out the title stands. */
+  openNewRun(difficulty?: Difficulty): void {
     this.takeBack?.();
-    // The new-run page is about the run in the slot from here, not the start he came from.
+    // The page is about the run in the slot from here, not the start he came from.
     if (this.started !== null) this.toTitle();
+    if (this.game.views.newRun === undefined && (this.dealsNow()?.offered.length ?? 0) === 0) return this.toTitle();
     this.screen = "newRun";
+    this.asked = difficulty ?? null;
     this.variantChoice = this.firstChoice();
     this.emit();
   }
 
   private clearUi(): void {
-    this.boardsNext = false;
     this.drawer = null;
     this.intro = null;
     this.introAt = 0;

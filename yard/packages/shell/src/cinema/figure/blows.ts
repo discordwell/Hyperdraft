@@ -55,6 +55,8 @@ export type Blow = {
   readonly face?: string;
   /** The other hand lets go of what he carries for it. */
   readonly frees?: true;
+  /** What flies off it goes over to her in the second half of its time: it is struck by then, and he stays in it until that is with her. */
+  readonly looses?: true;
   /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
   readonly slides?: number;
   /** How far past whoever he strikes it ends, in his heights: it takes hold of that one from behind. */
@@ -69,6 +71,8 @@ export type Blow = {
   readonly jaws?: { readonly drawn: number; readonly lands: number; };
   /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
   readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string; /** He has no other way to stand by then: what strikes him finds him so, and so he falls. */ readonly keeps?: true; /** It strikes nobody by his own hand: till then he does now and then what he does as he only stands there (idles.ts). */ readonly easy?: true };
+  /** He has hold of whom he strikes and shakes them for the time he is held in it (the stage's weight.ts `shaken`): `hangs` is how he has them pulled to him, and the other way pushed off. */
+  readonly shakes?: true;
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
   /** This thing that hangs on him (as `takes`) has left his other hand as the blow lands; that hand is here by the end of the time he is held in it, and comes home with the next one. */
@@ -160,6 +164,13 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.09, down: 0.09, faces: 30 }, trunk: { bent: 30, turned: 30 }, head: { faces: 14, down: -6 }, front: foot(0.2), back: foot(0, 34), hand: hand(16, 1.1), holds: 172, other: hand(-4, 0.9) },
     hangs: { hips: { ahead: -0.13, down: 0.03 }, trunk: { bent: -30, turned: -18 }, hand: { at: -18, out: -0.35 }, holds: 14 },
     hooks: 0.12,
+  },
+  /** For the same hands: the point of it in the strap over her shoulder, and she is shaken on the end of it. */
+  strap: {
+    drawn: { hips: { ahead: -0.06, down: 0.03, faces: 48 }, trunk: { bent: -8, turned: -18 }, head: { faces: 20, down: 2 }, front: foot(0.13), back: foot(-0.15), hand: hand(-14, 0.55), holds: 72, other: hand(-8, 0.5) },
+    lands: { hips: { ahead: 0.05, down: 0.02, faces: 32 }, trunk: { bent: 13, turned: 20 }, head: { faces: 16, down: -6 }, front: foot(0.2), back: foot(0, 26), hand: hand(10, 1.1), holds: 44, other: hand(14, 1) },
+    hangs: { hips: { ahead: -0.07, down: 0.02 }, trunk: { bent: -16, turned: -14 }, head: { down: -4 }, hand: { at: 2, out: -0.2 }, holds: 12 },
+    at: 0.78, shakes: true, hooks: 0.05,
   },
   /** A hook over her and hauled in. */
   haul: {
@@ -366,7 +377,7 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.05, down: 0.01, faces: 58 }, trunk: { bent: -8, turned: -20 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.14), hand: hand(-4, 0.72), holds: -142, other: HIP },
     lands: { hips: { ahead: 0.05, down: 0.04, faces: 50 }, trunk: { bent: 20, turned: 18 }, head: { faces: 26, down: -4 }, front: foot(0.2), back: foot(0, 20), hand: hand(8, 1), holds: 4, other: HIP },
     hangs: { trunk: { bent: 3 }, hand: { at: 8 }, holds: 22 },
-    face: "sour",
+    looses: true, face: "sour",
     waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 60 }, trunk: { bent: -5, turned: -12 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.12), hand: hand(0, 0.78), holds: -122, other: HIP }, open: 0 },
   },
   /** Its nib up before his eyes, and his thumb to that: he has it up till then, and looks for what is wrong with it. */
@@ -411,6 +422,13 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.1, down: 0.04, faces: 30 }, trunk: { bent: -13, turned: 6 }, head: { faces: 18, down: 10 }, front: foot(0.5, -54, 0.27), back: foot(0), hand: hand(34, 0.82), holds: 82, other: hand(0, 0.8) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 }, holds: 4 },
     ends: "foot", jaws: { drawn: 0, lands: 34 },
+  },
+  /** The same by one who has a thing as long as himself before him: its end goes back past his legs, out of the way of the boot, and the top of it over that. */
+  shoos: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 50 }, trunk: { bent: 2, turned: -8 }, head: { faces: 28, down: 4 }, front: foot(0.04, 8, 0.13), back: foot(-0.07), hand: hand(2, 0.76), holds: -120, other: HIP },
+    lands: { hips: { ahead: 0.1, down: 0.04, faces: 34 }, trunk: { bent: -14, turned: 4 }, head: { faces: 22, down: 8 }, front: foot(0.5, -54, 0.27), back: foot(0), hand: hand(13, 0.84), holds: -138, other: HIP },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 }, holds: -4 },
+    ends: "foot", face: "sour",
   },
   /** The same by one too heavy to lean back from it: low, all of him upright over the leg he stands on. */
   stomp: {

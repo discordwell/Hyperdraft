@@ -83,15 +83,20 @@ export type GameTerms = {
    * she waits in Act 3.
    */
   readonly unsaid?: readonly string[];
-  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
+  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page (`ownPage`). */
   readonly pages?: readonly OwnPage[];
+  /** What a rule's page is called, by the rule's id, where the id's last part ("course.fell") is no word a player reads. */
+  readonly ruleTitles?: Readonly<Record<string, string>>;
 };
 
 /**
  * A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its
  * answer. `act`: the act it tells of, where the wiki holds that act back (`LaterPage`); absent, it is open from the start.
+ * `event`: it tells of what can stand at a stop of the road, and is `v:<id>` where every other is `u:<id>`.
  */
-export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number };
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number; readonly event?: true };
+/** The page of a game's own words, by the name the wiki opens it by. */
+export const ownPage = (p: Pick<OwnPage, "id" | "event">): string => `${p.event === true ? "v" : "u"}:${p.id}`;
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
@@ -142,9 +147,23 @@ const isTerm = (x: CompiledTerm | NameItem): x is CompiledTerm => "id" in x;
  * is that term.
  */
 export function findTerms(c: CompiledTerms, text: string): readonly TermHit[] {
-  if (c.names.length === 0) return findHits(c.terms, text);
-  return findHits<CompiledTerm | NameItem>([...c.terms, ...c.names], text).filter((h): h is TermHit => isTerm(h.term));
+  let texts = read.get(c);
+  if (texts === undefined) read.set(c, (texts = new Map()));
+  let hits = texts.get(text);
+  if (hits === undefined) {
+    hits = c.names.length === 0 ? findHits(c.terms, text) : findHits<CompiledTerm | NameItem>([...c.terms, ...c.names], text).filter((h): h is TermHit => isTerm(h.term));
+    if (texts.size >= READ_MAX) texts.delete(texts.keys().next().value!);
+    texts.set(text, hits);
+  }
+  return hits;
 }
+
+/**
+ * The texts read so far, for a page that asks after the same few titles each time it is drawn: a text is looked through by
+ * some hundred patterns. Measured 2026-12-23: 5 to 18 ms of every play of a card. The oldest goes past `READ_MAX`.
+ */
+const read = new WeakMap<CompiledTerms, Map<string, readonly TermHit[]>>();
+const READ_MAX = 2000;
 
 /** The distinct terms `texts` use, in order of first use. */
 export function termsUsed(c: CompiledTerms, ...texts: readonly string[]): CompiledTerm[] {
@@ -244,3 +263,18 @@ export function pageOf(ref: Ref): string {
       return `u:${ref.id}`;
   }
 }
+
+/**
+ * A sign the game's page draws over a foe for what it does next, with the sentence that explains it (the shell's
+ * `WikiParts.meant`, which the wiki's tables of turns are read from). `at`: whom it is for, where that is not the player.
+ * `hurts`: whose health the number takes, each of its `times`: the player's, or the other thing they guard.
+ */
+export type Meant = {
+  readonly glyph: string;
+  readonly n: number | null;
+  readonly times: number;
+  readonly say: string;
+  readonly at?: string;
+  readonly hurts?: "you" | "other";
+  readonly tone?: "hurts" | "quiet";
+};

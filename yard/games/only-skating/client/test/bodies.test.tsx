@@ -19,7 +19,7 @@ import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/in
 import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { blowPause } from "../../../../packages/shell/src/stage/weight.ts";
-import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
+import { lay, reachOf as groundReach } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
@@ -162,7 +162,7 @@ describe("the bodies out of files", () => {
         };
         for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
         // And in every stance by which he tells what he will do.
-        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!].waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
+        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!]!.waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
         const stood = top;
         (cast.animate(6, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } }), look());
         if (strikes["guard"] === "bow") expect(top, `${foe} bows`).toBe(stood);
@@ -227,6 +227,9 @@ describe("the bodies out of files", () => {
     const lowest = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
     expect(plate).toBeGreaterThan(0.1);
     expect(lowest).toBeGreaterThan(-0.05);
+    // And what it held lies on the floor beside it (2026-12-24: it hung in the air there, as high as the back it lies on had lifted all of it).
+    const chunk = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i) === "stone").map((i) => cornerOf(m, i, new Vector3()).y)));
+    expect(Math.abs(chunk)).toBeLessThan(0.03);
     expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
     const turned = feet.map((name) => one!.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion()));
     turned.forEach((a, i) => turned.slice(i + 1).forEach((b) => expect(a.angleTo(b)).toBeGreaterThan(0.05)));
@@ -401,6 +404,23 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-24, filmed in the Larder): the Greedygut went to her and home with both feet off the floor over his shadow through
+  // every stride, the Trooper too, and those with knees at the end of each.
+  it("has a foot on the floor at every moment of a walk, whoever has feet", async () => {
+    for (const id of IDS) {
+      const row: Body = BODIES[id];
+      if (row.posed || row.foot === null || row.goes === "scuttles" || row.goes === "hauls") continue;
+      const cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: row.falls, goes: row.goes, strikes: { ...STRIKES, ...row.strikes } }), told = { struck: null, walked: null };
+      const low = (): number => Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
+      cast.animate(0, 0, 0, null, told);
+      for (const way of [-1, 1] as const) for (let at = 0; at < 3; at += 0.23) {
+        cast.animate(1 + at, 0, 0, null, { ...told, steps: { at, of: 3, way } });
+        settle(cast.root);
+        expect(low(), `${id} ${way} at ${at}`).toBeLessThan(0.01);
+      }
+    }
+  });
+
   it("has one Mummer at a time do her trick after her, back as he stood soon after, and none of it once he is struck or where nothing moves", async () => {
     const { falls, goes, strikes } = BODIES.mummer, figure = await read("mummer"), stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes }, copies: () => "hop" });
     const [one, two] = [stood(), stood()];
@@ -465,7 +485,7 @@ describe("the bodies out of files", () => {
 
   it("has the Picture Framer tell his three moves by how he has his frame, over the floor and in his hand, with a trick of hers in it wherever it goes, until he falls", async () => {
     const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation((_, then) => {
-      const map = new Texture({ width: 640, height: 320 });
+      const map = new Texture({ width: 640, height: 320 } as HTMLImageElement);
       then?.(map);
       return map as ReturnType<TextureLoader["load"]>;
     });
@@ -474,7 +494,7 @@ describe("the bodies out of files", () => {
       for (const runs of [1, 0]) {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        const goesOn = (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
+        const goesOn = (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
         const frame = (): readonly Vector3[] => {
           settle(cast.root);
           return meshesOf(cast.root).filter((m) => m.name !== "picture" && m.name !== "pane").flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i).startsWith("second")).map((i) => cornerOf(m, i, new Vector3())));
@@ -531,7 +551,7 @@ describe("the bodies out of files", () => {
       const stood = () => {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+        return { cast, goesOn: (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
       };
       const cornersOf = (cast: Cast, of: (holder: string) => boolean): readonly Vector3[] => {
         settle(cast.root);
@@ -583,7 +603,7 @@ describe("the bodies out of files", () => {
       const stood = () => {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+        return { cast, goesOn: (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
       };
       const cornersOf = (cast: Cast, joint: string): readonly Vector3[] => {
         settle(cast.root);
@@ -698,6 +718,18 @@ describe("the bodies out of files", () => {
         const low = (Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y))) - line) / 2 / row.tall;
         expect(low, `${key}, ${ms} ms`).toBeGreaterThan(-0.015);
         if (ms > 600) expect(low, `${key} lies`).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  // Regression (filmed 2026-12-24): his train and his broken rod went a twentieth of his height into the floor, so that he was laid that far over it, on nothing.
+  it("lets Lord Alabaster go down on his knees and hands with his train and his rod on the floor, for good and to get up again", async () => {
+    const row = WHOSE.lord!, body: Body = BODIES[row.body];
+    for (const back of [false, true]) {
+      const { root, animate } = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes: { ...STRIKES, ...body.strikes } });
+      for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {
+        animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
+        expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.03);
       }
     }
   });

@@ -19,6 +19,8 @@ import { faceOf } from "../table.tsx";
 import { HIGH, Place, Quiet, pictureOf, RelicPicture, useLightOut, wideOf } from "./place.tsx";
 import { Plank, Posts } from "../plank.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
+import type { Stands } from "./stands.ts";
+import { useStands } from "./stands.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 import { Token } from "../token.tsx";
 
@@ -26,19 +28,25 @@ export const answerKey = (answer: string, card?: number): string => `mech:wick:$
 /** What an answer is called: one thing to carry away is named by what it is. */
 export const nameOfAnswer = (answer: AnswerView): string => { const found = answer.lines.length === 1 ? answer.lines[0]!.relic : undefined; return found === undefined ? answer.says : `Take ${found.name}`; };
 
+/** What a page of the dark water stands on: dark from where its boards begin, `clear` as far as that and `half` dark there, in % of its width; `a` and `b`: how dark, there and at its edge. */
+export function useDark(choice: string, act: number, [clear, half, a, b]: readonly [clear: number, half: number, a: number, b: number]): Stands {
+  const shade = (a: number, b: number): string => `linear-gradient(90deg, transparent ${clear}%, ${night(a)} ${half}%, ${night(b)})`, stands = useStands(`dark:${choice}`, () => pictureOf(choice, act), { painted: shade(a, b), open: shade(a - 0.08, b - 0.06) });
+  useLightOut(choice, act, stands.picture !== undefined);
+  return stands;
+}
+
 export function Dark(props: { readonly box: DesignBox; readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[]; /** The answer just given: the rest of the page makes way for what it does. */ readonly given: string | null }) {
   const { choice, given } = props;
   const [asking, setAsking] = useState<string | null>(null);
   const asked = choice.answers.find(a => a.id === asking) ?? null;
-  const left = wideOf(props.box) - 690;
-  useLightOut(choice.id, props.act);
+  const left = wideOf(props.box) - 690, ground = useDark(choice.id, props.act, [42, 64, 0.5, 0.72]);
   return (
-    <Place box={props.box} region="dark" picture={pictureOf(choice.id, props.act)} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
+    <Place box={props.box} region="dark" {...ground}>
       <style>{roadStyle}</style>
       {asked !== null && given !== null && <div className="road-lifts" />}
       {asked !== null && given === null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
         <div className="road-answers" data-given={given ?? undefined} style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP }}>
-          <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
+          <h2 className="display" data-thing={`v:${choice.id}`} style={{ margin: 0, width: "fit-content", fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
           <p style={{ margin: "0 0 12px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
           <div className="road-rack" style={{ position: "relative", height: 0, marginBottom: -GAP }}><Posts w={620} h={HIGH} style={{ left: 0, top: -16 }} /></div>
           {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} ask={() => setAsking(a.id)} />)}
@@ -69,7 +77,7 @@ function AnswerRow({ n, answer, given, ask }: { readonly n: number; readonly ans
   </span>;
   const board = <Plank n={n} off={answer.not !== null} />;
   if (answer.burns !== null && answer.not === null) return <button type="button" className="road-answer planked" data-control={`ask-${answer.id}`} data-given={given ? "" : undefined} onClick={ask}>{board}{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer planked" control={`answer-${answer.id}`} short={answer.not} tip={null} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{board}{body}</ActionButton>;
+  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer planked" control={`answer-${answer.id}`} short={answer.not} tip={null} label={`${says}: ${answer.lines.map((l) => l.text).join(". ")}.`} moveOn="answer" attrs={given ? { "data-given": "" } : undefined}>{board}{body}</ActionButton>;
 }
 
 /** What it is that an answer gives or takes, over its words. */

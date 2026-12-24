@@ -70,8 +70,8 @@ describe("Loy with no shell left", () => {
       return { says: intent.parts.map((p) => p.text), traits: traits ?? [] };
     };
     const state = undone();
-    expect(shown(state)).toEqual({ says: ["He has nothing left."], traits: [] });
-    expect(shown(act(state, "endTurn"))).toEqual({ says: ["Loy leaves as you end your turn."], traits: [] });
+    expect(shown(state)).toEqual({ says: ["Loy is beaten and will not strike again. Next turn you can kill Loy, or let Loy go"], traits: [] });
+    expect(shown(act(state, "endTurn"))).toEqual({ says: ["Any hit kills Loy. End your turn without one and Loy goes"], traits: [] });
   });
 });
 
@@ -86,7 +86,7 @@ it("Loy takes the biggest cast she has left, not the last", () => {
 });
 
 it("a cast she has used up is not one she has left: the sign says what lies there, and that is what Loy gets", () => {
-  // By hand: "Runs for your cast, 66 Shell" where 14 lay there (2026-12-23).
+  // By hand: "Runs for your old shell, 66 Shell" where 14 lay there (2026-12-23).
   let state = act(facing(1), "play");
   enc(state).player.block = 30;
   state = act(state, "mech");
@@ -95,11 +95,11 @@ it("a cast she has used up is not one she has left: the sign says what lies ther
   // Claws broken off it, one after the other.
   moult.cast = 6;
   const signs = (x: GameState): readonly string[] => { const { screen } = observe(game, x); return screen.view === "encounter" ? (screen.enemies[0]!.traits ?? []).map((t) => `${t.name}, ${t.n}`) : []; };
-  expect(signs(state)).toContain("Runs for your cast, 6");
+  expect(signs(state)).toContain("Runs for your old shell, 6");
   state = act(state, "endTurn");
   enc(state).player.block = 8;
   state = act(state, "mech");
-  expect(signs(state)).toContain("Runs for your cast, 8");
+  expect(signs(state)).toContain("Runs for your old shell, 8");
   expect(enc(act(state, "endTurn")).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 8 });
 });
 
@@ -124,10 +124,10 @@ describe("a cast that stands in front of her", () => {
     enc(state).player.block = 5;
     expect(casts(state)).toMatchObject({ stand: { hp: 84 }, cast: 0 });
     expect(enc(state).enemies[0]!.intent!.action).toBe("takes_cast");
-    expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the cast in front of you", n: 54, says: "Loy gets into it as this turn ends, with 54 Shell in it. Of the 84 in it now, Loy's own blow takes 30 first." });
+    expect(signsOn(state)["toCast"]).toMatchObject({ name: "Runs for the old shell in front of you", n: 54, says: "Loy gets into it as this turn ends, with 54 Shell in it. Of the 84 in it now, Loy's own blow takes 30 first." });
     // Over his head the same number stands beside the boathook.
     const { screen } = observe(game, state);
-    expect(screen.view === "encounter" && screen.enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", perHit: 30 }, { part: "mech", ev: "takes_cast", n: 54, text: "pulls on your cast" }]);
+    expect(screen.view === "encounter" && screen.enemies[0]!.intent!.parts).toMatchObject([{ part: "hit", perHit: 30 }, { part: "mech", ev: "takes_cast", n: 54, text: "pulls on your old shell" }]);
     const next = act(state, "endTurn");
     expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 54 });
     expect(casts(next).stand).toBeNull();
@@ -171,6 +171,33 @@ describe("a cast that stands in front of her", () => {
     if (at === 0) { expect(told(next)).toBe(says); next = act(next, "endTurn"); }
     expect(enc(next).enemies[0]!.enemy === "loy_cast" ? enc(next).enemies[0]!.hp : null).toBe(says);
   });
+});
+
+it("Loy in the Porter has her relics on, blows get them back one by one, and when it breaks they are all hers again", () => {
+  type Fought = { holds: number; beasts: BeastsView & { loy: { shells: string[] } } };
+  let state = facing(1, ["wedge", "horn", "shirt"]);
+  Object.assign(state.run, { hp: 900, maxHp: 900 });
+  (enc(state).mech as unknown as { moult: Fought }).moult.beasts.loy.shells[1] = "loy_porter";
+  const off = (x: GameState): readonly string[] => observe(game, x).run.relics.filter((r) => r.off === true).map((r) => r.relic);
+  const holds = (x: GameState): number => (enc(x).mech as unknown as { moult: Fought }).moult.holds, whole = holds(state), hers = [...state.run.relics];
+  const cuts = (x: GameState): GameState => { enc(x).player.energy = 9; return act(x, "play"); };
+  state = cuts(state);
+  expect(off(state)).toEqual([]);
+  while (enc(state).enemies[0]!.enemy === "loy_open") state = act(state, "endTurn");
+  expect(enc(state).enemies[0]!.enemy).toBe("loy_porter");
+  expect(off(state)).toEqual(hers);
+  expect(holds(state)).not.toBe(whole);
+  enc(state).player.statuses.grit = 15;
+  state = act(cuts(state), "mech");
+  expect(off(state)).toHaveLength(hers.length - 1);
+  enc(state).enemies[0]!.hp = 1;
+  state = act(state, "endTurn");
+  // He has had his turn in it, so now it breaks.
+  Object.assign(enc(state).enemies[0]!, { hp: 1, block: 0 });
+  state = cuts(state);
+  expect(enc(state).enemies[0]!.enemy).toBe("loy_open");
+  expect(off(state)).toEqual([]);
+  expect(holds(state)).toBe(whole);
 });
 
 it("only the blow that broke a shell is lost on Loy, not the next card's", () => {
@@ -235,10 +262,10 @@ describe("a shell he gets into", () => {
   };
   const beaten = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9 }); enc(state).player.statuses.grit = 900; enc(state).enemies[0]!.block = 0; return act(state, "play"); };
   // Robber and Hornet each went to one card before he had had a turn in them, and he cost a good deck 3 health (2026-12-23, five starts by hand).
-  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
+  it.each(["number_nine", "robber", "victualler", "stag", "wallfish", "hornet", "dor", "forty_legs", "upholsterer", "porter"])("does not break until he has had a turn in it, and that is one turn: %s", (id) => {
     let state = into(`loy_${id}`);
     const { maxHp } = enc(state).enemies[0]!, health = state.run.hp;
-    expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}, until Loy has had a turn in it.` });
+    expect(signsOn(state)["keeps"]).toMatchObject({ n: Math.ceil(maxHp / 4), says: `That is ${Math.ceil(maxHp / 4)}.` });
     // What it comes down for is told once it can be broken.
     expect(signsOn(state)["down"]).toBeUndefined();
     state = beaten(beaten(state));
@@ -275,22 +302,29 @@ it("her own old shell is met whole, and the one before it still comes down on he
   expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_her", hp: whole - 3, intent: { action: "cuts" } });
 });
 
-it("in her old shell a hit of his that misses is struck again, once, and the page counts it before", () => {
-  // The Pot of Axle Grease makes a miss of all Shell she would gain, and a deck of it won 43 runs of 43: no blow of his ever found it (2026-12-23).
-  const at = (shell: string, slip: number): { readonly told: number; readonly lost: number; readonly left: number } => {
-    const state = facing(1), [foe] = enc(state).enemies, { mech } = enc(state) as unknown as { mech: { moult: { slip: number; beasts: { loy: { at: number } } } } };
-    if (shell === "loy_her") mech.moult.beasts.loy.at = 3;
-    Object.assign(foe!, { enemy: shell, intent: { action: shell === "loy_her" ? "cuts" : "arm", hesitate: false } });
+it("Loy's first hit each turn comes to her past a miss, a limb and a cast, the rest do not, and the page counts it before", () => {
+  // Five of five beat Loy on Hard with 51 to 72 health left: every blow met a miss, a fed limb or a cast (hand players, 2026-12-24).
+  type Moult = { slip: number; better: number; stand: { hp: number; of: number } | null; decoys: number[]; lost: number; beasts: { loy: { at: number } } };
+  const meets = (shell: string, action: string, has: Partial<Moult> = {}, worn = 0) => {
+    const state = facing(1), [foe] = enc(state).enemies, moult = (s: GameState): Moult => (enc(s).mech as unknown as { moult: Moult }).moult;
+    if (shell === "loy_her") moult(state).beasts.loy.at = 3;
+    Object.assign(foe!, { enemy: shell, intent: { action, hesitate: false } });
     Object.assign(state.run, { hp: 900, maxHp: 900 });
-    enc(state).player.block = 0;
-    mech.moult.slip = slip;
+    enc(state).player.block = worn;
+    // Not the hurdle she sets out with, which halves them.
+    Object.assign(moult(state), { wedge: 0, ...has });
     const { screen } = observe(game, state), after = act(state, "endTurn");
     if (screen.view !== "encounter") throw new Error("no fight");
-    return { told: screen.incoming.total, lost: 900 - after.run.hp, left: (enc(after).mech as unknown as typeof mech).moult.slip };
+    expect(screen.incoming.lost).toBe(900 - after.run.hp);
+    return { lost: 900 - after.run.hp, slip: moult(after).slip, stand: moult(after).stand?.hp ?? 0, limbs: moult(after).lost };
   };
-  // Two hits of 23 in hers, two of 22 in the King's, and the hurdle she sets out with halves them.
-  expect([0, 1, 2, 3, 4, 5].map((slip) => at("loy_her", slip))).toEqual([[20, 0], [20, 0], [10, 0], [10, 0], [0, 0], [0, 1]].map(([lost, left]) => ({ told: lost, lost, left })));
-  expect([1, 2].map((slip) => at("loy_king", slip).lost)).toEqual([11, 0]);
+  const bare = meets("loy_her", "cuts").lost;
+  expect(bare % 2).toBe(0);
+  expect([1, 2, 9].map((slip) => meets("loy_her", "cuts", { slip }))).toEqual([[bare / 2, 0], [bare / 2, 1], [bare / 2, 8]].map(([lost, slip]) => ({ lost, slip, stand: 0, limbs: 0 })));
+  expect(meets("loy_her", "cuts", { better: 9 })).toEqual({ lost: bare / 2, slip: 0, stand: 0, limbs: 1 });
+  expect(meets("loy_her", "cuts", { stand: { hp: 500, of: 500 } })).toEqual({ lost: bare / 2, slip: 0, stand: 500 - bare / 2, limbs: 0 });
+  // Shell does stop it.
+  expect(meets("loy_her", "cuts", {}, 200).lost).toBe(0);
 });
 
 it("a shell of his that breaks is a kill to the card that broke it: it is hers to try on, and what was over goes on to him", () => {
@@ -308,7 +342,7 @@ it("a shell of his that breaks is a kill to the card that broke it: it is hers t
   // 16 into a shell with 1 left; the rest of any other blow is lost on him.
   const lost = (x: GameState): number => enc(x).enemies[0]!.maxHp - enc(x).enemies[0]!.hp;
   expect([lost(plain), lost(tried), lost(behind)]).toEqual([0, 0, 15]);
-  // With the Two Collars that goes for every card: a Cut is 9 on him, met alone and Cracked, and of All Four at Once three hits of 1 are left.
+  // With the Chained Collars that goes for every card: a Cut is 9 on him, met alone and Cracked, and of All Four at Once three hits of 1 are left.
   expect([lost(broken("cut", "loy_king", ["couple"])), lost(broken("four", "loy_king", ["couple"]))]).toEqual([8, 3]);
   // One of her own casts, broken round him, is not hers a second time.
   expect(cast(broken("tryon", "loy_cast"))).toBe(0);
@@ -327,7 +361,7 @@ const allOf = (state: GameState, card: string, upgraded = false): void => { for 
 
 describe("her own old shell, the last", () => {
   it.each(["crusher", "four", "behind"])("takes nothing of the blow that broke the one before it, whatever sends the rest on: %s", (card) => {
-    // One Crusher for 885, with the Two Collars, broke the Wallfish and her old shell, and he never had a turn in it (2026-12-23, by hand).
+    // One Crusher for 885, with the Chained Collars, broke the Wallfish and her old shell, and he never had a turn in it (2026-12-23, by hand).
     const state = inThird(["couple"]);
     enc(state).player.statuses.grit = 250;
     allOf(state, card, true);

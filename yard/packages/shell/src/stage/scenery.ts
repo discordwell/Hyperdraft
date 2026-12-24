@@ -45,6 +45,10 @@ export type Carry = {
   readonly pose?: string;
   /** Px that drawing is moved over, right, so its body lies where the rest's does; its shadow stays. Only while it is the one drawn. */
   readonly lays?: number;
+  /** It comes in from past the page's edge or goes out over it, as a train rolls in: its drawing is not held inside (actors.ts `inside`). */
+  readonly past?: true;
+  /** How much of the way from where one that fell went down to where the scene has it lie (StageFigure.lies) the ground has brought it, 0 to 1, in place of the stage's own even way there. */
+  readonly brought?: number;
 };
 
 /** What a scene is drawn through: `zoom` times as large, the stage's point (`x`, `y`) staying where it is. */
@@ -75,9 +79,10 @@ export type Scenery = {
    * across frames: it lies over the drawing in the drawing's own px from its top left corner, and goes where the figure
    * goes. `art` and `pose` are the drawing shown, `w` and `h` its size as the page has it, which may be less than its
    * picture's (art/sent.ts). Never asked of a stand-in. True: the layer has the whole figure in it, so the drawing itself is not
-   * drawn this frame (a horse whose legs run, cut from its own drawing).
+   * drawn this frame (a horse whose legs run, cut from its own drawing). "away": the scenery draws it somewhere else
+   * altogether, and it throws no shadow where it stood.
    */
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container): boolean;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container): boolean | "away";
   /** The camera this frame, or null at rest. */
   camera(): Camera | null;
   destroy(): void;

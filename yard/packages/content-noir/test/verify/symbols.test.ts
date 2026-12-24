@@ -39,7 +39,7 @@ describe("rule 1: boot, lens, lips, key and book, always listed in that order", 
       ["Every Angle", ["lens", "lips"]],
       ["Cross-Reference", ["lens", "key", "book"]],
       ["Double Cross", ["boot", "key"]],
-      ["Inside Man", ["lens", "key"]],
+      ["Lie Low", ["lens", "key"]],
     ]);
     // The run's deck list outside an encounter too.
     const won = end(g, start(g, { case: "v_listed", deck }), []);

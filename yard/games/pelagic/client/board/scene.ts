@@ -19,6 +19,7 @@ import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import { sameHunt } from "./board.ts";
+import { swiftWays } from "./swift.ts";
 import type { BossNow } from "./boss.ts";
 import type { Heft } from "../blow.ts";
 import { heft, windMs } from "../blow.ts";
@@ -30,7 +31,7 @@ import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
-import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
+import { INSIDE, holdsPiece, inkedAt, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
 import { bedded, darkOf, laidAt, lampOf } from "./end.ts";
@@ -56,7 +57,7 @@ import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots, Stand } from "./stand.ts";
-import { MAREN, TIRED, atItsSide, atTheTop, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -341,7 +342,7 @@ export class Scene {
   readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   /** Where Maren looks from straight before her, across and up (skin/poses.ts `look`). */
   readonly gaze: Moving & { x: number; y: number } = { v: {}, x: 0, y: 0 };
-  readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
+  readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; swift: number; two: boolean } = { v: {}, swift: 0, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
   /** Whether a replay is telling what happened (stage.tsx): until it has, who goes has not gone and who comes has not come. */
   telling: () => boolean = () => false;
   private told = false;
@@ -1361,6 +1362,35 @@ export class Scene {
         this.after(secs, () => this.past.struck.add(uid));
         return;
       }
+      case "covers": {
+        // His ink shuts over it: black where the card was, and he has his arm back.
+        const at = inkedAt(this.board, this.m, n);
+        a.play = { coil: 0.5, strike: 0, tense: 0 };
+        this.burst(at.x, at.y, WATER.murk, 16, 190);
+        this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "clears": {
+        const at = inkedAt(this.board, this.m, n);
+        this.fizz(at.x, at.y, 8);
+        return;
+      }
+      case "bare": {
+        // The last of the whale is in him, or of her draw pile: he goes red all over, and the water shakes with it.
+        this.counted = 1;
+        a.tween = null;
+        a.play = { coil: 1, strike: 0, tense: 0 };
+        a.shake = this.calm ? 0 : 1.2;
+        this.mood.quake = Math.max(this.mood.quake, 1.1);
+        this.burst(a.x, a.y, WATER.theirs, 22, 420);
+        for (let i = 0; i < 3; i++) this.after(this.calm ? 0 : 0.12 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(this.calm ? 0 : secs * 0.5, () => {
+          a.play = { strike: 1, coil: 0 };
+          a.swell = 0.22;
+        });
+        this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
       case "mad": {
         // He cannot stop bleeding. The cloud of it bursts, the water goes red out of him to its edges, and he
         // draws in his white fins, and never holds them out again.
@@ -1381,6 +1411,32 @@ export class Scene {
           for (let i = 0; i < 4; i++) this.after(i * 0.1, () => this.fizz(a.x - a.w * 0.1, a.y, 7));
         });
         this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "steals": {
+        // The card is at his mouth, and it shuts on it.
+        this.counted = n;
+        a.play = { strike: 0.7, coil: 0, tense: 0 };
+        a.swell = 0.07;
+        this.after(this.calm ? 0 : secs * 0.3, () => {
+          const maw = mawOf(this, a);
+          this.fizz(maw.x, maw.y, 6);
+          a.play = { strike: 0, coil: 0.35, tense: 0 };
+        });
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "drops": {
+        // Hit to the quick, he opens his mouth and lets go of them all; each card then goes home by itself.
+        this.counted = 0;
+        a.tween = null;
+        a.play = { hit: 1, coil: 0, strike: 0.5, tense: 0 };
+        a.shake = this.calm ? 0 : 1.1;
+        this.mood.quake = Math.max(this.mood.quake, 0.9);
+        const maw = mawOf(this, a);
+        for (let i = 0; i < 4; i++) this.after(this.calm ? 0 : i * 0.08, () => this.fizz(maw.x, maw.y, 12));
+        for (let i = 0; i < 2; i++) this.after(this.calm ? 0 : 0.1 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
         return;
       }
       case "home": {
@@ -2090,6 +2146,11 @@ export class Scene {
   }
 
   /** Where the nose of one of hers is. */
+  /** The blows the card in the hand would have hers strike at once (swift.ts), and the way of each. */
+  swift: Board["swift"] = [];
+  swiftWays(): readonly (Way | null)[] {
+    return this.swift.length === 0 ? [] : swiftWays({ swift: this.swift, hunter: this.board.hunter }, this.m, (fig) => this.actor(fig) ?? null, ghostsAt(this.board, this.spots, this.m));
+  }
   private nose(a: Actor): Pt {
     return { x: a.x + a.w * 0.46 * Math.cos(a.rot), y: a.y + a.w * 0.46 * Math.sin(a.rot) };
   }
@@ -3382,7 +3443,9 @@ export class Scene {
         const e = this.actor(c.id);
         const q = e === undefined ? m.food : this.jaws(e);
         const t = this.calm ? 0 : this.clock;
-        to = { x: q.x + (c.i % 2 === 1 ? 13 : -7) + 9 * Math.floor(c.i / 2) + 3 * Math.sin(t * 5 + i), y: q.y + (c.i % 2 === 1 ? 9 : 13) + 3 * Math.cos(t * 4 + i) };
+        // Carmine has each piece in an arm of its own.
+        const arm = c.id === b.hunter?.fig ? holdsPiece(this, c.i) : null;
+        to = arm ?? { x: q.x + (c.i % 2 === 1 ? 13 : -7) + 9 * Math.floor(c.i / 2) + 3 * Math.sin(t * 5 + i), y: q.y + (c.i % 2 === 1 ? 9 : 13) + 3 * Math.cos(t * 4 + i) };
       }
       if (p.falls !== null && dt < 1) falling(this, p, to);
       else {
@@ -3484,6 +3547,9 @@ export class Scene {
     }
     for (const k of [...this.places.keys()]) if (!list.some((s) => s.key === k)) this.places.delete(k);
     follow(this.mood, "hold", hand !== null ? 1 : 0, 10, dt);
+    follow(this.mood, "swift", b.swift.length > 0 ? 1 : 0, b.swift.length > 0 ? 9 : 16, dt);
+    // As the card is taken away its blows go out where they were.
+    if (b.swift.length > 0 || this.mood.swift < 0.02) this.swift = b.swift;
     // The seabed's second button, beside Eat, is Act's (CLIENT.md 3.6): up for a fish that has one, and while it waits for
     // what its Act names.
     const acts = b.acting !== null;

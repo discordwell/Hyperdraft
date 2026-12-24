@@ -134,13 +134,16 @@ function leaves(id: string, act: number, { cards, odds: by, parts }: Lies, end: 
 /** His ship and his deck, a line each. */
 export const shipOf = (id: string): readonly [string, string] => {
   const c = run.captain(id);
-  const card = (k: string): string => `${WORDS.cards[k]!.name}${run.plain(k) === k ? "" : " (refitted)"}`;
-  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map(card))].map(([name, n]) => `${n} ${name}`))}.`];
+  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.${c.later === undefined ? "" : ` From turn ${c.later.from} on ${listed(c.later.parts.map((p) => WORDS.parts[p]!.name))} as well.`}`, `His deck: ${listed([...tally(c.deck.map((k) => WORDS.cards[k]!.name /* a refitted one has its + there: the owner, 2026-12-24 */))].map(([name, n]) => `${n} ${name}`))}.`];
 };
 export const captainId = (id: string): string => `w:${id}`;
-const matches = (ids: readonly string[], act: number, offer: Lies | null, end = false): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer, end) }) }));
+/** What his page is called: one villain ends the last act in several ways, and each way is a page. */
+export const calledOf = (id: string): string => { const c = run.captain(id); return c.way === undefined ? c.name : `${c.name}: ${c.way}`; };
+const matches = (ids: readonly string[], act: number, offer: Lies | null, end = false): readonly Who[] => ids.map((id) => ({ name: calledOf(id), page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer, end) }) }));
 const captainsOf = (act: number): readonly Who[] => matches(run.act(act).captains, act, CAPTAIN);
-const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, act === ACTS.length - 1 ? null : END, true);
+/** Who can hold the end of an act in a run that no lost ship came before. */
+const holders = (act: number): readonly string[] => run.act(act).end.filter((id) => !ROAD.heirs.includes(id));
+const endsOf = (act: number): readonly Who[] => matches(holders(act), act, act === ACTS.length - 1 ? null : END, true);
 
 type Signal = (typeof SIGNALS)[string];
 /** What a signal says, a line for each thing one can do there, and what it lays there for a price. */
@@ -192,7 +195,7 @@ function actOf(act: number): Act {
       ...(A.first === "fight" ? ["Every first stop is a fight."] : []),
       ...(A.captains.from > 1 ? [`No captain before stop ${A.captains.from}.`] : []),
       `Every way meets ${A.captains.least} or ${A.captains.most} captains, and at most ${many(A.fights, "short fight")}.`,
-      `Then ${listed(run.act(act).end.map((id) => run.captain(id).name))}${run.act(act).end.length > 1 ? ", one of them," : ""} at the end.`,
+      `Then ${listed(holders(act).map((id) => run.captain(id).name))}${holders(act).length > 1 ? ", one of them," : ""} at the end.`,
     ],
     ways: [{ name: "The usual way", stops: usual }, ...(count(hardest, "captain") > count(usual, "captain") ? [{ name: "Most captains", stops: hardest }] : [])],
     pays: { fight: steel(FIGHT.steel), captain: steel(CAPTAIN.steel), ...(last ? {} : { [END_STOP]: steel(END.steel) }) },
@@ -219,7 +222,7 @@ const STOPS: readonly Stop[] = [
       ...ACTS.map((_, act): Offer => ({ how: "choose", chance: chance(WRECK.odds.part), draws: [{ pool: laid(act) }], acts: [act + 1] })),
     ],
   },
-  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull, refit a card, clear a Jammed card, or break up a ship of yours, which mends ${QUIET.strip.hull} hull and takes the card out of the deck.`] },
+  { id: "quiet", name: STOP_NAMES["quiet"]!, as: "rest", gives: [`${many(QUIET.watches, "hour")}, one for each thing: mend ${QUIET.mend.hull} hull${QUIET.mend.times === 1 ? ", once in one Cover" : ""}, refit a card, clear a Jammed card, or break up a ship of yours, which mends ${QUIET.strip.hull} hull and takes the card out of the deck.`] },
   {
     id: "yard", name: STOP_NAMES["yard"]!, as: "shop",
     gives: [`${YARD.plates.hull} hull for ${cost(YARD.plates.price)}, as often as you like.`, `Strikes a card out of your deck for ${cost(YARD.strike)}, and ${YARD.more} more each time after.`, `Builds a ship again that was lost for good, for ${cost(YARD.rebuild)}.`, "No part that a captain still ahead of you on the map carries is sold there or lies in a wreck, as long as there is another."],
@@ -256,7 +259,7 @@ export const plan: RunPlan = {
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
-  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`],
+  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`, ...(END.mends < REGULAR.mends ? ["The end of an act mends half of the hull you lack, not all of it."] : [])],
   taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 

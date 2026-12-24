@@ -152,14 +152,14 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }])
     save.run.deck = Object.fromEntries(Object.entries(save.run.deck).map(([k, c]) => [k, swap[c.uid] === undefined ? c : { ...c, card: swap[c.uid] }])) as typeof save.run.deck;
     await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, {}), save as unknown);
     await waitIdle(page);
-    const names = await page.locator("[data-region=study] .study-slot").evaluateAll((slots) =>
-      slots.flatMap((s) => {
-        if (s.querySelector("[data-cost-changed=true]") === null) return [];
-        const n = s.querySelector<HTMLElement>("[data-card-name]")!;
-        return [{ name: n.textContent, px: Number.parseFloat(getComputedStyle(n).fontSize), cut: n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1 }];
-      }),
-    );
-    expect(names.map((n) => n.name)).toEqual(expect.arrayContaining(["The Long Con", "Crime Scene", "Rumor Mill"]));
+    // What a card becomes stands large beside the list, for the one pointed at.
+    const names: { readonly name: string | null; readonly px: number; readonly cut: boolean }[] = [];
+    for (const uid of Object.keys(swap)) {
+      await page.locator(`[data-region=study] .study-slot[data-card-uid="${uid}"]`).hover();
+      const face = page.locator("[data-region=beside] [data-card]", { has: page.locator("[data-cost-changed=true]") }).last();
+      await expect(face).toHaveAttribute("data-card", swap[Number(uid)]!);
+      names.push(await face.locator("[data-card-name]").first().evaluate((n: HTMLElement) => ({ name: n.textContent, px: Number.parseFloat(getComputedStyle(n).fontSize) * (n.offsetWidth ? n.getBoundingClientRect().width / n.offsetWidth : 1), cut: n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1 })));
+    }
     for (const n of names) {
       expect(n.px, `${n.name}+'s name`).toBeGreaterThanOrEqual(14);
       expect(n.cut, `${n.name}+'s name is cut`).toBe(false);

@@ -2,7 +2,7 @@
 // - way-first (train.in-the-way: a carriage's hit lands on the model, a played card and a hit on every foe reach the Town);
 // - turns-end (train.turn-end: the laid card, the Highball, Runaway Boiler, the fire, the Cinder, then the foes);
 // - wide-open (train.wide: 1 energy more than a Highball, the whole train alight and through the Drag);
-// - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe);
+// - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe, its card back);
 // - cows-climb (train.cows: 1 more on its number for each, and onto the next carriage when theirs is destroyed);
 // - flagged-two (train.flagged: half again as much, this turn and the next);
 // - rattled-two (train.rattled: a quarter less, this turn and the next);
@@ -45,16 +45,14 @@ const DROVERS = FOES.drover.hp;
 /** What each of the Drovers' first moves hits for as its turn comes: its number and the Strength each move before it gave. */
 const DROVE = FOES.drover.cycle.map((m, i) => m.does.reduce((n, d) => n + ("hit" in d ? d.hit : 0), 0) + FOES.drover.cycle.slice(0, i).reduce((n, before) => n + (before.grow ?? 0), 0));
 const GANG = FOES.rail_gang.hp;
+const ONE = FOES.model_one.hp;
 const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;
 const RATTLE_BLOCK = 8;
 /** A Rattled foe's hit. */
 const quarterOff = (hit: number): number => Math.floor((hit * 3) / 4);
-/** How much bigger the Town's second model is. */
-const STEP = FOES.company_town.data.town!.step;
-/** The Town once it has paid for its first model out of its own health, and for its second. */
+/** The Town once it has paid for its first model out of its own health. */
 const TOWN_BUILT = TOWN - MODEL;
-const TOWN_BUILT_2 = TOWN_BUILT - MODEL - STEP;
 
 export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   {
@@ -63,8 +61,8 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Butt1", "headbutt"), ...many("Brace", "brace", 4), c("Butt2", "headbutt"), c("Powder", "powder_car"), ...many("Spare", "brace", 3)]),
     script: [
-      end("{Butt1}@1"),
-      // The laid Headbutt hit the Town, alone in the room. Its first model came, and the turn's pass hits that.
+      end("{Butt1}@1,{Brace1}@2"),
+      // The Brace at the back meets the Town's shells. The laid Headbutt hit the Town, alone in the room. Its first model came, and the turn's pass hits that.
       { expect: [hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
       play("Butt2", "Town"),
       { expect: [hpOf("Town", TOWN_BUILT - 2 - 6), hpOf("Model", MODEL - 2)] },
@@ -97,17 +95,18 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
             ...acts("Shovel", 1, 0, [heat("Shovel", 1, 3)]),
             ...acts("Shovel", 1, 0, [heat("Shovel", 1, 3)], 1),
             ...acts("Butt", 2, 2),
+            "highball:2",
             // 18 Heat left.
             "boiler:3",
             "burnUp:0@0/Shovel",
             "burned:1/Ash",
             "held:1",
-            "highball:2",
             // The Drovers go for your middle carriage, and the Headbutt's is the only one now. The next turn's pass finds no carriage.
             "loose:0@1/Butt",
+            "returned:0/Shovel",
             "run:0",
           ),
-          { check: "events", id: "ash", are: ["burned:1/Ash", "thrown:1", "landed:1"] },
+          { check: "events", id: "ash", are: ["dropped:2", "burned:1/Ash"] },
           hpOf("Drovers", DROVERS - 2 - 2 - T.burnUp),
         ],
       },
@@ -144,33 +143,33 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "alight-twice",
-    title: `Kerosene sets the Headbutt carriage alight: it activates twice in the next pass, the second a repeat, and burns up as that turn ends for ${T.burnUp} damage to every foe`,
+    title: `Kerosene sets the Headbutt carriage alight: it activates twice in the next pass, the second a repeat, and burns up as that turn ends for ${T.burnUp} damage to every foe; its card is back in your hand as the next turn starts`,
     teaches: [],
-    // The Company Town touches no carriage before its third move; its models take the carriage's hits.
-    setup: fightOf("a2_town", { Town: 1, Model: 2, Second: 3 }, [c("Butt", "headbutt"), ...many("Brace", "brace", 4), c("Kerosene", "kerosene"), ...many("Spare", "brace", 14)]),
+    // Model One hits Daisy and nothing else.
+    setup: fightOf("a2_model", { One: 1 }, [c("Butt", "headbutt"), ...many("Brace", "brace", 4), c("Kerosene", "kerosene"), ...many("Spare", "brace", 14)]),
     script: [
       end("{Butt}@1"),
       play("Kerosene"),
-      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
+      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("One", ONE - 4)] },
       end(),
-      { expect: [events("build:2", ...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("Model", MODEL - 6)] },
+      { expect: [events(...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("One", ONE - 8)] },
       end(),
-      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("Town", TOWN_BUILT_2 - 2 - T.burnUp), hpOf("Model", MODEL - 6 - T.burnUp), hpOf("Second", MODEL + STEP - T.burnUp)] },
+      { expect: [events("burnUp:0@0/Butt", "returned:0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("One", ONE - 8 - T.burnUp), { check: "canPlay", card: "Butt", is: true }] },
     ],
   },
   {
     id: "cows-climb",
     title: "Two cows aboard the Cowhand carriage climb onto the Headbutt carriage when Cut Loose takes theirs, and the Headbutt hits for 2 more",
     teaches: [],
-    setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Butt", "headbutt"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
+    setup: fightOf("a2_model", { One: 1 }, [c("Butt", "headbutt"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
     script: [
       end("{Butt}@1,{Cowhand}@2"),
-      // Each activation of the Cowhand's hits, then takes a cow aboard: 2 at the Town, then 3 at its model.
-      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN_BUILT - 2 - 2), hpOf("Model", MODEL - 2 - 3)] },
+      // Each activation of the Cowhand's hits, then takes a cow aboard: 2 as the turn ends, then 3 in the pass.
+      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("One", ONE - 2 - 2 - 2 - 3)] },
       play("Cut"),
       { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Butt"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 4 damage.")] },
       end(),
-      { expect: [hpOf("Model", MODEL - 2 - 3 - 4)] },
+      { expect: [hpOf("One", ONE - 2 - 2 - 2 - 3 - 4)] },
     ],
   },
   {
@@ -214,11 +213,11 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
       end("{Mail}@1,{Blowdown}@2"),
       {
         expect: [
-          events(couples("Mail", 1), couples("Blowdown", 2), ...acts("Mail", 1), ...acts("Blowdown", 2), "throw:1", "later:1", "laterEnergy:1", ...acts("Mail", 1), ...acts("Blowdown", 2), "run:2"),
-          // The turn's five cards are the Cinder and Spare1 to Spare4; the one kept is Spare5, and the turn's own pass draws Spare6.
-          { check: "canPlay", card: "Spare5", is: true },
+          events(couples("Mail", 1), couples("Blowdown", 2), ...acts("Mail", 1), ...acts("Blowdown", 2), "later:1", "laterEnergy:1", ...acts("Mail", 1), ...acts("Blowdown", 2), "run:2"),
+          // The turn's five cards are Spare1 to Spare5; the one kept is Spare6, and the turn's own pass draws Spare7.
           { check: "canPlay", card: "Spare6", is: true },
-          { check: "pile", pile: "draw", is: ["Spare7", "Spare8", "Spare9"] },
+          { check: "canPlay", card: "Spare7", is: true },
+          { check: "pile", pile: "draw", is: ["Spare8", "Spare9"] },
           // The turn's 3 energy, the one kept, and the one its pass gives.
           { check: "energy", is: 5 },
         ],

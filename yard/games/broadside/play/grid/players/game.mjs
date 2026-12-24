@@ -37,7 +37,7 @@ function lays(s, c) {
   return out
 }
 /** Every order to the wheel and the engines there is now. '' none. */
-const helms = (s) => ['', ...(C.canWheel(s) ? ['wheel:-1', 'wheel:1'] : []), ...(C.canPull(s) ? ['tugs:-1', 'tugs:1'] : []), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`)]
+const helms = (s) => ['', ...[-1, 1].filter((by) => C.canWheel(s, by)).map((by) => `wheel:${by}`), ...[-1, 1].filter((by) => C.canPull(s, by)).map((by) => `tugs:${by}`), ...[1, -1].filter((by) => C.canRing(s, by)).map((by) => `ring:${by}`)]
 /** The empty guns that can be loaded now, each a list of keys like lays(). */
 const loads = (s) => [0, 1, 2, 3, 4, 5].filter((b) => C.canLoad(s, b)).map((b) => [`load:${b}`])
 /** The ships that can be told to work twice now, those that hit hardest first, each a list of keys. */

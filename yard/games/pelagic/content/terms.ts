@@ -13,7 +13,7 @@
 
 import type { Game, Op } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
-import type { GameTerm, GameTerms, OwnPage, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
+import type { GameTerm, GameTerms, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
@@ -27,6 +27,7 @@ import { cardQuestions } from "../wiki/cards.ts";
 import { keepsakeQuestions } from "../wiki/keepsakes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { DECK_CARDS, game } from "./index.ts";
+import { OWN_PAGES } from "./own-pages.ts";
 import { MARK_SAID } from "./statuses.ts";
 import { TERM } from "./term-ids.ts";
 
@@ -188,13 +189,13 @@ export function termsOf(g: Game): GameTerms {
     // ---- the table
     row(TERM.creature, "Creature", "term", ["creatures?"], "Anything with power and toughness: your followers and the hunt's kin.", ["The hunter is no creature: it has health, and no power or toughness."], "creature body"),
     row(TERM.follower, "Follower", "term", ["followers?"], "A creature on your side. It stays on your floor until it sinks or goes back to your hand.", ["A follower does one thing a round: strike, guard, eat or wait."], "creature orders"),
-    row(TERM.kin, "Kin", "term", ["kin", "Kin"], "The hunter's creatures. Each shows over it what it will do in the hunt's turn, and one that is not tired may block a striker.", [
-      "Kin arrive as your turn starts, and each shows at once what it will do.",
+    row(TERM.kin, "Kin", "term", ["kin", "Kin", "small ones?"], "The hunter's small ones. Each shows over it what it will do in the hunt's turn, and one that is not tired may block a striker.", [
+      "New kin arrive as your turn starts.",
       "Kin act after the hunter, from left to right.",
       "Kin are gone when the hunter falls.",
     ], "creature block hunt-turn arrive win"),
-    row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The beads under the hunter's health count the turns until it strikes hardest."], "win guard-back stages"),
-    row(TERM.foe, "Foe", "term", ["foes?"], "The hunter or any of its kin.", ["A card that names a foe can be let go on either."], "creature"),
+    row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The beads under the hunter's health count the turns until it frenzies."], "win guard-back stages"),
+    row(TERM.foe, "Foe", "term", ["foes?"], "The hunter, or any of its small ones.", ["A card that names a foe can be let go on either."], "creature"),
     row(TERM.body, "Power and toughness", "term", ["power and toughness", "power", "toughness"], "A creature's two numbers, written 2/3: the damage it deals, then the damage that sinks it.", [
       "Power is the damage a creature deals when it strikes, blocks or guards.",
       "Toughness is how much damage sinks a creature.",
@@ -234,7 +235,7 @@ export function termsOf(g: Game): GameTerms {
     ], "fall sink hunt-eats"),
     row(TERM.drop, "Drop N food", "term", ["drops?", "dropped"], "N food goes into the heap at once.", ["When you drop food, your followers can eat it the same turn."], "drop"),
     // An order comes after the hunt's word, so a capitalised "Eat 3" is the hunt's.
-    row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. One of the hunter's kin grows by it at once, and the hunter's strikes from the next round on.", [
+    row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. A small one grows by it at once, and the hunter's strikes from the next round on.", [
       eatShown("A foe"),
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
       "Its Eat tires a kin, so it cannot block in your next turn.",
@@ -260,13 +261,13 @@ export function termsOf(g: Game): GameTerms {
       `A hunter's light Strike goes on past a guard, and a heavy Strike mostly stops at the first${frenzyIsThrough(g) ? " until the hunter frenzies" : ""}.`,
       "Its Strike tires a kin, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
-    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin of the hunter's blocks it. That tires it.", [
+    row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless something small blocks it. That tires it.", [
       "Strikers strike in the order you sent them, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
       "A follower told to strike now strikes at once, whether it is new or tired.",
     ], "strike turn-end tapped twice strikes-now"),
-    row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. If one of the hunter's kin struck, it deals its power back.", [
+    row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. If a small one struck, it deals its power back.", [
       "Several guards before one strike meet it in the order you put them there.",
       "A guard does not tire by guarding.",
     ], "guard guard-back"),
@@ -277,11 +278,12 @@ export function termsOf(g: Game): GameTerms {
       "A follower that rises loses what it has grown, unless its card says it keeps it.",
     ], "rise new grow cost"),
     row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. That tires it.", ["A follower that Acts is tired, so it cannot strike, eat or guard this round."], "act tapped new"),
-    row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "It does nothing in the hunt's turn, so it can block in your next turn.", ["A kin that shows Wait does not strike and does not eat."], "tapped hunt-turn"),
+    row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "It does nothing in the hunt's turn, so it can block in your next turn.", [], "tapped hunt-turn"),
     row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tired, so a Beckon can still pull it in the way of a strike."], "orders"),
-    row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "One of the hunter's kin steps in front of one of your strikers, and they deal their power to each other.", [
+    row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "A small one of the hunter's steps in front of one of your strikers, and they deal their power to each other.", [
       "Each kin that is not tired blocks one striker, the biggest kin first.",
-      "A kin that can do none of that blocks only when the strikes that get by would fell the hunter.",
+      "A kin blocks the biggest striker it can sink without sinking itself. Where there is none it blocks one whose strike it lives through, and failing that, one that sinks together with it.",
+      "A kin that would sink for nothing does not block, unless the strikes that get by would win you the fight.",
     ], "block block-saves"),
     // ---- how a creature stands
     row(TERM.fresh, "New", "term", ["new"], "It joined this turn. It can guard, but not strike, eat, Act or rise.", ["A new follower that is Quick can do all of that at once."], "new quick"),
@@ -290,9 +292,9 @@ export function termsOf(g: Game): GameTerms {
       "A tired follower is rested again as your turn starts, and a tired kin as the hunt's turn starts.",
     ], "tapped wears"),
     row(TERM.quick, "Quick", "keyword", ["Quick"], "It can strike, eat and Act on the turn it joins.", [], "quick new"),
-    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food.`, [
+    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins.`, [
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
-      "Once a Young one has eaten enough it has its full body and words, and it joins.",
+      "Once a Young one has eaten enough it has its full body and words, and it joins: what its card does as it joins, it does then.",
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
@@ -310,13 +312,12 @@ export function termsOf(g: Game): GameTerms {
       "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt
-    row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies at the end of the beads under its health, a bead a turn: from there it is stronger every turn.", [
+    row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "On turn 1 the hunter circles and strikes nobody. From turn 2 it hunts. The beads under its health count the turns: after the last one it frenzies, and from then on it is stronger every turn.", [
       "Before its frenzy most hunters strike light one turn and heavy the next.",
-      "In its frenzy each of the hunter's strikes is stronger every turn.",
       ...(frenzyIsThrough(g) ? ["In its frenzy every strike of the hunter's has Through, so no guard stops one whole."] : []),
     ], `stages${frenzyIsThrough(g) ? " frenzy-through" : ""}`),
-    row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more of its kin. They come as your turn starts.", [`A Call brings none while ${places} kin stand.`], "call arrive floor"),
-    row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tired must stand in this strike's way.", ["A Beckon strike pulls your smallest follower that is not tired, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
+    row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more small ones. They come as your turn starts.", [`A Call brings none while ${places} kin stand.`], "call arrive floor"),
+    row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tired must stand in this strike's way.", ["A Beckon strike pulls that follower away from whatever you had told it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", [], "gape"),
     row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "It hits every follower of yours for N.", ["When a foe Rakes, it hits every follower, whether it guards or not. It is no strike, so no guard stops it."], "rake"),
     row(TERM.tail, "Tail", "symbol", ["Tail"], "It stuns each follower of yours that struck this turn: that one stays tired through your next turn.", ["A Tail stuns a follower that struck, in your turn or as it ended, wherever it stands. It is no strike: no guard stops it, and Dazzling the hunter does not.", "One a Tail has stunned does not strike, eat, guard or Act until the turn after."], "tail"),
@@ -325,23 +326,24 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.dark, "Dark", "symbol", ["Dark", "dark"], "Its numbers show only while the floor glows.", ["A dark hunter shows that it will strike, and not how hard."], "dark"),
     row(TERM.glowing, "Glows", "term", ["glows", "glowing"], "The floor glows while a follower with Glow among its colours stands on it.", ["While the floor glows, a dark hunter's numbers show."], "dark"),
     // ---- cards
-    row(TERM.trick, "Trick", "term", ["tricks?"], "A card that does what it says at once and then goes to your spent pile.", ["A trick you have played goes to your spent pile, unless it says This fight."], "at-once spent held"),
+    row(TERM.trick, "Trick", "term", ["tricks?"], "A card that does what it says at once and then goes to your spent pile.", ["A trick that says This fight stays in one of Maren's arms and works until the fight ends."], "at-once spent held"),
     row(TERM.held, "This fight", "term", ["This fight(?=:)", "tricks in your arms", "trick in your arms"], "The trick stays in one of Maren's arms and works until the fight ends.", ["Tricks in your arms cost nothing to keep."], "held"),
     row(TERM.source, "Source", "term", ["sources?", "lay", "lays", "laid"], `A card you lay on the sea bed, one a turn and ${numberWord(t.lays.first)} on turn 1. It gives one mana of its colour each turn.`, [
-      `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn, unless a card lets you lay more.`,
+      "Some cards let you lay more sources in a turn.",
       "A source that sinks goes to your spent pile.",
       "Your plain sources follow your deck by themselves, in its colours.",
     ], "source source-again sources-follow"),
     row(TERM.stones, "Mana stones", "term", ["mana stones?", "stones?"], `Each gives you one mana a turn, of a colour you choose, from the start of every fight. You have ${numberWord(t.stones[1] ?? 0)} in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3.`, ["You choose the colours of your mana stones on turn 1, with your hand showing.", "No card sinks or moves a mana stone."], "stones"),
     row(TERM.mana, "Mana", "term", ["mana"], "What sources give and cards cost. What you do not spend is gone as your turn ends.", ["Mana of a colour pays that colour's part of a cost, and any mana pays the rest.", "Mana of any colour pays for every part of a cost.", "When a card of two colours gets so cheap that one of them falls away, any mana pays what is left."], "cost source mana-gone"),
-    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of small followers. In the ink it Dazzles: a strike of the hunter's is halved, and its kin do nothing this turn.", idle.has("dark") ? [] : ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
+    row(TERM.glow, "Glow", "term", ["Glow"], "The colour of small followers. In the ink it Dazzles: a strike of the hunter's is halved, and the small ones do nothing this turn.", idle.has("dark") ? [] : ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
     row(TERM.drift, "Drift", "term", ["Drift"], `The colour of food, and of followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
-    row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
-    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the hunter's kin, Heat burns them, Drift makes a guard.", [
+    row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the small ones. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
+    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the small ones and halves a strike, Heat burns, Drift guards.", [
       "The first ink of a fight takes one card, the second two, and so on.",
+      "Two cards of one colour in an ink do twice what that colour does.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
-    ], "ink ink-colours"),
+    ], "ink ink-colours dazzled"),
     row(TERM.spent, "Spent pile", "term", ["spent pile", "spent(?= cards?| followers?|\\.)", "spend(?= the rest| any cards)"], "Where played tricks, followers that sank and cards you gave up lie. An empty deck takes it back, shuffled.", ["What you played this turn stays in the spent pile until your next turn.", "The spent pile is open: you can look through it at any time."], "spent"),
     row(TERM.draw, "The draw", "term", ["the draw", "draws?", "drawn", "drew"], `You draw ${numberWord(t.draw.perTurn)} cards each turn. You never start one without a source, or without a card to play, while your deck has one.`, [
       `You draw ${numberWord(t.hand.opening)} cards as a fight opens, two or three of them sources.`,
@@ -350,7 +352,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.look, "Look", "term", ["looks?"], "See the top cards of your deck and take one. The others go to the bottom, unless the card says otherwise.", [], "look"),
     row(TERM.handLimit, "The hand's limit", "term", ["hand's limit"], `You keep ${numberWord(t.hand.limit)} cards from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`, ["The hand's limit counts only as your turn ends: within a turn you can hold more."], "hand-limit"),
     row(TERM.round, "Round", "term", ["rounds?", "this turn"], "Your turn and the hunt's turn after it.", ["What a card says of this turn it means since your turn started."], "round"),
-    row(TERM.practised, "Practised", "term", ["practised", "practise"], `A better form of the card, said on it. You practise one at a Rest${t.collection ? " or at the cleaners" : ""}.`, ["A card can be practised once.", ...(t.collection ? [`A card practised at the cleaners costs ${t.practice.price} catch, and ${t.practice.more} more each time.`] : [])], t.collection ? "practice" : ""),
+    row(TERM.practised, "Practised", "term", ["practised", "practise"], `A better form of the card. You practise one at a Rest${t.collection ? " or at the cleaners" : ""}.`, ["A card can be practised once.", ...(t.collection ? [`A card practised at the cleaners costs ${t.practice.price} catch, and ${t.practice.more} more each time.`] : [])], t.collection ? "practice" : ""),
     // ---- between fights
     row(TERM.catch, "Catch", "term", ["catch"], "What fights pay, and what the cleaners take.", ["Catch is yours for the whole run."], ""),
     row(TERM.keepsake, "Keepsake", "term", ["keepsakes?"], "A thing Maren keeps for the run. It works in every fight.", ["A keepsake works by itself, and costs nothing."], ""),
@@ -359,18 +361,13 @@ export function termsOf(g: Game): GameTerms {
     // The longer name first, so that "Hard fight" is not read as a Fight.
     row(TERM.hard, "Hard fight", "term", ["Hard fights?"], stop.hard, ["The map shows each Hard fight, so you never walk into it unawares."], "stop-hard"),
     row(TERM.fight, "Fight", "term", ["Fights?"], stop.fight, ["The first stop of every act is a Fight."], "stop-fight"),
-    row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest is a better form of itself for the rest of the run."], "stop-rest"),
+    row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest stays practised for the rest of the run."], "stop-rest"),
     row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
     row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
   ];
-  // What a sign or a place of the page is, that no text of the game's names: a page, and no word marked in a sentence.
-  const pages: OwnPage[] = [
-    { id: "health", title: "Health", text: "What Maren has left. Every strike that nobody guards against takes it, and when it is gone the run is over.\nIt carries over from fight to fight. A Rest heals it.", asks: ["health", "hp", "life", "heal", "hit points"] },
-    { id: "boss", title: "Boss", text: "The hunter at the foot of an act's map, which every way down leads to. Win, and you go down to the next act.\nAn act can have more than one boss, and each run meets one of them.\nIts own rule changes its turns once in the fight.", asks: ["boss", "bosses", "last fight", "end of the act"] },
-  ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: OWN_PAGES, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
 }
 
 /** Pelagic's terms, read from the pack. */

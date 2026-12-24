@@ -21,7 +21,7 @@ import { BEACON, aimsOf, say, struckOf } from "../skin/light.ts";
 import { HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
 import { COMES, fromTheSea } from "../skin/rise.ts";
 import { HURT } from "../skin/tells.ts";
-import { enemyId, marksOf, weightOf } from "../table.tsx";
+import { enemyId, halvesBy, marksOf, weightOf } from "../table.tsx";
 import { comesIn, helpedIn } from "../rises.tsx";
 import { GOES_MS } from "../taken.ts";
 import { LANDS, TURNS } from "../turning.ts";
@@ -114,10 +114,14 @@ function blow(e: Event<"hit">, within: Within, at: At, heft: number): Ask[] {
   const climbed = Math.min(5, 0.3 * playNumber(at)) + Math.min(6, (0.7 * k) / row.length);
   const rate = Math.max(0.5, Math.min(1.7, semitones(climbed - 3 * Math.log2(Math.max(2, e.amount) / 8))));
   const through = e.amount - e.absorbed;
-  if (e.amount > 0 && through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
+  // It goes past, and is heard far off.
+  if (e.amount <= 0) return k === 0 ? [{ sound: `blow.${plan}`, rate, gain: -14 }] : [];
+  if (through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
+  // Half of it is lost in a shell, in fog or in a wave: a dull knock over a blow that is less loud.
+  const half = e.target.unit === "enemy" && halvesBy(marksOf(at.before ?? null, e.target.uid)) !== null;
   // Through a turn each play's blow lands louder than the last one's.
-  const gain = Math.min(3, 0.7 * playNumber(at)) - (last ? 0 : Math.min(5, 1.5 + 0.5 * k));
-  const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }];
+  const gain = Math.min(3, 0.7 * playNumber(at)) - (last ? 0 : Math.min(5, 1.5 + 0.5 * k)) - (half ? 4 : 0);
+  const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }, ...(half ? [{ sound: "blow.held" as const, rate: semitones(Math.min(6, k) - 3), gain: -2 - k }] : [])];
   if (felt !== undefined && (k === 0 || last)) out.push({ sound: felt[1], gain, dip: felt[2] });
   if (last) out.push(...seaAfter(heft));
   return out;
@@ -315,6 +319,8 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     case "mech":
       // A room of the Nautilus lights up: each one deeper in is a note higher.
       if (e.by === "foes" && e.ev === "learns") return [{ sound: "foe.learns", rate: semitones([0, 5, 7, 12, 17, 19, 24][Math.min(6, e.n - 1)]!), gain: -Math.min(4, e.n - 1), after: 60 }];
+      // The light is drawn off, and is there with a gulp (skin/theatre.tsx `EBBS_MS`).
+      if (e.by === "foes" && e.ev === "ebbs") return [{ sound: "blow.comes", rate: semitones(-4), gain: -3 }, { sound: "card.gulp", rate: semitones(-6), after: 580, real: true }];
       if (e.by === "foes" && e.ev === "steals") return [{ sound: "card.draw", rate: semitones(-5) }];
       if (e.by === "foes" && e.ev === "buries") return [{ sound: "card.draw", rate: semitones(-5) }, { sound: "card.buried", after: TAKEN_MS }];
       if (e.by === "foes") return e.ev === "locks" ? [{ sound: "lock.shut" }] : e.ev === "opens" ? [{ sound: "lock.open", dip: 3 }] : [];

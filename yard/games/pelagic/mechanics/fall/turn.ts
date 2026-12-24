@@ -76,6 +76,7 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
 export function fallAfterDraw(es: EncSim, s: FallState): void {
   const held = s.flags["turn.hand"] ?? 0;
   delete s.flags["turn.hand"];
+  ownHears(es, s, "drawn");
   if (es.enc.turn > 1) for (const h of es.enc.piles.hand.slice(held)) happen(es, s, { what: "draws", who: { c: h.uid }, n: 1, cause: ruleCause("draw") });
   askLooks(es, s);
 }

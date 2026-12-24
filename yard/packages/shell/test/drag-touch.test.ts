@@ -169,14 +169,28 @@ describe("a hand wider than its row, under a finger", () => {
     }
   }
 
-  function pressed(at: number, more: Partial<Box> = {}, pointerType = "touch") {
+  /** What a card is drawn with, an SVG's path: an element, and no `HTMLElement`. */
+  class Drawn {
+    scrollWidth = 0;
+    clientWidth = 0;
+    readonly parentElement: Box;
+    constructor(row: Box) {
+      this.parentElement = row;
+    }
+    closest(): Box {
+      return this.parentElement;
+    }
+  }
+
+  function pressed(at: number, more: Partial<Box> = {}, pointerType = "touch", on: (row: Box) => unknown = (row) => row) {
+    vi.stubGlobal("Element", class { static [Symbol.hasInstance] = (x: unknown) => x instanceof Box || x instanceof Drawn; });
     vi.stubGlobal("HTMLElement", Box);
     vi.stubGlobal("getComputedStyle", (el: Box) => ({ overflowX: el.overflowX }));
     const row = Object.assign(new Box(), { scrollLeft: at }, more);
     const store = new DragStore();
     const drops: (string | null)[] = [];
     const down = Object.assign(pointer("pointerdown", { x: 100, y: 630 }), { pointerType });
-    Object.defineProperty(down, "target", { value: row });
+    Object.defineProperty(down, "target", { value: on(row) });
     startDrag({ uid: 7, from: "hand", event: down as unknown as PointerEvent, card: { x: 80, y: 600, w: 90, h: 56 }, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), store });
     return { row, store, drops };
   }
@@ -199,6 +213,13 @@ describe("a hand wider than its row, under a finger", () => {
     to(200, 590);
     expect(store.get()).toMatchObject({ uid: 7, x: 200, y: 590 });
     expect(row.scrollLeft, "the row stays where the finger left it").toBe(60);
+  });
+
+  it("slides under a finger set down on a card's drawing", () => {
+    const { row, store } = pressed(0, {}, "touch", (box) => new Drawn(box));
+    to(70, 628);
+    expect(store.get()).toBeNull();
+    expect(row.scrollLeft).toBe(30);
   });
 
   it("lifts the card at once where the finger goes up, wherever the row stands", () => {

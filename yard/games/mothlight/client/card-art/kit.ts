@@ -39,6 +39,8 @@ export type Pen = {
   solid(d: string, color: string, o?: Solid): string;
   inside(d: string, body: string): string;
   at(x: number, y: number, body: string, turn?: number, size?: number | string): string;
+  /** One thing in many places, painted once: each place is `[x, y, turn, size]`. */
+  many(body: string, places: readonly (readonly [number, number, number, number])[]): string;
   /** A thing over still water at `y`: itself, and itself upside down for the water to be drawn over. */
   twin(y: number, body: string): readonly [thing: string, below: string];
   /** The whole window from its height to `y`, and the water from there down. */
@@ -97,6 +99,7 @@ export function drawn(id: string, plan: Plan, paint: Picture): string {
     },
     inside: (d, body) => `<g clip-path="${def("clipPath", "", `<path d="${d}"/>`)}">${body}</g>`,
     at: (x, y, body, turn, size) => `<g transform="translate(${x} ${y})${turn === undefined || turn === 0 ? "" : ` rotate(${turn})`}${size === undefined ? "" : ` scale(${size})`}">${body}</g>`,
+    many(body, places) { const i = name(); defs += `<g id="${i}">${body}</g>`; return places.map(([x, y, turn, size]) => `<use href="#${i}" transform="translate(${x} ${y})${turn === 0 ? "" : ` rotate(${turn})`} scale(${size})"/>`).join(""); },
     twin(y, body) { const i = name(); return [`<g id="${i}">${body}</g>`, `<use href="#${i}" transform="translate(0 ${2 * y}) scale(1 -1)"/>`]; },
     sky: (y, ...list) => p.fill(`M0 0H200V${y + 1}H0Z`, p.lin(0, 0, 0, y, ...(list.length > 0 ? list : [[0, c.top], [0.55, c.sky], [0.9, c.low], [1, c.haze]] as const))),
     sea: (y, ...list) => p.fill(`M0 ${y}H200V100H0Z`, p.lin(0, y, 0, 100, ...(list.length > 0 ? list : [[0, c.low], [0.25, c.sea], [1, c.deep]] as const))),

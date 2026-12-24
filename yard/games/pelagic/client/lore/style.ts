@@ -48,6 +48,9 @@ const CSS = `
 [data-lore-facts] { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-weight: 650; }
 [data-lore-rule] { margin: 0 0 10px; font-size: 20px; line-height: 1.3; text-wrap: balance; }
 [data-lore-rule] > [data-sign] { display: flex !important; width: max-content; margin: 0 0 8px; }
+[data-lore-helps] { margin: 0 0 10px; }
+[data-lore-helps] > h3 { margin: 0 0 3px; }
+[data-lore-helps] > p { margin: 0; }
 [data-lore-under] { clear: both; padding-top: 6px; }
 [data-lore-under] section { max-width: 720px; }
 [data-lore-under] section > h3 { margin: 14px 0 3px; }
@@ -56,6 +59,7 @@ const CSS = `
 [data-lore-beside] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 30px; }
 [data-lore-pair] { display: flex; align-items: center; flex: none; max-width: 100%; }
 [data-lore-pair] :is([data-was], [data-becomes]) { position: relative; display: flex; cursor: help; }
+[data-lore-stars] { position: absolute; right: 0; top: 0; width: 34px; height: 44px; }
 [data-lore-pair] [data-was] .card-new { background: ${faint(15)}; box-shadow: 0 0 0 2px ${faint(15)}; }
 [data-lore-arrow] { flex: none; text-align: center; font-size: 40px; line-height: 1; }
 [data-lore-good] { flex: 1 1 260px; min-width: 0; }
@@ -83,6 +87,7 @@ ${PHONE} [data-lore-word] { min-height: 44px; font-size: 14px; }
 ${PHONE} [data-lore-water] { border-width: 2px; }
 ${PHONE} [data-lore-rule] { font-size: 16px; }
 ${PHONE} [data-lore-beside] { gap: 8px 14px; }
+${PHONE} [data-lore-stars] { width: 30px; height: 34px; }
 ${PHONE} [data-lore-arrow] { font-size: 24px; }
 ${PHONE} [data-lore-kept] { width: 150px; height: 150px; }
 ${PHONE} [data-lore-turn] { flex-basis: 78px; }

@@ -9,7 +9,6 @@ export const white: Foe = {
     "Until then it stays out of the cage, and it still makes its moves.",
     "No Fright adds to its push until it's in the cage: what goes past breaking before that is gone.",
     "It runs in as that first card is done, whatever the card is. If you play no card that turn, it goes on waiting.",
-    "That card is the one that ran it in: Lights Flicker as your first card puts up bars equal to its push.",
     "If it gets out of the cage, it waits again the next time it breaks.",
   ],
   ...waitsADay(() => true),

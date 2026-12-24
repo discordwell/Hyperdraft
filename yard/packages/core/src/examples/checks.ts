@@ -41,8 +41,10 @@ export function labelsOf(setup: ExampleSetup): Labels {
   return { cards, enemies, cardOf: flip(cards), enemyOf: flip(enemies) };
 }
 
+/** A card by its label; one made in the fight, which has none, by its uid as an event prints it ("#14"). */
 export function cardLabel(labels: Labels, label: CardLabel): CardUid {
-  const uid = labels.cards.get(label);
+  const made = /^#(\d+)$/.exec(label);
+  const uid = made === null ? labels.cards.get(label) : cardUid(Number(made[1]));
   if (uid === undefined) throw new Error(`unknown card label ${label}`);
   return uid;
 }

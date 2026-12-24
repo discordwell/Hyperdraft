@@ -20,6 +20,13 @@ export const boardUrl = (): string => urlOf(242, 112, (p) =>
   p.line("M14 42C70 39 156 43 230 39M13 69C66 72 158 67 230 71", night.dark, 2, 0.5) +
   p.line("M26 3L45 10M26 9L45 16M197 9L216 3M197 16L216 9", rope.base, 4.5) + p.line("M26 2L44 8.5M198 8L216 2", rope.light, 1.8));
 
+/** A smaller one hung from the quay by two ropes, 96 by 76: what was done at a stop is taken back on it (string.tsx). */
+export const backUrl = (): string => urlOf(96, 76, (p) =>
+  p.line("M19 0V26M77 0V26", rope.base, 5) + p.line("M18 0V25M76 0V25", rope.light, 2) +
+  p.solid("M4 20C30 17 66 18 92 16L94 46L91 71C64 74 32 71 5 73L2 47Z", brass, { lit: 2, shade: 3 }) +
+  p.solid("M8 24C34 22 64 22 88 21L90 46L87 67C62 69 34 67 9 68L6 47Z", sign, { lit: 1.5, shade: 4 }) +
+  p.line("M8 45C34 43 62 47 89 44", night.dark, 2, 0.45));
+
 /** Its lamp, 60 by 90, the wick dark or alight. */
 export const lampUrl = (lit: boolean): string => urlOf(60, 90, (p) => {
   const house = "M17 34C9 44 9 62 18 71H42C51 62 51 44 43 34Z";

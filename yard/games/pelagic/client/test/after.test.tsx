@@ -279,7 +279,7 @@ describe("the numbers on the board before END TURN", () => {
         }
         for (const x of o.joins) always.set(`ghost${x.id}:power`, String(x.plate.power)).set(`ghost${x.id}:toughness`, String(x.plate.toughness));
         // In its frenzy every strike that lands on her says its number.
-        if (frenzy) for (const x of o.strikes) if (x.comes && x.reaches > 0) always.set(VALUE.reaches(x.ref), `−${x.reaches}`);
+        for (const x of o.strikes) if (x.comes && x.reaches > 0 && (frenzy || x.guards.length > 0)) always.set(VALUE.reaches(x.ref), `−${x.reaches}`);
         // A strike that the hunt makes smaller says what is left of it (board.ts `cut`).
         const own = mechOf(engine.observe(at))!.fall.hunter?.own;
         const hit = own?.count?.what === "hits" ? (own.count.each ?? Infinity) : Infinity;

@@ -6,7 +6,7 @@ import { at, countOf } from "../types.ts";
 import { dataOf } from "./data.ts";
 import { standsWith } from "./family/load.ts";
 import { holderOf } from "./foes.ts";
-import { holding, holdsNow } from "./holds.ts";
+import { holding, holdsNow, wear } from "./holds.ts";
 import type { Place } from "./rows.ts";
 import { times } from "./say.ts";
 import { worksAs } from "./side.ts";
@@ -129,7 +129,8 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const sits: Sits | null = boarded && !works ? "boarder" : s.resting.includes(uid) ? "rest" : drag.has(f) ? "drag" : null;
     const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight, alightTimes }), ...stands[String(f)] };
     const does = c === undefined ? null : doesNow(game, ctx, uid, c, place);
-    const chip = sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`);
+    const taken = ctx === null ? 0 : wear(ctx, f).worn;
+    const chip = `${sits !== null ? `Sits out: ${SITS[sits]}.${aflame(alight, 0, place.goesOut)}` : (does ?? `A dead carriage.${aflame(alight, 0, place.goesOut)}`)}${taken > 0 ? ` It has taken ${taken} damage.` : ""}`;
     flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, herd: stands[String(f)]?.cows ?? aboard, alight: alight ?? null, goesOut: place.goesOut === true, last: s.lastRun[String(uid)] ?? 0 });
   }
   const view: TrainView = {

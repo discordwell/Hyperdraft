@@ -3,7 +3,7 @@
 // run closed and opened again, taken back a step or played from its seed says the same. Nothing here changes a fight.
 
 import type { CardId, EncSim, EncounterState, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
-import { favorsOf } from "../../../packages/core/src/index.ts";
+import { fact, favorsOf } from "../../../packages/core/src/index.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight } from "./moult.ts";
 
@@ -41,11 +41,10 @@ const NONE: Tally = { fights: 0, turns: 0, moults: 0, might: 0, blow: NO_BLOW, c
 /** The tally of a run, or null for one begun before there was any: then nobody knows. */
 export const tallyOf = (run: RunState): Tally | null => ((run.mech?.[MOULT] ?? {}) as { readonly tally?: Tally }).tally ?? null;
 
-const without = (x: Json | null): Json | null => {
-  if (x === null) return null;
-  const { tally: _, ...rest } = x as { readonly tally?: Json; readonly [k: string]: Json | undefined };
-  return rest as Json;
-};
+/** Its state with no count in it. */
+const without = (x: Json): Json => ({ ...(x as object), tally: null }) as unknown as Json;
+/** The same of what she carries through the run, which is given anew whenever it changes. */
+const carriedWithout = fact((r: object) => without(r as Json) as object);
 const harder = (a: Blow, b: Blow): Blow => (b.n > a.n ? b : a);
 
 /** What each foe has struck her for in the fight as it stands, before Shell, by uid. */
@@ -71,8 +70,15 @@ export function withTally(inner: Mechanic): Mechanic {
       s.tally.hp = es.run.hp;
       return s as unknown as Json;
     },
+    copy: (s) => {
+      const c = of(inner.copy!(s)), { struck, strikes } = c.tally;
+      c.tally = { ...c.tally };
+      if (struck !== undefined) c.tally.struck = Object.assign({}, struck);
+      if (strikes !== undefined) c.tally.strikes = Object.assign({}, strikes);
+      return c as unknown as Json;
+    },
     // Two turns that leave the same fight are one to whoever searches it, whatever was counted on the way.
-    position: (es, s, run) => inner.position?.(es, without(s)!, without(run)) ?? ([without(s), without(run)] as Json),
+    position: (es, s, r) => { const fight = without(s), run = r === null ? null : carriedWithout(r as object) as Json; return inner.position?.(es, fight, run) ?? ([fight, run] as Json); },
     hooks: {
       ...inner.hooks,
       statusApplied: (es, s, put) => {

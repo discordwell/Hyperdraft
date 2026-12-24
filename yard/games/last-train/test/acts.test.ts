@@ -334,13 +334,13 @@ describe("the acts of a Played face", () => {
     expect(hp(f)).toBe(before - 18 - 6);
   });
 
-  it("draws, counting every card past the hand, and throws Cinders for the ash", () => {
+  it("draws, counting every card past the hand, and drops Cinders into the ash pan", () => {
     const { f, ctx } = fight();
     f.draws = [addCard(f, 50, "brace"), addCard(f, 51, "brace")];
     ctx.s.turn.count.drawn = 5;
     playCard(ctx, held(f, 1, "salvage_crew"), null);
     playCard(ctx, held(f, 2, "blowdown"), null);
-    expect([countOf(ctx.s.turn, "drawn"), countOf(ctx.s.turn, "drawnPast"), ctx.s.turn.thrown, f.energy]).toEqual([7, 2, 1, 5]);
+    expect([countOf(ctx.s.turn, "drawn"), countOf(ctx.s.turn, "drawnPast"), f.pan, f.energy]).toEqual([7, 2, 1, 5]);
   });
 
   it("reads the last pass between passes: a card for each carriage that hit, Heat for the Heat they made", () => {
@@ -411,20 +411,20 @@ describe("the acts of a Played face", () => {
     expect(ctx.s.alight).toEqual({ 12: 2, 13: 2 });
   });
 
-  it("highballs from the hand: every carriage runs, Drag is gone, and the ash will hear it", () => {
+  it("highballs from the hand: every carriage runs, Drag is gone, and a Cinder for each drops into the ash pan", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "headbutt");
     ctx.s.drag = 2;
     playCard(ctx, held(f, 3, "open_her_up"), null);
-    expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballs, f.energy]).toEqual([3, 73, 0, [2], 3]);
+    expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballed, f.pan, f.energy]).toEqual([3, 73, 0, 1, 2, 3]);
   });
 
-  it("highballs clean, upgraded: the ash hears nothing of it", () => {
+  it("highballs clean, upgraded: nothing drops into the ash pan", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     playCard(ctx, held(f, 3, "open_her_up", 1), null);
-    expect([ctx.s.heat, ctx.s.turn.highballs]).toEqual([3, []]);
+    expect([ctx.s.heat, ctx.s.turn.highballed, f.pan]).toEqual([3, 1, 0]);
   });
 
   it("activates the back carriage, knocks it loose, swaps the ends, and uncouples it to the hand", () => {
@@ -498,8 +498,8 @@ describe("the acts of a Coupled face", () => {
     f.fittings.add("big_stack");
     ctx.s.heat = 0;
     runTrain(ctx, "run");
-    // Shovel 3 and Big Stack 1, twice; Bellows 4 and 4 for the shovel's, twice. Each carriage's by its card.
-    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([24, { 3: 8, 2: 16 }]);
+    // Shovel 3 and Big Stack 1, twice; Bellows 4 and 4 for the shovel's, twice; Stoker's Pride its own 2, twice. Each carriage's by its card.
+    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([28, { 3: 8, 2: 16, 4: 4 }]);
   });
 
   // T4 r1 verifier, finding 3: reading the car behind passed the test above, where the car behind had made Heat too. Here
@@ -537,14 +537,14 @@ describe("the acts of a Coupled face", () => {
   });
 
   // Fork hopper, closed on `every` by T5 r1: the coupled Ash Hopper burns every Cinder in the hand each pass.
-  it("burns every Cinder in the hand each time, and throws for the ash", () => {
+  it("burns every Cinder in the hand each time, and drops one into the ash pan", () => {
     const { f, ctx } = fight();
     held(f, 10, "cinder");
     held(f, 11, "cinder");
     car(ctx, f, 1, 1, "ash_hopper");
     car(ctx, f, 2, 2, "blowdown");
     runTrain(ctx, "run");
-    expect([hp(f), f.burned, ctx.s.turn.thrown, f.energy]).toEqual([75 - 2 * 15, [10, 11], 1, 4]);
+    expect([hp(f), f.burned, f.pan, f.energy]).toEqual([75 - 2 * 15, [10, 11], 1, 4]);
   });
 
   it("draws once for each time a carriage activates and deals damage, never for a played card's", () => {
@@ -574,16 +574,16 @@ describe("the acts of a Coupled face", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     doActs(ctx, [{ do: "highball" }], { face: "coupled", card: 1, flatcar: 1, activated: false, by: null, root: 1, heard: false });
-    expect([ctx.s.heat, ctx.s.turn.highballs]).toEqual([0, []]);
+    expect([ctx.s.heat, ctx.s.turn.highballed]).toEqual([0, 0]);
   });
 
-  it("blasts at 8 Heat or more, and does nothing under it (Well Done)", () => {
+  it("blasts at 8 Heat or more, its own 2 with them, and does nothing under it (Well Done)", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "well_done");
-    ctx.s.heat = 7;
+    ctx.s.heat = 5;
     runTrain(ctx, "run");
     expect([ctx.s.heat, hp(f)]).toEqual([7, 75]);
-    ctx.s.heat = 8;
+    ctx.s.heat = 6;
     runTrain(ctx, "run");
     expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 40]);
   });

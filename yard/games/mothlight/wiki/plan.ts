@@ -31,7 +31,7 @@ function omenSays({ fights, foes = {}, you = {} }: Omen): string {
   const when = fights === "beacon" ? "At the act's beacon" : fights === 1 ? "In your next fight" : `In your next ${fights} fights`;
   const foe = [...(foes.bleeding === undefined ? [] : [`${foes.bleeding} Bleeding`]), ...(foes.flame === undefined ? [] : [`${foes.flame} Flame`])];
   const start = [...(you.flame === undefined ? [] : [`${you.flame} more Flame`]), ...(you.energy === undefined ? [] : [`${you.energy} more energy`])];
-  const draw = you.draw === undefined ? [] : [`you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} on turn 1`];
+  const draw = you.draw === undefined ? [] : [`you draw ${Math.abs(you.draw)} ${Math.abs(you.draw) === 1 ? "card" : "cards"} ${you.draw < 0 ? "fewer" : "more"} on turn 1`];
   return `${when}, ${[...(foe.length === 0 ? [] : [`each foe starts with ${foe.join(" and ")}`]), ...(start.length === 0 ? [] : [`you start with ${start.join(" and ")}`]), ...draw].join(" and ")}`;
 }
 
@@ -39,7 +39,7 @@ function omenSays({ fights, foes = {}, you = {} }: Omen): string {
 const KIND: Readonly<Record<Plan, string>> = { glow: "wick", guard: "wall", ash: "ash", brine: "brine", tide: "tide", wing: "wings" };
 
 /** What an answer does, as it is true in every run: which card or relic it is stands on the page of the stop alone. */
-function says(change: Change): string {
+export function says(change: Change): string {
   switch (change.do) {
     case "gold":
       return change.n < 0 ? `Pay ${-change.n} ${money}` : `Gain ${change.n} ${money}`;
@@ -52,7 +52,7 @@ function says(change: Change): string {
     case "lantern":
       return `Your lantern is lit, and your next fight starts with ${flameOf(change.n, game)} more Flame`;
     case "lanternOut":
-      return `${change.least === undefined ? "Your lantern goes out" : `Put out a lantern with ${change.least} lights`}${change.goldEach === undefined ? "" : `. Gain ${change.goldEach} ${money} for each light it had`}`;
+      return `Your lantern goes out${change.least === undefined ? "" : `. It must have ${change.least} lights or more`}${change.goldEach === undefined ? "" : `. Gain ${change.goldEach} ${money} for each light it had`}`;
     case "card":
       return `Get ${change.rarity === "uncommon" ? "an uncommon" : "a rare"} card of ${DECK_KINDS.find((k) => k.id === KIND[change.plan])!.name}${change.better === true ? ", upgraded" : ""}`;
     case "relic":

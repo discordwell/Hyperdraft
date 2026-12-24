@@ -4,6 +4,7 @@
 import { healOnHard } from "../../../packages/wiki/src/heals.ts";
 import type { OwnPage } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 
 const ECO = game.content.economy;
 
@@ -13,6 +14,12 @@ export const FIGHT_HEALS = `${ECO.healAfterCase.regular} health (${healOnHard(ga
 /** A count as a person says it, up to twelve; a larger one in digits. */
 export const said = (n: number): string => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
 export const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
+/** A list as a person says it: "a, b and c". */
+export const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+/** How high a night at a Rest raises a card: as high as the ore of that act's own seams does (mechanics/course/forge.ts). */
+export const REST_RAISES = `up to ${listed(COURSE_TUNING.seamMetal.map((m, a) => `level ${m} in Act ${a + 1}`))}`;
+/** What every path of an act's map passes, as each page that says it says it. */
+export const ON_EVERY_PATH = "Every path passes a fight on the first row and on the fourth, and a Rest on the last.";
 
 /**
  * The map's stops in the glossary, each linked from the front page's basics (W1 r1 p1, looker-rules F10): what each holds,
@@ -27,7 +34,7 @@ export const STOPS: readonly { readonly id: string; readonly name: string; reado
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
-  { id: "rest", name: "Rest", line: `One night, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or raise any one card a level for no ore, as high as the forge goes in that act; or burn a card, and every copy of it at its level leaves your deck for good.`, said: ["Rests"] },
+  { id: "rest", name: "Rest", line: `One night, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or raise any one card a level for no ore, ${REST_RAISES}; or burn a card, and every copy of it at its level leaves your deck for good.`, said: ["Rests"] },
   { id: "trader", name: "Stall", line: "A card of yours pays for one on the cart of the same rarity. For gold it sells keepsakes and cards no fight gives, and its stone crusher takes a card out of your deck.", said: ["a stall", "stalls"] },
 ];
 
@@ -50,12 +57,12 @@ export const RUN_PAGES: readonly OwnPage[] = [
     asks: ["stalls", "trader", "crusher", "shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
   { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight. The map shows who waits in it."), asks: ["elite", "elites", "hard fights"] },
-  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
+  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the blocks. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
   { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
   {
     id: "run.map",
     title: "The map",
-    text: `Each act is a map of ${game.content.map?.rows ?? 0} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, a Stall or a Rest. The act's boss waits at the end.`,
+    text: `Each act is a map of ${game.content.map?.rows ?? 0} rows of stops joined by paths, and you take one stop a row. A stop is a fight, a Hard fight, an Event, a Stall or a Rest. ${ON_EVERY_PATH} The act's boss waits at the end.`,
     asks: ["map", "maps", "path", "paths", "route", "stop", "stops", "room", "rooms"],
   },
   {
@@ -73,7 +80,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
   {
     id: "run.reward",
     title: "After a fight",
-    text: `After a fight won you heal up to ${FIGHT_HEALS}, and the forge spends the ore you dug. Then you take one of ${said(ECO.offerSize ?? 0)} cards, or skip them.`,
+    text: `After a fight won you heal up to ${FIGHT_HEALS}, and can raise cards at the forge with the ore you dug. Then you take one of ${said(ECO.offerSize ?? 0)} cards, or skip them.`,
     asks: ["reward", "rewards", "skip"],
   },
   { id: "run.ends", title: "How a run ends", text: "A run is three acts, each ending in a boss. Beat the third boss and you win. Lose all your health and the run is over.", asks: ["win", "lose", "die", "dead", "death", "game over", "act", "acts"] },

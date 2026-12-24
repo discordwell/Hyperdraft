@@ -3,18 +3,25 @@
 // which its scene names (`AT`, light.ts), in which Pip stands himself.
 
 import type * as THREE from "three";
-import type { Frame, Glow, Maps, Skies } from "./night.ts";
+import type { Eye } from "./eye.ts";
+import type { Does, Done } from "./light.ts";
+import type { Frame, Glow, Maps, Ring, Skies } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { makeBelly } from "./belly.ts";
 import { makeCove } from "./scenes/cove.ts";
+import { DARKS } from "./scenes/darks.ts";
 import { makeEnd } from "./scenes/end.ts";
+import { makeScene } from "./scenes/scene.ts";
+import { makeShop } from "./scenes/shop.ts";
 
-/** `home`: the last page of a run won stands there (scenes/end.ts). */
-export type Place = "belly" | "cove-1" | "cove-2" | "cove-3" | "home";
+/** `home`: the last page of a run won stands there (scenes/end.ts). `dark:` and the name of a choice: what stands in the dark water (scenes/darks.ts). */
+export type Place = "belly" | "cove-1" | "cove-2" | "cove-3" | "shop-1" | "shop-2" | "shop-3" | "home" | `dark:${string}`;
 
-/** What goes on in a page's place, each 0 to 1: it opens as Pip comes in; he sleeps in its bed; that bed is kept warm; he works at its bench. */
-export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number };
+/** What goes on in a page's place, each 0 to 1: it opens as Pip comes in; he sleeps; its bed is kept warm; he works at its bench. `bed`: he has paid for it, and sleeps there and not where he sits. */
+export type Doing = { readonly comes: number; readonly sleeps: number; readonly warm: number; readonly works: number; readonly bed?: boolean; /** The answer just given there, and how long ago, in ms at the plain speed. */ readonly deed?: { readonly done: Done; readonly ms: number } | null };
 export const DOING: Doing = { comes: 1, sleeps: 0, warm: 0, works: 0 };
+/** The points of a place an answer's drawing flies to and from (road/spots.ts has what each is), and Pip's middle and his lantern's flame: all over its water. */
+export type Marks = Readonly<Record<"pip" | "lamp" | "gives" | "from", THREE.Vector3>> & { readonly burns?: THREE.Vector3; readonly flame?: THREE.Vector3; readonly takes?: Readonly<Record<string, THREE.Vector3>> };
 /** Pip, as the stage has him: the middle of him on the glass, his size, how he is turned, and how hurt he is. */
 export type Guest = { readonly x: number; readonly y: number; readonly size: number; readonly face: number; readonly worn: number; readonly shown: number };
 
@@ -23,8 +30,8 @@ export type Within = {
   readonly time: number; readonly half: number; readonly ground: number; readonly eye: THREE.Vector3;
   /** The two lights that carry far enough to show its walls: Pip's lantern, and the strongest of the rest. */
   readonly lights: readonly { readonly x: number; readonly y: number; readonly z: number; readonly power: number; readonly reach: number; readonly color: THREE.Color }[];
-  /** 0 to 1: every light but the last put out. */
-  readonly dark: number;
+  /** 0 to 1: every light but the last put out; and how much of the moon is covered. */
+  readonly dark: number; readonly cover: number;
   readonly doing: Doing; readonly guest: Guest | null;
 };
 
@@ -53,14 +60,40 @@ export type Elsewhere = {
   drifts?(pen: Pen, lamp: { readonly x: number; readonly y: number }, time: number): void;
   set(f: Within): void;
   /** Pip is in it himself, and the stage's own is not drawn: where on the glass its water lies, what of it is too near for the water to have a picture of, and the light that carries out over the sea. */
-  readonly hosts?: { readonly water: number; readonly near: THREE.Object3D; glow(): Glow };
+  readonly hosts?: {
+    readonly water: number; readonly near: THREE.Object3D; glow(): Glow;
+    /** What of the glass the picture shows, if not all of it: its middle, and how many times larger it is drawn. */
+    window?(): { readonly x: number; readonly y: number; readonly k: number };
+    /** Where he is there, on a glass `half` wide to each side: his middle, and his size. */
+    seat(half: number, does: Does): { readonly x: number; readonly y: number; readonly size: number };
+    /** What goes over its water. */
+    rings?(): readonly Ring[];
+    marks?(): Marks;
+  };
+  /** From where it is seen, if not as a fight is: asked anew each frame. */
+  eye?(f: Pick<Frame, "time" | "half" | "doing">): Eye;
+  /** The act's own shore stands in it as it does over the sea. */
+  readonly shore?: true;
+  /** It has no water of the sea's. */
+  readonly sea?: false;
+  /** How still that lies in it now: 0 as its `skies` say, 1 like a glass, with the moon and the stars in it. */
+  still?(): number;
   /** Puts its next piece together, for a place that is much to build at once; false: it is whole. */
   grow?(): boolean;
+  /** Nobody is in it now: what it can have again at once is let go. */
+  rests?(): void;
   /** Lets go of what is not in `root`. */
   leave?(): void;
 };
 
-export const PLACES: Readonly<Record<Place, (maps: Maps) => Elsewhere>> = { belly: makeBelly, "cove-1": () => makeCove(1), "cove-2": () => makeCove(2), "cove-3": () => makeCove(3), home: makeEnd };
+const PLACES: Readonly<Record<string, (maps: Maps) => Elsewhere>> = { belly: makeBelly, "cove-1": () => makeCove(1), "cove-2": () => makeCove(2), "cove-3": () => makeCove(3), "shop-1": () => makeShop(1), "shop-2": () => makeShop(2), "shop-3": () => makeShop(3), home: makeEnd };
+const darkOf = (name: string) => (name.startsWith("dark:") ? DARKS[name.slice(5)] : undefined);
+/** Whether there is such a place yet: a choice in the dark water without one keeps its picture. */
+export const isPlace = (name: string): name is Place => PLACES[name] !== undefined || darkOf(name) !== undefined;
+export function makePlace(name: Place, act: number, maps: Maps): Elsewhere {
+  const dark = darkOf(name);
+  return dark === undefined ? PLACES[name]!(maps) : makeScene(dark(act), act, maps);
+}
 
 /** How long the way there takes, and at what share of it all is dark and the one place becomes the other. */
 export const PASSAGE = { ms: 1500, dark: 0.46, wait: 120 } as const;

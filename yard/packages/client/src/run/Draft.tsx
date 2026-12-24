@@ -21,7 +21,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { CountPips, DeckStrip, RunScreen } from "./parts.tsx";
 import { said } from "./again.ts";
 
@@ -102,7 +102,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
         </div>
         <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
-            <Pick key={i} on={picked.includes(i)} full={full} name={c.name} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
+            <Pick key={i} on={picked.includes(i)} full={full} name={cardName(c)} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>
                 <ScaledCard face={c} act={act} tip={false} textFloor={phone ? phoneTextFloor(k) : undefined} />
               </Find>

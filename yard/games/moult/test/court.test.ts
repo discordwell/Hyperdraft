@@ -183,7 +183,7 @@ describe("The King's Tongue", () => {
   });
 
   it("has the guards on her at once when she breaks it, once a turn", () => {
-    const casts = with_("Nobody casts", ["cut", "cut"], 30), health = casts.run.hp, out = moult(casts);
+    const casts = with_("Nobody moults", ["cut", "cut"], 30), health = casts.run.hp, out = moult(casts);
     expect(health - out.run.hp).toBe(31);
     const wears = with_("Nobody puts anything on", ["plate", "plate"], 20), one = play(wears, "plate");
     // It lands on the Shell just put on.

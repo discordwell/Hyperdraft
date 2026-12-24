@@ -165,13 +165,13 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     }),
   ],
   built: [
-    // Three models built, none standing, and a train of 48 a run: the next model, and the run that meets it.
+    // Three models built, none standing, a train of 35 a run and a Brace behind it for the shells: the next model stands at 46, and one that counts for none, at 34, does not outlive the run.
     () => {
-      const s = scene("a2_town", ["coal_shovel", "steam_hammer", "steam_hammer", "steam_hammer"], (es, t) => (couple(es, t, [X(0), X(1), X(2), X(3)]), (t.heat = 4)));
+      const s = scene("a2_town", ["rivet_gun", "steam_hammer", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2), X(3)]), (t.heat = 4)));
       return { s: edit(s, (es, t) => setCount(es, t, "built", 3, foeAt(s, 0))), key: "endTurn:", shows: "keeps at foes" };
     },
     () => {
-      const s = scene("a2_town", ["coal_shovel", "steam_hammer", "steam_hammer"], (es, t) => (couple(es, t, [X(0), X(1), X(2)]), (t.heat = 4)));
+      const s = scene("a2_town", ["coal_shovel", "steam_hammer", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2), X(3)]), (t.heat = 4)));
       return { s: edit(s, (es, t) => setCount(es, t, "built", 3, foeAt(s, 0))), key: "endTurn:", shows: "hurts at foes" };
     },
   ],
@@ -338,9 +338,9 @@ describe("the train's counts: one for each count a fight shows", () => {
     step1("hook", weak, `play:1:e${foeAt(weak, 1)}`);
     // The Town builds a model.
     step1("built", scene("a2_town", []), "endTurn:");
-    // The hardest car's damage, where the Devil stands: a run sets it, up from none and down from more.
-    step1("hardest", scene("a3_devil", ["rivet_gun"], (es, t) => (couple(es, t, [X(0)]), shows(es, 0, 0))), "endTurn:");
-    step1("hardest", scene("a3_devil", ["rivet_gun"], (es, t) => (couple(es, t, [X(0)]), (t.lastRun = { "1": 40 }), shows(es, 0, 0))), "endTurn:");
+    // The hardest car's damage, where the Devil stands: a run sets it, up from none and down from more. A Brace is there for his Drag to hold.
+    step1("hardest", scene("a3_devil", ["rivet_gun", "brace"], (es, t) => (couple(es, t, [X(0), X(1)]), shows(es, 0, 0))), "endTurn:");
+    step1("hardest", scene("a3_devil", ["rivet_gun", "brace"], (es, t) => (couple(es, t, [X(0), X(1)]), (t.lastRun = { "1": 40 }), shows(es, 0, 0))), "endTurn:");
 
     for (const id of TRAIN_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;

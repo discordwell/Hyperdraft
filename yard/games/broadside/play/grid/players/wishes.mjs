@@ -35,6 +35,9 @@ export const WISHES = {
   home: ({ M, s }) => (M.torps(s, 0).length ? 1 : 1 - share(M.ships(s, 1), (p) => M.shipOf(p.card).fly)),
   /** Mines of his lie in her way. */
   mined: ({ M, s, b }) => { let n = 0; for (const m of s.torps) if (m.kind === 'mine' && m.mine) { const [t, o] = M.rel(b, m.x, m.y); if (t > 1 && t < 18 && abs(o) < 5) n++ } return min(1, n / 3) },
+  /** Whichever way she goes, a mine of his lies there within three turns: straight on, or after a swing to either side, which comes a turn late. What lies where she is next turn is on every way. (Mine Belt, letter 36 of the lead, 23 December: "a mine belongs across her bow where she will be in two turns, and his next one where she goes if she swings".) */
+  belted: ({ M, s, b }) => { const lie = s.torps.filter((m) => m.kind === 'mine' && m.mine); if (!lie.length) return 0
+    const one = M.next(b, s), way = (by) => { const at = M.next(by ? { ...one, helm: { by, in: 1 } } : { ...one, helm: null }, s); return [one, at, M.next({ ...at, helm: null }, s)] }, on = (by) => (lie.some((m) => way(by).some((q) => M.on(q, m.x, m.y))) ? 1 : 0); return b.helm ? on(b.helm.by) : 0.4 * on(0) + 0.3 * on(-1) + 0.3 * on(1) },
   /** His ships lie around him. */
   guarded: ({ M, s }) => { let n = 0; for (const p of M.ships(s, 1)) if (abs(p.x - s.x) + abs(p.y - s.y) < 8) n++; return min(1, n / 4) },
   /** His ships go before his bow. */

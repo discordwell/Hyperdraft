@@ -2,8 +2,8 @@
 // a seed that replays it.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, Game, LeadId } from "@yard/core";
-import { actDef, casesOfLead, createLog, dealFor, endDay, followLead, lastFreeDay, legalActions, newRun, nobodyCalls, observe, openingLeads, profileAfterRun, seed } from "@yard/core";
+import type { ActNo, CaseId, EndingSlot, Game, GameState, LeadId, Profile, RunState } from "@yard/core";
+import { NEW_PROFILE, actDef, casesOfLead, createLog, dealFor, endDay, followLead, lastFreeDay, legalActions, newRun, nobodyCalls, observe, openingLeads, panelsOf, profileAfterRun, seed, withOpened } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
 const act1 = noir.content.acts[0];
@@ -45,6 +45,27 @@ describe("the deal", () => {
     const { run } = newRun(three, { seed: seed(5), difficulty: "hard" });
     const { deal: _, ...before } = run;
     expect(actDef(three, before)).toBe(three.content.acts[0]);
+  });
+
+  it("on a map deals another boss than the last run showed at the end of its act, won, lost or given up in the first act", () => {
+    const mapped = (s: GameState): GameState => ({ ...s, run: { ...s.run, map: { act: 1, stops: [], at: null } as unknown as NonNullable<GameState["run"]["map"]> } });
+    let profile: Profile = NEW_PROFILE;
+    let last: CaseId | null = null;
+    for (let i = 0; i < 30; i++) {
+      const state = mapped(newRun(three, { seed: seed(i), difficulty: "hard", profile }));
+      const now = actDef(three, state.run).boss.fallback;
+      expect(now).not.toBe(last);
+      last = now;
+      profile = i % 3 === 0 ? profileAfterRun(profile, state) : withOpened(profile, state);
+    }
+  });
+
+  it("tells a scene by the boss a run was dealt, and by the act's own in a run with no deal", () => {
+    const { run } = newRun(three, { seed: seed(5), difficulty: "hard", profile: { ...NEW_PROFILE, met: { [act1.boss.fallback]: 2, [third]: 1 } } });
+    const says = (text: string) => ({ who: { by: "augie" as const }, says: text });
+    const slot = [{ when: [{ cond: "boss" as const, case: other, is: true }], panel: "theirs", says: says("theirs") }, { when: [], panel: "own", says: says("own") }] as unknown as EndingSlot;
+    const { deal: _, ...before } = run;
+    expect([run, before].map((r) => panelsOf(three, r as RunState, [slot]).map((p) => p.panel))).toEqual([["theirs"], ["own"]]);
   });
 
   it("remembers the cases a run met, the one it was lost in too, and keeps them for the next run's leads", () => {

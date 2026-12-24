@@ -124,12 +124,10 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
 /** What the ash shows at a path of its view (mechanics/ash/index.ts `AshView`). */
 function ashShown(path: string, is: Json): string | null {
   switch (path) {
-    case "cinders":
-      return is === 0 ? "There is no Cinder in your hand or your draw pile." : `${count(is as number, "Cinder")} ${is === 1 ? "is" : "are"} in your hand and draw pile.`;
-    case "owed":
-      return is === 0 ? "No Cinder is still to land." : `${count(is as number, "Cinder")} will land in your next hand.`;
-    case "burns":
-      return is === true ? "A Cinder still in your hand as your turn ends burns you." : "A Cinder still in your hand as your turn ends stays there.";
+    case "pan":
+      return is === 0 ? "Your ash pan is empty." : `${count(is as number, "Cinder")} ${is === 1 ? "is" : "are"} in your ash pan.`;
+    case "held":
+      return is === 0 ? "There is no Cinder in your hand." : `${count(is as number, "Cinder")} ${is === 1 ? "is" : "are"} in your hand.`;
     default:
       return null;
   }

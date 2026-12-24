@@ -20,9 +20,11 @@ export type Signs = {
   readonly flame: number | null;
   /** The pictures of a foe's next move, by the foe's place in the fight (from 1). */
   readonly next: (foe: number) => readonly Sign[];
+  /** What the foes will do to a carriage, as it stands on that carriage, by its flatcar. */
+  readonly struck: (flatcar: number) => readonly Sign[];
   /** The pictures by a foe's health. */
   readonly beside: (foe: number) => readonly Sign[];
-  /** The number after a foe's health, what the turn leaves it: 0 with the skull (`falls`), null where none is drawn. */
+  /** The number after a foe's health, what the turn leaves it, null where none is drawn; and whether a skull is drawn for it, on its body or last in its row. */
   readonly left: (foe: number) => { readonly n: number; readonly skull: boolean } | null;
 };
 
@@ -40,6 +42,7 @@ export const clientEngine = async (): Promise<ShellClient["engine"]> => (await l
 /** A run left after some presses and opened again (client/test/page-at.tsx `closedAndOpened`). */
 export const closedAndOpened = async (...of: Parameters<PageAt["closedAndOpened"]>): Promise<ReturnType<PageAt["closedAndOpened"]>> => (await loaded()).other.closedAndOpened(...of);
 
+const chipsIn = (markup: string): readonly Sign[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph[^>]*>/g)].map(([tag]) => ({ glyph: attr(tag, "data-chip-glyph")!, n: attr(tag, "data-chip-n") === undefined ? null : Number(attr(tag, "data-chip-n")) }));
 const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
 
 /** The page at a wide window with this fight on it. */
@@ -67,11 +70,12 @@ export async function signsOf(state: GameState): Promise<Signs> {
       return tag === undefined ? null : (attr(tag, "data-tip-line") ?? "").replace(/&#x27;/g, "'");
     },
     flame: flame === undefined ? null : Number(flame),
-    next: (foe) => [...over(foe).matchAll(/<[a-z][^>]*data-chip-glyph[^>]*>/g)].map(([tag]) => ({ glyph: attr(tag, "data-chip-glyph")!, n: attr(tag, "data-chip-n") === undefined ? null : Number(attr(tag, "data-chip-n")) })),
+    next: (foe) => chipsIn(over(foe)),
+    struck: (flatcar) => chipsIn(markup.split(/(?=<span data-struck=)/).find((x) => attr(/^<[^>]*>/.exec(x)![0], "data-struck") === String(flatcar)) ?? ""),
     beside: (foe) => tags.filter((x) => attr(x, "data-status-of") === figure(foe)).map((tag) => ({ glyph: attr(tag, "data-status")!, n: Number(/\d+/.exec(attr(tag, "aria-label") ?? "")?.[0] ?? Number.NaN) })),
     left: (foe) => {
       const tag = tags.find((x) => attr(x, "data-after-of") === figure(foe));
-      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: attr(tag, "data-after-glyph") === "falls" };
+      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: / data-falls="|data-chip-glyph="then-falls"/.test(over(foe)) };
     },
   };
 }

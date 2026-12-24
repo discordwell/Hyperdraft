@@ -4,6 +4,7 @@
 // place, so a card's data is parsed once per definition and the search's many landings read it cheaply.
 
 import type { ActionId, CardDef, CardFace, CardId, CaseId, Difficulty, EnemyId, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import { fact } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
@@ -160,10 +161,12 @@ function foeLineProblem(raw: Json | undefined): string | null {
   return null;
 }
 
+const foeLineSound = fact((raw: object): boolean => foeLineProblem(raw as Json) === null);
+
 /** A foe's line data, or null. */
 export function foeLineOf(game: Game, enemy: EnemyId): FoeLine | null {
   const raw = game.content.enemies[enemy]?.mech?.[LINE];
-  return raw === undefined || foeLineProblem(raw) !== null ? null : (raw as unknown as FoeLine);
+  return typeof raw !== "object" || raw === null || !foeLineSound(raw) ? null : (raw as unknown as FoeLine);
 }
 
 /** Why a case's line data does not parse, or null. */
@@ -178,10 +181,12 @@ function caseLineProblem(raw: Json | undefined): string | null {
   return null;
 }
 
+const caseLineSound = fact((raw: object): boolean => caseLineProblem(raw as Json) === null);
+
 /** A case's line data, or null for a case with none (a test's plain fight: a floor of spin). */
 export function caseLineOf(game: Game, kase: CaseId): CaseLine | null {
   const raw = game.content.cases[kase]?.mech?.[LINE];
-  return raw === undefined || caseLineProblem(raw) !== null ? null : (raw as unknown as CaseLine);
+  return typeof raw !== "object" || raw === null || !caseLineSound(raw) ? null : (raw as unknown as CaseLine);
 }
 
 /** How much of its own number a man's move hits for in this fight: 1, but for the hard moves of the men in a hard fight or a boss's (`CaseLine.even`). */

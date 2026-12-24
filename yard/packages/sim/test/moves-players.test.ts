@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActionKey, GameState, Mechanic } from "@yard/core";
-import { actionKey, deckCards, legalActions, observe, playActionsOf, step } from "@yard/core";
+import { actionKey, deckCards, isPlayAct, legalActions, observe, playActionsOf, step } from "@yard/core";
 import type { Bot, BotSpec, Plan } from "../src/index.ts";
 import { LoopFinder, T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
@@ -89,6 +89,15 @@ describe("a game whose only acts count as plays", () => {
     const both = { ...game, rules: { ...game.rules, mechanics: { defining: smithy({ over: { acts } }) as unknown as Mechanic } } };
     const all = turnMoves(simIn(both, s)).map(actionKey);
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("where only some of its acts are plays, a search takes those, and the rest are listed after them", () => {
+    const some = { ...smithy().acts!, menu: () => ["bellows"], problem: () => null, play: { is: (p: string) => p === "stoke", menu: () => ["stoke"] } };
+    const g = { ...game, rules: { ...game.rules, mechanics: { defining: { ...plain, acts: some } as unknown as Mechanic } } };
+    const acts = (keys: readonly string[]) => keys.filter((k) => k.startsWith("mech:"));
+    expect(acts(turnMoves(simIn(g, s)).map(actionKey))).toEqual(["mech:smithy:stoke"]);
+    expect(acts(legalActions(g, s).map((l) => l.key))).toEqual(["mech:smithy:stoke", "mech:smithy:bellows"]);
+    expect(["stoke", "bellows"].map((payload) => isPlayAct(g, { t: "mech", id: "smithy" as never, payload }))).toEqual([true, false]);
   });
 
   it("the simple player does not start to buy", () => {

@@ -1,9 +1,10 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
-// A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
+// A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, back: where it was as the turn began, stays: the id of whom it is with again by itself, last: { id, at } whom it worked on, or was sent to while it rests, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, watches, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, clone, count, course, farOf, free, gone, grid, her, hitHer, inMass, pace, inRubble, lying, longOf, onwards, parries, parry, reach, say, smallOf, struck, sleeps, sunk, under, wake, watches, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
+import { rule } from './ends/index.mjs'
 
 export const sid = (p) => `s${p.id}`
 /** Whoever she has taken is hers when the fight is won (../../run/table.mjs, TAKEN): their kinds, in the order they were taken. What blows up in the taking is nobody's, and he keeps no such list. */
@@ -33,10 +34,12 @@ export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) 
 const boarded = (s, b) => !has(s, 'rail') && ((s.him?.ships ?? []).some((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b) || s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })))
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
+/** The bay a part works on that works on one (PARTS, `bay`), or -1: the one it hangs at. A captain's is the bay the table names, always, and so is hers in a match that began before 23 December 2026. One rule for the Launch Rail, the Standing Patrol and the Standing Escort. (The lead, that day: "a place she chooses for a part must mean something".) */
+export const worksOn = (s, id) => (!has(s, id) ? -1 : s.chair ? PARTS[id].bay : s.works?.[id] ?? PARTS[id].bay)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
   const K = CARDS[id]; if (K.order || !open(s, b)) return false
-  return !(K.gun && b === 0 && has(s, 'catapult'))
+  return !(K.gun && b === worksOn(s, 'catapult'))
 }
 /** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
 export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
@@ -47,19 +50,24 @@ export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 export function load(s, id, b, part = 0, far = 1) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }), ...(far > 1 && { far }) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
-  if (K.both) { const k = (b + 3) % 6; if (open(s, k) && !s.guns[k]) s.bays[k] = { ...c, part: 1 }; s.bays[b] = c } // from the bay across as well; the card itself lies on the bay that was pressed
-  else s.bays[b] = c
-  if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
+  const k = (b + 3) % 6, rail = worksOn(s, 'catapult'), both = K.both && open(s, k) && !s.guns[k]; if (both) s.bays[k] = { ...c, part: 1 } // from the bay across as well; the card itself lies on the bay that was pressed
+  s.bays[b] = c; if (K.at === 'once' || b === rail) leaves(s, b); if (both && k === rail) leaves(s, k)
 }
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */
-const made = (s, id, at, hull = hullOf(id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(id), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
+/** How many spaces a ship of this card goes in a turn, with what her parts add. s: a fight, or a run. */
+export const goesOf = (s, id) => CARDS[id].go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0)
+const made = (s, id, at, hull = hullOf(id)) => { const K = CARDS[id]; return { id: s.next++, kind: plain(id), card: id, x: at[0], y: at[1], face: s.face, hull, of: hullOf(id), go: goesOf(s, id), fuel: fuelOf(s, K), load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), prey: null, boarded: 0, age: 0, struck: 0 } }
 /** Where a Grapple hangs on the other great ship: the free place at its side that is nearest to her, or null. */
 export function hangs(s) {
   const g = grid(s); let best = null, far = 999; const hers = B.cells(her(s))
   for (const [x, y] of B.cells(her(s.him))) for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (!IN(a, b) || g[b * W + a]) continue; let d = 99; for (const [p, q] of hers) d = Math.min(d, Math.abs(p - a) + Math.abs(q - b)); d = d * 10 + Math.abs(a - s.x) + Math.abs(b - s.y); if (d < far) { far = d; best = [a, b] } }
   return best
 }
+/** The turn in which a Grapple has closed on this small one is over: from now on it holds. */
+export const hooked = (p) => { if (!p.hook) return; p.held = Math.max(p.held ?? 0, p.hook.turns); if (p.hook.draws) p.drawn = p.hook.turns; delete p.hook }
+/** The ship it hangs on went on in the turn in which it closed, and may have swung: it hangs at its side again where it is nearest. */
+export function rehang(s) { const p = s.ships.find((q) => q.card === 'claw'), touch = () => B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); if (!p) return; if (!touch()) { const at = hangs(s); if (!at) return; [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'him' }) } const [x, y] = touch(); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y) }
 /** It hangs there, a thing of its own: whoever breaks it frees that ship at once. draws: with every turn it holds, that ship comes a space nearer. */
 export function hang(s, K) {
   const p = Object.assign(made(s, 'claw', hangs(s), 1), { of: 1, on: 'him', draws: K.draws ? 1 : 0 }), [x, y] = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - p.x) + Math.abs(b - p.y) === 1); p.face = facing(x - p.x, y - p.y); p.keep = rel(s.him, p.x, p.y); s.ships.push(p); say({ t: 'new', piece: shipOf(p) })
@@ -100,12 +108,15 @@ function tube(s) {
 export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: p.hull, hullMax: p.of, fuel: p.fuel, rests: !!p.rests, mine: true, ship: true, big: CARDS[p.card].hull > 2 ? 2.1 : 1.4 })
 
 // ---------------------------------------------------------------- where it can be sent
+const LEVEL = () => 0
+/** So many spaces more the rule of an end makes of a flight's way from one place to another. */
+const climb = (s) => rule(s).climbs?.(s) ?? LEVEL
 /** Every place it can be sent to: cell number to how far. Flights go over everything, the others only where a way is free, through each other. Into rubble and out of it is two spaces. */
 export function ways(s, p, g = grid(s)) {
   if (p.held || p.card === 'claw') return new Map()
   const K = CARDS[p.card], to = new Map(p.on === null || p.on === 'here' || p.gone ? [] : [[p.y * W + p.x, 0]]), { go } = p, rough = (n) => (s.rubble.length && s.rubble.includes(n) ? 1 : 0) // whoever is with a foe can be told to stay where it is
   const from = p.y * W + p.x, out = rough(from)
-  if (K.fly) { for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j, n = y * W + x, far = Math.abs(i) + Math.abs(j) + out + rough(n); if ((i || j) && far <= go && IN(x, y) && room(g[n])) to.set(n, far) } return to }
+  if (K.fly) { const climbs = climb(s); for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j, n = y * W + x, far = Math.abs(i) + Math.abs(j) + out + rough(n) + climbs(p.x, p.y, x, y); if ((i || j) && far <= go && IN(x, y) && room(g[n])) to.set(n, far) } return to }
   const seen = new Map([[from, 0]]), line = Array.from({ length: go + 1 }, () => []); line[0].push(from)
   for (let k = 0; k < go; k++) for (const c of line[k]) if (seen.get(c) === k) { const x = c % W, y = (c - x) / W, slow = rough(c); for (const [dx, dy] of D) { const a = x + dx, b = y + dy, n = b * W + a, v = g[n]; if (!IN(a, b) || !(room(v) || (v >= 40 && v < 55))) continue; const far = k + (slow || rough(n) ? 2 : 1); if (far > go || seen.get(n) <= far) continue; seen.set(n, far); line[far].push(n); if (room(v)) to.set(n, far) } }
   return to
@@ -116,8 +127,6 @@ function before(s) { const c = course(s), at = [s, { ...s, x: c.x, y: c.y, face:
 export const reaches = (p, q) => (!q.card && q.kind !== 'torpedo' ? (x, y) => away(q, x, y) === 1 : (x, y) => next1(q, x, y))
 /** The ships of hers that Guard Flight p can be sent to: whoever is out, and no Guard Flight. */
 export const wards = (s, p) => (CARDS[p.card].guards ? s.ships.filter((q) => q !== p && !CARDS[q.card].guards && q.card !== 'claw') : [])
-/** The nearest place from which it can work on foe f: [x, y], or null. It may lie there already. */
-export function besideFoe(p, f, to) { return nearest(p, reaches(p, f), to) }
 /** The nearest place it can lie at that is good: [x, y], or null. It may lie there already. worse(): of a place, how many spaces of way it is worth to lie at another one. */
 export function nearest(p, good, to, worse) {
   if (p.held) return null
@@ -125,21 +134,39 @@ export function nearest(p, good, to, worse) {
   const all = here ? [[p.x, p.y, 0]] : []; for (const [n, d] of to) { const x = n % W, y = (n - x) / W; if (good(x, y)) all.push([x, y, d]) }
   let best = null, far = 999; for (const [x, y, d] of all) { const k = d + (worse && all.length > 1 ? worse(x, y) : 0); if (k < far) { far = k; best = [x, y] } } return best
 }
-/** What speaks against a place when the game chooses it for ship p: a torpedo of hers runs through it this turn, his great ship comes over it, a loaded gun of hers fires over it, or it is the only one from which another ship of hers that has no order yet could work on the same one. (The lead, 23 December, of a fresh player.) */
-function against(s, p, good, f) {
-  const lanes = new Set(), fly = CARDS[p.card].fly, guns = fly ? null : before(s), under = !s.him || fly || f?.id === 'him' ? null : course(s.him).swept; let only = null // whoever is with him goes where he goes
-  for (const t of s.torps) if (t.mine && t.kind === 'torpedo') { const [dx, dy] = D[t.face]; for (let i = 1, x = t.x + dx, y = t.y + dy; i <= t.run * (1 + s.rerun) && IN(x, y) && !blocked(s, x, y); i++, x += dx, y += dy) lanes.add(y * W + x) }
-  const narrow = () => { const out = new Set(); for (const q of s.ships) { const K = CARDS[q.card]; if (q === p || q.sent || q.held || good(q.x, q.y) || !((K.hits && (!K.loads || q.load > 0)) || K.boards || K.shoves)) continue; const all = [...ways(s, q).keys()].filter((n) => good(n % W, Math.floor(n / W))); if (all.length === 1) out.add(all[0]) } return out }
-  return (x, y) => { const n = y * W + x; return (lanes.has(n) ? 200 : 0) + (under?.[n] ? 100 : 0) + (guns?.(x, y) ? 50 : 0) + ((only ??= narrow()).has(n) ? 25 : 0) }
+/** The places at a foe that are better left free: with one of them taken, one ship less of hers that has no order yet could come to work on it. to: for each of those ships the places it could take. */
+function needed(to) {
+  const many = (without) => { const by = new Map(), finds = (i, seen) => to[i].some((n) => n !== without && !seen.has(n) && seen.add(n) && (!by.has(n) || finds(by.get(n), seen)) && by.set(n, i)); return to.filter((_, i) => finds(i, new Set())).length }, all = many()
+  return new Set([...new Set(to.flat())].filter((n) => many(n) < all))
 }
+/** What speaks against a place when the game chooses it for ship p: a torpedo of hers runs through it this turn, his great ship comes over it, the rule of an end takes whoever lies there, a loaded gun of hers fires over it, a small ship of his that lies beside it stops it there, so that it would do nothing to the one it is sent to (a newcomer, 23 December: "His Corvette pulls my Fighters off him"), or another ship of hers that has no order yet would need it to work on the same one. (The lead, 23 December, of a fresh player.) */
+function against(s, p, good, f) {
+  const lanes = new Set(), fly = CARDS[p.card].fly, guns = fly ? null : before(s), under = !s.him || fly || f?.id === 'him' ? null : course(s.him).swept, shuns = f?.id === 'him' && !s.chair ? rule(s).shuns?.(s) : null; let theirs = null // whoever is with him goes where he goes
+  for (const t of s.torps) if (t.mine && t.kind === 'torpedo') { const [dx, dy] = D[t.face]; for (let i = 1, x = t.x + dx, y = t.y + dy; i <= t.run * (1 + s.rerun) && IN(x, y) && !blocked(s, x, y); i++, x += dx, y += dy) lanes.add(y * W + x) }
+  const others = () => s.ships.filter((q) => { const K = CARDS[q.card]; return q !== p && !q.sent && !q.held && !good(q.x, q.y) && ((K.hits && (!K.loads || q.load > 0)) || K.boards || K.shoves) }).map((q) => [...ways(s, q).keys()].filter((n) => good(n % W, Math.floor(n / W))))
+  return (x, y) => { const n = y * W + x; return (lanes.has(n) ? 200 : 0) + (under?.[n] || shuns?.(x, y) ? 100 : 0) + (guns?.(x, y) ? 50 : 0) + (f && CARDS[p.card].hits && stops(s, x, y, f.id) ? 40 : 0) + ((theirs ??= needed(others())).has(n) ? 25 : 0) }
+}
+/** One of hers that lies at q and stays with it goes over to another place at it, and leaves its own to ship p, for which none is free: [that ship, where it goes], or null. q: { f, good }, as whom() gives it. (A newcomer, 23 December: "To his stern" took one of three places, and the next ship had none it could reach.) */
+export function yields(s, p, q) {
+  if (p.held) return null
+  const from = recalled(s, p), me = from.ships.find((r) => r.id === p.id)
+  for (const r of from.ships) if (r.id !== p.id && r.on === q.f.id && !r.held && !CARDS[r.card].shoves /* from where it shoves is what counts */ && q.good(r.x, r.y) && ways({ ...from, ships: from.ships.filter((o) => o !== r) }, me).has(r.y * W + r.x)) {
+    const c = recalled(from, r), it = c.ships.find((o) => o.id === r.id), good = (x, y) => q.good(x, y) && (x !== r.x || y !== r.y), at = nearest(it, good, ways(c, it), against(c, it, good, q.f)); if (at) return [r, at]
+  }
+  return null
+}
+/** Can ship p come to work on q.f, by a free place or by one that another of hers leaves to it? to: what ways() gives for it. */
+export const comes = (s, p, q, to) => !!(nearest(p, q.good, to) || yields(s, p, q))
+/** The great ship of the other side, by one of its parts, as whom() gives it. */
+export const himAt = (s, at) => ({ f: { id: 'him', at }, good: (x, y) => partOf(s.him, x, y) === at })
 const preyOf = (s) => s.torps.filter((q) => !q.mine && q.kind === 'torpedo')
 /** The bays it can come aboard by. */
 export function homes(s, p, to) {
   const K = CARDS[p.card]; if (K.stays) return []
-  return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) + (inRubble(s, p.x, p.y) ? 1 : 0) <= p.go : to.has(y * W + x)) }))
+  return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) + (inRubble(s, p.x, p.y) ? 1 : 0) + climb(s)(p.x, p.y, x, y) <= p.go : to.has(y * W + x)) }))
 }
 /** Beside which part of the great ship h the place x, y lies: a bay 0 to 5, 'bow', 'stern', or null. */
-export function partOf(h, x, y) { const [t, o] = rel(h, x, y); return Math.abs(o) === 2 && Math.abs(t) <= 3 ? (o < 0 ? 0 : 3) + bayAt(t) : Math.abs(o) <= 1 && Math.abs(t) === 4 ? (t > 0 ? 'bow' : 'stern') : null }
+export function partOf(h, x, y) { const [t, o] = rel(h, x, y), [aft, fore] = longOf(h); return Math.abs(o) === 2 && t >= aft && t <= fore ? (o < 0 ? 0 : 3) + bayAt(t) : Math.abs(o) > 1 ? null : t === fore + 1 ? 'bow' : t === aft - 1 ? 'stern' : null }
 export const PARTS_OF = [0, 1, 2, 3, 4, 5, 'bow', 'stern']
 /** Sent to a foe it stays with that one and goes where it goes. Sent to a place it keeps that place beside her, next to a foe too: there it works on the foe and stands in its way. Sent into rubble it stays there, 'here', whoever goes on. */
 function stands(s, p, f) { p.on = f ? f.id : inRubble(s, p.x, p.y) ? 'here' : null; p.at = f?.at ?? null; p.keep = null; restand(s, p) }
@@ -174,7 +201,7 @@ export function send(s, id, to, how) {
 /** Whom a key means by 'f7', 'him' with a part of him, or 's9', and where it can be worked on from: { f, good }, or null. */
 function whom(s, p, to, how) {
   if (to[0] === 'f') { const f = s.foes.find((q) => fid(q) === to); return f ? { f, good: reaches(p, f) } : null }
-  if (to === 'him') return s.him ? { f: { id: 'him', at: how }, good: (x, y) => partOf(s.him, x, y) === how } : null
+  if (to === 'him') return s.him ? himAt(s, how) : null
   const own = wards(s, p).find((q) => sid(q) === to); if (own) return { ward: own, good: reaches(p, own) }
   const q = s.him?.ships.find((q) => sid(q) === to); return q ? { f: q, good: reaches(p, q) } : null
 }
@@ -211,6 +238,11 @@ function escorts(s, q) {
     const seen = [p.x, p.y], undo = recall(s, p), good = reaches(p, q), at = nearest(p, good, ways(s, p), against(s, p, good)); if (at) goes(s, p, at, null, seen, q); else undo?.()
   }
 }
+/** Whoever can make room for ship p at q does it: the place it leaves, or null. */
+function after(s, p, q) {
+  const [{ id }, to] = yields(s, p, q) ?? [{}], r = s.ships.find((o) => o.id === id); if (!r) return null
+  const at = [r.x, r.y]; recall(s, r); goes(s, r, to, q.f, at); escorts(s, r); return at
+}
 function sends(s, p, to, how, seen) {
   const g = grid(s), all = ways(s, p, g), K = CARDS[p.card]; let at = null, f, ward = null, prey = null
   if (to[0] === 'b') {
@@ -219,7 +251,7 @@ function sends(s, p, to, how, seen) {
   }
   if (to[0] === 'c') { const [x, y] = to.slice(1).split(',').map(Number); if (!all.has((y - s.oy) * W + x - s.ox)) return false; at = [x - s.ox, y - s.oy] }
   else if (to[0] === 's' && K.clears && preyOf(s).some((t) => sid(t) === to)) { const q = preyOf(s).find((t) => sid(t) === to); if (q) { let far = 99; for (const [n] of all) { const x = n % W, y = (n - x) / W, d = Math.abs(x - q.x) + Math.abs(y - q.y); if (d < far) { far = d; at = [x, y] } } if (far > 1) return false; prey = q.id } }
-  else { const q = whom(s, p, to, /^\d$/.test(how) ? Number(how) : how); f = q?.f; ward = q?.ward; at = q && nearest(p, q.good, all, against(s, p, q.good, q.f)) }
+  else { const q = whom(s, p, to, /^\d$/.test(how) ? Number(how) : how); f = q?.f; ward = q?.ward; at = q && nearest(p, q.good, all, against(s, p, q.good, q.f)); if (f && !at) at = after(s, p, q) }
   if (!at) return false
   goes(s, p, at, f, seen, ward); p.sent = 1; p.stays = null; p.prey = prey; p.pull = K.pulls && how === 'pull' ? 1 : 0
   return true
@@ -244,11 +276,20 @@ export const busy = (s, p) => { const K = CARDS[p.card]; if (K.sends && p.age % 
   const m = mark(s, p); return !!m && !(K.boards && (m.f ? sizeOf(m.f) > K.upto : m.id === 'him' && (typeof m.at !== 'number' || s.him.shut[m.at] === 'taken' || s.him.parts.includes('rail')))) && !(K.shoves && m.f && FOES[m.f.kind].fixed) }
 /** The foe it works on: the one it stays with, or else the biggest that lies beside it. */
 export const target = (s, p) => { const f = p.on !== null && s.foes.find((q) => q.id === p.on); return f && touches(f, p.x, p.y) ? f : s.foes.filter((q) => touches(q, p.x, p.y)).sort(biggest)[0] ?? null }
+/** The small ship of the other side beside x, y that lets nobody there hit anybody else, unless that is the one meant. */
+const stops = (s, x, y, meant) => s.him?.ships.find((q) => CARDS[q.card].stops && q.id !== meant && next1(q, x, y) && !inRubble(s, q.x, q.y))
 /** In a match: whom it works on, the one it stays with or else the biggest beside it: { id, f: a small foe }, { id, q: a ship of the other side }, { id: 'him', at: the part of the great ship }, or null. */
 export function mark(s, p) {
   const at = partOf(s.him, p.x, p.y), all = [...(at === null ? [] : [{ id: 'him', at, big: 99 }]), ...s.foes.filter((f) => touches(f, p.x, p.y)).map((f) => ({ id: fid(f), f, big: sizeOf(f) })), ...s.him.ships.filter((q) => next1(q, p.x, p.y)).map((q) => ({ id: sid(q), q, big: q.of }))]
-  const holds = CARDS[p.card]?.hits && all.find((m) => m.q && CARDS[m.q.card].stops && !inRubble(s, m.q.x, m.q.y)); if (holds) return holds // whoever lies beside such a one hits nobody else
+  const stop = CARDS[p.card]?.hits && stops(s, p.x, p.y); if (stop) return all.find((m) => m.q === stop)
   return all.find((m) => m.id === 'him' ? p.on === 'him' : (m.f ?? m.q).id === p.on) ?? all.sort((a, b) => b.big - a.big)[0] ?? null
+}
+/** As the work of a turn begins: whom each ship goes on with by itself in the next one (onward) is written down anew, by what it does now. One that rests does nothing. If it was sent somewhere this turn, it goes on with whoever it lies at there, or with nobody; without an order it goes on with the one it worked on before.
+ *  (The lead, 2026-12-24: "The game may never overrule an order." Sent to another foe while it rested, it went back to the old one.) */
+function anew(s) {
+  for (const p of s.ships) if (!p.rests) p.last = null; else if (p.sent) {
+    const K = CARDS[p.card], works = p.prey == null && (K.hits || K.shoves || K.boards), f = works && !s.him && target(s, p), m = f ? { id: fid(f) } : works && s.him ? mark(s, p) : null; p.last = m ? { id: m.id, at: m.at ?? null } : null
+  }
 }
 const isFlight = (f) => !!FOES[f.kind].flight
 /** The Guard Flight that stops the next hit on q, a ship of hers, or on herself, null: it lies beside the one it was sent to, and has not stopped as many this turn as it can. */
@@ -259,7 +300,7 @@ const flight = (p) => !!CARDS[p.card].fly
 /** Small ships of both sides work, from the same board: first it is looked at what everybody does, then it is done. i: the how manieth time this turn. */
 export function fights(s, i) {
   const both = (fn) => { const at = (c) => (what) => (c ? them(s, what) : what(s)); return [...fn(s).map((q) => [at(0), q]), ...them(s, () => fn(s)).map((q) => [at(1), q])] }, doIt = (list) => { for (const [there, q] of list) there(q) }
-  if (!i) both((side) => { for (const p of side.ships) if (!p.rests) p.last = null; return [] })
+  if (!i) both((side) => { anew(side); return [] })
   const halted = new Set(), mine = () => s.ships.filter((p) => works(s, i)(p) && !halted.has(p.id)), all = () => s.ships // halted: a gun was faster
   // torpedoes and flights are taken out
   doIt(both(() => {
@@ -320,7 +361,7 @@ export function shipIn(s, id, [x, y]) {
 }
 export function work(s, i = 0) {
   const mine = () => s.ships.filter(works(s, i)), on = (p, f) => { p.last = { id: fid(f), at: null } }
-  if (!i) for (const p of s.ships) if (!p.rests) p.last = null
+  if (!i) anew(s)
   for (const p of mine()) if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { say({ t: 'work', id: sid(p), to: sid(q), n: 1, how: 'clear' }); sunk(s, q) } }
   const others = (p, f) => s.ships.filter((q) => q !== p && touches(f, q.x, q.y)).length
   for (const p of mine()) {
@@ -339,11 +380,12 @@ export function work(s, i = 0) {
 /** Destroyers send their torpedoes, Minelayers leave their mines. */
 function leavesBehind(s, i) {
   for (const p of s.ships.filter(works(s, i))) { const K = CARDS[p.card]
-    if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: has(s, 'magazine') ? PARTS.magazine.turns : 0, hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
+    if (K.sends && p.age % K.sends === 0) { const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (IN(x, y)) { const q = { id: s.next++, kind: 'torpedo', x: p.x, y: p.y, face: p.face, mine: 1, card: 'torpedo', n: CARDS.torpedo.hits + (has(s, 'magazine') ? PARTS.magazine.hits : 0), run: CARDS.torpedo.run, turns: CARDS.torpedo.turns + (has(s, 'magazine') ? PARTS.magazine.turns : 0), hull: 1, from: p.id }; s.torps.push(q); say({ t: 'work', id: sid(p), to: null, n: q.n, how: 'send' }); say({ t: 'new', piece: smallOf(q) }) } }
     if (K.lays && p.left) { const [x, y] = p.left, [dx, dy] = D[p.face]; p.left = null; for (const [a, b] of K.lays > 1 ? [[x, y], [x - dy, y + dx], [x + dy, y - dx]] : [[x, y]]) if (IN(a, b) && !grid(s)[b * W + a]) { const q = { id: s.next++, kind: 'mine', x: a, y: b, face: p.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) }) } } }
 }
 /** The great ship in this chair is pushed a space, by a bow or by a Pusher: whatever lies there comes under it. false: there is no room for it. */
 export function budge(s, [dx, dy], by) {
+  if (s.bound?.firm) return false
   const was = B.nums(her(s)), other = B.nums(her(s.him)), to = B.cells(her(s)).map(([x, y]) => [x + dx, y + dy]); if (to.some(([x, y]) => !IN(x, y) || inMass(s, x, y) || other.includes(y * W + x))) return false
   s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was); return true
 }
@@ -438,7 +480,7 @@ export function rails(s) {
   for (const q of (s.him?.ships ?? []).slice()) if (q.card !== 'claw' && beside(q.x, q.y)) them(s, () => hurt(s, q, hits, 'rail')) // a Grapple that hangs on her is no ship: it was broken as it took hold, by every captain of act 3 (found by playing, 23 December)
 }
 /** So many spaces lie from ship p to her hull: 1 is right beside her. */
-const offHer = (s, p) => { const [t, o] = rel(s, p.x, p.y); return Math.max(0, Math.abs(t) - 3) + Math.max(0, Math.abs(o) - 1) }
+const offHer = (s, p) => { const [t, o] = rel(s, p.x, p.y), [aft, fore] = longOf(s); return Math.max(0, t - fore, aft - t) + Math.max(0, Math.abs(o) - 1) }
 /** The end of the turn at her bays: fuel is counted, and what lies in them goes out. */
 export function bays(s) {
   const tenders = s.ships.filter((p) => CARDS[p.card].mends), tended = (p) => tenders.some((t) => t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)
@@ -448,19 +490,19 @@ export function bays(s) {
     const home = K.beside && offHer(s, p) <= K.beside; if (home) { p.load = K.loads; p.fuel = fuelOf(s, K) }
     if (p.fuel !== null && !by && !home && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) wreck(s, at, p.kind) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)
   }
-  for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
+  for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b) && !sleeps(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
-  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; hooked(p); p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
 /** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */
 const fellow = (s, p, v) => { const q = v >= 70 ? s.torps[v - 70] : null; return q?.kind === 'torpedo' && !!q.mine === !!p.mine }
 export function heading(s, p, left = p.run, gone = 0) {
-  const h = p.mine ? s.him : s, [ax, ay] = D[h.face]; let g = null
+  const h = p.mine ? s.him : s, [ax, ay] = D[h.face], [aft, fore] = longOf(h); let g = null
   const meets = (face) => {
     const [dx, dy] = D[face]
     for (let i = 1; i <= left + 2 * p.run; i++) {
-      const x = p.x + dx * i, y = p.y + dy * i, k = gone + (i <= left ? 0 : Math.ceil((i - left) / p.run)), far = k ? pace(h) + (k - 1) * h.speed : 0, [t, o] = rel(h, x - ax * far, y - ay * far); if (Math.abs(t) > 3 || Math.abs(o) > 1) continue
+      const x = p.x + dx * i, y = p.y + dy * i, k = gone + (i <= left ? 0 : Math.ceil((i - left) / p.run)), far = k ? pace(h) + onwards(h, s.turn, k - 1) : 0, [t, o] = rel(h, x - ax * far, y - ay * far); if (t > fore || t < aft || Math.abs(o) > 1) continue
       g ??= grid(s); for (let j = 1; j < i; j++) { const a = p.x + dx * j, b = p.y + dy * j, v = IN(a, b) ? g[b * W + a] : 1; if (v && v !== (p.mine ? 3 : 1) && !fellow(s, p, v)) return 99 } // somebody or something stands before him
       return i
     }

@@ -183,8 +183,8 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
       shuffles: [["ButtA", "ButtB", ...braces(1, 3)], ["ButtB", ...braces(1, 3)]],
     }),
     script: [
-      end(["ButtA", 1]),
-      // As the turn ended the carriage hit the Town, the only foe, which then built a model out of its own health. The model
+      end(["ButtA", 1], ["Brace1", 2]),
+      // The Brace at the back meets the Town's shells. As the turn ended the carriage hit the Town, the only foe, which then built a model out of its own health. The model
       // stands in the way now, and this pass hits it.
       { expect: [{ check: "enemyHp", enemy: "Town", is: TOWN_BUILT - BUTT_CAR }, { check: "enemyHp", enemy: "Model", is: MODEL - BUTT_CAR }] },
       play("ButtB", "Town"),
@@ -290,7 +290,7 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
     title: "The Hook Car takes your back carriage and the Hangman Express gains 1 Strength for it; when the Hook Car falls, the card drops into your discard pile and the Strength goes",
     teaches: [],
     // Turn 1's hand: a Headbutt and four Braces; turn 2's: Coal Shovel+, Steam Hammer+ and three Braces.
-    setup: at("a1_hangman", [deal("Butt", "headbutt"), ...dealBraces(1, 4), deal("ShovelPlus", "coal_shovel", true), deal("HammerPlus", "steam_hammer", true), ...dealBraces(5, 7)], HANGMAN),
+    setup: at("a1_hangman", [deal("Butt", "headbutt"), ...dealBraces(1, 4), deal("ShovelPlus", "coal_shovel", true), deal("HammerPlus", "steam_hammer", true), ...dealBraces(5, 8)], HANGMAN),
     script: [
       play("Brace2"),
       end(["Butt", 1], ["Brace1", 2]),

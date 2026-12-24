@@ -1,10 +1,16 @@
 // The foes of Act 3, Over the Moon, at Hard's numbers (rows.ts). A row's comment ends with the numbers the design drew for
 // it (`grown:`) and, for a foe the build of 41 kinds of card had, that build's (`small:`): its health, then its hits in the
-// order of its moves. Health is above the design's, for a train whose fittings all do something. The hits open near its own
-// and climb: nearly every move gives its foe 3 Strength, where Act 1's and 2's give 1 or 2, for a train drafted to the end
-// of a run has its carriages filled by the fourth turn, and what it Blocks then grows no more. With 1 Strength a move the
-// fights lasted seven to ten turns and only their first two cost anything (whole runs on Hard, 2026-12-23;
-// players/whole.ts --openings reads a change).
+// order of its moves. Health is above the design's, for a train whose fittings all do something. The hits of the openings'
+// Outriders and of the hard fights open near its own and climb: nearly every move gives its foe 3 Strength, where Act 1's
+// and 2's give 1 or 2, for a train drafted to the end of a run has its carriages filled by the fourth turn, and what it
+// Blocks then grows no more. With 1 Strength a move the fights lasted seven to ten turns and only their first two cost
+// anything (whole runs on Hard, 2026-12-23; players/whole.ts --openings reads a change).
+//
+// In the six other rooms the foes hit alike every turn, and a train late in the act Blocked 93 of 100 of it: nothing was
+// asked. There one move is the great one now and the others are smaller, with a word before it that no Block stops: a
+// carriage lit, held or carried off, a turn that is only a song. The great one falls on turn 2 or 3, for a good train has
+// won by turn 4, and it climbs by less, for only a weak one is still there when it comes round again (each room on 77
+// kept trains, 41 as the act opens and 36 before the Devil, 2026-12-23; players/whole.ts --openings, --one and --room).
 // What each fight asks of a train is in the line over it (fights/act3.ts).
 
 import type { FoeRows } from "./rows.ts";
@@ -15,67 +21,81 @@ export const ACT3_FOES = {
   // Each hunts one paint, and the first carriage of it from the front is the one it shoots; where the train has none of it
   // the shot is Daisy's. grown: 64; 9, 11. small: 54; 7, 7
   outrider: {
-    name: "Blue Outrider", role: "regular", hp: 84, data: { at: "alongside" },
+    name: "Blue Outrider", role: "regular", hp: 94, data: { at: "alongside" },
     cycle: [move("Ride Down", "club", [hit(6)], 2), move("Out of the Blue", "club", [onCar(12, "car:blue")], 2)],
   },
   // It shoots first, so on turn 1 one of the three goes for a carriage and two for her. grown: 64; 11, 9
   outrider_white: {
-    name: "White Outrider", role: "regular", hp: 84, data: { at: "alongside" }, drawnAs: "outrider",
+    name: "White Outrider", role: "regular", hp: 94, data: { at: "alongside" }, drawnAs: "outrider",
     cycle: [move("Whitewash", "club", [onCar(12, "car:white")], 2), move("Ride Down", "club", [hit(6)], 2)],
   },
   // grown: 64; 9, 11
   outrider_yellow: {
-    name: "Yellow Outrider", role: "regular", hp: 84, data: { at: "alongside" }, drawnAs: "outrider",
+    name: "Yellow Outrider", role: "regular", hp: 94, data: { at: "alongside" }, drawnAs: "outrider",
     cycle: [move("Ride Down", "club", [hit(6)], 2), move("Yellow Streak", "club", [onCar(12, "car:yellow")], 2)],
   },
+  // What he lights works twice as the next turn starts and burns up as it ends, and then the brand falls: that turn goes
+  // without its back carriage, for the Drag, and the one after without its front. He stands at a first stop of the act: at 42
+  // the brand cost a train that opens it 5 health more, and one late in it less than 1.
   // grown: 235; 13, 24, 16. small: 140; 7, 10
   tie_burner: {
-    name: "Tie Burner", role: "regular", hp: 265, data: { at: "ahead" },
-    cycle: [move("Torch the Ties", "flame", [word("light:front"), drag(1), hit(13)], 3), move("Fire Brand", "flame", [hit(20)], 3), move("Hot Foot", "flame", [word("light:front"), hit(15)], 3)],
+    name: "Tie Burner", role: "regular", hp: 300, data: { at: "ahead" },
+    cycle: [move("Torch the Ties", "flame", [word("light:front"), drag(1), hit(12)], 2), move("Fire Brand", "flame", [hit(38)], 2), move("Hot Foot", "flame", [hit(16)], 2)],
   },
   // ---- the plain fights ----
   // The two move together, and each hits like a small foe while both stand. `mad` is more than twice what the other hits for,
-  // or felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
+  // or felling one first would always be best and nothing would be asked: at 24 a plain line that fells one first pays no more
+  // than one that drops them together (act3.test.ts). At 150 health and 30, a train that did fell one first paid a boss's
+  // price in an ordinary room, 49 health or more in one fight of ten (81 runs kept as Act 3 opens, on Hard, 2026-12-23).
+  // They leap onto the back, then go for what hits hardest, and gnaw at what they stand on. At 15 the second leap made
+  // the room half as dear again for a train that opens the act with it.
+  // grown: 122, mad 4; 16, 14. small: 80; 8, 8
   coyote: {
-    name: "Coyote", role: "regular", hp: 142, data: { at: "aboard", mad: 26 }, apart: 0,
-    first: move("Leap Aboard", null, [word("board:rear")], 1),
-    cycle: [move("Gnaw the Coupling", "bite", [onCar(11, "car:mine")], 2), move("Prime Cut", "bite", [word("board:hardest"), hit(11)], 2)],
+    name: "Coyote", role: "regular", hp: 140, data: { at: "aboard", mad: 28 }, apart: 0,
+    first: move("Leap Aboard", "bite", [word("board:rear"), hit(7)], 1),
+    cycle: [move("Prime Cut", "bite", [word("board:hardest"), hit(12)], 2), move("Gnaw the Coupling", "bite", [onCar(9, "car:mine")], 1)],
   },
-  // grown: 82; 3 for each hound, 3 for each hound, 9
+  // They bite together, and the second time hardest: 54 from three hounds, 24 from two. The first turn is for dropping
+  // one. With 2 Strength a round and no more, a train of Block sat them out. grown: 82; 3 for each hound, 3 for each hound, 9
   hound: {
-    name: "Hound", role: "regular", hp: 96, data: { at: "alongside" },
-    cycle: [move("Give Tongue", null, [word("pack", 3)], 2), move("Run with the Pack", null, [word("pack", 2)]), move("Go for the Hocks", "bite", [hit(12)], 3)],
+    name: "Hound", role: "regular", hp: 116, data: { at: "alongside" }, apart: 0,
+    cycle: [move("Give Tongue", null, [word("pack", 2)]), move("Go for the Hocks", null, [word("pack", 6)], 2), move("Run with the Pack", null, [word("pack", 2)], 3)],
   },
-  // He sings the herd to sleep every third turn, so the two of them do not hit together twice running: without it they hit
-  // for 66 in two turns, and a run with more than half its health ended there. grown: 98; 11, 13
+  // The two move together: a small hit, a song for the herd, and the great one, which the song is the turn to lay for. With
+  // no song they hit for 66 in two turns, and a run with more than half its health ended there. grown: 98; 11, 13
   night_rider: {
-    name: "Night Rider", role: "regular", hp: 115, data: { at: "ahead" },
-    cycle: [move("Warming Pan", "club", [hit(13)], 3), move("Lights Out", "club", [hit(17)], 3), move("Lullaby", null, [block(8)])],
+    name: "Night Rider", role: "regular", hp: 142, data: { at: "ahead" }, apart: 0,
+    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)]), move("Lights Out", "club", [hit(25)], 3)],
   },
   // Nobody need fell it: it is cows. grown: 70
   night_herd: {
     name: "The Night Herd", role: "regular", hp: 50, data: { at: "ahead", role: "herd", herd: { stampede: 15, spared: 2 } },
     cycle: [move("Stand in the Road", null, [drag(1)]), move("Chew It Over", null, [block(6)]), move("Look Up", null, [block(3)])],
   },
-  // grown: 66; 8, 5 twice, 11
+  // They circle before they come down, so the first of them has a carriage to take. Each carries off the one that gained the
+  // most Block, so that the great blow of the move after meets a train without it, and holds it till it falls, every bird 1
+  // stronger for each held. One a turn takes and one a turn strikes hard, the first time beside a Starter and not beside
+  // the knives: that turn the Block has just gone. grown: 66; 5 twice, 8, 11
   vulture: {
-    name: "Vulture", role: "regular", hp: 108, data: { at: "alongside", air: true },
-    cycle: [move("Starter", "bite", [hit(6)], 2), move("Knife and Fork", "knife", [hit(5, 2)]), move("Main Course", "bite", [hit(9)], 3)],
+    name: "Vulture", role: "regular", hp: 118, data: { at: "alongside", air: true, keeps: "vulture" },
+    first: move("Circle", null, [block(6)]),
+    cycle: [move("Knife and Fork", "knife", [hit(8, 2)]), move("Starter", "bite", [hit(9)], 1), move("Doggy Bag", null, [word("hook:blocker")]), move("Main Course", "bite", [hit(28)], 2)],
   },
-  // grown: 115; 12, 14
+  // Special Delivery comes the turn the train goes without the carriage its van stopped. grown: 115; 12, 14
   mail_engine: {
-    name: "Mail Engine", role: "regular", hp: 138, data: { at: "alongside" },
-    cycle: [move("First Class", "club", [hit(13)], 1), move("Special Delivery", "club", [hit(15)], 1)],
+    name: "Mail Engine", role: "regular", hp: 168, data: { at: "alongside" },
+    cycle: [move("First Class", "club", [hit(10)], 1), move("Special Delivery", "club", [hit(30)], 1)],
   },
   // grown: 74; 4 three times, 5 twice
   gun_car: {
-    name: "Gun Van", role: "regular", hp: 90, data: { at: "alongside" },
+    name: "Gun Van", role: "regular", hp: 108, data: { at: "alongside" },
     cycle: [move("Express Post", "gun", [hit(4, 3)]), move("Handle with Care", "gun", [hit(6, 2), block(6)])],
   },
-  // What it posts is worth most to the Gun Van's many hits. grown: 64; 9, and +1 for all
+  // It stops the third carriage for the turn the engine delivers in; it has no hit of its own. What it posts is worth most
+  // to the Gun Van's many. grown: 64; 9, and +1 for all
   mail_van: {
-    name: "Mail Van", role: "regular", hp: 84, data: { at: "alongside" },
-    cycle: [move("Postage Paid", null, [everyFoe(2), block(6)]), move("Dead Letter", "club", [onCar(14, "car:third")])],
+    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside" },
+    cycle: [move("Dead Letter", null, [word("freeze:third")]), move("Postage Paid", null, [everyFoe(2), block(6)])],
   },
   // ---- the hard fights ----
   // In the smoke: what they mean to do is hidden until something hits them. The third move goes for the middle carriage, which
@@ -96,29 +116,44 @@ export const ACT3_FOES = {
   },
   // grown: 225; 18, 14, 24
   hangmans_widow: {
-    name: "The Hangman's Widow", role: "elite", hp: 330, data: { at: "alongside" },
+    name: "The Widow", role: "elite", hp: 330, data: { at: "alongside" },
     cycle: [move("In Full Mourning", "club", [hit(19)], 3), move("Dab a Dry Eye", "club", [block(12), hit(16)], 3), move("Till Death", "club", [hit(27)], 3)],
   },
   // grown: 60; 9
   her_hook: {
     name: "Her Hook", role: "regular", hp: 70, data: { at: "alongside", keeps: "hangmans_widow" },
-    cycle: [move("Chain One", null, [word("hook")]), move("Slip Stitch", "hook", [hit(8)], 1)],
+    cycle: [move("Chain One", null, [word("hook:rear")]), move("Slip Stitch", "hook", [hit(8)], 1)],
   },
   // ---- the boss ----
+  // He makes two moves each turn, a hard one and one that asks something: his hand on the brake for the lever, his hat for a
+  // big turn kept a turn. Only the hard ones make him stronger. With two hard ones in a turn the same trains lost to him twice
+  // as often and a strong one no more, and with one move a turn he acted less than Act 1's boss; so his order is even
+  // in both halves (37 runs kept as they reached him, on Hard, 2026-12-23).
+  // More of him stands on the train than on the horse, and he hits for less there than he did, so the fight is won or lost
+  // over turns that show it: with 500 and 480 health and hits of 46 and 40, then 39 and 25 twice, half the fights were over
+  // by turn 6 and most of what he took went in his first two turns or in one blow aboard (72 such runs, 2026-12-23).
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 410, data: { at: "alongside", role: "devil", then: { foe: "devil_aboard", hp: 400, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 440, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 670, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(33)], 3),
-      move("Hand on the Brake", "reach", [drag(1), hit(25)], 3),
-      move("Reach", "reach", [word("pull"), hit(28)], 3),
-      move("Sixty Miles an Hour", "reach", [hit(19, 2)], 3),
+      move("Ride", "reach", [hit(42)], 3),
+      move("Hand on the Brake", null, [drag(1)]),
+      move("Reach", "reach", [word("pull"), hit(44)], 3),
+      move("Tip His Hat", null, [block(20)]),
     ],
   },
-  // On the train, walking up it: every carriage between him and the cab is a move more before he has the brake, which is
-  // the fight. Its health is the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
+  // On the train, walking up it: every carriage between him and the cab is a turn more before he has the brake, which is
+  // the fight. He climbs onto the back one as he comes (foes.ts `roomEmpties`), and his first move is one hit and takes no
+  // carriage: a train of one carriage was dead the turn after his horse fell, of the brake and a hit together. Its health is
+  // the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 400, data: { at: "aboard", clings: true },
-    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(27)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(17, 2)], 4)],
+    name: "The Devil, Aboard", role: "boss", hp: 670, data: { at: "aboard", twice: true },
+    first: move("Foot in the Door", "club", [hit(34)], 4),
+    cycle: [
+      move("Take a Seat", null, [block(20)]),
+      move("Tickets, Please", "reach", [word("kick", 32), hit(19, 2)], 4),
+      move("Hand on the Brake", null, [drag(1)]),
+      move("Mind the Step", "club", [word("kick", 32), hit(33)], 4),
+    ],
   },
 } as const satisfies FoeRows;

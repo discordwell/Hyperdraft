@@ -15,23 +15,24 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Goes with her, or with the ship of hers it is sent to, and stops the first hit on that one each turn, a ram not. Fuel 3 (4 until 23 December: it was right in every deck). (+) Two (until 23 December it took out one torpedo or flight a turn, as Fighters do) |
 | Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside can hit nobody else, but for a great ship |
 | Pusher | 1 | 1 plain | 4 | 1 | Pushes the foe beside it two spaces straight away from itself, a great one (size 8 up) one space, and the great ship of a captain, if it was sent to that, one space as well: off its line, or onto what lies beside it. What it is pushed, a small foe cannot go this turn. (+) Or pulls a small one along |
-| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken: 10 steel after a won fight. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
+| Boarding Pod | 1 | 1 plain | 4 | 1 | Two turns beside a ship of size 6 or less, and it is taken: 1 steel after a won fight. It holds the bay of a great ship shut as long as it lies there, and after two turns that bay is shut for the fight. (+) Then it blows up: 4 to the nearest of theirs |
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers have their bombs back: beside it they hit every turn and never come home. (+) Within four |
-| Destroyer | 2 | 1 old | 3 | 3 | 1 to a foe beside it (2 until 23 December: it fought like a Frigate and sent torpedoes besides, and was right in every deck). Every second turn a torpedo straight ahead. (+) Every turn |
-| Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
+| Destroyer | 2 | 1 old | 3 | 3 | 1 to a foe beside it (2 until 23 December: it fought like a Frigate and sent torpedoes besides, and was right in every deck). Every second turn a torpedo ahead, which turns once like any other. (+) Every turn |
 
 **Out of the pool since 23 December: the Decoy.** Two of them in a deck of the middle of act 2, against two blank cards, hull margin a match in acts 1, 2 and 3, 48 to 56 matches each: blank 9.5, 2.6, −6.6. A Decoy that his guns go off at and hers fire past: 6.1, 1.8, −5.2. One that his ship swings toward as well: 6.9, 3.0, −6.2. An old run may still hold one, and it does what it did.
+
+**Out of the pool, the shops and what a captain leaves since 23 December: the Minelayer** (1 order, goes 3, hull 1: leaves a mine where it was each time it is sent to a new place; (+) one on each side of it). In 3000 matches it was worth nothing in any deck, and the Mine that is laid three spaces out does its work. Ambush, Mine Belt and Closing In keep theirs, and an old run may still hold one.
 
 ## Ordnance
 
 | Card | Costs | Kind, how rare | What it does |
 |---|---|---|---|
-| Torpedo | 1 | 2 plain | On an open bay, or at her bow. Three spaces a turn, straight out from its bay or straight ahead from her bow. 4 to the first thing it meets. (+) Turns once toward him, when that brings it there |
+| Torpedo | 1 | 2 plain | On an open bay, or at her bow. Three spaces a turn, out from its bay or ahead from her bow. 4 to the first thing it meets. Turns once toward him, when that brings it there (only the upgrade did until 24 December: with the first deck a Torpedo that could only miss lay there in 31 of 100 turns). (+) Four spaces a turn |
 | Slow Torpedo | 1 | 2 plain | Two spaces a turn. 8. The first shot does not stop it. (+) Turns once toward him, when that brings it there |
 | Mine | 0 | 2 plain | Lies up to three spaces straight out from its bay, where she chooses. 4, past any armor, to whoever passes: a great ship that comes over it, a small one that goes along beside its great ship, is pushed over it or cannot go round it. Who can go round does, and flights do not set it off. (+) A small one cannot move on for two turns. Until 23 December it lay right beside the bay, where he never goes, and was worth less than a blank card |
 | Spread | 1 | 2 seldom | Three torpedoes of 2 side by side, out of one bay or straight ahead from her bow: nothing small gets round them. (+) Three more leave the bay across, if that is open. (Until 23 December one from every free bay of a side: with ships and guns aboard that was one or two) |
-| Gun | 1 | 2 plain | Loaded, it brings 3 when she fires. Then it stays in its bay, empty, and one order loads it again: so does every gun here. (+) And 2 more if nothing else is loaded on its side. Three guns of any kind on one side bring 1 more each |
+| Gun | 1 | 2 plain | Loaded, it brings 3 when she fires, and 2 more if nothing else lies in the bays of its side (only the upgrade did until 24 December: one Gun brought 1 past his armor). Then it stays in its bay, empty, and one order loads it again: so does every gun here. (+) Brings 4. Three guns of any kind on one side bring 1 more each |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
 | Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first thing within three spaces of its bay: 3, and since 23 December torpedoes and flights too. Whoever strikes there is hit first and does not strike that turn. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
 
@@ -41,7 +42,7 @@ Torpedoes of one side fly past one another. A torpedo hits everything else it me
 
 | Card | Costs | Kind, how rare | What it does |
 |---|---|---|---|
-| Grapple | 1 | 1 plain | Whoever is within four of her cannot move for two turns. At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
+| Grapple | 1 | 1 plain | It closes this turn, and whoever is within four of her then cannot move for the next two turns (letter 40 of the lead, 23 December: what is laid this turn can still reach it before a ram). At a great ship it hangs as a small thing of its own (hull 1): that ship does not go on, a swing it has ordered waits, and one hit on the Grapple lets it go the same turn. His does it to her. (+) And whoever is held is drawn one space nearer each turn |
 | Scramble | 0 | 0 plain | Two flights from your deck come into your hand. (+) They cost nothing this turn |
 | Recall | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn, and none rests after it (one ship alone does it for an order, and rests the next turn) |
@@ -59,18 +60,18 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 |---|---|---|---|
 | Second Hangar | Seven ships out, not five (until 23 December each had 1 more hull as well: it was taken 8 of 8 times) | Nothing | 2 |
 | Long Tanks | Every ship goes two spaces further (one until 23 December: taken 0 of 8 times) | A hit on a bay with something in it takes that, and hull as well | 1 |
-| Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
+| Launch Rail | What is laid on the bay it hangs at leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing (until 23 December her bow began a match with 2 armor, not 4: taken 0 of 7 times) | Nothing | 1 |
-| Magazine | Torpedoes bring 2 more, and each turns once toward him when that brings it there; with the turn of a Torpedo+ that makes two (until 23 December two lay ready in the bow bays and none turned) | Nothing | 1 |
-| Bow Thrusters | Once a fight she swings this turn | An order | 1 |
-| Throttle | Once a turn she goes one more or one less, 1 to 4, for no order (an order until 23 December: taken 1 of 11 times) | Nothing | 1 |
-| Repair Crew | A bay that was hit can be used the same turn, and a ship sent home goes out again that turn, whole and loaded, for no order (since 23 December: with the bay alone it was taken 0 of 5 times) | A foundry costs more | 1 |
+| Magazine | Torpedoes bring 2 more, and each turns once more toward him when that brings it there: a Torpedo twice, a Slow Torpedo or a Spread once (until 23 December two lay ready in the bow bays and none turned) | Nothing | 1 |
+| Bow Thrusters | Once a fight she swings this turn, for no order (one until 23 December) | Nothing | 1 |
+| Throttle | Once a turn she goes one more or one less, 1 to 4, for no order (an order until 23 December: taken 1 of 11 times) | Nothing | 2 |
+| Repair Crew | A hit shuts no bay and breaks nothing that lies in it, and a ship sent home goes out again that turn, whole and loaded, for no order (since 23 December: with the open bay alone it was taken 0 of 5 times, and 1 of 54 foundries of act 1 sold a small part) | A foundry costs more | 1 |
 | Gun Deck | Every loaded gun of hers goes off by itself, every turn, at the first foe within three spaces, and stays loaded. Fire is for whoever is further off, and empties a gun as always | Nothing | 1 |
 | Side Plates | Both her sides have 1 more armor, in short fights as well | Nothing | 1 |
 | Mine Rack | Every second turn, from the first on, a Mine lies in her hand beside the five cards; what is not laid is gone (until 23 December every third turn a mine was left right behind her: of 174 four went off) | Nothing | 1 |
-| Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
-| Standing Escort | A Frigate is out beside her when a fight begins (a Corvette until 23 December: taken 1 of 8 times) | Nothing | 1 |
+| Standing Patrol | Fighters are out beside the bay it hangs at when a fight begins, every flight has 1 more fuel | Nothing | 1 |
+| Standing Escort | A Frigate is out beside the bay it hangs at when a fight begins (a Corvette until 23 December: taken 1 of 8 times) | Nothing | 1 |
 | Deck Guard | Every small foe right beside her takes 1 a turn, and nobody holds a bay of hers shut | Nothing | 1 |
 | Bulkheads | One turn costs her at most 4 hull, whatever strikes (5 at first: taken 0 of 5 times; 3 for a day: the strongest part in any deck, 2.5 hull a match with guns): shots, torpedoes, mines or a ram. Dead Stop has it (the lead, 23 December) | Nothing | 1 |
 
-Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Everything else from act 1.
+Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Of the parts Second Hangar and Throttle (Held Fire gives his own in act 1). Everything else from act 1.

@@ -8,8 +8,8 @@ LN328, LN357, LN375), in words only, with no picture changed: the chart runs fro
 card's rarity is marked in inks that are none of the paints; the fifth paint, ash; ten flatcars; every foe at one
 height, and the Devil riding above it; the Devil's new black coat from Act 2's close; no rose in Act 1's sky or the
 cab; each card's picture shows its car; every card's car in the pose plan; and the stage's `renderer` slot. The
-pictures these words change are Codex's to paint (LN374): the art tables say which, and `pnpm art:handoff` hands them
-on. The art tool reads the blocks at the end of this file (`yard/tools/art/packets.ts`); the pictures it asks for are
+pictures these words change are Codex's to paint (LN374): the art tables say which, and
+`pnpm yard picture --game last-train --set <table>` hands them on. The art tool reads the blocks at the end of this file (`yard/tools/art/packets.ts`); the pictures it asks for are
 in `yard/games/last-train/art/tables.ts`.
 
 Copied where the catalog reads it and amended by the cast stage (G1, 2026-12-20; LN374, LN411), in words and in the
@@ -21,13 +21,13 @@ record and is not read by the tools.
 Amended by the cast stage's last art round (G1 r3, 2026-12-20), in words only, for the pictures that kept failing: a
 car's paint is a band, never its whole machine; a car carries one paint; and a machine rests on its flatcar's deck,
 whose top plank carries the paint, with no rail above it (section 3). The art tables' words for 27 cars, 54 pictures,
-change with it, and `pnpm art:handoff` hands them to Codex. Buck and Clinker, who speak at the act seams, are given
+change with it, and `pnpm yard picture --game last-train --set <table>` hands them to Codex. Buck and Clinker, who speak at the act seams, are given
 words for their busts, which the coverage check asks for and which had none (section 2).
 
 ## On one page
 
 - **The look.** A richly painted storybook finish with one even plum line: solid, glossy forms, no hatching, no grain.
-  Cow Hell is a coloured night lit from below. Fire is small and hot: lemon-white, pale blue or lime. Nothing is near
+  The Devil's country is a coloured night lit from below. Fire is small and hot: lemon-white, pale blue or lime. Nothing is near
   black and nothing is orange.
 - **Each act has its own night, and the line climbs past the moon.** Act 1 is a violet dusk with a small lime moon
   up in the sky. Act 2 is iron blue, with the moon on the horizon behind the works. Act 3 is bottle green, with the
@@ -230,7 +230,7 @@ own. A paint means one thing on a card: its rarity is never marked in a paint (s
 ## 4. The run: the Devil's chart (B5.27-run-page)
 
 His printed chart of the act's line, pinned on the cab wall: plum ink on bone paper. The line climbs the sheet from
-the yards at the bottom right to the boss at the top left, since the way out of Cow Hell is up and the train heads
+the yards at the bottom right to the boss at the top left, since the way out of his country is up and the train heads
 left (the synthesis's decision 11; `compose/chart.py` and both chart screens run so; T6 referee finding 5).
 
 | What a glance must say | How it is drawn |

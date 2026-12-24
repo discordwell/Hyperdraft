@@ -6,25 +6,24 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { gestures } from "../gestures.tsx";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { faceTexts } from "../../art/faces.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { CONTROL, ZONE } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";
 import { aspectOf } from "../art.tsx";
-import { isPhoneLayout } from "../phone/fight.tsx";
+import { intentPress, isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
-import { TAP } from "../phone/rect.tsx";
-import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
+import { TAP, meets } from "../phone/rect.tsx";
+import { FITTINGS, PHONES, attr, boxAt, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, redraw, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
+import { states } from "./signs.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
 import { mapOf } from "../chart.tsx";
-import { WAY_PX, phoneIntroLayout, phoneSceneLayout, phoneSeamPanel, phoneShopLayout } from "../phone/pages.tsx";
-import { INTRO_LINES, introRule } from "../phone/intro.tsx";
-import { INTRO } from "../intro.ts";
+import { PLATE, shopLay } from "../near.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
 import { MONEY_ROOM, phoneCardSheet, sheetHolds } from "../phone/fight.tsx";
 import { PhoneSheet } from "../phone/band.tsx";
@@ -33,29 +32,19 @@ import { DROP, VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { PRICE } from "../cardwords.ts";
 import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
+import { MOUTHS, platesOver } from "../scenes.tsx";
+import { wrap } from "../phone/rect.tsx";
 import { pageObs } from "../shape.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
 const FIGHTS = scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id);
-
-describe("the new-run page on a phone", () => {
-  // Regression (played by touch, 2026-12-22): REGULAR and HARD drew their letters larger than the size the board is
-  // measured by (phone/pages.tsx `phoneTitleLayout`), and START hung over the board's edge.
-  it("draws every button of its board in the letters the board is measured by", () => {
-    const { markup } = onPhone("new-run", { w: 844, h: 390 }, "touch");
-    for (const want of [{ "data-setting": "difficulty-regular" }, { "data-setting": "difficulty-hard" }, { "data-control": "back" }, { "data-control": "start" }]) {
-      const tag = tagsWith(markup, want)[0]!;
-      expect(/font-size:(\d+)px/.exec(tag)?.[1], JSON.stringify(want)).toBe(String(WAY_PX));
-    }
-  });
-});
 
 describe("the fight on a phone", () => {
   it("draws the phone's layout at every phone size", () => {
@@ -95,6 +84,19 @@ describe("the fight on a phone", () => {
         expect(tagsWith(markup, { "data-peek": null })).toEqual([]);
         expect(tagsWith(markup, { "data-region": "band" }).length).toBe(1);
       }
+  });
+
+  // Regression (filmed, 2026-12-23): a card dealt, or come back with its turn, lay in its place on a phone while its copy was
+  // still on its way there from the pile, and was seen twice.
+  it("keeps a card's place empty until its copy has flown there, on a phone as on a desk", () => {
+    for (const [size, form] of [[PHONES[0]!, "phone"], [{ w: 1728, h: 934 }, "desk"]] as const) {
+      const { store, model } = drawnAt("fight", size, form);
+      const [first, ...rest] = presentedHand(model)!.hand.map((h) => h.uid);
+      vi.spyOn(store.fx, "flying").mockImplementation((uid) => uid === first);
+      const { markup } = redraw(store, size, form);
+      const hides = (uid: number): boolean => attr(tagsWith(markup, { "data-card-uid": String(uid), "data-card-zone": ZONE.hand })[0]!, "style")!.includes("visibility:hidden");
+      expect([hides(first!), rest.some(hides)], form).toEqual([true, false]);
+    }
   });
 
   it("opens a picked card's sheet with its words, and rings each foe it can be played at", () => {
@@ -207,16 +209,15 @@ const PAGES: readonly (readonly [string, string])[] = [
   ["new-run", "new-run"],
   ["reward", "reward"],
   ["reward-relic", "reward"],
-  ["reward-berth", "reward"],
-  ["reward-berth-carriage", "reward"],
   ["shop", "shop"],
   ["shop-remove", "shop"],
   ["shed", "shed"],
   ["run-ways", "run"],
-  ["run-offDuty", "run"],
+  ["run-offDuty", "station"],
   ["run-stop", "run"],
   ["run-picked", "run"],
   ["run-berth", "run"],
+  ["run-berth-carriage", "run"],
   ["rest", "rest"],
   ["ending-won", "ending"],
   ["ending-lost", "ending"],
@@ -247,7 +248,9 @@ describe("the pages between fights on a phone", () => {
         expect(tagsWith(markup, { "data-region": region }).length, where).toBeGreaterThan(0);
         // At the shop a card's removal and its sale are drawn only once the deck is open and the card picked (LN539; shop-removal.test.tsx, stop.test.tsx).
         const hidden = new Set(model.legal.filter((l) => (gestures(l, pageObs(model)!) as { readonly via?: readonly string[] }).via !== undefined).map((l) => l.key));
-        for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(`data-action-key="${l.key}"`);
+        // Copies of a card are drawn once in the shed: the control is the one a player presses for the act (gestures.tsx).
+        const controlOf = (l: (typeof model.legal)[number]): string => /data-action-key="[^"]+"/.exec(JSON.stringify(gestures(l, pageObs(model)!)).replace(/\\"/g, '"'))?.[0] ?? `data-action-key="${l.key}"`;
+        for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(controlOf(l));
         // No word a player reads is under the phone's least, and none is the workshop's.
         expect(smallText(markup, 11), where).toEqual([]);
         expect(workshopWord(readable(markup)), where).toBeNull();
@@ -255,7 +258,7 @@ describe("the pages between fights on a phone", () => {
   });
 
   it("draws the whole act's chart across, every stop a finger's size, the ways open its controls, what a stop offers beside her and a Berth's cards in the column", () => {
-    for (const id of ["run-ways", "run-offDuty", "run-picked", "run-berth", "rest"])
+    for (const id of ["run-ways", "run-picked", "run-berth", "rest"])
       for (const size of PHONES) {
         const { markup, model } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
@@ -267,64 +270,47 @@ describe("the pages between fights on a phone", () => {
           expect(Math.min(r.w, r.h), `${where}: ${s.id}`).toBeGreaterThanOrEqual(TAP);
         }
         const travels = model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
-        // Water's choice is answered before the run goes on; else the ways on are open.
-        expect(travels.length > 0, where).toBe(id !== "run-offDuty");
+        expect(travels.length, where).toBeGreaterThan(0);
         for (const l of travels) expect(tagsWith(markup, { "data-action-key": l.key, "data-stop-been": "next" }).length, `${where}: ${l.key}`).toBe(1);
         // The column stands for a Berth's cards; whatever else a stop offers or gave stands on the board beside her.
         const column = tagsWith(markup, { "data-region": "stop-offers" });
         expect(column.length, where).toBe(id === "run-berth" ? 1 : 0);
         if (id === "run-berth") expect(boxOf(column[0]!).x + boxOf(column[0]!).w, where).toBe(size.w - SIDE);
-        expect(tagsWith(markup, { "data-region": "stop-board" }).length, where).toBe(["run-offDuty", "run-picked", "rest"].includes(id) ? 1 : 0);
+        expect(tagsWith(markup, { "data-region": "stop-board" }).length, where).toBe(["run-picked", "rest"].includes(id) ? 1 : 0);
       }
-  });
-
-  // Regression (2026-12-22): at 712 by 300 the window's foot cut every price at the shop in half.
-  it("stands every price at the shop whole on the page, at every phone size", () => {
-    for (const size of PHONES) {
-      const l = phoneShopLayout(size, { cards: 5, relics: 2, removal: true, sells: true });
-      const prices = l.parts.filter((p) => p.name.startsWith("price"));
-      expect(prices.length).toBeGreaterThan(0);
-      for (const p of prices) {
-        expect(p.r.h, `${size.w}x${size.h}`).toBeGreaterThanOrEqual(20);
-        expect(p.r.y + p.r.h, `${size.w}x${size.h}`).toBeLessThanOrEqual(size.h);
-      }
-    }
   });
 
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's
-  // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall, and a pile of copies at
-  // the shop's removal and the engine shed gave each copy under the top a 40 px strip.
-  it("stands every tooltip and every copy in a pile a finger's size", () => {
+  // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall.
+  it("stands every tooltip and every card of a deck laid out a finger's size", () => {
     const least = (tag: string): number => {
       const px = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)px`).exec(tag)?.[1] ?? 0);
       return Math.min(Math.max(px("width"), px("min-width")), Math.max(px("height"), px("min-height")));
     };
-    for (const id of [...FIGHTS, "reward", "reward-berth", "run-berth", "shop", "shop-remove", "shed"])
+    for (const id of [...FIGHTS, "reward", "run-berth", "run-berth-carriage", "shop", "shop-remove", "shed"])
       for (const size of PHONES) {
         const { markup } = onPhone(id, size, "touch");
         const where = `${id} ${size.w}x${size.h}`;
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
-        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
+        const sized = /^(Draw pile|Discard pile|Ash pan|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
-        // On the shortest page a price is words alone (phone/pages.tsx `phoneShopLayout`).
-        if (id === "reward" || (id === "shop" && size.h >= 320) || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
+        if (id === "reward" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
         for (const t of [...markup.matchAll(/<button [^>]*data-action-key="upgrade:[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
-        const strips = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:(\d+)px[^>]*>/g)].map((m) => Number(m[1]));
-        expect(strips.length > 0, where).toBe(id === "shop-remove");
-        for (const w of strips) expect(w, where).toBeGreaterThanOrEqual(TAP);
+        const picks = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:([\d.]+)px[^>]*>/g)].map((m) => Number(m[1]));
+        expect(picks.length > 0, where).toBe(id === "shop-remove");
+        for (const w of picks) expect(w, where).toBeGreaterThanOrEqual(TAP);
       }
   });
 
-  it("stands the title's and the new-run page's buttons in one row on the board, each a finger tall", () => {
+  it("draws the title's and the new-run page's buttons, and the two marks on the title a finger tall", () => {
     for (const id of ["title", "new-run"])
       for (const size of PHONES) {
         const { markup } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
-        expect(tagsWith(markup, { "data-region": "title-board" }).length, where).toBe(1);
         const ctl = id === "title" ? ["new-run", "settings"] : ["back", "start"];
         for (const c of ctl) expect(tagsWith(markup, { "data-control": c }).length, `${where}: ${c}`).toBe(1);
-        for (const m of ["cowtrain", "cowtrans"]) {
+        for (const m of id === "title" ? ["cowtrain", "cowtrans"] : []) {
           const t = tagsWith(markup, { "data-logo": m });
           expect(t.length, `${where}: ${m}`).toBe(1);
           const r = boxOf(t[0]!);
@@ -364,12 +350,13 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     for (const f of ["fight", id])
       for (const size of PHONES) {
         const { markup } = onPhone(f, size, "touch");
-        const discs = [...markup.matchAll(/<span [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
+        const discs = [...markup.matchAll(/<span [^>]*data-tab-cost=""[^>]*>/g)].map((m) => m[0]);
         const face = markup.indexOf("data-sheet-face");
-        if (f === id) discs.push(/<span [^>]*border-radius:50%[^>]*>/.exec(markup.slice(face))![0]);
+        if (f === id) discs.push(/<span [^>]*data-price=[^>]*>/.exec(markup.slice(face))![0]);
         expect(discs.length, `${f} ${size.w}x${size.h}`).toBeGreaterThan(1);
-        for (const d of discs) expect(contrast(inkOf(styleOf(d, "background")!), inkOf(styleOf(d, "color")!)), `${f} ${size.w}x${size.h}: ${d}`).toBeGreaterThanOrEqual(4.5);
+        for (const d of discs) expect(d, `${f} ${size.w}x${size.h}`).toMatch(/data-price="(can|no)"/);
       }
+    for (const [of, price] of Object.entries(PRICE)) expect(contrast(inkOf(price.disc), inkOf(price.figure)), of).toBeGreaterThanOrEqual(4.5);
   });
 
   // Regression (last-train-phone verify r1, frames.mjs): the speaker's name in a fight's opening line was drawn 2 px under
@@ -410,7 +397,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   });
 
   // Regression (last-train-phone verify r1, frames.mjs at every phone size): two tooltips the game draws were 40 px tall:
-  // the water tower's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
+  // a drink's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
   it("stands the hook's cards a finger's size", () => {
     for (const size of PHONES) {
       const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });
@@ -423,41 +410,52 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
   // Regression (last-train-phone verify r1, seam.mjs in Chromium and WebKit): the act seam's words stood in a column
   // centred in a window that hid what spilled, so a long line ran off its top and bottom, out of reach, and CONTINUE
   // stood over the last line (seam-1-3 at 844 by 390: the speaker wholly hidden, the first line cut).
-  it("keeps every word of a scene in reach on a phone: its lines in a box a finger scrolls, CONTINUE apart from them", () => {
+  it("keeps every word of a scene on the page on a phone, its plate whole over CONTINUE and at 14 px or more", () => {
     const seams = scripted.filter((f) => f.id.startsWith("seam")).map((f) => f.id);
     expect(seams.length).toBeGreaterThan(0);
     for (const id of seams)
       for (const size of PHONES) {
         const markup = overOnPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
-        const lines = markup.indexOf("data-scene-lines");
-        expect(lines, where).toBeGreaterThan(0);
-        // The nearest box round the lines that holds them scrolls; CONTINUE is not inside it.
-        const open = [...markup.slice(0, lines).matchAll(/<div [^>]*>/g)].map((m) => m[0]).reverse().find((t) => styleOf(t, "overflow-y") !== undefined || styleOf(t, "overflow") !== undefined);
-        expect(open === undefined ? undefined : (styleOf(open, "overflow-y") ?? styleOf(open, "overflow")), where).toBe("auto");
-        const scroller = markup.lastIndexOf(open!, lines);
-        const goOn = markup.indexOf('data-control="scene-continue"');
-        expect(goOn, where).toBeGreaterThan(0);
-        // CONTINUE comes after the scroller's own close: count the divs opened and shut between them.
-        const between = markup.slice(scroller, goOn);
-        expect((between.match(/<div[ >]/g) ?? []).length, where).toBeLessThanOrEqual((between.match(/<\/div>/g) ?? []).length);
+        const drawn = [...markup.matchAll(/<div [^>]*data-say="[^"]*"[^>]*>/g)].map((m) => m[0]);
+        expect(drawn.length, where).toBeGreaterThan(0);
+        for (const t of drawn) expect(parseFloat(styleOf(t, "font-size")!), where).toBeGreaterThanOrEqual(14);
+        expect(markup, where).toContain('data-control="scene-continue"');
+        const area = { w: size.w, h: size.h - BAR_H };
+        for (const f of scripted.filter((x) => x.id === id))
+          for (const picture of seamPictures(pageObs(onPhone(f.id, size).model)))
+            for (const at of platesOver(picture, area, true, size.h / 390)) {
+              const what = `${where}: ${at.says[0]}`;
+              expect(at.top, what).toBeGreaterThanOrEqual(0);
+              expect(at.left, what).toBeGreaterThanOrEqual(0);
+              expect(at.left + at.w, what).toBeLessThanOrEqual(area.w);
+              expect(at.top + at.h, what).toBeLessThanOrEqual(area.h - 58);
+            }
       }
   });
 
-  it("fits every act seam's words beside its picture at the kit's phones, its words at 14 px or more, CONTINUE under them", () => {
-    for (const f of scripted.filter((x) => x.id.startsWith("seam")))
-      for (const size of PHONE_SIZES) {
-        const { model } = onPhone(f.id, size, "touch");
-        const panel = phoneSeamPanel(size);
-        const s = phoneSceneLayout(panel, seamPictures(pageObs(model)).map((p) => p.lines));
-        const where = `${f.id} ${size.w}x${size.h}`;
-        expect(s.fits, where).toBe(true);
-        expect(s.px, where).toBeGreaterThanOrEqual(14);
-        expect(s.namePx, where).toBeGreaterThanOrEqual(TEXT_LEAST);
-        expect(s.go.h, where).toBeGreaterThanOrEqual(TAP);
-        expect(s.words.y + s.words.h, where).toBeLessThanOrEqual(s.go.y);
-        expect(s.go.y + s.go.h, where).toBeLessThanOrEqual(panel.h);
+  it("stands no plate of a scene over another, and each where it is read in its turn, on any page", () => {
+    const told = scripted.flatMap((f) => (f.save === null ? [] : seamPictures(pageObs(onPhone(f.id, PHONES[0]!).model)).map((picture) => ({ id: f.id, picture }))));
+    let twice = 0;
+    for (const { id, picture } of told)
+      for (const [w, h] of [[1728, 934], [1024, 768], [1920, 1080], [712, 300], [844, 390], [932, 430]] as const) {
+        const phone = h < 500;
+        const all = platesOver(picture, { w, h: h - (phone ? BAR_H : 37) }, phone, phone ? h / 390 : h / 934);
+        if (new Set(all.map((x) => x.by)).size < all.length) twice++;
+        const inTurn = Object.values(MOUTHS[picture.picture ?? ""] ?? {}).some(Array.isArray);
+        for (const [i, a] of all.entries()) {
+          const where = `${id} at ${w}x${h}: ${a.says[0]}`;
+          expect(Math.min(a.left, a.top), where).toBeGreaterThanOrEqual(0);
+          expect(a.left + a.w, where).toBeLessThanOrEqual(w);
+          // Where one speaks twice in a painting that says where, each plate is read after the one before it: it is wholly
+          // under it, or to its right and no higher. Regression (a look at the pages, 2026-12-23): Daisy's "No." stood to the left
+          // of what the Devil offers and hardly lower, and was read first.
+          const next = inTurn ? all[i + 1] : undefined;
+          if (next !== undefined) expect(a.top + a.h <= next.top || (a.left + a.w <= next.left && a.top < next.top + next.h), `${where} / is read before / ${next.says[0]}`).toBe(true);
+          for (const b of all.slice(i + 1)) expect(a.left + a.w <= b.left || b.left + b.w <= a.left || a.top + a.h <= b.top || b.top + b.h <= a.top, `${where} / ${b.says[0]}`).toBe(true);
+        }
       }
+    expect(twice, "scenes one speaks in twice").toBeGreaterThan(0);
   });
 
   // Regression (last-train-phone verify r1, plate3.mjs in Chromium and WebKit): with a card held for a foe aboard a
@@ -504,6 +502,44 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     expect(desk.includes(HELD_AT_RULE) || desk.includes(`${HELD_AT}=`)).toBe(false);
   });
 
+  // Regression (a picture at 844 by 390, 2026-12-23): both stood at the foot of the carriage he was on, one over the other.
+  it("stands the sign of a blow on a boarded carriage clear of what everybody means to do", () => {
+    for (const size of PHONES) {
+      const { markup, model, box } = onPhone("fight-aboard", size, "touch");
+      const l = layoutOfModel(model, box, aspectOf)!;
+      const signs = tagsWith(markup, { "data-struck": null }).map(boxOf);
+      expect(signs.length, `${size.w}x${size.h}`).toBe(1);
+      for (const s of signs) for (const f of l.foes) expect(meets(s, intentPress(f.intent)), `${size.w}x${size.h}, ${f.id}`).toBe(false);
+      expect(signs[0]).toEqual(l.cars[0]!.chip);
+      // Regression (a fight by finger, 2026-12-23): held, it said what the card under it does, not what the blow is.
+      expect(markup, "the sign takes its own press").toMatch(/data-struck="\d+"[^>]*><span style="[^"]*pointer-events:auto/);
+    }
+  });
+
+  // Regression (every move of every foe held by finger, 2026-12-23): the Devil's second move lay under the sign of his first.
+  it("stands a foe's second move clear of the blows at the carriages", () => {
+    const size = { w: 844, h: 390 };
+    const twice = states().filter(([name]) => /^foe devil/.test(name));
+    let seen = 0;
+    for (const [name, state] of twice) {
+      const { store } = drawnAt("fight-three-places", size, "phone", "touch", (st) => {
+        st.loadFixture(state);
+        st.settleNow();
+      });
+      const { markup } = redraw(store, size, "phone");
+      const second = /(<div style="[^"]*">)<span [^>]*data-then-act=""/.exec(markup);
+      if (second === null) continue;
+      const words = { ...boxOf(second[1]!), h: 20 };
+      for (const s of tagsWith(markup, { "data-struck": null })) {
+        const { x, y } = boxOf(s);
+        if (!s.includes("translate(-50%, -100%)")) continue;
+        seen++;
+        expect(meets(words, { x: x - TAP / 2, y: y - 24, w: TAP, h: 24 }), name).toBe(false);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   // Regression (last-train-phone verify r1, frames.mjs): with ten flatcars a free flatcar's explainer stood 43.5 wide at
   // 750 by 340 and 43 tall at 712 by 300, under a finger's size.
   it("stands every free flatcar's explainer a finger's size, ten flatcars at the smallest phone", () => {
@@ -524,63 +560,6 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
 // ---- what a finger reads on a phone (last-train-phone, verify r2) ---------------------------------------------------------
 
 describe("what a finger reads on a phone (verify r2)", () => {
-  const INTROS = scripted.filter((f) => f.id === "intro" || f.id.startsWith("intro-")).map((f) => f.id);
-  const within = (r: { x: number; y: number; w: number; h: number }, o: { x: number; y: number; w: number; h: number }): boolean => r.x >= o.x - 0.5 && r.y >= o.y - 0.5 && r.x + r.w <= o.x + o.w + 0.5 && r.y + r.h <= o.y + o.h + 0.5;
-
-  // Regression (last-train-phone verify r2, intro.mjs and textcover.mjs in Chromium and WebKit): the shell drew the run's
-  // introduction over the whole box and the run bar stood over it (LN294), so the first line of its second screen lay
-  // under the bar at 750 by 340 ("and then, to add insult to injury, went to", y 35 to 52 under the bar's 0 to 48), two
-  // lines at 712 by 300, and the picture's top with them; the words' column did not scroll, so nothing brought them out.
-  it("stands the run's introduction under the run bar, every screen's lines whole beside its picture at the kit's phones", () => {
-    expect(INTRO_LINES.length).toBe(INTRO.screens!.length);
-    for (const size of PHONES) {
-      const l = phoneIntroLayout(size, INTRO_LINES);
-      const where = `${size.w}x${size.h}`;
-      expect(l.room.y, where).toBeGreaterThanOrEqual(BAR_H);
-      expect(l.room.y + l.room.h, where).toBeLessThanOrEqual(size.h);
-      for (const r of [l.picture, l.lines, l.controls]) expect(within(r, l.room), `${where} ${JSON.stringify(r)}`).toBe(true);
-      expect(l.picture.x + l.picture.w, where).toBeLessThanOrEqual(l.lines.x);
-      expect(Math.max(l.picture.y + l.picture.h, l.lines.y + l.lines.h), where).toBeLessThanOrEqual(l.controls.y);
-      expect(l.controls.h, where).toBeGreaterThanOrEqual(TAP);
-      expect(l.namePx, where).toBeGreaterThanOrEqual(TEXT_LEAST);
-      // At the kit's four phones every screen's words stand whole, at 14 px or more; at the shell's smallest they may scroll.
-      if (PHONE_SIZES.some((x) => x.w === size.w && x.h === size.h)) {
-        expect(l.fits, where).toBe(true);
-        expect(l.px, where).toBeGreaterThanOrEqual(14);
-      }
-    }
-  });
-
-  it("brings, with the run bar, the rule that stands the shell's introduction in those parts on a phone, and none on the desk", () => {
-    expect(INTROS.length).toBe(INTRO.screens!.length);
-    for (const id of INTROS)
-      for (const size of PHONES) {
-        const where = `${id} ${size.w}x${size.h}`;
-        const { markup, store, box } = drawnAt(id, size, "phone", "touch");
-        const rule = introRule(phoneIntroLayout(size, INTRO_LINES));
-        const style = /<style data-intro-room="">([^<]*)<\/style>/.exec(markup)?.[1];
-        expect(style, where).toBeDefined();
-        expect(style!.replace(/&gt;/g, ">"), where).toBe(rule);
-        expect(rule, where).toContain(`padding-top:${BAR_H + 12}px !important`.replace(":", ": "));
-        // The shell's introduction drawn there has the parts the rule names: the introduction, its picture, and beside
-        // the picture the box that holds every line of the screen, before SKIP and CONTINUE.
-        const at = store.getSnapshot().shell.introAt;
-        const intro = renderToStaticMarkup(
-          createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(IntroPanel, { intro: INTRO, at, box, level: "off", frame: null, onGo: () => undefined, onSkip: () => undefined }))),
-        );
-        expect(tagsWith(intro, { "data-region": "intro", "data-intro-screen": String(at + 1) }).length, where).toBe(1);
-        const pic = intro.indexOf('data-region="intro-picture"');
-        expect(pic, where).toBeGreaterThan(0);
-        const shut = intro.indexOf("</div>", pic) + "</div>".length;
-        expect(intro.slice(pic, shut).includes("<div", 1), where).toBe(false);
-        expect(intro.startsWith("<div", shut), where).toBe(true);
-        const beside = intro.slice(shut, intro.indexOf('data-control="intro-skip"'));
-        for (const line of INTRO_LINES[at]!) expect(beside, where).toContain(esc(line.text));
-      }
-    // The desk draws no such rule.
-    for (const size of [{ w: 1440, h: 900 }, { w: 1024, h: 768 }]) expect(drawnAt(INTROS[1]!, size, "desk").markup.includes("data-intro-room"), `${size.w}x${size.h}`).toBe(false);
-  });
-
   // Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): a held card's sheet stood over
   // the whole run bar, and while a card was held the run's money lay under the card's face (LN294: the money on screen
   // at every point of a run).

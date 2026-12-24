@@ -80,6 +80,14 @@ export function plainSources(game: Game, deck: readonly Held[]): Sources {
   return out;
 }
 
+/** The plain sources that come into a deck with a card, of the colours it asks for and nothing in the deck gives yet. */
+export function sourcesWith(game: Game, deck: readonly Held[], card: Held): readonly { readonly colour: Colour; readonly n: number }[] {
+  const given = new Set(deck.flatMap((x) => { const c = cardOf(game, x.card); return c?.kind === "source" ? c.colours : []; }));
+  const want = plainSources(game, [...deck, card]);
+  const pips = cardOf(game, card.card)?.faces[card.tier > 0 ? 1 : 0].cost.pips ?? {};
+  return COLOURS.filter((c) => (pips[c] ?? 0) > 0 && !given.has(c) && want[c] > 0).map((colour) => ({ colour, n: want[colour] }));
+}
+
 /** A card put in her deck between fights, told as a reward's is: the screen folds each step's events into the deck it shows. */
 export function gainCard(sim: Sim, card: CardId, tier: number): CardUid {
   const run = sim.state.run;

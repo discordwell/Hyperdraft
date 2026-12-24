@@ -20,7 +20,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { defOf, faceOf } from "./lookup.ts";
 import { priceOf } from "./energy.ts";
-import { hasStatic, staticsOf } from "./triggers.ts";
+import { hasStatic, staticsOf } from "./in-force.ts";
 import { hasEnergyPool } from "../chassis.ts";
 import { mechCostLess, mechCosts } from "../mechanic.ts";
 
@@ -83,7 +83,8 @@ export function endDrunkMarks(es: EncSim): void {
 }
 
 function inHand(es: EncSim, uid: CardUid): HandCard | undefined {
-  return es.enc.piles.hand.find((h) => h.uid === uid);
+  for (const h of es.enc.piles.hand) if (h.uid === uid) return h;
+  return undefined;
 }
 
 /** Rule 168: the card is in your hand with dead symbols this turn. */
@@ -104,9 +105,10 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
 
 /** Rule 15 with Iron Liver: the points this hand card costs now, less what a module takes off (`Mechanic.costLess`), never below 0, whatever a deal makes of a point. */
 export function costPoints(es: EncSim, uid: CardUid, face: CardFace): number {
+  const held = inHand(es, uid);
   // It came back from whoever held it (engine/taken.ts).
-  if (inHand(es, uid)?.free === true) return 0;
-  return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
+  if (held?.free === true) return 0;
+  return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (held?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
 }
 
 /** What playing this hand card takes from the player now (engine/energy.ts priceOf). */

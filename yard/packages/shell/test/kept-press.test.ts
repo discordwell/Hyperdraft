@@ -1,0 +1,109 @@
+// A press made while one page gives way to the next (src/ui/kept-press.ts): whose it is, on a window and two pages stood
+// in by event targets. The browser's own page, picture and click are gfx/input/turn.touch.spec.ts.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Pages } from "../src/ui/kept-press.ts";
+import { byHand, isKept, keepPresses } from "../src/ui/kept-press.ts";
+
+/** A thing on a page: a control by its name, an action by its key, or bare ground. */
+class Thing extends EventTarget {
+  private readonly attrs: Readonly<Record<string, string>>;
+  constructor(attrs: Readonly<Record<string, string>>) {
+    super();
+    this.attrs = attrs;
+  }
+  getAttribute(name: string): string | null { return this.attrs[name] ?? null; }
+  closest(sel: string): Thing | null { return Object.keys(this.attrs).some((a) => sel.includes(`[${a}]`) || (a === "data-control" && sel.includes("button"))) ? this : null; }
+}
+const control = (name: string) => new Thing({ "data-control": name });
+const action = (key: string) => new Thing({ "data-action-key": key });
+const ground = () => new Thing({});
+
+beforeEach(() => {
+  vi.stubGlobal("Element", Thing);
+  vi.stubGlobal("window", undefined);
+  vi.stubGlobal("MouseEvent", class extends Event { readonly detail: number; constructor(type: string, init: MouseEventInit) { super(type, init); this.detail = init.detail ?? 0; } });
+});
+afterEach(() => void vi.unstubAllGlobals());
+
+/** A page that turned by a press at 100, 100, with `goes` under the pointer at 400, 400 and `comes` there once it has turned. */
+function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyof Pages]: Pages[K] }> = {}) {
+  const win = new EventTarget(), after: (() => void)[] = [], clicks: string[] = [];
+  let seen = () => {}, now = 1000;
+  const store = { turning: "goes" as Pages["turning"], turnedBy: { x: 100, y: 100, at: 900 }, waits: false, interceptsInput: () => false, page: { follow: (fn: () => void) => ((seen = fn), () => {}) }, ...more };
+  comes.addEventListener("click", (e) => clicks.push(isKept(e) ? "kept" : "other"));
+  keepPresses(store, win as unknown as Window, { under: () => comes as unknown as Element, next: (then) => void after.push(then) });
+  const tell = (type: string, x: number, y: number, id = 1) => {
+    const e = Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: id, button: 0, isPrimary: true });
+    Object.defineProperty(e, "timeStamp", { value: (now += 40) });
+    Object.defineProperty(e, "target", { value: goes });
+    win.dispatchEvent(e);
+    for (const then of after.splice(0)) then();
+  };
+  return {
+    clicks,
+    down: (x = 400, y = 400) => tell("pointerdown", x, y),
+    up: (x = 400, y = 400) => tell("pointerup", x, y),
+    comes: () => {
+      store.turning = "comes";
+      seen();
+    },
+  };
+}
+
+describe("a press made while the page turns", () => {
+  // Regression (a game's lead, 2026-12-23): it was lost.
+  it("is the next page's once that stands there, made whole before it or let go after", () => {
+    const whole = turning(ground(), control("start"));
+    whole.down();
+    whole.up();
+    expect(whole.clicks, "the page is not there yet").toEqual([]);
+    whole.comes();
+    whole.comes();
+    expect(whole.clicks).toEqual(["kept"]);
+    const across = turning(ground(), action("play:1"));
+    across.down();
+    across.comes();
+    expect(across.clicks, "still down").toEqual([]);
+    across.up();
+    expect(across.clicks).toEqual(["kept"]);
+  });
+
+  it("is one press for two quick ones, and gives way to one made on the page that came", () => {
+    const twice = turning(ground(), control("start"));
+    for (let i = 0; i < 2; i++) (twice.down(402, 400), twice.up(402, 400));
+    twice.comes();
+    expect(twice.clicks).toEqual(["kept"]);
+    const again = turning(ground(), control("start"));
+    again.down();
+    again.up();
+    again.down();
+    again.comes();
+    again.up();
+    expect(again.clicks).toEqual(["kept"]);
+  });
+
+  it("is nobody's where it was not meant for that page", () => {
+    const pressed = (goes: Thing, comes: Thing, more: Parameters<typeof turning>[2] = {}, [x, y, to]: readonly [number, number, number?] = [400, 400]) => {
+      const p = turning(goes, comes, more);
+      p.down(x, y);
+      p.up(to ?? x, y);
+      p.comes();
+      return p.clicks;
+    };
+    expect(pressed(ground(), control("start"), {}, [110, 104]), "the second of the two that turned the page").toEqual([]);
+    expect(pressed(ground(), control("start"), { turnedBy: null }), "the page turned by itself").toEqual([]);
+    expect(pressed(ground(), control("start"), { waits: true }), "the page says that it waits").toEqual([]);
+    expect(pressed(ground(), action("play:1"), { interceptsInput: () => true }), "it would hurry a replay on").toEqual([]);
+    expect(pressed(ground(), control("start"), {}, [400, 400, 440]), "a drag").toEqual([]);
+    expect(pressed(ground(), ground()), "nothing there takes a press").toEqual([]);
+    expect(pressed(control("settings"), control("start")), "he pressed what he saw").toEqual([]);
+    expect(pressed(action("take:0"), action("take:0")), "an action of that page, by the same key on this one").toEqual([]);
+    expect(pressed(control("deck"), control("deck")), "a control that stands on both").toEqual(["kept"]);
+  });
+});
+
+it("a page turns by the last press where that was just now", () => {
+  const press = { x: 1, y: 1, at: 1000 };
+  expect([byHand(press, 1010), byHand(press, 1500), byHand(press, 1700), byHand(null, 10)]).toEqual([press, press, null, null]);
+});

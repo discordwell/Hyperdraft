@@ -24,7 +24,7 @@ const OUTLINE = 1.6 + 0.01;
 /** A drawing of `w` by `h` texture pixels, its feet at the bottom middle. */
 function art(w: number, h: number, over: Partial<PoseArt> = {}): PoseArt {
   const texture = new Texture({ source: new TextureSource({ width: w, height: h }) });
-  return { texture, top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: w * 0.35, headRight: w * 0.65, ends: { left: h * 0.5, right: h * 0.5 }, width: w, height: h, status: "picture", ...over };
+  return { texture, top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: w * 0.35, headRight: w * 0.65, ends: { left: h * 0.5, right: h * 0.5 }, bands: [], width: w, height: h, status: "picture", ...over };
 }
 
 type Box = { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number };

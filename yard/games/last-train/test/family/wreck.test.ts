@@ -149,6 +149,27 @@ describe("the Devil, aboard, kicks the carriage he stands on loose and walks up 
   });
 });
 
+// Regression (a look at the Devil on Hard, 2026-12-23): a Cowlossus stood for as long as no hit was aimed at it, so his
+// Reach took nothing, he never climbed, and his move went on saying that he does both.
+describe("a foe's word that destroys a carriage, on one that isn't destroyed until it has taken 30", () => {
+  const cards: Cards = { steam_hammer: { coupled: [{ do: "while", what: "decoy" }, { do: "while", what: "holds", n: 30 }] }, brace: { coupled: [{ do: "block", n: 0 }] } };
+
+  it.each(["pull", "kick", "tip", "cut"] as const)("%s: it takes 15 of it each time, says so, and is gone with the second", (ev) => {
+    const { game, s } = against({ taker: { data: { at: "aboard" }, cycle: [move("Take", null, [word(ev, 40)])] } }, { hand: [], cars: ["brace", "steam_hammer"] }, cards);
+    const first = endsAsSaid(game, aboard(game, s, { 2: 0 }));
+    expect([first.said.acts[0]!.takes, first.said.acts[0]!.wears, train(game, first.state).cars]).toEqual([null, { flatcar: 2, n: 15 }, [1, 2]]);
+    expect((seen(game, first.state).mech!["train"] as unknown as { readonly flatcars: readonly { readonly chip: string }[] }).flatcars[1]!.chip).toContain("It has taken 15 damage.");
+    const second = endsAsSaid(game, first.state);
+    expect([second.said.acts[0]!.takes, train(game, second.state)]).toEqual([2, { cars: [1], boarders: ev === "kick" ? { 1: foesIn(game, s)[0]!.uid } : {} }]);
+  });
+
+  it("one kept safe takes none of it, and that is said too", () => {
+    const { game, s } = against({ taker: { data: { at: "alongside" }, cycle: [move("Take", null, [word("pull")])] } }, { hand: [], cars: ["brace", "steam_hammer"] }, { ...cards, steam_hammer: { coupled: [{ do: "while", what: "safe", who: "all" }] } });
+    const { said, state } = endsAsSaid(game, s);
+    expect([said.acts[0]!.takes, said.acts[0]!.wears, train(game, state).cars]).toEqual([null, { flatcar: 1, n: 0 }, [1, 2]]);
+  });
+});
+
 describe("a carriage a foe's word takes, in company", () => {
   const tipper = { data: { at: "aboard" }, cycle: [move("Tip", "fist", [word("tip")])] } as const;
 

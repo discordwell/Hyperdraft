@@ -66,8 +66,8 @@ export function fightOf(room: FightKey, enemies: Readonly<Record<string, number>
 
 /** The Drovers: one foe in the smoke whose first move hits Daisy and nothing of the train. */
 export const DROVE = { Drovers: 1 };
-/** The Company Town: no carriage is touched before its third move. */
-export const TOWN = { Town: 1 };
+/** Model One: it breaks in on you every turn (`blow("model_one", n)` on turn n) and touches no carriage. */
+export const ONE = { One: 1 };
 
 // ---- the steps ---------------------------------------------------------------------------------------------------------
 

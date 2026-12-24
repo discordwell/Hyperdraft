@@ -1,11 +1,12 @@
 // The way on from a run's end (2026-12-22): one press starts the next run on the difficulty just played, with no page
 // between and the story's opening not shown again. Every start had cost three presses (the ending's button, HARD, START).
-// The page that says how hard and the title stay beside it, quieter (`QUIET`). The ending is the game's page, so the
-// game draws these where its page has room and gives the words, in its own voice.
+// The other difficulty and the title stand beside it, quieter (`QUIET`). The ending is the game's page, so the game draws
+// these where its page has room and gives the words, in its own voice.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Difficulty, GameShape, Send } from "../game.ts";
 import { useStore } from "../app/context.tsx";
+import { START_CONTROL, beginOn } from "../app/starts.ts";
 import { DIFFICULTY_NAME } from "../session/past.ts";
 import { TipButton } from "./Button.tsx";
 import { oneDeal, useDress, withNone } from "./Deals.tsx";
@@ -47,16 +48,17 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
   );
 }
 
-/** The quiet way to the new-run page, where the other difficulty is, and the deals once the player is offered some. `deals` false where they lie on this page already. */
-export function ChooseButton<G extends GameShape>(props: { readonly send: Send<G>; readonly deals?: boolean; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
-  const deals = useStore().dealsNow();
-  const one = oneDeal(useDress());
-  // A lost ending lays the one it brought beside this (ui/Deals.tsx `useFreshDeal`): only another is worth the way there.
-  const more = props.deals !== false && deals?.offered.some((d) => d.id !== deals.fresh?.id) === true;
-  const words = more ? { title: `Choose a ${one}`, line: `See the ${one}s laid out for your next run on Hard.` } : { title: "Choose how hard", line: "Pick Regular or Hard, then start a run." };
+/**
+ * The way to the other difficulty than the one just played, by its name, in one press (2026-12-24, the owner: "instead of the hard/easy start
+ * where you have to click new game and then difficulty"): it begins the run, on Hard by the page the deals lie on where the player is offered some.
+ */
+export function OtherButton(props: { readonly difficulty: Difficulty; readonly className?: string | undefined; readonly style?: CSSProperties | undefined; readonly children?: ReactNode }) {
+  const store = useStore();
+  const other = props.difficulty === "hard" ? "regular" : "hard";
+  const on = DIFFICULTY_NAME[other];
   return (
-    <TipButton words={words} data-control="choose-run" data-move-on="new-run" className={props.className} style={props.className === undefined ? { ...QUIET, ...props.style } : props.style} onClick={() => props.send({ kind: "newRunPage" })}>
-      {words.title}
+    <TipButton words={{ title: on, line: `Start a new run on ${on} now.` }} data-control={START_CONTROL[other]} data-move-on="new-run" aria-label={props.children === undefined ? undefined : on} className={props.className} style={props.className === undefined ? { ...QUIET, ...props.style } : props.style} onClick={() => beginOn(store, other, true)}>
+      {props.children ?? on}
     </TipButton>
   );
 }

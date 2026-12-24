@@ -43,7 +43,8 @@ import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { afterLine, countsW, lotsIn, nextAt, nextWide, offSign, rowIn } from "../line.tsx";
+import { lieIn, piled } from "../kerb-line.tsx";
+import { afterLine, lotsIn, nextAt, nextWide, offSign } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
@@ -467,8 +468,9 @@ describe("the replay of their turn", () => {
     const line = mechOf(o)!.line;
     expect(line.cards.length).toBe(5);
     const l = layoutFor(box1024, encounterOf(o)!);
-    const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
-    expect(more).toEqual([]);
-    expect(shown.w).toBeGreaterThanOrEqual(34);
+    // A desk that narrow has her line on the iron's free end.
+    expect(l.line.on).toBe("lip");
+    expect(piled(lineChips(line, o), l.line.w / l.u, l.line.on).pile).toEqual([]);
+    expect(lieIn(5, l.line.w / l.u, l.line.on).seen).toBeGreaterThanOrEqual(20);
   });
 });

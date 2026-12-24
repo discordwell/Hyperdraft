@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
@@ -40,11 +41,17 @@ function table(state: GameState | null, storage: KeyValueStore = memoryStore()) 
   if (state !== null) store.loadFixture(state as Shape["state"]);
   else {
     store.newRun("hard", { seed: 3, intro: false });
-    store.press("takeRelic:moth_flint");
+    // Whichever lantern this seed is offered first.
+    store.press(store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeRelic:"))!.key);
     clock.advance(4000);
   }
   store.settleNow();
-  return { store, clock, draw: (box: DesignBox) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))) };
+  /** The page and what the shell lays over it: a drawer, and the corner. */
+  const draw = (box: DesignBox): string => {
+    const snap = store.getSnapshot(), at = { box, model: snap.model, send: sendOf(store) }, { drawer } = snap.shell, Corner = client.views.corner!, Drawer = drawer === null ? null : client.views.drawers[drawer]!;
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }), Drawer && createElement(Drawer, at), hasCorner(client.views, snap) && createElement(Corner, at)));
+  };
+  return { store, clock, draw };
 }
 const frame = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
 
@@ -76,10 +83,11 @@ describe("the line", () => {
 
 describe("what stood on the bar", () => {
   it.each(Object.entries(BOXES))("is found by the same names on every page of a run on %s", (_, box) => {
-    for (const name of ["run-map-1-2", "cove", "fence", "reward", "relic-taken"]) {
+    for (const name of ["run-map-1-2", "cove", "fence", "reward", "relic-taken", "fight-deal"]) {
       const html = table(frame(name)).draw(box);
       for (const region of ["run-bar", "boat"]) expect.soft(html, name).toContain(`data-region="${region}"`);
-      for (const control of ["rules", "settings", "deck", "map"]) expect.soft(html.split(`data-control="${control}"`), `${name}: ${control}`).toHaveLength(2);
+      // The same four things in the same order on every page (the owner's, 2026-12-24).
+      expect.soft([...html.matchAll(/data-control="(deck|map|rules|settings)"/g)].map((m) => m[1]), name).toEqual(["deck", "map", "rules", "settings"]);
       for (const value of ["gold", "deck", "lantern", valueField.hp(HERO)]) expect.soft(html, `${name}: ${value}`).toContain(`data-value-of="${value}"`);
     }
     const state = fight(["fold", "fold", "beam", "beam", "wake", "red", "red", "red"], { relics: ["flint", "coat"], lit: 2 }), html = table(state).draw(box), told = client.facts.truth(client.engine.observe(state));
@@ -121,15 +129,11 @@ it("a lone relic on a phone is pressed clear of Pip's lantern", () => {
 
 // Regression (filmed, 2026-12-23): the chart's button in a fight on a desk opened a drawer the game does not have. The page
 // lay dead under nothing until Escape was pressed.
-it("opens no drawer that is not there, and the chart over a fight, with the way back on it", () => {
+it("opens no drawer that is not there", () => {
   const here = new URL("..", import.meta.url), files = readdirSync(here, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx") && !f.startsWith("test"));
   const opened = files.flatMap((f) => [...readFileSync(new URL(f, here), "utf8").matchAll(/kind: "drawer", open: "(\w+)"/g)].map((m) => m[1]!));
-  expect(opened).toContain("deck");
+  expect(opened).toContain("map");
   for (const name of opened) expect.soft(Object.keys(client.views.drawers), name).toContain(name);
-  const { store } = table(frame("fight-deal")), over = () => client.views.over?.(store.getSnapshot().model)?.name;
-  expect(over()).toBeUndefined();
-  store.send({ kind: "local", msg: { t: "chart", open: true } });
-  expect(over()).toBe("chart");
 });
 
 // Seen 2026-12-23: a press on a pile's number opened a page of the rules, and its cards could be looked at nowhere.
@@ -169,8 +173,45 @@ describe("what a fight tells the line", () => {
     expect(flares["moth_dial"]).toBe(1);
     expect(flares["moth_coat"]).toBeUndefined();
   });
+  // Regression (filmed, 2026-12-24): the Black Candle hung still while the card it lit happened twice. What a relic does by a rule of its own, and by no trigger, is told too.
+  it("a relic that works by a rule of its own, as it does", () => {
+    const works: readonly (readonly [string, readonly string[], readonly string[]])[] = [
+      ["candle", ["beam", "fold", "fold", "fold", "fold"], ["play:2", "play:1:e1"]],
+      ["grate", ["fold", "fold", "fold", "fold", "fold"], ["endTurn:"]],
+      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1"]],
+    ];
+    for (const [relic, hand, keys] of works) {
+      expect.soft(after(fight([...hand], { relics: [relic], foes: [400] }), ...keys).flares[`moth_${relic}`] ?? 0, relic).toBeGreaterThan(0);
+      expect.soft(after(fight([...hand], { relics: [relic], foes: [400] })).flares[`moth_${relic}`] ?? 0, relic).toBe(0);
+    }
+  });
   it("a heavy blow, and not a light one", () => {
     expect(after(fight(["beam", "fold", "fold", "fold", "fold"], { foes: [400] }), "play:1:e1").gust).toBeNull();
     expect(after(fight(["fold", "fold", "fold", "fold", "fold"], { hp: 12, foes: [400] }), "endTurn:").gust?.n ?? 0).toBeGreaterThan(0);
+  });
+});
+
+// The owner, 2026-12-24: "You should always have a map button that you can pull up because sometimes when you're taking a
+// card, you have to decide on the map." Its key, Escape and the press beside it are the shell's (app/corner.ts).
+describe("the map over any page", () => {
+  const sign = (html: string): string => /<button[^>]*data-control="map"[^>]*>/.exec(html)![0];
+  it.each(["reward", "cove", "fence", "fight-deal"])("comes over %s, whole, and leaves it as it was", (name) => {
+    for (const box of Object.values(BOXES)) {
+      const { store, draw } = table(frame(name)), was = store.getSnapshot().model.legal.map((l) => l.key), page = draw(box);
+      expect(sign(page)).toContain('aria-expanded="false"');
+      expect(page).not.toContain('data-region="chart"');
+      store.openDrawer("map");
+      const over = draw(box);
+      expect(over).toContain('data-region="chart"');
+      expect(sign(over)).toContain('aria-expanded="true"');
+      expect((client.views.full as Readonly<Record<string, (box: DesignBox) => unknown>>)["map"]!(box)).toEqual({ x: 0, y: 0, ...box.size });
+      expect(store.getSnapshot().model.legal.map((l) => l.key)).toEqual(was);
+      store.cancel();
+      expect(draw(box)).toBe(page);
+    }
+  });
+  it("lays no second map over the map: the button on it stands pressed", () => {
+    expect(sign(table(frame("run-map-1-2")).draw(BOXES["a desk"]))).toContain('aria-pressed="true"');
+    expect(sign(table(frame("reward")).draw(BOXES["a desk"]))).not.toContain("aria-pressed");
   });
 });

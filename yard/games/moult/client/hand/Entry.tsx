@@ -15,7 +15,7 @@ import { RulesText, useFlying } from "../../../../packages/shell/src/ui/card/Car
 import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
-import { Penwork, Slip, nameOf } from "../pages/entry.tsx";
+import { Named, Penwork, Slip, nameOf } from "../pages/entry.tsx";
 import { INTO_HAND } from "../pages/times.ts";
 import type { Form, Measure, SlipLaid } from "./lay.ts";
 import { BESIDE_X, CLOSE_INITIAL, CLOSE_SUM, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, ROWS, UNDER_INITIAL, WORDS_X, closeName, footPx, linesOf, longName, nameAt, nameNeeds, signAt, sumWide, wordsFrom } from "./lay.ts";
@@ -101,7 +101,7 @@ export function Entry(props: EntryProps): ReactNode {
       {inside.bar !== null && <Bar face={face} {...inside.bar} />}
       <Letter face={face} size={inside.initial} says={props.says} paint={props.paint} />
       {inside.figure !== null && sum !== undefined && <Figure of={sum} {...inside.figure} />}
-      <b className="h-name" data-card-name="true" style={inside.name}>{name}</b>
+      <b className="h-name" data-card-name="true" style={inside.name}><span><Named face={face} /></span></b>
       {inside.mini !== null && <Mini face={face} style={inside.mini} />}
       {inside.words !== null && <span className="h-words" data-words="rules" style={inside.words}><RulesText text={face.text} size={13} tips was={face.was?.text} /></span>}
     </span>
@@ -170,7 +170,7 @@ export function EntrySlip(props: { readonly face: CardFace; readonly laid: SlipL
       <span style={{ position: "absolute", left: pad, top: pad, width: wide, height: l.h - 2 * pad }}>
         <Bar face={face} top={l.initial} {...(l.close ? { left: -7, h: l.head + l.mini + l.words + 3 - l.initial, k: 0.46 } : { left: -l.px * 0.42, h: l.head + l.mini + l.words - l.initial, k: l.px / 24 })} />
         <Letter face={face} size={l.initial} paint={props.paint} />
-        <b className="h-name" data-card-name="true" style={{ left: l.initial + l.px * 0.5, right: 0, top: 0, height: Math.max(l.initial, l.head - l.px * 0.45), fontSize: px(l.name) }}>{nameOf(face)}</b>
+        <b className="h-name" data-card-name="true" style={{ left: l.initial + l.px * 0.5, right: 0, top: 0, height: Math.max(l.initial, l.head - l.px * 0.45), fontSize: px(l.name) }}><span><Named face={face} /></span></b>
         {l.mini > 0 && <Mini face={face} style={{ left: x, right: 0, top: l.close ? l.head + l.words + l.line * 0.35 : l.head, height: l.mini - l.line * 0.35 }} />}
         <span className="h-words" data-words="rules" style={{ left: x, right: 0, top: words, fontSize: px(l.px), lineHeight: px(l.line) }}><RulesText text={face.text} size={l.px} tips={props.tips === true} was={face.was?.text} /></span>
         {props.foot !== undefined && <span className="h-foot" data-region="waits" data-press={props.press === true ? "" : undefined} style={{ left: x, right: 0, bottom: 0, fontSize: px(footPx(l.px)), lineHeight: px(l.line) }}>{props.foot}</span>}

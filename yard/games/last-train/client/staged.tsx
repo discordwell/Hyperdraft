@@ -1,6 +1,5 @@
-// Figures stood in front of a picture that is a place alone: the first switch, where Buck climbs into the cab, a scene
-// the art run has not painted whole (`panel/<id>`), an act's title and the last page with the run's own train on the line,
-// and the Cash Cow beside it. They are the figures the fights and the story already draw. Regression (a player's look,
+// Figures stood in front of a picture that is a place alone: a stop with the run's own train on the line, the carriages the
+// Devil takes, the last page's field. They are the figures the fights and the story already draw. Regression (a player's look,
 // 2026-12-21): Buck introduced himself in an empty cab, and the Company Town spoke from an empty skyline.
 //
 // Places are shares of the picture's own box, so a figure keeps its spot on the floor however the window crops the
@@ -8,10 +7,14 @@
 
 import type { CSSProperties } from "react";
 import { createContext, useContext } from "react";
+import type { Size } from "../../../packages/shell/src/game.ts";
+import { hasSmall, smallAddress } from "../../../packages/shell/src/art/small.ts";
+import { filesOf, standInUrl } from "../../../packages/shell/src/art/resolve.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { art as pictures, aspectOf } from "./art.tsx";
-import { CAR, COUPLING } from "./layout.tsx";
+import { Late } from "./iris.tsx";
+import { CAR, COUPLING, DECK } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
@@ -37,11 +40,10 @@ export type Stood = {
 export type Going = "in" | "loose";
 
 /** A scene's picture and who stands in it. */
-export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; /** Where it is cut, for one with somebody high in it (`LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number; /** A painted scene: shown whole, none of it cut, over itself dimmed where the window is another shape. */ readonly whole?: true };
+export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; /** Where a wide window cuts it, 0 its foot to 1 its top (`PAINTED_LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number };
 
-/** The pictures' width over height: a place (1672 by 941) and the cab (1672 by 836). */
+/** A picture's width over its height. */
 export const PLACE = 1672 / 941;
-const CAB = 1672 / 836;
 
 /** Bright until he is painted: Buck's yokemate, and as the painted scenes have him Buck's own shape in pale grey. */
 const PALE = { art: "bright", as: "ox", filter: "saturate(0.12) brightness(2.4)" } as const;
@@ -70,6 +72,9 @@ const GOING: Readonly<Record<Going, { readonly from: string; readonly s: number 
 const GOING_CSS = Object.entries(GOING).map(([k, g]) => `@keyframes lt-goes-${k} { from { transform: ${g.from}; } to { transform: none; } }`).join(" ");
 
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
+
+/** The files a scene is drawn from: its picture, and each of who stands in it. */
+export const filesIn = (s: Staging): readonly string[] => [...filesOf(pictures, s.picture), ...s.stood.flatMap((f) => filesOf(pictures, drawnAs(f.art).key))];
 
 /** How wide a figure is for its height, its picture's empty edges left out. */
 export const aspectDrawn = (art: string): number => drawnAs(art).aspect;
@@ -117,11 +122,24 @@ export function Standing(props: { readonly art: string; readonly h: number | str
   );
 }
 
-/**
- * Where a window wider than the picture cuts it: most of the cut from its sky, so whoever stands low in it keeps his
- * feet. Regression (played at 1728 by 934, 2026-12-21): the cab's floor was cut away with everyone's hooves.
- */
-const LOW = 0.78;
+/** Where a painted scene is cut by a window wider than it, so that whoever speaks in it is seen, head and all: 0 keeps its top, 1 its foot; any other in its middle. */
+export const PAINTED_LOW: Readonly<Record<string, number>> = {
+  "panel/a1_deal": 0,
+  "panel/a2_deal": 0,
+  "panel/a1_points": 0,
+  "panel/a1_desk": 1,
+  "panel/a2_union": 0.3,
+  "panel/a3_auction": 0,
+  "panel/a1_mid": 0,
+  "panel/a1_close": 0.65,
+  "panel/a2_mid": 0.35,
+  "panel/a2_close": 0.25,
+  "panel/act3_open": 0,
+  "panel/a3_late": 0.35,
+  "panel/a3_end_3": 0.7,
+  "panel/a3_end_5": 0,
+};
+const LOW = 0.5;
 
 /**
  * Where a window narrower than the picture cuts it: evenly from both sides. Regression (a player's run on a phone,
@@ -129,36 +147,36 @@ const LOW = 0.78;
  */
 const FOCUS = 0.5;
 
-/** How a painted scene fills the room its own shape leaves beside or above it: the painting again, spread, dimmed and out of focus. */
-const AROUND: CSSProperties = { position: "absolute", inset: -40, filter: "blur(22px) brightness(0.62)" };
+/** The part of a place's picture a box shows, as a share of the picture's width and height, when it is cut as `Front` cuts it. */
+export function shownOf(box: Size, low: number): { readonly from: number; readonly w: number; readonly top: number; readonly h: number } {
+  const ratio = 1672 / 941;
+  const pw = Math.max(box.w, box.h * ratio);
+  const ph = pw / ratio;
+  return { from: (1 - box.w / pw) / 2, w: box.w / pw, top: low * (1 - box.h / ph), h: box.h / ph };
+}
 
-/**
- * The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`.
- * A place fills the window and is cut to it; a painted scene stands in it whole (`Staging.whole`). Regression (2026-12-22,
- * the live build at 1728 by 934 and on a phone): the Devil's lifted hat and the Company Town's roof were cut off, and on
- * a phone Clinker was cut in half at the first switch, as he spoke.
- */
+/** What stands in a painting's place until it is here: its small copy, nothing while that is on its way, else its drawing. */
+const standsFor = (key: string, url: string | null): string | null => (url === null ? null : smallAddress(url)) ?? (url !== null && hasSmall(url) ? null : standInUrl(pictures, key, { w: 400, h: 400 }));
+
+/** A staging in which everybody stands where he ends: that of a page UNDO went back to, where the train has come already. */
+export const standsStill = (s: Staging): Staging => ({ ...s, stood: s.stood.map(({ goes: _goes, ...f }) => f) });
+
+/** The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`. It fills its window, and is cut to it. */
 export function Front(props: { readonly s: Staging }) {
-  const ratio = props.s.picture === "panel/home_cab" ? CAB : PLACE;
-  const whole = props.s.whole === true;
-  const low = whole ? 0.5 : (props.s.low ?? LOW);
-  const focus = whole ? 0.5 : (props.s.focus ?? FOCUS);
-  const goes = useContext(Moving) && props.s.stood.some((f) => f.goes !== undefined);
+  const { stood, picture } = props.s;
+  const low = props.s.low ?? LOW;
+  const focus = props.s.focus ?? FOCUS;
+  const goes = useContext(Moving) && stood.some((f) => f.goes !== undefined);
   return (
-    <div aria-hidden="true" data-staged={props.s.stood.map((f) => f.art).join(" ")} {...(whole ? { "data-whole": "" } : {})} style={{ position: "absolute", inset: 0, overflow: "hidden", containerType: "size" }}>
+    <div aria-hidden="true" data-staged={stood.map((f) => f.art).join(" ")} style={{ position: "absolute", inset: 0, overflow: "hidden", containerType: "size" }}>
       {goes && <style>{GOING_CSS}</style>}
-      {whole && (
-        <span style={AROUND}>
-          <Art artKey={props.s.picture} w={400} h={400} fit="cover" alt="" />
-        </span>
-      )}
-      <div style={{ position: "absolute", left: pct(focus), top: pct(low), transform: `translate(${pct(-focus)}, ${pct(-low)})`, width: `${whole ? "min" : "max"}(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: String(ratio) }}>
+      <div style={{ position: "absolute", left: pct(focus), top: pct(low), transform: `translate(${pct(-focus)}, ${pct(-low)})`, width: `max(100cqw, calc(100cqh * ${PLACE}))`, aspectRatio: String(PLACE) }}>
         {/* The picture again under the figures: they stand in it wherever it is cut. */}
-        <span style={{ position: "absolute", inset: 0 }}>
-          <Art artKey={props.s.picture} w={400} h={400} fit="fill" alt="" />
-        </span>
-        {props.s.stood.map((f, i) => (
-          <Figure key={i} f={f} ratio={ratio} />
+        <Late url={pictures.picture(picture)} under={() => standsFor(picture, pictures.picture(picture))}>
+          <Art artKey={picture} w={400} h={400} fit="fill" alt="" />
+        </Late>
+        {stood.map((f, i) => (
+          <Figure key={i} f={f} ratio={PLACE} />
         ))}
       </div>
     </div>
@@ -176,15 +194,9 @@ function engineWith(x: number, feet: number, h: number): readonly Stood[] {
   const w = (h * aspectOf(ART.engine)) / PLACE;
   return [
     { art: ART.engine, x: x + w / 2, feet, h },
-    { art: ART.hero, x: x + ((0.51 + 0.745) / 2) * w, feet: feet - h + 0.6 * h, h: 0.31 * h },
+    { art: ART.hero, x: x + DECK.at * w, feet: feet - h + DECK.floor * h, h: 0.31 * h },
   ];
 }
-
-/** Who stands in each scene the art run has not painted whole, by its key; a scene with none here is its picture alone. */
-export const STAGINGS: Readonly<Record<string, Staging>> = {
-  // Buck climbs into the cab: Clinker at the fire, Daisy at the throttle.
-  "a1-switch": { picture: "panel/home_cab", whole: true, stood: [{ art: "stoker", x: 0.29, feet: 0.95, h: 0.42, turned: true }, { art: ART.hero, x: 0.525, feet: 0.95, h: 0.42 }, { art: "ox", x: 0.815, feet: 0.965, h: 0.52 }] },
-};
 
 /**
  * A whole train on one line of a picture, its engine's front at `x`, `w` of the picture's width long at most and its
@@ -233,28 +245,5 @@ export function TrainAlone(props: { readonly train: DrawnTrain; readonly w: numb
   );
 }
 
-/**
- * The Cash Cow's pitch, under what she sells: she and her handcar keep up beside the run's own train on the act's line.
- * Regression (a player's run, 2026-12-22): she was a line of words over a page more than half empty.
- */
-export const shopStaging = (picture: string, train: DrawnTrain): Staging => ({ picture, low: 0.36, focus: 0.5, stood: [...trainWith(train, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.15 }), { art: "trader", x: 0.5, feet: 0.615, h: 0.25 }] });
-
-/** The rail's row in the last page's field. */
-const FIELD_RAIL = 0.551;
-
-/**
- * The run's last page: the train the run built, at rest in the field with its fire out, and a cow of the herd for each
- * carriage the damned climbed aboard with. A run's end looks back at the run. Regression (a player's run, 2026-12-22): it
- * was a row of bare carriages, whatever he had put on them.
- */
-export function atRest(cars: readonly string[]): Staging {
-  const herd: Stood[] = Array.from({ length: Math.min(4, Math.max(1, Math.ceil((cars.length - 2) / 2))) }, (_, i) => ({ art: "herd", x: 0.86 - i * 0.17, feet: 0.7 + (i % 2) * 0.07, h: 0.16 + (i % 2) * 0.03, ...(i % 2 === 1 ? { turned: true as const } : {}) }));
-  const train = trainWith({ cars, bills: [], seated: [] }, { x: 0.03, w: 0.94, feet: FIELD_RAIL, h: 0.3 }).filter((f) => f.art !== ART.hero);
-  return { picture: "panel/last_field", low: 0.5, stood: [...train, ...herd, { art: "ox", x: 0.36, feet: 0.86, h: 0.27 }, { art: ART.hero, x: 0.16, feet: 0.9, h: 0.26 }] };
-}
-
-/** A painted scene as a staging of nobody: its picture, whole. */
-export const painted = (picture: string): Staging => ({ picture, whole: true, stood: [] });
-
-/** The staging of a panel's scene, or null: by the scene's key (content/seams.ts names each panel `scene/<key>`). */
-export const stagingOf = (panel: string): Staging | null => STAGINGS[panel.replace(/^(scene|panel)\//, "")] ?? null;
+/** A painted scene as a staging of nobody: its picture alone. */
+export const painted = (picture: string): Staging => ({ picture, stood: [], low: PAINTED_LOW[picture] ?? LOW });

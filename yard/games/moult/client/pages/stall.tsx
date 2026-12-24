@@ -16,9 +16,10 @@ import { MANNER } from "../book/manner.ts";
 import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
-import { Bare, Penwork, Slip, nameOf } from "./entry.tsx";
+import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { Marked } from "./marked.tsx";
+import { useHeld } from "./held.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
@@ -33,6 +34,12 @@ const DESK = { x: 20, y: 8, w: 1506, h: 764, k: 0.8, cord: 48, sag: 13, hangs: 9
 const PHONE = { ...DESK, x: 5, y: 3, w: 720, h: 417, k: 0.5, cord: 21, sag: 6, hangs: 6, first: 18, wide: 135, gap: 5, board: 384, thick: 24, lies: 79, most: 280, peg: 0.62, pask: null, last: null };
 /** The leaf these are drawn for, and how much higher the picture gets on a higher one: the cards may hang longer there. */
 const LEAF = { w: 1554, h: 902, spare: 150 } as const, PHONE_H = 424;
+/** On a phone less wide than that the five stand closer, clear of the tabs: at 667 px the fifth card hung behind them. */
+const TABS = 5, HANG = 5, NARROW = 125;
+const phoneAt = (room: number): typeof PHONE => {
+  const w = Math.min(PHONE.w, room - TABS), margin = PHONE.first - PHONE.x;
+  return w === PHONE.w ? PHONE : { ...PHONE, w, wide: Math.min(PHONE.wide, Math.floor((w - 2 * margin - (HANG - 1) * PHONE.gap) / HANG)) };
+};
 /** How high his counter is under it on a phone, px: over it is either all that hangs or all that lies on the board. */
 export const COUNTER = 51;
 
@@ -43,7 +50,7 @@ const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-cl
 const LIGHTER = { ms: 640, hangs: [1, 0.35, 1.3, 0.8, 1.1, 1], swings: [0, 1.5, -1, 0.5, -0.2, 0] } as const;
 
 export function Stall(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; /** How many cards the run has bought here: as one more is, the cord goes up. */ readonly sold: number; /** On a phone: shows one of them large. */ readonly onSee?: (id: string) => void; /** What hangs last on the cord, and whether it still does. */ readonly last?: ReactNode; readonly children?: ReactNode }): ReactNode {
-  const { box, wares } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), at = phone ? PHONE : DESK, of = fieldIn(props.act);
+  const { box, wares } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), at = phone ? phoneAt(roomOf(box).w) : DESK, of = fieldIn(props.act);
   const px = (n: number): number => Math.round(n * u * 10) / 10, step = at.wide + at.gap, mid = at.x + at.w / 2;
   const seen = roomOf(box).h - COUNTER, more = phone ? Math.max(0, seen + at.lies - at.board) : Math.min(LEAF.spare, Math.max(0, box.size.h / u - LEAF.h)), board = at.board + more, edge = 24 * at.k - 1;
   /** How far under its ends the cord hangs at a place. */
@@ -63,7 +70,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
     }
   }, [props.sold]);
   return (
-    <div ref={all} className="m-stall" style={{ height: px((phone ? PHONE_H : LEAF.h) + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most + more)}px` }}>
+    <div ref={all} className="m-stall" data-narrow={at.wide < NARROW ? "" : undefined} style={{ height: px((phone ? PHONE_H : LEAF.h) + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most + more)}px` }}>
       <style>{HAND_CSS}</style>
       <Inked />
       <Bare />
@@ -105,12 +112,17 @@ const CORD = "#c9a878";
 
 const paintOf = (w: Ware): "on" | "off" => (w.k === null ? "off" : "on");
 
-/** One of the wares, all of it the press that buys it, or on a phone the press that shows it. */
-function Has(props: { readonly ware: Ware; readonly onSee: ((id: string) => void) | undefined; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode }): ReactNode {
-  const { ware: w, onSee } = props, store = useStore(), better = w.face?.upgraded === false;
+type Placed = { readonly ware: Ware; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode };
+/** One of the wares: all of it the press that buys it, or on a phone the press that shows it. */
+const Has = ({ onSee, ...rest }: Placed & { readonly onSee: ((id: string) => void) | undefined }): ReactNode => onSee === undefined ? <Buys {...rest} /> : <Shows {...rest} onSee={onSee} />;
+function Buys(props: Placed): ReactNode {
+  const { ware: w } = props, store = useStore(), better = w.face?.upgraded === false;
   const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
-  if (onSee !== undefined) return <button type="button" className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={() => onSee(w.id)}>{props.children}</button>;
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
+}
+function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactNode {
+  const { ware: w, onSee } = props, shows = (): void => onSee(w.id), held = useHeld(shows);
+  return <button type="button" className={`${props.className} m-ware`} style={props.style} data-see={w.k ?? undefined} data-gone={w.gone ? "" : undefined} aria-label={w.gone ? "Sold" : w.name} aria-description={w.says} disabled={w.gone} onClick={shows} {...held}>{props.children}</button>;
 }
 
 /** A thing as it lies on the board: in ink, and the paint over it if she can have it. */
@@ -137,7 +149,7 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
     <span {...card} className="h-entry m-hung" data-card-zone="shop" data-goes={w.id} data-paint={paint}>
       <Slip />
       {bar !== null && <span className="m-hung-bar"><span className="h-bar h-ink">{bar}</span><span className="h-bar h-paint">{bar}</span></span>}
-      <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true">{nameOf(face)}</b></span>
+      <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true"><span><Named face={face} /></span></b></span>
       <Mini face={face} style={{}} />
       <span ref={says} className="m-hung-says" data-words="rules"><Marked text={face.text} /></span>
       {w.price}

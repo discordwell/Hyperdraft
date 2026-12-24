@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LastPress } from "../come.ts";
-import { comes, strays, wasThere } from "../come.ts";
+import { GONE, comes, hurries, strays, wasThere } from "../come.ts";
 
 describe("what a mouse has come to since its last press", () => {
   const pressed = { x: 1560, y: 780 };
@@ -18,6 +18,17 @@ describe("what a mouse has come to since its last press", () => {
     const last: LastPress = { at: pressed };
     strays(last, { x: 700, y: 400 });
     expect(comes(last, pressed, "mouse")).toBe(true);
+  });
+
+  // Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn ran on into the lesson's offer of that
+  // turn, and the next one ended the turn after it.
+  it("is nothing new where a mouse clicks on and on, shaken a little, until it has gone from there; a finger's tap is", () => {
+    const last: LastPress = { at: pressed };
+    strays(last, { x: pressed.x + 9, y: pressed.y - 6 }, GONE);
+    expect([hurries(last, "mouse"), hurries(last, "touch")]).toEqual([true, false]);
+    strays(last, { x: 760, y: 130 }, GONE);
+    strays(last, pressed, GONE);
+    expect(hurries(last, "mouse")).toBe(false);
   });
 
   it("is whatever a finger is held on", () => {

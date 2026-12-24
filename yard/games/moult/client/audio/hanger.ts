@@ -8,6 +8,7 @@
 import type { Drawn, Room } from "./desk.ts";
 import { BEAT, harmonic, loop, marks, plucked } from "./desk.ts";
 import type { Desk } from "./desk.ts";
+import type { Body } from "./matter.ts";
 import { hollow, horn, plate, swell, timber } from "./matter.ts";
 
 const EIGHTH = BEAT / 2;
@@ -255,12 +256,7 @@ async function wallfish(d: Desk): Promise<void> {
 async function hornet(d: Desk): Promise<void> {
   for (const [at, beats, pan] of d.pass % 2 === 0 ? ([[0, 12, -1], [10, 9, 1], [21, 14, -1], [34, 8, 1], [43, 13, -1]] as const) : ([[1, 8, 1], [8, 8, -1], [15, 15, 1], [29, 7, -1], [35, 7, 1], [45, 13, 1]] as const)) {
     const s = beats * BEAT;
-    const side = d.ctx.createStereoPanner();
-    side.pan.setValueAtTime(0.85 * pan, d.from + at * BEAT);
-    side.pan.linearRampToValueAtTime(-0.85 * pan, d.from + at * BEAT + s);
-    const to = d.gain(0.2);
-    to.connect(side).connect(d.near);
-    side.connect(d.away(-12));
+    const to = d.across(at * BEAT, s, 0.85 * pan, -0.85 * pan, { gain: -14, far: -12 });
     // Doppler: a little over her own note as she comes, a little under it as she goes.
     d.play(d.thing(s, (t) => t.wings(0, s, { f: [harmonic(3), harmonic(3)], mouth: 640, peak: 0.6, air: 0.2, shape: (u) => Math.exp(-(((u - 0.52) / 0.2) ** 2)), bend: (u) => 1 + 0.045 * Math.tanh((0.52 - u) * 9) })), to, at * BEAT);
     await d.rest();
@@ -270,6 +266,97 @@ async function hornet(d: Desk): Promise<void> {
   for (let t = 0, k = 0; t < d.seconds - 1; k++) {
     d.stroke(pulse, harmonic(k % 7 === 6 ? 9 / 4 : 2), t, 0.16, k % 3 === 0 ? 0.7 : 0.3);
     t += k % 7 === 6 ? 1.4 : 0.31;
+  }
+}
+
+/** A great drum of a kettle's make: goatskin over a bowl, struck with a fist of felt, and so low that it is more of a push than a note. */
+const kettle = (f: number, t: number): Body => [[1, 1, 1], [1.5, 0.8, 0.8], [1.99, 0.62, 0.55], [2.44, 0.5, 0.4], [2.89, 0.4, 0.3], [3.9, 0.25, 0.2]].map(([k, long, a]) => ({ f: f * k!, t: t * long!, a: a! }));
+/**
+ * The Dor: one great weight, and all that happens is that it goes and comes back. It lands before her, it goes off over the
+ * leaves, a turn and a slower turn, and is hardly there; then it is put to again, a shove and a shove, and each time it is
+ * heavier. Once in each round it goes over somebody at the far end.
+ */
+async function dor(d: Desk): Promise<void> {
+  const near = d.place({ gain: -3, pan: -0.12, far: -11 }), there = d.place({ gain: -4, pan: 0.72, far: -4 });
+  // How low it has got: a step down the horn's own ladder each time.
+  const low = [3, 5 / 2, 9 / 4, 2];
+  let from = 0;
+  for (const [k, beats] of (d.pass === 0 ? [14, 12, 16, 14] : [16, 14, 12, 14]).entries()) {
+    const f = harmonic(low[k]!), size = (3 / low[k]!) ** 0.8;
+    d.play(d.thing(3.8, (t) => {
+      t.strike(0.002, kettle(f, 1.3 * size), 0.5, 0.004, 0.25);
+      t.strike(0.004, plucked(f, 3.6), 0.8, 0.0009, 0.2);
+      t.strike(0.004, plucked(1.5 * f, 2.6), 0.46, 0.0009, 0.2);
+      t.thump(0.002, f, 0.4, 0.14);
+      t.band(0.002, 0.07, { f: [1000, 420], q: 0.7, peak: 0.12, shape: (u) => (1 - u) ** 2 });
+      t.press(2.4);
+    }), near, from * BEAT, 0.76);
+    const turn = Array.from({ length: 3 }, () => d.thing(1.1, (t) => { t.strike(0.004, kettle(1.5 * f, 0.7), 0.7, 0.007, 0.25); t.strike(0.004, kettle(f, 0.6), 0.35, 0.007, 0.25); t.press(1.6); }));
+    /** Leaves and earth under it, for one turn of it. */
+    const litter = Array.from({ length: 3 }, () => d.thing(0.9, (t) => { t.grains(0, 0.85, { rate: 150, f: [600, 1900], peak: 0.7, size: 0.0009, shape: (u) => swell(u, 0.4, 0.5) }); t.band(0, 0.85, { f: [210 / size, 260 / size], q: 1, peak: 0.6, rough: 0.6, shape: (u) => swell(u, 0.4, 0.5) }); }));
+    // Off it goes.
+    const off = d.across(from * BEAT, 5 * BEAT, -0.1, 0.78, { gain: 1, far: -8 });
+    for (let i = 0, at = 0.62, every = 0.44; i < 7; i++, at += every, every *= 1.17) { const how = 0.24 * 0.86 ** i; d.play(turn[i % 3]!, off, from * BEAT + at, how); d.play(litter[i % 3]!, off, from * BEAT + at - 0.3, 0.7 * how, 1 - 0.04 * i); }
+    await d.rest();
+    // It goes over somebody; or the two long legs feel for it and take hold.
+    if (k === (d.pass === 0 ? 2 : 1)) d.play(d.thing(1.2, (t) => { t.strike(0.01, hollow(118, 0.2), 0.8, 0.003, 0.4); t.crack(0.02, { f: 520, bits: 7, spread: 0.2, peak: 0.4, give: 0.8 }); t.creak(0.3, 0.6, { slips: [40, 14], body: horn(520, 0.03), peak: 0.3, rise: 0.1, fall: 0.6 }); }), there, (from + 5.5) * BEAT, 0.34);
+    else d.play(d.thing(1.5, (t) => t.creak(0.02, 1.3, { slips: [10, 34], body: hollow(170 / size, 0.1), rise: 0.7, fall: 0.2, loose: 0.3, peak: 0.6 })), there, (from + beats - 7.8) * BEAT, 0.18);
+    // And back: shoves on the beat, each nearer, and between them the skin is never still.
+    const back = d.across((from + beats - 6) * BEAT, 6 * BEAT, 0.7, -0.05, { gain: -1, far: -8 });
+    for (const [i, left] of [6, 4, 2, 1].entries()) {
+      const at = (from + beats - left) * BEAT, how = 0.26 + 0.12 * i;
+      d.play(turn[i % 3]!, back, at, 0.9 * how, 0.98);
+      d.play(litter[i % 3]!, back, at - 0.36, 0.8 * how);
+      d.play(d.thing(0.6, (t) => t.creak(0, 0.5, { slips: [16, 50], body: timber(150 / size, 0.08), rise: 0.8, fall: 0.1, loose: 0.25, peak: 0.5 })), back, at - 0.5, 0.3 * how);
+    }
+    for (let i = 0, n = 5 * 8; i < n; i++) d.play(turn[i % 3]!, back, (from + beats - 5 + i / 8) * BEAT + d.between(0, 0.012), 0.03 + 0.13 * (i / n) ** 1.6, 1);
+    await d.rest();
+    from += beats;
+  }
+}
+
+/** The stick of a bow let fall on a gut string, `at` so much of its length from the end: the nearer the end, the thinner. */
+const stick = (f: number, at: number): Body => [...Array.from({ length: 12 }, (_, i) => i + 1).map((k) => ({ f: f * k, t: 0.21 * k ** -0.5, a: Math.abs(Math.sin(Math.PI * k * at)) * k ** -0.35 })), { f: 610, t: 0.02, a: 0.5 }, { f: 1270, t: 0.012, a: 0.25 }];
+/**
+ * Forty-legs: fifteen sticks let fall on one string, one after another from its head to its tail, and that is one run of it.
+ * It runs by, and by again, turns and runs back; then it stands and rubs its old skin off. Every pair of legs is one stick,
+ * so with fewer legs there are holes in the run: the body and four of them are always there (`forty`), five more lie over
+ * that (`forty9`), and the last six over both (`forty15`); beds.ts says how many it still has.
+ */
+const LEGS = { few: [0, 1, 6, 14], some: [3, 4, 8, 10, 12], all: [2, 5, 7, 9, 11, 13] } as const;
+/** When it runs, in beats; which way, and on which note. */
+const RUNS = [
+  [[0, 1, 4], [2, 1, 4], [6, 1, 4], [8, 1, 4], [10, -1, 9 / 2], [14, 1, 7 / 2], [16, -1, 4], [24, 1, 4], [26, 1, 4], [28, 1, 9 / 2], [32, -1, 4], [34, -1, 7 / 2], [38, 1, 4], [40, -1, 3], [48, 1, 4], [50, 1, 4]],
+  [[0, 1, 4], [2, -1, 4], [4, 1, 9 / 2], [9, 1, 4], [11, 1, 4], [15, -1, 7 / 2], [17, -1, 3], [25, 1, 4], [29, 1, 4], [31, 1, 4], [33, -1, 9 / 2], [35, -1, 4], [43, 1, 7 / 2], [45, 1, 4], [49, -1, 4], [51, 1, 4]],
+] as const;
+const feet = (legs: readonly number[]) => async (d: Desk): Promise<void> => {
+  const fall = new Map<string, AudioBuffer>();
+  const of = (n: number, leg: number): AudioBuffer => {
+    const id = `${n} ${leg}`, had = fall.get(id);
+    if (had !== undefined) return had;
+    const one = d.thing(0.34, (t) => { t.strike(0.001, stick(harmonic(n), 0.07 + 0.03 * leg), 0.5, 0.0007, 0.3); t.grains(0.002, 0.05, { rate: 500, f: [900, 2200], peak: 0.12, shape: (u) => 1 - u }); });
+    fall.set(id, one);
+    return one;
+  };
+  for (const [at, way, n] of RUNS[d.pass]!) {
+    // Eight to a beat, and the sixteenth is the breath between two runs.
+    const to = d.across(at * BEAT, 2 * BEAT, 0.75 * way, -0.65 * way, { gain: 1.5, far: -13 });
+    for (const leg of legs) d.play(of(n, way > 0 ? leg : 14 - leg), to, (at + leg / 8) * BEAT + d.between(0, 0.008), 0.42 * (0.62 + 0.38 * Math.sin((Math.PI * (leg + 1)) / 16)) * (leg === 0 || leg === 14 ? 1.25 : 1));
+    await d.rest();
+  }
+};
+async function forty(d: Desk): Promise<void> {
+  await feet(LEGS.few)(d);
+  // The rest of it comes along behind its feet: a bow that is never lifted, close to the ground.
+  for (const [at, way, n] of RUNS[d.pass]!) d.stroke(d.box(d.across(at * BEAT, 2.2 * BEAT, 0.6 * way, -0.5 * way, { gain: -11, far: -13 })), harmonic(n / 2), at * BEAT, 2 * BEAT, 0.3, harmonic(n / 2) * (way > 0 ? 0.985 : 1.015));
+  await d.rest();
+  const skin = d.place({ gain: -6, pan: 0.25, far: -9 });
+  for (const [k, at] of (d.pass === 0 ? [18.5, 42.5] : [19.5, 37.5]).entries()) {
+    d.play(d.thing(3.6, (t) => {
+      t.creak(0.02, 3.3, { slips: [14, 44], body: horn(430, 0.03), rise: 0.6, fall: 0.25, loose: 0.3, peak: 0.6 });
+      t.grains(0.1, 3.3, { rate: 240, f: [600, 1700], peak: 0.4, size: 0.0012, shape: (u) => swell(u, 0.7, 0.2) });
+    }), skin, at * BEAT, 0.26, k === 0 ? 1 : 0.92);
+    await d.rest();
   }
 }
 
@@ -368,6 +455,10 @@ const LAID = {
   stag: loop("stag", 56, 5, 11_025, -3, stag, "wood", "wood", 2),
   wallfish: loop("wallfish", 58, 6, 10_000, -8.5, wallfish, "wood", "wood", 2),
   hornet: loop("hornet", 60, 4, 11_025, 3, hornet, "wood", "wood", 2),
+  dor: loop("dor", 56, 5, 11_025, -4, dor, "wood", "wood", 2),
+  forty: loop("forty", 54, 3, 11_025, 0.6, forty, "wood", "wood", 2),
+  forty9: loop("forty9", 54, 3, 11_025, 0, feet(LEGS.some), "forty", "wood", 2),
+  forty15: loop("forty15", 54, 3, 11_025, 0, feet(LEGS.all), "forty", "wood", 2),
   hers: loop("hers", 60, 6, 11_025, -2, hers, "wood", "wood", 2),
   home: loop("home", 58, 6, 11_025, -3, home, "wood", "wood", 2),
   lost: loop("lost", 110, 6, 10_000, -3, lost, "wood"),

@@ -22,7 +22,7 @@ export const BAR_CSS = `
 .m-whole { animation: m-piece ${ms(180)} ease-out; } @keyframes m-piece { from { scale: .5; opacity: 0; } }
 .m-whole[data-parts] { animation: m-piece 0s, m-parts ${SPLITS}; } @keyframes m-parts { from { translate: var(--dx) var(--dy); } }
 .m-whole[data-parts] > .m-fists { animation: m-fists ${SPLITS}; } @keyframes m-fists { from { translate: var(--fx) 0; } }
-.m-was { animation: m-was ${ms(HARDENS.blue)} ease-in-out both; } @keyframes m-was { to { opacity: 0; } }`;
+.m-paled { animation: m-paled ${ms(HARDENS.blue)} ease-in-out both; } @keyframes m-paled { to { opacity: 0; } }`;
 
 /** What is gone from it when she wakes: the page shows through it in stripes, as the trough does through her health. */
 const GOES = `repeating-linear-gradient(135deg, ${INK.flake} 0 3px, transparent 3px 6px)`;
@@ -64,6 +64,17 @@ function laid(cut: Cut, span: number, lines: Lines): Laid {
   return { idle, pieces, rest: cut.rest === null ? null : to.whole(full - cut.rest.from), room: to.broken(span - full) };
 }
 
+/** Where so much Shell reaches to on the bar, and what of the bar lies between two amounts. */
+function along(lay: Laid, cut: Cut): { readonly at: (n: number) => Spot; readonly between: (a: number, b: number) => readonly Spot[] } {
+  let to = 0;
+  const run = (spots: readonly Spot[], from: number): { readonly from: number; readonly s: Spot }[] => { to = from; return spots.map((s) => { const it = { from: to, s }; to += s.long; return it; }); };
+  const parts = [...run(lay.idle, 0), ...lay.pieces.map((s, i) => ({ from: cut.pieces[i]!.from, s })), ...(lay.rest === null ? [] : [{ from: cut.rest!.from, s: lay.rest }])], end = parts.at(-1), all = [...parts, ...run(lay.room, end === undefined ? 0 : end.from + end.s.long)];
+  return {
+    at: (n) => { const p = all.find((x) => n <= x.from + x.s.long + 0.01) ?? all.at(-1)!; return { line: p.s.line, x: p.s.x + Math.min(p.s.long, Math.max(0, n - p.from)), long: 0 }; },
+    between: (a, b) => all.flatMap(({ from, s }) => ((lo, hi) => (hi - lo < 0.01 ? [] : [{ line: s.line, x: s.x + lo - from, long: hi - lo }]))(Math.max(a, from), Math.min(b, from + s.long))),
+  };
+}
+
 /**
  * Her Shell on its way to what it is now, as fast as any number of the page counts: the number, the bar and what the button
  * says are all read off this one, so that they come and go together. `left`: what the stage has still on her as she climbs
@@ -93,7 +104,7 @@ export function useHardened(cut: Cut, hardens: boolean): Cut | null {
   return hard.current?.was ?? null;
 }
 
-export function ShellBar(props: { readonly cut: Cut; /** With the Shell on her that the card pointed at gives. */ readonly then: Cut | null; readonly was: Cut | null; readonly span: number; readonly wide: number; /** Of the whole bar. */ readonly high: number; /** The Shell that is left of it when she wakes, at the least; null where that is not less, or not known. */ readonly left?: number | null; /** Something else is shown in its place: it goes on as it was, unseen, and has nothing to play again when it is back. */ readonly unseen?: boolean }) {
+export function ShellBar(props: { readonly cut: Cut; /** With the Shell on her that the card pointed at gives. */ readonly then: Cut | null; readonly was: Cut | null; readonly span: number; readonly wide: number; /** Of the whole bar. */ readonly high: number; /** The Shell a foe has named for the end of this turn: a mark on the bar, and what lies between it and hers is what she loses. */ readonly named?: number | null; /** The Shell that is left of it when she wakes, at the least; null where that is not less, or not known. */ readonly left?: number | null; /** Something else is shown in its place: it goes on as it was, unseen, and has nothing to play again when it is back. */ readonly unseen?: boolean }) {
   const { cut, then, was, span, wide, high } = props, lines = linesFor(Math.max(span, then?.end ?? 0), wide, high), tall = lines.high, px = (n: number): number => (n * wide) / lines.holds;
   const now = laid(cut, span, lines), next = then === null ? null : laid(then, Math.max(span, then.end), lines), before = was === null ? null : laid(was, span, lines);
   const bare = now.pieces.some((s) => px(s.long) - GAP - 2 < NARROW);
@@ -118,7 +129,7 @@ export function ShellBar(props: { readonly cut: Cut; /** With the Shell on her t
     const deep = p.from < of.old, n = p.hers + p.theirs, at = box(s), w = (at.width as number) - 2, tight = w / n < 14 ? FIST.apart : 1, size = fistIn(w / (1 + (n - 1) * tight), tall), from = pale ? null : parted(p, s);
     return (
       <span key={k} className="m-piece m-whole" data-piece={pale ? "adds" : "whole"} data-parts={from === null ? undefined : ""} style={{ ...at, ...from, background: paint(of, p.from, p.to), ...(bare ? {} : { border: `1.3px solid ${deep ? INK.horn : INK.line}` }), ...(pale ? { opacity: 0.5 } : {}) }}>
-        {from !== null && <span className="m-was" style={{ inset: -1.3, background: PALE, borderBlock: `1.3px solid ${INK.line}` }} />}
+        {from !== null && <span className="m-paled" style={{ inset: -1.3, background: PALE, borderBlock: `1.3px solid ${INK.line}` }} />}
         <span className="m-fists">{Array.from({ length: bare ? 0 : n }, (_, i) => <svg key={i} data-fist={i < p.hers ? "hers" : "theirs"} width={size} height={size} viewBox="0 0 24 24" opacity={i < p.hers ? 1 : 0.3} style={i === 0 ? undefined : { marginLeft: (tight - 1) * size }} dangerouslySetInnerHTML={{ __html: paintOf("grit") }} />)}</span>
         {goes(of, p.from, p.to)}
       </span>
@@ -137,7 +148,21 @@ export function ShellBar(props: { readonly cut: Cut; /** With the Shell on her t
       {/* What is begun lies in the place it would fill. */}
       {now.rest !== null && now.rest.long > 0.2 && begun(cut, now.rest, cut.rest!, "rest")}
       {cut.pieces.map((p, k) => piece(cut, p, now.pieces[k]!, k, false))}
+      {props.named != null && <Named n={props.named} has={(then ?? cut).worn} on={along(next ?? now, then ?? cut)} box={box} x={(s) => Math.round(px(s.x))} tall={tall} />}
     </span>
+  );
+}
+
+/** What is over her Shell or short of it is struck in red up to the mark, and the mark is a leaf cut to that size with its number. */
+function Named(props: { readonly n: number; readonly has: number; readonly on: ReturnType<typeof along>; readonly box: (s: Spot) => CSSProperties; readonly x: (s: Spot) => number; readonly tall: number }) {
+  const { n, has, on, tall } = props, at = on.at(n), top = at.line * (tall + GAP), x = props.x(at) - GAP / 2;
+  return (
+    <>
+      {on.between(Math.min(n, has), Math.max(n, has)).map((s, k) => <span key={k} data-misfit="" style={{ position: "absolute", ...props.box(s), boxSizing: "border-box", background: `repeating-linear-gradient(135deg, ${INK.hornDark} 0 2.5px, transparent 2.5px 7px)`, border: `1.3px solid ${INK.hornDark}` }} />)}
+      <span data-named={n} style={{ position: "absolute", left: x - 2.5, top: top - 4, width: 5, height: tall + 8, boxSizing: "border-box", background: INK.chafer, border: `1px solid ${INK.flake}` }} />
+      {/* The number hangs from it into the bar's other line, where there is mostly nothing: over it stands what is left of her Shell. */}
+      <span style={{ position: "absolute", left: x, top: at.line === 0 ? tall + GAP : top - GAP - tall, transform: "translateX(-50%)", display: "grid", placeItems: "center", height: tall, minWidth: tall + 3, borderRadius: "9px 2px 9px 2px", background: INK.chafer, border: `1px solid ${INK.flake}`, boxSizing: "border-box", color: INK.flake, fontSize: tall - 4, fontWeight: 700, lineHeight: 1 }}>{n}</span>
+    </>
   );
 }
 

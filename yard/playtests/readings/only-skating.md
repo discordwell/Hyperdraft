@@ -1,10 +1,10 @@
-# Only Skating: Hard as it is out on 23 December 2026 (eb810534b, played as 7a75e4b97, which has the same rules), read by 20:18 UTC
+# Only Skating: the live build (db77d4fd7), read by 07:28 UTC on 24 December 2026
 
-- **A strong human should win a bit more than half the runs on Hard.** Our strongest test player won 13 of 20, so 43 to 82 in 100. On the build of the afternoon it won 14 of 29. On the 19 starts both played it is 12 now and 9 then, which chance alone can do.
-- **The Last Park still decides the run.** It ended 4 of 17 meetings and takes 40 health. Lord Alabaster ended 2 of 19 (19 health) and The Huntsman 1 of 16 (13). Nothing else ended a run.
-- **No fight drags on any more.** The longest took 12 turns. In the afternoon three lost boss fights went to turn 19 and beyond, behind a wall of Block.
-- **Act 1 is safe:** 119 fights, none lost, 2.5 to 4 health each.
-- **She does more than they do:** she plays 3 to 5 cards a turn, and the whole row together gets in about one blow a turn in Act 1 and one every other turn after it.
-- **The hard rooms of Act 3 are the soft part.** Private View takes 5 health, half of what an ordinary room there takes.
-- **What to change first:** nothing in how hard it is. If it should be a step harder one day, Private View.
-- How: 20 runs on Hard from the first 20 of the same 30 starts by our strongest test player, which sees only what a player sees. Somebody who plays by habit was not counted on this build; in the afternoon that was 6 of 28.
+- **On Hard a strong human should win about three runs in five.** Our strongest test player won 12 of 20 when it chose its cards, 5 of 20 with cards taken by chance and 7 of 20 with the starting deck alone.
+- **The Prizefighter is the boss that asks for a deck.** He ended 5 of 9 runs of the starting deck and 1 of 12 with a chosen deck. One good trick beyond the starting ones is mostly what gets a deck past him.
+- **The Last Park ends half of the runs a chosen deck loses,** four of eight. It takes 22 health.
+- **The hard hit on her second turn in Act 2 changes little.** In half of those fights she has felled everybody before it comes. The same runs are won with it and without it.
+- **The Pay Wagon shoots back:** 13 health from fourteen decks where it took 3.
+- **Plain fights of Act 3 still take only 5 to 7 health,** whatever is in the deck.
+- **What to change first:** in the plain fights of Act 2 and 3, whoever comes in as the first ones fall strikes as he comes, told a turn before. Then a question of his own for Suet, whom the starting deck pays less than a chosen one.
+- How: whole runs on Hard from the same twenty starts by our strongest test player: chosen cards and cards by chance on 831a20df9, the starting deck again on ed5e65deb, which has the second hit. The Pay Wagon was played before fourteen decks of earlier runs. It sees only what a player sees.

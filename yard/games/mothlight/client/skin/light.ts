@@ -4,6 +4,7 @@
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { flameOf } from "../../mechanics/wick.ts";
+import type { Deed, Part } from "../road/deed.ts";
 import { game } from "../../content/index.ts";
 
 /** One energy left: the wick catches. */
@@ -16,7 +17,13 @@ export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 export const AHEAD = "ahead", PLACES = "places";
 /** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
 export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
-export type Does = "sits" | "sleeps" | "works";
+/** In a cove he sits, sleeps or works; before what is in the dark water he stands. */
+export type Does = "sits" | "sleeps" | "works" | "stands";
+/** Its word for the answer just given there (road/deed.ts), as `doneSaid` has it. */
+export const DEED = "deed";
+export type Done = Pick<Deed, "answer" | "ends"> & { readonly parts: readonly Pick<Part, "kind" | "n" | "gives" | "at">[] };
+export const doneSaid = ({ answer, ends, parts }: Done): string => JSON.stringify({ answer, ends, parts: parts.map(({ kind, n, gives, at }) => ({ kind, n, gives, at })) });
+export const doneIn = (said: string): Done => JSON.parse(said) as Done;
 
 export type Mood = {
   /** One of `PAGE`. */
@@ -153,6 +160,8 @@ export const say = {
   helps: (n: number) => `helps:${n}`,
   /** Something one has adds to the blow that is drawn back for, `after` ms from here. */
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
+  /** `n` of the energy goes to the foe who pulls at it. */
+  ebbs: (n: number) => `ebbs:${n}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
   /** A foe that burns down is `n` shorter. */
@@ -168,13 +177,16 @@ export function struckOf(move: string): { readonly through: number; readonly hel
   const m = /^struck:(\d+):(\d+):([\d.]+):([\d.]+)$/.exec(move);
   return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
 }
-/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts. */
-export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy"; readonly after: number };
+/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts, and Red Tide in play. */
+/** `foe-…`: the sign of the rule by which a foe takes half, which jumps as Exposed does. */
+export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy" | "red" | `foe-${string}`; readonly after: number };
 /** What `say.adds` said; null for another move. */
 export function addsOf(move: string): Adds | null {
-  const m = /^adds:(grit|exposed|bleeding|block|energy):(\d+)$/.exec(move);
+  const m = /^adds:(grit|exposed|bleeding|block|energy|red|foe-[a-z]+):(\d+)$/.exec(move);
   return m === null ? null : { what: m[1] as Adds["what"], after: Number(m[2]) };
 }
+/** What `say.ebbs` said; 0 for another move. */
+export const ebbsOf = (move: string): number => Number(/^ebbs:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.helps` said; 0 for another move. */
 export const helpsOf = (move: string): number => Number(/^helps:(\d+)$/.exec(move)?.[1] ?? 0);
 /** What `say.brings` said; null for another move. */

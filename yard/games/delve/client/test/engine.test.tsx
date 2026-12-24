@@ -285,7 +285,7 @@ describe("the names a player hears", () => {
   it("names every action of a run with no card number, tier mark or key", () => {
     const names = new Set<string>();
     for (const difficulty of ["regular", "hard"] as const) for (const a of wholeRun(difficulty).steps) for (const l of a.after.legal) names.add(engine.name(a.after, l.key));
-    expect([...names].some((n) => n.startsWith("Forge "))).toBe(true);
+    expect([...names].some((n) => n.startsWith("Raise "))).toBe(true);
     expect([...names].some((n) => n.startsWith("Take "))).toBe(true);
     for (const n of names) {
       expect(n, n).not.toMatch(FIRST_GAME);
@@ -356,9 +356,9 @@ describe("what the turn promises", () => {
     const laid = act(s, lay.key);
     const lifted = act(laid.state, KEY.lift(card));
     const worked = act(act(s, lay.key).state, KEY.work);
-    expect(engine.undoable(lay.action, laid.log)).toBe(true);
-    expect(engine.undoable({ t: "lift", card }, lifted.log)).toBe(true);
-    expect(engine.undoable({ t: "work" }, worked.log)).toBe(false);
+    expect(engine.undoable(lay.action, laid.log, s)).toBe(true);
+    expect(engine.undoable({ t: "lift", card }, lifted.log, laid.state)).toBe(true);
+    expect(engine.undoable({ t: "work" }, worked.log, laid.state)).toBe(false);
   });
 
   it("gives each hand card the width its own words say (M15)", () => {

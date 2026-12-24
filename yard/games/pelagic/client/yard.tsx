@@ -15,10 +15,9 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
-import { called } from "./gathered.tsx";
 import { CARD_SHAPE, DRAWN, Face } from "./large.tsx";
 import { DRAWINGS } from "./later.tsx";
-import { useCardTip } from "./meant.ts";
+import { called, useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
@@ -118,7 +117,7 @@ const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSPro
 /** One of a desk's two cards, saying what its own words mean; a press on it is the pair's. */
 function Side(props: { readonly name: "was" | "becomes"; readonly of: Learner; readonly text: string; readonly children: ReactNode }) {
   const { was } = props.of;
-  const tip = useCardTip({ card: was.card, name: was.name, text: props.text }, { acts: true, focusable: false });
+  const tip = useCardTip({ card: was.card, name: was.name, tier: props.name === "was" ? was.tier : was.tier + 1, text: props.text }, { acts: true, focusable: false });
   return <span {...tip} {...{ [`data-${props.name}`]: "" }} style={{ position: "relative", display: "flex" }}>{props.children}</span>;
 }
 
@@ -167,7 +166,7 @@ export function YardPage(props: YardPage) {
   // The sand at the page's foot, where she is asked who stays home, covers none of them.
   const stones = (l: StopLayout, over: number) => {
     const sand = Math.max(0, footTaken(m, box) - (box.size.h - l.body.y - l.body.h));
-    const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - over - sand };
+    const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.list.h - 2 * l.pad - over - sand };
     return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} sand={sand} settings={m.shell.settings} phone={box.form === "phone"} />;
   };
   if (box.form !== "phone") {

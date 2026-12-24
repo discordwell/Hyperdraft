@@ -18,8 +18,11 @@
 // test (test/art.test.tsx) holds every ink here to both.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
-import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Paint } from "../mechanics/types.ts";
+import { CARD_CSS } from "./cardwords.ts";
+import { KIT_CSS } from "./kit.tsx";
+import { NEAR_CSS } from "./near-css.ts";
+import { FAMILY, loadLetters } from "./letters.ts";
 
 /** The packet's inks by role (section 1, "Colour by role"). */
 export const INK = {
@@ -72,6 +75,9 @@ export const PAINT: { readonly [P in Paint]: string } = {
   pink: "#F7A6C8",
 };
 
+/** The stub of a card's ticket, by the paint of the carriage it becomes: the same paint as pale paper, so that plum words read on it (ticket.tsx). */
+export const STOCK: { readonly [P in Paint]: string } = { lemon: "#EFE59A", azure: "#A7D2EF", jade: "#93D9BA", bone: "#EFE7D4", ash: "#D2C2F6", pink: "#F6C4D8" };
+
 /** Each act's night (packet section 1, "Each place"): its sky, the sky low at the horizon, its open ground, the ground's foot. */
 export const NIGHT = {
   1: { sky: "#5A3F8E", low: "#8A6BB8", ground: "#8FA67E", foot: "#5E5A78" },
@@ -85,14 +91,6 @@ export type Act = keyof typeof NIGHT;
  * printed corner, a diamond and a star), in inks that are none of the paints and not the Devil's raspberry.
  */
 export const RARITY = { plain: INK.boneDim, uncommon: INK.steel, rare: "#ADE85C" } as const;
-
-/** The faces: a heavy condensed sans for the display (the logo's kind of letter), a plain sans for the words. */
-export const FACES = {
-  display: { family: "Avenir Next Condensed", fallbacks: ["Arial Narrow", "Helvetica Neue", "Arial", "sans-serif"] },
-  body: { family: "Avenir Next", fallbacks: ["Avenir", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"] },
-} as const;
-
-const stack = (f: { readonly family: string; readonly fallbacks: readonly string[] }): string => [`"${f.family}"`, ...f.fallbacks.map((x) => (x === "sans-serif" ? x : `"${x}"`))].join(", ");
 
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -126,18 +124,20 @@ export const nightLine: Skin = {
     // already is. Regression (G1 r1, art.outline): with no keyline, a pale foe on Act 3's ash ground and the flatcars
     // on its canyon rim lost their edge, 41 figures out on the composed fights; edged in plum, 142 (the figures' own line
     // is plum, so a plum edge outside it erases it); in steel, 22. A struck figure flashes toward white fire, never red
-    // (section 7); the light under whoever acts is lamp-lemon.
-    stage: { keyline: INK.steel, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep },
+    // (section 7); the light under whoever acts is lamp-lemon, and so is the heart of a blow's star: a dark one was a hole in it.
+    stage: { keyline: INK.steel, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep, heart: INK.lemon },
   },
   fonts: {
     // A card's rules are in the words' face wherever it stands: inside a button (the hand, a reward, the shop) they would
     // take the button's condensed one.
-    faces: { display: stack(FACES.display), body: stack(FACES.body), mono: "Menlo, Consolas, monospace", card: stack(FACES.body) },
-    load: (fonts) => loadFaces(fonts, [`700 20px "${FACES.display.family}"`, `400 16px "${FACES.body.family}"`, `600 16px "${FACES.body.family}"`]),
+    faces: { display: FAMILY.cut, body: FAMILY.words, mono: "Menlo, Consolas, monospace", card: FAMILY.words },
+    load: loadLetters,
   },
+  sheet: KIT_CSS + CARD_CSS + NEAR_CSS,
   game: {
     // ---- the paints (shape.tsx `paintToken`: `var(--game-paint-<paint>)`) ----
     ...Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [`paint-${k}`, v])),
+    ...Object.fromEntries(Object.entries(STOCK).map(([k, v]) => [`stock-${k}`, v])),
     // ---- the Devil's own ----
     devil: INK.raspberry,
     // ---- the chart (packet section 4, corrected by LN279): plum ink on bone paper, the way taken in soot, the ways
@@ -167,9 +167,8 @@ export const nightLine: Skin = {
     // ---- the train and the fight (packet sections 3 and 5) ----
     /** The hand's band: the cab's iron under the window, where its gauge and whistle stand (the page's ground, above). */
     band: INK.slateDeep,
-    /** The next car to fire is ringed, and a car a foe's intent names is bracketed, in lamp-lemon. */
+    /** The next car to fire is ringed in lamp-lemon. */
     ring: INK.lemon,
-    bracket: INK.lemon,
     /** The boiler's pressure gauge (energy): its bone face, its plum needle and figures, its slate rim. */
     gauge: INK.bone,
     needle: INK.plum,
@@ -210,7 +209,7 @@ export const DRAW = {
 
 /** Every ink the skin names, upper case: what a drawing made in code may draw with (the look test reads it). */
 export const ALL_INKS: ReadonlySet<string> = new Set(
-  [...Object.values(INK), ...Object.values(PAINT), ...Object.values(RARITY), ...Object.values(NIGHT).flatMap((n) => Object.values(n))].map((c) => c.toUpperCase()),
+  [...Object.values(INK), ...Object.values(PAINT), ...Object.values(STOCK), ...Object.values(RARITY), ...Object.values(NIGHT).flatMap((n) => Object.values(n))].map((c) => c.toUpperCase()),
 );
 
 export const skins: SkinSet = { skins: [nightLine], pick: () => nightLine };

@@ -1,7 +1,6 @@
 // Runs in every document before inpage.js, and only on a machine without a graphics card, which draws a scene in 3D three
 // times a second. While a moment is filmed there, the page's clock stands still for each picture and goes on a thirtieth of
-// a second between two: its timers, its frames and the times of its events all go by it, and film.mjs has what CSS moves
-// stand and go with it. So the game does the same things at the same times of its clock, however long a picture takes.
+// a second between two: its timers, its frames, the times of its events and what CSS moves all go by it. So the game does the same things at the same times of its clock, however long a picture takes.
 (() => {
   if (window.__filmClock) return
   const origin = performance.timeOrigin, real = performance.now.bind(performance), RealDate = Date
@@ -30,15 +29,41 @@
   window.setInterval = (f, ms, ...a) => film$timer(typeof f === 'function' ? f : () => (0, eval)(f), film$ms(ms), a, Math.max(4, film$ms(ms)))
   window.clearTimeout = window.clearInterval = film$clear
   const safely = (f) => { try { f() } catch (e) { reportError(e) } }
+  // What CSS and `animate` move is held here and set on by as much as the clock goes. (The browser's own switch for it, turned on and off round every
+  // picture, showed movements that had long ended at their beginning again, on a page whose frames are slow: 15 of 110 pictures, 2026-12-24.)
+  // To the page it runs: the shell asks (hand/moves.ts, glide.ts, turn.ts).
+  const moves = new Set(), pause = Animation.prototype.pause, own = (k) => Object.getOwnPropertyDescriptor(Animation.prototype, k), state = own('playState').get, began = own('startTime')
+  Object.defineProperty(Animation.prototype, 'playState', { ...own('playState'), get() { return moves.has(this) ? 'running' : state.call(this) } })
+  Object.defineProperty(Animation.prototype, 'startTime', { ...began, get() { return moves.has(this) ? stood - origin - (this.currentTime ?? 0) / this.playbackRate : began.get.call(this) } })
+  Animation.prototype.pause = function film$pause() { moves.delete(this); return pause.call(this) }
+  const film$hold = () => { for (const a of document.getAnimations()) if (state.call(a) === 'running' && a.timeline === document.timeline) { pause.call(a); moves.add(a) } }
+  // What begins between two pictures (a hand's press, a pointer over a button, an answer that came) waits at its beginning too: it is held before the
+  // browser has drawn it once. It ran on by itself while the next picture was taken, 0.6 s on a slow machine, and stood there at its end.
+  let watches = 0
+  const film$watch = () => { if (stood !== null) { film$hold(); watches = frame(film$watch) } }
+  // By as much as the clock has gone since they were last moved: a script that waits makes it go on too.
+  let moved = 0
+  const film$move = (to) => {
+    const by = to - moved
+    moved = to
+    for (const a of moves) {
+      if (state.call(a) !== 'paused') { moves.delete(a); continue }
+      const at = (a.currentTime ?? 0) + by * a.playbackRate, end = a.effect?.getComputedTiming().endTime ?? 0
+      if (a.playbackRate > 0 ? at >= end : at <= 0) { moves.delete(a); a.finish() } else a.currentTime = at
+    }
+  }
   window.__filmClock = {
-    later, state: () => ({ lag, stood }), drawn: () => new Promise(frame),
-    hold: (at) => { stood = Math.max(at, film$now()); held = new Map(); for (const t of timers.values()) drop(t.real) },
-    /** To `at`: what is due until then, each at its own time and with what it leads to, and then one frame. */
+    later, state: () => ({ lag, stood }),
+    hold: (at) => { stood = Math.max(at, film$now()); held = new Map(); for (const t of timers.values()) drop(t.real); moved = stood; unframe(watches); film$watch() },
+    /** To `at`: what is due until then, each at its own time and with what it leads to, and then one frame. The time it is then. */
     to: async (at) => {
       if (stood === null) return
+      film$hold(); film$move(Math.max(stood, at))
       for (;;) { let t = null; for (const x of timers.values()) if (x.due <= at && (t === null || x.due < t.due)) t = x; if (t === null) break; stood = Math.max(stood, t.due); safely(() => film$fire(t)); await new Promise((go) => later(go, 0)) }
       stood = Math.max(stood, at); const h = held, n = stood - origin; held = new Map(); for (const f of h.values()) safely(() => f(n))
+      film$hold()
+      return stood
     },
-    wake: (behind) => { stood = null; lag = behind; const h = held; held = null; for (const f of h.values()) requestAnimationFrame(f); for (const t of timers.values()) film$arm(t) },
+    wake: (behind) => { stood = null; lag = behind; const h = held; held = null; for (const f of h.values()) requestAnimationFrame(f); for (const t of timers.values()) film$arm(t); for (const a of moves) if (state.call(a) === 'paused') a.play(); moves.clear() },
   }
 })()

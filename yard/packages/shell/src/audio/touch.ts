@@ -13,7 +13,7 @@ import { REFUSES, SHUT as REFUSED_BY } from "../ui/refused.ts";
 /** What of the drag is heard (ui/drag.ts `drags`). */
 export type Drags = {
   subscribe(fn: () => void): () => void;
-  get(): Pick<DragState, "uid" | "from"> | null;
+  get(): Pick<DragState, "uid" | "from" | "aims"> | null;
   getBack(): Pick<DragBack, "uid" | "from" | "id" | "refused"> | null;
 };
 
@@ -87,6 +87,8 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
   let mouse = { x: Number.NaN, y: Number.NaN };
   let up: Touched | null = null;
   let back = drags.getBack()?.id ?? 0;
+  /** What is up is aimed from its place (ui/AimLayer.tsx): let go of, it is not put back there, and nothing says so. */
+  let aims = false;
   /** The mouse's button took a control down with it, and its click is not over. */
   let sunk = false;
   /** A thing of the game's own is in its hand (`sayTouch`), until the press that holds it ends. */
@@ -124,10 +126,11 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
     if (came !== null) back = came.id;
     if (sprang !== null) say(sprang.refused ? "refused" : "back", { kind: "card", id: String(sprang.uid), zone: sprang.from });
     if (same(held, up)) return;
-    const was = up;
+    const [was, aimed] = [up, aims];
     up = held;
+    aims = d?.aims === true;
     if (held !== null) return say("lift", held);
-    if (sprang === null && was !== null && !busy() && inHand(page, was)) say("back", was);
+    if (sprang === null && !aimed && was !== null && !busy() && inHand(page, was)) say("back", was);
   };
   let due = false;
   const holdSoon = (): void => {

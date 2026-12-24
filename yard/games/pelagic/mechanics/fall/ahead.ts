@@ -199,7 +199,7 @@ export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[]
       if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who)) return [];
       if (t.who.f < s.nextId) return [t.who.f];
       const it = was(t.who.f);
-      return it === undefined || it.card === (uid as number) ? ["itself"] : [{ brings: creatureName(es.game, it.key) }];
+      return it === undefined || it.card === (uid as number) ? ["itself"] : [{ brings: creatureName(es.game, it.key, it.tier) }];
     });
     return [{ young, goes }];
   });

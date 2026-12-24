@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover, TipWords } from "../src/ui/Tip.tsx";
 import { TIP_HOVER_MS, moreUnder, tips } from "../src/ui/Tip.tsx";
 
-const el = () => ({ isConnected: true, getAttribute: () => null, matches: () => false }) as unknown as HTMLElement;
+const el = () => ({ isConnected: true, getAttribute: () => null, matches: () => false, contains: () => false }) as unknown as HTMLElement;
 
 function anchor(title: string): Hover {
   const e = el();
@@ -171,6 +171,70 @@ describe("a tooltip and a page that changes under a still mouse", () => {
     expect(open()).toBe("Pick");
   });
 
+  describe("an anchor left with no leave heard", () => {
+    /** An element that holds `inner`, as the page's do. */
+    const holding = (...inner: readonly unknown[]): HTMLElement => {
+      const e = el() as HTMLElement & { contains: (x: unknown) => boolean };
+      return Object.assign(e, { closest: () => null, contains: (x: unknown) => x === e || inner.some((i) => i === x || (i as Partial<Node>).contains?.(x as Node) === true) });
+    };
+    const at = (title: string, e: HTMLElement, by: HTMLElement = e): Hover => ({ ...anchor(title), el: e, anchor: () => by });
+    const moveOn = (target: HTMLElement) => tips.moved({ pointerType: "mouse", clientX: ++x, clientY: 10, target });
+
+    // Regression (a lead's look at a hand, 2026-12-23): the picture of a card was drawn anew under the mouse, the mouse went
+    // straight off the card, and the browser said no leave; the card's words opened later, as the mouse left another thing.
+    it("counts as pointed at no more: its words close, and never open again as the mouse leaves another", () => {
+      const table = holding();
+      const [card, foe] = [at("Pick", holding()), at("Mole", holding())];
+      tips.hover(card);
+      moveOn(card.el);
+      wait();
+      expect(open()).toBe("Pick");
+      moveOn(table);
+      expect(open()).toBeNull();
+      tips.hover(foe);
+      moveOn(foe.el);
+      wait();
+      expect(open()).toBe("Mole");
+      tips.unhover(foe.id);
+      moveOn(table);
+      wait();
+      expect(open()).toBeNull();
+    });
+
+    it("gives its place to the outer one the mouse is still over", () => {
+      const corner = at("Uncommon", holding());
+      const card = at("Pick", holding(corner.el));
+      tips.hover(card);
+      tips.hover(corner);
+      moveOn(corner.el);
+      wait();
+      expect(open()).toBe("Uncommon");
+      moveOn(card.el);
+      wait();
+      expect(open()).toBe("Pick");
+    });
+
+    it("is still pointed at while the mouse is on what it stands its words by, drawn elsewhere on the page", () => {
+      const raised = holding();
+      const card = at("Pick", holding(), raised);
+      tips.hover(card);
+      moveOn(raised);
+      wait();
+      expect(open()).toBe("Pick");
+    });
+  });
+
+  // Regression (a lead's look at a hand, 2026-12-24): a card's face went from under the mouse as the card came up, and the
+  // words its control was waiting to open stayed shut.
+  it("goes on waiting when the mouse leaves something that was never pointed at", () => {
+    const [card, face] = [anchor("Cave-In"), anchor("Cave-In's face")];
+    tips.hover(card);
+    move();
+    tips.unhover(face.id);
+    wait();
+    expect(open()).toBe("Cave-In");
+  });
+
   it("starts no wait on a touch's or a pen's move", () => {
     const plate = anchor("Guard");
     tips.hover(plate);
@@ -195,6 +259,24 @@ describe("a tooltip and a press, and a replay", () => {
     vi.useRealTimers();
   });
   const press = () => tips.pressed({ pointerType: "mouse", clientX: x, clientY: 10 });
+
+  // Regression (tried on the page, 2026-12-24): a card of a look at the draw pile (ui/Sort.tsx) dragged by the mouse had its words opened over the panel's line on the way.
+  it("opens nothing over a card the mouse has lifted, and again once it is let go and the mouse moves", () => {
+    tips.hover(anchor("Ollie"));
+    move();
+    press();
+    move();
+    tips.lifted(1);
+    for (let n = 0; n < 3; n++) {
+      move();
+      wait();
+      expect(open()).toBeNull();
+    }
+    press();
+    move();
+    wait();
+    expect(open()).toBe("Ollie");
+  });
 
   it("closes the open tooltip on a press and opens it again only once the mouse moves", () => {
     const work = anchor("Work");

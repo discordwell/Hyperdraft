@@ -7,8 +7,9 @@ import type { CaseId, EncounterView, EnemyView } from "../../../../packages/core
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Tried } from "../engine.tsx";
-import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
+import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, plateShown, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { glyphs } from "../glyphs.tsx";
 import { signs } from "../signs/key.ts";
 import { SIGNS, paintOf } from "../signs/signs.ts";
@@ -24,20 +25,21 @@ const painted = (id: string): boolean => id in glyphs && glyphs[id]!.svg.include
 describe("a sign", () => {
   it("is painted for every rule of every foe, every deed and all that comes", () => {
     const all = new Set([...DEED_SIGNS, signOfRule("drags"), ...fights(1).flatMap((f) => f.seen.flatMap((o) => encounterOf(o)!.enemies.flatMap((e) => [...traitChips(e), ...(intentOf(e.intent, false, e.traits)?.chips ?? [])].map((c) => c.glyph))))]);
-    expect([...all].filter((id) => !painted(id) || id === "act")).toEqual([]);
+    // One without a sign gets the plain mark or the moult's: the Dor rolled its ball back under the sign of a moult (2026-12-24).
+    expect([...all].filter((id) => !painted(id) || id === "act" || id === "moult")).toEqual([]);
   });
   // A candle was a foe's that waits for her and a thing of hers that can wait; a beetle on its back stood for one that charges (2026-12-23).
   it("is no other's, but where the two are one thing", () => {
     const same = new Map<string, string[]>();
     for (const id of new Set([...MARKED, "lies", "winds", "still", "busy", "hit", "grit", "exposed", "shaken", "bleeding", "slip", "soft", "guard", "cast", "stand", "limb", "arrive", "flee"])) same.set(paintOf(id), [...(same.get(paintOf(id)) ?? []), id]);
-    expect([...same.values()].filter((ids) => ids.length > 1).map((ids) => ids.sort().join(" ")).sort()).toEqual(["limbs nips", "sours squirts"]);
+    expect([...same.values()].filter((ids) => ids.length > 1).map((ids) => ids.sort().join(" ")).sort()).toEqual(["limbs nips"]);
   });
   it("is the same for every blow of the turn after", () => {
     expect(new Set(["winds", "steps", "coming", "out", "looks", "behind", "ropes", "feelers"].map((ev) => deedGlyph(ev, "")))).toEqual(new Set(["winds"]));
     expect(SIGNS["winds"]).not.toBe(SIGNS["hit"]);
   });
   // Over two Coursers: 27, the bite, and 27 again for the same run; and one that strikes 3 times for 26 next turn showed "78" (2026-12-23).
-  it("of next turn's blow stands once over a foe, each hit of it with how often it comes, as this turn's do, and that is what then comes", () => {
+  it("of next turn's blow stands once over a foe and has no number, and tells where it is pointed at each hit of it with how often it comes: that is what then comes", () => {
     const wrong: string[] = [], told = new Set<string>(), often = new Set<string>();
     for (const id of Object.keys(game.content.cases as object)) {
       let state = newRun(game, { seed: seed(1), difficulty: "regular" });
@@ -46,11 +48,18 @@ describe("a sign", () => {
       startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
       for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
         // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
-        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph && c.n !== null).map((c) => `${c.n} x${c.times}`)]));
-        const next = blows("winds"), r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
+        const over = (glyph: string) => (encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => ({ e, chips: (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph) }));
+        // A blow further off has its number, and how many turns off it is stands before it.
+        const further = new Set(over("inTurns").filter((x) => x.chips.length > 0).map((x) => x.e.uid));
+        const next = new Map(over("winds").filter((x) => !further.has(x.e.uid)).map(({ e, chips: drawn }): [number, readonly string[]] => {
+          expect(drawn.length, `${id} turn ${turn}, ${e.name}`).toBeLessThan(2);
+          expect(drawn.filter((c) => c.n !== null), `${id} turn ${turn}, ${e.name}`).toEqual([]);
+          return [e.uid as unknown as number, drawn.flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`))];
+        }));
+        const r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
         if (!r.ok) break;
         state = r.state;
-        const now = blows("hit");
+        const now = new Map(over("hit").map(({ e, chips }): [number, readonly string[]] => [e.uid as unknown as number, chips.filter((c) => c.n !== null).map((c) => `${c.n} x${c.times}`)]));
         for (const [uid, says] of next) {
           const then = now.get(uid);
           if (says.length === 0 || then === undefined) continue;
@@ -94,9 +103,9 @@ describe("the note of a blow", () => {
     }
     // The Headsman's sway was -3 damage: the hurdle halves his cut too, and it was taken off whole.
     expect(blows.filter((b) => b.n! < 0)).toEqual([]);
-    const halved = blows.filter((b) => b.says.includes("Hurdle"));
+    const halved = blows.filter((b) => b.says.includes("Bit of Fence"));
     expect(halved.length).toBeGreaterThan(50);
-    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Wattle Hurdle halves it this once, as long as you stay Soft\./);
+    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Bit of Fence halves it this once, as long as you stay Soft\./);
   });
   // 14 stood over his head and at her feet, and 7 came.
   it("has the Headsman's cut as it lands, over his head and at her feet", () => {
@@ -125,7 +134,10 @@ describe("the note on whoever it is", () => {
       const enc = encounterOf(o)!;
       for (const p of [heroPlate(o, enc, null, o.run.hp), ...enc.enemies.map((e) => enemyPlate(e, null, false, [], enc))]) {
         expect(p.tip ?? "").not.toMatch(/\d+ of \d+/);
-        expect(toldOf(p).map((t) => t.glyph)).toEqual(signsOn(p).map((c) => c.glyph));
+        // And after them the rules that do not matter in this turn, which have no sign there.
+        const stands = signsOn(p).map((c) => c.glyph), all = toldOf(p).map((t) => t.glyph);
+        expect(all.slice(0, stands.length)).toEqual(stands);
+        expect(new Set(all).size).toBe(all.length);
         expect(toldOf(p).filter((t) => t.title === "" || t.tip === "")).toEqual([]);
       }
     }
@@ -134,7 +146,7 @@ describe("the note on whoever it is", () => {
 
 // The wiki has the rest of what a sign means, in the words of the page.
 describe("the key of the signs", () => {
-  const looks = fights(1).filter((f) => f.id !== "a3_loy").flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
+  const looks = fights(1).filter((f) => !(LOYS as readonly string[]).includes(f.id)).flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
   it("has every sign of a fight, with a name and a sentence", () => {
     const has = new Set(rows.map((r) => paintOf(r.glyph)));
     const seen = looks.flatMap((enc) => enc.enemies.flatMap((e) => [...traitChips(e), ...(landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [])])).map((c) => c.glyph).filter((g) => g !== "act");
@@ -182,6 +194,21 @@ it("while the moult is pointed at, over every foe stands what stands there after
     if (enc.enemies.some((e) => JSON.stringify(over(e, enc)) !== JSON.stringify(over(foeShown(e, then), then)))) looked += 1;
   }
   expect(looked).toBeGreaterThan(5);
+});
+
+// Pointing at Moult showed the Last in the Queue in the next suit at the health it had, 18 of 35, and it gets into it whole (2026-12-24).
+it("while the moult is pointed at, every foe has the health it has after it", () => {
+  const state = newRun(game, { seed: seed(1), difficulty: "hard" } as never);
+  Object.assign(state.run, { act: 2, hp: 200, maxHp: 200 });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: "a2_queue" as CaseId, soured: false, street: null });
+  const o = client.engine.observe(state) as Tried, enc = encounterOf(o)!, went = client.engine.step(state, MOULT_KEY as never);
+  if (!went.ok) throw new Error("no moult");
+  const last = enc.enemies.at(-1)!, after = encounterOf(client.engine.observe(went.state))!.enemies.find((x) => x.uid === last.uid)!;
+  // The replay stands where she is, before the moult.
+  const plate = (then: EncounterView | null) => (({ hp, maxHp }) => ({ hp, maxHp }))(plateShown(last, then, { enemies: enc.enemies } as never, enc, [], false));
+  expect(plate(null)).toEqual({ hp: last.hp, maxHp: last.maxHp });
+  expect(plate(o.climb!)).toEqual({ hp: after.hp, maxHp: after.maxHp });
+  expect(after.hp).toBeGreaterThan(last.maxHp);
 });
 
 // "What it fires if you moult now" had no number beside it, and a player read the rule's 20 where 40 came (2026-12-23).

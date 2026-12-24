@@ -1,4 +1,4 @@
-// Ash: Highballs, and the Cinders they throw (content/cards/ash.ts). Each card's two sides as they read, with # for every number.
+// Ash: Highballs, and the Cinders they drop into the ash pan (content/cards/ash.ts). Each card's two sides as they read, with # for every number.
 
 import { describe, expect, it } from "vitest";
 import { ASH_CARDS } from "../../content/cards/ash.ts";
@@ -13,36 +13,36 @@ const FULL_HAND = 10;
 
 describe("the Ash cards", () => {
   theCards(ASH_CARDS, {
-    clinkers_rake: { says: "Play: Burn a Cinder in your hand to deal # damage and draw a card; without one, deal # damage. Couple for #: Burn a Cinder in your hand to deal # damage and draw a card." },
-    ash_blanket: { says: "Play: Gain # Block, and # more for each Cinder in your hand. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
+    clinkers_rake: { says: "Play: Burn a Cinder to deal # damage and draw a card; without one, deal #. Couple for #: Burn a Cinder to deal # damage and generate # Heat." },
+    ash_blanket: { says: "Play: Gain # Block, plus # for each Cinder you have. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
     open_her_up: {
-      says: "Play: Highball now. Couple: Activate the carriage behind and throw # Cinder into your next hand.",
-      plus: "Play: Highball now. It throws no Cinders. Couple: Activate the carriage behind twice and throw # Cinder into your next hand.",
+      says: "Play: Highball now. Couple: Activate the carriage behind and drop # Cinder into your ash pan.",
+      plus: "Play: Highball now. It drops no Cinders. Couple: Activate the carriage behind twice and drop # Cinder into your ash pan.",
     },
     ash_hopper: {
-      says: "Play: Burn every Cinder in your hand. Deal # damage for each; without one, deal #. Couple: Burn every Cinder in your hand. Deal # damage for each.",
+      says: "Play: Burn every Cinder you have. Deal # damage for each; without one, deal #. Couple: Burn every Cinder you have. Deal # damage for each.",
       grows: [SCALE_COUNTS.cinders],
     },
     spark_shower: {
-      says: "Play: Burn every Cinder in your hand. Deal # damage to every foe for each; without one, deal #. Couple: Burn a Cinder in your hand to deal # damage to every foe.",
+      says: "Play: Burn every Cinder you have. Deal # damage to every foe for each; without one, deal them #. Couple: Burn a Cinder to deal # damage to every foe.",
       grows: [SCALE_COUNTS.cinders],
     },
     blowdown: {
-      says: "Play: Gain # energy, draw a card and throw # Cinder into your next hand. Couple for #: Throw # Cinder into your next hand and gain # energy.",
-      plus: "Play: Gain # energy, draw a card and throw # Cinder into your next hand. Couple for #: Throw # Cinder into your next hand, gain # energy and draw a card.",
+      says: "Play: Gain # energy, draw a card and drop # Cinder into your ash pan. Couple for #: Drop # Cinder into your ash pan and gain # energy.",
+      plus: "Play: Gain # energy, draw a card and drop # Cinder into your ash pan. Couple for #: Drop # Cinder into your ash pan, gain # energy and draw a card.",
     },
-    slag_shot: { says: "Play: Deal # damage and throw # Cinder into your next hand. Couple: Deal # damage and throw # Cinder into your next hand." },
-    hot_hooves: { says: "Play: Deal # damage, and # more for each Cinder in your hand. Couple for #: Deal # damage, and # more for each Cinder that has burned this fight.", grows: [SCALE_COUNTS.cinders] },
+    slag_shot: { says: "Play: Deal # damage and drop # Cinder into your ash pan. Couple: Deal # damage and drop # Cinder into your ash pan." },
+    hot_hooves: { says: "Play: Deal # damage, plus # for each Cinder you have. Couple for #: Deal # damage, plus # for each Cinder burned this fight.", grows: [SCALE_COUNTS.cinders] },
     shake_the_grate: {
-      says: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
+      says: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw a card.",
+      plus: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
     },
     smoke_signals: {
-      says: "Play: Burn every Cinder in your hand. Draw a card for each and # more. Couple: Burn a Cinder in your hand to draw # cards.",
-      plus: "Play: Burn every Cinder in your hand. Draw # cards for each and # more. Couple: Burn a Cinder in your hand to draw # cards.",
+      says: "Play: Burn every Cinder you have. Draw a card, plus # for each. Couple: Burn a Cinder to draw # cards.",
       grows: [SCALE_COUNTS.cinders],
     },
     burnt_ends: {
-      says: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
+      says: "Play: Burn every Cinder you have. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
       grows: [SCALE_COUNTS.cinders],
     },
     fire_drill: {
@@ -50,37 +50,38 @@ describe("the Ash cards", () => {
       plus: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages burn up two turns later.",
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
-    ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn every Cinder in it. Deal # damage to every foe for each. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
-    till_the_cows_come_home: { says: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make one more pass.", plus: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make two more passes.", grows: [SCALE_COUNTS.energy] },
+    ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn all you have, each for # damage to every foe. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
+    till_the_cows_come_home: { says: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs make one more pass.", plus: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs make two more passes.", grows: [SCALE_COUNTS.energy] },
   });
 
   const BUTTS = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] as const;
   /** The next draws: so many Cinders, then Headbutts. */
   const ashes = (n: number) => [...Array.from({ length: n }, () => "cinder" as const), ...BUTTS];
 
-  it("Slag Shot: damage, and a Cinder in the next hand, played or coupled", () => {
+  it("Slag Shot: damage, and a Cinder in the ash pan, played or coupled", () => {
     const f = playCard(ride({ hand: ["slag_shot"], draw: ashes(0) }), 0, 1);
-    expect([f.dealt, f.owed, end(f).cinders]).toEqual([13, 1, 1]);
-    expect(playCard(ride({ hand: ["slag_shot+"] }), 0, 1)).toMatchObject({ dealt: 17, owed: 1 });
-    expect(end(ride({ cars: ["slag_shot"] }))).toMatchObject({ dealt: 8, owed: 1 });
-    expect(end(ride({ cars: ["slag_shot+"] }))).toMatchObject({ dealt: 11, owed: 1 });
+    expect([f.dealt, f.pan, end(f).cinders]).toEqual([13, 1, 0]);
+    expect(playCard(ride({ hand: ["slag_shot+"] }), 0, 1)).toMatchObject({ dealt: 17, pan: 1 });
+    expect(end(ride({ cars: ["slag_shot"] }))).toMatchObject({ dealt: 8, pan: 1 });
+    expect(end(ride({ cars: ["slag_shot+"] }))).toMatchObject({ dealt: 11, pan: 1 });
   });
 
-  it("Hot Hooves: damage for the Cinders in hand; coupled, for those burned this fight", () => {
-    const kicked = (card: Named) => playCard(ride({ hand: [card, "cinder", "cinder"] }), 0, 1);
-    expect([kicked("hot_hooves").dealt, kicked("hot_hooves+").dealt, kicked("hot_hooves").cinders]).toEqual([4 + 2 * 6, 4 + 2 * 9, 2]);
+  it("Hot Hooves: damage for the Cinders in hand and in the pan; coupled, for those burned this fight", () => {
+    const kicked = (card: Named, pan = 0) => playCard(ride({ hand: [card, "cinder", "cinder"], pan }), 0, 1);
+    expect([kicked("hot_hooves").dealt, kicked("hot_hooves+").dealt, kicked("hot_hooves").cinders]).toEqual([4 + 2 * 4, 6 + 2 * 5, 2]);
+    expect([kicked("hot_hooves", 3).dealt, kicked("hot_hooves+", 3).dealt, kicked("hot_hooves", 3).pan]).toEqual([4 + 5 * 4, 6 + 5 * 5, 3]);
     const after = (card: Named) => end(ride({ cars: [card], was: (t) => void (t.fight.count.burned = 3) })).dealt;
     expect([after("hot_hooves"), after("hot_hooves+")]).toEqual([3 + 6, 3 + 9]);
   });
 
-  it("Shake the Grate: two Cinders in hand and Heat; coupled, cards for each Cinder drawn", () => {
+  it("Shake the Grate: two Cinders in hand and Heat; coupled, a card for each Cinder drawn, or two", () => {
     expect(playCard(ride({ hand: ["shake_the_grate"] }), 0)).toMatchObject({ cinders: 2, heat: 6 });
     expect(playCard(ride({ hand: ["shake_the_grate+"] }), 0)).toMatchObject({ cinders: 2, heat: 9 });
-    expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 4, cinders: 2 });
-    expect(end(ride({ cars: ["shake_the_grate+"], draw: ashes(2) }))).toMatchObject({ cards: FULL_HAND, cinders: 2 });
+    expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 2, cinders: 2 });
+    expect(end(ride({ cars: ["shake_the_grate+"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 4, cinders: 2 });
   });
 
-  it("Smoke Signals: every Cinder in hand is cards, and one more; coupled, one Cinder is", () => {
+  it("Smoke Signals: every Cinder she has is cards, and one more; coupled, one Cinder is", () => {
     const sent = (card: Named) => playCard(ride({ hand: [card, "cinder", "cinder"], draw: ashes(0) }), 0);
     expect(sent("smoke_signals")).toMatchObject({ cards: 2 + 1, cinders: 0 });
     expect(sent("smoke_signals+")).toMatchObject({ cards: 4 + 1, cinders: 0 });
@@ -89,7 +90,7 @@ describe("the Ash cards", () => {
     expect(end(ride({ cars: ["smoke_signals"], draw: ashes(0) })).cards).toBe(5);
   });
 
-  it("Burnt Ends: every Cinder in hand is energy and Block; coupled, the turn's first two Cinders to burn are energy", () => {
+  it("Burnt Ends: every Cinder she has is energy and Block; coupled, the turn's first two Cinders to burn are energy", () => {
     const ended = (card: Named) => playCard(ride({ hand: [card, "cinder", "cinder"], energy: 1 }), 0);
     expect(ended("burnt_ends")).toMatchObject({ energy: 3, block: 12, cinders: 0 });
     expect(ended("burnt_ends+")).toMatchObject({ energy: 3, block: 18, cinders: 0 });
@@ -121,7 +122,7 @@ describe("the Ash cards", () => {
     }
   });
 
-  it("Ashes to Ashes: three Cinders and every other in hand burn at every foe; coupled, each that burns does", () => {
+  it("Ashes to Ashes: three Cinders and every other she has burn at every foe; coupled, each that burns does", () => {
     const burned = (card: Named) => playCard(ride({ hand: [card, "cinder"], foes: 2 }), 0);
     expect(burned("ashes_to_ashes")).toMatchObject({ each: [4 * 5, 4 * 5], cinders: 0 });
     expect(burned("ashes_to_ashes+").each).toEqual([4 * 8, 4 * 8]);
@@ -137,7 +138,7 @@ describe("the Ash cards", () => {
       const f = ride({ cars: [...cars, card] });
       expect([end(f).dealt, end(f, ":hb").dealt]).toEqual([6, 6 + (1 + more) * 6]);
       // The second pass throws no more Cinders than the one would.
-      expect(end(f, ":hb").cinders).toBe(end(ride({ cars: [...cars, "brace"] }), ":hb").cinders);
+      expect(end(f, ":hb").pan).toBe(end(ride({ cars: [...cars, "brace"] }), ":hb").pan);
     }
   });
 

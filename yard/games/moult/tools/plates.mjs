@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cut, read, thing } from "./cut.mjs";
+import { cut, piece, read, thing } from "./cut.mjs";
 
 const CLIENT = join(dirname(fileURLToPath(import.meta.url)), "../client");
 const OUT = join(CLIENT, "pages/pictures"), TABLE = join(CLIENT, "pages/pictures.ts");
@@ -95,6 +95,15 @@ for (const [name, cuts] of Object.entries(STALL)) {
   mkdirSync(dirname(to), { recursive: true });
   convert(dealers, ...cuts, "-quality", "86", to);
   console.log(`stall/${name}`);
+}
+// What a picture of an event is taken apart into: its leaf lays each piece somewhere else (client/pages/leaves.ts).
+const PIECES = new URL("./pieces.json", import.meta.url);
+for (const [key, { from, ...how }] of Object.entries(JSON.parse(readFileSync(PIECES, "utf8")))) {
+  const sheet = join(root, `${from}.webp`), to = join(OUT, `${key}.webp`);
+  if (!existsSync(sheet) || (painted.has(key) && !newer(sheet, to) && !newer(PIECES, to))) continue;
+  const [x, y] = piece(read(sheet), how, to);
+  painted.add(key);
+  console.log(`${key}, from ${x} ${y} of its picture`);
 }
 const all = [];
 for (const kind of Object.keys(MAKE)) {

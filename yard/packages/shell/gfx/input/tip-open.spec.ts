@@ -8,6 +8,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
+import { onRaised, SELECTOR } from "../explain.ts";
 import { pressable } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -61,7 +62,9 @@ const anchors = (page: Page) =>
 
 for (const size of SIZES)
   test(`at ${size.width} by ${size.height}, a fight opening under a still pointer opens no tooltip; moving the pointer does`, async ({ page }) => {
-    test.setTimeout(120_000);
+    // A stage drawn in software makes each call to the page wait for a frame, up to a second of it on a busy machine, and a
+    // fight is opened five times here: at two minutes a game's last anchors were never reached.
+    test.setTimeout(300_000);
     await page.setViewportSize(size);
     await page.goto("index.html?hooks=1&motion=light");
     await page.waitForFunction(() => "__yard" in window);
@@ -94,10 +97,24 @@ for (const size of SIZES)
       await fightAtRest(page);
       await page.waitForTimeout(QUIET_MS);
       expect(await open(page), `a tooltip open over ${spot.title} with the pointer still since the run page`).toBeNull();
-      // The pointer moves on the anchor: its tooltip opens.
-      const under = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-tip]")?.getAttribute("data-tip") ?? null, spot);
+      const under = await page.evaluate(
+        ({ x, y, sel }) => {
+          const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-tip]") ?? null;
+          const kind = el?.matches(sel.word) === true ? "word" : "tip";
+          return el === null ? null : { title: el.getAttribute("data-tip"), kind, i: [...document.querySelectorAll(sel[kind])].indexOf(el) } as const;
+        },
+        { ...spot, sel: SELECTOR },
+      );
       if (under === null) continue;
+      // The pointer moves on the anchor: its tooltip opens. A card of the hand comes up large instead, and a word of it says
+      // itself there: the pointer goes on to that word, and its tooltip opens.
+      const shows = async (): Promise<string | null> => {
+        const raised = await onRaised(page, under);
+        if (raised !== null && raised.at === null) return under.title;
+        if (raised?.at != null) await page.mouse.move(raised.at.x, raised.at.y, { steps: 2 });
+        return open(page);
+      };
       await page.mouse.move(spot.x + 2, spot.y + 1, { steps: 2 });
-      await expect.poll(() => open(page), { message: `${under}'s tooltip once the pointer moves on it` }).toBe(under);
+      await expect.poll(shows, { message: `${under.title}'s tooltip once the pointer moves on it` }).toBe(under.title);
     }
   });

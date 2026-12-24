@@ -78,6 +78,15 @@ function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
   ctx.port.sendOff(helpers.map((f) => f.uid));
 }
 
+/** Whether a foe that moves `twice` moves again now: once a turn. Asked after each of its moves. */
+export function movesAgain(ctx: TrainCtx, foe: number): boolean {
+  const { used } = ctx.s.turn;
+  const key = `twice:${foe}`;
+  if (foeOwn(ctx, foe)?.twice !== true || used[key] !== undefined) return false;
+  used[key] = 1;
+  return true;
+}
+
 /** What `fight.notes` calls a foe whose kind's falls set something off, while it stands: "stood:coyote:101". */
 const STOOD = "stood:";
 
@@ -130,12 +139,15 @@ export function endsTheFight(ctx: TrainCtx): FoeView[] {
   });
 }
 
-/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength. `fallen`: the foes felled so far, by kind. */
+/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength, on her back carriage. `fallen`: the foes felled so far, by kind. */
 export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
   kinFell(ctx);
   if (ctx.port.health() <= 0) return;
   const then = fallen.flatMap((key) => ctx.foe(key)?.then ?? [])[0];
-  if (then !== undefined) ctx.port.strength(ctx.port.addFoe(then.foe, then.hp), then.strength ?? 0);
+  if (then === undefined) return;
+  const came = ctx.port.addFoe(then.foe, then.hp);
+  ctx.port.strength(came, then.strength ?? 0);
+  foeWordRow("board").does(ctx, { n: 0, by: came, car: "rear" });
 }
 
 /** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */

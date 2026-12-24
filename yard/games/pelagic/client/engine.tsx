@@ -28,6 +28,7 @@ import { strikeName } from "../mechanics/fall/payload.ts";
 import { unknownAt, waysHere } from "../mechanics/fall/gang.ts";
 import { advised, byHand, deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
+import { withPlus } from "../mechanics/fall/say.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
@@ -35,6 +36,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
+import { TRIAL } from "./trying.ts";
 import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
 import { NO_DRAFT, drafting, gangOf, goesByName, handUids, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
@@ -233,10 +235,10 @@ const followerName = (o: Observation, id: number): string => mechOf(o)?.fall.fol
 function strikeSaid(o: Observation, ref: StrikeRef): string {
   if (typeof ref === "string") return strikeName(ref);
   const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === ref) : undefined;
-  return e === undefined ? "a kin's strike" : `${e.cast ?? e.name}'s strike`;
+  return e === undefined ? "a small one's strike" : `${e.cast ?? e.name}'s strike`;
 }
 
-const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid)?.name : undefined) ?? "a card";
+const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.filter((h) => (h.uid as number) === uid).map((h) => withPlus(h.name, h.tier))[0] : undefined) ?? "a card";
 
 /** A client key's name, in the module's own verbs (mechanics/fall/payload.ts `name`), with no number of the workshop's. */
 function clientName(o: PgObs, k: ClientKey): string {
@@ -258,7 +260,7 @@ const foeName = (o: Observation, uid: number): string => {
   return e === undefined ? "a foe" : (e.cast ?? e.name);
 };
 /** A card she owns by its name: one in her hand, in a pile, or laid. */
-const cardName = (o: Observation, uid: number): string => o.run.deck.find((c) => (c.uid as number) === uid)?.name ?? "a card";
+const cardName = (o: Observation, uid: number): string => o.run.deck.filter((c) => (c.uid as number) === uid).map((c) => withPlus(c.name, c.tier))[0] ?? "a card";
 /** What a play or an Act names, by their names: " on Whisk and Bosun", " with Nip". */
 function thingsSaid(o: Observation, target: number | null, things: readonly Thing[]): string {
   const mine = things.filter((x) => x.t === "f").map((x) => followerName(o, x.id));
@@ -459,9 +461,10 @@ export const engine: Engine<Shape> = {
    * Regression (harness's check of runs carried over, 2026-12-23): a turn half planned came back with every follower at home.
    */
   migrateSave: (state) => {
-    const { inner: was, draft } = state as PgState;
+    const { inner: was, draft, undoable } = state as PgState;
     const inner = continueRetired(game, was);
-    return inner === null ? null : { ...held(inner), draft: redraft(draft, inner) };
+    // UNDO's steps are carried over too (the shell's game.ts), so what they took can still be put back (loops/carried.ts, 2026-12-24).
+    return inner === null ? null : { ...held(inner), draft: redraft(draft, inner), ...(undoable === undefined ? {} : { undoable }) };
   },
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),
@@ -501,6 +504,10 @@ export const engine: Engine<Shape> = {
   marks: (log, before) => coreMarks(game, packBlocks(log), before),
   // A run that opens on a fight: no step opens it, so the first observation says it.
   opening: (first) => coreOpening(first),
+  // A boss opened by the page's address (trying.ts): none till that part of the script is here.
+  get starts() {
+    return TRIAL.now().it?.BOSS_STARTS ?? {};
+  },
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,

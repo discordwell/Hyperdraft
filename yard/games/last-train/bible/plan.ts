@@ -33,7 +33,7 @@ export const PROMISES = [
   "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
   "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
-  "A highball's Cinders, one for every two carriages that ran in it, rounded up, are on top of the next draw. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+  "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
   "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",
@@ -58,19 +58,19 @@ export const PROMISES = [
  * every tier.
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
-  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bHeat or more, spend it all\b|\bfor each Heat you spend\b|\b(?:double|triple) your Heat\b/i,
+  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bHeat or more, spend it all\b|\bspend your Heat, up to \d+\b|\b(?:double|triple) your Heat\b/i,
   [SCALE_COUNTS.heatAhead]: "if the carriage ahead generated Heat this pass",
-  [SCALE_COUNTS.repeats]: /\bfor each repeat\b|\beach time (?:it|your front carriage) (?:repeats|has (?:repeated|activated)) this turn\b/i,
+  [SCALE_COUNTS.repeats]: /\bfor each (?:new )?repeat\b|\beach time (?:it|your front carriage) (?:repeats|has (?:repeated|activated)) this turn\b/i,
   [SCALE_COUNTS.drawnPast]: /\bfor each extra card drawn this turn\b|\bwhenever you draw an extra card\b/i,
   [SCALE_COUNTS.named]: "for each carriage a foe is going for",
-  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor (?:each|every) Cinder (?:in your hand|that has burned this fight)\b|\bwhenever a Cinder burns\b|\byou can play Cinders\b/i,
+  [SCALE_COUNTS.cinders]: /\bburn every Cinder you have\b|\bfor each Cinder (?:you have|burned this fight)\b|\bwhenever a Cinder burns\b|\byou can play Cinders\b/i,
   [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\b(?:double|triple) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
-  [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcard you play each turn\b|\bevery \w+ card you play in a turn\b/i,
-  [SCALE_COUNTS.heatMade]: /\bas much as your train generated\b|\bfor (?:each|every other) carriage that has generated Heat\b|\bfor each Heat generated this (?:pass|turn)\b/i,
-  [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b|\beach time (?:a|the) carriage (?:ahead )?hits a foe\b/i,
-  [SCALE_COUNTS.walls]: /\bfor each carriage that has gained you Block\b/i,
-  [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b/i,
-  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach time it was destroyed this fight\b|\bwhenever (?:a|another) carriage is destroyed\b|\bother carriage destroyed each turn\b/i,
+  [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcards? you play each turn\b|\bevery \w+ card you play in a turn\b/i,
+  [SCALE_COUNTS.heatMade]: /\bplus (?:twice )?what your train generated\b|\bfor (?:each|every other) carriage that generated Heat\b|\bfor each Heat generated this (?:pass|turn)\b/i,
+  [SCALE_COUNTS.hits]: /\bfor each carriage that did damage\b|\bwhenever a carriage deals damage\b|\beach time (?:a|the) carriage (?:ahead )?hits a foe\b/i,
+  [SCALE_COUNTS.walls]: /\bfor each carriage that gained you Block\b/i,
+  [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b|\bgains (?:a cow|\d+ cows)\b/i,
+  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach carriage destroyed since last turn generates\b|\beach time it's destroyed\b|\bwhen(?:ever)? (?:a|another) carriage is destroyed\b/i,
   [SCALE_COUNTS.cars]: /\bfor each loaded carriage\b|\bfor each colour\b/i,
   [SCALE_COUNTS.laid]: /\bfor each (?:other )?card you've laid this turn\b|\bwhenever you couple (?:a|another) card\b/i,
   [SCALE_COUNTS.hand]: /\bfor each (?:other )?card in your hand\b|\bdiscard your hand\b.*\bthat many cards\b/i,
@@ -106,7 +106,7 @@ export const plan: Plan = {
   // Section 7: four systems that multiply.
   growth: [
     "the deck: cards taken, bought and removed, each a better carriage than a starter",
-    "tiers: Water raises a card a tier, both faces",
+    "tiers: a station raises a card a tier, both faces",
     "the train's length: one carriage a Pick-up, three to eight",
     "fittings: bolted on the locomotive, the caboose or a carriage",
   ],

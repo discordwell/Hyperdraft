@@ -3,6 +3,7 @@
 // did from the same start on the same build. Then its turns: what was taken back, what took long, cards left, turns in
 // which nothing could be done, the same thing again and again. Only what the run and the rows say: no advice, no guess at why.
 
+import { quietTurns } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 import type { OwnFacts, Pause, RunFacts, Unplayed, Where } from "./run-facts.ts";
 import type { TurnFacts, TurnsRead } from "./run-turns.ts";
@@ -119,6 +120,7 @@ function fights(f: RunFacts, beside: readonly Beside[]): string[] {
   const played = beside.flatMap((b) => ("row" in b ? [b] : []));
   const lost = (x: { readonly hpIn: number; readonly hpOut: number }): string => String(Math.max(0, x.hpIn - x.hpOut));
   const tier: Readonly<Record<string, string>> = { elite: " (hard)", boss: " (boss)" };
+  const quiet = (x: Parameters<typeof quietTurns>[0]): string => (quietTurns(x) === null ? "" : `, ${quietTurns(x)} quiet`);
   const rows = mine.map((x, i) => {
     // A fight met twice in an act is set beside the other's second.
     const again = mine.slice(0, i).filter((y) => y.case === x.case && y.act === x.act).length;
@@ -126,15 +128,16 @@ function fights(f: RunFacts, beside: readonly Beside[]): string[] {
       `${x.act}, ${x.day}`,
       `${x.name}${tier[x.tier] ?? ""}`,
       `${x.hpIn} to ${x.hpOut} of ${x.maxHp}${x.won ? "" : x.hpOut === 0 ? ", lost" : ", left"}`,
-      String(x.turns),
+      `${x.turns}${quiet(x)}`,
       f.playedMs === null ? "" : timeText(f.fightMs[i] ?? 0),
       ...played.map((b) => {
         const same = b.row.fights.filter((y) => y.case === x.case && y.act === x.act)[again];
-        return same === undefined ? "not met" : `${lost(same)}${same.won ? "" : ", lost"}`;
+        return same === undefined ? "not met" : `${lost(same)}${same.won ? "" : ", lost"}${quiet(same) === "" ? "" : ` (${plural(same.turns, "turn")}${quiet(same)})`}`;
       }),
     ];
   });
-  return table(["Act, day", "Fight", "Health", "Turns", "Time", ...played.map((b) => `Lost by ${b.name}`)], rows);
+  const said = [...mine, ...played.flatMap((b) => b.row.fights)].some((x) => quietTurns(x) !== null);
+  return [...table(["Act, day", "Fight", "Health", "Turns", "Time", ...played.map((b) => `Lost by ${b.name}`)], rows), ...(said ? ["", "Quiet: the turns of a fight won that came after the last health was lost in it."] : [])];
 }
 
 /** Each name once, with how often it came: "Rope (3 times)". */

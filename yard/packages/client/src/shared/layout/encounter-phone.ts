@@ -10,7 +10,7 @@
 // - the figures, their plates and the picture take everything between.
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
-import type { EncounterCounts, EncounterLayout } from "./encounter.ts";
+import type { ChipSlot, EncounterCounts, EncounterLayout } from "./encounter.ts";
 import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, PAYS, ROW_CLEAR, SCENE_MIN, SLIP, enemyCentres, favorRects, laneBubbles, lieOver, slipTall, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
@@ -21,8 +21,14 @@ import { skin } from "../theme/skin.ts";
 
 /** The phone's encounter sizes, in design (= CSS) pixels. */
 export const PHONE_ENC = {
-  /** A hand tab's height and the bottom row's: a finger's press and a name in two lines. */
+  /** The bottom row's height, and a hand tab's under its picture: a finger's press and a name in two lines. */
   row: 48,
+  /**
+   * How much of its picture a hand tab shows over its name: of a screen's height over `from` its half, which the figures
+   * give up, at most `most`, and none where it is less than `least`. Asked for by the owner of every game, 2026-12-23:
+   * what stays in sight of each card is "cost, name, picture".
+   */
+  picture: { from: 340, least: 10, most: 24 },
   /** The room under the bottom row and round the screen's edge. */
   edge: 6,
   /** END TURN's width: the biggest press on the screen, under the right thumb. */
@@ -31,8 +37,8 @@ export const PHONE_ENC = {
   slot: { w: 44, h: 48 },
   /** The left column's width: the energy burst and the piles, each a press. */
   column: 56,
-  /** At the top right: the first thing he keeps, how many there are, and the three tabs. */
-  bar: 214,
+  /** At the top right: the first thing he keeps, how many there are, and the corner's four signs. */
+  bar: 256,
   /**
    * What the last act's kit adds to the bar: four slots and their gaps. Regression (unit hermark-phone, mend r1): in
    * act 3 the bar ran 66 px left of its 300 (more with ten relics), its Relics over the band's optional-step press.
@@ -152,8 +158,10 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   // One row of tabs while each is a press wide; a bigger hand takes a second row over the first, each a press tall.
   const perRow = Math.max(1, Math.floor((handW + TAB_GAP) / (PHONE.tap + TAB_GAP)));
   const rows = c.hand > perRow ? 2 : 1;
-  const tabH = rows === 1 ? E.row : PHONE.tap;
-  const handY = rows === 1 ? rowY : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
+  const spare = Math.min(E.picture.most, Math.floor((H_ - E.picture.from) / 2));
+  const shown = rows === 1 && spare >= E.picture.least ? spare : 0;
+  const tabH = rows === 1 ? E.row + shown : PHONE.tap;
+  const handY = rows === 1 ? rowY - shown : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
   const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];
@@ -223,16 +231,23 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const scene = rect(gap.from + (gap.to - gap.from - sceneW) / 2, laneY, sceneW, laneH);
   const midStage = rect(gap.from, below, Math.max(0, gap.to - gap.from), tableTop - below);
 
-  // Each figure's chips over its own head, in its slot's stretch; a head that rises to the strip has them beside it.
-  const spans = laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
+  // Each figure's chips over its own head, in its slot's stretch, a head's too that rises to the strip where there is a
+  // chip's height under the run bar; else, or where the file's panel stands over it, beside it. Regression (2026-12-24):
+  // at the Lamplighters' Round the third man's chips stood beside his head, on the second man's.
+  const topAt = enemyFeet.map((p, i) => p.y - enemyDrawn[i]! * (1 + skin.motion.breathScale));
+  const overHead = heads.map((h, i) => h !== null && topAt[i]! - GAP - CHIP_H * u >= bottom(runBar) + GAP);
+  const lane = (inLane: (i: number) => boolean) => laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null || !inLane(i) ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
+  const spans = lane((i) => !overHead[i]);
+  const crowded = lane(() => true);
   const laneFoot = laneY + laneH;
-  const chips = spans.map((sp, i) => {
+  const chips = spans.map((sp, i): ChipSlot => {
     const head = heads[i];
     const over = enemyFeet[i]!.x;
-    const top = enemyFeet[i]!.y - enemyDrawn[i]! * (1 + skin.motion.breathScale);
-    const at = { x: sp.from, w: sp.to - sp.from, over };
-    if (head === null || head === undefined) return { ...at, foot: Math.max(laneFoot, top - GAP), align: "centre" as const };
-    return { ...at, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? ("end" as const) : ("start" as const) };
+    const slot = { x: sp.from, w: sp.to - sp.from, over };
+    if (head === null || head === undefined) return { ...slot, foot: Math.max(laneFoot, topAt[i]! - GAP), align: "centre" };
+    const by = crowded[i]!;
+    const beside: ChipSlot = { x: by.from, w: by.to - by.from, over, foot: laneFoot, align: by.to <= head.x + 1e-9 ? "end" : "start" };
+    return overHead[i] ? { ...slot, foot: topAt[i]! - GAP, align: "centre", beside } : beside;
   });
   const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);

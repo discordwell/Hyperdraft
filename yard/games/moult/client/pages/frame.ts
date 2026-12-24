@@ -14,13 +14,15 @@ export type Frame = { readonly phone: boolean; /** A pixel of the drawing in px 
 /** What the book's edge takes of a phone. */
 export const PHONE_EDGE = PHONE.edge;
 
-/** Deck and map are large and high, where one goes often; the rules and the settings small and low, and clear of the corner, where a page has its way on and the fight its End turn. */
-const TABS: Readonly<Record<Tab, Cut>> = { deck: { top: 72, w: 66, h: 126 }, map: { top: 210, w: 60, h: 112 }, rules: { top: 664, w: 57, h: 78 }, settings: { top: 752, w: 69, h: 72 } };
-/** On a phone the corner under them is the right thumb's: End turn stands there, and the way on. */
+/** From the corner down in the order every game has: deck, map, rules, settings (the owner, 2026-12-24). The first two are large, where one goes often. */
+const TABS: Readonly<Record<Exclude<Tab, "undo">, Cut>> = { deck: { top: 14, w: 66, h: 126 }, map: { top: 150, w: 60, h: 112 }, rules: { top: 272, w: 57, h: 78 }, settings: { top: 360, w: 69, h: 72 } };
+/** The way back stands apart from them, at the foot of the edge: so far from the bottom, so far out and so high. */
+const UNDO = { up: 128, w: 66, h: 92 }, UNDO_PHONE = { up: 78, w: 45, h: 66 };
+/** On a phone the corner under them is the right thumb's: End turn stands there, and the way back. */
 const THUMB = 116, TAP = 44;
 function phoneTabs(h: number): Frame["tabs"] {
   const spare = Math.max(0, Math.min(66, h - THUMB - 4 * TAP - 4 * 5)), deck = Math.round(TAP + spare * 0.52), map = Math.round(TAP + spare * 0.36), rules = Math.round(TAP + spare * 0.08);
-  return { deck: { top: 5, w: 45, h: deck }, map: { top: 10 + deck, w: 43, h: map }, rules: { top: 15 + deck + map, w: 41, h: rules }, settings: { top: 20 + deck + map + rules, w: 43, h: TAP } };
+  return { deck: { top: 5, w: 45, h: deck }, map: { top: 10 + deck, w: 43, h: map }, rules: { top: 15 + deck + map, w: 41, h: rules }, settings: { top: 20 + deck + map + rules, w: 43, h: TAP }, undo: { ...UNDO_PHONE, top: h - UNDO_PHONE.up } };
 }
 
 const frames = new WeakMap<DesignBox, Frame>();
@@ -30,9 +32,7 @@ export function frameOf(box: DesignBox): Frame {
   const { w, h } = box.size, phone = box.form === "phone", k = phone ? 1 : Math.min(w / 1728, h / 934), d = phone ? PHONE : DESK;
   const px = (n: number): number => Math.round(n * k), margin = px(d.margin), edge = px(d.edge), head = px(d.head);
   const cut = (c: Cut): Cut => ({ top: px(c.top), w: px(c.w), h: px(c.h) });
-  // The two at the foot stand at the foot of a page of any height.
-  const low = (c: Cut): Cut => ({ ...cut(c), top: h - px(934 - c.top) });
-  const of: Frame = { phone, k, margin, edge, head, leaves: px(d.leaves), board: px(d.board), leaf: { x: margin, y: head, w: w - margin - edge, h: h - head }, tabs: phone ? phoneTabs(h) : { deck: cut(TABS.deck), map: cut(TABS.map), rules: low(TABS.rules), settings: low(TABS.settings) } };
+  const of: Frame = { phone, k, margin, edge, head, leaves: px(d.leaves), board: px(d.board), leaf: { x: margin, y: head, w: w - margin - edge, h: h - head }, tabs: phone ? phoneTabs(h) : { deck: cut(TABS.deck), map: cut(TABS.map), rules: cut(TABS.rules), settings: cut(TABS.settings), undo: { top: h - px(UNDO.up), w: px(UNDO.w), h: px(UNDO.h) } } };
   frames.set(box, of);
   return of;
 }

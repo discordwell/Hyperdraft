@@ -13,11 +13,13 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
+import { fightId } from "../../content/fights.ts";
 import { kinKey } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS, KIN, hunterOf } from "../../content/keys.ts";
+import { KIN, MET, hunterOf } from "../../content/keys.ts";
+import { OWN_PAGES } from "../../content/own-pages.ts";
 import { idOf, wholeCost } from "../../mechanics/fall/data.ts";
-import { foe, ruleSaid } from "../../wiki/foes.ts";
+import { foe, ruleSaid, wayOf } from "../../wiki/foes.ts";
 import { terms as given } from "../../wiki/terms.ts";
 import { coloursOf, headOf, printedFaceOf } from "../cards.tsx";
 import { depthName } from "../run-said.ts";
@@ -30,7 +32,7 @@ import { GROUPS, SIGNS_OF } from "./signs.ts";
 import type { Drawer } from "../lore.tsx";
 import { WATER } from "./style.ts";
 
-const Group = (props: { readonly name: string; readonly mark?: ReactNode; readonly children: ReactNode }) => (
+export const Group = (props: { readonly name: string; readonly mark?: ReactNode; readonly children: ReactNode }) => (
   <section data-lore-group="">
     <h3>{props.mark}{props.name}</h3>
     <div data-lore-grid="">{props.children}</div>
@@ -39,7 +41,8 @@ const Group = (props: { readonly name: string; readonly mark?: ReactNode; readon
 
 // ---- the signs, and the words that have none --------------------------------------------------------------------------------
 
-const OWN = new Map((given.pages ?? []).map((p) => [THING.rule(p.id), { name: p.title, says: p.text.split("\n")[0]! }]));
+/** Not the terms' own `pages`: a built page's terms come without them, and the sign of her health had no name (2026-12-23). */
+const OWN = new Map(OWN_PAGES.map((p) => [THING.rule(p.id), { name: p.title, says: p.text.split("\n")[0]! }]));
 /** The words of the game. A sign of a word that nothing in the game uses now has no place here either (mechanics/fall/words.ts `idleRules`). */
 const WORDS = given.terms.map((t) => termPage(t.id));
 /** What a page of the words is called, and its first line. A term that takes a number is named without it. */
@@ -48,7 +51,7 @@ function useSaid(page: string): { readonly name: string; readonly says: string }
   return OWN.get(page) ?? { name: term?.name.replace(/ N\b/, "") ?? "", says: term?.short ?? "" };
 }
 
-function SignCell(props: { readonly sign: Sign; readonly size: number }) {
+export function SignCell(props: { readonly sign: Sign; readonly size: number }) {
   const { sign } = props;
   const page = useSaid(sign.page);
   const [name, says] = [sign.name ?? page.name, sign.says ?? page.says];
@@ -83,15 +86,15 @@ export function Signs(props: WikiIndex) {
 type Act = 1 | 2 | 3;
 const HUNTS = ([1, 2, 3] as const).map((act) => ({
   act,
-  hunters: FIGHTS.filter((f) => f.act === act && f.tier !== "boss").map((f) => idOf(hunterOf(f.key))),
-  bosses: FIGHTS.filter((f) => f.act === act && f.tier === "boss").map((f) => idOf(hunterOf(f.key))),
+  hunters: MET.filter((f) => f.act === act && f.tier !== "boss").map((f) => idOf(hunterOf(f.key))),
+  bosses: MET.filter((f) => f.act === act && f.tier === "boss").map((f) => idOf(hunterOf(f.key))),
   kin: KIN.map((k) => idOf(kinKey(k, act))).filter((id) => foe(id) !== null),
 }));
 
-function FoeCell(props: { readonly id: string; readonly act: Act; readonly kind: "foe" | "kin"; readonly met: boolean }) {
+export function FoeCell(props: { readonly id: string; readonly act: Act; readonly kind: "foe" | "kin"; readonly met: boolean }) {
   const { id, act, kind, met } = props;
   const page = THING.foe(id);
-  const name = game.content.enemies[id as keyof typeof game.content.enemies]!.name;
+  const name = wayOf(id) ?? game.content.enemies[id as keyof typeof game.content.enemies]!.name;
   const tip = useTip(met ? { title: name, line: ruleSaid(id) ?? foe(id)!.line } : { title: "Not met yet", line: "Its name and its page are here once you have met it." }, met ? { page, acts: true } : {});
   const picture = <span data-lore-water="" aria-hidden="true" style={{ background: WATER[act] }}><Art artKey={ART.foe(id)} w={kind === "foe" ? 190 : 100} h={kind === "foe" ? 118 : 66} fit="contain" /></span>;
   return met ? <Cell kind={kind} name={name} page={page} tip={tip}>{picture}</Cell> : <span {...tip} role="img" aria-label="Not met yet" data-lore-cell={kind} data-lore-dark="">{picture}</span>;
@@ -142,6 +145,9 @@ export const Cards = () => (
 /** How each came to be hers, as its page says it too. */
 export const RARITIES = { common: "Common", uncommon: "Uncommon", rare: "Rare", boss: "From a boss" } as const;
 
+/** The boss that has it, of those a run can meet. */
+export const bossWith = ({ place }: RelicDef) => (place?.at === "case" ? MET.find((f) => place.cases.includes(fightId(f.key))) : undefined);
+
 function KeepsakeCell(props: { readonly relic: RelicDef }) {
   const { relic } = props;
   const page = THING.relic(relic.id);
@@ -153,7 +159,7 @@ export const Keepsakes = () => (
   <>
     {(Object.keys(RARITIES) as (keyof typeof RARITIES)[]).map((rarity) => (
       <Group key={rarity} name={RARITIES[rarity]}>
-        {Object.values(game.content.relics).filter((r) => r.rarity === rarity).map((r) => <KeepsakeCell key={r.id} relic={r} />)}
+        {Object.values(game.content.relics).filter((r) => r.rarity === rarity && (r.rarity !== "boss" || bossWith(r) !== undefined)).map((r) => <KeepsakeCell key={r.id} relic={r} />)}
       </Group>
     ))}
   </>

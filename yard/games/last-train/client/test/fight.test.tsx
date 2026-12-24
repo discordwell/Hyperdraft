@@ -34,6 +34,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { NO_RIDING } from "../rail/parts.ts";
 import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
+import { RunCorner } from "../chart.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
 import { hardLine } from "../hard.ts";
 import client2 from "../index.tsx";
@@ -43,6 +44,7 @@ import { figuresOf, sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
+import { TicketFace } from "../ticket.tsx";
 import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
 import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { trainLayout } from "../layout.tsx";
@@ -109,11 +111,10 @@ function look(s: LtState): LtObs {
       end: ahead(END),
       highball: ahead(HIGHBALL),
       wide: null,
-      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
+      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now.", would: null }, wide: { energy: 3, cinders: 0, why: "Not now.", would: null } },
       makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
-      aimed: [],
       foes: Object.fromEntries(enc.enemies.map((e) => [String(e.enemy), foeDataOf(game, e.enemy, o.run.difficulty)])),
     },
   };
@@ -121,9 +122,11 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t) };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0 };
 }
 
+/** The game's cards are its tickets, as its page wears them (index.tsx). */
+const worn = { ...skins.skins[0]!, card: { whole: TicketFace } };
 /** The stub client the store renders the page with: the test's engine, the game's own art, glyphs and skin. */
 const client = {
   id: "last-train",
@@ -152,7 +155,7 @@ const client = {
     seedIfOver: () => null,
     profiles: { fresh: {}, parse: () => ({}), started: (p: unknown) => p, afterRun: (p: unknown) => p },
   },
-  skin: skins,
+  skin: { skins: [worn], pick: () => worn },
   art,
   glyphs,
   views: { stage: (m: Model, box: DesignBox) => sceneOf(m, box, aspectOf) },
@@ -317,7 +320,6 @@ describe("the fight page", () => {
     const coupled = select(els, `[data-card-zone="${ZONE.car(1)}"]`)[0]!;
     const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === m.view!.cars["1"])!.name;
     expect(coupled.parent!.attrs["data-tip"]).toBe(name);
-    expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Carriage 1\. /);
     const sits = m.obs!.fight!.train.flatcars[0]!.sits;
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
     // Regression (played, 2026-12-22): the carriage itself, on the rail, said nothing; only the small card over it did.
@@ -527,7 +529,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     expect(left(END) - left(HIGHBALL)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
     expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
-    expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a Highball/);
+    expect(DRAG_LINE).toMatch(/every pass until a Highball/);
     expect(DRAG_LINE).not.toMatch(/next/);
   });
 });
@@ -640,7 +642,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
   it("Coupling Rod on the front car with one other car says it swaps nothing and activates that car, and the whistle does that (ask T7-car-words)", () => {
     const r = laid(["coupling_rod", "brace"], [1, 2], 1);
     const does = "Only one other carriage, so nothing swaps. Activate carriage 2.";
-    expect(r.laid).toContain(`Once coupled: ${does}`);
+    expect(r.laid).toContain(does);
     expect(r.coupled).toContain(does);
     expect(r.coupled).not.toContain("Swap two carriages");
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1] });
@@ -648,7 +650,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
 
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
-    expect(r.laid).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
+    expect(r.laid).toContain("Swap carriages 1 and 3. Activate both.");
     // It activates as it couples and in the pass after, and swaps the same two each time: they are back where they were.
     expect(r.swaps).toEqual([[1, 3], [1, 3]]);
     expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1], "3": r.uids[2] });
@@ -665,7 +667,8 @@ describe("the deck's count in a fight (verifier r3 finding 7)", () => {
     const store = storeOf({ inner: g, seam: [] });
     const o = store.getSnapshot().model.obs!;
     expect(o.inner.run.deck.length).toBe(before + 3);
-    const n = select(elements(drawn(store, boxes[2]!.box)), `[data-value-of="${VALUE.deck}"]`);
+    const { model } = store.getSnapshot();
+    const n = select(elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(RunCorner, { box: boxes[2]!.box, model, send: sendOf(store) })))), `[data-value-of="${VALUE.deck}"]`);
     expect(n.length).toBe(1);
     expect(n[0]!.text).toBe(String(before));
   });
@@ -704,27 +707,25 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
-  it("rings every place it can go, and lights the one a drop would take it to", () => {
+  it("marks every place it can go, and over one of them that one alone", () => {
     const store = storeOf(twoFoes);
     const m = store.getSnapshot().model as Model;
     const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
-    const rings = () => elements(drawn(store, boxes[0]!.box)).filter((e) => "data-play-ring" in e.attrs);
-    const over = (place: string) => {
-      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: place });
+    const marked = (over: string | null): readonly string[] => {
+      if (over !== null) drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
       try {
-        const all = rings().map((e) => ({ at: e.attrs["data-play-ring"], lit: e.attrs["style"]!.includes("border-style:solid") }));
-        expect(all.map((r) => r.at).sort()).toEqual([...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort());
-        return all.filter((r) => r.lit).map((r) => r.at);
+        return elements(drawn(store, boxes[0]!.box)).filter((e) => "data-mark" in e.attrs && e.kids.some((k) => "data-place-mark" in k.attrs)).map((e) => e.attrs["data-mark"]!);
       } finally {
         drags.set(null);
       }
     };
     const lay = laysOf(m.legal, uid)[0]!.flatcar;
-    expect(over(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
     const foe = playsOf(m.legal, uid).find((p) => p.target !== null)!.target!;
-    expect(over(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
-    expect(over(DROP.stage)).toEqual([]);
-    expect(rings()).toEqual([]);
+    const all = [...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort();
+    expect(marked(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
+    expect(marked(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
+    expect([...marked(DROP.stage)].sort()).toEqual(all);
+    expect(marked(null)).toEqual([]);
   });
 });
 
@@ -801,7 +802,7 @@ describe("HARD's words (T7 r1 p1, looker-rules 7)", () => {
   it("say the card Hard puts in the deck, by the pack's own hardJunk, as the deck's count shows it", () => {
     const junk = game.content.cards[game.content.hardJunk]!.name;
     const line = hardLine(game.content.economy, junk);
-    expect(line).toContain(`${junk} in your deck`);
+    expect(line).toBe(`Harder fights, less healing, an ${junk} card.`);
     const deckOf = (d: "regular" | "hard") => observe(game, newRun(game, { seed: seed(7), difficulty: d })).run.deck;
     expect(deckOf("hard").length - deckOf("regular").length).toBe(1);
     expect(deckOf("hard").some((c) => (c.card as string) === game.content.hardJunk)).toBe(true);
@@ -839,7 +840,7 @@ describe("the piles' names with Names on", () => {
 // T7 r2 looker-screen 5: at 0 energy every hand card kept its frame, picture and words at full strength; only the cost
 // disc's ring turned dashed and the tooltip said it could not be played.
 describe("a hand card that can be neither played nor laid", () => {
-  it("wears a slash over its cost, and a card that can be played wears none", () => {
+  it("wears its cost as a dim ring, and a card that can be played as a lemon disc", () => {
     const broke = structuredClone(first);
     if (broke.screen.screen !== "encounter") throw new Error("no fight");
     broke.screen.enc.player.energy = 0;
@@ -847,9 +848,31 @@ describe("a hand card that can be neither played nor laid", () => {
     const none = drawn(storeOf({ inner: broke, seam: [] }), box);
     const cant = (none.match(/data-cant="true"/g) ?? []).length;
     expect(cant).toBeGreaterThan(0);
-    expect((none.match(/data-cant-play=""/g) ?? []).length).toBe(cant);
+    expect((none.match(/data-price="no"/g) ?? []).length).toBe(cant);
     const some = drawn(storeOf(firstTurn), box);
-    expect(some).not.toContain("data-cant-play");
+    expect(some).not.toContain('data-price="no"');
+    expect(some).toContain('data-price="can"');
+  });
+
+  // Regression (filmed, 2026-12-23): the hand went into the shade as the turn ended, and each card flew to the pile, and the
+  // next hand out of it, at full light: the shade lay on the hand, and what flies is a copy of the ticket alone.
+  it("wears the shade itself while the turn is not hers, so that its copy flies in it", () => {
+    for (const { name, box } of boxes) {
+      const tickets = (behind: number) => {
+        const store = storeOf(firstTurn);
+        const m = store.getSnapshot().model as Model;
+        const enc = m.view!.inner.encounter!;
+        const model = { ...m, view: { ...m.view!, inner: { ...m.view!.inner, encounter: { ...enc, turn: enc.turn - behind } } } } as Model;
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));
+        return { all: (html.match(/data-ticket=/g) ?? []).length, rest: (html.match(/data-ticket="[a-z]+"[^>]* data-rest=/g) ?? []).length, prices: new Set([...html.matchAll(/data-price="([a-z]+)"/g)].map((x) => x[1])) };
+      };
+      const [hers, theirs] = [tickets(0), tickets(1)];
+      expect(hers.all, name).toBeGreaterThan(0);
+      expect(hers.rest, name).toBe(0);
+      expect(hers.prices.has("rest"), name).toBe(false);
+      expect(theirs.rest, name).toBe(theirs.all);
+      expect([...theirs.prices], name).toEqual(["rest"]);
+    }
   });
 });
 

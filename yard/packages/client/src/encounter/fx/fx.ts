@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -56,6 +56,8 @@ export type Item =
   | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number }
   /** What a blow took, `size` px high, from the place it struck (`starts`, known once the stage has drawn its mark) to where it is read (`at`); `his`: Augie's own; `blocked`: a shield where it was stopped, which stays there. */
   | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
+  /** Block on its way from one to the other: from `starts`, to the shield on the plate of `who`, which counts it as it lands. */
+  | { readonly kind: "shield"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly starts: Point; to: Rect; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
 
@@ -151,6 +153,22 @@ export function tokenAt(it: Extract<Item, { readonly kind: "token" }>, t: number
   return { t, r: around({ x: at(f.from.x, f.by.x, on.x), y: at(f.from.y, f.by.y, on.y) }, size, size) };
 }
 
+const unitOf = (u: UnitRef): "augie" | number => (u.unit === "player" ? "augie" : u.uid);
+
+/** A shield on its way, as tall as this where it sets out. */
+const SHIELD = 62;
+
+/** Where a shield on its way is, and how tall: up off the one it leaves, over, and small into the plate it is for. */
+export function shieldAt(it: Extract<Item, { readonly kind: "shield" }>, t: number): { readonly at: Point; readonly size: number } {
+  const f = Math.min(1, Math.max(0, (t - it.from) / Math.max(1, it.until - it.from)));
+  const s = f * f * (3 - 2 * f);
+  // The rest of a plate that has no shield yet is not its mark: its left end is.
+  const w = Math.min(it.to.w, it.to.h);
+  const to = { x: it.to.x + w / 2, y: it.to.y + it.to.h / 2 };
+  const rises = Math.min(120, Math.abs(to.x - it.starts.x) * 0.2);
+  return { at: { x: it.starts.x + (to.x - it.starts.x) * s, y: it.starts.y + (to.y - it.starts.y) * s - rises * 4 * f * (1 - f) }, size: SHIELD + (w - SHIELD) * s * s };
+}
+
 export function center(r: Rect): Point {
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 }
@@ -231,6 +249,8 @@ export class EncounterFx {
   private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null } | null = null;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
   readonly spending = new Set<CardUid>();
+  /** Whose last Block went to somebody else (`wentOver`). */
+  private readonly over = new Set<"augie" | number>();
   /** The cards played and in Augie's hand, by uid. */
   private readonly resolving = new Set<CardUid>();
   readonly seen: Seen = { temporary: new Set(), rewritten: new Set() };
@@ -307,6 +327,23 @@ export class EncounterFx {
   arrival(uid: CardUid): Arrival | null {
     const a = this.arrivals.get(uid);
     return a === undefined || this.now() >= a.t1 ? null : a;
+  }
+
+  /** How much of the Block of `who` is still on its way to him. */
+  inAir(who: "augie" | number): number {
+    const t = this.now();
+    return this.items.reduce((n, it) => n + (it.kind === "shield" && it.who === who && it.until > t ? it.n : 0), 0);
+  }
+
+  /** Whether the last Block `who` lost went to somebody else: it leaves his plate whole, and does not drop off it. */
+  wentOver(who: "augie" | number): boolean {
+    return this.over.has(who);
+  }
+
+  /** Where the shield on a plate lies, or will lie as it lands; the plate where neither is drawn. */
+  private shieldOf(who: "augie" | number): Rect | null {
+    const plate = who === "augie" ? "[data-region=player-plate]" : `[data-enemy-uid="${who}"]`;
+    return this.found([`${plate} [${who === "augie" ? "data-block" : "data-enemy-block"}]`, `${plate} [data-shield-comes]`, plate]);
   }
 
   /** Rings of `step` whose tokens are still flying: drawn empty until each lands. */
@@ -477,6 +514,8 @@ export class EncounterFx {
       for (const it of this.items) {
         const hand = it.kind === "card" && it.toHand === true ? this.inHand() : null;
         if (hand !== null && it.kind === "card") it.keys[it.keys.length - 1] = { ...it.keys[it.keys.length - 1]!, r: hand };
+        // The plate makes room for a shield a frame after it sets out.
+        if (it.kind === "shield") it.to = this.shieldOf(it.who) ?? it.to;
         // The mark of a blow is drawn a frame after its number begins.
         const struck = it.kind === "loss" && (it.his || it.blocked) && t - it.from < MARKED ? (stageReach(this.store).get()?.struck(it.who) ?? null) : null;
         if (struck !== null && it.kind === "loss") {
@@ -542,6 +581,7 @@ export class EncounterFx {
       this.seen.rewritten.clear();
     } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
     else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
+    else if (e.e === "block") this.over[e.to === undefined ? "delete" : "add"](unitOf(e.unit));
     else if (e.e === "held") {
       // What went in (held now) or came out (placed as a beat opens): the difference between the tray and its new state.
       const [more, less] = e.added > 0 ? [{ symbols: e.symbols, wilds: e.wilds }, this.tray] : [this.tray, { symbols: e.symbols, wilds: e.wilds }];
@@ -752,10 +792,10 @@ export class EncounterFx {
         return;
       }
       case "junk": {
-        const card = this.store.game.content.cards[req.card];
-        const at = card?.type === "junk" ? this.locate("[data-region=player-plate]") : null;
-        if (card === undefined || at === null) return;
-        this.items.push({ kind: "pop", id: this.id("pop"), text: `+ ${card.name.toUpperCase()}`, at: { x: at.x + at.w / 2, y: at.y + at.h * 0.3 }, from: t0, until: t0 + 1200, dir: "up" });
+        const junk = this.store.game.content.cards[req.card];
+        const at = junk?.type === "junk" ? this.locate("[data-region=player-plate]") : null;
+        if (junk === undefined || at === null) return;
+        this.items.push({ kind: "pop", id: this.id("pop"), text: `+ ${junk.name.toUpperCase()}`, at: { x: at.x + at.w / 2, y: at.y + at.h * 0.3 }, from: t0, until: t0 + 1200, dir: "up" });
         return;
       }
       case "loss": {
@@ -778,6 +818,16 @@ export class EncounterFx {
         }
         const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + LOSS.rise };
         this.items.push({ kind: "loss", id: this.id("loss"), who, n: req.n, size, blocked: req.blocked, his, starts, at, from: t0, until: t0 + (over ? LOSS.his : LOSS.up) + LOSS.stays + LOSS.goes });
+        return;
+      }
+      case "shield": {
+        const [from, who] = [unitOf(req.from), unitOf(req.to)];
+        const to = this.shieldOf(who);
+        // Yours leaves your chest; his leaves his plate, where it stood.
+        const chest = from === "augie" ? stageReach(this.store).get()?.chest(from) : null;
+        const off = this.shieldOf(from);
+        if (to === null || off === null || this.still) return;
+        this.items.push({ kind: "shield", id: this.id("shield"), who, n: req.n, starts: chest ?? center(off), to, from: t0, until: t0 + dur });
         return;
       }
       case "closed": {

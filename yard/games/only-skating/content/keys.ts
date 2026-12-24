@@ -284,7 +284,8 @@ export const PART_KEYS = [
   "stamp_of_approval",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
-export const part = (k: PartKey): RelicId => relicId(k);
+const PARTS = new Map<PartKey, RelicId>(PART_KEYS.map((k) => [k, relicId(k)]));
+export const part = (k: PartKey): RelicId => PARTS.get(k)!;
 
 // ---- foes (sim7.py `F`; 4.1's parties) -------------------------------------------------------------------------------
 

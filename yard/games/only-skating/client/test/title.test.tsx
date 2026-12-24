@@ -6,10 +6,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { START_CONTROL } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
-import { askLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -27,7 +27,7 @@ function browser(storage: Kept = memoryStore()) {
   store.settleNow();
   const page = createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(TitleWords, { ride: (begin) => begin() }));
   /** The ways in their order, the lit one in brackets. */
-  const ways = (): string[] => [...renderToStaticMarkup(page).matchAll(/<button[^>]*\sdata-way="(\w+)"[^>]*>/g)].map(([tag, way]) => (tag!.includes("data-lit") ? `[${way!}]` : way!));
+  const ways = (): string[] => [...renderToStaticMarkup(page).matchAll(/<button[^>]*\sdata-control="([\w-]+)"[^>]*>/g)].flatMap(([tag, control]) => Object.entries(START_CONTROL).flatMap(([way, name]) => (name !== control ? [] : [tag.includes("data-lit") ? `[${way}]` : way])));
   return { store, clock, storage, page, ways, any: store as unknown as Store<GameShape> };
 }
 /** A browser in which a run on this difficulty was begun and left. */
@@ -63,7 +63,7 @@ describe("the ways to begin", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const { store, page } = browser();
       const title = await mounted(page);
-      await title.point("data-way", difficulty);
+      await title.point("data-control", START_CONTROL[difficulty]);
       await title.click();
       expect([store.getSnapshot().shell.screen, store.lastDifficulty]).toEqual(["game", difficulty]);
       expect(store.lesson()).toBeNull();
@@ -74,11 +74,11 @@ describe("the ways to begin", () => {
     const { store, page } = browser(over("hard"));
     store.openDeals(true);
     const title = await mounted(page);
-    await title.point("data-way", "hard");
+    await title.point("data-control", START_CONTROL.hard);
     await title.click();
     expect(store.getSnapshot().shell.screen).toBe("newRun");
     await title.after(() => store.send({ kind: "title" }));
-    await title.point("data-way", "regular");
+    await title.point("data-control", START_CONTROL.regular);
     await title.click();
     expect(store.getSnapshot().shell.screen).toBe("game");
   });
@@ -88,7 +88,7 @@ describe("REGULAR and HARD while a run is saved", () => {
   /** The title, HARD pressed once, and what the page says then. */
   async function asked() {
     const it = browser(begun("regular")), title = await mounted(it.page);
-    await title.point("data-way", "hard");
+    await title.point("data-control", START_CONTROL.hard);
     await title.click();
     const pass = (ms: number) => title.after(() => it.clock.advance(ms));
     const asks = (): boolean => title.says().includes("START ON HARD?");
@@ -140,7 +140,7 @@ describe("REGULAR and HARD while a run is saved", () => {
     writePast(storage, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
     writeLast(storage, client.ns, "regular");
     const { store, page } = browser(storage), title = await mounted(page);
-    await title.point("data-way", "regular");
+    await title.point("data-control", START_CONTROL.regular);
     await title.click();
     expect(store.getSnapshot().shell.screen).toBe("game");
   });
@@ -150,7 +150,7 @@ describe("the tutorial", () => {
   it("is left by Skip and by Escape at any moment of it, for the title with REGULAR lit", () => {
     for (const leaves of ["skip", "escape"] as const) {
       const { store, any, ways } = browser();
-      askLesson(any);
+      any.openTutorial();
       const said = store.lesson()!;
       expect(said.at).toBe(0);
       if (leaves === "skip") said.buttons.find((b) => b.is === "skip")!.go();

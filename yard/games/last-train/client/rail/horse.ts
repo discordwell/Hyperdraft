@@ -22,6 +22,8 @@ type Horse = {
   readonly tail: { readonly x: number; readonly size: number };
   readonly scarf?: { readonly x: number; readonly top: number; readonly foot: number; readonly size: number };
   readonly neck: { readonly x: number; readonly y: number; readonly reach: number };
+  /** His rider's neck: his head, his hat and the hand at it turn about it as he tips it. */
+  readonly hat?: { readonly x: number; readonly y: number };
   /** A fire at each hoof: the piece it is cut as, the leg it goes with, and the heel it burns at (`cut` where it is painted). */
   readonly fires?: Readonly<Record<string, { readonly piece: string; readonly leg: string; readonly cut: readonly [number, number]; readonly heel: readonly [number, number] }>>;
 };
@@ -43,6 +45,7 @@ const RIDERS: Readonly<Record<string, Horse>> = {
     },
     tail: { x: 1110, size: 0.34 },
     neck: { x: 640, y: 500, reach: 260 },
+    hat: { x: 880, y: 175 },
   },
   outrider: {
     order: ["farHind", "farFore", "body", "nearHind", "nearFore", "front"],
@@ -74,7 +77,7 @@ function bend(leg: Leg, u: number, long: number): Bend {
 }
 
 /** A grid laid over a piece, its points moved each frame. */
-class Sheet {
+export class Sheet {
   readonly mesh: Mesh<MeshGeometry>;
   private readonly rest: Float32Array;
   private readonly now: Float32Array;
@@ -137,12 +140,15 @@ function swing(leg: Leg, by: Bend): (x: number, y: number, to: { x: number; y: n
   };
 }
 
-/** The horse `id` on `group`, in the px of its drawing: a function that stands it at `u` of its bound. */
-export function horse(id: string, sheet: Texture, group: Container): (u: number, rush: number) => void {
+/**
+ * The horse `id` on `group`, in the px of its drawing: a function that stands it at `u` of its bound, its rider's hat
+ * tipped by `tip` (0 to 1). `fires`, `rim`: without what burns at its hooves, without its pale rim, for a shadow of it.
+ */
+export function horse(id: string, sheet: Texture, group: Container, has: { readonly fires: boolean; readonly rim: boolean } = { fires: true, rim: true }): (u: number, rush: number, tip?: number) => void {
   const it = RIDERS[id]!;
   const cuts = HORSES[id]!;
-  const laid = (["rim", "paint"] as const).flatMap((kind) =>
-    it.order.map((name) => {
+  const laid = (["rim", "paint"] as const).filter((kind) => kind === "paint" || has.rim).flatMap((kind) =>
+    it.order.filter((name) => has.fires || it.fires?.[name] === undefined).map((name) => {
       const whole = name === "body";
       const s = new Sheet(sheet, cuts[it.fires?.[name]?.piece ?? name]![kind], whole ? 30 : 12, whole ? 18 : 9);
       if (kind === "rim") s.mesh.tint = INK.steel;
@@ -153,8 +159,8 @@ export function horse(id: string, sheet: Texture, group: Container): (u: number,
   );
   // What is only cut to lie over a leg (a boot, a saddlecloth) stays where it is painted.
   for (const { name, s } of laid) s.lay(() => {});
-  const { tail, scarf, neck } = it;
-  return (u, rush) => {
+  const { tail, scarf, neck, hat } = it;
+  return (u, rush, tip = 0) => {
     const stream = 1 + 0.5 * rush;
     const long = 1 + 0.12 * rush;
     for (const { name, s } of laid) {
@@ -184,6 +190,8 @@ export function horse(id: string, sheet: Texture, group: Container): (u: number,
           if (scarf !== undefined && x > scarf.x && x < 840) to.y += (((x - scarf.x) ** 2) / 190) * scarf.size * stream * smooth((y - scarf.top) / 40) * smooth((scarf.foot - y) / 40) * Math.sin(TURN * (u * 2 - x / 330));
           const w = smooth((neck.x - x) / neck.reach) * smooth((neck.y + 60 - y) / 200);
           if (w > 0) spin(to, neck.x, neck.y, 3.4 * DEG * w * Math.sin(TURN * (u + 0.12)));
+          const h = tip === 0 || hat === undefined ? 0 : tip * smooth((hat.y - y) / 90) * smooth((x - 680) / 60);
+          if (h > 0) spin(to, hat!.x, hat!.y, -9 * DEG * h);
         });
       }
     }

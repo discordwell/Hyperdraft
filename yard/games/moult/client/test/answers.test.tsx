@@ -68,8 +68,8 @@ it("a card held over a Courser that looks says whether it turns its head", () =>
   expect([says(13), says(14)]).toEqual([[], ["true: Its next run is not doubled"]]);
 });
 
-// A player broke the Wallfish's lid with their last card, and only then read that 36 come next turn; Undo was past (2026-12-23).
-it("the hit that breaks the lid says what comes out from behind it, and how hard it hits", () => {
+// A player broke the Wallfish's lid with their last card, and only then read what comes; Undo was past (2026-12-23).
+it("the hit that shuts the lid or breaks it says what comes from behind it this turn, and how hard it hits", () => {
   const start = newRun(game, { seed: seed(4), difficulty: "hard", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
   startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a1_wallfish" as CaseId, soured: false, street: null });
   if (start.screen.screen !== "encounter") throw new Error("no fight");
@@ -78,17 +78,17 @@ it("the hit that breaks the lid says what comes out from behind it, and how hard
   const cut = (state: typeof start) => {
     const o = engine.observe(state) as Tried, key = engine.legal(o).find((l) => l.key.startsWith("play:"))!.key, r = engine.step(state, key);
     if (!r.ok) throw new Error("no Cut");
-    return { says: o.heeds![key]?.says, state: r.state };
+    const { screen } = engine.observe(r.state), hit = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts.find((p) => p.part === "hit") : undefined;
+    if (hit?.part !== "hit") throw new Error("no blow");
+    return { says: o.heeds![key]?.says, state: r.state, hit };
   };
   const shut = cut(start);
-  expect(shut.says).toBe("It shuts, and no blow comes");
+  expect(shut.says).toBe(`It shuts itself in, and hits for ${shut.hit.perHit}, ${shut.hit.hits} times, this turn`);
   if (shut.state.screen.screen !== "encounter") throw new Error("no fight");
   shut.state.screen.enc.enemies[0]!.block = 1;
-  const open = cut(shut.state), turn = engine.step(open.state, engine.legal(engine.observe(open.state)).find((l) => l.action.t === "endTurn")!.key);
-  if (!turn.ok) throw new Error("no end of the turn");
-  const next = engine.observe(turn.state).screen, blow = next.view === "encounter" ? /\d+/.exec(next.enemies[0]!.intent!.text)?.[0] : undefined;
-  expect(blow).toBeDefined();
-  expect(open.says).toBe(`It comes out, and hits for ${blow} next turn`);
+  const open = cut(shut.state);
+  expect(open.says).toBe(`It comes out, and hits for ${open.hit.perHit} this turn`);
+  expect(open.hit.perHit).not.toBe(shut.hit.perHit);
 });
 
 it("the Barber-Surgeon's needle says before the turn ends what a moult will cost her in the next", () => {

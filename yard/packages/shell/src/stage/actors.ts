@@ -10,17 +10,19 @@
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite } from "pixi.js";
 import { again } from "../art/again.ts";
-import { hasCome, quiet } from "../art/coming.ts";
+import { hasCome, onceHere, quiet } from "../art/coming.ts";
+import { smallComes } from "../art/small.ts";
 import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
+import { STAND_IN_BOX, acrossAt, measure, raster, svgUrl, turnedAbout, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
 import { textureOf } from "./kept-texture.ts";
 import type { StageTokens } from "./light.ts";
 import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
+import { lyingAt } from "./lying.ts";
 import type { Body, Sample } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -33,14 +35,36 @@ export type PoseArt = Measured & {
 
 const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 
+/**
+ * A figure's drawing with smaller copies of itself, for one drawn far smaller than its picture: without them the page
+ * reads only a few of its pixels and a thin outline breaks into dashes. The nearest copy alone: two blended wash it out.
+ */
+export function withSmallerCopies(texture: Texture): Texture {
+  texture.source.autoGenerateMipmaps = true;
+  texture.source.style.mipmapFilter = "nearest";
+  return texture;
+}
+
 /** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table; null where it did not come, and then loaded anew by the next to ask. */
 export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
   return loadDrawing(art, key, pose, art.figure(key, pose), faces);
 }
 
-/** A figure's stand-in, which is drawn until its picture is here. */
-export function loadStandIn(art: ArtTable, key: string): Promise<PoseArt | null> {
-  return loadDrawing(art, key, "", null);
+/** A figure's stand-in, which is drawn until its picture (`pose`'s) is here: that picture's own small copy where the game has one (art/small.ts), else its drawing made in code. */
+export async function loadStandIn(art: ArtTable, key: string, pose = "idle", faces?: StageFigure["faces"]): Promise<PoseArt | null> {
+  const url = art.figure(key, pose);
+  const small = url === null ? null : await smallComes(url);
+  if (small === null) return loadDrawing(art, key, "", null);
+  const mirrored = turnsAbout(art, key, pose, faces);
+  const cache = caches.get(art) ?? new Map<string, Promise<PoseArt | null>>();
+  caches.set(art, cache);
+  const id = `${key}|small${mirrored ? "|mirrored" : ""}`;
+  const had = cache.get(id);
+  if (had !== undefined) return had;
+  const c = mirrored ? turnedAbout(small) : small;
+  const p = Promise.resolve<PoseArt>({ ...measure(c), texture: withSmallerCopies(textureOf(c)), status: "standin" });
+  cache.set(id, p);
+  return p;
 }
 
 function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
@@ -49,25 +73,44 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
     cache = new Map();
     caches.set(art, cache);
   }
-  const mirrored = url !== null && turnsAbout(art, key, faces);
+  const mirrored = url !== null && turnsAbout(art, key, pose, faces);
   const id = url === null ? `${key}|stand-in` : `${key}|${pose}${mirrored ? "|mirrored" : ""}`;
   let p = cache.get(id);
   if (p === undefined) {
+    const foot = url === null ? null : (art.footAt?.(key, pose) ?? null);
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
     p = raster(src, undefined, mirrored)
-      .then((c): PoseArt => ({ ...measure(c), texture: textureOf(c), status: url === null ? "standin" : "picture" }))
+      .then((c): PoseArt => ({ ...measure(c), ...(foot === null ? {} : { feetX: (mirrored ? 1 - foot : foot) * c.width }), texture: withSmallerCopies(textureOf(c)), status: url === null ? "standin" : "picture" }))
       .catch(() => {
         caches.get(art)?.delete(id);
         return null;
       });
+    const mine = p;
+    void mine.then((a) => a !== null && arrived.set(mine, a));
     cache.set(id, p);
   }
   return p;
 }
+/** The drawings that are here, by the load that brought each: one is drawn in the very frame it is asked for. */
+const arrived = new WeakMap<Promise<PoseArt | null>, PoseArt>();
 
-/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may stand facing either way, both ways. */
+/**
+ * Readies every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may
+ * stand facing either way, both ways. Each as its picture comes, in the order of what the player meets next
+ * (art/ahead.ts): none is asked for here. Regression (a film on a line of 80 KB a second, 2026-12-23): with every pose
+ * of an act's foes asked for at once as a run began, megabytes of them, the page counted as waiting for 27 seconds, and
+ * the first stop's own picture, which was next, was not asked for until they were in.
+ */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
-  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
+  for (const key of figures)
+    for (const pose of game.stage.poses(key)) {
+      const url = game.art.figure(key, pose);
+      const ready = () => {
+        for (const faces of game.art.drawnFacing?.(key, pose) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
+      };
+      if (url === null) ready();
+      else onceHere(url, ready);
+    }
 }
 
 /** The outline's width round a figure, in the stage's pixels: thin. */
@@ -128,6 +171,9 @@ function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: numbe
   return { x: ((a.headLeft + a.headRight) / 2 - a.feetX) * k, up: (a.bottom - a.top) * k };
 }
 
+/** How near the stage's edge behind it a figure's drawing may stand, in px (`inside`). */
+const EDGE_MARGIN = 2;
+
 /** How far into a drawing shorter than its rest's a blow lands, from its front edge to its feet's middle. */
 const IN_SKIN = 0.3;
 
@@ -187,7 +233,7 @@ export class ActorView {
    * without it until it has.
    */
   load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>) => void): void {
-    const id = turnsAbout(art, key, faces) ? `${key}|mirrored` : key;
+    const id = poses.some((pose) => turnsAbout(art, key, pose, faces)) ? `${key}|mirrored` : key;
     if (this.loading === id) return;
     this.askNoMore();
     this.loading = id;
@@ -201,11 +247,13 @@ export class ActorView {
     };
     const idle = poses[0] ?? "idle";
     const standIn = async (): Promise<void> => {
-      const a = await loadStandIn(art, key);
+      const a = await loadStandIn(art, key, idle, faces);
       if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
     };
     const get = async (pose: string): Promise<void> => {
-      const a = await loadPose(art, key, pose, faces);
+      // Regression (filmed, 2026-12-24): one whose drawing changed was not there for the next frame, and its keyline stood alone, a grey shape.
+      const load = loadPose(art, key, pose, faces);
+      const a = arrived.get(load) ?? (await load);
       if (!mine()) return;
       if (a !== null) {
         this.arts.set(pose, a);
@@ -288,6 +336,8 @@ export class ActorView {
   draw(r: Rig, s: Sample, fills: Fills, pool: StageTable["pool"]): void {
     const art = this.arts.get(s.pose) ?? this.idle;
     const k = this.scaleOf(r);
+    // With no drawing of it here nothing round it is drawn either.
+    this.fig.visible = art !== null && k !== 0;
     if (art === null || k === 0) {
       this.body.visible = false;
       this.floor.visible = false;
@@ -301,18 +351,20 @@ export class ActorView {
     this.body.visible = true;
     this.floor.visible = r.looks.floor !== false && r.rides === null;
     const back = this.returning(s, art, k);
-    this.root.position.set(s.x + back.dx, s.y);
-    this.root.rotation = s.rotation;
+    const lying = s.lies === undefined ? null : lyingAt(s.lies, r.side, { h: art.height * k, x: (art.feetX - art.width / 2) * k, y: (art.bottom - art.height / 2) * k });
+    this.root.position.set(s.x + back.dx + (lying?.x ?? 0), s.y + (lying?.y ?? 0));
+    this.root.rotation = s.rotation + (lying?.turn ?? 0);
     // A lean is a skew about the feet: the head goes over, the feet stay planted, every straight line stays straight.
     this.root.skew.x = -(s.skew + back.lean);
     this.root.alpha = s.alpha;
     this.floor.alpha = s.alpha;
     this.body.scale.set(k * s.sx, k * s.sy * back.sy);
+    this.fig.scale.x = s.about === true ? -1 : 1;
     this.drawBody(art, s);
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth, as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
-    this.drawOutline(art, s.rim);
+    this.drawOutline(art, s.rim, r.bare);
     this.drawSplit(art, k * s.sx, k * s.sy, s.split, fills);
     const want = s.flash ? "flash" : s.ink ? "ink" : s.stone ? "stone" : r.dark ? "dark" : "none";
     if (want !== this.filter) {
@@ -320,7 +372,9 @@ export class ActorView {
       this.body.filters = want === "none" ? [] : [fills[want]];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
-    this.drawDrain(art, k, s.drain);
+    // What struck one that lies is left out of its drawing, at its top.
+    const cut = s.lies === undefined || s.lies.over === 0 ? 0 : Math.max(0, ((s.lies.cut ?? 0) * art.height - art.top) / (art.bottom - art.top));
+    this.drawDrain(art, k, Math.max(s.drain, cut));
     // The floor: the light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
@@ -333,6 +387,13 @@ export class ActorView {
     this.shadow.alpha = 1 - s.drain * 0.5;
     this.shadow.position.set(s.x + (s.under ?? 0) + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
+    if (lying !== null) {
+      // The shadow of one that goes over runs out to as long as it lies, on the ground under it.
+      const u = s.lies!.over, mix = (a: number, b: number): number => a + (b - a) * u;
+      this.shadow.position.x = mix(this.shadow.position.x, s.x + lying.shadow.x);
+      this.shadow.position.y = mix(this.shadow.position.y, s.ground + lying.shadow.y);
+      this.shadow.scale.set(mix(this.shadow.scale.x, lying.shadow.wide / UNIT), mix(this.shadow.scale.y, lying.shadow.deep / UNIT));
+    }
     this.drawPool(pool, s, shadowW, r.height);
   }
 
@@ -479,13 +540,13 @@ export class ActorView {
   }
 
   /**
-   * The skin's keyline round every figure (none when the skin has none), and a figure's rim past the light, lit to
-   * `lit`.
+   * The skin's keyline round every figure but a `bare` one (none when the skin has none), and a figure's rim past the
+   * light, lit to `lit`.
    */
-  private drawOutline(art: PoseArt, lit: number): void {
-    if (this.tokens.keyline !== null) {
+  private drawOutline(art: PoseArt, lit: number, bare: boolean): void {
+    if (this.tokens.keyline !== null && (!bare || this.keyline !== null)) {
       this.keyline ??= this.outline(this.tokens.keyline);
-      this.keyline.visible = lit < 0.99;
+      this.keyline.visible = lit < 0.99 && !bare;
       if (this.keyline.visible) this.placeOutline(this.keyline, art);
     }
     if (lit <= 0.01) {
@@ -548,9 +609,10 @@ export class ActorView {
 
   /**
    * The scenery's layer has the whole figure in it this frame (`Scenery.dress`): its own drawing is left out, however it
-   * was drawn, and the line round it with it.
+   * was drawn, and the line round it with it; `away`: its shadow too.
    */
-  bare(): void {
+  bare(away = false): void {
+    if (away) this.floor.visible = false;
     this.body.renderable = false;
     for (const c of [this.mesh, this.keyline, this.rim]) if (c !== null) c.visible = false;
   }
@@ -591,7 +653,13 @@ export class ActorView {
     const front = s.x + r.side * w * 0.5;
     const art = this.arts.get(s.pose) ?? idle;
     const edge = art === null || k === 0 ? front : s.x + ((r.side === 1 ? art.right : art.left) - art.feetX) * k * s.sx;
-    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+    return { x: s.x, feetY: r.looks.leaps === "swerves" ? s.ground : r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front, skin: (front - edge) * r.side > 0 ? edge + (s.x - edge) * IN_SKIN : front, width: w, height: h, side: r.side, tip: this.tip(s, r), ...(art === null || k === 0 ? {} : { across: (y: number) => this.across(s, art, k, y) }) };
+  }
+
+  /** How far `art` reaches left and right at the height `y` on the stage as it is drawn this frame, its lean left out; null where nothing of it is. */
+  private across(s: Sample, art: PoseArt, k: number, y: number): readonly [left: number, right: number] | null {
+    const at = acrossAt(art, art.bottom - (s.y - y) / (k * s.sy));
+    return at === null ? null : [s.x + (at[0] - art.feetX) * k * s.sx, s.x + (at[1] - art.feetX) * k * s.sx];
   }
 
   /**
@@ -614,13 +682,39 @@ export class ActorView {
     const art = this.arts.get(s.pose) ?? this.idle;
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
-    const back = this.returning(s, art, k);
     const breath = s.body === null || s.drain > 0 ? 0 : (s.body.rise + s.body.nod) * (art.bottom - art.top);
-    const lx = ((art.headLeft + art.headRight) / 2 - art.feetX) * k * s.sx;
-    const ly = -(art.bottom - art.top + breath) * k * s.sy * back.sy;
+    const at = this.off(s, art, k, (art.headLeft + art.headRight) / 2, art.top - breath);
+    return { x: s.x + at.x, y: s.y + at.y };
+  }
+
+  /** Where the point (`x`, `y`) of the drawing stands from its feet, in px as drawn this frame, and the return with it. */
+  private off(s: Sample, art: PoseArt, k: number, x: number, y: number): { readonly x: number; readonly y: number } {
+    const back = this.returning(s, art, k);
+    const lx = (x - art.feetX) * k * s.sx;
+    const ly = (y - art.bottom) * k * s.sy * back.sy;
     // Pixi's transform with a skew on x: (lx, 0) turns by the rotation, (0, ly) by the rotation less the skew.
     const kx = -(s.skew + back.lean);
-    return { x: s.x + back.dx + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: s.y + Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
+    return { x: back.dx + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
+  }
+
+  /**
+   * `s` moved in as far as its drawing would stand out past `edge`, the stage's edge behind it (director.ts `edgeBehind`;
+   * null: nothing holds it, nor one the scenery takes past it, `Sample.past`): as it is drawn then, its lean, its turn and
+   * its way back into its rest drawing with it. One whose rest drawing has its place out there stands out as far as that.
+   * Regression (a player's look, 2026-12-23): the first foe of the line, struck 24 px from the page's edge, came back into
+   * his rest drawing with his head where the struck one had it, up to 150 px out of the page.
+   */
+  inside(r: Rig, s: Sample, edge: number | null): Sample {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const idle = this.idle;
+    const k = this.scaleOf(r);
+    if (edge === null || s.past === true || art === null || idle === null || k === 0) return s;
+    const end = (a: PoseArt) => (r.side === 1 ? { x: a.left, y: a.ends.left } : { x: a.right, y: a.ends.right });
+    const [tail, head] = [end(art), { x: r.side === 1 ? art.headLeft : art.headRight, y: art.top }];
+    const behind = Math.max(...[tail, head].map((p) => -r.side * this.off(s, art, k, p.x, p.y).x));
+    const rests = (r.slot.final() - edge) * r.side - Math.abs(end(idle).x - idle.feetX) * k;
+    const over = Math.min(EDGE_MARGIN, rests) - ((s.x - edge) * r.side - behind);
+    return over <= 0 ? s : { ...s, x: s.x + r.side * over };
   }
 
   /** The figure's alpha box as drawn this frame, on the canvas (rotation left out), or null until loaded. */

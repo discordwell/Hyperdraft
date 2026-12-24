@@ -69,12 +69,14 @@ describe("the story's names", () => {
   });
 });
 
-/** The story of each run there can be, by which of an act's two bosses it meets. */
-const TOLD = [[], ["boss-1b"], ["boss-2b"], ["boss-1b", "boss-2b"]].map((bosses) => [bosses.join(" and ") || "the first bosses", storyOf(bosses)] as const);
+/** The story of each run there can be, by which of an act's bosses it meets. */
+const TOLD = [[], ["boss-1b"], ["boss-1c"], ["boss-2b"], ["boss-1b", "boss-2b"]].map((bosses) => [bosses.join(" and ") || "the first bosses", storyOf(bosses)] as const);
 
 describe("the story's checks", () => {
   it("has another form for each act's other boss, who stands under its own name in every place the first one did", () => {
-    const others = FIGHTS.filter((f, i) => f.tier === "boss" && FIGHTS.findIndex((x) => x.tier === "boss" && x.act === f.act) !== i);
+    // Carmine fights in more ways than one, and is one villain in one story.
+    const nameOf = (f: (typeof FIGHTS)[number]): string => FIGHT_SPECS[f.key as keyof typeof FIGHT_SPECS]!.name;
+    const others = FIGHTS.filter((f) => f.tier === "boss" && nameOf(FIGHTS.find((x) => x.tier === "boss" && x.act === f.act)!) !== nameOf(f));
     expect(SECOND_BOSSES).toEqual(others.map((f) => f.key));
     for (const { key, act } of others) {
       const told = JSON.stringify(storyOf([key]));

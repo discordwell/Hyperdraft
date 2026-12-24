@@ -10,6 +10,7 @@ import { fight } from "../../test/table.ts";
 import { audio } from "../audio/index.ts";
 import { failsNow, wingsHeard } from "../audio/hurt.ts";
 import type { Shape } from "../engine.tsx";
+import { faintAt } from "../faint.tsx";
 import { TRIES, falteringAt, falters } from "../falter.ts";
 import client from "../index.tsx";
 import { makePip } from "../skin/pip.ts";
@@ -101,4 +102,12 @@ it("goes dull round Pip while it is hurt in a fight, and is clear again as it is
   const dull = (hp: number, page: "fight" | "reward" = "fight") => (audio.hush!(page, obs, { ...m, view: { ...m.view!, hp } }), audio.muffled!(page, obs));
   expect([dull(40), dull(15), dull(9), dull(40), dull(9), dull(9, "reward")]).toEqual([false, true, true, false, true, false]);
   expect(failsNow()).toBe(false);
+});
+
+// From film, 2026-12-24: at 2 of 64 health the sea, the light and the picture's edge stood as at full health.
+it("lets the night close in below a third of all health, deeper the less is left, and not once the run is lost", () => {
+  expect([64, 40, 22].map((hp) => faintAt(hp, 64))).toEqual([0, 0, 0]);
+  expect(faintAt(15, 64)).toBeGreaterThan(0.2);
+  expect(faintAt(2, 64)).toBeGreaterThan(faintAt(15, 64));
+  expect(faintAt(0, 64)).toBe(0);
 });

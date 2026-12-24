@@ -1,24 +1,25 @@
-// The title and the page a run is set out from. Both stand on the sea itself (views.tsx `behind`), Pip on the bright side
-// of it and what they say on the dark side, so one goes over into the other with nothing cut. Until the sea is here
-// the title lies on a picture of it.
+// The title, which a run is begun from in one press, and the deals a run on Hard may begin with. Both stand on the sea
+// itself (views.tsx `behind`), Pip on the bright side of it and what they say on the dark side, so one goes over into the
+// other with nothing cut. Until the sea is here the title lies on a picture of it.
+//
+// The owner, 2026-12-24: "general rule instead of the hard/easy start where you have to click new game and then difficulty
+// every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on".
 
-import type { ReactNode } from "react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
+import type { Way } from "../../../../packages/shell/src/app/Starts.tsx";
+import { StartLine, useStarts } from "../../../../packages/shell/src/app/Starts.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
-import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
-import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { DealOffer, DealWall } from "../../../../packages/shell/src/ui/Deals.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { DealOffer } from "../../../../packages/shell/src/ui/Deals.tsx";
+import { SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
-import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art } from "../art.tsx";
 import { useSea } from "../sea.tsx";
@@ -26,6 +27,8 @@ import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle, stillStyle } from "../skin/harbour.ts";
+import type { Start } from "../skin/starts.ts";
+import { startPicture } from "../skin/starts.ts";
 import { paceOf } from "../pace.ts";
 import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
@@ -84,15 +87,23 @@ function First() {
   );
 }
 
-export function Title({ box, model, send }: Props) {
-  const save = model.shell.save, isNew = useStore().past.last.length === 0 && save.kind === "none";
-  const going = goingOn(save), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
-  const onward = going !== null && (
-    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
-      {going.words.title}
-      <GoesOn going={going} />
-    </TipButton>
+/**
+ * One of the three boards to begin on, a ship's window at its head; what a press does and asks is the shell's (app/Starts.tsx).
+ * Over a saved run the question takes the place of what stood under the word, and nothing moves for it (skin/harbour.ts).
+ */
+function Board({ way, start }: { readonly way: Way; readonly start: Start }) {
+  return (
+    <button {...way.button} data-sets-out={start !== "tutorial" && (way.asks === null || way.asking) ? "" : undefined}>
+      <img src={startPicture[start]} alt="" draggable={false} />
+      <span className="start-word">{way.word}</span>
+      {way.line !== null && <small role={way.asking ? "status" : undefined}>{way.line}</small>}
+    </button>
   );
+}
+
+export function Title({ box, model, send }: Props) {
+  const store = useStore(), save = model.shell.save, isNew = store.past.last.length === 0 && save.kind === "none";
+  const { onward, regular, hard, tutorial, ending } = useStarts(), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   return (
     <div ref={page} className="harbour" data-region="title" data-still={paceOf(model) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
@@ -104,21 +115,31 @@ export function Title({ box, model, send }: Props) {
         {isNew && <First />}
         <Name />
         <nav data-tip-clear="">
-          {going?.first === true && onward}
-          <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => send({ kind: "newRunPage" })} className={going?.first === true ? undefined : "first"}>
-            New run
-          </TipButton>
-          {going?.first === false && onward}
-          <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
-            Settings
-          </TipButton>
-          <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
-            Rules
-          </TipButton>
+          {onward !== null && <button {...onward.button} className="onward">{onward.word}<StartLine way={onward} /></button>}
+          <div className="starts">
+            <Board way={regular} start="regular" />
+            <Board way={hard} start="hard" />
+            {tutorial !== null && <Board way={tutorial} start="tutorial" />}
+          </div>
+          {ending !== null && <button {...ending.button}>{goingOn(save)?.words.title}<StartLine way={ending} /></button>}
+          <div className="asides">
+            <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+              Settings
+            </TipButton>
+            <TipButton words={WIKI_TIP} data-control="rules" onClick={() => openWiki()}>
+              Wiki
+            </TipButton>
+            {store.story && (
+              <TipButton words={{ title: "Story", line: "See again how the night began." }} data-control="story" onClick={() => store.openIntro()}>
+                Story
+              </TipButton>
+            )}
+          </div>
         </nav>
         <div className="before">
           <StreakLine />
           <LastRuns />
+          {store.recordNotice && <p data-region="record-notice">{RECORD_NOTICE}</p>}
         </div>
         {save.kind === "stale" && <SaveRefused save={save} />}
       </div>
@@ -126,33 +147,9 @@ export function Title({ box, model, send }: Props) {
   );
 }
 
-function Way(props: { readonly v: string; readonly name: string; readonly line: string; readonly on: boolean; readonly onPick: () => void; readonly setting: string }) {
-  const tip = useTip({ title: props.name, line: props.line }, { focusable: false });
-  return (
-    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.name}: ${props.line}`} data-setting={props.setting} data-on={props.on ? "" : undefined} className="way" onClick={props.onPick}>
-      <b>{props.name}</b>
-    </button>
-  );
-}
-
-export function NewRun(props: Props) {
-  const store = useStore();
-  const { save } = props.model.shell;
-  const { variants } = store.game.engine, sea = useSea();
-  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
-  const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
-  const ways: readonly { readonly v: Difficulty; readonly name: string; readonly line: string }[] = [
-    { v: "regular", name: "Regular", line: "Easier fights. Good for a first run." },
-    { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
-  ];
-  // Won on Hard, three deals lie under the ways: in the dark until Hard is chosen, so that nothing on the page moves for
-  // them. A press on one sets out with it, and the button with none.
-  const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
-  // The story is told at the first run, and after that to whoever asks for it (2026-12-23).
-  const told = save.kind === "ok" || deals || store.past.last.length > 0, sets = (again: boolean) => () => props.send({ kind: "newRun", difficulty, variant, ...(again ? { again: true as const } : {}) });
-  const notes: ReactNode[] = [];
-  if (save.kind === "ok") notes.push(<GivesUp key="save" />);
-  if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
+/** The first page of a run on Hard for somebody who is offered deals: a press on one begins the run with it. */
+export function DealsPage(props: Props) {
+  const store = useStore(), sea = useSea(), { send } = props;
   return (
     <Shore
       {...props}
@@ -161,47 +158,23 @@ export function NewRun(props: Props) {
       // It stood on another coast, laid out another way, until the sea was drawn, and its buttons moved as that came (2026-12-23).
       still={<Still box={props.box} gone={sea} held={paceOf(props.model) === 0} />}
       act={1}
-      head="A new crossing"
+      head="A deal for this run"
       wide
       foot={
         <>
-          <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => props.send({ kind: "title" })}>
+          <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => send({ kind: "title" })}>
             Back
           </TipButton>
-          {told && (
-            <TipButton words={{ title: "Story", line: `Set out on ${hard ? "Hard" : "Regular"}, with the story first.` }} data-control="story" data-move-on="start" className="quiet" onClick={sets(false)}>
-              Story
-            </TipButton>
-          )}
-          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={sets(told)}>
-            {laid ? "Set out, no deal" : "Set out"}
+          <TipButton words={{ title: "No deal", line: "Begin the run on Hard, with no deal." }} data-control="start" data-move-on="start" className="go" onClick={() => send({ kind: "newRun", difficulty: "hard", variant: store.withoutDeal(), again: true })}>
+            No deal
           </TipButton>
         </>
       }
     >
-      <div className="setting-out" data-deals={deals ? (laid ? "lit" : "dark") : undefined}>
-        <div className="setting-how">
-          <div data-tip-clear="" className="ways" role="radiogroup" aria-label="Difficulty">
-            {ways.map((d) => (
-              <Way key={d.v} {...d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} setting={`difficulty-${d.v}`} />
-            ))}
-          </div>
-          {store.inTuning && variants.length > 1 && (
-            <div className="ways" data-small="" role="radiogroup" aria-label="Tuning">
-              {variants.map((v) => (
-                <Way key={v.name} v={v.name} name={v.title} line="Play the game as it is tuned this way." on={variant === v.name} onPick={() => setVariant(v.name)} setting={`variant-${v.name}`} />
-              ))}
-            </div>
-          )}
-          <StreakLine difficulty={difficulty} style={{ marginTop: "0.9em", textAlign: "center", fontSize: "1.15em" }} />
-          {!deals && <div className="ways-wall"><DealWall shown={hard} /></div>}
-          {notes.length > 0 && <div className="ways-notes">{notes}</div>}
+      <div className="setting-out" data-deals="lit">
+        <div className="setting-deals">
+          <DealOffer<Shape> send={send} none={false} style={{ height: props.box.form === "phone" ? 188 : 330 * unitOf(props.box) }} />
         </div>
-        {deals && (
-          <div className="setting-deals" inert={!laid}>
-            <DealOffer<Shape> send={props.send} none={false} style={{ height: props.box.form === "phone" ? 188 : 330 * unitOf(props.box) }} />
-          </div>
-        )}
       </div>
     </Shore>
   );

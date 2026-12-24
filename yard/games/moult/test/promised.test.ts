@@ -96,7 +96,7 @@ it("no card promises Shell to one who greased hers", () => {
   expect(wrong).toEqual([]);
 });
 
-// With the Wallfish Rasp a Plate read "Gain 7 Shell.", took its energy and gave nothing (2026-12-23).
+// With the Wallfish's Tongue a Plate read "Gain 7 Shell.", took its energy and gave nothing (2026-12-23).
 it("with the Rasp a card says it gives no Shell, and one that gives nothing else is refused", () => {
   const says = modulesOf(game).find((m) => m.cardText !== undefined)!.cardText!;
   expect(says(game, game.content.cards[cardId("show")]!, 0, [relicId("rasp")])).toBe("A foe is Numb 1. Gain 0 Shell.");
@@ -156,8 +156,8 @@ it("a hard fight under the Contract lays out three relics, twice", () => {
   expect(new Set(laid.flat()).size).toBe(6);
 });
 
-// "Your cards cost nothing", and with the Long Sledge a Crusher asked 1, and Hold of a Leg 3 after an attack (two players, 2026-12-23).
-it("with the Bill of Fare no card costs anything, whatever else makes it dearer, and only those gone anyway say so", () => {
+// "Your cards cost nothing", and with the Sledgehammer a Crusher asked 1, and Hold of a Leg 3 after an attack (two players, 2026-12-23).
+it("with Everything Must Go no card costs anything, whatever else makes it dearer, and only those gone anyway say so", () => {
   const free = (relics: readonly string[]): readonly (number | null)[] => {
     let state = fighting(relics, ["cut", "rap", "crusher", "grip", "plate"], 0);
     state = press(state, (k) => k.startsWith("play:"));
@@ -203,7 +203,7 @@ describe("the Dowager lands a hit within 20 turns on her who", () => {
 });
 
 // The Hinge paid for turns in which she did nothing, and against the King a player stood still on 3 of 8 (2026-12-23).
-describe("Number Nine's Hinge, which holds once a fight on her who ends a turn with 2 energy left,", () => {
+describe("Number Nine's Lid, which holds once a fight on her who ends a turn with 2 energy left,", () => {
   /** Ten turns against the Dowager, `cuts` played in each: of the turns in which she strikes, which of the blows reach her; what the sign says as each turn ends. */
   function tenTurns(cuts: number): { readonly lands: readonly boolean[]; readonly signs: readonly unknown[] } {
     let state = newRun(game, { seed: seed(3), difficulty: "hard", relics: [relicId("hinge")], deck: Array.from({ length: 12 }, () => ({ card: cardId("cut"), upgraded: false })) });
@@ -247,7 +247,7 @@ describe("Number Nine's Hinge, which holds once a fight on her who ends a turn w
 // Quicklime that ended the fight was still on the belt after it, twice (two hand runs, 2026-12-23).
 describe("a jar is gone once it is used", () => {
   const JARS = Object.values(game.content.cards).filter((c) => "favor" in c && c.favor === true).map((c) => (c.id as string).replace("jar_", ""));
-  /** The first fight, its foes at 1 health, with this jar on the belt; Spall is down, so a jar that is a moult kills too. */
+  /** The first fight, its foes at 1 health, with this jar on the belt; Burst Out of It is down, so a jar that is a moult kills too. */
   function drunk(jar: string): GameState {
     let state = newRun(game, { seed: seed(1), difficulty: "hard", deck: ["spall", "cut", "cut", "cut", "cut"].map((c) => ({ card: cardId(c), upgraded: false })) });
     gainFavor({ game, state, log: createLog(false) } as never, favorId(jar));
@@ -260,7 +260,7 @@ describe("a jar is gone once it is used", () => {
     return press(state, (k) => k.startsWith(`play:${bottle}`));
   }
   it.each(JARS)("%s", (jar) => expect(drunk(jar).run.favors ?? []).toEqual([]));
-  // Squid Guts was offered after the moult, when half of it does nothing, and with the chalk still wet (a hand run, 2026-12-23).
+  // Squid Ink was offered after the moult, when half of it does nothing, and with the chalk still wet (a hand run, 2026-12-23).
   it("and one that is a moult is not used where she cannot moult, and says why", () => {
     const at = (state: GameState): Extract<GameState["screen"], { screen: "encounter" }>["enc"] => { if (state.screen.screen !== "encounter") throw new Error("no fight there"); return state.screen.enc; };
     const start = newRun(game, { seed: seed(1), difficulty: "hard", deck: Array.from({ length: 5 }, () => ({ card: cardId("cut"), upgraded: false })) });
@@ -304,7 +304,7 @@ describe("a card's hits left when its foe has fallen", () => {
     expect(against("a3_coursers", [], "four", [1, 50])).toEqual({ 2: 50 });
     expect(against("a3_coursers", ["trap"], "joint", [5, 50])).toEqual({ 2: 50 });
   });
-  it("go on with the Two Collars, and of And the One Behind Him, with what the killing hit had over", () => {
+  it("go on with the Chained Collars, and of And the One Behind Him, with what the killing hit had over", () => {
     expect(against("a3_coursers", ["couple"], "four", [1, 50])).toEqual({ 2: 47 });
     expect(against("a3_coursers", ["couple", "trap"], "joint", [5, 50])).toEqual({ 2: 50 - 2 - 7 });
     expect(against("a3_coursers", ["trap"], "behind", [5, 90])).toEqual({ 2: 90 - 11 - 16 });

@@ -13,8 +13,8 @@ function told(act: number, boss: string): readonly string[] {
   const { acts, map } = game.content, last = acts[act - 1]?.ending ?? [];
   const ways = (map?.scenes ?? []).filter((s) => (s.act as number) === act + 1 || ((s.act as number) === act && s.row > 0)).flatMap((s) => s.panels);
   return [...ways, ...last].flatMap((slot) => {
-    const his = slot.filter((v) => v.when.some((w) => w.cond === "flag" && w.flag === brokeFlag(boss)));
-    return (his.length > 0 ? his : slot).map((v) => v.panel);
+    // Of what is told by who the boss was, only what is told of this one.
+    return slot.filter((v) => v.when.every((w) => w.cond !== "flag" || !w.flag.startsWith(brokeFlag("")) || w.flag === brokeFlag(boss))).map((v) => v.panel);
   });
 }
 

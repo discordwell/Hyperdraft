@@ -38,7 +38,8 @@ import { dice, loose, looseKeys } from "./loose.ts";
 import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
-const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
+// On Hard: there a step that showed something stays, and on Regular UNDO goes back over everything (the shell's session/way.ts).
+const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "hard", variant: null }, engine.profiles.fresh);
 
 /** A run the sim's `bot` plays: each state with the key taken from it. */
 function playOf(seed: number, bot: BotKind, cap: number): { readonly state: PgState; readonly key: ActionKey }[] {
@@ -97,8 +98,8 @@ describe("UNDO takes back", () => {
       const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
       expect(session.act(l.key).ok).toBe(true);
       if (why !== null) {
-        // It showed something hidden: it stays, and nothing under it can be taken back past it.
-        expect(session.undoDepth(), `${kind} ${l.key}`).toBe(0);
+        // It showed something hidden: on Hard it stays, and nothing under it can be taken back past it.
+        expect(session.undoDepth(), `${kind} ${l.key}`).toBe(s.inner.run.difficulty === "regular" ? 1 : 0);
         expect(["draw", "look", "shuffle", "intent", "arrive", "turn"], `${kind} ${l.key}`).toContain(why);
         kept.set(`${kind}: ${why}`, (kept.get(`${kind}: ${why}`) ?? 0) + 1);
         continue;
@@ -121,7 +122,7 @@ describe("UNDO takes back", () => {
       for (const l of answers) {
         const r = engine.step(s, l.key);
         if (!r.ok) continue;
-        expect(engine.undoable(r.action, r.log), l.key).toBe(true);
+        expect(engine.undoable(r.action, r.log, s), l.key).toBe(true);
         const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
         expect(session.act(l.key).ok).toBe(true);
         expect(session.undo()).toBe(true);

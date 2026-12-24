@@ -8,9 +8,9 @@ import { ACTS, WRECK, YARD } from './table.mjs'
 import { cardFor, deckIs, partFor, partIn, PLANS, suits, VALUES } from '../grid/players/plans.mjs'
 
 /** What a thing is worth, in sections of her hull. Guesses, and none of them is a rule of the game. `steel` in all, however much she has, and most of it comes with the first `much`: whoever has two hundred waits for nothing. */
-const WORTH = { own: 1.2, old: 0.4, other: -0.3, refitted: 0.5, jammed: -0.3, part: { small: 0.3, great: 0.4 }, steel: 0.4, much: 90, harder: -1.5, low: 0.8 }
-/** What a stop costs and brings on the way there: hull, and the rest in what it is worth in every match that is still ahead. `yard`: with steel for a part. */
-const STOP = { fight: [-1, 0.2], captain: [-2.5, 0.5], signal: [0, 0.1], yard: [0, 0.5], quiet: [4, 0.1] }
+const WORTH = { own: 1.2, old: 0.4, other: -0.3, refitted: 0.5, jammed: -0.3, part: { small: 0.3, great: 0.4 }, steel: 0.4, much: 13, harder: -1.5, low: 0.8 }
+/** What a stop costs and brings on the way there: hull, and the rest in what it is worth in every match that is still ahead. `yard`: with steel for a part. PAYS: what a stop on the way brings in steel, about. */
+const STOP = { fight: [-1, 0.2], captain: [-2.5, 0.5], signal: [0, 0.1], yard: [0, 0.5], quiet: [4, 0.1] }, PAYS = 2
 /** The matches of an act on a way like most, its end among them. What a card, a part or steel is worth is what it is worth in one match, times all that lie ahead: a part bought early pays in ten of them, and at the last stop steel is worth nothing. (The lead, 2026-12-23: he never bought a part and ended with 300 steel.) */
 const MATCHES = ACTS.map(({ captains: { least, most } }) => (least + most) / 2 + 1)
 const lying = (s) => MATCHES.slice(s.act + 1).reduce((n, m) => n + m, 0) + Math.max(1, MATCHES[s.act] * (1 - s.at / (ACTS[s.act].rows + 1)))
@@ -37,18 +37,20 @@ export function sailor(R, toy, plan) {
     for (const w of ways(s.chart)) {
       if (s.way.some((l, r) => w[r] !== l) || (s.ordered !== null && w[s.at] !== s.ordered)) continue
       let hull = t.hull, v = 0
-      for (let r = s.at; r < w.length; r++) { const stop = s.chart.rows[r][w[r]], { kind } = stop, [n, more] = kind === 'wreck' ? sunk(t, stop, hull) : STOP[kind]; if (n < 0) v -= 2 * Math.max(0, SAFE - n - hull); hull = Math.min(t.of, hull + n); v += kind === 'yard' && t.steel + 12 * (r - s.at) < YARD.price.small ? 0 : kind === 'wreck' ? more : more * left }
+      for (let r = s.at; r < w.length; r++) { const stop = s.chart.rows[r][w[r]], { kind } = stop, [n, more] = kind === 'wreck' ? sunk(t, stop, hull) : STOP[kind]; if (n < 0) v -= 2 * Math.max(0, SAFE - n - hull); hull = Math.min(t.of, hull + n); v += kind === 'yard' && t.steel + PAYS * (r - s.at) < YARD.price.small ? 0 : kind === 'wreck' ? more : more * left }
       v += hull - 2 * Math.max(0, LAST + 2 - hull); if (v > high) { high = v; best = w }
     }
     return best
   }
+  /** What is tried there one after the other. Of the steel for her hull only as much as she can use or pay then, for whatever else is bought is tried before it, and half of that. */
+  const points = (q) => { const all = R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further|place|plates)/.test(k.key)).map((k) => k.key), most = R.legal(q).reduce((n, { key }) => Math.max(n, +(/^plates:(\d+)$/.exec(key)?.[1] ?? 0)), 0); return [...all, ...[most, most >> 1].filter((n) => n > (q.want.plates ?? 0)).map((n) => `plates:${n}`)] }
   /** At a stop: whatever he can point at there is tried, a few things together, and the best of it is kept. */
   const keys = (s) => {
     left = lying(s)
     let front = [s], best = null, high = -Infinity; const seen = new Set(), by = new Map([[s, []]]), on = (q, key) => { let to = R.step(q, key).state, did = [...by.get(q), key]; while (R.see(to).asks === 'place') { const bays = R.legal(to).filter((k) => k.key.startsWith('place:') && !R.see(to).seats.places.includes(+k.key.slice(6))).map((k) => ({ key: k.key, to: R.step(to, k.key).state })), of = bays.map((b) => worth(R.see(b.to).then)), b = bays[of.indexOf(Math.max(...of))]; to = b.to; did = [...did, b.key] } by.set(to, did); return to } // by: the keys that lead there. A part comes to a free bay, or takes the place of the poorest
     for (let deep = 0; deep < 5 && front.length; deep++) {
       const ranked = front.map((q) => { const v = R.see(q); return { q, v: worth(v.then), asks: v.asks } }); for (const { q, v, asks } of ranked) if ((!asks || asks === 'course') && v > high) { high = v; best = q }
-      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further|place)/.test(k.key)).map((k) => on(q, k.key))).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
+      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => points(q).map((key) => on(q, key))).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
     }
     let q = best; const w = s.at < ACTS[s.act].rows ? way(s, R.see(q).then) : [] // behind the last row only the end is ahead
     for (const key of [s.ordered === null ? `next:${w[s.at]}` : null, `after:${w[s.at + 1]}`]) if (key && R.legal(q).some((k) => k.key === key)) q = on(q, key)

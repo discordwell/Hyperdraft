@@ -1,5 +1,5 @@
 // Where what goes with him from page to page lies: today's leaf at the top left, the block of cards at the bottom left,
-// the paper tabs at the top right. They take a page's left column and leave its top to the painting.
+// the corner's paper tabs at the top right (ui/Corner.tsx). They take a page's left column and leave its top to the painting.
 
 import type { Form, Rect, Size } from "./screens.ts";
 import { WIDE } from "./screens.ts";
@@ -18,7 +18,8 @@ export type His = {
   /** The width of the column the leaf and the block take, and the height the tabs take. */
   readonly column: number;
   readonly head: number;
-  /** What three tabs take of the top's right end. */
+  /** What the four signs every page has take of the top's right end, and what they take with the casebook beside them. */
+  readonly signs: number;
   readonly tabs: number;
 };
 
@@ -26,10 +27,12 @@ export function hisPlaces(size: Size, form: Form = "desk"): His {
   const phone = form === "phone";
   const k = phone ? 0.52 : Math.min(1.1, Math.max(0.7, size.w / 1728));
   const b = phone ? 0.44 : k;
-  const t = phone ? 0.78 : Math.max(0.74, k);
+  // A finger presses them on a phone: none is under 44 px wide.
+  const t = phone ? 0.735 : Math.max(0.74, k);
   const x = phone ? 12 : LEAF.x * k;
   const foot = phone ? 10 : BLOCK.foot * k;
   const tab = { w: TAB.w * t, h: TAB.h * t, gap: TAB.gap * t, right: phone ? 4 : TAB.right * k };
+  const wide = (n: number) => n * tab.w + (n - 1) * tab.gap + tab.right;
   return {
     k,
     leaf: { x, y: 0, w: LEAF.w * k, h: LEAF.h * k },
@@ -37,7 +40,8 @@ export function hisPlaces(size: Size, form: Form = "desk"): His {
     tab,
     column: phone ? 130 : (LEAF.x + LEAF.w + 14) * k,
     head: tab.h,
-    tabs: 3 * tab.w + 2 * tab.gap + tab.right,
+    signs: wide(4),
+    tabs: wide(5),
   };
 }
 
@@ -46,6 +50,7 @@ export const hisStyle = (h: His): Readonly<Record<`--${string}`, string | number
   "--his-k": h.k,
   "--his-column": `${h.column}px`,
   "--his-head": `${h.head}px`,
+  "--his-signs": `${h.signs}px`,
   "--his-tabs": `${h.tabs}px`,
   "--tab-w": `${h.tab.w}px`,
   "--tab-h": `${h.tab.h}px`,

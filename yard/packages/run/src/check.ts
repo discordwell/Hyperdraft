@@ -55,6 +55,7 @@ export function missing(book: Book): string[] {
   no(!!prizes && !book.artifacts, "`prizes` are artifacts and the Book has no `artifacts`");
   for (const tier of ["opening", "boss"] as const) no(!!book.artifacts && (prizes?.[tier] ?? 0) > 0 && !Object.values(book.artifacts).some((a) => a.tier === tier), `\`prizes.${tier}\` lays out artifacts, and none is of the tier "${tier}"`);
   no(!!book.offers && !((book.numbers.rules?.["offer"] ?? 0) > 0), "cards are offered after a fight, and `numbers.rules.offer` does not say how many");
+  for (const id of book.offers?.first ?? []) no(!isSold(book.cards[id]?.rarity), `the first offer is dealt from "${id}", which is no card that is offered`);
   no(!!book.offers && !Object.values(book.cards).some((c) => isSold(c.rarity)), "cards are offered after a fight, and none is common, uncommon or rare");
 
   // What is said, and what it needs.

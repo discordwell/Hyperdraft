@@ -232,18 +232,16 @@ describe("the run on the page that comes", () => {
         ...(newest === undefined ? {} : { newest: newest.begin }),
       });
     const old = open("aaaaaaaa", p.newest);
-    old.send({ kind: "newRunPage" });
     old.send({ kind: "newRun", difficulty: "hard", variant: null });
-    // BACK while the page asks: no run.
+    // The title again while the page asks: no run.
     old.send({ kind: "title" });
     await pass(WAIT_MS);
     expect(p.did.reload).not.toHaveBeenCalled();
     expect(old.getSnapshot().shell.screen).toBe("title");
-    old.send({ kind: "newRunPage" });
     old.send({ kind: "newRun", difficulty: "hard", variant: null });
     await pass();
     expect(p.did.reload).toHaveBeenCalledTimes(1);
-    expect(old.getSnapshot().shell.screen).toBe("newRun");
+    expect(old.getSnapshot().shell.screen).toBe("title");
     const run = p.left()!;
     const come = open("bbbbbbbb");
     come.newRun(run.difficulty, { variant: run.variant, intro: !run.again });

@@ -11,8 +11,11 @@
 // A row is its places from left to right, in px of the row: each with its card's left edge and width, of one width or of
 // many. Where a card reaches past the next one's edge it is covered from there on. Nothing here reads a page.
 
-/** A card's place across the row. `full`: how wide its card is, where the row's end has it stand narrower for now (`stays`). */
-export type Strip = { readonly x: number; readonly w: number; readonly full?: number };
+/**
+ * A card's place across the row. `full`: how wide its card is, where the row's end has it stand narrower for now (`stays`).
+ * `whole`: the narrowest a card is drawn with its words, of one that shows them, where its row says so.
+ */
+export type Strip = { readonly x: number; readonly w: number; readonly full?: number; readonly whole?: number };
 /**
  * From where to where a row may spread, in the row's px. `tight`: what is left between two cards that stood side by side
  * when one of them has to go aside, `TIGHT` where absent; more where something of a card stands out of its place.
@@ -62,24 +65,28 @@ export type Aside = { readonly x: number; readonly w: number; readonly by: reado
  * it, so the pointer that raised it is on it; where the row had to move from under a pointer at rest (`Row.off`), it stands
  * over that pointer (`pointer`, across the row). The others go aside as far as they must and no more: none shows less of
  * itself than it did, and the raised card lies over none of what they show. A raised card is made narrower where the others
- * need the room, but stays larger than in the row (`layHand` keeps that much free); in a row that kept none, all the others
- * show less, by the same share, but the last one, which lies under nobody.
+ * need the room, but no narrower than `narrowest`, larger than in the row (`layHand` keeps that much free); in a row that kept
+ * none, all the others show less, by the same share, but the last one, which lies under nobody. A game whose raised card needs
+ * its width for its words asks for that.
  */
-export function goAside(row: readonly Strip[], at: number, wide: number, room: Room, pointer?: number): Aside {
+export function goAside(row: readonly Strip[], at: number, wide: number, room: Room, pointer?: number, narrowest?: number): Aside {
   const own = row[at];
   if (own === undefined) return { x: 0, w: wide, by: row.map(() => 0) };
   const { left, right, end: tail } = needs(row, at, room);
   const free = room.right - room.left - left - right - tail;
-  const w = Math.min(wide, Math.max(fullOf(own) * LARGER, free));
+  const w = Math.min(wide, Math.max(narrowest ?? fullOf(own) * LARGER, free));
   // No room even so: the others give of what they show.
   const share = free >= w || left + right === 0 ? 1 : Math.max(0, room.right - room.left - w - tail) / (left + right);
   const [least, most] = [room.left + left * share, room.right - tail - right * share - w];
-  const place = { from: own.x, to: end(row, at) };
-  const over = pointer === undefined || (pointer >= place.from && pointer < place.to) ? place : { from: Math.max(room.left, pointer - IN), to: Math.min(room.right, pointer + IN) };
+  const place = { from: own.x, to: end(row, at) }, over = overOf(place, room, pointer);
   // Over all of its place first, or over the pointer; then clear of what the others need; then about the middle of its place.
   const x = Math.max(over.to - w, Math.min(over.from, Math.max(least, Math.min(most, (place.from + place.to - w) / 2))));
   return { x, w, by: standAside(row, at, { x, w }, room) };
 }
+
+/** What a raised card always stands over: its place, or the pointer that reads it where that is past the place's end. */
+const overOf = (place: Span, room: Room, pointer?: number): Span =>
+  pointer === undefined || (pointer >= place.from && pointer < place.to) ? place : { from: Math.max(room.left, pointer - IN), to: Math.min(room.right, pointer + IN) };
 
 /** What stays between a card and the next one when they have to close up. */
 const tight = (row: readonly Strip[], i: number, room: Room): number => Math.min(room.tight ?? TIGHT, between(row, i));
@@ -150,8 +157,9 @@ const fits = (steps: readonly number[], room: number, least: number): number => 
  * card under the pointer, which is raised, lies under the next one as far as the pointer. Only where all that is not
  * enough does the whole row give way, and it says how far (`off`), so that the pointer is still on the same card. In a hand
  * whose cards cannot be covered (`gives` 1) it gives way as soon as there is no room, and all stand as in `now`; else the
- * row opens no wider and none that was there changes its size while the pointer is in it. With the pointer on none, or none
- * of its cards left, the row is `now`.
+ * row opens no wider and none that was there changes its size while the pointer is in it, but for whole cards that would
+ * lose their words here and not in `now`: they keep them and are drawn narrower (`narrowed`). With the pointer on none, or
+ * none of its cards left, the row is `now`.
  */
 export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { room, wide, gives = GIVES }: Keeps): Row<S> {
   const at = x + (was.off ?? 0);
@@ -163,7 +171,8 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   if (kept === undefined) return now;
 
   // In a hand of cards of one width one that comes is as they are (but for the last, which may have come narrower); where each has its own, as it is laid anew.
-  const alike = [was.spots.slice(0, -1), now.spots].every((row) => row.every((s) => fullOf(s) === fullOf(row[0]!)));
+  // Whole cards of one width stand in more than one only while the pointer rests in them (`narrowed`).
+  const alike = [...(was.spots.some((s) => s.whole !== undefined) ? [] : [was.spots.slice(0, -1)]), now.spots].every((row) => row.every((s) => fullOf(s) === fullOf(row[0]!)));
   const widest = was.spots.reduce((a, s) => (fullOf(s) > fullOf(a) ? s : a));
   const full = fullOf(widest);
   const [last, end] = [now.spots.length - 1, was.spots.length - 1];
@@ -209,17 +218,17 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   // One that lies under a last one that stands narrower ends where the row does: of two drawn at once the first was seen past
   // its end, and so was the card pointed at, once the pointer had gone on to its neighbour (2026-12-23).
   const stop = Math.round(xs[last]!) + cards[last]!.spot.w;
+  const row = withSight(
+    cards.map(({ spot }, i) => {
+      const x = Math.round(xs[i]!);
+      return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
+    }),
+  );
   // Cards that cannot be covered, and have no room as they were, take the places they have in the row laid anew
   // (a film, 2026-12-23: three drawn covered the names of five).
   const laidAnew = gives >= 1 && (width > all || Math.min(left, right) < 1);
-  const spots = laidAnew
-    ? now.spots
-    : withSight(
-        cards.map(({ spot }, i) => {
-          const x = Math.round(xs[i]!);
-          return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
-        }),
-      );
+  const loses = gives < 1 && alike && isWhole(was.spots) && isWhole(now.spots) && !isWhole(row);
+  const spots = laidAnew ? now.spots : ((loses ? narrowed(was, now, under, a, x, { room, wide }) : null) ?? row);
   return { uids: now.uids, spots, off: (next === undefined ? at : within(at, answers(was.spots, under), answers(spots, a))) - x };
 }
 
@@ -243,6 +252,35 @@ function shapeOf<S extends Strip>(s: S): Partial<S> {
 
 /** A place that is no wider than `w`: what of its card stands past that is not seen, and where a place says so it shows no words. */
 const narrower = <S extends Strip>(s: S, w: number): S => (w >= s.w ? s : { ...s, w, full: fullOf(s), ...("narrow" in s ? { narrow: true } : {}) });
+
+/**
+ * Whole cards about the one under a pointer at rest at `x` (at `under` in `was`, at `at` in `now`), which keeps its place
+ * and is raised as large as it is: on each side of it they are as wide as they were, or where others came as its room lets
+ * them all be, so none loses its words. The raised card goes along over its place where they need it to. Null where they
+ * would be narrower than they are drawn whole, as with the pointer near an end. Regression (a judge's film, 2026-12-24):
+ * two were drawn, and in the next frame seven whole cards were nine without a word, though nine have room for theirs.
+ */
+function narrowed<S extends Strip>(was: Row<S>, now: Row<S>, under: number, at: number, x: number, { room, wide }: Keeps): readonly S[] | null {
+  const had = now.uids.map((uid) => was.spots[was.uids.indexOf(uid)]), came = had.includes(undefined);
+  // It was the last one that went from under the pointer: nobody moves.
+  if (!came && was.uids[under] !== now.uids[at] && under === was.uids.length - 1) return now.spots.map((s, i) => ({ ...s, ...had[i]! }));
+  const [least, before, after] = [now.spots[0]!.whole, at, now.spots.length - 1 - at];
+  if (least === undefined) return null;
+  const gap = before + after === 0 ? 0 : between(now.spots, 0), tight = Math.min(room.tight ?? TIGHT, gap);
+  const { x: from, w: place } = was.spots[under]!, up = goAside(was.spots, under, wide, room, x), w = Math.max(place, up.w);
+  const [first, last] = [room.left + before * (least + tight), room.right - after * (least + tight) - w];
+  const over = overOf({ from, to: from + place }, room, x), raised = Math.max(over.to - w, Math.min(over.from, Math.max(first, Math.min(last, up.x))));
+  const widest = (of: readonly (S | undefined)[]): number => Math.max(0, ...of.map((s) => s?.w ?? 0));
+  const share = (free: number, side: readonly (S | undefined)[]): number => Math.min(came ? widest(was.spots) : widest(side), Math.floor(free / Math.max(1, side.length) - tight));
+  const [left, right] = [share(raised - room.left, had.slice(0, at)), share(room.right - raised - w, had.slice(at + 1))];
+  if ((before > 0 && left < least) || (after > 0 && right < least)) return null;
+  // At rest they stand as far apart as there is room for.
+  const back = Math.min(left + gap, (from - room.left) / Math.max(1, before)), on = Math.min(right + gap, (room.right - from - place) / Math.max(1, after));
+  return withSight(now.spots.map((s, i) => (i === at ? { ...s, x: from, w: place } : i < at ? { ...s, x: Math.round(from - (at - i) * back), w: left } : { ...s, x: Math.round(from + place + (i - at) * on) - right, w: right })));
+}
+
+/** Whether the cards of a row stand side by side with their words, none covered and none narrower for now. */
+const isWhole = <S extends Strip>(row: readonly S[]): boolean => row.every((s, i) => s.full === undefined && inSight(row, i) >= s.w && !("narrow" in s && s.narrow === true));
 
 /** The row with each place saying anew, where the places say so, how much of its card is in sight and that a covered one shows no words (lay.ts). */
 function withSight<S extends Strip>(row: readonly S[]): readonly S[] {

@@ -44,11 +44,11 @@ export function sendings(G, s, p, see, T = {}) {
     if (K.lures) by(f.x, f.y, 'before it', 9)
   }
   if (s.him) { // a match (chairs.mjs): beside each bay of his, before and behind him, and at his ships
-    if (K.lures) { const h = G.next(s.him, s.mass), q = G.next(s, s.mass); by(...G.cell(h, 0, G.rel(h, q.x, q.y)[1] < 0 ? -3 : 3), 'before his guns', 99); by(...G.cell(q, 0, G.rel(q, h.x, h.y)[1] < 0 ? -3 : 3), 'between them', 99) } // his guns go off at it while it lies on the side they fire to, no farther from him than she does: it has to come along, every turn
-    if (K.lays) { const h = G.next(s.him, s.mass); for (const [t, o] of [[5, 0], [5, -2], [5, 2]]) by(...G.cell(h, t, o), 'before his bow', 99) } // there it lies in his way, and what it leaves behind when it is sent on lies there too
+    if (K.lures) { const h = G.next(s.him, s), q = G.next(s, s); by(...G.cell(h, 0, G.rel(h, q.x, q.y)[1] < 0 ? -3 : 3), 'before his guns', 99); by(...G.cell(q, 0, G.rel(q, h.x, h.y)[1] < 0 ? -3 : 3), 'between them', 99) } // his guns go off at it while it lies on the side they fire to, no farther from him than she does: it has to come along, every turn
+    if (K.lays) { const h = G.next(s.him, s); for (const [t, o] of [[5, 0], [5, -2], [5, 2]]) by(...G.cell(h, t, o), 'before his bow', 99) } // there it lies in his way, and what it leaves behind when it is sent on lies there too
     if (K.works || K.takes || K.shoves || (K.once && !empty)) {
       let any = false; for (const where of G.WHERE) { const at = G.besideHim(s, where, to, p); if (at) any = true; if (at && !at.there) add(`him:${where}`, 'beside him') }
-      if (!any) { const h = G.next(s.him, s.mass); for (const [t, o] of [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99) } // too far for one turn: behind where he lies next, or beside it
+      if (!any) { const h = G.next(s.him, s); for (const [t, o] of [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99) } // too far for one turn: behind where he lies next, or beside it
     }
     if ((K.works && !empty) || K.takes || K.shoves) for (const q of G.ships(s, 0)) if (near(q.x, q.y, p.x, p.y) <= K.go + 1) add(`s${q.id}`, 'at his ship')
   }

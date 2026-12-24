@@ -8,7 +8,8 @@
 import type { DeckKind } from "./deck-kinds.ts";
 import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { Mechanics } from "./mechanic.ts";
-import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
+import type { EffectCtx, CaseProgress, EncounterState, EnemyState, Frame, GameState, RunState } from "./state.ts";
+import type { InForce } from "./engine/in-force.ts";
 import type { CardUid, EnemyUid } from "./ids.ts";
 import type { Op, OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
@@ -54,7 +55,26 @@ export type EncSim = Sim & {
    * `run.close` runs. A card lost for the run now leaves the deck at once (engine/zones.ts `loseForRun`). Absent: in the fight.
    */
   readonly closed?: true;
+  /**
+   * Set while the fight is only being asked about (`asking`; engine/step.ts `playActionsOf`) and nothing in it changes:
+   * what several questions need is worked out once and kept here. Absent wherever anything may change.
+   */
+  still?: Still | undefined;
 };
+
+/** What is kept of a fight while it is only asked about: what is in force (engine/in-force.ts), and whom a hand can reach (engine/lookup.ts). */
+export type Still = { inForce?: InForce; touchable?: EnemyState[] };
+
+/** What `ask` says of a fight, which it does not change. The fight stays the same object: a game may keep things by it. */
+export function asking<T>(es: EncSim, ask: (es: EncSim) => T): T {
+  if (es.still !== undefined) return ask(es);
+  es.still = {};
+  try {
+    return ask(es);
+  } finally {
+    es.still = undefined;
+  }
+}
 
 /**
  * Where a card is read, so a card that counts something can say the number its count makes now (ask beast, the cards

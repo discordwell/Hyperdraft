@@ -44,6 +44,24 @@ describe("a drop", () => {
     expect(d.getBack()).toBeNull();
   });
 
+  // Regression (Put It Down's builder, 2026-12-24): a key drawn small over the board sprang up to a hand card's size under
+  // the pointer as it was let go, before it went to its pile.
+  it("leaves from where it was let go at the size it was drawn at there", () => {
+    const d = new DragStore();
+    const held = { uid: 3, from: "hand", x: 400, y: 300, grab: { x: 60, y: 85 }, w: 120, h: 170, over: "board" };
+    const small = { w: 60, h: 40 };
+    expect(d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"))).toBe("taken");
+    d.sizeAt = (s) => (s.over === "board" ? small : null);
+    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 280, ...small }), "taken"));
+    d.drop({ ...held, over: null }, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"));
+    d.sizeAt = () => ({ ...small, above: 12 });
+    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 248, ...small }), "taken"));
+    // Nothing takes it: it grows from there to its place's size, about the middle of where it was drawn.
+    d.sizeAt = () => small;
+    d.springBack(held);
+    expect(d.getBack()).toMatchObject({ x: 340, y: 215, w: 120, h: 170, begins: 0.5 });
+  });
+
   // Regression (the Beast's hand looked at frame by frame, 2026-12-23): a card nothing took was drawn with no opacity from
   // its first frame, so it vanished under the pointer and stood in the hand at once.
   it("a card nothing took is seen flying to its own place, and lands there at its size", () => {
@@ -143,8 +161,18 @@ describe("a drop", () => {
 // Regression (the Beast's fresh player on a phone, 2026-12-22): a card held by its foot over a thing near the top of the
 // window went out of the window by its name.
 it("draws a card dragged to the window's top with its name inside the window", () => {
-  expect(ghostTop({ y: 60, grab: { x: 40, y: 150 } })).toBeGreaterThan(0);
-  expect(ghostTop({ y: 260, grab: { x: 40, y: 150 } }), "where there is room").toBe(110);
+  const card = { grab: { x: 40, y: 150 }, w: 120, h: 170 };
+  expect(ghostTop({ ...card, y: 60 })).toBeGreaterThan(0);
+  expect(ghostTop({ ...card, y: 260 }), "where there is room").toBe(110);
+});
+
+// As asked, 2026-12-23: held over the lower half of a thing a card lay on that thing's plate, on the numbers it was about to change.
+it("keeps the lowest corner of a card over what it stands clear of, and hangs it on the pointer above that", () => {
+  const card = { grab: { x: 86, y: 116 }, w: 172, h: 232 };
+  const low = (y: number): number => ghostTop({ ...card, y }, 598) + card.h + (card.w / 2) * Math.sin(Math.PI / 60);
+  for (let y = 0; y <= 900; y += 7) expect(low(y), `pointer at ${y}`).toBeLessThan(598);
+  expect(ghostTop({ ...card, y: 420 }, 598)).toBe(ghostTop({ ...card, y: 420 }));
+  expect(ghostTop({ ...card, y: 700 }, null)).toBe(584);
 });
 
 describe("a drag through a resize", () => {

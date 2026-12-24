@@ -13,15 +13,17 @@ import { falls } from "../after.tsx";
 import type { After, FollowerView } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
+import { goesFor } from "./gloves.ts";
 import { marksOf } from "./pins.ts";
+import type { Own } from "./own.ts";
 import { byHunter } from "./stand.ts";
 
 type Names = (id: number) => string;
-const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
+export const capital = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
 /** One or two sentences; what is over that goes unsaid, so the first are what matters most. */
 const said = (...lines: readonly (string | null)[]): string => lines.filter((x): x is string => x !== null && x !== "").slice(0, 2).join(" ");
 const afterOf = (b: Board): After | null => b.outcome?.after ?? null;
-const foeOf = (b: Board, uid: number): string => (b.hunter?.uid === uid ? "the hunter" : (b.kin.find((k) => k.uid === uid)?.name ?? "a kin"));
+const foeOf = (b: Board, uid: number): string => (b.hunter?.uid === uid ? "the hunter" : (b.kin.find((k) => k.uid === uid)?.name ?? "a small one"));
 const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lands: After["hunt"][number] | null } | null => {
   const lane = b.lanes.find((l) => l.ref === ref);
   return lane === undefined ? null : { lane, lands: afterOf(b)?.hunt.find((x) => x.ref === ref) ?? null };
@@ -34,7 +36,7 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
 function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
-  if (f.young !== null) return `It is young: its card's words count once it has eaten ${f.young} more food.`;
+  if (f.young !== null) return `It is young: it does nothing its card says until it has eaten ${f.young} more food.`;
   if (f.text === "") return "";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;
@@ -95,10 +97,19 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
 // ---- the hunt's ----------------------------------------------------------------------------------------------------------
 
 const mealSaid = (e: NonNullable<Kin["eats"]>, hunter: boolean): string =>
-  e.kept ? "goes to eat, and Blot keeps it from the food" : e.n === 0 ? "goes to eat, and finds no food" : `eats ${e.n} food${hunter ? (e.growth > 0 ? `, each making its strikes 1 harder` : "") : e.body === null ? "" : ` and is ${bodyWord(e.body)}`}`;
+  e.kept ? "goes to eat, and Blot keeps it from the food" : e.n === 0 ? "goes to eat, and finds no food" : `eats ${e.n} food${hunter ? (e.gives > 0 ? ` and is ${e.gives} stronger for it` : "") : e.body === null ? "" : ` and is ${bodyWord(e.body)}`}`;
 
-/** Whom a kin's strike lands on, and for how much. */
+/**
+ * Whom a kin's strike lands on, and for how much. One of a pack that goes by blood may bite its own hunter, or nobody.
+ * Regression (2026-12-24): of a Silky that circled, neither she nor Gloves having bled, its box said that it strikes her for 2.
+ */
 function kinStrikes(k: Kin, b: Board, name: Names): string {
+  const goes = goesFor(b, k.uid);
+  if (goes === null) return strikesHer(k, b, name);
+  if (goes.him === null) return goes.her ? strikesHer(k, b, name) : "bites nobody, for nobody bleeds this turn";
+  return `bites the hunter for ${goes.him}${goes.her ? `, and ${strikesHer(k, b, name)}` : ""}`;
+}
+function strikesHer(k: Kin, b: Board, name: Names): string {
   const s = strikeOf(b, k.uid);
   const n = s?.lands?.lands ?? s?.lane.amount ?? k.view.now.power;
   const bites = s?.lands?.bites ?? null;
@@ -194,4 +205,37 @@ export function foodSaid(b: Board, now: number): string {
   const a = afterOf(b);
   const first = `Both sides eat from it: a follower put here eats up to ${numberWord(fallTuning(game).eat)}.`;
   return said(first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
+}
+
+// ---- the turn's end ---------------------------------------------------------------------------------------------------------
+
+/** What the turn that wins costs her, or 0: the price on YOU WIN. */
+export const winCosts = (b: Board): number => (b.verdict === "wins" && !b.playing ? Math.max(0, b.maren.hp - b.maren.after) : 0);
+
+/**
+ * YOU WIN's own words: that it is won, and whether the hunt still strikes before it is. Regression (a stranger, 2026-12-23):
+ * they pressed END TURN at once under YOU WIN and lost 24 health to Gloves, whom his own pack finished after his strikes;
+ * "I thought my fish strike first and a dead hunter strikes no more", which is so only where hers are what kills it.
+ */
+export function winSaid(b: Board): string {
+  const h = b.hunter;
+  const n = winCosts(b);
+  const seen = b.lanes.filter((l) => l.comes && !l.hidden);
+  // A hunter its Sting finishes as the hunt's turn starts has no strike left, dark or not.
+  const dark = b.doubt && h?.stings?.sinks !== true;
+  const goes = h?.leaves === true ? "leaves" : "falls";
+  const strikes = !dark && seen.every((l) => byHunter(l.ref)) ? `${h?.name} still strikes, and ${goes}` : `The hunt still strikes, and ${h?.name} ${goes}`;
+  const how =
+    h === null ? null
+    : seen.length === 0 && !dark ? `${h.name} ${goes} before the hunt strikes you${n > 0 ? `, but this turn costs you ${n} health` : ""}.`
+    : `${strikes} only after that: ${dark ? "how hard the dark strike comes cannot be read" : n > 0 ? `this turn costs you ${n} health` : "none of it costs you health"}.`;
+  return said("If you end the turn now, you win.", how);
+}
+
+/** A boss's own rule, whole; of a pack that bites, how much each of those that stand bites for (the lead, 2026-12-23, of a stranger who saw whom it bites "but not HOW MUCH"). */
+export function ruleSaid(own: Own, b: Board): string {
+  const bites = own.word === "blood" ? b.kin.filter((k) => goesFor(b, k.uid) !== null).map((k) => k.view.now.power) : [];
+  const [least, most] = [Math.min(...bites), Math.max(...bites)];
+  const each = bites.length === 0 ? own.says : own.says.replace(/\.$/, `, for ${least === most ? least : `${least} to ${most}`}${bites.length > 1 ? " each" : ""}.`);
+  return [each, own.now, own.later].filter((x) => x !== null).join(" ");
 }

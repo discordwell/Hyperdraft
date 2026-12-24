@@ -79,7 +79,7 @@ const kindOf = (s: GameState, stop: string): string | undefined => s.run.map?.st
 /**
  * A seeded run of the pack to the first board `want` takes, Daisy kept at full health: each fight by its first play else
  * the plain end of the turn; a reward's card or fitting taken; the shop and the engine shed left; on the board a stop of
- * the kind `prefer` names where one is open (else the `i`th by seven), Water's first offer, a stop's first offer.
+ * the kind `prefer` names where one is open (else the `i`th by seven), a station's first offer, a stop's first offer.
  */
 function boardWhere(want: (o: Observation, s: GameState) => boolean, opts: { readonly seeds?: readonly number[]; readonly prefer?: string } = {}): GameState {
   for (const n of opts.seeds ?? [7, 8, 9, 10, 11, 12]) {
@@ -206,30 +206,6 @@ describe("the act's chart", () => {
     expect(goldOfStop(LAST_STOP)).toEqual({ lo: boss - eco.goldSpread!.boss, hi: boss + eco.goldSpread!.boss });
   });
 
-  it("draws Water's choice on the board beside her: the drink with what it heals, the engine shed, each its control", () => {
-    const m = modelOf(water);
-    const html = draw(m);
-    expectEveryKey(m, html);
-    const heal = m.obs!.inner.screen.view === "board" ? m.obs!.inner.screen.restHeals : -1;
-    const drink = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "offDuty" && l.action.action.what === "rest")!;
-    expect(html).toContain('data-region="stop-choice"');
-    expect(html).toContain(`data-says="gains" data-says-of="${valueField.hp(FIG.hero)}" data-says-n="${heal}" data-says-on="${encodeURIComponent(drink.key)}"`);
-    expect(runParts(m).choice.map((c) => c.what).sort()).toEqual(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "offDuty" ? [l.action.action.what] : [])).sort());
-  });
-
-  // Regression (a player's run, 2026-12-23): with Company Time aboard Water offered the engine shed alone, and at full
-  // health its drink said "+0"; neither said why.
-  it("says why Water heals nothing: the fitting that forbids it, or her health full", () => {
-    const at = (run: Partial<GameState["run"]>) => draw(modelOf({ ...water, run: { ...water.run, ...run } }));
-    const full = at({ hp: water.run.maxHp });
-    expect(full).toContain(", health full");
-    expect(full).not.toContain("data-no-rest");
-    const dry = at({ hp: 30, relics: [...water.run.relics, "company_time" as never] });
-    expect(dry).toContain("Company Time: no healing.");
-    expect(dry).not.toContain("health full");
-    expect(at({ hp: 30 })).not.toMatch(/data-no-rest|health full/);
-  });
-
   // Every choice a stop asks (mechanics/road/stops.ts), with what it asks and what it gives before it is pressed.
   it("draws the Berth's choice as a row of the deck's cards, each the control of its act", () => {
     const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "first_class_berth" as never] } };
@@ -271,7 +247,6 @@ describe("the act's chart", () => {
     const m = modelOf(water);
     const html = draw(m);
     expect(html).toContain(`data-value-of="gold">${m.obs!.inner.run.gold}<`);
-    expect(html).toContain('data-control="deck"');
   });
 
   it("draws the chart at the narrowest page too, every control by its key", () => {

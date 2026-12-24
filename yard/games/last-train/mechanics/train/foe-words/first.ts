@@ -7,7 +7,7 @@ import { byRole, foeOwn, holds } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { holding } from "../holds.ts";
 import { numberWord } from "../say.ts";
-import { LIT_BY_FOE, leave, light, newChain, standing } from "../run.ts";
+import { LIT_BY_FOE, leave, light, newChain, standing, wreck } from "../run.ts";
 import { TRAIN_TUNING } from "../tuning.ts";
 import { FOE_CAR, boardsAt, foesCar } from "./cars.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
@@ -25,10 +25,10 @@ function board(ctx: TrainCtx, { by, car }: Said): void {
   if (stood !== flatcar) happens(ctx, "boarded", { card: s.cars[at(flatcar)]!, flatcar, foe: by }, newChain("hand"));
 }
 
-function hook(ctx: TrainCtx, { by }: Said): void {
-  const rear = foesCar(ctx, "rear", null);
+function hook(ctx: TrainCtx, { by, car }: Said): void {
+  const flatcar = foesCar(ctx, car ?? "rear", by);
   const keeps = by === null ? undefined : foeOwn(ctx, by)?.keeps;
-  const card = rear === null ? null : leave(ctx, rear, "hook");
+  const card = flatcar === null ? null : leave(ctx, flatcar, "hook");
   if (card === null) return;
   if (keeps !== undefined) return holds(ctx, card, by!);
   const engine = byRole(ctx.port.foes(), "hangman")[0];
@@ -37,7 +37,7 @@ function hook(ctx: TrainCtx, { by }: Said): void {
 }
 
 /**
- * The health of the model the Town builds on its move, which it pays out of its own; null when it shells instead: `most`
+ * The health of the model the Town builds on its move, which it pays out of its own; null when it builds none: `most`
  * stand, or the model would take the last of it. Paid for, a model felled is always a step towards the Town's fall:
  * built free, a train whose every hit a model met fought models for thirty turns.
  */
@@ -46,7 +46,7 @@ export function townBuilds(town: { readonly hp: number; readonly step: number },
   return standing < most && next < health ? next : null;
 }
 
-/** Whether nobody builds the Town a model this turn: the gangs she fed have downed tools (`notes.idle`, the turns it lasts; mechanics/road/fights.ts). */
+/** Whether nobody builds the Town a model this turn, or mends one: the gangs she fed have downed tools (`notes.idle`, the turns it lasts; mechanics/road/fights.ts). */
 const idle = (ctx: TrainCtx): boolean => ctx.port.turn() <= (ctx.s.fight.notes["idle"] ?? 0);
 
 /** What the Town `by` builds now (`townBuilds`), among `foes`; undefined for a foe with no town data. */
@@ -56,7 +56,19 @@ function buildsNow(ctx: TrainCtx, by: number | null, foes: readonly FoeView[]): 
   return own === undefined ? undefined : townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, ctx.t.townModels);
 }
 
+/** Brings each model still standing back to full health, for as much of the Town's own: what a train does to one it can't fell is done to the Town. */
+function mendModels(ctx: TrainCtx, by: number): void {
+  for (const { uid } of byRole(ctx.port.foes(), "model")) {
+    const [own, model] = [by, uid].map((x) => ctx.port.foes().find((f) => f.uid === x)!);
+    const lacks = model!.maxHp - model!.hp;
+    if (lacks <= 0 || lacks >= own!.hp) continue;
+    ctx.port.pay(by, lacks);
+    ctx.port.mend(uid);
+  }
+}
+
 function town(ctx: TrainCtx, { n, by }: Said): void {
+  if (by !== null && foeOwn(ctx, by)?.mends === true && !idle(ctx)) mendModels(ctx, by);
   const next = buildsNow(ctx, by, ctx.port.foes());
   if (by === null || next === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
   if (next !== null) {
@@ -67,9 +79,7 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
     if (harder * ctx.s.built > 0) ctx.port.strength(came, harder * ctx.s.built);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
-    return;
-  }
-  if (idle(ctx)) ctx.port.emit("noOne", 0);
+  } else if (idle(ctx)) ctx.port.emit("noOne", 0);
   ctx.port.foeHit(by, n, []);
   // An answer to the first shell can fell it.
   if (standing(ctx, by)) ctx.port.foeHit(by, n, ["car:rear"]);
@@ -118,17 +128,18 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   },
   hook: {
     does: hook,
-    // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
-    // It names neither foe: the Hangman Express has a Hook Car, and his widow two hooks of her own (`keeps`).
-    says: () => `takes your back carriage off the train and holds it until it falls, and the foe it works for gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage held`,
-    names: (ctx) => foesCar(ctx, "rear", null),
+    // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid. Who has the Strength, the
+    // foe's own page and the fight say by name: the Hangman Express for his Hook Car, his widow for her two hooks, and
+    // every Vulture for each of them (`keeps`).
+    says: (_n, car) => `takes ${FOE_CAR[car ?? "rear"]}${car === "blocker" ? ", or your back one if none did," : ""} off the train and holds it until it falls, and each carriage it holds gives ${TRAIN_TUNING.hangmanStep} Strength`,
+    names: (ctx, { car, by }) => foesCar(ctx, car ?? "rear", by),
   },
   pull: {
     does: (ctx) => {
       const flatcar = foesCar(ctx, "hardest", null);
       // Mabel, aboard, answers for Daisy the first time (mechanics/road/fights.ts).
       if (flatcar !== null && takesNote(ctx, "answers")) ctx.port.emit("answered", 0);
-      else if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "pull");
+      else if (flatcar !== null) wreck(ctx, flatcar, "pull");
     },
     // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
     says: () => `destroys ${FOE_CAR.hardest}`,
@@ -139,14 +150,14 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
     // Its two shells, one for Daisy and one for the back carriage, are drawn apart (client/table.tsx `townChips`).
     hit: (_ctx, { n }) => ({ n, now: false }),
     // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
-    says: (n, _car, lands = n) => `builds a model out of its own health; if ${numberWord(TRAIN_TUNING.townModels)} models stand, or it has too little health left, it hits you and your back carriage for ${lands} instead`,
-    // It shells the rear car when it builds no model.
-    names: (ctx, { by }, foes) => (buildsNow(ctx, by, foes) === null ? foesCar(ctx, "rear", null) : null),
+    says: (n, _car, lands = n) => `builds a model out of its own health if fewer than ${numberWord(TRAIN_TUNING.townModels)} stand, and hits you and your back carriage for ${lands}`,
+    names: (ctx) => foesCar(ctx, "rear", null),
   },
 };
 
 /** One in the way takes the carriages' single hits (aim.ts); one in the smoke hides its move (foes.ts `smoked`). */
-export const FIRST_TRAITS: Readonly<Record<Extract<FoeTrait, "inWay" | "smoke">, FoeTraitRow>> = {
+export const FIRST_TRAITS: Readonly<Record<Extract<FoeTrait, "inWay" | "smoke" | "mends">, FoeTraitRow>> = {
   inWay: { says: () => "It stands in the way: your carriages hit it before any other foe. A card you play can reach past it." },
+  mends: { says: () => "As it moves, it mends each model still standing, out of its own health." },
   smoke: { says: () => "It rides in the smoke: its next move is hidden until something hits it that turn." },
 };

@@ -314,7 +314,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   // against a row that lives, 1,241 to 1,292 HP). Where the module grows its rows, a losing row ranks by how far it
   // falls short: the same end of the turn with the health it would have needed, read off the leaf, a deeper loss lower.
   const short = (payload: string): number => {
-    const deep = cloneState(state);
+    const deep = cloneState(state, game);
     deep.run.hp += SHORT_BUFFER;
     deep.run.maxHp += SHORT_BUFFER;
     const leaf = simOf(game, deep);
@@ -602,7 +602,7 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
     endTurnThroughEnemyTurn(es, payloadsOf(game).none(es));
     counter.steps++;
     if (es.enc.outcome !== null) continue;
-    const withIt = cloneState(without);
+    const withIt = cloneState(without, game);
     const wes = simIn(game, withIt);
     wes.enc.piles.exhausted = wes.enc.piles.exhausted.filter((u) => u !== uid);
     wes.enc.piles.habits.push(uid);
@@ -705,7 +705,7 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
     expanded++;
     const es = simIn(game, state);
     for (const play of turnMoves(es)) {
-      const child = cloneState(state);
+      const child = cloneState(state, game);
       const ces = simIn(game, child);
       const mark = chanceMark(ces);
       applyInPlace(ces, play);
@@ -773,7 +773,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
           capHit = true;
           break;
         }
-        const child = cloneState(node.state);
+        const child = cloneState(node.state, game);
         const ces = simIn(game, child);
         const mark = chanceMark(ces);
         applyInPlace(ces, play);
@@ -936,7 +936,7 @@ function firstChance(game: Game, root: GameState, plays: readonly Action[]): num
 /** `polish`'s hill climb on one line on `root`; with `draws`, a play that meets hidden information is played as the sample has it. */
 function polishLine(game: Game, root: GameState, best: Plan, params: T2Params, counter: SearchCounter, ctx: LeafContext, draws: boolean): Plan | null {
   const replay = (plays: readonly Action[]): Plan | null => {
-    const state = cloneState(root);
+    const state = cloneState(root, game);
     const es = simIn(game, state);
     const done: Action[] = [];
     for (const play of plays) {

@@ -32,7 +32,7 @@ describe("a reload on a run's ending", () => {
     for (let seed = 1; seed <= 40 && (ends.won === undefined || ends.lost === undefined); seed++) {
       const storage = memoryStore();
       const { store, clock } = testStore({ storage, speed: "instant" });
-      store.newRun("regular", { seed });
+      store.newRun("hard", { seed });
       const got = playOut(store, clock, seed, seed % 2 === 0 ? "greedy" : "random");
       if (got === null || ends[got] !== undefined) continue;
       const again = testStore({ storage, speed: "instant" }).store;
@@ -58,12 +58,12 @@ describe("the title over a saved run", () => {
     const fit = boxOf(size, tiny.forms ?? ["desk", "phone"]);
     if (!fit.ok) throw new Error("no box");
     const html = titleOf(tiny as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(fit.box);
-    return [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b.*?<\/small>|<[^>]*>/gs, "").trim()).slice(0, 2);
+    return [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b.*?<\/small>|<[^>]*>/gs, "").trim()).slice(0, 3);
   };
 
   it("goes back to one that goes on, and over one that is won begins the next first and says what is left of the other", () => {
-    expect(buttons(true, { w: 1440, h: 900 })).toEqual(["CONTINUE", "NEW RUN"]);
-    expect(buttons("won", { w: 1440, h: 900 })).toEqual(["NEW RUN", "SEE THE ENDING"]);
-    expect(buttons(false, { w: 1440, h: 900 })[0]).toBe("NEW RUN");
+    expect(buttons(true, { w: 1440, h: 900 })).toEqual(["Continue", "Regular", "Hard"]);
+    expect(buttons("won", { w: 1440, h: 900 })).toEqual(["Regular", "Hard", "SEE THE ENDING"]);
+    expect(buttons(false, { w: 1440, h: 900 }).slice(0, 2)).toEqual(["Regular", "Hard"]);
   });
 });

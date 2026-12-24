@@ -22,10 +22,10 @@ import { Drawer } from "../src/ui/Drawer.tsx";
 import { PageRules } from "../src/ui/RunBar.tsx";
 import { Settings } from "../src/ui/Settings.tsx";
 import { tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { paged, render, tagsWith, testStore } from "./helpers.ts";
 
 const TERMS: GameTerms = { game: "tiny", terms: [{ id: "block", name: "Block", kind: "keyword", short: "Taken off a hit before health.", page: [], rules: [], makes: [], reads: [] }] };
-const stores = () => ({ with: testStore({ game: { ...tiny, words: { ...tiny.words, terms: TERMS } } }).store, without: testStore().store });
+const stores = (game = tiny) => ({ with: testStore({ game: { ...game, words: { ...game.words, terms: TERMS } } }).store, without: testStore({ game }).store });
 
 const at = (w: number, h: number): DesignBox => {
   const r = boxOf({ w, h }, ["desk", "phone"]);
@@ -79,9 +79,9 @@ describe("the Rules control", () => {
     }
   });
 
-  it("stands on the new-run page, which has no run bar", () => {
+  it("stands on the new-run page of a game that has one, which has no run bar", () => {
     for (const [w, h] of SIZES) {
-      const s = stores();
+      const s = stores(paged());
       s.with.send({ kind: "newRunPage" });
       s.without.send({ kind: "newRunPage" });
       const withTerms = page(s.with, w, h);
@@ -108,8 +108,8 @@ describe("the way to the page a run is planned from", () => {
   it("stands on the title and the new-run page of a game that has the page, with or without terms of its own", () => {
     for (const [w, h] of SIZES)
       for (const words of [{ ...tiny.words, terms: TERMS }, tiny.words]) {
-        const planned = testStore({ planned: true, game: { ...tiny, words } }).store;
-        const none = testStore({ game: { ...tiny, words } }).store;
+        const planned = testStore({ planned: true, game: paged({ ...tiny, words }) }).store;
+        const none = testStore({ game: paged({ ...tiny, words }) }).store;
         for (const turn of [false, true]) {
           if (turn) for (const s of [planned, none]) s.send({ kind: "newRunPage" });
           expect(tagsWith(page(planned, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(1);

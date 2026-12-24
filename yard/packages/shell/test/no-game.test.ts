@@ -42,13 +42,14 @@ const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^pa
 
 /**
  * The two halves of the wiki package a shell file may reach, by path (the YARD kit, 2026-12-19: a game's terms are drawn
- * in the game, and its build writes wiki/ask.json). The terms' browser half (the registry and its matcher) takes nothing
+ * in the game, and its build writes wiki/ask.json). The browser half (the registry and its matcher; since 2026-12-24 what
+ * a wiki knows and how one finds something in it, entries.ts and find.ts) takes nothing
  * but types from the engine, which a test below holds, so any shell file may import it. The half that reads a game from
  * disk and writes the file, and the page its runs are planned from, runs in Node at build time and is in no bundle: only the shell's build script may import it.
  * The rest of the wiki (its builder, its cases, the sim) stays out.
  */
-const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts"];
-const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
+const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts", "packages/wiki/src/entries.ts", "packages/wiki/src/find.ts"];
+const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/bin/entries.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
 
 /**
  * The checks a client's tests draw every page of its pack with (the harness's, here since 2026-12-22): they build the

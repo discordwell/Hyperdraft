@@ -10,8 +10,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { IntroFacts, ShellHooks } from "../../src/page.ts";
-import { waysIn } from "./begin.ts";
-import { pressable } from "./finger.ts";
+import { begin } from "../drive.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -35,10 +34,7 @@ async function newRun(browser: Browser, size: (typeof SIZES)[number], level: str
   await page.goto(`${test.info().project.use.baseURL ?? ""}index.html?hooks=1&motion=${level}`);
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
-  for (const way of await waysIn(page)) {
-    await pressable(page);
-    await page.locator(way).click();
-  }
+  await begin(page);
   await page.evaluate(() => (window as unknown as Win).__yard.settle());
   return page;
 }

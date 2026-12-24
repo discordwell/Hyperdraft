@@ -10,7 +10,7 @@ import { PartsContext, StoreContext } from "../src/app/context.tsx";
 import { behind, behindTitle, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { installTurns } from "../src/app/turn.ts";
-import { NOTHING, awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
+import { NOTHING, askFor, awaited, drawnEarly, forgetComing, hasLanded, letGo } from "../src/art/coming.ts";
 import type { GameShape, StageProps } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
 import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
@@ -163,8 +163,8 @@ describe("a fight he comes to before its stage", () => {
   const game = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying the letter" } } };
 
   /** The app's page in a browser, as markup: the stage part is on its way there. */
-  function page(at: (store: Store<GameShape>) => void, stage: ComponentType<StageProps> = Stage, search = "", more: Partial<typeof tiny> = {}): string {
-    const { store } = testStore({ game: { ...game, ...more } });
+  function page(at: (store: Store<GameShape>) => void, stage: ComponentType<StageProps> = Stage, search = "", of: typeof tiny = game): string {
+    const { store } = testStore({ game: of });
     at(store as unknown as Store<GameShape>);
     vi.stubGlobal("location", { search });
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
@@ -192,6 +192,31 @@ describe("a fight he comes to before its stage", () => {
     };
     expect(built(() => {})).toBe(0);
     expect(built((store) => store.closeIntro())).toBe(1);
+    // Nor on a page he only goes through, to the run he asked for before the script stood; and there once he stays.
+    const passing = (store: Store<GameShape>) => (store.closeIntro(), (store.passing = true));
+    expect(built(passing)).toBe(0);
+    expect(built((store) => (passing(store), store.stay()))).toBe(1);
+  });
+
+  // Regression (a first visit at 75 KB a second, 2026-12-23): the page under a story the game draws over all of it asked
+  // for its own pictures with the first of the story's, and none of those came before the story was over.
+  it("is not drawn under a story of the game's own that covers it until all the story's pictures are here", () => {
+    vi.stubGlobal("Image", class {});
+    const told = { ...tiny, art: { ...tiny.art, picture: (key: string) => `assets/${key}.webp` }, words: { ...tiny.words, intro: { who: "the courier", doing: "carrying the letter", draw: () => null, screens: [{ picture: "road", lines: ["He set out."] }, { picture: "door", lines: ["He came."] }] as const } } };
+    const drawn = (then: (store: Store<GameShape>) => void = () => {}) => {
+      const html = page((store) => (store.newRun("regular", { seed: 1 }), then(store)), () => null, "?nowebgl", told);
+      return { page: html.includes('data-region="fight"'), story: html.includes('data-region="intro"') };
+    };
+    expect(drawn()).toEqual({ page: false, story: true });
+    hasLanded("assets/road.webp");
+    expect(drawn()).toEqual({ page: false, story: true });
+    expect(drawn((store) => store.closeIntro())).toEqual({ page: true, story: false });
+    hasLanded("assets/door.webp");
+    // Nor while the story asks for what comes right after it.
+    const here = askFor("assets/cab.webp");
+    expect(drawn()).toEqual({ page: false, story: true });
+    here();
+    expect(drawn()).toEqual({ page: true, story: true });
   });
 
   it("says it is loading, in the fight's place", () => {
@@ -214,7 +239,7 @@ describe("a fight he comes to before its stage", () => {
       store.page.subscribe(() => {});
       store.closeIntro();
       expect(store.waits).toBe(true);
-    }, Stage, "", { needs: () => new Promise(() => {}) });
+    }, Stage, "", { ...game, needs: () => new Promise(() => {}) });
     expect(waits(html)).toBe(0);
     expect(html).toContain("You are the courier.");
   });

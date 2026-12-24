@@ -1,7 +1,7 @@
 // What Last Train gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `GameClient.upgradesOf`): its
 // cards' faces as its own pages draw them (`cardFace`), the cards each becomes (`upgradesFor`), the hand and the table in
 // words for a refused action's Why (`why`), and the wiki page of everything on its screens with a meaning, by the words
-// its tooltip opens with (`thingPage`), so a new tooltip needs no page of its own. (The owner, LN496, 2026-12-19:
+// its tooltip opens with (`thingPage`), so a new tooltip needs no page of its own, and what heads an event's page (`pageDrawn`). (The owner, LN496, 2026-12-19:
 // "hovering over something should bring up a tooltip and clicking should bring up the wiki".)
 //
 // The words a player reads are the game's terms (../wiki/terms.ts) and the engine's; here, "carriage" and "activate"
@@ -13,6 +13,7 @@ import { cardLabel, topTier, wordsOf } from "../../../packages/core/src/index.ts
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardOf } from "../../../packages/shell/src/ui/card/page.tsx";
@@ -23,11 +24,16 @@ import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
+import { eventPage } from "../wiki/pages.ts";
+import { HAPPENINGS } from "../wiki/road.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
 import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
-import { pressed } from "./phone/rect.tsx";
-import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
+import { TAP, pressed } from "./phone/rect.tsx";
+import { riderPage } from "../wiki/pages.ts";
+import type { Riding } from "./road.tsx";
+import { aspectDrawn } from "./staged.tsx";
+import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
@@ -85,8 +91,25 @@ export function foeSigns(kind: string, hard = false): ReturnType<typeof moveSign
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
 export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
 
-/** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
+/** Where a stop of the road is explained, by its kind on the chart; what stands there has a page of its own (`standingPage`). */
 export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:unknown");
+/** The page of what stands at an Unknown stop, by its scene in the story, or the Devil's ("deal"); null for a stop where nothing does. */
+export const standingPage = (key: string | null | undefined): string | null => (key == null ? null : eventPage(key));
+
+/** What an event's page is headed with: the painting its own page in the run stands in. Null for a page that is no event's, or of one with none. */
+export function pageDrawn(page: { readonly id: string }): { readonly sign: ReactNode } | null {
+  const picture = HAPPENINGS.find((h) => eventPage(h.key) === page.id)?.picture ?? null;
+  return picture === null ? null : { sign: <EventPicture of={picture} /> };
+}
+function EventPicture(props: { readonly of: string }) {
+  const w = useForm() === "phone" ? 190 : 300;
+  const h = Math.round((w * 9) / 16);
+  return (
+    <span data-wiki-picture={props.of} style={{ float: "right", margin: "0 0 8px 14px", width: w, height: h, borderRadius: 6, overflow: "hidden", border: "2px solid var(--game-ink-plum)" }}>
+      <Art artKey={props.of} w={w} h={h} alt="" />
+    </span>
+  );
+}
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
@@ -150,6 +173,7 @@ const TITLED: Readonly<Record<string, string>> = {
   "Remove a card": "t:shop",
   "Remove it": "t:shop",
   "Sell a card": "t:shop",
+  Map: "t:map",
   "What you owe": "t:bill-of-sale",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",
@@ -158,6 +182,8 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
+  "This turn too": "t:intent",
+  "After that": "t:intent",
   Junk: "t:intent",
   ...signPages(),
 };
@@ -226,20 +252,44 @@ function FigureSaid(props: { readonly figure: string; readonly rect: Rect; reado
   return <span {...tip} data-figure-said={props.figure} style={at(props.rect)} />;
 }
 
+/** What a rider aboard says of herself, wherever she is drawn: her name, and what she does for the train. */
+export const riderTip = ({ key, name, text }: Aboard): readonly [TipWords, { readonly page: string }] => [{ title: name, line: text }, { page: `u:${riderPage(key)}` }];
+
 /**
- * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose and each foe (as its
- * plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
+ * The place of each rider on the page: her figure, and on a phone a finger's size up from her feet, so that what she
+ * stands on keeps its own, and no wider than the room between two of them.
+ */
+function riderRects(riding: readonly Riding[], phone: boolean): readonly Rect[] {
+  return riding.map((r) => {
+    const own = r.height * aspectDrawn(r.key);
+    const apart = Math.min(...riding.filter((x) => x !== r && x.on === r.on).map((x) => Math.abs(x.feet.x - r.feet.x)));
+    const w = phone ? Math.max(own, Math.min(TAP, apart)) : own;
+    const h = phone ? Math.max(TAP, r.height) : r.height;
+    return { x: r.feet.x - w / 2, y: r.feet.y - h, w, h };
+  });
+}
+
+/**
+ * What stands on the stage, each saying what it is when pointed at: the locomotive, the caboose, the riders on them and
+ * each foe (as its plate says it). Drawn under every plate, chip and count, and only while no card is picked up, whose places those are.
  * `aimed`: the foe the sight is on while a press on another moves it there. Regression (a player's run on Hard,
  * 2026-12-23): a press on it, to be sure of the sight, opened its wiki page over the lever, which took the next pull.
+ * Regression (a player's look, 2026-12-24): in a fight the riders on the caboose said nothing, and only the map's bar did.
  */
-export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly short: boolean }) {
-  const { l } = props;
+export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid: number) => EnemyView | undefined; readonly plateOf: (e: EnemyView, place: FoePlace) => PlateModel; readonly aimed: number | null; readonly short: boolean; readonly riding: readonly Riding[]; readonly aboard: readonly Aboard[] }) {
+  const { l, riding } = props;
   const phone = useForm() === "phone";
   const box = (r: Rect): Rect => (phone ? pressed(r) : r);
   return (
     <>
       <FigureSaid figure="engine" rect={box(l.engine.box)} words={saysOf("locomotive")} page="t:locomotive" />
       <FigureSaid figure="caboose" rect={box(l.caboose.box)} words={props.short ? cabooseShort() : saysOf("caboose")} page="t:caboose" />
+      {riderRects(riding, phone).map((rect, i) => {
+        const who = props.aboard.find((a) => a.key === riding[i]!.key);
+        if (who === undefined) return null;
+        const [words, { page }] = riderTip(who);
+        return <FigureSaid key={who.key} figure={`rider:${who.key}`} rect={rect} words={words} page={page} />;
+      })}
       {l.foes.map((f) => {
         const e = props.foe(f.uid);
         return e === undefined ? null : <FigureSaid key={f.uid} figure={f.id} rect={box(f.box)} words={{ title: e.name, line: props.plateOf(e, f.place).tip ?? "" }} page={foePage(String(e.enemy))} acts={props.aimed === f.uid} />;
@@ -273,7 +323,7 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
 export function whyNot(m: Model, card: HandCard, words: TipWords): TipWords {
   if (playsOf(m.legal, card.uid).length + laysOf(m.legal, card.uid).length > 0) return words;
   const line = refusal(m, card);
-  return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${card.name}`) } };
+  return { ...words, line, more: { label: "Why?", go: () => openWhy(line, `Play ${cardLabel(card)}`) } };
 }
 
 const SITS: Readonly<Record<"boarder" | "rest" | "drag", string>> = { boarder: "sits out, a foe stands on it", rest: "sits out the next pass", drag: "sits out for Drag" };
@@ -287,7 +337,7 @@ export function why(m: Model): WhyState | null {
   const enc = encounterOf(o);
   const fight = o?.fight ?? null;
   if (enc === null || fight === null) return null;
-  const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? h.name : `${h.name} (not now)`));
+  const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? cardLabel(h) : `${cardLabel(h)} (not now)`));
   const train = flatcarCards(m).map((f) => {
     const on = f.coupled === null ? null : `${f.coupled.name}${f.coupled.sits === null ? "" : `, ${SITS[f.coupled.sits]}`}`;
     const laid = f.marked === null ? null : `${f.marked.name}, laid this turn`;

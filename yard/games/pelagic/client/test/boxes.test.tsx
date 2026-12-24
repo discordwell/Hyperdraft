@@ -3,8 +3,9 @@
 // hunt with orders given, and lists each that has more than two sentences or 25 words. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/boxes.test.tsx
 //   BOXES=<a folder of saved runs> ... prints the list for those too.
+//   EVERY=<a file> ... writes every box to it.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,7 +74,10 @@ function gather(states: Iterable<PgState>): ReadonlyMap<string, Said> {
 }
 /** A boss's own rule is told whole to whoever points at it, in the owner's words of 2026-12-21. */
 const TOLD_WHOLE = "Its own rule";
-const listed = (found: ReadonlyMap<string, Said>): string[] => [...found.values()].filter((x) => x.title !== TOLD_WHOLE && long(x)).sort((a, b) => a.title.localeCompare(b.title)).map((x) => `${x.title} [${sentences(x.line)}, ${words(x.line)}] ${x.line}`);
+const listed = (found: ReadonlyMap<string, Said>): string[] => {
+  const whole = new Set([...found.values()].filter((x) => x.title === TOLD_WHOLE).map((x) => shape({ ...x, title: "" })));
+  return [...found.values()].filter((x) => !whole.has(shape({ ...x, title: "" })) && long(x)).sort((a, b) => a.title.localeCompare(b.title)).map((x) => `${x.title} [${sentences(x.line)}, ${words(x.line)}] ${x.line}`);
+};
 
 const HERS = ["grouper", "rockfish", "moray", "krill", "wreckfish", "goatfish"];
 function* hunts(): Generator<PgState> {
@@ -82,7 +86,8 @@ function* hunts(): Generator<PgState> {
     let s: PgState = { inner: new Water({ hunt: key, floor: HERS.slice(i % 3, (i % 3) + 3), hand: ["nip", "krill", "scraps"], kin: [`kin-squid-${act}`, `kin-thread-${act}`], food: 4 }).state, draft: NO_DRAFT, spending: false };
     for (let turn = 0; turn < 3; turn++) {
       const all = told(s, i++);
-      yield* all;
+      yield all[0]!;
+      if (all.length > 1) yield all.at(-1)!;
       const end = engine.observe(all.at(-1)!).turn?.end.key;
       const r = end === undefined ? null : engine.step(all.at(-1)!, end);
       if (r?.ok !== true || r.state.inner.screen.screen !== "encounter") break;
@@ -97,6 +102,7 @@ describe("the boxes of a hunt", () => {
     expect(found.size).toBeGreaterThan(60);
     const over = listed(found);
     if (process.env["BOXES"] !== undefined) console.log(over.join("\n"));
+    if (process.env["EVERY"] !== undefined) writeFileSync(process.env["EVERY"], [...found.values()].map((x) => `${x.title}: ${x.line}`).sort().join("\n"));
     expect(over).toEqual([]);
   }, 600_000);
 
@@ -106,6 +112,12 @@ describe("the boxes of a hunt", () => {
     if (!r.ok) throw new Error(r.reason);
     return r.state;
   };
+
+  it("of a hunter pointed at say its own rule, as its plate does", () => {
+    // Regression (a stranger, 2026-12-24): "At Gloves I pointed at the shark himself and never at the box, so I thought there was no help."
+    const s: PgState = { inner: new Water({ hunt: "boss-1b" }).state, draft: NO_DRAFT, spending: false };
+    expect(box(s, /^Gloves$/)).toBe(box(s, /^Its own rule$/));
+  });
 
   it("of a strike with Through say its own sum, with whoever stands before it or would", () => {
     // Regression (a stranger, 2026-12-23, over a strike of 4 with Bosun before it: "0 reaches you. A strike with Through goes on past a guard"): two fights and three guards to learn what the arrow with a bar means.
@@ -124,6 +136,23 @@ describe("the boxes of a hunt", () => {
     w.s.followers[0]!.stung = 1;
     const s = order({ inner: w.state, draft: NO_DRAFT, spending: false }, "s");
     expect(box(s, /^Rockfish$/)).toMatch(/^Strikes Thread for \d+ and takes \d+ back\. Then its Sting takes \d+ as your next turn starts, and it sinks\.$/);
+  });
+
+  it("of one of Gloves' pack say whom it bites and for how much, and his rule for how much each does", () => {
+    // Regression (2026-12-24): of a Silky with nobody to bite, and of one that bites Gloves, it said "it strikes you for 2". (A stranger, 2026-12-23: "HOW MUCH more the pack bites. Not written.")
+    const s: PgState = { inner: new Water({ hunt: "boss-1b", floor: ["sperm-whale", "sperm-whale"] }).state, draft: NO_DRAFT, spending: false };
+    const to = (at: PgState, follower: number, kind: "s" | "g", guards?: string): PgState => {
+      const r = engine.step(at, engine.observe(at).turn!.choices[follower]!.find((c) => c.key !== null && c.order.kind === kind && c.order.guards === guards)!.key!);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const { fall } = mechOf(engine.observe(s))!;
+    const [a, b] = fall.followers.map((f) => f.id);
+    const [h, h2] = fall.strikes.filter((x) => typeof x.ref === "string").map((x) => x.ref as string);
+    const silky = (at: PgState): string => box(at, /^Silky$/).split(". Then ")[1]!;
+    const guarded = to(to(s, a!, "g", h), b!, "g", h2);
+    expect([silky(s), silky(to(s, a!, "s")), silky(guarded)]).toEqual(["it strikes you for 2.", "it bites the hunter for 2, and strikes you for 2.", "it bites nobody, for nobody bleeds this turn."]);
+    expect(box(s, /^Its own rule$/)).toMatch(/^His pack bites whoever bled this turn, even him, for 2\./);
   });
 
   const dir = process.env["BOXES"] ?? "";

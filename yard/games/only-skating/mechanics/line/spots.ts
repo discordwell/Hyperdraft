@@ -360,7 +360,7 @@ export function bossHere(es: EncSim, s: LineState): number | null {
 /** One of them has made his move, and what it took off her is still known. */
 export function spotActed(es: EncSim, s: LineState, uid: EnemyUid): void {
   const at = openAt(es, s);
-  at?.row.acted?.(at, uid as number, es.enc.tookFromYou ?? 0);
+  at?.row.acted?.(at, uid as number, es.enc.turnState.tookFromYou ?? 0);
 }
 /** Whether the Block one of them puts up stays on him. */
 export const spotKeepsBlock = (es: EncSim, s: LineState, uid: EnemyUid): boolean => {

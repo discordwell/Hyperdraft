@@ -35,8 +35,8 @@ export type Hollow = At & {
 /** A hall she did not reach: what waits in it, by its art's keys, first the largest. */
 export type Shut = At & { readonly stop: Stop; readonly waits: readonly string[] };
 export type Dug = { readonly hollows: readonly Hollow[]; readonly shut: readonly Shut[]; readonly won: boolean };
-/** The picture in cells: how high the sky is over the grass, how much closed rock lies under the last gallery, and the deepest act she reached, from 0. */
-export type Frame = { readonly w: number; readonly h: number; readonly sky: number; readonly foot: number; readonly reached: number };
+/** The picture in cells: how high the sky is over the grass, how much closed rock lies under the last gallery and left of them all, and the deepest act she reached, from 0. */
+export type Frame = { readonly w: number; readonly h: number; readonly sky: number; readonly foot: number; readonly left: number; readonly reached: number };
 
 /** An act's stops before its boss, and the acts. */
 export const ROWS = 6;
@@ -54,14 +54,20 @@ function bandOf({ h, sky, foot, reached }: Frame, act: number): { readonly top: 
   return { top: h - sky - sum(share.slice(0, act)) * each, high: share[act]! * each };
 }
 
+/** The rock kept at the picture's sides, and how large what stands on the grass is drawn. */
+export const edgeOf = (w: number): number => grid(w * 0.04);
+export const unitOf = ({ sky }: Frame): number => Math.max(1, Math.round(sky / 48));
+/** Where her house and the lamp by it begin: left of the way down where the rock there is as wide as they are, else right of it. */
+export const homeOf = (f: Frame): number => (f.left >= 62 * unitOf(f) ? edgeOf(f.w) - 8 * unitOf(f) : edgeOf(f.w) + f.left + 2 * B);
+
 /** Where a stop is hollowed out: a gallery to each act, a step lower at every stop, and the boss's hall at its end. */
 export function seatOf(f: Frame, act: number, row: number): Seat {
-  const { w } = f, { top, high: band } = bandOf(f, act), edge = grid(w * 0.04), slot = (w - 2 * edge) / (ROWS + 1.9);
+  const { w } = f, { top, high: band } = bandOf(f, act), edge = edgeOf(w), slot = (w - f.left - 2 * edge) / (ROWS + 1.9);
   const boss = row >= ROWS, high = Math.max(3 * B, grid(band * (boss ? 0.64 : 0.54))), room = boss ? slot * 1.8 : slot * 0.84;
   const wide = Math.max(4 * B, grid(Math.min(room, high * 2.6)));
   const first = top - band * 0.13 - Math.max(3 * B, grid(band * 0.54)), last = top - band * 0.92;
   const across = edge + row * slot + slot * 0.08 + (room - wide) / 2;
-  return { x: grid(goesRight(act) ? across : w - across - wide), y: grid(first + ((last - first) * Math.min(row, ROWS)) / ROWS), w: wide, h: high };
+  return { x: grid(goesRight(act) ? f.left + across : w - across - wide), y: grid(first + ((last - first) * Math.min(row, ROWS)) / ROWS), w: wide, h: high };
 }
 
 /** The shaft that comes down from the height `from` into an act's first hollow, at its outer edge. */
@@ -147,7 +153,7 @@ export function grassAt(f: Frame, x: number): number {
 
 /** Her house by the shaft's mouth and the lamp beside it; how large they are drawn. */
 function* herHouse(r: Raster, f: Frame, lit: boolean): Generator<void, number> {
-  const u = Math.max(1, Math.round(f.sky / 48)), home = grid(f.w * 0.04) + 2 * B, top = grassAt(f, 0) + 2;
+  const u = unitOf(f), home = homeOf(f), top = grassAt(f, 0) + 2;
   // 2026-12-23, as asked of a lost run: "Lamp and windows out."
   house(r, home + 10 * u, top, 6, u, lit);
   yield;
@@ -157,7 +163,7 @@ function* herHouse(r: Raster, f: Frame, lit: boolean): Generator<void, number> {
 
 /** Her house with its windows and its lamp lit, and the grass in their light, to lie over a lost run's picture (2026-12-23, as asked: "DEFEND THE HOUSE AGAIN lights them"). Its left and foot are the picture's. */
 export function litHouse(f: Frame): Raster {
-  const u = Math.max(1, Math.round(f.sky / 48)), home = grid(f.w * 0.04) + 2 * B, r = new Raster(Math.min(f.w, home + 74 * u), f.h);
+  const u = unitOf(f), home = homeOf(f), r = new Raster(Math.min(f.w, home + 74 * u), f.h);
   for (const [at, wide] of [[16, 17], [46, 24]] as const) r.lamp(home + at * u, grassAt(f, 0) + 5 * u, 2, wide * u, 4);
   for (let x = home + 6; x < r.w - 6; x += 6) r.box(x, grassAt(f, x + 3) - 2, -1, 6, 4, DEEP + 20, I.turf, "leaf", -1, noise(x, 31));
   for (const _ of herHouse(r, f, true));
@@ -218,6 +224,7 @@ export function* lastDig(f: Frame, dug: Dug): Generator<void, Raster> {
     for (const a of [2, 9]) r.box(way.x + a, floor, 5, 1, high, 2, I.oak, "grain");
     for (let y = floor + 3; y < floor + high - 1; y += 5) r.box(way.x + 2, y, 4, 8, 1, 2, I.ash, "grain", 1);
   }
+
   if (mouth !== undefined) for (const side of [0, 1]) for (let i = 0; i < 2; i++) r.box(mouth.x + (side ? 2 * B - i : i - 7), top + 1 + i * 4, -1, 7, 4, 8, I.stone, "rock", -i, i + side);
   const u = yield* herHouse(r, f, dug.won);
   for (const [i, a] of [0.93, 0.965, 0.99].entries()) fir(r, Math.round(w * a), grassAt(f, w * a) + 1, 10, u + (i % 2), i, dug.won ? 0 : -2);

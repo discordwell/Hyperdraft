@@ -110,7 +110,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "coal_shovel"], hand: ["ash_hopper", "ash_hopper"] }, (f) => [energy(f, plays(f, 1, plays(f, 0))), block(f, plays(f, 1, plays(f, 0)))]), "once a turn, whatever its passes").toEqual([[6, 4], [5, 4]]);
   },
   spark_arrestor: () => {
-    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([1, 2]);
+    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([2, 3]);
     expect(beside("spark_arrestor", { hand: ["salvage_crew", "salvage_crew"] }, (f) => foeHp(f, plays(f, 1, plays(f, 0)))), "the first card alone").toEqual([197, 200]);
   },
   asbestos_gloves: () => {
@@ -120,9 +120,9 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect([foeHp(f, plays(f, 0)), handOf(f, plays(f, 0))]).toEqual([196, []]);
   },
   coal_scuttle: () => {
-    expect(opens("coal_scuttle", (s) => trainIn(s).heat)).toEqual([4, 0]);
-    const [w, o] = opens("coal_scuttle", (s) => first(s).enemies.map((e) => e.hp));
-    expect(w).toEqual(o.map((hp) => hp - 4));
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "2, and 2 for each energy left").toEqual([194, 200]);
+    expect(beside("coal_scuttle", { energy: 0 }, (f) => foeHp(f, ends(f))), "nothing left, and still 2").toEqual([198, 200]);
+    expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f, ":hb"))), "the lever takes the one it costs").toEqual([196, 200]);
   },
   loose_screw: () => expect(beside("loose_screw", { cars: ["headbutt"], hand: ["rivet_gun"] }, (f) => foeHp(f, plays(f, 0)))).toEqual([200 - 4 * 2 - 3, 200 - 4 * 2]),
   dinner_triangle: () => {
@@ -169,6 +169,26 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(opens("cab_lantern", (s) => first(idly(s, 1)[1]!).player.energy)).toEqual([3, 3]);
   },
   brass_bell: () => expect(beside("brass_bell", { cars: ["headbutt", "coal_shovel"] }, (f) => [foeHp(f, ends(f)), train(f, ends(f)).heat])).toEqual([[196, 3], [198, 3]]),
+  breakfast_shovel: () => {
+    expect(beside("breakfast_shovel", { cars: ["headbutt"] }, (f) => [train(f, ends(f)).heat, train(f, ends(f, ":hb")).heat]), "a Heat a pass, the first turn's with them, which finds no carriage").toEqual([[2, 3], [0, 0]]);
+    const healed = (heat: number): number => {
+      const [w, o] = (["breakfast_shovel", null] as const).map((k) => {
+        const s = inFight(between({ hp: 30, fittings: k === null ? [] : [k] }), "a1_gate");
+        return winFight(edit(s, (_es, t) => void (t.heat = heat), pack)).state.run.hp;
+      });
+      return w! - o!;
+    };
+    expect([healed(5), healed(0)]).toEqual([5, 0]);
+  },
+  knuckle_coupler: () => {
+    // The first burns up as the turn ends, and its card costs nothing to lay on the next: the Brace beside it does.
+    const lays = (f: Side): [number, number] => {
+      const s = ends(f, "", edit(f.s, (_es, t) => void (t.alight = { [String(f.cars[0])]: 1 }), f.game));
+      const left = (uid: number): number => energy(f, s) - energy(f, act(s, `mech:train:lay:${uid}@1`, f.game).state);
+      return [left(f.cars[0]!), left(enc(f, s).piles.hand.at(-1)!.uid)];
+    };
+    expect(beside("knuckle_coupler", { cars: ["headbutt", "headbutt"] }, lays)).toEqual([[0, 1], [1, 1]]);
+  },
   swing_coupling: () => {
     const o: Bench = { cars: ["headbutt"], hand: ["brace"] };
     expect(beside("swing_coupling", o, (f) => may(f, `endTurn:${f.hand[0]}@1`))).toEqual([true, false]);
@@ -355,8 +375,8 @@ describe("the fittings", () => {
     }
   });
 
-  it("are 46: 17 common, 16 uncommon, 5 rare and a boss's 8", () => {
-    expect(["common", "uncommon", "rare", "boss"].map((r) => of(r).length)).toEqual([17, 16, 5, 8]);
+  it("are 48: 18 common, 17 uncommon, 5 rare and a boss's 8", () => {
+    expect(["common", "uncommon", "rare", "boss"].map((r) => of(r).length)).toEqual([18, 17, 5, 8]);
   });
 });
 

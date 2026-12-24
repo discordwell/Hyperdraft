@@ -33,6 +33,8 @@ export type Does =
   | "giveAll" | "spread" | "sting"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
+  /** This card burns once it is done; burned, it comes back to the hand. */
+  | "burnThis" | "unburn"
   /** The rules' own steps, which no card says. */
   | "react" | "burned" | "again" | "copy";
 
@@ -47,8 +49,8 @@ export type CountOf =
   | "ashes" | "kept"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
-  /** The Bleeding of all foes; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
-  | "allBleeding" | "came" | "drew" | "brighter"
+  /** The Bleeding of all foes; half your Block; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
+  | "allBleeding" | "halfBlock" | "came" | "drew" | "brighter"
   /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played, for a Firefly just burned; the cards this play burned, Fireflies left out. */
   | "free" | "lastPlays" | "ended" | "cocoon" | "firefly" | "burntCards";
 
@@ -69,8 +71,8 @@ export type Rule =
   | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle"
   /** A cost of 0 comes up to 1. What the turn's end throws away burns, for Flame. Half your Flame goes as a turn starts. */
   | "ballast" | "grate" | "glass"
-  /** Foes come with a fifth of their health gone. Your Block stays. */
-  | "wreck" | "chain";
+  /** Foes come with a fifth of their health gone. Your Block stays. While the energy counts as 1, a card's hits gain your Flame once more. */
+  | "wreck" | "chain" | "bullseye";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };

@@ -9,7 +9,7 @@
 // clause that did something says so (`LINE_EV.fired`), which a Style in play and a part flash on and the measures count.
 
 import type { CardUid, EffectSource, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
-import { addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, createLog, dealHit, defOf, emitMech, encSim, enemyByUid, faceOf, forecastTurn, gainGold, gainPlace, hesitate, loseBlock, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
+import { addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, createCard, createLog, dealHit, defOf, emitMech, encSim, enemyByUid, faceOf, fact, forecastTurn, gainGold, gainPlace, hesitate, loseBlock, loseHp, opsIn, pushEffect, toDiscard, toDrawTop } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
@@ -919,10 +919,17 @@ export const playedBack = (es: EncSim, by: CardUid): boolean => clausesOf(es, by
 
 /** How much of a thing cards say is so now (`while`), a trick from the line and a Style from in play, together; 0 where none says it. Reads; writes nothing. */
 export function standing(es: EncSim, s: LineState, act: StandKey): number {
-  return s.cards.reduce((n, c) => n + worn(saysSo(es, c.uid as CardUid, act), countsFor(c)), 0) + es.enc.piles.habits.reduce((n, uid) => n + saysSo(es, uid, act), 0);
+  let line = 0;
+  for (const c of s.cards) {
+    const says = saidNow(clausesOf(es, c.uid as CardUid))[act];
+    if (says !== undefined) line += worn(says, countsFor(c));
+  }
+  let styles = 0;
+  for (const uid of es.enc.piles.habits) styles += saidNow(clausesOf(es, uid))[act] ?? 0;
+  return line + styles;
 }
 /** The same for one card's own words. */
-const saysSo = (es: EncSim, uid: CardUid, act: StandKey): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === "while" ? c.do.reduce((m, d) => m + (d.act === act ? d.n : 0), 0) : 0), 0);
+const saysSo = (es: EncSim, uid: CardUid, act: StandKey): number => saidNow(clausesOf(es, uid))[act] ?? 0;
 
 /** Who gives so much of the multiplier, cards of one name together, the most first. */
 function givers(es: EncSim, gave: readonly (readonly [by: By, n: number])[]): readonly Gives[] {
@@ -943,6 +950,15 @@ function addedBy(es: EncSim, s: LineState, act: StandKey, times: number): Pick<T
   if (adds === 0) return { adds };
   return { adds, from: givers(es, [...s.cards.map((c) => [c.uid as CardUid, worn(saysSo(es, c.uid as CardUid, act), countsFor(c)) * times] as const), ...es.enc.piles.habits.map((uid) => [uid, saysSo(es, uid, act) * times] as const)]) };
 }
+
+type Said = Readonly<Partial<Record<Do["act"], number>>>;
+const SAYS_NOTHING: Said = {};
+/** What a card's clauses say is so (`while`), by what they say: most say nothing, and it is asked of every card of the line at every number. */
+const saidNow = fact((fx: readonly Clause[]): Said => {
+  const said: Partial<Record<Do["act"], number>> = {};
+  for (const c of fx) if (c.on === "while") for (const act of new Set(c.do.map((d) => d.act))) said[act] = (said[act] ?? 0) + c.do.reduce((m, d) => m + (d.act === act ? d.n : 0), 0);
+  return Object.keys(said).length === 0 ? SAYS_NOTHING : said;
+});
 
 /** What cards say is so has just changed what happened: each card that says it is heard. The rule that read `standing` calls this where it made a difference. */
 export function stood(es: EncSim, s: LineState, act: StandKey): void {
@@ -1056,8 +1072,8 @@ export const lineHandChoice = {
 /** The price of a blessing that works on the line (Blood In): the gods', and none of the line's own rules. */
 export const GODS: EffectSource = { src: "module", id: DEBT };
 
-/** Health lost to the line's own rules, to a card or to a blessing, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
-export function loseHealth(es: EncSim, s: LineState, n: number, by: By | typeof GODS | null = null, paid = false): void {
+/** Health lost to the line's own rules, to a card, to a blessing or to one of them who has his price, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
+export function loseHealth(es: EncSim, s: LineState, n: number, by: By | EffectSource | null = null, paid = false): void {
   if (s.bailed && !paid) return;
   const before = es.run.hp;
   loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : typeof by === "object" ? by : sourceOf(by));

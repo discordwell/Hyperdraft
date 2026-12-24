@@ -54,7 +54,7 @@ export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.fold
 export type EndSound = (typeof ENDS)[number];
 
 /** A boss comes into its hunt (client/looms.ts `loomsHeard`): the hush while the light goes, its shape as it passes, and each in its own way. */
-export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets"] as const;
+export const LOOMS = ["boss.hush", "boss.nears", "boss.darts", "boss.cruises", "boss.lamp", "boss.unfolds", "boss.jets", "boss.rolls", "boss.flashes", "boss.sails", "boss.kindles"] as const;
 export type LoomSound = (typeof LOOMS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
@@ -192,6 +192,9 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   mouth: "boss.jaws",
   "light-out": "boss.dark",
   meal: "boss.meal",
+  // The card itself is heard as it goes.
+  steals: "boss.jaws",
+  drops: "boss.mad",
   // The one it lets go is heard as it joins.
   frees: "silent",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
@@ -216,6 +219,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   blood: "silent",
   circles: "silent",
   mad: "boss.mad",
+  bare: "boss.mad",
+  dry: "boss.mad",
+  covers: "ink.small",
+  clears: "silent",
   clasp: "boss.holds",
   "lets-go": "boss.closes",
 };

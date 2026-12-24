@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point } from "./finger.ts";
-import { fightWhere, finger, opened, revision } from "./finger.ts";
+import { ACT_MS, AIMED, fightWhere, finger, handOfPresses, opened, revision } from "./finger.ts";
 import type { Gesture, ShellHooks } from "../../src/page.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
@@ -40,7 +40,7 @@ const pickable = (): Aimed | null => {
 /** A fight with a hand card a press picks up, or a skip where the game's fights have none. */
 async function aimedFight(page: Page): Promise<Aimed> {
   await opened(page);
-  const card = await fightWhere(page, pickable).catch(() => null);
+  const card = await fightWhere(page, pickable, handOfPresses, AIMED).catch(() => null);
   test.skip(card === null, "no hand card of the game's fights with a target picks up on a press");
   return card!;
 }
@@ -102,7 +102,7 @@ async function tapTap(page: Page, way: Way): Promise<void> {
   await expect.poll(() => lit(page, card, rest).then((r) => r.length), "a target ringed while the card is held").toBeGreaterThan(0);
   const [target] = await lit(page, card, rest);
   await press(page, way, target!);
-  await expect.poll(() => revision(page), "the card is played").not.toBe(before);
+  await expect.poll(() => revision(page), { message: "the card is played", timeout: ACT_MS }).not.toBe(before);
   await expect.poll(() => inHand(page, card.uid)).toBe(0);
 }
 
@@ -125,7 +125,7 @@ async function dragged(page: Page, way: Way): Promise<void> {
   await expect.poll(() => lit(page, card, rest).then((r) => r.length), "a target ringed mid-drag").toBeGreaterThan(0);
   if (way.kind === "finger") await way.f.up();
   else await page.mouse.up();
-  await expect.poll(() => revision(page), "the card is played").not.toBe(before);
+  await expect.poll(() => revision(page), { message: "the card is played", timeout: ACT_MS }).not.toBe(before);
   await expect.poll(() => inHand(page, card.uid)).toBe(0);
 }
 

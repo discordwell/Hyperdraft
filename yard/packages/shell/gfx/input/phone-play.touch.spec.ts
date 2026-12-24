@@ -18,10 +18,9 @@ import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { PHONE_GRID } from "../../../../harness/targets.ts";
 import type { ShellHooks } from "../../src/page.ts";
-import { perform, still, tapOn } from "../drive.ts";
+import { begin, perform, still, tapOn } from "../drive.ts";
 import type { PhoneRead } from "../phone.ts";
 import { collectPhone } from "../phone.ts";
-import { NEW_RUN, isDirect, waysIn } from "./begin.ts";
 import type { Finger } from "./finger.ts";
 import { ACT_MS, finger } from "./finger.ts";
 import { proveBehind } from "./behind-proof.ts";
@@ -38,7 +37,7 @@ test.use({ viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: tr
 
 const LIVE_PAGE = "index.html?hooks=1&motion=off";
 /** The page kinds every run that passes a fight and ends goes through (as input/play.spec.ts). */
-const KINDS = ["title", "newRun", "fight", "reward", "run", "ending"] as const;
+const KINDS = ["title", "fight", "reward", "run", "ending"] as const;
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
@@ -190,13 +189,7 @@ async function playRun(page: Page, f: Finger, info: TestInfo, run: Plan["runs"][
   const url = `${LIVE_PAGE}&seed=${run.seed}`;
   await open(page, url);
   expect(await saw()).toBe("title");
-  if (await isDirect(page)) await tapOnward(page, f, (await waysIn(page))[0]!);
-  else {
-    await tapOnward(page, f, NEW_RUN);
-    expect(await saw()).toBe("newRun");
-    await tapOn(page, f, '[data-setting="difficulty-regular"]');
-    await tapOnward(page, f, '[data-control="start"]');
-  }
+  await begin(page, { press: (at) => tapOn(page, f, at), saw });
   const intro = () => stop(page, info, "intro", stops);
   await pastPanels(page, f, intro);
 
@@ -292,7 +285,7 @@ test("an action behind a click, by touch: opened, backed out of with nothing cha
 test("a play whose only gesture is a key fails the phone run, named", async ({ page, browserName }) => {
   await open(page, LIVE_PAGE);
   const f = await finger(page, browserName);
-  for (const way of (await waysIn(page)).filter((w) => !w.includes("data-setting"))) await tapOnward(page, f, way);
+  await begin(page, { press: (at) => tapOn(page, f, at) });
   const key = await page.evaluate(() => {
     const y = (window as unknown as Win).__yard;
     const first = y.legal()[0]?.key ?? null;

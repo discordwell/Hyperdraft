@@ -1,6 +1,6 @@
 // What the turn after this one can take of her hull. Nobody knows what he will do; what he can do lies open: his ships that are out, his guns, what is on its way. (A fresh player, 2026-12-23: End turn said "next turn -1", and it was 7.)
 // Only for a match, asked by see() in rules.mjs. The cards he has not laid are not in it, nor a part of his that moves his whole ship. Left out as well, for it takes two of his to do it: that he breaks a ship of hers that stands before his guns, and then fires.
-import { B, CARDS, D, IN, PARTS, RULES, W, armorAt, canFire, canLoad, clone, course, fire, grid, reload, twice } from './core.mjs'
+import { B, CARDS, D, IN, PARTS, RULES, W, armorAt, canFire, canLoad, clone, course, fire, grid, her as lies, reload, twice } from './core.mjs'
 import { them } from './duel.mjs'
 import { facing, partOf, rel, send, sid, ways } from './ships.mjs'
 
@@ -9,7 +9,7 @@ const SIDES = ['port', 'starboard', 'bow', 'stern'], sideOf = (at) => (typeof at
 const takes = (her, b) => b >= 0 && !!her.bays[b] && !her.parts.includes('bunkers')
 /** What one of his ships could do to her next turn, by the side it does it to: { id, to: { side: { n, m, open } }, past, more }. n: its blow. m: a second one, when it is told to work twice. open: it can get to a bay with nothing in it, or to her bow or stern. past: what goes past her armor, a mine under her keel. t: his ship is `me` in it. */
 function reachOf(t, p, g, swept) {
-  const K = CARDS[p.card], to = {}, all = p.held ? new Map() : ways(t, p, g), at = [[p.x, p.y], ...[...all.keys()].map((n) => [n % W, Math.floor(n / W)])], her = t.him, body = K.bursts ? B.cells({ shape: 'her', at: [her.x, her.y], face: her.face }) : []
+  const K = CARDS[p.card], to = {}, all = p.held ? new Map() : ways(t, p, g), at = [[p.x, p.y], ...[...all.keys()].map((n) => [n % W, Math.floor(n / W)])], her = t.him, body = K.bursts ? B.cells(lies(her)) : []
   const near = new Set(), add = (side, n, m, open) => { const q = to[side] ??= { n: 0, m: 0, open: false }; q.n = Math.max(q.n, n); q.m = Math.max(q.m, m); q.open ||= open }
   const hits = K.hits && !(K.loads && p.load <= 0) ? K.hits : 0, again = hits && !(K.loads && p.load < 2) ? hits : 0
   const sends = K.sends && p.age % K.sends === 0 ? CARDS.torpedo.hits + (t.parts.includes('magazine') ? PARTS.magazine.hits : 0) : 0
@@ -28,7 +28,7 @@ function reachOf(t, p, g, swept) {
       const far = (a, b) => Math.abs(a - q.x) + Math.abs(b - q.y), [d, c] = body.map((c) => [far(...c), c]).sort((a, b) => a[0] - b[0])[0]; if (her.ships.some((o) => o !== q && far(o.x, o.y) < d)) continue
       const done = p.boards === sid(q) ? p.boarded : 0, side = sideBy(her, facing(c[0] - x, c[1] - y)); add(side, done + 1 >= K.boards ? K.bursts : 0, done + 1 < K.boards ? K.bursts : 0, true)
     }
-    if (sends) flies(x, y, x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), CARDS.torpedo.run, t.parts.includes('magazine') ? PARTS.magazine.turns : 0, part !== null) // straight ahead, the way it came, or with a turn on the way; a torpedo of hers that lies there is gone by then
+    if (sends) flies(x, y, x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), CARDS.torpedo.run, CARDS.torpedo.turns + (t.parts.includes('magazine') ? PARTS.magazine.turns : 0), part !== null) // straight ahead, the way it came, or with a turn on the way; a torpedo of hers that lies there is gone by then
   }
   const under = (cells) => cells.filter(([x, y]) => IN(x, y) && swept[y * W + x]).length, row = (dx, dy) => under(K.lays > 1 ? [[p.x, p.y], [p.x - dx, p.y - dy], [p.x + dx, p.y + dy]] : [[p.x, p.y]]), lays = K.lays && all.size ? CARDS.mine.hits * Math.max(row(1, 0), row(0, 1)) : 0 // where it lies now, once it goes
   return { id: sid(p), to, past: lays, near, leads: hits && K.leads }
@@ -65,7 +65,7 @@ export function most(each, ends, sure) {
     const tugs = them(s, () => s.ships.filter((p) => CARDS[p.card].shoves && !p.held && !p.rests).flatMap((p) => [...new Set([p.y * W + p.x, ...ways(s, p).keys()].map((n) => partOf(s.him, n % W, Math.floor(n / W))).filter((at) => at !== null).map(sideOf))].flatMap((side) => [0, 1].map((more) => ({ p, side, more })))))
     // a ship of hers that keeps a torpedo of his from her, and that one of his ships could break first
     const lane = (t) => { const [dx, dy] = D[t.face]; return (p) => { for (let i = 1; i <= t.run; i++) if (p.x === t.x + dx * i && p.y === t.y + dy * i) return true; return false } }, comes = s.torps.filter((t) => !t.mine && t.kind === 'torpedo').map(lane), keeps = !comes.length ? [] : s.ships.filter((p) => comes.some((on) => on(p)) && them(s, () => s.ships.some((q) => CARDS[q.card].hits && !q.held && [q.y * W + q.x, ...ways(s, q).keys()].some((n) => Math.abs(n % W - p.x) + Math.abs(Math.floor(n / W) - p.y) === 1))))
-    for (const cut of [null, ...keeps]) for (const tug of cut ? [null] : [null, ...tugs]) for (let fires = 0; fires <= Math.min(s.him.crew - (tug?.more ? RULES.twice : 0), 1 + empty.length); fires++) { // so many of his orders go to his guns
+    for (const cut of [null, ...keeps]) for (const tug of cut ? [null] : [null, ...tugs]) for (let fires = 0; fires <= Math.min(s.him.orders - (tug?.more ? RULES.twice : 0), 1 + empty.length); fires++) { // so many of his orders go to his guns
       const from = clone(s); if (cut) from.ships = from.ships.filter((p) => p.id !== cut.id); if (fires && !them(from, () => { for (const b of empty.slice(0, fires - 1)) reload(from, b); return canFire(from) && fire(from) })) continue
       if (tug && !them(from, () => (tug.side === 'port' ? [0, 1, 2] : tug.side === 'starboard' ? [3, 4, 5] : [tug.side]).some((at) => send(from, sid(tug.p), 'him', String(at))) && (!tug.more || twice(from, sid(tug.p))))) continue
       from.him.ships = from.him.ships.filter((p) => p.held || p.id === tug?.p.id) // nobody of his stands before his own guns: they are sent out of the way
@@ -73,7 +73,7 @@ export function most(each, ends, sure) {
       const { events } = ends(from), hits = [], past = []
       for (const e of events) if (e.t === 'ram') { const n = e.to === 'me' || e.to === 'both' ? e.dmg : e.cost; if (n) past.push({ id: 'ram', n }) } else if (e.t === 'hit' && e.to === 'me' && !ships.has(e.by)) { if (e.side) hits.push({ side: e.side, n: e.n, bay: CARDS[e.by]?.gun && (CARDS[e.by].through || some(s, e.side)) ? -1 : e.bay, by: CARDS[e.by]?.gun ? 'guns' : e.by }); else if (e.dmg) past.push({ id: e.by, n: e.dmg }) }
       const all = them(from, () => { const g = grid(from), swept = course(from.him).swept, out = s.him.ships.map((p) => reachOf(from, p, g, swept)); for (const q of out) if (q.leads) for (const side in q.to) { const more = Math.min(2, out.filter((r) => r !== q && r.near.has(side)).length); q.to[side].n += more; if (q.to[side].m) q.to[side].m += more } return out.filter((_, i) => !s.him.ships[i].rests) }), laid = all.filter((q) => q.past).map((q) => ({ id: q.id, n: q.past }))
-      const got = best(s, all, hits, s.him.crew - fires - (tug?.more ? RULES.twice : 0), [...past, ...laid, ...(tug ? [{ id: sid(tug.p), n: 0 }] : [])]); if (got.n > top.n) top = got
+      const got = best(s, all, hits, s.him.orders - fires - (tug?.more ? RULES.twice : 0), [...past, ...laid, ...(tug ? [{ id: sid(tug.p), n: 0 }] : [])]); if (got.n > top.n) top = got
     }
   }
   const by = new Map(); for (const q of top.by) by.set(q.id, (by.get(q.id) ?? 0) + q.n); return { most: top.n, by: [...by].map(([id, n]) => ({ id, n })) }

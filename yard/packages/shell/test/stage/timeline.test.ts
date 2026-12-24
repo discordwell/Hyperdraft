@@ -3,9 +3,9 @@
 // event kinds: the fixture's cue table says what each cue means, and the shell times that.
 
 import { describe, expect, it } from "vitest";
-import type { Delivered, Log, Pressed } from "../../src/game.ts";
+import type { Beat, Delivered, Log, Pressed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
+import { APART_MS, PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -68,6 +68,17 @@ describe("the layout", () => {
     expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
   });
 
+  it("begins what follows over a cue that says so, its block over with it and its striker on his way home; with motion off no sooner than the eye tells two apart", () => {
+    const log = [...act("e1", "hero", { amount: 6 }), ...act("e2", "hero", { amount: 6 })];
+    const told: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => fixtureCues.beats(cue, at).flatMap((b): readonly Beat[] => (b.beat === "hit" ? [b, { beat: "under", ms: 120 }] : [b])) };
+    for (const level of ["light", "off"] as const) {
+      const { cues } = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: told, obs: V, timing: { level, reach: () => 0 } }, "normal");
+      const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+      const next = cues.findLast((c) => c.beats.some((b) => b.beat === "turn"))!;
+      expect([level, next.at - hit.at, hit.dur]).toEqual(level === "off" ? ["off", APART_MS, APART_MS] : ["light", 120, 120]);
+    }
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));
@@ -104,6 +115,16 @@ describe("the layout", () => {
   });
 
   // Regression (a player's look, 2026-12-22): a turn waited out a stamp's 460 ms for a status that went off, with nothing to see.
+  it("gives a card and a status the time the game gives them, where it does", () => {
+    const at = (level: "off" | "light", ...b: Parameters<typeof cueTiming>[0]) => cueTiming(b, { level, reach: () => 0 });
+    const card = { beat: "card", uid: 1, from: "draw", to: "hand" } as const, status = { beat: "status", who: "e1", glyph: "x", delta: 1 } as const;
+    expect(at("light", { ...card, ms: 120, gap: 30 })).toEqual({ dur: 120, gap: 30 });
+    expect(at("light", { ...status, ms: 210 })).toEqual({ dur: 210, gap: 210 });
+    // With the motion off a number stands as long as it takes to read, whatever the game says.
+    expect(at("off", { ...status, ms: 210 })).toEqual(at("off", status));
+    expect(at("off", { ...card, ms: 120, gap: 30 }).dur).toBe(0);
+  });
+
   it("holds a turn for a status's stamp, and not for one that goes down", () => {
     const status = (delta: number) => cueTiming([{ beat: "status", who: "e1", glyph: "x", delta }], { level: "light", reach: () => 0 }).dur;
     expect(status(1)).toBe(STAMP.land + STAMP.hold + STAMP.drop);
@@ -210,6 +231,19 @@ describe("the replayer", () => {
     expect(r.progress()).toBeNull();
     expect(settled).toEqual([{ replay: 1, foldOk: true, mismatch: null }]);
     expect(got.every((d) => !d.snap)).toBe(true);
+  });
+
+  // Regression (2026-12-24): a game that pays a fight won on the fight's own page shows no cut as it ends, so the board that
+  // was to stay was folded past the end, and nobody stood on it. Here the hero's guard is what comes after the fight.
+  it.each([["turns the page", "won"], ["is told by nothing the page shows", "hp"]] as const)("ends a replay whose page stays before the event the fight is over by, where that %s", (_, by) => {
+    const { clock, r, got, settled } = make();
+    const over: FxEvent = by === "won" ? { e: "won" } : { e: "hp", who: "e1", hp: 0 };
+    const log: Log<FxEvent> = [...act("hero", "e1", { amount: 6 }), over, { e: "hp", who: "hero", hp: 1 }];
+    r.play({ shown: log, expected: endOf(log), kind: "own", panels: [], stays: (e) => e === over });
+    for (let i = 0; i < 400 && r.busy(); i++) clock.advance(16);
+    expect(settled).toEqual([{ replay: 1, foldOk: true, mismatch: null }]);
+    expect(r.view()).toEqual(endOf(act("hero", "e1", { amount: 6 })));
+    expect(got.some((d) => d.cue.t === "event" && d.cue.event === over)).toBe(false);
   });
 
   it("plays the rest at 4 times speed on a first skip and jumps to the end, as snaps, on a second", () => {

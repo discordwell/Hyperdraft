@@ -90,7 +90,7 @@ const LOYS = "Loy has had a turn in it";
 const ORDERS = [
   { name: "Nobody strikes", by: "Play an attack" },
   { name: "Nobody puts anything on", by: "Gain Shell" },
-  { name: "Nobody casts", by: "Moult" },
+  { name: "Nobody moults", by: "Moult" },
   { name: "Three things each", by: "Play a fourth card" },
   { name: "Nobody sits there in armour", by: "End the turn with Shell on" },
 ] as const;
@@ -172,7 +172,8 @@ const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) =>
 export const KING: Table<KingRule> = {
   // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
   squirts: {
-    words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double.", more: () => "A cast that stands in front of you takes nothing of what it sprays." },
+    words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double.", more: () => "An old shell that stands in front of you takes nothing of what it sprays." },
+    rests: () => true,
     turn: (a) => void (a.mine.done = false),
     closing(a, r) {
       a.mine.done = true;
@@ -185,11 +186,12 @@ export const KING: Table<KingRule> = {
       a.s.wet = true;
       say(a, "squirts", 1, null);
     },
-    marks: (a, r) => [threatens(a, r) ? { id: "tailUp", name: "Its tail is up", says: "The Shell you wear as this turn ends will not count double." } : a.s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
+    marks: (a, r) => [threatens(a, r) ? { id: "tailUp", name: "Its tail is up", says: "The Shell you wear as this turn ends will not count double." } : a.s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Has not sprayed", says: "The Shell you wear as this turn ends will count double." }],
   },
   // in: she has hit it this turn.
   drinks: {
     words: { name: "Drinks", says: (r) => `Moult, and each one you have not hit this turn takes ${r.might} of the Might.` },
+    rests: () => true,
     turn: (a) => void (a.mine.in = false),
     struck: (a) => void (a.mine.in = true),
     sips: ({ mine }, r) => (mine.in ? 0 : r.might),
@@ -198,7 +200,7 @@ export const KING: Table<KingRule> = {
   // in: it saw her Soft; flat: a hit has turned its head this turn.
   // 2026-12-23: 15 Shell was the one answer to its look, and it ended more runs than any other room of the act. A hard hit is the second.
   courses: {
-    words: { name: "Has to stop to see", says: (r) => `It stops to look: end that turn in less than ${r.under} Shell and its next run does double. One hit of ${r.least} or more turns its head.` },
+    words: { name: "Has to stop to see", says: (r) => `When it stops to look, end the turn in ${r.under} Shell or hit it once for ${r.least}, or its next run does double.` },
     turn: (a) => void (a.mine.flat = false),
     blow(a, r, hit) {
       if (hit.foe !== a.e.uid || hit.amount < r.least || a.mine.flat || shows(a.e) !== r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
@@ -223,6 +225,7 @@ export const KING: Table<KingRule> = {
   },
   doors: {
     words: { name: "Is the door", says: (r) => `While it is open, one hit of ${r.least} or more shuts it until its next move: ${r.shell} Shell and no blow.`, more: () => "You cannot hit anybody behind it, and no hit takes it below a quarter." },
+    rests: () => true,
     // It puts up again what she has knocked off it.
     turn: (a, r) => void (shows(a.e) === r.on && plates(a.es, a.e, r.shell - a.e.block, r.is)),
     bars: (a, r) => shows(a.e) === r.on,
@@ -262,6 +265,8 @@ export const KING: Table<KingRule> = {
   // done: it has gone off. 2026-12-23: it was always dead on the turn its shot was to come, so nobody had to ask when to kill it.
   lit: {
     words: { name: "Fires, alive or dead", says: () => "In a turn in which it is to fire, killing it does not stop the shot: it comes as it falls." },
+    // It says so itself in the turn in which it is to fire (`primed`).
+    rests: () => true,
     hurt: (a, r, hit) => { if (hit !== null && a.e.hp <= 0) goesOff(a, r); },
     // What fells it without a hit.
     fell: goesOff,
@@ -274,7 +279,7 @@ export const KING: Table<KingRule> = {
   },
   // done: it has sewn her up, which it does once; in: she is still sewn. 2026-12-23: strong hands put on Shell on turn 1 and broke the room with one great moult on turn 2, before it had done anything.
   sews: {
-    words: { name: "Sews you up", says: () => "The first time you end a turn in Shell it sews you up: your next moult costs you 1 health for each Might your Shell gives." },
+    words: { name: "Sews you up", says: () => "The first time you end a turn in Shell it sews you up: your next moult costs 1 health for each Might your Shell gives." },
     live: true,
     put: (a, r) => (a.mine.done || soft(a.es) ? null : r.on),
     over: (a) => a.mine.done && !a.mine.in,
@@ -286,12 +291,13 @@ export const KING: Table<KingRule> = {
       say(a, "seam", gave, "The seam tears.");
       if (gave > 0) dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, gave, false, [PAST]);
     },
-    marks: (a) => (a.mine.in ? [{ id: "sewn", name: "Sewn shut", says: "Kill it and the thread comes loose." }] : []),
+    marks: (a) => (a.mine.in ? [{ id: "sewn", name: "Sewn shut", says: "Kill it to be free." }] : []),
     worth: (a) => (a.mine.in ? -5 : 0),
   },
   // in: it has had its card this turn.
   tastes: {
     words: { name: "Tastes everything first", says: () => "The first card you play each turn does nothing." },
+    rests: () => true,
     eats: (a) => !a.mine.in,
     ate(a, _r, card) {
       a.mine.in = true;
@@ -311,13 +317,13 @@ export const KING: Table<KingRule> = {
   },
   // in: it is on her. 2026-12-23: with it in the room turn 1 was for putting on, as much as would go; now the thickest shell is the one it wants.
   begs: {
-    words: { name: "Fastens on you", says: (r) => `Moult, end a turn in ${r.deep} Shell, or hit it and leave it alive, and it fastens on you: ${r.n} a turn, past Shell, until it is dead.`, more: (r) => `It takes ${r.more} more each time. A moult does not take it off, and a cast that stands in front of you takes nothing of it.` },
+    words: { name: "Fastens on you", says: (r) => `Moult, end a turn in ${r.deep} Shell, or hit it and leave it alive, and it fastens on you: ${r.n} a turn, past Shell, until it is dead.`, more: (r) => `It takes ${r.more} more each time. A moult does not take it off, and an old shell that stands in front of you takes nothing of it.` },
     live: true,
     put: (a, r) => (a.mine.in || a.es.enc.player.block >= r.deep ? "sucks" : null),
     dusk: (a, r) => { if (a.es.enc.player.block >= r.deep) fastens(a); },
     struck: (a) => fastens(a),
     moulted: (a) => fastens(a),
-    marks: (a, r) => (a.mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : [{ id: "deep", name: "Likes a thick shell", n: r.deep, says: `End the turn in ${r.deep} Shell or more and it fastens on you.` }]),
+    marks: (a, r) => (a.mine.in ? [{ id: "fast", name: "On you", says: "On you now." }] : [{ id: "deep", name: "Likes a thick shell", n: r.deep, says: "Not on you yet." }]),
     worth: (a, r) => (a.mine.in ? -2.5 * (r.n + r.more * (a.mine.made["sucks"] ?? 0)) : 0),
   },
 
@@ -463,9 +469,10 @@ export const KING: Table<KingRule> = {
       says: ({ deed = LOYS, whom = "it", last }) => `${last === true ? `Once the other is dead: until ${deed}` : `Until ${deed}`}, no hit takes ${whom} below a quarter.`,
       more: ({ till, last }) => (till === undefined ? "" : `${last === true ? "Only where two of them come together, and only if you had it no lower before the other died. " : ""}If you keep it from that, it can fall as soon as that turn is over.`),
     },
+    rests: ({ e }) => 2 * e.hp > e.maxHp,
     floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
     over: hasShown,
-    marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}${r.deed === undefined ? `, until ${LOYS}` : ""}.${r.but === undefined ? "" : " The last shell coming down on you is not one."}`)] : []),
+    marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.but === undefined ? "" : " The last shell coming down on you is not a turn."}`)] : []),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {

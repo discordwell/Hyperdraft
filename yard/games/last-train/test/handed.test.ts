@@ -60,7 +60,7 @@ describe("a run that is given nothing", () => {
   it("ends with none but starters, no fitting and nobody's help, and more carriages than it left with", () => {
     const end = walk("takes-nothing", true, () => false);
     expect(end.run.act).toBe(3);
-    // What the shop and the Water do to a deck is the game's: one is taken out, one made better.
+    // What the shop and the station do to a deck is the game's: one is taken out, one made better.
     expect(held(end).filter((k) => !/^(headbutt|brace)\+?$/.test(k))).toEqual([]);
     expect(end.run.relics).toEqual([]);
     expect(train(end).riders ?? []).toEqual([]);

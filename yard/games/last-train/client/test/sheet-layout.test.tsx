@@ -13,8 +13,9 @@ import { jumpRow } from "../../mechanics/road/chart.ts";
 import type { Laid, Pt } from "../sheet/layout.ts";
 import { chartKey, joined, layOut, onFrom, ownWays, plotted, settled, standing, takenOf, way, waysTo, wentTo } from "../sheet/layout.ts";
 import { Land } from "../sheet/land.tsx";
-import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "../sheet/press.ts";
+import { askedBox, boardBox, namesLaid, plateOf, pressBox, titleOf } from "../sheet/press.ts";
 import { bossName } from "../chart.tsx";
+import { TAP } from "../phone/rect.tsx";
 
 type Run = ReturnType<typeof newRun>["run"];
 const ACTS = [1, 2, 3] as const;
@@ -120,34 +121,45 @@ describe("a row's stops", () => {
   });
 });
 
+/** The longest names an Unknown has, and a short one. */
+const LONG = ["The Wreck of the 4:15", "The Riders' Camp", "The Company Store", "The Offer", "The Revival Tent"];
+
 describe("what is written on the chart", () => {
-  // Regression (a player's look, 2026-12-23): the name slips of two Unknowns lay on the Water stops under them.
-  it("a name of a stop's own hides little of any other's picture, and is left out only on a small sheet with no room for it", () => {
+  // Regression (a player's look, 2026-12-23): the name slips of two Unknowns lay on the stations under them. Regression
+  // (2026-12-24): on a phone one Unknown's name lay over another's, and a finger held on the one was told of the other.
+  it("the names of an act's Unknowns hide little of any other stop's picture and nothing of each other, each a press of its own, and are left out only on a small sheet with no room", () => {
     const wrong: string[] = [];
     const said: Record<string, number> = {};
     const left: string[] = [];
     for (const s of [...SHEETS, ...SHORT])
       for (const act of ACTS)
         for (let n = 1; n <= 60; n++) {
+          const where = `${s.name}, act ${act}, seed ${n}`;
           const map = mapOf(runOf(n, act));
           const laid = layOut(map, act, s, s.phone);
           const ids = map.stops.filter((x) => x.kind !== LAST_STOP).map((x) => x.id);
-          for (const x of map.stops.filter((q) => q.kind === "unknown"))
-            for (const name of ["The Riders' Camp", "The Revival Tent"]) {
-              const slip = slipOf(laid, x.id, name, ids);
-              said[s.name] = (said[s.name] ?? 0) + (slip === null ? 0 : 1);
-              if (slip === null) {
-                left.push(s.name);
-                continue;
-              }
-              const plate = plateOf(laid, bossName(act)!);
-              if (shared(slip, { x: laid.at[laid.end]!.x - laid.bossW / 2, y: plate.y, w: laid.bossW, h: plate.h }) > 0) wrong.push(`${s.name}, act ${act}, seed ${n}: ${name} at ${x.id} on the name of who waits`);
-              for (const id of ids) {
-                const p = pictureAt(laid, id);
-                const hid = shared(slip, p) / (p.w * p.h);
-                if (id !== x.id && hid > mostNamed(s)) wrong.push(`${s.name}, act ${act}, seed ${n}: ${name} at ${x.id} hides ${Math.round(100 * hid)}% of ${id}`);
-              }
+          const unknown = map.stops.filter((q) => q.kind === "unknown").map((q, i) => ({ id: q.id, name: LONG[(n + i) % LONG.length]! }));
+          const names = namesLaid(laid, unknown, ids);
+          for (const { id: of, name } of unknown) {
+            const at = names[of];
+            said[s.name] = (said[s.name] ?? 0) + (at === undefined ? 0 : 1);
+            if (at === undefined) {
+              left.push(s.name);
+              continue;
             }
+            const { slip, press } = at;
+            const plate = plateOf(laid, bossName(act)!);
+            if (shared(slip, { x: laid.at[laid.end]!.x - laid.bossW / 2, y: plate.y, w: laid.bossW, h: plate.h }) > 0) wrong.push(`${where}: ${name} at ${of} on the name of who waits`);
+            for (const id of ids) {
+              const p = pictureAt(laid, id);
+              const hid = shared(slip, p) / (p.w * p.h);
+              if (id !== of && hid > mostNamed(s)) wrong.push(`${where}: ${name} at ${of} hides ${Math.round(100 * hid)}% of ${id}`);
+            }
+            if (Math.min(press.w, press.h) < (s.phone ? TAP : 24) || shared(slip, press) < slip.w * slip.h - 1) wrong.push(`${where}: ${name} at ${of} is pressed in ${Math.round(press.w)} by ${Math.round(press.h)}`);
+            if (press.x < 0 || press.y < 0 || press.x + press.w > laid.w || press.y + press.h > laid.h) wrong.push(`${where}: ${name} at ${of} is pressed off the sheet`);
+            for (const [other, y] of Object.entries(names)) if (other !== of && shared(press, y.press) > 0.1 * press.w * press.h) wrong.push(`${where}: the press on ${name} at ${of} lies on ${other}'s`);
+            for (const [other, y] of Object.entries(names)) if (other !== of && shared(slip, y.slip) > 0) wrong.push(`${where}: ${name} at ${of} lies on ${other}'s name`);
+          }
         }
     expect(wrong.slice(0, 12), `${wrong.length} in all`).toEqual([]);
     for (const s of [...SHEETS, ...SHORT]) {
@@ -199,7 +211,7 @@ describe("the board beside her", () => {
           const onChart = map.stops.filter((q) => q.kind !== LAST_STOP).map((q) => q.id);
           for (const x of map.stops.filter((q) => q.kind === "water" || q.kind === "pickup")) {
             const next = map.paths.filter(([a]) => a === x.id).map(([, b]) => b);
-            // What was picked up is a line; the drink's words and Water's two choices are higher.
+            // What was picked up is a line; the drink's words are higher.
             for (const h of x.kind === "pickup" ? [s.phone ? 60 : 74] : s.phone ? [108, 134] : [130, 170]) {
               const b = boardBox(laid, laid.at[x.id]!, { w: s.phone ? 200 : 284, h }, next, onChart.filter((id) => id !== x.id && !next.includes(id)));
               const at = `${s.name}, act ${act}, seed ${n}, ${x.id}, ${h} high, ${b.side}`;

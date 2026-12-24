@@ -2,7 +2,7 @@
 //   node run/builds.mjs [runs 400] [hard|regular]   from play/: for each plan how many cards and parts for it one has by the end of act 1 and of act 2, in how many runs at least 3 and 6 of them, and what one has in the poorest run of ten
 import { road } from './road.mjs'
 import { ways } from './chart.mjs'
-import { SIGNALS } from './table.mjs'
+import { CAPTAIN, SIGNALS, YARD } from './table.mjs'
 import * as toy from '../grid/shadow/rules.mjs'
 import { PLANS } from '../grid/players/plans.mjs'
 
@@ -16,13 +16,13 @@ const wants = (plan) => { const { cards, parts } = PLANS[plan]; return (id) => p
 function promises(s, stop, want, steel) {
   const pool = (k) => { const all = Object.keys(T.cards).filter((id) => T.cards[id][0] === k && (T.from[id] ?? 1) <= s.act + 1); return all.filter(want).length / all.length }
   if (stop.kind === 'fight') return 1 - (1 - pool(stop.trade)) ** 3
-  if (stop.kind === 'captain') { const c = R.captain(stop.id, s.left), part = R.partOf(s, stop.id), n = new Set(c.deck.map(R.plain)); return Math.min(1, 3 * [...n].filter(want).length / n.size) + (part && want(part) ? 1 : 0) }
-  if (stop.kind === 'yard') return steel >= 60 ? 0.6 : 0
+  if (stop.kind === 'captain') { const c = R.captain(stop.id, s.left, s.lost), part = R.partOf(s, stop.id), n = new Set(c.deck.map(R.plain)); return Math.min(1, 3 * [...n].filter(want).length / n.size) + (part && want(part) ? 1 : 0) }
+  if (stop.kind === 'yard') return steel >= YARD.price.small ? 0.6 : 0
   if (stop.kind === 'wreck') { const { part, card } = R.lies(s, stop); return want(part ?? card ?? '') ? 1 : 0 }
   const card = stop.kind === 'signal' && Object.values(SIGNALS[stop.signal].choices).map((c) => c[2].card).find(Boolean); return card ? pool(card[0]) : 0
 }
 /** The way on that promises most. */
-const way = (s, want) => { let best = null, high = -1; for (const w of ways(s.chart)) { if (s.way.some((l, r) => w[r] !== l) || (s.ordered !== null && w[s.at] !== s.ordered)) continue; let v = 0; for (let r = s.at; r < w.length; r++) v += promises(s, s.chart.rows[r][w[r]], want, s.steel + 20 * (r - s.at)); if (v > high) { high = v; best = w } } return best }
+const way = (s, want) => { let best = null, high = -1; for (const w of ways(s.chart)) { if (s.way.some((l, r) => w[r] !== l) || (s.ordered !== null && w[s.at] !== s.ordered)) continue; let v = 0; for (let r = s.at; r < w.length; r++) v += promises(s, s.chart.rows[r][w[r]], want, s.steel + CAPTAIN.steel * (r - s.at)); if (v > high) { high = v; best = w } } return best }
 
 function run(plan, seed, hard) {
   const real = wants(plan), die = lot(seed), out = [], first = R.start(seed, hard); let s = first, want = real, seen = 0; const has = (q) => q.deck.filter(real).length + q.parts.filter(real).length - first.deck.filter(real).length

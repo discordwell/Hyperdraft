@@ -1101,6 +1101,7 @@ export class Company {
       }
       case "sheds": {
         // He climbs out as she does: the front of it opens, and there is one under it.
+        if (a.foe === "loy_you" && !this.still) a.put = { pose: "moult", from: t + 80, to: t + 820 };
         a.lit = t + 160;
         this.burst({ kind: "chips", t: t + 120, x: a.x, y: a.y - a.tall * 0.6, dir: 1, force: 0.9, size: a.tall, of: this.picture(a, a.pose), floor: a.y, n: 9, big: true });
         this.burst({ kind: "drops", t: t + 160, x: a.x, y: a.y - a.tall * 0.5, dir: 1, force: 0.6, size: a.tall, floor: a.y });

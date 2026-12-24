@@ -3,7 +3,7 @@
 // choice does), ask.ts (which card), riders.ts, offers.ts and bills.ts (the Devil's), chart.ts (the act's chart), shop.ts,
 // terms.ts (what is owed), worth.ts (what it is worth) and fights.ts. The happenings are data (content/events/).
 
-import type { Game, HubActs, MapStop, RunState, RunStep, Sim } from "../../../../packages/core/src/index.ts";
+import type { Game, HubActs, RunState, RunStep, Sim } from "../../../../packages/core/src/index.ts";
 import { fight } from "../../content/keys.ts";
 import type { CastFight } from "../../content/events/cast.ts";
 import { CAST_FIGHTS } from "../../content/events/cast.ts";
@@ -11,7 +11,7 @@ import { EVENTS } from "../../content/events/index.ts";
 import { STOP_SCENES } from "../../content/seams.ts";
 import { story } from "../../bible/story.ts";
 import type { TrainRun } from "../types.ts";
-import { boltedHolds, boltedOf, inForce } from "../train/bolted.ts";
+import { inForce } from "../train/bolted.ts";
 import { handOver } from "./handed.ts";
 import { restedOn, runNumber } from "../train/family/road.ts";
 import { berthsHeld, trainHub, trainRunInit } from "../train/runstate.ts";
@@ -23,14 +23,11 @@ import { money, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { allOwed, inAct } from "./terms.ts";
 
 export { fightCloses, fightStarts } from "./fights.ts";
-export { stopNow } from "./stops.ts";
-export type { StopNow, Way } from "./stops.ts";
+export { seesUnknown, stopNow, stopsAhead } from "./stops.ts";
+export type { StopAhead, StopNow, Way, WayWords } from "./stops.ts";
 export { tabTakes } from "./state.ts";
 
 const titleOf = (key: string): string | undefined => story.scenes.find((s) => s.key === key)?.title;
-
-/** Whether the run sees what stands at a stop hidden from it: Ezra knows the works. */
-export const seesUnknown = (game: Game, run: RunState, _r: TrainRun | null, stop: MapStop): boolean => stop.kind === "unknown" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0;
 
 /** What the run owes and is owed, each in a sentence, as the chart says it. */
 export function owes(game: Game, run: RunState, r: TrainRun | null): string[] {
@@ -68,7 +65,7 @@ export const roadHub: HubActs<TrainRun> = {
     if (key === "deal") return { name: titleOf(`a${run.act}-deal`)!, says: "the Devil, with two offers" };
     // One of each name: a choice worded by what the run did is one choice.
     if (key !== null) return { name: titleOf(key)!, says: [...new Map(EVENTS[key].choices.map((c) => [c.key, c.name])).values()].join(", or ") };
-    // Regression (a player's run, 2026-12-23): the last Water had turned into a fight, and nothing said whose or why.
+    // Regression (a player's run, 2026-12-23): the last station had turned into a fight, and nothing said whose or why.
     if (roadOf(r).laid?.[stop.id]?.why === "tab") return { name: "The Repossession men, for what you owe the Company Store. Beat them, and you owe it nothing", says: "the Repossession men" };
     // The Lookout has seen the Trestle Gang, and says which stop it is.
     return stop.case === fight(CAST_FIGHTS.trestle_gang) && (r?.riders ?? []).includes("lookout") ? { name: titleOf("a3-saws")!, says: "the Trestle Gang, by what the Lookout saw" } : null;

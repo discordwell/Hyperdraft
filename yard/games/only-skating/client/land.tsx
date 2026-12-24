@@ -32,7 +32,7 @@ import type { EndNumbers } from "./would.ts";
 const LOOKS = {
   wide: { h: 46, f: 35, pad: [15, 58], price: 50, priceF: 35, over: 56, out: 26, part: 30 },
   tight: { h: 40, f: 28, pad: [10, 54], price: 50, priceF: 35, over: 53, out: 26, part: 26 },
-  phone: { h: 29, f: 23, pad: [9, 38], price: 32, priceF: 23, over: 36, out: 16, part: 18 },
+  phone: { h: 29, f: 23, pad: [8, 37], price: 32, priceF: 23, over: 36, out: 16, part: 18 },
   /** Where he has no room for the word: its sign. */
   crowd: { h: 36, f: 30, pad: [6, 38], price: 42, priceF: 29, over: 36, out: 18, part: 20 },
   crowdPhone: { h: 26, f: 19, pad: [4, 20], price: 28, priceF: 19, over: 20, out: 10, part: 16 },
@@ -47,11 +47,16 @@ export const landWide = (look: LandLook): number => {
   const z = LOOKS[look.size];
   return z.pad[0] + (signed(look) ? 1 : WORD) * z.f + z.pad[1] + 2 * z.price - z.over - z.out + (look.parts ? 2.05 * z.part + 21 : 0);
 };
-/** Which of them the narrowest of the columns, `wide` drawn px across, has room for: they are all alike. `parts`: whether a price here has something beside it. */
+/**
+ * Which of them the narrowest of the columns, `wide` drawn px across, has room for: they are all alike. `parts`: whether a
+ * price here has something beside it. The word comes before that: only where it has no room its sign stands for it.
+ * Regression (2026-12-24, somebody new): a price with a debt in it turned LAND, which six steps of the first lesson had
+ * taught her, into a picture she took for another button.
+ */
 export function landLook(wide: number, phone: boolean, parts = false): LandLook {
-  const sizes = phone ? (["phone", "crowdPhone"] as const) : wide < 208 ? (["tight", "crowd"] as const) : (["wide", "tight", "crowd"] as const);
-  const look = [...(parts ? sizes.map((size) => ({ size, parts })) : []), ...sizes.map((size) => ({ size, parts: false }))].find((x) => landWide(x) <= wide);
-  return look ?? { size: phone ? "crowdPhone" : "crowd", parts: false };
+  const words = phone ? (["phone"] as const) : wide < 208 ? (["tight"] as const) : (["wide", "tight"] as const), sign = phone ? "crowdPhone" : "crowd";
+  const beside = (sizes: readonly LandLook["size"][]): readonly LandLook[] => [...(parts ? sizes.map((size) => ({ size, parts })) : []), ...sizes.map((size) => ({ size, parts: false }))];
+  return [...beside(words), ...beside([sign])].find((x) => landWide(x) <= wide) ?? { size: sign, parts: false };
 }
 /** Whether any landing's price has something beside it. */
 export const besides = (ends: readonly End[], costs: Pick<Costs, "strips" | "prices">): boolean => ends.some((e) => (costs.strips.get(e.key) ?? []).length > 0 || (markOf(e, null) !== undefined && !onlyAsks(markOf(e, null), costs.prices.get(e.key))));

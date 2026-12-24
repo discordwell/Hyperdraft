@@ -42,10 +42,16 @@ the wiki" (LN537).
   `short`, `shortOf(price, purse)` for a price (`src/ui/refused.ts`). A press there gives it a small shake, says the words where
   it was made and opens nothing. A game that refuses in its own way hears `yard-refuses` on the thing and calls
   `preventDefault`; the words' dress is `[data-region="refused"] > span`.
+- **A button that is no box**: `data-outline` (`ATTR.outline`). `round` on a round one, and the lines round it are round; `own`
+  on one that answers the pointer in its own way, and none is drawn for it; `here` on the thing in it that one sees, a shell, a
+  coin: none for the pointer, and the keys' line goes round that thing.
 - **A button pressed** goes down and stays so until the page it leads to is there (`[data-down]`, `src/ui/pressed.ts`). A game
   with a look of its own for `:active` names both.
 - **A press still down as the page changes** is put down with the page it was made on, and lets go over nothing. A layer of a
   game's own that comes over its page is in its route (`views.over`), so that the shell sees it come.
+- **A press made while the page turns**, on the page that goes, is a press of the page that comes, once that stands there: a
+  quick player's second press (`src/ui/kept-press.ts`). Not where the page turned by itself, where it is the second of
+  two quick ones, or where it came down on another control of the page that goes. `settleMs` holds for it as for any press.
 - **What a page's words are**: read, never selected, but in a field and, by mouse, in the rules. No finger calls up the
   browser's menu but in a field, and a finger scrolls only a list that has more than it shows (`src/theme/touch.ts`).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second

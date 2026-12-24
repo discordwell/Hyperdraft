@@ -74,7 +74,7 @@ export function lifter(root) {
     const uid = card?.dataset.uid ?? null, face = card && `${x} ${w} ${card.outerHTML}`; if (uid === on && (!uid || box.face === face)) return; const same = uid === on, was = box; on = uid; box = null
     if (was) { if (same || uid) was.remove(); else gone(was) } if (!uid) return
     const slot = card.parentElement.getBoundingClientRect(), r = card.getBoundingClientRect(); box = document.createElement('div'); box.className = 'tb-lift'; box.face = face; box.innerHTML = card.outerHTML; const c = box.firstElementChild; c.classList.remove('away', 'up'); c.removeAttribute('data-uid')
-    box.style.cssText = `width:${w}px;left:${Math.max(4, Math.min(innerWidth - w - 4, x))}px;bottom:${innerHeight - slot.bottom}px`; root.append(box)
+    const left = Math.max(4, Math.min(innerWidth - w - 4, x)); box.style.cssText = `width:${w}px;left:${left}px;bottom:${innerHeight - slot.bottom}px;--from:${Math.max(0, r.left - left)}px` /* its signs stay where they stood in the row: they are pointed at, and beside its place in the row lies the card next to it */; root.append(box)
     if (!same) box.animate([{ translate: `0 ${Math.max(0, r.top - box.getBoundingClientRect().top)}px` }, { translate: '0 0' }], { duration: 120, easing: 'cubic-bezier(.2,.9,.3,1)' })
   } }
 }

@@ -21,8 +21,8 @@ export const FRY = "fry";
 
 // ---- keepsakes -------------------------------------------------------------------------------------------------------------
 
-/** The bosses' own keepsakes: two each of Broadbill's, Gloves's, Auntie Glim's and Mother Holdfast's. The rest are content/keepsakes.ts's. */
-export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell"] as const;
+/** The bosses' own keepsakes: two each of Broadbill's, Gloves's, the Bull Sea Lion's, Auntie Glim's and Mother Holdfast's. The rest are content/keepsakes.ts's. */
+export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "long-whisker", "stolen-catch", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell"] as const;
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
@@ -75,10 +75,17 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "a3-phantom", act: 3, tier: "elite", family: "threads" },
   { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-1b", act: 1, tier: "boss", family: "teeth" },
+  { key: "boss-1c", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-2", act: 2, tier: "boss", family: "lure" },
   { key: "boss-2b", act: 2, tier: "boss", family: "eye" },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },
+  { key: "boss-3b", act: 3, tier: "boss", family: "teeth" },
+  { key: "boss-3c", act: 3, tier: "boss", family: "teeth" },
 ];
+/** Those a run can meet. */
+export const MET = FIGHTS.filter((f) => f.undrawn !== true);
+/** The act that ends a run, always with the same villain (the owner, 2026-12-24). */
+export const LAST_ACT = Math.max(...FIGHTS.map((f) => f.act));
 
 /** A fight's hunter's key. */
 export const hunterOf = (fight: string): string => `hunter-${fight}`;

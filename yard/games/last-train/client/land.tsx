@@ -1,16 +1,16 @@
 // The land a fight was won on. It stays while what the fight paid is taken: the ground, the sky and the train that won
-// stand where the fight had them (scene.tsx `landScene` draws them, on the one stage), the fight's name over them in the
-// sky, and what is offered on the ground where its foes stood. Pure: where everything stands, for the stage and the page
-// alike, on a desk and on a phone.
+// stand where the fight had them (scene.tsx `landScene` draws them, on the one stage), and the last foe lies where it fell.
+// What is offered rolls in beside her (offer.ts). Pure: where everything stands, for the stage and the page alike, on a
+// desk and on a phone.
 
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { aspectOf } from "./art.tsx";
-import { SLOT, trainLayout } from "./layout.tsx";
+import { lostRail } from "./ends.ts";
+import { trainLayout } from "./layout.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
-import { FOOT, GAP } from "./phone/rect.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { trainWon } from "./road.tsx";
-import type { LayoutInput, Model, TrainLayout, TrainLayoutFn } from "./shape.tsx";
+import type { FoeSpot, LayoutInput, Model, TrainLayout, TrainLayoutFn } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { layoutInputOf } from "./table.tsx";
 
@@ -42,53 +42,20 @@ export function landLay(m: Won, box: DesignBox, under: number): LandLay {
   return { l, input, up, rail: l.rail - up };
 }
 
+/** The last foe of the fight as it stood before the blow that felled it, and the rail's row there; null where no fight was seen to end here. */
+export function lastFoe(m: Won, box: DesignBox): { readonly foe: FoeSpot | null; readonly hero: number; readonly rail: number; readonly kind: string } {
+  const input = landInput(m);
+  const { foes, rail, hero } = layFor(box)(box, { ...input, foes: input.foes.map(({ gone: _gone, ...f }) => f) }, aspectOf);
+  const uid = m.land?.fell ?? null;
+  return { foe: foes.find((x) => x.uid === uid) ?? null, hero: hero.feet.x, rail, kind: input.foes.find((x) => x.uid === uid)?.kind ?? "" };
+}
+
 /** Where the last foe of the fight stood, on the page its pay comes in on, the train `up` from where the fight had it. */
 export function fellAt(m: Won, box: DesignBox, up: number): { readonly x: number; readonly y: number } {
-  const input = landInput(m);
-  const { foes, rail } = layFor(box)(box, { ...input, foes: input.foes.map(({ gone: _gone, ...f }) => f) }, aspectOf);
-  const f = foes.find((x) => x.uid === m.land?.fell);
-  return f === undefined ? { x: box.size.w / 2, y: rail - up } : { x: f.feet.x, y: f.feet.y - up - f.height / 2 };
+  const { foe, rail } = lastFoe(m, box);
+  return foe === null ? { x: box.size.w / 2, y: rail - up } : { x: foe.feet.x, y: foe.feet.y - up - foe.height / 2 };
 }
 
-/** What dims the place a run was lost at under what is said there: more where her train still stands on it. */
-export const lostDim = (m: Pick<Model, "land">): number => (m.land === undefined ? 0.55 : 0.68);
+/** The room under the rail on the page a lost run ends on, for the run's ticket and who stands before it (ends.ts). */
+export const lostUnder = (box: DesignBox): number => box.size.h - lostRail(box.size, box.form ?? "desk");
 
-// ---- what is offered on it -------------------------------------------------------------------------------------------
-
-/** A card offered on a desk: the largest face the client draws whole (drawn larger still as far as `most`), the reward's of old, and the hand's. */
-export const OFFER_FACE = { large: { w: 226, h: 315 }, most: 1.39, card: { w: 188, h: 262 }, least: SLOT } as const;
-/** An offered card on the reward's page: the face it is fitted at, and how many times as large it is drawn. */
-export type RewardFace = { readonly w: number; readonly h: number; readonly grown: number };
-
-/** Between the rail and the cards, the cards and SKIP under them, and under the last of them; and SKIP's own height. */
-const AROUND = { rail: 18, skip: 12, foot: 14, button: 44 } as const;
-
-/** The room the offer asks under the rail on a desk: cards as large as the shop's, SKIP beside them. The train goes up for it as far as it can. */
-export const offerAsks = (below: number): number => AROUND.rail + OFFER_FACE.card.h + AROUND.foot + below;
-
-export type OfferLay = { readonly face: RewardFace; /** Where the row of cards starts, and what stands there with it. */ readonly top: number; readonly h: number; /** SKIP under the cards, or, where the page is short, beside the last of them. */ readonly skip: "under" | "beside" };
-
-/** The largest face `room` px of height hold. */
-function faceIn(room: number): RewardFace {
-  const { large, most, card, least } = OFFER_FACE;
-  if (large.h <= room) return { ...large, grown: Math.min(most, room / large.h) };
-  return { ...(card.h <= room ? card : least), grown: 1 };
-}
-
-/**
- * Where the offered cards stand on a desk `h` tall with the rail at `rail` and `below` px kept at the foot (a Berth's
- * row): on the ground where the foes stood, as large as it lets them, in the middle of its height.
- */
-export function offerLay(h: number, rail: number, below: number): OfferLay {
-  const from = rail + AROUND.rail;
-  const room = h - below - AROUND.foot - from;
-  const under = faceIn(room - AROUND.skip - AROUND.button);
-  const beside = faceIn(room);
-  const skip = under.h * under.grown >= OFFER_FACE.card.h || beside.h <= under.h ? "under" : "beside";
-  const face = skip === "under" ? under : beside;
-  const tall = face.h * face.grown + (skip === "under" ? AROUND.skip + AROUND.button : 0);
-  return { face, top: from + Math.max(0, (room - tall) / 2), h: tall, skip };
-}
-
-/** The room a phone's page keeps under the rail for a row of cards `face` tall. */
-export const phoneOfferUnder = (face: number): number => GAP + face + FOOT;

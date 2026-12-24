@@ -32,8 +32,8 @@ export const ACT2: Readonly<Record<string, Beast>> = {
       buffets: rush({ wind: 200, wait: 40, go: 110, draw: { rear: 0.14, y: 0.05, shake: 0.01 }, hit: { rear: -0.08, reach: 0.08 }, limbs: [[-0.3, 0.12, 0], [0.8, 0.3, 0.5]], at: 0.65, force: 0.5 }),
       feels: quiet({ wind: 420, stay: 420, draw: { reach: 0.06, lean: 0.04 }, hit: { reach: 0.1, lean: 0.06, shake: 0.004 }, limbs: [[-0.25, -0.3, -0.35], [0.75, 0.2, 0.55]] }),
       // The needle comes over her head and stands in the plate for as long as she leans on it.
-      drill: point({ wind: 460, wait: 120, go: 170, stop: 130, stay: 300, back: 520, step: 0.95, draw: { x: -0.05, sy: 0.95, rear: 0.06 }, hit: { sy: 1.04, lean: 0.05, shake: 0.014 }, limbs: [[-1.5, -3.32, -3.4], [0.5, 0.9, 0.9], [-0.4, [-0.77, 0, 0, 0.16], [-0.77, 0, 0, 0.16]]], at: 0.55, force: 0.75 }),
-      lunge: point({ wind: 70, wait: 0, go: 100, draw: {}, hit: { reach: 0.16, lean: 0.12, rot: 0.05 }, poses: ["rest", "strike"], force: 0.5 }),
+      drill: point({ wind: 460, wait: 120, go: 170, stop: 130, stay: 300, back: 520, step: 0.95, draw: { x: -0.05, sy: 0.95, rear: 0.06 }, hit: { sy: 1.04, lean: 0.05, shake: 0.014 }, poses: ["rest", "drill"], at: 0.55, force: 0.75 }),
+      lunge: point({ wind: 70, wait: 0, go: 100, draw: {}, hit: { sy: 1.02, lean: 0.05 }, poses: ["rest", "drill"], force: 0.5 }),
     },
   },
   // Out from under something and on her. Hit flat, a slap and nothing; full, it rocks; dead, it bursts once.
@@ -95,9 +95,9 @@ export const ACT2: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [3600, 0.012], heavy: 0.7, hurt: { x: -0.05, bend: 0.14, reach: -0.05 }, falls: { ms: 1000, reels: { lean: 0.12 }, to: { sy: 0.64, bend: 0.22, lean: 0.4 }, pose: "dead", lands: 0.5, force: 0.7, how: "flat" },
     moves: {
       waves: quiet({ wind: 520, stay: 260, draw: { lean: -0.12, rear: 0.08 }, hit: { lean: 0.07, rear: 0.1 } }),
-      claw: rush({ wind: 420, wait: 230, go: 140, stop: 200, stay: 170, back: 620, draw: { x: -0.17, lean: -0.24, sy: 0.95 }, hit: { lean: 0.28, rot: 0.06, sx: 1.05 }, mark: "crush", at: 0.55, force: 1 }),
+      claw: rush({ wind: 420, wait: 230, go: 140, stop: 200, stay: 170, back: 620, draw: { x: -0.17, lean: -0.24, sy: 0.95 }, hit: { lean: 0.06, reach: 0.04 }, poses: ["rest", "claw"], mark: "crush", at: 0.55, force: 1 }),
       boots: rush({ wind: 200, wait: 60, go: 90, draw: { lean: 0.06, sy: 0.93 }, hit: { lean: -0.14, reach: 0.1 }, poses: ["rest", "rest"], mark: "butt", at: 0.15, force: 0.55 }),
-      lunge: point({ wind: 60, wait: 0, go: 90, draw: {}, hit: { reach: 0.12, lean: 0.14 }, poses: ["rest", "rest"], mark: "snip", force: 0.4 }),
+      lunge: point({ wind: 60, wait: 0, go: 90, draw: {}, hit: { reach: 0.05, lean: 0.05 }, poses: ["rest", "claw"], mark: "snip", force: 0.4 }),
     },
   },
   // Backwards, the tail coming over. Hit, it does not leave the eggs; dead, it is still curled round them.
@@ -117,10 +117,10 @@ export const ACT2: Readonly<Record<string, Beast>> = {
   thumb_splitter: {
     ...PLAIN, breath: [2600, 0.008], heavy: 0.28, hurt: { x: -0.02, shake: 0.018 }, falls: { ms: 1800, reels: { rear: 0.1, shake: 0.008 }, to: { sy: 0.78, bend: 0.2, lean: 0.24, reach: 0.12 }, pose: "dead", lands: 0.75, force: 0.6, stays: true },
     moves: {
-      jab: rush({ wind: 220, wait: 260, go: 16, stop: 120, stay: 30, back: 320, step: 1, draw: { sy: 0.985 }, hit: { reach: 0.18, lean: 0.08 }, mark: "crush", at: 0.55, force: 0.75 }),
+      jab: rush({ wind: 220, wait: 260, go: 16, stop: 120, stay: 30, back: 320, step: 1, draw: { sy: 0.985 }, hit: { lean: 0.03 }, poses: ["rest", "bang"], mark: "crush", at: 0.55, force: 0.75 }),
       folds: quiet({ wind: 620, stay: 260, draw: { reach: -0.1, lean: -0.08, sy: 0.96 }, hit: { reach: -0.13, lean: -0.1, sy: 0.95 } }),
-      blow: rush({ wind: 340, wait: 440, go: 16, stop: 260, stay: 90, back: 520, step: 1, draw: { sy: 0.97, reach: -0.12, lean: -0.08 }, hit: { reach: 0.24, lean: 0.12 }, mark: "crush", at: 0.6, force: 1 }),
-      lunge: rush({ wind: 40, wait: 0, go: 24, stop: 130, back: 380, step: 1, draw: {}, hit: { reach: 0.16, lean: 0.12, rot: 0.04 }, poses: ["rest", "strike"], mark: "crush", force: 0.8 }),
+      blow: rush({ wind: 340, wait: 440, go: 16, stop: 260, stay: 90, back: 520, step: 1, draw: { sy: 0.97, reach: -0.12, lean: -0.08 }, hit: { lean: 0.05 }, poses: ["rest", "bang"], mark: "crush", at: 0.6, force: 1 }),
+      lunge: rush({ wind: 40, wait: 0, go: 24, stop: 130, back: 380, step: 1, draw: {}, hit: { lean: 0.04 }, poses: ["rest", "bang"], mark: "crush", force: 0.8 }),
     },
   },
   queue_1: queued(0.65, 0.4), queue_2: queued(0.4, 0.7, "stab"), queue_3: queued(0.3, 1), queue_4: queued(0.15, 1.4),
@@ -171,6 +171,25 @@ export const ACT2: Readonly<Record<string, Beast>> = {
     },
   },
   // Carves, never swings. Hit, he puts his hand on the lid before he looks; dead, he goes down behind his copper, the hand last.
+  // Up on her hind legs with the piece held out, she steps in, lays it on, and steps back to look. Hit, she is blown back a little and hums.
+  porter: {
+    ...PLAIN, breath: [4200, 0.006], heavy: 0.35, hurt: { x: -0.06, rot: -0.03, shake: 0.008 }, falls: { ...crumple, ms: 1700, to: { sy: 0.5, bend: 0.1, lean: 0.06 }, lands: 0.55, force: 0.8, how: "sinks" },
+    moves: {
+      nips: point({ wind: 240, wait: 80, go: 80, stop: 60, stay: 40, back: 380, step: 0.95, draw: { x: -0.05 }, hit: { reach: 0.14, lean: 0.06 }, poses: ["rest", "nips"], mark: "snip", at: 0.6, force: 0.45 }),
+      sets: point({ wind: 520, wait: 240, go: 150, stop: 160, stay: 160, back: 620, step: 0.9, draw: { x: -0.03, lean: -0.05 }, hit: { reach: 0.1, lean: 0.12, sy: 0.93 }, poses: ["sets", "sets"], mark: "press", at: 0.7, force: 0.9 }),
+      backs: point({ wind: 220, wait: 60, go: 110, stop: 70, stay: 40, back: 420, step: 1.05, draw: { x: -0.07, lean: -0.05 }, hit: { reach: 0.08, lean: 0.1 }, poses: ["rest", "rest"], mark: "press", at: 0.5, force: 0.55 }),
+      lunge: point({ wind: 70, wait: 0, go: 110, stop: 50, back: 380, step: 1, draw: {}, hit: { reach: 0.14, lean: 0.08 }, poses: ["rest", "nips"], mark: "snip", at: 0.6, force: 0.45 }),
+    },
+  },
+  upholsterer: {
+    ...PLAIN, breath: [1500, 0.012], heavy: 0.8, hurt: { x: -0.12, rot: -0.07, shake: 0.012 }, falls: { ...crumple, ms: 1500, to: { sy: 0.55, bend: 0.3, lean: 0.12 }, lands: 0.6, force: 0.5, how: "sinks" },
+    moves: {
+      cuts: point({ wind: 260, wait: 110, go: 90, stop: 70, stay: 60, back: 380, step: 0.95, draw: { x: -0.06, lean: -0.08 }, hit: { reach: 0.12, lean: 0.14 }, poses: ["rest", "cuts"], mark: "snip", at: 0.6, force: 0.55 }),
+      folds: point({ wind: 300, wait: 60, go: 120, stop: 60, stay: 40, back: 360, step: 1.05, draw: { sy: 0.96, rear: 0.06 }, hit: { reach: 0.1, lean: 0.2, sy: 0.97 }, poses: ["rest", "folds"], mark: "press", at: 0.5, force: 0.45 }),
+      tacks: point({ wind: 180, wait: 60, go: 60, stop: 40, stay: 20, back: 340, step: 1, draw: { x: -0.05 }, hit: { reach: 0.14, lean: 0.1 }, poses: ["rest", "cuts"], mark: "stab", at: 0.55, force: 0.35 }),
+      lunge: point({ wind: 70, wait: 0, go: 110, stop: 50, back: 360, step: 1, draw: {}, hit: { reach: 0.14, lean: 0.12 }, poses: ["rest", "cuts"], mark: "stab", at: 0.5, force: 0.45 }),
+    },
+  },
   // Its parts: the man, on him the arm with the fork, the copper before him, the lid, his hand on it, the steam.
   victualler: {
     ...PLAIN, breath: [5400, 0], heavy: 0.18, hurt: { shake: 0.006 }, falls: { ms: 2100, reels: { shake: 0.004 }, to: {}, meets: { rot: -0.4, sy: 0.92 }, pose: "dead", lands: 0.55, force: 0.9, how: "sits", stays: true, alive: [[0.472, 0], [0.507, 0.27], [0.522, 0.335], [0.541, 0.597], [0.556, 0.696], [0.502, 0.823], [0.389, 0.904], [0.378, 1]] },

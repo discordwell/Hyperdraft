@@ -29,14 +29,14 @@ export const EVENTS: readonly EventDef[] = [
       { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "run" }], gets: [{ find: "relic" }] },
     ],
   },
-  // Crab's eyes were a stomach powder: the two stones a crayfish lays up inside itself before it moults, ground.
+  // The two stones a crayfish lays up inside itself before it moults were a stomach powder. A whole shell grown from one is the relic.
   {
     id: "stones", act: 1, name: "Good for the Stomach", leave: "Walk on",
-    says: "A man sells crab’s eyes, the chalk stones out of a crayfish, as a cure for the stomach. You have a pair, and he buys them too.",
+    says: "A man buys and sells chalk stones, ground up for the stomach. You carry two of them inside you, and your next shell grows from them.",
     choices: [
-      { label: "Sell him your own", pays: [{ card: "eyes" }], gets: [{ gold: 9 }] },
+      { label: "Sell him yours", pays: [{ card: "eyes" }], gets: [{ gold: 9 }] },
       { label: "Eat a spoonful", pays: [{ gold: 7 }], gets: [{ most: 6 }] },
-      { label: "Buy the big one", pays: [{ gold: 15 }], gets: [{ relic: "stone" }] },
+      { label: "Buy a shell grown from one", pays: [{ gold: 15 }], gets: [{ relic: "stone" }] },
     ],
   },
   {
@@ -131,7 +131,7 @@ export const EVENTS: readonly EventDef[] = [
   // Most people leave the old one behind: they are bigger than it is.
   {
     id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Walk on",
-    says: "People who cast here leave the old shell behind. She keeps it a month, and then sells it.",
+    says: "People who moult here leave the old shell behind. She keeps it a month, and then sells it.",
     choices: [
       { label: "Buy one, and wear it over your own", pays: [{ gold: 12 }], gets: [{ wears: 8, lasts: 5 }] },
       { label: "Carry off the one too heavy to sell", pays: [{ health: 9 }], gets: [{ stands: 12, lasts: 3 }] },

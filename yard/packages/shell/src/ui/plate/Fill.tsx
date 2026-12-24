@@ -9,6 +9,8 @@ import { speedFactor } from "../../stage/timing.ts";
 
 /** How long the pale part stands as the blow lands, and how long it runs, in ms at Normal. */
 export const RUN = { stands: 220, runs: 300 } as const;
+/** The same for what takes the last of a fighter's health (`ends`): it runs out at once, before he is gone. */
+const ENDS = { stands: 0, runs: 120 } as const;
 
 /** What a bar is filled to: what is so, as a share of the whole, and how much of that the page draws as sure (the rest is what the turn takes). */
 export type FillAt = { readonly share: number; readonly sure: number; readonly runs: "down" | "up" | null };
@@ -21,12 +23,13 @@ export function fillTo(was: FillAt | null, share: number, sure: number): FillAt 
 }
 
 /** `ink`: any CSS colour. */
-export function Fill(props: { readonly share: number; readonly sure?: number; readonly ink: string }) {
+export function Fill(props: { readonly share: number; readonly sure?: number; readonly ink: string; /** Empty, it is a fighter's end. */ readonly ends?: true }) {
   const at = useRef<FillAt | null>(null);
   const k = speedFactor[useSnap().shell.settings.speed];
   at.current = fillTo(at.current, props.share, props.sure ?? props.share);
   const { share, sure, runs } = at.current;
-  const part = (of: number, moves: boolean): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * of}%`, background: props.ink, transition: moves ? `width ${RUN.runs * k}ms ease-in ${RUN.stands * k}ms` : "none" });
+  const run = props.ends === true && share === 0 ? ENDS : RUN;
+  const part = (of: number, moves: boolean): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * of}%`, background: props.ink, transition: moves ? `width ${run.runs * k}ms ease-in ${run.stands * k}ms` : "none" });
   // The pale part stands as far as what was so, seen or not: a blow whose toll the page had said beforehand (`sure`) runs
   // out from there too. It went in one frame, since the pale part had stood at what was sure (filmed 2026-12-23).
   return (

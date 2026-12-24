@@ -92,7 +92,7 @@ function playOne(seed: number, seen: Seen): void {
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
   const deck = [...SOURCES, ...SOURCES, ...Array.from({ length: 16 }, () => pick(CARDS))];
   const fight = pick(roll(3) > 0 ? WITH_KIN : FIGHTS);
-  let s = fightOf(game, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 80 + roll(160), keepsakes: [...new Set(Array.from({ length: roll(5) }, () => pick(KEEPSAKES)))], practised: deck.map((_, i) => i).filter(() => roll(3) === 0) });
+  let s = fightOf(game, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 160 + roll(160), keepsakes: [...new Set(Array.from({ length: roll(5) }, () => pick(KEEPSAKES)))], practised: deck.map((_, i) => i).filter(() => roll(3) === 0) });
   /** Who has blocked since her turn started. */
   let blocked = new Set<number>();
   for (let i = 0; i < 400 && s.screen.screen === "encounter"; i++) {
@@ -154,7 +154,8 @@ function playOne(seed: number, seen: Seen): void {
 describe("END TURN", () => {
   it(`shows what happens, over ${FIGHTS_PLAYED} random fights`, () => {
     const seen: Seen = { ends: 0, blocks: 0, strikes: 0, same: 0 };
-    for (let seed = 1; seed <= FIGHTS_PLAYED; seed++) playOne(seed, seen);
+    // Which fights they are changes with every hunt that is added, and with that how many kin are blocked in them.
+    for (let seed = 1; seed <= FIGHTS_PLAYED || (seen.blocks <= 100 && seed <= 2 * FIGHTS_PLAYED); seed++) playOne(seed, seen);
     // Enough of every sort was seen for this to have said something.
     expect([seen.ends > 1500, seen.blocks > 100, seen.strikes > 500, seen.same > 1500]).toEqual([true, true, true, true]);
   }, 180_000);

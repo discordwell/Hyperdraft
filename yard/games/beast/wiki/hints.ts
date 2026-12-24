@@ -1,0 +1,119 @@
+// What the wiki tells a player beside the rules, in the form every game's wiki reads (packages/wiki/src/hints.ts): how a
+// run goes, what decks win, what beginners get wrong, and what helps against each thing. Each line follows from the
+// rules (mechanics/cage/words.ts `CAGE_RULES`, mechanics/cage/foes) or from what first-time players did; a rule that
+// changes takes its line here with it. test/hints.test.ts holds every thing to a line, every id to a card or a trophy,
+// and every number in a thing's line to its own.
+
+import type { Hints } from "../../../packages/wiki/src/hints.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
+import { trophyId } from "../content/keys.ts";
+import type { TrophyKey } from "../mechanics/types.ts";
+import { cardName, cardSays } from "./pack.ts";
+
+const cards = (...keys: readonly KindKey[]): readonly string[] => keys.map(kindId);
+const trophies = (...keys: readonly TrophyKey[]): readonly string[] => keys.map(trophyId);
+
+export const hints: Hints = {
+  play: [
+    "You are the Beast, and things have got out of their cells. You don't kill them. You frighten each one until it breaks and runs into your cage, and you shut the door on it.",
+    "You draw five cards a turn, and every card is free. So a turn asks which cards to play, in which order, and which to leave.",
+    "The number on a thing is the Fright that breaks it. Bars are your wall: end your turn with as many bars up as the things in the cage push with, and the door shuts on all of them.",
+    "What makes it hard is that Fright and noise push back. Fright past a thing's number makes it push harder, and so does every loud card you play while it is in the cage.",
+    "What is still loose as your turn ends makes its move, and most moves hit you. If your bars are short, you can hold the door for 2 health a bar, or let the cage burst, and then everything in it is out again.",
+    "You win the fight when the last thing is shut in. One thing behind a door pays 1 prize money, two pay 4, three pay 9 and four pay 16, so catch several with one door when your bars can hold them.",
+    "Between fights you take a card if you want one, buy, rest, or make cards better. Three acts end in a boss each, and your health carries over from fight to fight.",
+  ],
+  ways: [
+    { name: "The Show: build up Hype", cards: cards("turn_it_up", "hype_man", "reaction_shot", "live_stream", "unboxing", "crowd_barrier", "front_row"), relics: trophies("biscuit", "ring_light", "mixed_bag", "second_camera"), lines: ["Hype stays from turn to turn, so collect it from your first card on.", "The Unboxing turns it into Fright and Crowd Barrier into bars, and neither spends any."] },
+    { name: "The Volume: one very loud turn", cards: cards("lights_out", "encore", "louder", "stage_dive", "air_horn", "wall_of_sound", "mosh_pit"), relics: trophies("popper", "whistle", "padded", "boombox"), lines: ["Play your loud cards first, then the cards that count this turn's Loud. Air Horn and Wall of Sound stay in your hand until that turn comes.", "Your noise lands in the cage too, so end with a card that calms it."] },
+    { name: "The Dread: Chills that grow", cards: cards("under_bed", "look_behind", "night_terrors", "overnight", "across_hall", "flicker", "boo"), relics: trophies("creepy_doll", "glow_stick", "bedtime"), lines: ["Each Chill frightens its thing 1 every turn, so give them early and double them.", "Keep Lights Flicker in your hand until the Chills are many: it turns each into 3 Fright at once."] },
+    { name: "The Crowd: everything behind one door", cards: cards("last_one", "domino", "bring_friend", "conga_line", "packed_house", "cage_match", "help_me_out"), relics: trophies("clicker", "folding_chairs", "name_tags", "velvet_rope"), lines: ["Bring several things close to breaking, then break them all in one turn.", "Four in one cell pay 16 prize money and let you choose from five cards."] },
+    { name: "The Giveaway: use up your own cards", cards: cards("give_away", "gift_card", "bars_house", "bargain_bin", "giveaway", "bury_tape", "warehouse"), relics: trophies("gift_bag", "donation_box", "must_go"), lines: ["Cards used up come back for the next fight. Until then you draw your good ones sooner.", "Bars on the House, Bargain Bin and Biggest Giveaway Ever grow with each card used up."] },
+  ],
+  mistakes: [
+    "You play every card because it is free. A loud card makes what is in the cage push harder, so stop once your bars hold it.",
+    "You leave your bars in hand on a turn when nothing will break. An empty cage keeps its bars, so put them up, and they stand there next turn.",
+    "You frighten two things evenly and end just short with both. Count your hand first. If it can't break both, break one and shut it in, and only one is left to hit you.",
+    "You put your largest card on a thing that needed 2 more. What is over is extra push against your bars, so finish it with a small card.",
+    "You play Duck early. It takes off half of the extra push that is there, and a loud card after it adds more, so play it last.",
+    "You gain Block when nothing is about to hit you. It is gone as your next turn starts, so read the signs over the loose things first.",
+    "You play on without pointing at the sign under a thing. Nearly every one has a rule of its own, and it is told there.",
+    `You take a card that counts something your deck doesn't make. ${cardName("unboxing")} is only as good as your Hype, and ${cardName("look_behind")} with no Chills out is ${cardName("surprise")} again. Choose one way to win and take what feeds it.`,
+    `You pass over a card that does little in the turn you play it. ${cardName("thumbnail")} gives you Hype with every later card that frightens the same thing, and ${cardName("wait_for_it")} sets up the whole next turn.`,
+    `You take a dare for the bars or the Block on it, and lose the dare. ${cardName("last_to_leave")} needs two things or more behind your next door, and ${cardName("dont_flinch")} a cage without extra push. Lose, and it costs you health, so take one only when you see how that door will shut.`,
+    "You make cards better at a Rest while your health is low. Rest heals 30% of your full health. A run is seldom lost to one blow: it's worn down on the way, most often in Act 2, so rest while you still can.",
+  ],
+  helps: {
+    // ---- Act 1
+    beast_moth: "It flies in behind anything that runs in. Break whatever is easiest, have the bars for all of them, and one door takes the lot.",
+    beast_chair: "Fright past its number rolls on to the next loose thing and is no extra push. Put your largest card on it while something else is loose.",
+    beast_guard: "He shuts the door the moment anything else runs in, so have your bars up first. With the last guard in the cage, the door is yours again.",
+    beast_hands: "The thing behind it can't run in before it does. Break them in the same turn, and both go in together.",
+    beast_rats: "It pushes 2 harder for each card you've played this turn. Bring it close to breaking, then break it in the next turn with as few cards as you can.",
+    beast_eyes: "It only hits and pushes, and no map holds it now. Have 11 bars up in the turn it breaks.",
+    beast_monitor: "It only hits and pushes, and no map holds it now. Have 13 bars up in the turn it breaks.",
+    beast_grey: "Every second card you play costs you another from your hand, so play the one you need most first. He pushes with 23: put bars up in the turns before he breaks, and the empty cage keeps them.",
+    beast_third_chair: "It rams you each time a door shuts without it. Break it first, or take everything with one door.",
+    beast_shoes: "Every second card you play misses it. The front heap is hit by your first, third and fifth card, and a second heap by the others.",
+    beast_tapper: "Play only quiet cards for a turn and have 10 bars up as it ends: it walks into the cage by itself, and the door shuts on it.",
+    beast_gold: "It hands your first card back each turn and hits harder if you play that one again. Open with a card worth playing twice, and break it soon.",
+    beast_twin: "A door on one of them alone doesn't hold. Bring both close to breaking, then break them in the same turn.",
+    beast_old_wing: "Only bars that stood before this turn hold it. Put them up a turn before you break it: the empty cage keeps them.",
+    beast_scp_173: "It can't move if the last card you play is aimed at it. Keep one scare for the end of every turn.",
+    beast_scp_096: "It runs at you from the moment you aim a card at it. Use noise and cards that frighten every loose thing, and aim only in the turn that breaks it.",
+    beast_scp_1048: "It builds a Little Bear, and a bear in the cage halves the push of the strongest in there. Shut them in with one door.",
+    beast_bear: "In the cage it halves the push of whatever pushes hardest. Run it in together with something big.",
+    beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is, and after a turn without one it can't find you. Put up its 23 bars on quiet turns: the empty cage keeps them.",
+    // ---- Act 2
+    beast_a2_security: "While he is loose you hold four cards, and the rest wait in his net. Break him first, and they come to your hand.",
+    beast_a2_clerk: "He cuts you for each card left in your hand as your turn ends. Play your hand empty, or break him first.",
+    beast_a2_typewriter: "As your turn ends it makes the noise of your loudest card again. Count that in: it can run another thing in, and what is in the cage pushes harder for it.",
+    beast_a2_lab_rat: "It forgets all its Fright as your turn ends. Break it in one turn, or leave it alone until you can. Chills stay on it.",
+    beast_a2_specimen: "It never goes in as the third. Plan for two behind each door.",
+    beast_a2_masked: "He burns open the last cell you shut. Take him with your first door, or everything with one.",
+    beast_a2_head: "You can't aim two cards in a row while it is loose. Play bars, Block or a card that frightens everything between two scares.",
+    beast_a2_vents: "Only your first two cards of a turn reach it. Open with your two largest scares, then see to bars and Block.",
+    beast_a2_white: "Once it breaks it waits for the first card of your next turn, and pushes with 14, or 15 on Hard. Put those bars up the turn before.",
+    beast_a2_quiet: "It eats your noise. Use cards whose words frighten, not their Loud.",
+    beast_a2_scp_914: "It works on the last card you aim at it. Look at its dial first: end with a good card on Fine and Very Fine, and with a poor one on Rough and Coarse.",
+    beast_a2_copy: "It pushes 3 harder for each card you aim at anything else, from inside the cage too. Aim at it first, and give it a door of its own.",
+    beast_a2_scp_049: "Play four cards in a row that fit his slip, quiet or Loud, and he makes no move. Read the slip before your first card.",
+    beast_a2_patient: "It takes the card you aim at SCP-049, but your noise goes round it. In the cage only its extra push counts, so break it with no Fright to spare.",
+    beast_a2_scp_106: "The card he is behind frightens him three times over. Each other card you play moves him on by one, so bring him behind your largest scare.",
+    beast_a2_director: "Each time a move of hers gets past your Block, her later hits are 2 harder. Block all of it, or take the move with a prize.",
+    // ---- Act 3
+    beast_a3_kennel_dog: "Your noise lands harder here, in the cage too, so run dogs in with quiet cards. The last of a pack comes in with your next turn's first card and needs bars then.",
+    beast_a3_crawler: "It slips out if the door shuts with bars to spare: more than 4, or more than 1 on Hard. Put up just enough, or hold the door.",
+    beast_a3_fence_walker: "It steps over a low wall however little it pushes. Have 12 bars up as the door shuts, or 14 on Hard.",
+    beast_a3_big_moth: "While anything is in your cage, it pushes the bars from outside as well. Break it first, or have its bars ready too.",
+    beast_a3_storm_arm: "As your turn ends it pulls out whoever ran in last. Break the arms, or let the thing you need least run in last.",
+    beast_a3_gate_guard: "Once anything is in the cage he lets you add no bars. Put them all up before you break the first thing.",
+    beast_a3_extra_dog: "It only sits while anything else is loose. Bring it close to breaking meanwhile, and take it with the same door as the last of the others.",
+    beast_a3_pole: "One card frightens it by 6 at most, or 5 on Hard. Play many small cards, and give it Chills, which come on top.",
+    beast_a3_runner: "Every card you aim at something else lands on it. Break it first, and use noise and cards that frighten every loose thing for the others.",
+    beast_a3_scp_079: "Every fourth card you play frightens it three times over, counted on from turn to turn. Its screen shows how many it has: keep your largest scare for the fourth.",
+    beast_a3_scp_035: "It loses its next move each turn something runs in. Break one other thing a turn, not all of them at once.",
+    beast_a3_scp_682: "40 Fright in one turn takes its bite away, but it grows 15 back. Go past it when the bite would hurt, or stay under it and break it in one large turn.",
+    beast_a3_gate_one: "Block his whole hit, and his own door swings back on him for 65 Fright. Keep your Block for his hits, and your deck at 25 cards or fewer.",
+    beast_a3_gate_two: "Block his whole hit for 65 Fright again, and shut in what he lets in for 75 more. Each card you have at work is a key, and he hits harder with each key he turns.",
+    beast_a3_scp_3125: "Each card you play costs you another from your hand and gives 5 Block. Of a hand of five you will play three, so start with the one you need most.",
+    beast_a3_spider: "Only the one in front reaches you. You need not shut them all in: hold out until the terminal is done. A Hundred Days takes one, whatever the bars.",
+    beast_a3_door: "You have won the night already. Go in only with health to spare: lose in there, and you lose that too.",
+    beast_a3_terminal: "Nothing you play reaches it. Let it work: when it asks for permission, the spiders are gone.",
+    beast_a3_portal: "Something comes through it as your next turn starts. An empty cage keeps its bars, so put some up now.",
+  },
+  pairs: {
+    beast_wait_for_it: { cards: cards("unboxing", "crowd_barrier"), line: `It looks like a lost turn. Play it first: the four cards you keep give ${4 * cardSays("wait_for_it", "hypeByLeft")} Hype and ${4 * cardSays("wait_for_it", "blockByLeft")} Block, and next turn they stand beside five new ones.` },
+    beast_thumbnail: { cards: cards("encore", "hello"), line: "Play it first on the thing that will be loose longest. Every later card that frightens that thing gives you Hype, and a card's Loud alone is enough." },
+    beast_turn_it_up: { cards: cards("hype_man", "live_stream"), line: `It counts the Hype you have and its own ${cardSays("turn_it_up", "hype")}: with 5 Hype before it, it draws ${Math.floor((5 + cardSays("turn_it_up", "hype")) / cardSays("turn_it_up", "drawByHype"))} cards. Hype stays, so it draws more each time it comes round.` },
+    beast_lean_on_it: { cards: cards("encore", "give_away"), line: "Play it last: as the fifth card of a turn it gives 5 Block and 5 bars. A card that draws another makes it one more." },
+    beast_behind: { cards: cards("steel_bars", "put_up_bars"), line: "An empty cage keeps its bars, so what you put up a turn ago is Block now, and those bars still hold the door." },
+    beast_peekaboo: { cards: cards("over_shoulder", "thumbnail"), line: "Its own Fright is small. What it leaves on the thing pays with each later card you aim at that same thing, so keep it for one that takes many." },
+    beast_crowd_barrier: { cards: cards("hype_man", "turn_it_up"), relics: trophies("mixed_bag"), line: "It counts your Hype and spends none, so every Hype you have makes 2 more bars each time." },
+    beast_stage_dive: { cards: cards("lights_out", "encore"), line: "Play them first: Stage Dive counts the Loud of every card before it this turn." },
+    beast_flicker: { cards: cards("look_behind", "night_terrors"), line: "Double the Chills first. It turns each one into 3 Fright, and they are gone." },
+    beast_double_up: { cards: cards("put_up_bars", "steel_bars"), line: "It doubles the bars that are up, so play it after them." },
+    beast_deluxe_cage: { cards: cards("wall_of_sound", "crowd_barrier"), line: "It adds half again to every card that puts up bars, so the largest gain most." },
+  },
+};

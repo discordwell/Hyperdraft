@@ -14,6 +14,9 @@ type Foe = Pick<EncounterView["enemies"][number], "uid" | "enemy" | "name">;
 /** Those who stand here with a name nobody else here has: the Heart, and not one of its three Ribs. */
 export const namesOf = <T extends Foe>(foes: readonly T[]): readonly T[] => foes.filter((e) => weightOf(e.enemy) === "boss" && foes.every((x) => x === e || x.name !== e.name));
 
+/** How high a name stands over the plate, the desk's and the phone's: what is said over a plate stands over the name (from film, 2026-12-24: −30 lay in "The Buoy King"). */
+export const NAME_H = { desk: 24, phone: 16 } as const;
+
 /** It is still on its way up: its plate and its name wait until it stands. */
 export const isComing = (m: Model, uid: number): "" | undefined => (m.comes?.who.includes(enemyId(uid)) === true ? "" : undefined);
 

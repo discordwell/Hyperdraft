@@ -36,7 +36,12 @@ const ON = "on";
 export const EZRA_PAYS = 15;
 
 /** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said, and `short`, why not. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
-export type Way = { readonly payload: string; readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly short?: string; readonly worth: number; readonly bill?: Bill };
+export type Way = WayWords & { readonly payload: string; readonly worth: number };
+/** The words of one, wherever they are read. */
+export type WayWords = { readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly short?: string; readonly bill?: Bill };
+
+/** What a stop still ahead would ask, for whoever is told what stands there: its choices, without the way past them. */
+export type StopAhead = Pick<StopNow, "kind" | "key"> & { readonly ways: readonly WayWords[] };
 
 /** What the train stands at. `scenes`: the story's scenes said as it comes there (content/seams.ts `STOP_SCENES`), in order. */
 export type StopNow = {
@@ -98,12 +103,41 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
   }
   const ways = choices.map((c): Way => {
     const at: At = { game, run, r, stop: stop.id, choice: c.key };
-    const can = canTake(at, c.steps);
-    const short = shortWords(at, c.steps);
-    const bill = billOf(at, c.steps);
-    return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, ...(short === null ? {} : { short }), worth: can ? stepsWorth(at, c.steps) : 0, ...(bill === null ? {} : { bill }) };
+    const words = wayWords(at, c);
+    return { payload: ROAD_ACT + c.key, ...words, worth: words.can ? stepsWorth(at, c.steps) : 0 };
   });
   return { ...base, ways: [...ways, { payload: ROAD_ACT + ON, name: LEAVE[kind], asks: "", gives: "", can: true, worth: AS_IT_IS }], asking: false };
+}
+
+/** A choice in words, as the run stands. */
+function wayWords(at: At, c: Pick<Choice, "name" | "steps">): WayWords {
+  const short = shortWords(at, c.steps);
+  const bill = billOf(at, c.steps);
+  return { name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can: canTake(at, c.steps), ...(short === null ? {} : { short }), ...(bill === null ? {} : { bill }) };
+}
+
+/** Whether the run sees what stands at a stop hidden from it: Ezra knows the works. */
+export const seesUnknown = (game: Game, run: RunState, _r: TrainRun | null, stop: MapStop): boolean => stop.kind === "unknown" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0;
+
+/**
+ * What each Unknown stop the run sees would ask if she stood there now, with all she has now, by its stop: every choice in the very words
+ * the stop's own page says it in. Null for a run that sees none of them, and none that is behind her.
+ */
+export function stopsAhead(game: Game, run: RunState): Readonly<Record<string, StopAhead>> | null {
+  const was = trainRunOf(run);
+  const map = run.map;
+  if (was === null || map === undefined) return null;
+  // What the stop she stands at is still asking is not asked at the next.
+  const r = offRoad(was, "ask");
+  const ahead = map.stops.filter((s) => seesUnknown(game, run, r, s) && s.id !== map.at && !map.taken.includes(s.id) && !map.passed.includes(s.id));
+  if (ahead.length === 0) return null;
+  return Object.fromEntries(
+    ahead.map((stop): [string, StopAhead] => {
+      const there: RunState = { ...run, day: stop.row + 1, map: { ...map, at: stop.id } };
+      const { kind, key, choices } = choicesAt(game, there, r, stop);
+      return [stop.id, { kind, key, ways: choices.map((c) => wayWords({ game, run: there, r, stop: stop.id, choice: c.key }, c)) }];
+    }),
+  );
 }
 
 /** The choices that can be taken, as the module lists them: each must be answered before the train rolls on. */

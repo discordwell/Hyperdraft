@@ -28,7 +28,7 @@ import { moneyWord, pluralOf, relicWord, sumSaid, wordsOf } from "../text/words.
 import { drawFrom, rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { setFlag } from "./flags.ts";
+import { runCondition, setFlag } from "./flags.ts";
 import { bossCase, endDay } from "./days.ts";
 import { topUpKit } from "./kit.ts";
 import { openStudy, rest, restHealOf } from "./off-duty.ts";
@@ -745,9 +745,9 @@ export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
 }
 
-/** The act's scenes that play as the run comes to a row (content `MapRules.scenes`), in the order listed: the first choice's own plays with it (`playOpening`). */
-export const rowScenes = (game: Game, act: ActNo, row: number): RowScene[] =>
-  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === act && x.row === row && x.id !== game.content.firstChoice?.scene);
+/** The act's scenes that play as the run comes to its day's row (content `MapRules.scenes`), in the order listed: the first choice's own plays with it (`playOpening`). */
+export const rowScenes = (game: Game, run: RunState): RowScene[] =>
+  (mapRulesOf(game)?.scenes ?? []).filter((x) => x.act === run.act && x.row === run.day - 1 && x.id !== game.content.firstChoice?.scene && (x.when ?? []).every((c) => runCondition(game, run, c)));
 
 /**
  * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
@@ -756,7 +756,7 @@ export const rowScenes = (game: Game, act: ActNo, row: number): RowScene[] =>
  */
 export function dayScenes(game: Game, run: RunState, flags: readonly FlagId[]): MapSceneShown[] {
   const held: RunState = { ...run, flags: [...run.flags, ...flags.filter((f) => !run.flags.includes(f))] };
-  return rowScenes(game, run.act, run.day - 1).flatMap((x) => {
+  return rowScenes(game, held).flatMap((x) => {
     const panels = panelsOf(game, held, x.panels);
     return panels.length === 0 ? [] : [{ scene: x.id, panels }];
   });

@@ -1,19 +1,24 @@
 // A fight the game opens by itself (content/starts.ts; the Slag Run is the one there is), from the title's quiet line or
 // its own address (`?start=slag`): the page it waits on, what the crew say as fire and cows are first met, and the one
-// page after it, won or lost, whose main way on is a run. Both pages are the title's poster over again: the start's own
-// train going by on its act's line, and a board under it. Nothing of a start is a run of his (the shell's
+// page after it, won or lost, whose main way on is a run. On both the start's own train goes by on its act's line: under
+// it the door is lettered as the new-run page is, and what came of the fight stands on a board. Nothing of a start is a run of his (the shell's
 // `Engine.starts`), so the run he has waits, and the last page leads back to it.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS } from "../content/starts.ts";
+import { useEscape } from "./back.ts";
 import { bible } from "./chart.tsx";
+import { newRunLayout } from "./front.ts";
+import { CutTitle, OVER } from "./kit.tsx";
 import { castName } from "./said.ts";
 import type { LtObs, Model, Shape, Started } from "./shape.tsx";
 import { ART, CONTROL, cardKind, openKey, pageObs } from "./shape.tsx";
@@ -23,8 +28,8 @@ type Props = ViewProps<Shape>;
 /** A start by its fight's name: "The Slag Run". */
 export const startName = (id: StartId): string => game.content.cases[fight(STARTS[id].fight)]!.name;
 
-// 2026-12-22: the line on the title, the words asked for: keep them.
-export const START_LINK = "The Slag Run: ten minutes with the lever";
+// 2026-12-24: the line on the title, the words asked for in place of the first ones, which did not say what it is: keep them.
+export const START_LINK = "One fight with a finished train";
 
 // ---- the title's quiet line --------------------------------------------------------------------------------------------
 
@@ -82,69 +87,91 @@ function Say(props: { readonly by: string; readonly path: string }) {
 
 const PRESS: CSSProperties = { minHeight: 44, flex: "1 1 0" };
 
-/** The page a start waits on, and the one after its fight. */
-export function StartPage(props: Props & { readonly start: Started }) {
+/** Where everything of the door stands: BACK and START as on the new-run page, the start's name and its line on the ground under its train. */
+export function doorLayout(box: Size, form: Form) {
+  const { back, start, px, d } = newRunLayout(box, form, false);
+  const desk = form === "desk";
+  const rail = startRail(box.w, box.h);
+  const low = desk ? 1 : box.h / 390;
+  const name = desk ? { x: 44 * d, y: rail + 104 * d, px: 96 * d } : { x: 16, y: rail + 34 * low, px: 40 * low };
+  const line = { x: name.x + 4 * d, y: name.y + name.px * 1.26, w: desk ? 860 * d : Math.min(560, box.w - 32), px: desk ? Math.max(18, 27 * d) : 14 };
+  return { name, line, back, start, px: { back: px.back, start: px.start } };
+}
+
+/** The page a start waits at, as the new-run page is drawn: lettered over its train's own land (a look at it, 2026-12-23: it was a board of another make). */
+function Door(props: Props & { readonly start: Started }) {
+  const { start, send } = props;
+  const l = doorLayout(props.box.size, props.box.form ?? "desk");
+  const begin = useTip({ title: startName(start.id), line: "The Ladles are on the line ahead." });
+  const page = useEscape(() => send({ kind: "title" }));
+  const place = (r: Rect, px: number): CSSProperties => ({ ...at(r), padding: 0, minWidth: 0, minHeight: 0, fontSize: px });
+  return (
+    <div ref={page} data-region="start" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      <CutTitle as="h1" px={l.name.px} style={{ position: "absolute", left: l.name.x, top: l.name.y, whiteSpace: "nowrap" }}>
+        {startName(start.id)}
+      </CutTitle>
+      <p data-words="story" style={{ position: "absolute", left: l.line.x, top: l.line.y, width: l.line.w, margin: 0, fontSize: l.line.px, fontWeight: 600, lineHeight: 1.3, textWrap: "balance", ...OVER }}>
+        {bible(`start/${start.id}/who`)}
+      </p>
+      <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" style={place(l.back, l.px.back)} onClick={() => send({ kind: "title" })}>
+        BACK
+      </TipButton>
+      <ActionButton actionKey={openKey(start.id)} tip={begin} control="start" moveOn="start" style={place(l.start, l.px.start)}>
+        START
+      </ActionButton>
+    </div>
+  );
+}
+
+/** The page after a start's fight. */
+function Past(props: Props & { readonly start: Started }) {
   const { start, model, send } = props;
   const phone = props.box.form === "phone";
   const { w: W, h: H } = props.box.size;
   const saved = model.shell.save.kind === "ok";
-  const open = openKey(start.id);
-  const begin = useTip({ title: startName(start.id), line: "The Ladles are on the line ahead." });
   const again = () => {
     send({ kind: "start", name: start.id });
-    send({ kind: "act", key: open });
+    send({ kind: "act", key: openKey(start.id) });
   };
-  const heading = start.at === "door" ? startName(start.id) : start.at === "won" ? `${startName(start.id)}: beaten` : `${startName(start.id)}: lost`;
+  const heading = start.at === "won" ? `${startName(start.id)}: beaten` : `${startName(start.id)}: lost`;
   const says: ReactNode =
-    start.at === "door" ? (
-      <p data-words="story" style={{ margin: 0 }}>{bible(`start/${start.id}/who`)}</p>
-    ) : start.at === "won" ? null : (
+    start.at === "won" ? null : (
       // On a phone in one row: it has the width for both and not the height.
       <div className={phone ? "row" : "col"} style={{ gap: phone ? 20 : 12, justifyContent: "center", flexWrap: "nowrap" }}>
         <Say by="villain" path="loss/line" />
         <Say by="player" path="loss/answer" />
       </div>
     );
-  const w = phone ? Math.min(W - 32, 560) : start.at === "door" ? 560 : 660;
+  const w = phone ? Math.min(W - 32, 560) : 660;
   // Under the rail the page's train runs on (scene.tsx `startScene`).
   const top = startRail(W, H) + (phone ? 8 : Math.round(H * 0.05));
   return (
-    <div data-region={start.at === "door" ? "start" : "ending"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <div data-region="ending" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div data-region="title-board" className="col plate" style={{ position: "absolute", left: (W - w) / 2, top, width: w, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 8 : 12, padding: phone ? "10px 16px 12px" : "18px 26px 20px", borderRadius: "var(--radius)", textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.35, textWrap: "balance" }}>
-        <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : start.at === "door" ? "var(--fs-title)" : 44, whiteSpace: "nowrap" }}>{heading}</h1>
+        <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{heading}</h1>
         {says}
-        {start.at !== "door" && <p style={{ margin: 0 }}>{bible(`start/${start.id}/run`)}</p>}
+        <p style={{ margin: 0 }}>{bible(`start/${start.id}/run`)}</p>
         <div className="row" style={{ gap: 10, flexWrap: "nowrap", marginTop: 4 }}>
-          {start.at === "door" ? (
-            <>
-              <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" style={{ ...PRESS, flex: "0 0 30%" }} onClick={() => send({ kind: "title" })}>
-                BACK
-              </TipButton>
-              <ActionButton actionKey={open} tip={begin} control="start" moveOn="start" style={PRESS}>
-                START
-              </ActionButton>
-            </>
+          <TipButton words={{ title: "Again", line: `${startName(start.id)}, from its first turn.` }} data-control="again" data-move-on="start" style={{ ...QUIET, ...PRESS, flex: "0 0 30%" }} onClick={again}>
+            AGAIN
+          </TipButton>
+          {saved ? (
+            <TipButton words={{ title: "Your run", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" style={PRESS} onClick={() => send({ kind: "continue" })}>
+              BACK TO YOUR RUN
+            </TipButton>
           ) : (
-            <>
-              <TipButton words={{ title: "Again", line: `${startName(start.id)}, from its first turn.` }} data-control="again" data-move-on="start" style={{ ...QUIET, ...PRESS, flex: "0 0 30%" }} onClick={again}>
-                AGAIN
-              </TipButton>
-              {saved ? (
-                <TipButton words={{ title: "Your run", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" style={PRESS} onClick={() => send({ kind: "continue" })}>
-                  BACK TO YOUR RUN
-                </TipButton>
-              ) : (
-                <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control={CONTROL.newRun} data-move-on="new-run" style={PRESS} onClick={() => send({ kind: "newRunPage" })}>
-                  START A RUN
-                </TipButton>
-              )}
-            </>
+            <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control={CONTROL.newRun} data-move-on="new-run" style={PRESS} onClick={() => send({ kind: "newRunPage" })}>
+              START A RUN
+            </TipButton>
           )}
         </div>
       </div>
     </div>
   );
 }
+
+/** The page a start waits on, and the one after its fight. */
+export const StartPage = (props: Props & { readonly start: Started }): ReactNode => (props.start.at === "door" ? <Door {...props} /> : <Past {...props} />);
 
 /** The most a start's board is tall on a phone, with the room round it. */
 const PHONE_BOARD = 195;

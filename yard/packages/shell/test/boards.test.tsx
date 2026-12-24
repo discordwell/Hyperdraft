@@ -1,5 +1,5 @@
-// The lesson (game.ts `GameClient.boards`; app/store.ts `openBoards`, app/Boards.tsx): who meets it, what it leaves of the
-// run it opens over, and the ways out of it. The fixture's game with two boards of its own.
+// The lesson (game.ts `GameClient.boards`; app/store.ts `openBoards`, app/Boards.tsx): what it leaves of the run it opens over,
+// and the ways out of it. The fixture's game with two boards of its own.
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,6 @@ import type { LessonBoard } from "../src/game.ts";
 import { KEY, lessonOf, storageKey } from "../src/game.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { Settings } from "../src/ui/Settings.tsx";
-import { guideKey } from "../src/wiki/taught.ts";
 import { newRun } from "./fixture/engine.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -26,58 +25,12 @@ const steps: readonly LessonBoard<TinyShape>[] = ["one", "two"].map((start) => (
 const taught = { ...tiny, engine: { ...tiny.engine, starts: { one: board, two: board } }, boards: steps };
 const nowOf = (store: ReturnType<typeof testStore>["store"]) => store.getSnapshot().shell.boards ?? null;
 
-describe("who meets the lesson", () => {
-  it("somebody new, over the first run they start, once", () => {
-    const storage = memoryStore();
-    const { store } = testStore({ game: taught, storage });
-    expect(nowOf(store)).toBeNull();
-    store.newRun("hard");
-    expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
-    store.send({ kind: "boards", open: false });
-    expect(store.getSnapshot().shell).toMatchObject({ boards: null, mode: "run" });
-    store.newRun("regular");
-    expect(nowOf(store)).toBeNull();
-    const next = testStore({ game: taught, storage });
-    next.store.newRun("regular");
-    expect(nowOf(next.store)).toBeNull();
-  });
-
-  it.each([KEY.last, KEY.save, KEY.past, KEY.device])("nobody whose browser holds %s of an earlier run", (key) => {
-    const storage = memoryStore();
-    storage.setItem(storageKey(taught.ns, key), "{}");
-    const { store } = testStore({ game: taught, storage });
-    store.newRun("regular");
-    expect(nowOf(store)).toBeNull();
-  });
-
-  it("nobody who has met the first fight's guide, no page under test, no fixture, and no game with none", () => {
-    const met = memoryStore();
-    met.setItem(guideKey(taught.ns), "done");
-    for (const opts of [{ game: taught, storage: met }, { game: taught, storage: memoryStore(), uncounted: true }, { storage: memoryStore() }]) {
-      const { store } = testStore(opts);
-      store.newRun("regular");
-      expect(nowOf(store)).toBeNull();
-    }
-    const { store } = testStore({ game: taught, storage: memoryStore() });
-    store.newRun("regular", { mode: "fixture" });
-    expect(nowOf(store)).toBeNull();
-  });
-
-  it("after the run's introduction, where the game has one", () => {
-    const { store } = testStore({ game: { ...taught, words: { ...taught.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying" } } }, storage: memoryStore() });
-    store.newRun("regular");
-    expect(store.getSnapshot().shell.intro).toBe(true);
-    expect(nowOf(store)).toBeNull();
-    store.closeIntro();
-    expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
-  });
-});
-
 describe("the lesson's course", () => {
   it("keeps the run it opened over as it was, whatever is done in it", () => {
     const storage = memoryStore();
     const { store } = testStore({ game: taught, storage });
     store.newRun("regular");
+    store.openTutorial();
     const kept = storage.getItem(storageKey(taught.ns, KEY.save));
     expect(kept).not.toBeNull();
     store.press("end");
@@ -88,7 +41,7 @@ describe("the lesson's course", () => {
 
   it("opens the board again after a wrong try and counts it, and the next one after a right one", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
-    store.newRun("regular");
+    store.openTutorial();
     store.press("draw");
     expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 1 });
     expect(store.getSnapshot().shell.revision).toBe(0);
@@ -97,14 +50,15 @@ describe("the lesson's course", () => {
   });
 
   // The page turns to each page it is told of (app/turn.ts).
-  it("tells the page of no page between: not the run's first before it, nor the title after it", () => {
+  it("tells the page of no page between: not the title after it, before the run", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
+    store.newRun("regular");
     const told: string[] = [];
     store.subscribe(() => {
       const { screen, mode, boards } = store.getSnapshot().shell;
       told.push(`${screen} ${mode} ${boards?.at ?? "-"}`);
     });
-    store.newRun("regular");
+    store.openTutorial();
     expect(told).toEqual(["game fixture 0"]);
     store.press("end");
     store.press("end");
@@ -117,6 +71,7 @@ describe("the lesson's course", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });
     const stands = () => standing(taught.views, store.getSnapshot());
     store.newRun("regular");
+    store.openTutorial();
     const seen = [stands()];
     for (const key of ["draw", "draw", "end", "end"]) {
       store.press(key);
@@ -198,10 +153,4 @@ describe("the lesson on the page", () => {
     expect(drawn()).toContain("Again.");
   });
 
-  it("Settings opens it, in place of the first fight's guide", () => {
-    const { store } = testStore({ game: { ...taught, tutorial: [{ id: "a", says: () => "", at: "", done: () => false }] } });
-    const markup = render(store, createElement(Settings));
-    expect(markup).toContain('data-control="lesson"');
-    expect(markup).not.toContain('data-control="guide-again"');
-  });
 });

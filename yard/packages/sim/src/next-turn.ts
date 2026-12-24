@@ -86,7 +86,7 @@ function make(es: EncSim, moves: readonly Action[], counter: SearchCounter): voi
  */
 function otherEnds(game: Game, sample: GameState, best: Plan, params: T2Params, most: number, counter: SearchCounter): { sizes: Plan[]; top: Plan[] } {
   if (best.chance || best.end === null || payloadsOf(game).search.grow === undefined) return { sizes: [], top: [] };
-  const es = simIn(game, cloneState(sample));
+  const es = simIn(game, cloneState(sample, game));
   make(es, best.plays, counter);
   const ends = topPayloads(game, es.state, params.weights, counter, Number.POSITIVE_INFINITY, params.beam);
   const seen = new Set<number>();
@@ -107,7 +107,7 @@ export function linesThatDiffer(game: Game, sample: GameState, plans: readonly P
   for (const plan of plans) {
     if (kept.size >= most || kinds.size >= most * LOOKED) break;
     if (plan.kind !== "" && kinds.has(plan.kind)) continue;
-    const es = simIn(game, cloneState(sample));
+    const es = simIn(game, cloneState(sample, game));
     make(es, plan.plays, counter);
     if (es.enc.outcome === null && !plan.chance && plan.end !== null) {
       endTurnThroughEnemyTurn(es, plan.end);
@@ -170,7 +170,7 @@ export function smallSearch(params: T2Params, steps: number): T2Params {
 
 /** Whether the turn a plan ends wins the fight, on `sample`. */
 function winsNow(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): boolean {
-  const es = simIn(game, cloneState(sample));
+  const es = simIn(game, cloneState(sample, game));
   play(es, plan, counter);
   return es.enc.outcome === "victory";
 }

@@ -1,0 +1,289 @@
+// The moments a run is remembered by, on the page's own store and the shell's real replay: an act's boss comes and is
+// waited for, he goes and is seen to go before the page turns, words go with who said them, and a run lost ends with a
+// train that stands.
+
+import { Texture } from "pixi.js";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { game } from "../../content/index.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
+import { card, fight as fightId } from "../../content/keys.ts";
+import { fightStart } from "../../players/record.ts";
+import { comingOf } from "../arrival.ts";
+import { hurriesFall } from "../fight.tsx";
+import { client } from "../index.tsx";
+import { Arrival } from "../rail/arrival.ts";
+import { COMES, FALLS, valueAt } from "../rail/falls.ts";
+import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
+import { Travel } from "../rail/travel.ts";
+import { openingStands } from "../said.ts";
+import type { Shape } from "../shape.tsx";
+import { ART } from "../shape.tsx";
+import { SIZES } from "../sizes.tsx";
+
+class RunningClock extends ManualClock {
+  override frozen(): boolean {
+    return false;
+  }
+}
+
+/** A page on a fight of its own, every foe left with `foeHp`. */
+function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
+  const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
+  const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
+  if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
+  const clock = new RunningClock();
+  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
+  store.loadFixture({ inner, seam: [] });
+  const model = () => store.getSnapshot().model;
+  return {
+    store,
+    model,
+    press: (starts: string): void => {
+      const l = store.getSnapshot().legal.find((x) => (x.key as string).startsWith(starts))!;
+      expect(store.press(l.key as ActionKey)).toBeNull();
+    },
+    foes: (): number => (model().view?.inner.encounter?.enemies ?? []).length,
+    /** Runs on until `done`, and says after how long. */
+    until: async (done: () => boolean, most = 15_000): Promise<number> => {
+      let t = 0;
+      for (; !done() && t < most; t += 10) {
+        clock.advance(10);
+        await Promise.resolve();
+      }
+      return t;
+    },
+  };
+}
+
+const VIEW = { left: 0, right: 1700, top: 0, bottom: 500, width: 1700, height: 500 } as unknown as SceneryView;
+const STANDS = { mirror: false, dx: 0, dy: 0, turn: 0 } as unknown as Carry;
+
+describe("an act's boss comes", () => {
+  const { model } = fought("a1_hangman");
+  const enc = model().obs!.inner.screen;
+  if (enc.view !== "encounter") throw new Error("no fight");
+  const { settings } = model().shell;
+
+  it("in the time a boss has had, and a second time in one evening in a second and a half at most", () => {
+    const [first, again] = [comingOf(enc, settings, false)!, comingOf(enc, settings, true)!];
+    expect(first.beside + first.holds).toBeLessThanOrEqual(5100);
+    expect(again.beside + again.holds).toBeLessThanOrEqual(1500);
+    // He says his name himself the second time (voice), and no board says it again.
+    expect(again.board).toBeNull();
+  });
+
+  // Regression (films, 2026-12-23): the board went over his face just as he drew up, in every act.
+  it("after his name has gone by: the board is off the page before any of him is on it", () => {
+    for (const how of ["train", "town", "rides"] as const) {
+      for (const speed of ["normal", "fast"] as const) {
+        const { beside, board } = comingOf(enc, { ...settings, speed }, false)!;
+        const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+        a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: beside } as unknown as StageFigure], VIEW, 0, true);
+        expect(a.carry(STANDS, board!.from + board!.ms).dx, `${how}, ${speed}`).toBe(a.carry(STANDS, 0).dx);
+        expect(a.carry(STANDS, 0).past).toBe(true);
+        // It says his name for a second at least.
+        expect(board!.ms - board!.turns! - 440).toBeGreaterThan(800);
+      }
+    }
+  });
+
+  // Regression (films, 2026-12-23): the board stood across him for 1.7 s and the hand was dealt only after it.
+  it("standing there at once with the motion off, the hand dealt, his name beside him for less than a second", () => {
+    const still = comingOf(enc, { ...settings, motion: "reduced" }, false)!;
+    expect([still.beside, still.holds]).toEqual([0, 0]);
+    expect(still.board!.stands).toBe(true);
+    expect(still.board!.ms).toBeLessThan(1000);
+  });
+});
+
+describe("an act's boss goes", () => {
+  const standing = (f: ReturnType<typeof fought>): number => (f.model().view?.inner.encounter?.enemies ?? []).filter((e) => e.hp > 0).length;
+
+  it("before the page turns to what he paid: he lies there first, and what he pulled goes down with him", async () => {
+    const f = fought("a1_hangman", { foeHp: 3 });
+    f.press("play:");
+    // Not one of them is left before the other.
+    await f.until(() => f.foes() < 2);
+    expect(f.foes()).toBe(0);
+    const turns = await f.until(() => f.model().shown === null);
+    expect(turns).toBeGreaterThanOrEqual(1200);
+    expect(turns).toBeLessThan(1500);
+  });
+
+  // Regression (a film, 2026-12-23): the cars after the one that felled him went on firing, his crane stood whole on the
+  // line until they were done, and his wreck slid through it.
+  it("with all he pulled when a carriage fells him, and no carriage after it is waited for", async () => {
+    const f = fought("a1_hangman", { foeHp: 3 });
+    for (const flatcar of [1, 2, 3]) {
+      const lay = f.store.getSnapshot().legal.find((x) => (x.key as string).includes("lay:") && (x.key as string).endsWith(`@${flatcar}`));
+      expect(lay, `nothing to lay on ${flatcar}`).toBeDefined();
+      f.store.press(lay!.key as ActionKey);
+      await f.until(() => !f.model().shell.busy);
+    }
+    f.press("endTurn:");
+    await f.until(() => f.foes() < 2);
+    expect(f.foes()).toBe(0);
+    expect(await f.until(() => f.model().shown === null)).toBeLessThan(1500);
+  });
+
+  // Regression (a film, 2026-12-23): a click on the open page did nothing while he fell to a card.
+  it("sooner for a click on the open page, whatever felled him; none is taken before, nor from what is there to press", async () => {
+    const open = { closest: () => null };
+    const f = fought("a1_hangman", { foeHp: 3 });
+    expect(hurriesFall(f.model(), open)).toBe(false);
+    f.press("play:");
+    expect(hurriesFall(f.model(), open)).toBe(false);
+    await f.until(() => standing(f) === 0);
+    expect(hurriesFall(f.model(), { closest: () => ({}) })).toBe(false);
+    expect(hurriesFall(f.model(), open)).toBe(true);
+    f.store.skip();
+    expect(await f.until(() => f.model().shown === null)).toBeLessThan(400);
+  });
+});
+
+describe("a fall's cuts", () => {
+  // Regression (2026-12-23): the Hangman, his crane and the Company Town were painted anew, and would have come apart where the
+  // old pictures had their stack, their hat and their houses.
+  it("are places in the picture that is there: one of another shape is cut anew, by eye", () => {
+    for (const way of [...Object.values(FALLS), ...Object.values(COMES)]) {
+      const at = SIZES[`${way.art.replace("enemy/", "char.")}.${way.pose}`];
+      expect(at, `${way.art} has no ${way.pose} picture`).toBeDefined();
+      const [l, t, r, b] = at!.box;
+      expect((r - l) / (b - t), `${way.art}'s ${way.pose} picture`).toBeCloseTo(way.shape, 2);
+    }
+  });
+});
+
+describe("the Devil thrown from his horse", () => {
+  // Regression (a film, 2026-12-23): the page stands on the fight as it was while a step plays, and nobody was on the ground for two seconds.
+  it("is on the stage the moment his horse is gone, a step's end or not", async () => {
+    const f = fought("a3_devil", { foeHp: 3 });
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    const drawn = (): readonly string[] => (client.views.stage(f.model(), box.box)?.figures ?? []).map((x) => x.art).filter((a) => a.startsWith("enemy/"));
+    f.press("play:");
+    await f.until(() => (f.model().view?.inner.encounter?.enemies ?? []).some((e) => (e.uid as number) > 1 && e.hp > 3));
+    expect(f.model().shell.busy).toBe(true);
+    expect(drawn()).toContain(ART.foe("devil_aboard"));
+    await f.until(() => !f.model().shell.busy);
+    expect(drawn()).toEqual([ART.foe("devil_aboard")]);
+  });
+});
+
+describe("words go with who said them", () => {
+  it("the Devil's last ones with his fall", async () => {
+    const f = fought("a3_devil", { foeHp: 3 });
+    f.press("play:");
+    await f.until(() => !f.model().shell.busy);
+    const { inner } = f.model().obs!;
+    if (inner.screen.view !== "encounter") throw new Error("he is not on foot");
+    expect(inner.screen.enemies.map((e) => String(e.enemy))).toEqual(["devil_aboard"]);
+    expect(f.model().saying).toBeUndefined();
+  });
+
+  it("a boss's with him, whoever comes after; one of the herd's with the last foe she spoke of", () => {
+    const [rider, man] = [{ uid: 1, name: "The Devil" }, { uid: 2, name: "The Devil" }];
+    expect(openingStands(fightId("a3_devil") as string, [rider], new Set([1]))).toBe(true);
+    expect(openingStands(fightId("a3_devil") as string, [rider], new Set([man.uid]))).toBe(false);
+    const dogs = [{ uid: 1, name: "Heeler" }, { uid: 2, name: "Heeler" }];
+    expect(openingStands(fightId("a1_heelers") as string, dogs, new Set([2]))).toBe(true);
+    expect(openingStands(fightId("a1_heelers") as string, dogs, new Set([3]))).toBe(false);
+  });
+});
+
+describe("a boss on his way", () => {
+  const figure = (id: string, x: number): StageFigure => ({ id, art: ART.foe("hangman"), feet: { x, y: 400 }, height: 200, comes: 4000 }) as unknown as StageFigure;
+
+  // Regression (filmed, 2026-12-23): the fight's page drew its scene anew while he stood beside her, and he drove up from behind a second time.
+  it("comes once, however often the scene is drawn while he is said to come", () => {
+    const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+    const he = figure("e1", 900);
+    const off = (clock: number): number => a.carry(STANDS, clock).dx;
+    a.place("train", [he], VIEW, 1000, true);
+    expect(off(1000)).toBeGreaterThan(500);
+    // What is his comes a moment after him: it is the same coming.
+    a.place("train", [figure("e1", 800), figure("e2", 1200)], VIEW, 1400, true);
+    expect([a.comes("e2" as FigureId, 1400), off(4990) < 5, off(5000)]).toEqual([true, true, 0]);
+    a.place("train", [figure("e1", 800), figure("e2", 1200)], VIEW, 5900, true);
+    expect([a.comes("e1" as FigureId, 5900), off(5900)]).toEqual([false, 0]);
+  });
+
+  it("is there within a fifth of a second of a press, without a jump", () => {
+    const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+    a.place("train", [figure("e1", 900)], VIEW, 0, true);
+    const far = a.carry(STANDS, 1500).dx;
+    a.place(null, [{ ...figure("e1", 900), comes: undefined } as unknown as StageFigure], VIEW, 1500, true);
+    expect(a.carry(STANDS, 1500).dx).toBeCloseTo(far);
+    expect(a.carry(STANDS, 1700).dx).toBe(0);
+  });
+});
+
+describe("a run lost", () => {
+  it("is a train that comes to a stand before the last page opens", async () => {
+    const f = fought("a1_hangman", { hp: 1 });
+    for (let i = 0; i < 6 && f.model().obs!.inner.screen.view === "encounter"; i++) {
+      f.press("endTurn:");
+      if (f.model().obs!.inner.screen.view === "encounter") await f.until(() => !f.model().shell.busy);
+    }
+    expect(f.model().obs!.inner.screen).toMatchObject({ view: "over", result: "lost" });
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    // Regression (a film, 2026-12-23): her thin smoke came full again at the blow that killed her, until she was said to be lost.
+    await f.until(() => f.model().view!.inner.hp <= 0);
+    expect(client.views.stage(f.model(), box.box)?.scenery).toMatchObject({ out: 1 });
+    await f.until(() => f.model().land !== undefined);
+    expect(client.views.stage(f.model(), box.box)?.scenery).toMatchObject({ page: "fight", heat: 0, over: 1, out: 1 });
+    const stood = await f.until(() => !f.model().shell.busy);
+    expect(stood).toBeGreaterThanOrEqual(2000);
+    expect(stood).toBeLessThan(2400);
+  });
+
+  it("stands within 1200 ms, stays there whatever is heard after, and runs again on another page", () => {
+    const t = new Travel();
+    for (let i = 0; i < 30; i++) t.step(16);
+    t.dies(false);
+    for (let ms = 0; ms < 1200; ms += 16) t.step(16);
+    expect(t.pace).toBe(0);
+    const { way } = t;
+    t.whistle();
+    t.car();
+    for (let ms = 0; ms < 3000; ms += 16) t.step(16);
+    expect(t.way).toBe(way);
+    expect(t.breath).toBe(0);
+    t.lives();
+    t.step(16);
+    expect(t.way).toBeGreaterThan(way);
+  });
+});
+
+describe("the page a boss is paid on", () => {
+  it("is come to a stand on as soon as after any fight, however far his wreck has yet to go", () => {
+    const [plain, past] = [0, 900].map((least) => {
+      const t = new Travel();
+      for (let i = 0; i < 30; i++) t.step(16);
+      const from = t.way;
+      t.stand(true, false);
+      t.pulls(least);
+      let ms = 0;
+      for (; ms < 4000 && t.pace !== 0; ms += 16) t.step(16);
+      return { ms, way: t.way - from };
+    });
+    expect(plain!.way).toBeLessThan(900);
+    expect(past!.way).toBeGreaterThanOrEqual(899);
+    expect(past!.ms).toBe(plain!.ms);
+  });
+});
+
+describe("a part of a fall", () => {
+  it("is at each value of its track at its time, and stays at the last", () => {
+    const track = [[100, 0], [200, 10, "in"], [300, 4, "out"]] as const;
+    expect([0, 100, 150, 200, 300, 9000].map((t) => valueAt(track, t))).toEqual([0, 0, 2.5, 10, 4, 4]);
+  });
+});

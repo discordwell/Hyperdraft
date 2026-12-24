@@ -10,9 +10,11 @@ import { LOOK_MS, QUIET_LOOKS, forgetComing } from "../../src/art/coming.ts";
 import type { ArtTable, StageTable } from "../../src/game.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView } from "../../src/stage/actors.ts";
+import { Director } from "../../src/stage/director.ts";
 import type { StageTokens } from "../../src/stage/light.ts";
+import { sample } from "../../src/stage/rig.ts";
 import { COMES_MS, PICTURE, layLine } from "../fixture/line.ts";
-import { fixtureTable, scene } from "./fixture.ts";
+import { fixtureTable, scene, tableEnv } from "./fixture.ts";
 import { made } from "./stage-app.ts";
 
 const TOKENS: StageTokens = { keyline: null, flash: "#f0f0e0", pool: "#f0f0e0", dark: "#202028", rim: "#e0e8f0", shade: "#101014" };
@@ -77,6 +79,38 @@ describe("a figure whose pictures the line refused", () => {
     const later = standing(art);
     await wait(QUIET);
     expect(drawn(later.v).idle?.status).toBe("picture");
+  });
+});
+
+describe("a figure whose drawing changes", () => {
+  // Regression (filmed, 2026-12-24): as a carriage came onto the train or went, its new drawing, long here, came one frame
+  // late, and in that frame the line round the old one stood alone: a grey shape as large as the carriage.
+  it("is drawn in its new one in the very next frame, or not at all, and never as the line round nothing", async () => {
+    const names = ["duelist", "guard", "late"];
+    const art: ArtTable = { ...artOf(), figure: (a, pose) => (names.includes(a) ? `${a}.${pose}.webp` : null) };
+    line.down = false;
+    const v = new ActorView({ ...TOKENS, keyline: "#1c2340" });
+    const load = (key: string) => v.load(art, key, ["idle"], "left", () => {});
+    const d = new Director(tableEnv());
+    d.place(scene([{ id: "e1" }]), 0);
+    const r = d.rigs.get("e1")!;
+    const frame = () => v.draw(r, sample(r, 0, { now: 0, reduced: false, idles: false, level: "light", scale: 1 }), { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never, null);
+    const parts = v as unknown as { readonly fig: { readonly visible: boolean }; readonly keyline: object | null };
+    load("guard");
+    await wait(QUIET);
+    load("duelist");
+    await wait(QUIET);
+    frame();
+    expect([v.body.visible, parts.fig.visible, parts.keyline !== null]).toEqual([true, true, true]);
+    const was = v.body.texture;
+    load("guard");
+    frame();
+    expect([v.body.visible, parts.fig.visible]).toEqual([true, true]);
+    expect(v.body.texture).not.toBe(was);
+    // One that has yet to come is not there, and neither is the line round the one before it.
+    load("late");
+    frame();
+    expect([v.body.visible, parts.fig.visible]).toEqual([false, false]);
   });
 });
 

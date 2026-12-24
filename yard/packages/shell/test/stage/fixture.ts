@@ -12,7 +12,7 @@ export const DUELIST_POSES = ["idle", "attack", "attack2", "contact", "hit", "re
  * The fixture's stage table: `duelist` with a picture of every pose, `blob` an idle stand-in; a test may give an art
  * other poses or other looks.
  */
-export function fixtureTable(o: { readonly looks?: Readonly<Record<string, { readonly hit: HitLook; readonly defeat: DefeatLook }>>; readonly poses?: Readonly<Record<string, readonly string[]>> } = {}): StageTable {
+export function fixtureTable(o: { readonly looks?: Readonly<Record<string, { readonly hit: HitLook; readonly defeat: DefeatLook; readonly bursts?: number }>>; readonly poses?: Readonly<Record<string, readonly string[]>> } = {}): StageTable {
   return {
     poses: (art) => o.poses?.[art] ?? (art === "duelist" ? DUELIST_POSES : ["idle"]),
     looks: (art) => o.looks?.[art] ?? (art === "duelist" ? { hit: "flash", defeat: "ink" } : { hit: "flash", defeat: "split" }),
@@ -42,7 +42,7 @@ export function tableEnv(table: StageTable = fixtureTable(), art: ArtTable = fix
 }
 
 /** One figure of the fixture's cast. */
-export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly ready?: string; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>> };
+export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly ready?: string; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>>; readonly lies?: StageFigure["lies"] };
 
 /** The hero of the fixture: a duelist at 400, facing right. */
 export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
@@ -68,6 +68,7 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
         ...(c.ready === undefined ? {} : { ready: c.ready }),
         ...(c.rides === undefined ? {} : { rides: c.rides }),
         ...(c.lifts === undefined ? {} : { lifts: c.lifts }),
+        ...(c.lies === undefined ? {} : { lies: c.lies }),
       }),
     ),
     acting: o.acting === undefined ? (o.hero === false ? null : "hero") : o.acting,
@@ -79,8 +80,9 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
 // A game's log, its view and its cue table, for the replay's tests.
 
 export type FxEvent =
-  | { readonly e: "strike"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly past?: true }
-  | { readonly e: "hurt"; readonly who: FigureId; readonly amount: number; readonly blocked?: boolean }
+  | { readonly e: "strike"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly past?: true; /** The game moves it, and what it strikes with is so long on its way. */ readonly own?: number }
+  /** `holds`: its cue goes on for so long after it; `home`: as the hit beat has it. */
+  | { readonly e: "hurt"; readonly who: FigureId; readonly amount: number; readonly blocked?: boolean; readonly holds?: number; readonly home?: number }
   /** A number that changes with the cue before it, which nothing on the stage shows. */
   | { readonly e: "hp"; readonly who: FigureId; readonly hp: number }
   | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
@@ -145,9 +147,9 @@ export const fixtureCues: CueTable<FxShape> = {
     const w = (who: FigureId): Weight => at.view.weight[who] ?? "medium";
     switch (e.e) {
       case "strike":
-        return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who), ...(e.past === true ? { past: true } : {}) }];
+        return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who), ...(e.past === true ? { past: true } : {}), ...(e.own === undefined ? {} : { own: true, flies: e.own }) }];
       case "hurt":
-        return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
+        return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null, ...(e.home === undefined ? {} : { home: e.home }) }, ...(e.holds === undefined ? [] : [{ beat: "hold", ms: e.holds } as const])];
       case "count":
         return [{ beat: "hold", ms: e.ms, press: e.over === true ? "over" : "ends" }];
       case "pace":
@@ -198,10 +200,10 @@ export function played(uid: number, children: Log<FxEvent>, to = "discard"): Log
 }
 
 /** An act: `who`'s block, its blow on `at` with `hits` hits of `amount`, and the health each leaves. */
-export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; readonly amount?: number; readonly swing?: Swing; readonly blocked?: boolean } = {}): Log<FxEvent> {
+export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; readonly amount?: number; readonly swing?: Swing; readonly blocked?: boolean; readonly own?: number } = {}): Log<FxEvent> {
   const hits = o.hits ?? 1;
   const amount = o.amount ?? 6;
-  const children: FxEvent[] = [{ e: "strike", who, at: [at], hits, swing: o.swing ?? "blow" }];
+  const children: FxEvent[] = [{ e: "strike", who, at: [at], hits, swing: o.swing ?? "blow", ...(o.own === undefined ? {} : { own: o.own }) }];
   for (let i = 0; i < hits; i++) children.push({ e: "hurt", who: at, amount, ...(o.blocked === true ? { blocked: true } : {}) }, { e: "hp", who: at, hp: 20 - (o.blocked === true ? 0 : amount * (i + 1)) });
   return [{ block: "act", label: who, children }];
 }

@@ -143,6 +143,19 @@ describe("the trials of a run", () => {
     expect(tried).toBeLessThan(share * fought + 2 * round);
   });
 
+  it("are fought against the boss this act holds and every one a later act may hold", () => {
+    const [first] = game.content.acts;
+    const other = Object.values(game.content.cases).find((c) => c.id !== first.boss.fallback)!.id;
+    const second = { ...first, act: 2, others: { bosses: [{ variants: [], fallback: other }] } };
+    const two = { ...game, content: { ...game.content, acts: [first, second] } } as unknown as Game;
+    const { run } = newRun(two, { seed: seed(6), difficulty: "regular" });
+    const bosses = (act: number, at = run) => foesAhead(two, at).filter((f) => f.tier === "boss" && f.act === act).map((f) => f.case);
+    expect(bosses(second.act)).toEqual([second.boss.fallback, other]);
+    // In the act itself it is the one the run was dealt.
+    const there = (boss: string) => ({ ...run, act: second.act, deal: { ...run.deal!, places: { ...run.deal?.places, [second.act]: { boss } } } }) as unknown as typeof run;
+    for (const boss of [second.boss.fallback, other]) expect(bosses(second.act, there(boss))).toEqual([boss]);
+  });
+
   it("are fought against foes of this act and the later ones, never a case the board has closed", () => {
     const start = newRun(game, { seed: seed(6), difficulty: "regular" });
     const foes = foesAhead(game, start.run);

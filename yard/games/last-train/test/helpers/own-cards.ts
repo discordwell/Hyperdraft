@@ -17,15 +17,17 @@ export type Sides = { readonly cost?: number; readonly played?: readonly Act[]; 
 
 const both = (acts: readonly Act[]): ByTier<readonly Act[]> => [acts, acts];
 
-/** A kind of the game with other sides, made as the game makes its own: aimed where its Play side is. */
+/** A kind of the game with other sides, made as the game makes its own: aimed where its Play side is. A side of the test's own says its acts in the language's words. */
 function ownCardDef(key: CardKey, o: Sides): CardDef {
-  const row = CARDS[key];
+  const { own, ...row } = CARDS[key];
+  const kept = Object.fromEntries(Object.entries(own ?? {}).filter(([side]) => o[side as keyof typeof own] === undefined));
   return cardOf(key, {
     ...row,
     ...(o.cost === undefined ? {} : { cost: [o.cost, o.cost] }),
     ...(o.played === undefined ? {} : { played: both(o.played) }),
     ...(o.coupled === undefined ? {} : { coupled: both(o.coupled) }),
     ...(o.paint === undefined ? {} : { paint: o.paint }),
+    ...(Object.keys(kept).length === 0 ? {} : { own: kept }),
   });
 }
 

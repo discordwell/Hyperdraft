@@ -4,7 +4,7 @@ import { fires, stuff } from "../skin-sprites.ts";
 import type { Pen } from "./kit.ts";
 import { oval, slab } from "./kit.ts";
 
-const { brass, iron, wood, rope, paper, coral, shell, pearl, slate, sea, night, leaf, plum, hole, rim } = stuff;
+const { brass, iron, wood, rope, paper, coral, shell, pearl, slate, sea, night, leaf, plum, ruby, hole, rim } = stuff;
 
 const spyglass = (p: Pen): string => p.at(100, 104,
   p.solid(slab(-98, -13, 50, 26, 4), brass) + p.solid(slab(-104, -17, 14, 34, 5), iron) +
@@ -13,12 +13,17 @@ const spyglass = (p: Pen): string => p.at(100, 104,
   p.solid(oval(88, 0, 13, 37), brass, { lit: 2, shade: 5 }) + p.fill(oval(89, 0, 9, 30), hole) + p.fill(oval(89, 0, 9, 30), fires.cold.body, 0.65) + p.fill("M84-24C90-22 95-10 95 2L83-6Z", rim) + p.line("M12-20H50", rim, 4, 0.5) + p.line("M-46-12H-14", rim, 4, 0.6),
   { turn: -34 });
 
-/** A boathook: the long pole, its spike and its hook. */
-const gaff = (p: Pen): string => p.at(90, 112,
-  p.bar("M0 92V-34", wood, 19) + p.line("M-3 80V20", wood.light, 3, 0.6) +
-  p.solid("M-8-46L0-110L10-46Z", iron) + p.solid("M-10-42C-12-92 70-100 70-48C70-28 54-14 32-12C54-24 60-38 57-52C52-80 16-78 13-42Z", iron, { lit: 4, shade: 9 }) +
-  p.solid(slab(-15, -50, 31, 34, 4), brass) + p.line("M-14-39H15M-14-27H15", brass.dark, 3) + p.solid(slab(-13, 78, 26, 16, 5), brass),
-  { turn: 33 });
+/** Fat and pleased, with a mouth that is all teeth. */
+const leech = (p: Pen): string => {
+  const body = "M22 82C22 36 50 12 86 12C124 12 148 40 146 80C145 98 138 108 142 122C146 136 160 136 168 124C176 112 194 116 193 136C191 170 156 187 112 187H64C32 187 16 170 22 144C27 122 22 106 22 82Z", mouth = oval(84, 98, 42, 32);
+  const teeth = Array.from({ length: 12 }, (_, i) => { const at = (deg: number, k: number) => `${(84 + 44 * k * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(98 + 34 * k * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`, a = i * 30; return `M${at(a - 12, 1.04)}L${at(a, 0.6)}L${at(a + 12, 1.04)}Z`; }).join("");
+  const eye = (x: number) => p.solid(oval(x, 44, 15, 17), pearl, { lit: 2, shade: 4 }) + p.fill(oval(x + 2, 48, 7, 8), hole) + p.fill(oval(x, 45, 2.6), rim);
+  return (
+    p.solid(body, plum, { lit: 4, shade: 18 }) + p.inside(body, p.line("M14 150Q60 172 118 156T196 140M24 176Q70 190 130 176", plum.dark, 6, 0.55)) +
+    p.fill(oval(84, 98, 48, 38), plum.dark) + p.fill(mouth, ruby.dark) + p.inside(mouth, p.fill(oval(84, 116, 26, 18), ruby.base) + p.fill(teeth, paper.light)) + eye(62) + eye(108) +
+    p.solid("M84 134C96 150 102 158 102 168A18 18 0 0 1 66 168C66 158 72 150 84 134Z", ruby, { lit: 3, shade: 6 })
+  );
+};
 
 const vane = (p: Pen): string => {
   const fish = "M20 26L52 52L22 80C38 76 54 70 66 64C92 88 140 84 172 54C140 24 92 22 66 46C54 40 38 30 20 26Z";
@@ -124,4 +129,4 @@ const bell = (p: Pen): string => {
     p.bar("M112 30C140 34 128 60 146 76C160 90 148 112 160 132", sea, 8) + p.solid("M138 62C146 48 160 46 170 50C166 62 152 70 138 62ZM150 92C162 84 176 86 184 94C174 104 160 104 150 92ZM142 74C130 72 122 80 120 90C132 92 142 86 142 74ZM154 112C142 108 134 114 130 124C142 128 152 124 154 112Z", sea, { lit: 2, shade: 4 })), { turn: -10 });
 };
 
-export const shore: Readonly<Record<string, (p: Pen) => string>> = { spyglass, gaff, vane, rope: charred, whale, float, table, chime, line, dial, plimsoll, clock, bell };
+export const shore: Readonly<Record<string, (p: Pen) => string>> = { spyglass, gaff: leech, vane, rope: charred, whale, float, table, chime, line, dial, plimsoll, clock, bell };

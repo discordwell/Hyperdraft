@@ -73,15 +73,19 @@ export function shuffled<T>(seed: Seed, key: RngKey, items: readonly T[]): T[] {
  * gains or loses a member leaves every other member's roll where it was.
  */
 export function itemRoll(seed: Seed, key: RngKey, n: number, item: string): number {
-  return fmix32(fnv(hash32(seed, key, n) ^ GOLDEN, item));
+  return itemsRoll(hash32(seed, key, n), item);
 }
+
+/** `itemRoll` from the roll all the items share, `hash32(seed, key, n)`: a draw works that out once. */
+const itemsRoll = (shared: number, item: string): number => fmix32(fnv(shared ^ GOLDEN, item));
 
 /** Lower item roll first, the lower id on a tie, so the order is total. */
 export function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => string): (a: T, b: T) => number {
   const rolls = new Map<T, number>();
+  const shared = hash32(seed, key, n);
   const roll = (t: T) => {
     let r = rolls.get(t);
-    if (r === undefined) rolls.set(t, (r = itemRoll(seed, key, n, id(t))));
+    if (r === undefined) rolls.set(t, (r = itemsRoll(shared, id(t))));
     return r;
   };
   return (a, b) => roll(a) - roll(b) || (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0);
@@ -94,9 +98,17 @@ export function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => 
  * drawn. Undefined for an empty pool.
  */
 export function drawFrom<T>(seed: Seed, key: RngKey, n: number, pool: readonly T[], id: (t: T) => string): T | undefined {
-  const order = byItemRoll(seed, key, n, id);
-  let best: T | undefined;
-  for (const t of pool) if (best === undefined || order(t, best) < 0) best = t;
+  if (pool.length === 0) return undefined;
+  const shared = hash32(seed, key, n);
+  let best = pool[0]!;
+  let name = id(best);
+  let roll = itemsRoll(shared, name);
+  for (let i = 1; i < pool.length; i++) {
+    const t = pool[i]!;
+    const its = id(t);
+    const r = itemsRoll(shared, its);
+    if (r < roll || (r === roll && its < name)) [best, name, roll] = [t, its, r];
+  }
   return best;
 }
 
@@ -144,12 +156,14 @@ export function rollFrom<T>(run: RunState, key: RngKey, pool: readonly T[], id: 
 export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]): CardUid[] {
   const forced = run.forced[key];
   if (forced === undefined) {
-    const origin = (u: CardUid): string => {
-      const card = run.deck[u];
-      if (card === undefined) throw new Error(`shuffle ${key}: card uid ${u} is not in the deck`);
-      return card.origin;
-    };
-    return [...uids].sort(byItemRoll(run.seed, key, 0, origin));
+    const shared = hash32(run.seed, key, 0);
+    const pile = uids.map((uid) => {
+      const card = run.deck[uid];
+      if (card === undefined) throw new Error(`shuffle ${key}: card uid ${uid} is not in the deck`);
+      return { uid, origin: card.origin, roll: itemsRoll(shared, card.origin) };
+    });
+    // Lower roll first, the lower origin on a tie, as `byItemRoll` orders.
+    return pile.sort((a, b) => a.roll - b.roll || (a.origin < b.origin ? -1 : a.origin > b.origin ? 1 : 0)).map((c) => c.uid);
   }
   if (forced.forced !== "order") throw new Error(`forced roll ${key} is a ${forced.forced}, not a shuffle order`);
   const byUid = (a: CardUid, b: CardUid) => a - b;

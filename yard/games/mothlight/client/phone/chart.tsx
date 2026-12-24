@@ -22,6 +22,7 @@ import { Token } from "../token.tsx";
 import { paceOf } from "../pace.ts";
 import { pressOf, topOf } from "../table.tsx";
 import { useTurning } from "../turning.ts";
+import { stopPage, thingPage } from "../wiki.tsx";
 import { useCalm } from "./calm.ts";
 import { overWindow, windowIn } from "./edges.ts";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
@@ -120,7 +121,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         <Painted of={picture} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x - out.x}px ${pip.y - out.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
       </div>
-      <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onClick={(e) => (lit ? props.onLit!() : e.target instanceof Element && e.target.closest("button") === null && setPicked(null))}>
+      <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onClick={(e) => (lit ? props.onLit!() : e.target instanceof Element && e.target.closest("button") === null && (picked === null ? props.close?.() : setPicked(null)))}>
         {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 10 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={box.size.w} height={box.size.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter((s) => s.row === 0 && (map.at === null || taken.includes(s.id))).map((s) => (
@@ -175,7 +176,7 @@ function Stop(props: { readonly stop: MapStopView; readonly word: string; /** Th
   // The lighthouse is the last stop: all of it is pressed.
   const place = boss === null ? { left: props.at.x - side / 2, top: props.at.y - side / 2, width: side, height: side } : { left: props.at.x - 34, top: props.at.y - TALL, width: 76, height: TALL + 18 };
   return (
-    <button type="button" className="ph-stop" {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
+    <button type="button" className="ph-stop" data-thing={thingPage(boss ?? props.word) ?? stopPage(s.kind) ?? undefined} {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
       aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? (open ? 0.62 : 0.32) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
       {(gone || met) && <span className="road-lamp" style={{ width: 54, height: 54, margin: -27, opacity: gone ? 1 : 0.6 }} />}
       {(open || props.picked) && <span className="road-ring" data-picked={props.picked ? "" : undefined} style={boss === null ? { inset: 1 } : { inset: "auto auto 0 12px", width: 44, height: 44 }} />}

@@ -10,10 +10,11 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Does } from "./skin/light.ts";
-import { AHEAD, AT, DOES, PACE, PLACES, WARMED, moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, AT, DEED, DOES, PACE, PLACES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
-import { covesAhead, foesAhead } from "./ahead.ts";
+import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { foesAhead, placesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
 import { SettingsPage } from "./lamp-room.tsx";
@@ -24,6 +25,7 @@ import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
 import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
+import { withTrial } from "./trial-pages.tsx";
 import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
@@ -31,13 +33,13 @@ import { phoneFight } from "./phone/layout.ts";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
-import { NewRun, Title } from "./pages/title.tsx";
+import { DealsPage, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
-import { LightString } from "./string.tsx";
+import { LightString, Quay } from "./string.tsx";
 import { HERO, encounterOf, enemyId, foesOn, layoutOf, tellerOf, topOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -50,17 +52,25 @@ type Dressed = Props & { readonly dress: Dress | null };
 function Bar({ box, model, send }: Dressed) {
   const o = pageObs(model);
   if (o === null) return null;
-  // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
-  const { gold = o.run.gold, deck } = model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  // Between fights gold is told as it comes, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
+  const { gold = o.run.gold } = model.view ?? {};
   // What a lit beacon heals is there with the next chart, which says so.
   const hp = model.lit?.run.hp ?? model.view?.hp ?? o.run.hp;
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>
       <LightString box={box} o={kept} />
-      <Boat box={box} send={send} gold={gold} cards={cards} health={{ hp, most }} chart={o.run.map === undefined ? null : { open: model.chart }} />
+      <Boat box={box} send={send} gold={gold} health={{ hp, most }} />
     </>
   );
+}
+
+/** The deck, the map, the rules and the settings, at the end of that string. Between fights the cards are told as they come. */
+function Corner({ box, model }: Props) {
+  const o = pageObs(model);
+  if (o === null) return null;
+  const cards = o.screen.view === "encounter" ? o.owned.length : model.view?.deck?.length ?? o.owned.length;
+  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && undoStands(model)} />;
 }
 
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
@@ -72,7 +82,8 @@ const Run = (props: Dressed) => (onPhone(props) ? <PhoneRoad {...barred(props)} 
 
 const Fence = (props: Dressed) => (onPhone(props) ? <PhoneShop {...barred(props)} /> : <><Shop {...props} /><Bar {...props} /></>);
 
-const ChartOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>);
+/** The chart over any other page, as it is on its own. */
+const MapOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>);
 
 const Ending = (props: Dressed) => (onPhone(props) ? <PhoneEnding {...props} /> : <LastPage {...props} />);
 
@@ -108,6 +119,9 @@ export function route(m: Model): Route {
       return m.rest !== null || m.legal.some((l) => l.action.t === "offDuty") ? { view: "rest" } : { view: "run" };
   }
 }
+
+/** The page is the chart itself, and no dark water that asks something. */
+const onChart = (m: Model): boolean => route(m).view === "run" && pageObs(m)?.road.choice === null;
 
 export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
   const o = pageObs(m);
@@ -177,16 +191,17 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
   if (ended !== null) return ended;
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
-  const study = page === "service" && o?.screen.view === "study";
+  const study = page === "service" && o?.screen.view === "study", fence = page === "service" && o?.screen.view === "fence";
   // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
-  const does: Does | null = o === null || stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
+  // So is the trading boat, and he sits on her rail. What stands in the dark water is one too; what its answer does is seen in it.
+  const dark = page === "run" ? o?.road.choice ?? null : null, does: Does | null = dark !== null ? "stands" : o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
     scenery: {
-      [AHEAD]: foesAhead(o).join(" "), [PLACES]: covesAhead(o).join(" "),
-      ...(does === null ? {} : { [AT]: `cove-${o!.run.act}`, [DOES]: does, [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+      [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "),
+      ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
     },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
@@ -197,10 +212,9 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
-  return withLesson({
-    deals: DEALS_DRESS,
+  return withTrial(withLesson({
+    deals: { ...DEALS_DRESS, Page: DealsPage },
     title: Title,
-    newRun: NewRun,
     run: at(Run),
     layer: layerOf,
     fight: at((p) => <>{p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />}<EndAhead o={pageObs(p.model)} /></>),
@@ -208,13 +222,15 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
-    drawers: { deck: Deck, draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
+    drawers: { deck: Deck, map: at(MapOpen), draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
+    full: { map: (box: DesignBox) => ({ x: 0, y: 0, ...box.size }) },
+    corner: Corner,
     settings: SettingsPage,
     route,
-    over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, bar: true } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
-  });
+  }));
 }
 
 const keys: Views<Shape>["keys"] = (e, m, send) => {

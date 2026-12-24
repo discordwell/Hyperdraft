@@ -15,8 +15,8 @@ describe("the Dining Car's cards", () => {
   theCards(DINING_CARDS, {
     mail_car: { says: "Play: Draw # cards. Couple: Draw a card.", plus: "Play: Draw # cards. Couple: Draw # cards." },
     salvage_crew: {
-      says: "Play: Draw a card, and one more for each carriage that dealt damage in the last pass. Couple: Whenever a carriage deals damage, draw a card.",
-      plus: "Play: Draw # cards, and one more for each carriage that dealt damage in the last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
+      says: "Play: Draw a card, plus # for each carriage that did damage in the last pass. Couple: Whenever a carriage deals damage, draw a card.",
+      plus: "Play: Draw # cards, plus # for each carriage that did damage in the last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
       grows: [SCALE_COUNTS.hits],
     },
     dining_car: {
@@ -32,22 +32,23 @@ describe("the Dining Car's cards", () => {
       plus: "Play: Gain # Block. The next card you play this turn costs # less. Couple: Every second card you play in a turn, gain # Block.",
       grows: [SCALE_COUNTS.cardsPlayed],
     },
+    on_the_fly: { says: "Play: Draw # cards. If your train makes a second pass this turn, draw # more. Couple: Deal # damage. The second pass each turn draws you # cards." },
     hot_lunch: { says: "Play: Draw # cards and generate # Heat. Couple: Whenever you draw an extra card, generate # Heat.", grows: [SCALE_COUNTS.drawnPast] },
     chew_the_cud: {
       says: "Play: Draw # cards now and # more next turn. Couple: At the end of your turn, each energy you have left draws you # cards next turn.",
       grows: [SCALE_COUNTS.energy],
     },
-    ticket_punch: { says: "Play: Deal # damage for each other card in your hand. Couple: Deal # damage for each card in your hand.", grows: [SCALE_COUNTS.hand] },
+    ticket_punch: { says: "Play or couple: Deal # damage for each card in your hand.", grows: [SCALE_COUNTS.hand] },
     dine_and_dash: { says: "Play: Gain # energy and draw a card. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
     porter: { says: "Play: Draw until you hold # cards. Couple: Whenever you draw an extra card, gain # Block.", grows: [SCALE_COUNTS.drawnPast] },
     greener_grass: {
-      says: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw a card.",
-      plus: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw # cards.",
+      says: "Play: Discard your hand. Draw that many cards and # more. Couple: If you have a Cinder, discard it and draw a card.",
+      plus: "Play: Discard your hand. Draw that many cards and # more. Couple: If you have a Cinder, discard it and draw # cards.",
       grows: [SCALE_COUNTS.hand],
     },
     return_ticket: {
-      says: "Play: The next card you play this turn that costs energy comes back to your hand. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
-      plus: "Play: The next card you play this turn that costs energy comes back to your hand and costs # less. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
+      says: "Play: This turn, the next card you play that costs energy comes back to your hand. Couple for #: Each turn, get back the last # cards you played the turn before.",
+      plus: "Play: This turn, the next card you play that costs energy comes back # cheaper to play. Couple for #: Each turn, get back the last # cards you played the turn before.",
     },
     all_aboard: {
       says: "Play: Draw # cards. Laying a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw a card.",
@@ -89,10 +90,20 @@ describe("the Dining Car's cards", () => {
       let now = free.s;
       const past = free.hand.map((uid, i) => {
         now = playsAsSaid(still, now, at(uid, i === 0 ? undefined : foe(now)));
-        // Sand the Rails gains 4 of its own.
+        // Release the Brakes gains 4 of its own.
         return block(now) - 4;
       });
       expect(past).toEqual(blocks);
+    }
+  });
+
+  it("On the Fly: two cards now, and more if a Highball follows; coupled, a hit, and cards for the second pass of a turn", () => {
+    for (const [card, more] of tiers("on_the_fly", 2, 3)) {
+      const { s, hand } = stand({ hand: [card], cars: ["brace"], energy: 3 });
+      const after = playsAsSaid(still, s, at(hand[0]!));
+      expect([held(after).length, held(endsAsSaid(still, after).state).length, held(endsAsSaid(still, after, ":hb").state).length]).toEqual([2, HAND, HAND + more]);
+      const { s: rides } = stand({ cars: [card], energy: 3 });
+      expect([held(endsAsSaid(still, rides).state).length, held(endsAsSaid(still, rides, ":hb").state).length, foe(rides).hp - foe(endsAsSaid(still, rides).state).hp]).toEqual([HAND, HAND + more, 3]);
     }
   });
 
@@ -119,7 +130,7 @@ describe("the Dining Car's cards", () => {
   });
 
   it("Ticket Punch: a hit for each other card in the hand, a Cinder among them; coupled, for each card of the hand the turn starts with", () => {
-    for (const [card, [each, rides]] of tiers("ticket_punch", [3, 1], [4, 2])) {
+    for (const [card, [each, rides]] of tiers("ticket_punch", [3, 3], [4, 4])) {
       const { s, hand } = stand({ hand: [card, "brace", "brace", "cinder"] });
       expect(foe(s).hp - foe(playsAsSaid(still, s, at(hand[0]!, foe(s)))).hp).toBe(3 * each);
       const { s: from } = stand({ cars: [card] });

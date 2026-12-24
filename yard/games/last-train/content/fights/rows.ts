@@ -7,7 +7,8 @@ import type { FoeKey } from "../keys.ts";
 
 /**
  * A fight's part in its act. `open`: the act starts on one of these. `plain`: dealt on the chart's Fight stops, none
- * twice. `hard`: on its Hard fight stops. `boss`: the end of the line. `alone`: on no chart, opened by itself
+ * twice. `hard`: on its Hard fight stops. `boss`: the end of the line,
+ * and of several in an act a run is dealt one, never the one of the run before it (core run/deal.ts); the first is the act's own. `alone`: on no chart, opened by itself
  * (content/starts.ts).
  */
 export type FightKind = "open" | "plain" | "hard" | "boss" | "alone";

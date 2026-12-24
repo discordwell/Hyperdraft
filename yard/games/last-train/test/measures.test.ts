@@ -9,7 +9,7 @@ const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({ turn: 1, hp: 80, sh
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
   tag: "run", fight: "a1_gate", act: 1, tier: "normal", trouble: "ahead", deck: "starter", player: "reference", seed: 1, flatcars: 3,
-  won: true, capped: false, hpStart: 80, hpEnd: 70, dealt: 50, carDealt: 10, block: 5, lost: 0, relaid: 0, hooked: [], turns: [turn()], ...o,
+  won: true, capped: false, hpStart: 80, hpEnd: 70, dealt: 50, carDealt: 10, block: 5, acts: 1, lost: 0, relaid: 0, hooked: [], turns: [turn()], ...o,
 });
 
 const run = (o: Partial<RunRecord> = {}): RunRecord => ({ tag: "run", seed: 1, deck: "starter", player: "reference", loadout: [], result: "lost", actsCleared: 0, fights: [], offers: [], berths: [], ...o });

@@ -205,7 +205,6 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   woken: "thing.found",
   // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
   paid: null,
-  paidMixed: null,
   paidRungs: null,
   // A card word that did nothing: a dud.
   idle: "ui.dud",

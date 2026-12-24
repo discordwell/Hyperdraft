@@ -132,7 +132,7 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   // ---- what stands in its turns
   told: (at) => TOLD[toldBy(at.h)](at),
   // A boss's rule stands in words (the owner, 2026-12-21).
-  sword: null, blood: null, mouth: null, clasp: null, smallest: null,
+  sword: null, blood: null, mouth: null, clasp: null, smallest: null, whale: null, inks: null, steals: null,
 };
 
 /** What a rule that only tells of its turns tells of: a tail, a meal, a dive, or one more of its kin each turn. */
@@ -161,7 +161,7 @@ const TOLD: { readonly [T in Tells]: (at: At<Of<"told">>) => Sign | null } = {
   kin: () => ({ left: [], right: [kin("kin-gannet-1", { n: "+1" }, 1.1)], lit: false, now: null }),
 };
 
-const ruleOf = (h: Pick<Hunter, "foe">): OwnRule | null => foeOf(game, h.foe.enemy)?.own ?? null;
+export const ruleOf = (h: Pick<Hunter, "foe">): OwnRule | null => foeOf(game, h.foe.enemy)?.own ?? null;
 
 /** The sign of the hunter's own rule on this board, or null where it has none. */
 export function signOf(b: Board): Sign | null {

@@ -13,6 +13,8 @@ const POSES = {
   sits: { nod: 0.02, tilt: 0.03, look: 0.05, wings: [0.62, 0.62], up: 0.02, legs: [-0.95, -1.15], arm: [0.86, -0.3, 0.42], hand: [-0.35, -0.62, 0.7], eyes: 1, beat: 0 },
   // On his back, his wings under him.
   sleeps: { nod: 0.1, tilt: 0.12, look: 0.16, wings: [0.1, 0.1], up: -1.35, legs: [0, 0], arm: [0.3, -0.9, 0.1], hand: [-0.2, -0.8, 0.5], eyes: 0, beat: 0 },
+  // Where he sits, his chin on his chest and his wings round him.
+  dozes: { nod: 0.42, tilt: 0.14, look: 0.1, wings: [0.95, 0.95], up: -0.3, legs: [-0.95, -1.15], arm: [0.45, -0.85, 0.3], hand: [-0.3, -0.75, 0.55], eyes: 0, beat: 0 },
   // Before the board, a needle in his hand.
   works: { nod: 0.05, tilt: -0.06, look: 0, wings: [0.55, 0.55], up: 0.1, legs: [0.2, -0.05], arm: [0.5, 0.2, 0.85], hand: [-0.2, 0.15, 0.95], eyes: 1, beat: 0.35 },
   flies: { nod: 0, tilt: 0, look: 0, wings: [0.4, 0.4], up: 0.2, legs: [0.5, 0.2], arm: [0.9, -0.1, 0.4], hand: [-0.6, -0.5, 0.5], eyes: 1, beat: 1 },
@@ -54,9 +56,9 @@ export function makeGuest(light: Light, seats: Seats, needle: THREE.Object3D) {
     set({ time, guest, ground, eye, doing }: Now) {
       root.visible = guest !== null && guest.shown > 0.01;
       if (guest === null || root.parent === null) return;
-      const k = max(doing.sleeps, doing.works), there = doing.works > doing.sleeps ? "works" as const : "sleeps" as const;
+      const k = max(doing.sleeps, doing.works), there = doing.works > doing.sleeps ? "works" as const : doing.bed === true ? "sleeps" as const : "dozes" as const;
       // He sets out at once, and is down before the lantern is.
-      const gone = ramp(k, 0, 0.62), a = seatAt(spot[0], seats.sits, root.parent), b = seatAt(spot[1], seats[there], root.parent), high = Math.sin(gone * PI);
+      const gone = ramp(k, 0, 0.62), a = seatAt(spot[0], seats.sits, root.parent), b = seatAt(spot[1], seats[there === "dozes" ? "sits" : there], root.parent), high = there === "dozes" ? 0 : Math.sin(gone * PI);
       root.position.lerpVectors(a.at, b.at, gone);
       root.position.y += 0.42 * high;
       root.position.z += 0.25 * high;

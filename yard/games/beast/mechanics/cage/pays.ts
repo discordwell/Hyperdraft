@@ -10,7 +10,7 @@ import { cagePort } from "./port.ts";
 import { headsIn, headsOf, loose } from "./rules.ts";
 import { cellPay } from "./value.ts";
 
-/** What a cage would pay, the least and the most where it hangs on which things run in (their classes under Mixed Bag, a guest's heads). */
+/** What a cage would pay, the least and the most where it hangs on which things run in (a guest's heads). */
 export type Pay = { readonly least: number; readonly most: number };
 
 export type CagePays = {
@@ -25,18 +25,17 @@ export type CagePays = {
 export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
   // A one-hand room pays by its own signs (one-hand.ts).
   if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
-  const mixed = ctx.r.mixed_bag;
   const all = port.things();
   const inside = s.inCage.flatMap((uid) => all.filter((th) => th.uid === uid));
-  const pay = (things: readonly ThingView[]): number => cellPay({ heads: things.reduce((n, th) => n + headsOf(s, th, ctx), 0), classes: things.map((th) => th.cls) }, mixed);
+  const pay = (things: readonly ThingView[]): number => cellPay({ heads: things.reduce((n, th) => n + headsOf(s, th, ctx), 0) });
   const rungs: Pay[] = inside.map((_, k) => {
     const n = pay(inside.slice(0, k + 1));
     return { least: n, most: n };
   });
   const more = loose(s, port);
-  const shut = s.cells.map((c) => cellPay(c, mixed));
-  // One head each and no class counted: any of them makes the same rung.
-  if (!mixed && more.every((th) => headsOf(s, th, ctx) === 1)) {
+  const shut = s.cells.map(cellPay);
+  // One head each: any of them makes the same rung.
+  if (more.every((th) => headsOf(s, th, ctx) === 1)) {
     more.forEach((_, k) => {
       const n = pay([...inside, ...more.slice(0, k + 1)]);
       rungs.push({ least: n, most: n });

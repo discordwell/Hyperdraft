@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { HERD_CARDS } from "../../content/cards/herd.ts";
 import { word } from "../../content/foes/rows.ts";
+import { KINDS } from "../../mechanics/train/cards.ts";
 import { SCALE_COUNTS } from "../../mechanics/types.ts";
 import { theCards } from "../helpers/cards.ts";
 import { bites, bothTiers, foe, hits, idle, scene } from "../helpers/scene.ts";
@@ -40,7 +41,7 @@ describe("the Herd's cards", () => {
       plus: "Play: Every carriage with a cow aboard activates twice. Couple: Whenever a carriage repeats, # cows climb aboard it.",
       grows: COWS,
     },
-    sacred_cow: { says: "Play: Gain # Block. No carriage can be destroyed or climbed aboard until your next turn. Couple: Gain # Block. The carriage ahead can't be destroyed or climbed aboard." },
+    sacred_cow: { says: "Play: Gain # Block. No carriage can be destroyed or boarded until your next turn. Couple: Gain # Block. The carriage ahead can't be destroyed or boarded." },
     nobody_left_behind: {
       says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
       plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
@@ -52,8 +53,13 @@ describe("the Herd's cards", () => {
       plus: "Play: Each carriage gains # cows for every cow aboard it. Couple: The carriage ahead gains a cow for each cow aboard it, and at least one.",
       grows: COWS,
     },
+    cow_chips: { says: "Play: Deal # damage, and generate # Heat for each cow aboard. Couple: Deal # damage. Generate # Heat, plus # for each cow aboard this carriage.", grows: [SCALE_COUNTS.cows] },
+    chuck_wagon: {
+      says: "Play: Draw # cards, plus # for each carriage with a cow aboard. Couple: Deal # damage. Whenever you draw an extra card, a cow climbs aboard.",
+      grows: [SCALE_COUNTS.drawnPast, SCALE_COUNTS.cows],
+    },
     mad_cow: {
-      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, deal # damage back, and a cow climbs aboard this carriage.",
+      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, this carriage deals # back and gains a cow.",
       grows: [SCALE_COUNTS.cows, SCALE_COUNTS.hurt],
     },
   });
@@ -139,7 +145,7 @@ describe("the Herd, played and coupled", () => {
 
   it("Sacred Cow: a turn none can be boarded or destroyed in; coupled, the one ahead never can", () => {
     bothTiers("sacred_cow", (k, n) => {
-      const foes = [bites(9), bites(9, "front"), foe([[word("board:front")]]), foe([[word("hook")]])];
+      const foes = [bites(9), bites(9, "front"), foe([[word("board:front")]]), foe([[word("hook:rear")]])];
       const s = scene({ hand: [k], cars: ["headbutt", "headbutt"], foes }).play(k);
       const next = s.end();
       expect([s.block, next.train]).toEqual([n("played", "block"), ["headbutt", "headbutt"]]);
@@ -172,6 +178,27 @@ describe("the Herd, played and coupled", () => {
     for (const [k, by, grown] of [["calving_season", 1, [1, 7]], ["calving_season+", 2, [1, 10]]] as const) {
       expect(scene({ hand: [k], cars: ["brace", "brace", "brace"], cows: { 1: 3, 2: 1 } }).play(k).cows).toEqual([3 + 3 * by, 1 + by, 0]);
       expect([0, 5].map((had) => scene({ cars: ["brace", k], cows: { 1: had } }).end().cows[0])).toEqual([...grown]);
+    }
+  });
+
+  it("Cow Chips: damage, and Heat for every cow aboard; coupled, for those aboard it", () => {
+    bothTiers("cow_chips", (k, n) => {
+      const s = scene({ hand: [k], cars: ["brace", "brace"], cows: { 1: 2, 2: 1 } }).play(k);
+      expect([s.foes, s.heat]).toEqual([[200 - n("played", "hit")], 3 * n("played", "heat")]);
+      const own = KINDS.cow_chips.coupled[k.endsWith("+") ? 1 : 0].find((a) => a.do === "heat") as { readonly plus: number };
+      expect(scene({ cars: ["brace", k], cows: { 1: 2 } }).end().heat).toBe(own.plus);
+      // A cow adds 1 to the carriage's hit besides, and to no Heat.
+      const next = scene({ cars: ["brace", k], cows: { 2: 2 } }).end();
+      expect([next.foes, next.heat]).toEqual([[200 - n("coupled", "hit") - 2], own.plus + 2]);
+    });
+  });
+
+  it("Chuck Wagon: cards, one more for each carriage with a cow; coupled, a cow for every card drawn past the hand", () => {
+    for (const [k, draws, hit] of [["chuck_wagon", 2, 2], ["chuck_wagon+", 3, 4]] as const) {
+      expect(scene({ hand: [k], cars: ["brace", "brace", "brace"], cows: { 1: 2, 3: 1 } }).play(k).hand).toHaveLength(draws + 2);
+      const next = scene({ cars: ["mail_car", "mail_car", k] }).end();
+      // The two carriages ahead draw a card each, so two cows are aboard as its hit comes.
+      expect([next.cows, next.foes]).toEqual([[0, 0, 2], [200 - hit - 2]]);
     }
   });
 

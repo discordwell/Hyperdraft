@@ -63,6 +63,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a1-humpback": { name: "The Closing Ring", kin: {} },
   "boss-1": { name: "Broadbill", kin: {} },
   "boss-1b": { name: "Gloves", kin: { 2: "kin-silky", 3: "kin-silky", 5: "kin-silky" } },
+  "boss-1c": { name: "Bull Sea Lion", kin: {} },
   // ---- Act 2, the Sparks
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
   "a2-first-teeth": { name: "Teeth That Don't Fit", kin: {} },
@@ -92,6 +93,9 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a3-goosebeak": { name: "One Breath", kin: {} },
   "a3-phantom": { name: "Four Ribbons", kin: {} },
   "boss-3": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"], 9: ["kin-pack", "kin-pack"] }, deeds: [], food: WHALE, kit: true },
+  // More of the whale lies there, since he eats of it as well as hers.
+  "boss-3b": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"] }, deeds: [], food: 1.5 * WHALE, kit: true },
+  "boss-3c": { name: "Carmine", kin: { 1: ["kin-pack", "kin-pack"], 5: ["kin-pack", "kin-pack"] }, deeds: [], food: WHALE, kit: true },
 };
 
 /** A fight's id in the content tables: its key as a content id. */

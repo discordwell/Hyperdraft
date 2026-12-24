@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { Container, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { grownFile } from "../../art/grown.ts";
-import type { Asked, Foe, Has } from "../../art/take-in.ts";
-import { grownAfter, planOf, rowAfter } from "../../art/take-in.ts";
-import { FINAL_NAMES, art } from "../art.tsx";
+import type { Asked, Has } from "../../art/take-in.ts";
+import { grownAfter, inTake, planOf, rowAfter, takesOf } from "../../art/take-in.ts";
+import { FINAL_NAMES } from "../art.tsx";
 import { makeGear } from "../rail/gear.ts";
 import type { Going } from "../rail/parts.ts";
 import { gaitOf } from "../rail/ride.ts";
@@ -17,7 +17,6 @@ import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 
 const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly wheels: Readonly<Record<string, Readonly<Record<string, readonly unknown[]>>>>; readonly boots: Readonly<Record<string, Readonly<Record<string, unknown>>>> };
-const FOES = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/foes.json"), "utf8")) as Readonly<Record<string, Foe>>;
 /** Every pose each figure has a picture of. */
 const POSED = new Map<string, string[]>();
 for (const name of FINAL_NAMES) {
@@ -44,6 +43,30 @@ describe("what a run of take-in takes", () => {
     expect(ids(planOf("later", [card, car, foe], painted([...card.names, ...car.names, ...foe.names]), has({})).make)).toEqual(["card.meltdown", "char.car_meltdown.idle", "char.auditor.idle"]);
   });
 
+  it("takes a foe by its rest alone where it is told to, its older blow and hit going out, and the two that come later with it", () => {
+    const rest = painted(["char.auditor.idle"]);
+    const older = has({ first: taken(painted(foe.names, "old")) });
+    const [set, ...others] = planOf("later", [foe, car], rest, older, [], ["char.auditor"]).make;
+    expect([set!.names, set!.drops, others]).toEqual([["char.auditor.idle"], ["char.auditor.attack", "char.auditor.hit"], []]);
+    const next = grownAfter({ cards: {}, foes: {}, riders: {}, fittings: {}, panels: {}, ...older }, "later", [set!], rest);
+    expect(next.taken).toEqual({ first: {}, later: { "char.auditor.idle": "first char.auditor.idle" } });
+    const now = has(next.taken);
+    expect(planOf("later", [foe], rest, now).make).toEqual([]);
+    expect(planOf("later", [foe], painted(["char.auditor.idle", "char.auditor.hit"]), now).make).toEqual([]);
+    expect(planOf("later", [foe], painted(foe.names), now).make).toEqual([foe]);
+  });
+
+  it("takes a carriage by its rest alone where it is told to, its older picture at work going out, and both once that is painted", () => {
+    const rest = painted(["char.car_meltdown.idle"]);
+    const older = has({ first: taken(painted(car.names, "old")) });
+    expect(planOf("later", [card, car], rest, older).make).toEqual([]);
+    const [set, ...others] = planOf("later", [card, car], rest, older, [], ["char.car_meltdown"]).make;
+    expect([set!.names, set!.drops, others]).toEqual([["char.car_meltdown.idle"], ["char.car_meltdown.attack"], []]);
+    const now = has(grownAfter({ cards: {}, foes: {}, riders: {}, fittings: {}, panels: {}, ...older }, "later", [set!], rest).taken);
+    expect(planOf("later", [card, car], rest, now).make).toEqual([]);
+    expect(planOf("later", [card, car], painted(car.names), now).make).toEqual([car]);
+  });
+
   it("takes nothing the second time, and again what was painted again or is named, with its other poses", () => {
     const there = painted(foe.names);
     const now = has({ later: taken(there) });
@@ -59,6 +82,18 @@ describe("what a run of take-in takes", () => {
     expect([plan.make, plan.missing, plan.later]).toEqual([[], [], foe.names]);
     // and the later one takes the place of what the first brought
     expect(planOf("later", [card], painted(["card.meltdown"]), has(sums)).make).toEqual([card]);
+  });
+
+  // The first take lies beside the second in the painter's folder for good, and is newer than what the game has.
+  it("takes a second take where it is asked for, in its own words, and never puts the first back by itself", () => {
+    const files = new Map([["card.meltdown", "one"], ["card.meltdown.b", "two"], ["card.brand", "three"], ["card.brand.b", "four"]]);
+    const file = (own: Record<string, string>, second: string[] = [], again: string[] = []): string => takesOf(files, own, second, again).get("card.meltdown")!.file;
+    expect([...takesOf(files, {}, [])].map(([n, t]) => [n, t.file])).toEqual([["card.meltdown", "card.meltdown"], ["card.brand", "card.brand"]]);
+    expect(file({}, ["card.meltdown"])).toBe("card.meltdown.b");
+    expect(file({ "card.meltdown": "two" })).toBe("card.meltdown.b");
+    expect(file({ "card.meltdown": "two" }, [], ["card.meltdown"])).toBe("card.meltdown");
+    expect((inTake({ ...card, other: "from below." }, true).says as { card: string }).card).toMatch(/^a new boiler bursts .*: from below\.$/);
+    expect(inTake({ ...card, other: "from below." }, false).says).toEqual(card.says);
   });
 
   it("keeps a refused picture out with all that goes in with it, until it is painted again or named", () => {
@@ -99,8 +134,10 @@ describe("a foe's row in foes.json, as its pictures change", () => {
   it("loses all that was measured on another's picture, and goes on as it did", () => {
     expect(rowAfter({ gait: "wheels", rig: "model", drawn: { hit: 1.2 }, level: { hit: 9 }, wheels: { idle: [[1, 2, 3]] } }, "machine", true, [])).toEqual({ gait: "wheels" });
     expect(rowAfter({ gait: "hooves", rig: "engine", rails: true }, "train", true, [])).toEqual({ gait: "wheels", rails: true });
-    // One the stage drew left for right is turned round as it is taken in.
-    expect(rowAfter({ gait: "trolley", mirrored: true }, "imp", true, [])).toEqual({ gait: "trolley", round: true });
+    // What it strikes with is its own and not its picture's. Regression (2026-12-23): the Hangman's steam and the Hook Car's hook would have become bolts.
+    expect(rowAfter({ gait: "wheels", burst: true, foot: 0.5, rails: true, rig: "engine", throws: "steam" }, "train", true, [])).toEqual({ gait: "wheels", rails: true, throws: "steam" });
+    // Its pictures were turned round as they were taken in, and the new ones are too.
+    expect(rowAfter({ gait: "trolley", round: true, drawn: { hit: 1.1 } }, "imp", true, [])).toEqual({ gait: "trolley", round: true });
   });
 
   it("keeps what the hand said of the poses that were not painted again", () => {
@@ -108,13 +145,16 @@ describe("a foe's row in foes.json, as its pictures change", () => {
     expect(rowAfter(row, "imp", false, ["hit"])).toEqual({ gait: "trolley", drawn: { attack: 1.1 } });
     expect(rowAfter(row, "imp", false, ["idle"])).toEqual({ gait: "trolley" });
     expect(rowAfter(undefined, "train", true, [])).toEqual({ gait: "wheels", rails: true });
-  });
-
-  // Regression (2026-12-23): Model T-Bone's pictures were turned round as they were taken in and flipped by the stage as
-  // well, so it struck away from the train.
-  it("never has its pictures turned round and flipped by the stage as well", () => {
-    expect(Object.entries(FOES).filter(([, row]) => row.round === true && row.mirrored === true)).toEqual([]);
-    expect(art.drawnFacing!("enemy/town_model")).toBeNull();
+    // The way it strikes was seen in the picture of its blow.
+    expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["hit"])).toEqual({ gait: "legs", strikes: "right" });
+    expect(rowAfter({ gait: "legs", strikes: "right" }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
+    // So were the star in it and what was cut out of it.
+    expect(rowAfter({ gait: "legs", burst: true, star: true, cut: { attack: [[[0, 0], [9, 0], [9, 9]]] } }, "imp", false, ["attack"])).toEqual({ gait: "legs" });
+    // And the hat outlined in the picture of its rest.
+    const hatted = { gait: "trolley", hat: { box: [0, 0, 9, 9], cut: [[0, 0], [9, 0], [9, 9]], under: [] } };
+    expect(rowAfter(hatted, "devil", false, ["hit"])).toEqual(hatted);
+    expect(rowAfter(hatted, "devil", false, ["idle"])).toEqual({ gait: "trolley" });
+    expect(rowAfter(hatted, "devil", true, [])).toEqual({ gait: "trolley" });
   });
 });
 
@@ -138,15 +178,16 @@ describe("what every painted figure stands on", () => {
       if (id.startsWith("car_") || (gait !== "trolley" && gait !== "wheels")) continue;
       const foeArt = ART.foe(id);
       const { w, h } = SIZES[`char.${id}.idle`]!;
-      const going = { moving: true, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [{ id: "e1", art: foeArt, x: 0, y: 0, w: 300, h: 230, turn: 0 }] } as unknown as Going;
+      const going = { moving: true, clock: 0, dt: 0, way: 0, scale: 1, pace: 1, rush: 0, stride: 0, standing: [{ id: "e1", art: foeArt, x: 0, y: 0, w: 300, h: 230, turn: 0 }] } as unknown as Going;
       for (const pose of ["idle", "attack", "hit"]) {
         const layer = new Container();
-        gear.dress("e1", { art: foeArt, pose, w, h }, layer, going);
+        gear.dress("e1", { art: foeArt, pose, w, h }, layer, going, false, { x: 0, y: 0, feet: w / 2 });
         const walk = (c: Container): void => {
           if (c instanceof Sprite) expect(Number.isFinite(c.getGlobalTransform().tx + c.getGlobalTransform().a), `${id} ${pose}`).toBe(true);
           c.children.forEach((x) => walk(x as Container));
         };
         walk(layer);
+        walk(gear.back);
       }
     }
   });

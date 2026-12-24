@@ -95,7 +95,7 @@ it("takes the newest off first when she sheds a part", () => {
 });
 
 it("does not count new Shell as old in place of what came off as her turn began", () => {
-  // Somebody's Door: 14 on, and 7 off as the next turn starts.
+  // Borrowed Door: 14 on, and 7 off as the next turn starts.
   const next = go(wearing(begin("takedoor"), 10), "play", "endTurn");
   expect([view(next).shell, view(next).old]).toEqual([17, 17]);
   const more = go(next, "play");
@@ -142,7 +142,7 @@ it("asks 2 health for a moult through the Shoehorn after the first in a turn, by
 });
 
 // With A Size Too Small+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
-it("counts the health under the Butcher's Apron as the Shell of the same moult", () => {
+it("counts the health under the Bloody Apron as the Shell of the same moult", () => {
   const tight = go(wearing(begin("tight", ["apron"], true), 0), "play"), m = encOf(tight).mech!["moult"] as unknown as { things: { lost: number } };
   m.things.lost = 23;
   const [says, gets] = pays(tight);
@@ -158,7 +158,7 @@ it("says what took health for a second moult and what had waited since last turn
     return narrate(r.events, observe(game, s), observe(game, r.state)).join(" ");
   };
   expect(told(wearing(go(begin("already"), "mech"), 20), "mech")).toContain("You lose 3 health to Already Split.");
-  expect(told(wearing(go(begin("paper"), "play", "mech"), 20), "mech")).toContain("You lose 3 health to Papershell.");
+  expect(told(wearing(go(begin("paper"), "play", "mech"), 20), "mech")).toContain("You lose 3 health to One After Another.");
   const later = go(begin("tomorrow"), "play");
   Object.assign((encOf(later).mech as unknown as { moult: object }).moult, { due: 5 });
   expect(told(later, "endTurn")).toContain("You lose 5 health to Feel It Tomorrow.");

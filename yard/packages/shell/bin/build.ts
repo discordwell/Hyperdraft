@@ -61,13 +61,16 @@ export async function writeSaveFormat(m: Manifest, dist: string): Promise<ShellS
 
 /**
  * Writes `<dist>/wiki/ask.json` for a game the shell draws that names its terms (packages/wiki/bin/ask.ts): the whole of
- * what its wiki says, which the pages in the game and the site's ask endpoint read beside the page. A game without terms
- * gets no file. Its path, or null.
+ * what its wiki says, which the pages in the game and the site's ask endpoint read beside the page. Beside it goes
+ * `wiki/entries.json` (packages/wiki/bin/entries.ts), which its wiki in the game is drawn from. A game without terms gets
+ * neither. The path of the first, or null.
  */
 export async function writeShellAsk(m: Manifest, dist: string): Promise<string | null> {
   const { loadTerms } = await import("../../wiki/src/load-terms.ts");
   if ((await loadTerms(m)) === null) return null;
   const { writeAsk } = await import("../../wiki/bin/ask.ts");
+  const { writeEntries } = await import("../../wiki/bin/entries.ts");
+  await writeEntries(m, dist);
   return writeAsk(m, dist);
 }
 

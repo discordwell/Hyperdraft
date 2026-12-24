@@ -6,7 +6,7 @@ import { actionId, caseId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf 
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, movesAhead, pickOdds, plainSentence } from "../src/behaviour.ts";
-import { foeMoves } from "../src/said.ts";
+import { foeMoves, moveDoes } from "../src/said.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, TURN_CAP, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -146,8 +146,9 @@ describe("where its fights have a foe start", () => {
   const [a, b, c, w] = ["a", "b", "c", "w"].map((x) => actionId(x)) as [ActionId, ActionId, ActionId, ActionId];
   const move = (id: ActionId): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1 }] });
   const top: Slot = {};
+  type Met = { readonly first: readonly Slot[]; readonly later?: readonly Slot[] };
   /** Harrow with one more foe, whose order is A, then B, then C, and with these fights that bring it: each what it begins with, and what comes in later. */
-  const met = (...fights: readonly { readonly first: readonly Slot[]; readonly later?: readonly Slot[] }[]): Game => {
+  const met = (...fights: readonly Met[]): Game => {
     const base = Object.values(noir.content.cases).find((k) => k.enemies.length === 1 && k.waves.length === 0)!;
     const was = base.enemies[0]!.enemy;
     const slot = (s: Slot): EnemySlot => ({ enemy: foe, cast: null, ownStep: null, ...s });
@@ -202,6 +203,23 @@ describe("where its fights have a foe start", () => {
     expect(page(met({ first: [top] }, ...many, { first: [{ opensWith: [w] }] }))).toContain("or with W 1");
   });
 
+  // Regression (2026-12-24): "In some fights it opens with Roll Up His Sleeves: winds up, and hits for 15 next turn, then
+  // Baton and Net 15, or with Roll Up His Sleeves: winds up, and hits for 15 the turn after next, then Roll Up His Sleeves,
+  // then Baton and Net" had to be read twice, and each move's own line says what it does.
+  it("tells moves in words by their names where several open a fight, and a single one in its words", () => {
+    const [v, d] = [actionId("v"), actionId("d")];
+    const wind = (id: ActionId, amount: number): ActionDef => ({ id, name: "Wind Up", effect: [{ op: "gainBlock", amount, target: { sel: "self" } }] });
+    const winding = (...fights: readonly Met[]): Game => {
+      const game = met(...fights);
+      const planted = { ...of(game), pattern: { ...of(game).pattern, actions: some([...[a, b, c, d].map(move), wind(w, 5), wind(v, 9)]) } };
+      return { ...game, content: { ...game.content, enemies: { ...game.content.enemies, [foe]: planted } } };
+    };
+    const several = winding({ first: [top] }, { first: [{ opensWith: [w, d] }] }, { first: [{ opensWith: [v, w, d] }] }, { first: [{ opensWith: [v] }] });
+    expect(page(several)).toBe(`${ROUND} In some fights it opens with Wind Up, then D 1, or with Wind Up twice, then D, or with just Wind Up.`);
+    expect(order(several)).toContain("In some fights it opens with Wind Up, then D, or with Wind Up twice, then D, or with just Wind Up.");
+    expect(page(winding({ first: [top] }, { first: [{ opensWith: [w, d] }] }))).toContain("In some fights it opens with Wind Up: gains 5 Block, then D 1.");
+  });
+
   it("tells one who has the foe before him what is still to come, and no other fight's beginning", () => {
     const game = met({ first: [top] }, { first: [{ opensWith: [w], opensOn: b }, { opensOn: c }] });
     expect(order(game, w)).toBe("After this move its moves go in order: B, then C, then A, then round again.");
@@ -228,6 +246,51 @@ describe("where its fights have a foe start", () => {
     const game = met({ first: [top, { hardOpensWith: [w] }] });
     const of6 = results(describeEnemy(game, of(game)), simulateFights(game, 6, [caseId("planted_0")]).enemies.get(foe)!);
     expect(of6.map((r) => [r.claim.kind, r.ok, r.detail])).toEqual([["cycle", true, expect.any(String)], ["opensWith", true, "0 of 2 differ"]]);
+  });
+});
+
+// Regression (2026-12-23): the fights a page is held to are played on Regular, so an opening that only one who comes in on
+// Hard has was "never seen" there, and Delve!'s wiki check failed on its Lamp-eater.
+describe("a foe that opens so only where it comes in on Hard alone", () => {
+  const slot = (more: Partial<EnemySlot> = {}): EnemySlot => ({ enemy: enemyId("late"), cast: null, ownStep: null, ...more });
+  const [a, w] = [actionId("a"), actionId("w")];
+  const claims = (hard: boolean): readonly string[] => {
+    const base = Object.values(noir.content.cases).find((k) => k.enemies.length === 1 && k.waves.length === 0)!, comes = some([{ enemies: some([slot({ opensWith: [w] })]), turn: 3 }]);
+    const pattern: PatternDef = { actions: some([a, w].map((id): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1 }] }))), opener: [], then: { kind: "cycle", order: [a] }, swaps: [] };
+    const late = { ...noir.content.enemies[MUGGER]!, id: enemyId("late"), pattern };
+    const kase: CaseDef = { ...base, id: caseId("late_0"), enemies: [slot()], ...(hard ? { hardWaves: comes } : { waves: comes }) };
+    const game: Game = { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [late.id]: late }, cases: { ...noir.content.cases, [kase.id]: kase } } };
+    const { sentences, claims: held } = describeEnemy(game, late);
+    expect(sentences.map(plainSentence).join(" ")).toContain("In some fights it opens with W 1.");
+    return held.map((c) => c.kind);
+  };
+  it("says so on its page, and holds it to no fight on Regular", () => {
+    expect([claims(true).includes("opensWith"), claims(false).includes("opensWith")]).toEqual([false, true]);
+  });
+});
+
+describe("what a foe's moves say", () => {
+  const junk = Object.values(noir.content.cards).find((x) => x.type === "junk")!;
+  const puts = { op: "addJunk" as const, card: junk.id, to: "drawTop" as const };
+  /** A foe that makes these moves in order: each its name, what it hits for, and whether it puts a card on your pile too. */
+  const said = (...moves: readonly (readonly [string, number, boolean])[]): string => {
+    const actions = moves.map(([name, amount, also]): ActionDef => ({ id: actionId(name.toLowerCase()), name, effect: [{ op: "attack", amount, times: 1 }, ...(also ? [puts] : [])] }));
+    return describePattern(noir, { actions: some(actions), opener: [], then: { kind: "cycle", order: some(actions.map((x) => x.id)) }, swaps: [] }).sentences.map(plainSentence).join(" ");
+  };
+  const PUTS = `puts a ${junk.name} on top of your draw pile`;
+
+  // Regression (2026-12-24): the Beast's Doorman has the same door at each of his moves, and his page said what it does at each.
+  it("says once what three of them or more do in the same long words, and at each of two", () => {
+    expect(said(["A", 4, true], ["B", 5, true], ["C", 6, true], ["D", 7, false])).toBe(`Repeats in order: A 4, then B 5, then C 6, then D 7. With A, B and C it also ${PUTS}.`);
+    expect(said(["A", 4, true], ["B", 5, true], ["D", 7, false])).toBe(`Repeats in order: A: 4 damage and ${PUTS}, then B: 5 damage and ${PUTS}, then D 7.`);
+  });
+
+  // Regression (2026-12-24): "Every turn: Sit and Stare 0." on the page of the Beast's Extra Dog.
+  it("gives no figure for a hit of nothing", () => {
+    expect(said(["Stare", 0, false])).toBe("Every turn: Stare.");
+    expect(said(["Stare", 0, false], ["Bite", 10, false])).toBe("Alternates Stare and Bite 10, starting with Stare.");
+    const foe = { ...noir.content.enemies[MUGGER]!, pattern: { actions: some([{ id: actionId("stare"), name: "Stare", effect: [{ op: "attack" as const, amount: 0, times: 1 }] }]), opener: [], then: { kind: "cycle" as const, order: some([actionId("stare")]) }, swaps: [] } };
+    expect(foeMoves(noir, foe).map((m) => moveDoes(m.name, m.text))).toEqual(["does nothing"]);
   });
 });
 

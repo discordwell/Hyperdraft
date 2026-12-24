@@ -7,33 +7,28 @@ import type { PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { RecordNotice, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
-import type { Way } from "../../../packages/shell/src/app/begins.ts";
-import { LIT, WAY, WAY_CONTROL, litWay, playedHere } from "../../../packages/shell/src/app/begins.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
+import type { StartId } from "../../../packages/shell/src/app/starts.ts";
+import { START_CONTROL, TUTORIAL_TIP, beginOn, litOf } from "../../../packages/shell/src/app/starts.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { Difficulty } from "../../../packages/shell/src/game.ts";
-import { askLesson, hasPlayed, lessonLeft, lessonTip } from "../../../packages/shell/src/lesson/play.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
-import { PLAN_TIP, RULES_TIP, SETTINGS_TIP, STORY_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { PLAN_TIP, RULES_TIP, SETTINGS_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { PaperOf } from "./cost.tsx";
 import type { Asked } from "./gives-up.ts";
 import { READS_MS, comesTo, givesUpWords, lapsed } from "./gives-up.ts";
 
 /** Has her ride out of the picture and then begins the run (cover.tsx). */
 export type RidesOut = (begin: () => void) => void;
-
-type Shop = ReturnType<typeof useStore>;
-
-/** Whether somebody has played here: a run was begun or the tutorial opened, on this device or, where it keeps nothing, on this page. */
-export const played = (store: Shop): boolean => playedHere(store.deviceStore(), store.game.ns) || hasPlayed(store) || lessonLeft(store);
 
 /** What the page is drawn by, as it stood when she left it: the run just begun is none of the title's while that still stands for it (app/turn.ts). */
 function useStood<T>(now: () => T): T {
@@ -92,9 +87,9 @@ function Begins(props: { readonly way: Difficulty; readonly lit: boolean; readon
       type="button"
       {...tip}
       ref={up ? button : undefined}
-      data-control={WAY_CONTROL[way]}
-      data-move-on="new-run"
-      {...{ [WAY]: way, ...(props.lit ? { [LIT]: "" } : {}), ...(up ? { "data-asks": "" } : {}) }}
+      data-control={START_CONTROL[way]}
+      data-move-on="start"
+      {...{ ...(props.lit ? { "data-lit": "" } : {}), ...(up ? { "data-asks": "" } : {}) }}
       // Held down, Enter presses again and again.
       onKeyDown={(e) => void (e.repeat && e.preventDefault())}
       onPointerEnter={(e) => (tip.onPointerEnter(e), over(true, e))}
@@ -119,6 +114,9 @@ function Begins(props: { readonly way: Difficulty; readonly lit: boolean; readon
   );
 }
 
+/** What pointing at the tutorial says where no run is saved: the shell's own line goes on to say that one waits. */
+const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
+
 /**
  * The ways to begin, always in this order, one of them lit. The owner, 2026-12-24, for every game's title:
  * "general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on"
@@ -127,13 +125,13 @@ function Ways(props: { readonly ride: RidesOut }) {
   const store = useStore(), { shell } = useSnap(), question = useAsked();
   const { going, lit, gives } = useStood(() => {
     const run = goingOn(shell.save), goes = run?.first === true ? run : null;
-    return { going: goes, lit: litWay({ goesOn: goes !== null, played: played(store), last: store.lastDifficulty }), gives: store.givesUp() };
+    return { going: goes, lit: litOf(store, goes !== null), gives: store.givesUp() };
   });
   const begin = (difficulty: Difficulty) => (): void => {
-    if (difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0) return void store.send({ kind: "newRunPage" });
-    props.ride(() => store.send({ kind: "newRun", difficulty, variant: shell.variant }));
+    if (difficulty === "hard" && (store.dealsNow()?.offered.length ?? 0) > 0) return beginOn(store, difficulty);
+    props.ride(() => beginOn(store, difficulty));
   };
-  const way = (w: Way) => ({ "data-control": WAY_CONTROL[w], [WAY]: w, ...(lit === w ? { [LIT]: "" } : {}) });
+  const way = (w: StartId) => ({ "data-control": START_CONTROL[w], ...(lit === w ? { "data-lit": "" } : {}) });
   const both = { question, asks: gives === null ? null : givesUpWords(gives) };
   return (
     <div data-row="ways">
@@ -145,7 +143,7 @@ function Ways(props: { readonly ride: RidesOut }) {
       )}
       <Begins way="regular" lit={lit === "regular"} {...both} onBegin={begin("regular")} />
       <Begins way="hard" lit={lit === "hard"} {...both} onBegin={begin("hard")} />
-      <TipButton words={lessonTip(store)} {...way("tutorial")} onClick={() => askLesson(store)}>
+      <TipButton words={going === null ? TUTORIAL_ALONE : TUTORIAL_TIP} {...way("tutorial")} onClick={() => store.openTutorial()}>
         TUTORIAL
       </TipButton>
     </div>
@@ -180,7 +178,7 @@ function Quiet() {
         </TipButton>
       )}
       {store.story && (
-        <TipButton words={STORY_TIP} data-control="story" onClick={() => store.openIntro()}>
+        <TipButton words={storyTip(store)} data-control="story" onClick={() => store.readStory()}>
           THE STORY
         </TipButton>
       )}
@@ -205,6 +203,7 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
           <LastRuns />
         </div>
       )}
+      <PaperOf />
     </div>
   );
 }

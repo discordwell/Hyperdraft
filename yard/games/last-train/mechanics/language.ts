@@ -33,7 +33,8 @@
 //   turn has not coupled: it does, hears and holds nothing yet, though its carriage counts as loaded and it has left the
 //   hand.
 // - **An alight carriage** activates once more in its own turn of each pass, a repeat with the fire as its root. As its
-//   time ends it is destroyed like any other (`lost` is heard, its cows climb), and then every foe takes the burn-up.
+//   time ends it is destroyed like any other (`lost` is heard, its cows climb), and then every foe takes the burn-up. Its
+//   card is in the discard pile until your next turn starts, and then in your hand.
 // - **Destroyed** is any way off the train. The card goes to the discard pile unless a word says where. "This fight" counts
 //   it once whichever way it went.
 // - **The turn's end.** From the moment END TURN is pressed the turn is ending: cards drawn and energy gained are promised
@@ -75,14 +76,18 @@
  * - `lostFight`: carriages destroyed, whichever way each went. `lostSelf`: the times this card's own was.
  *   `lostLately`: those destroyed since your last turn began to end, this turn's among them.
  * - `burnedFight`: Cinders burned. `foeHits`: the times a foe has hit, Daisy or a carriage, your Block stopping it or not.
+ * - `worked`: the times this card's carriage has activated, the activation under way among them. It goes by the card, so
+ *   one that was destroyed counts on when it is laid again.
  *
  * Now:
- * - `cinders`: Cinders in your hand. `hand`: cards in your hand (a card being played has left it).
+ * - `cinders`: Cinders in your hand and in the ash pan. `hand`: cards in your hand (a card being played has left it).
  * - `cars`: loaded carriages, those with a card laid this turn among them. `full`: 1 if every carriage is loaded, one with
  *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `wallCars`: coupled carriages
  *   whose Couple side makes Block. `colours`: the different paints among the coupled carriages.
  * - `cows`: the cows aboard the train. `cowCars`: carriages with one aboard. `cowsThere`: the cows aboard the very carriage
- *   the act is putting cows on.
+ *   the act is putting cows on. `ownCows`: what the cows come to on this carriage: each of them counts as often as it adds
+ *   to this carriage's numbers.
+ * - `blockLeft`: the Block you still had as this turn started, before it went, whatever became of it.
  * - `named`: carriages a foe is going for. `flagged`: 1 if the act's foe is Flagged, else 0. `goesForTrain`: 1 if what the
  *   act's foe is about to do names a carriage, else 0.
  * - `heat`, `block`, `energy`, `health`, `scrip`: what you have of it.
@@ -98,9 +103,9 @@
 export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
   | "repeatsTurn" | "repeatsSince" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
-  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits"
+  | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits" | "worked"
   | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "colours"
-  | "cows" | "cowCars" | "cowsThere" | "named" | "flagged" | "goesForTrain"
+  | "cows" | "cowCars" | "cowsThere" | "ownCows" | "blockLeft" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"
   | "ownRepeats" | "frontRepeats" | "itsFires"
   | "took" | "heard";
@@ -210,16 +215,17 @@ export type Which = {
  * nothing takes this carriage off the train, no hook, card or fire, until hits have dealt it n in all. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
  * foe that goes for a carriage goes for this one. `saves`: a hit that would get past your Block destroys this carriage and
  * deals nothing, your Block kept too (`rest`: nor does any other until your next turn; `first` with `inFight`: a card that
- * has saved you once saves you no more this fight, whatever couples it again). `safe`: the carriages named can't
+ * has saved you so often saves you no more this fight, whatever couples it again). `safe`: the carriages named can't
  * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
  * all the same [any].
  *
  * Your hand: `keepHand`: it stays as your turn ends [any]. `handBack`: the last n cards you played this turn are back in it
- * as the next one starts [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
+ * as the next one starts, off the discard pile or the draw pile [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
  * `oweHealth`: you can play a card you can't pay for, at n health for each energy short [least]. `playCinders`: you can
  * play a Cinder: it costs 0, deals n and is gone [most]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
  * you play that costs energy comes back to your hand, and costs n less there this turn [add].
- * Laying: `freeLays`: a card you lay costs nothing [any]. `laidTimes`: it activates n times as it couples [most].
+ * Laying: `freeLays`: a card you lay costs nothing [any]. `freeBack`: nor does one that came back to your hand, the turn it
+ * is back; it takes no use of a `freeLays` [any]. `laidTimes`: it activates n times as it couples [most].
  *
  * The train: `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
  * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one
@@ -233,12 +239,12 @@ export type Which = {
  * laid on a loaded carriage [any].
  *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
- * `fewerCinders`: a Highball throws n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
+ * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].
  *
  * What you see: `seeTwo`: each foe's next two moves [any]. `noSmoke`: no smoke hides a foe [any].
  *
  * The run (a fitting's or a rider's; the road reads them): `lastStand`: once, when your health would reach 0 it becomes n.
- * `noRest`, `restAndWork`, `restUpgrades`: at Water you can't rest; you may rest and work on a card; n random cards are
+ * `noRest`, `restAndWork`, `restUpgrades`: at a station you can't rest; you may rest and work on a card; n random cards are
  * upgraded as you rest. `pickMore`: n more cards to choose from after a fight [add]. `knowsUnknown`: every Unknown stop
  * shows what it is.
  */
@@ -251,7 +257,7 @@ export type Standing =
   | { readonly what: "takesAll"; readonly to?: "hand" }
   | { readonly what: "saves"; readonly rest?: true }
   | { readonly what: "safe" | "tuned" | "twice" | "fireproof"; readonly who: Who }
-  | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" }
+  | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" | "freeBack" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "alightTimes" | "burnLate" | "spareFires" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
   | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }
@@ -294,11 +300,12 @@ export type Share = { readonly of: Tally; readonly bps: number };
  * - `spend`: spend n of it (Heat when not said) and do `then`; with too little spend none and do `else`. `all`, `half`
  *   (rounded down) or `upTo` n take what there is: `then` if that was any, else `else`.
  * Cards:
- * - `burn`: burn a Cinder in your hand, or every one, and do `each` for each; with none, `else`. `discard`: the whole hand,
- *   or one Cinder of it, and `then` if anything went. `throw`: n Cinders on your next draw, or into your hand. `drawTo`:
+ * - `burn`: burn a Cinder, or every one, and do `each` for each; with none, `else`. `discard`: the whole hand, or one
+ *   Cinder, and `then` if anything went. Both take the hand's Cinders first, then the ash pan's. `throw`: n Cinders into the
+ *   ash pan, or into your hand. `drawTo`:
  *   draw until you hold n. `shuffle`: the discard pile into the draw pile; an empty one is no shuffle, and nobody hears it.
  * - `couple`: n cards (or all) from the top of the draw pile, the top of the discard pile, those of carriages destroyed
- *   this fight (newest first, those still in the discard pile) or your hand couple on your empty carriages from the front,
+ *   this fight (newest first, wherever the card is now: the hand and the draw pile too) or your hand couple on your empty carriages from the front,
  *   free, as many as there is room for; one a card is laid on this turn is not empty. Which cards is settled as it begins,
  *   but off the draw pile it is the top one each time. Each activates as it couples, `times`
  *   times, but as your turn starts none does: its pass is about to come to them. No lay: `laid` counts none of them. Any
@@ -314,7 +321,7 @@ export type Share = { readonly of: Tally; readonly bps: number };
  * - `destroy`: the carriages named come off, to the discard pile or `to` your hand; `then` once if any did.
  * - `sitOut`: the carriages named miss their own turn in the pass under way, where it has not come yet; between passes, and
  *   for this carriage itself, in the next one. `tune`: they work as if upgraded for the rest of the fight. `copy`: n copies of the card on the carriage named into your hand, for this fight.
- * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it throws no Cinders.
+ * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it drops no Cinders.
  * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow aboard the train or in the cab climbs
  *   there, but those that are there already; with no such carriage, into the cab.
  * - `light`: set the carriages named alight. `putOut`: every fire of the train goes out. `drag`: n more or fewer Drag, or

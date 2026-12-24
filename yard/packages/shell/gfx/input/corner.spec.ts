@@ -1,0 +1,139 @@
+// The corner of every page of a run (ui/Corner.tsx) by mouse and keys: deck, map, wiki, menu at the top right, and a map
+// that is called up over any page and put away again with that page as it was. (The owner, 2026-12-24: "You should always
+// have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map.")
+// A game whose pages are not under the shell's corner skips it.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { ShellHooks } from "../../src/page.ts";
+import { pageFrames } from "../frames.ts";
+import { cardsUp } from "./finger.ts";
+
+type Win = { __yard: ShellHooks };
+
+test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
+test.use({ viewport: { width: 1728, height: 934 } });
+test.slow();
+
+const CORNER = '[data-region="corner"]';
+const sign = (page: Page, name: string) => page.locator(`${CORNER} [data-control="${name}"]`);
+const settled = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.settled());
+const revision = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.revision());
+/** The drawer over the page, by its name, or null. */
+const over = (page: Page) => page.evaluate(() => document.body.dataset["pageOver"]?.replace(/^drawer:/, "") ?? null);
+
+/** Every page of a run the game scripts, one of each kind, its last page left out; skips a game without the corner. */
+async function pages(page: Page, only?: RegExp) {
+  await page.goto("index.html?hooks=1&motion=off&nowebgl=1");
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  const kinds = new Map<string, Awaited<ReturnType<typeof pageFrames>>[number]>();
+  for (const f of await pageFrames(page)) {
+    const kind = f.tags.find((t) => t.startsWith("page:"));
+    if (f.save === null || kind === undefined || kinds.has(kind) || f.tags.some((t) => /^(moment|drawer|intro|scene|staging)/.test(t))) continue;
+    if (only === undefined || only.test(kind)) kinds.set(kind, f);
+  }
+  return [...kinds];
+}
+async function load(page: Page, save: unknown) {
+  await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s as never), save);
+  await settled(page);
+}
+/** Opens the first page of a run of that kind that has the map's sign live. */
+async function withMap(page: Page, only: RegExp) {
+  for (const [, f] of await pages(page, only)) {
+    await load(page, f.save);
+    // A page under a scene of its own says the scene is over it, whatever is called up.
+    if ((await over(page)) !== null) continue;
+    if ((await sign(page, "map").count()) > 0 && (await sign(page, "map").getAttribute("aria-pressed")) === null) return;
+  }
+  test.skip(true, "the game has no such page under the shell's corner with a map to call up");
+}
+
+test("the four signs stand at the top right of every page of a run, in one order", async ({ page }) => {
+  let seen = 0;
+  const wrong: string[] = [];
+  for (const [kind, f] of await pages(page)) {
+    await load(page, f.save);
+    const at = await page.evaluate((corner) => {
+      const app = document.querySelector('[data-region="app"]')!.getBoundingClientRect(), el = document.querySelector(corner);
+      if (el === null) return null;
+      // UNDO stands with them where the game's page has none, at their free end, so that none of the four moves (ui/Corner.tsx).
+      const signs = [...el.querySelectorAll<HTMLElement>('[data-control]:not([data-control="undo"])')].filter((e) => e.checkVisibility()).map((e) => ({ name: e.dataset["control"]!, r: e.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left);
+      const hit = (r: DOMRect) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(corner) != null;
+      return { names: signs.map((s) => s.name), from: Math.round(app.right - signs.at(-1)!.r.right), top: Math.round(signs.at(-1)!.r.top - app.top), under: signs.filter((s) => !hit(s.r)).map((s) => s.name) };
+    }, CORNER);
+    if (at === null) continue;
+    seen++;
+    if (at.names.join() !== ["deck", "map", "rules", "settings"].filter((n) => at.names.includes(n)).join() || at.names.at(-1) !== "settings" || at.names[0] !== "deck") wrong.push(`${kind}: ${at.names.join(", ")}`);
+    if (at.from > 40 || at.top > 40) wrong.push(`${kind}: the menu stands ${at.from} px from the right edge and ${at.top} px from the top`);
+    if (at.under.length > 0) wrong.push(`${kind}: something lies over ${at.under.join(", ")}`);
+  }
+  test.skip(seen === 0, "the game's pages are not under the shell's corner");
+  expect(wrong).toEqual([]);
+});
+
+test("the map comes over the page where a card is taken, whole, and goes by the same press, M, Escape and a press beside it", async ({ page }) => {
+  await withMap(page, /reward/);
+  const at = await revision(page), offered = () => page.locator('[data-card-zone="reward"], [data-region="reward"] [data-card]').evaluateAll((all) => all.map((e) => e.getAttribute("data-card")));
+  const before = await offered();
+  const map = page.locator('[data-region="drawer-map"]');
+  const shut: Readonly<Record<string, () => Promise<void>>> = {
+    "the same press": () => sign(page, "map").click(),
+    M: () => page.keyboard.press("m"),
+    Escape: () => page.keyboard.press("Escape"),
+    "a press beside it": async () => {
+      const r = (await map.boundingBox())!;
+      await page.mouse.click(Math.max(3, r.x / 2), r.y + r.height / 2);
+    },
+  };
+  for (const [how, does] of Object.entries(shut)) {
+    // Not within a second press of the last one (ui/click.ts isAgain).
+    await page.waitForTimeout(450);
+    if (how === "M") await page.keyboard.press("M");
+    else await sign(page, "map").click();
+    await expect(map, `opened to be shut by ${how}`).toHaveCount(1);
+    // Whole: nothing of it is out of the window, and the mouse off its sign leaves it there.
+    const r = (await map.boundingBox())!;
+    expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= 1728 && r.y + r.height <= 934, JSON.stringify(r)).toBe(true);
+    await page.mouse.move(2, 460);
+    await page.waitForTimeout(450);
+    await does();
+    await expect(map, how).toHaveCount(0);
+    expect(await over(page), how).toBeNull();
+  }
+  expect(await offered()).toEqual(before);
+  expect(await revision(page)).toBe(at);
+});
+
+test("D and M go from the one drawer to the other, and a press on its sign does too", async ({ page }) => {
+  await withMap(page, /./);
+  const seen: (string | null)[] = [];
+  for (const does of [() => page.keyboard.press("d"), () => page.keyboard.press("m"), () => sign(page, "deck").click(), () => sign(page, "map").click(), () => page.keyboard.press("m")]) {
+    await does();
+    await page.waitForTimeout(450);
+    seen.push(await over(page));
+  }
+  expect(seen.map((s) => s !== null)).toEqual([true, true, true, true, false]);
+  expect([seen[1], seen[3]]).toEqual(["map", "map"]);
+  expect(seen[0]).toBe(seen[2]);
+  expect(seen[0]).not.toBe("map");
+});
+
+test("a card of the hand that is up stays up under the map, and the press on its sign plays nothing", async ({ page }) => {
+  await withMap(page, /fight/);
+  const cards = page.locator('[data-hand-card]:not([data-cant]), [data-card-zone="hand"][data-card-uid]');
+  for (let i = 0; i < (await cards.count()) && (await cardsUp(page)).length === 0; i++) {
+    const r = (await cards.nth(i).boundingBox())!;
+    await page.mouse.move(r.x + 20, r.y + r.height * 0.6, { steps: 3 });
+    await page.mouse.click(r.x + 20, r.y + r.height * 0.6);
+    await page.waitForTimeout(300);
+  }
+  const up = await cardsUp(page), at = await revision(page);
+  test.skip(up.length === 0, "no card of this hand can be taken up by a click");
+  await sign(page, "map").click();
+  expect(await over(page)).toBe("map");
+  await page.waitForTimeout(450);
+  await sign(page, "map").click();
+  await settled(page);
+  expect([await over(page), await cardsUp(page), await revision(page)]).toEqual([null, up, at]);
+});

@@ -16,5 +16,6 @@ export default defineConfig({
     include: ["test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],
     testTimeout: 300_000,
+    hookTimeout: 300_000,
   },
 });

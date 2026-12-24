@@ -17,9 +17,9 @@ import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
-import { Costs, Initial, Slip, nameOf } from "./entry.tsx";
+import { Costs, Initial, Named, Slip, useFace } from "./entry.tsx";
 import { Marked } from "./marked.tsx";
-import { useTipOn } from "./meaning.tsx";
+import { useTipOfCard, useTipOn } from "./meaning.tsx";
 import { isCut } from "./more.ts";
 import { STRUCK } from "./strikes.ts";
 import { Lasting, markOf, signed } from "./waiting.tsx";
@@ -55,17 +55,20 @@ function faceAt(relics: Relics, id: string, tier: number, from = tier): CardFace
   return face === null ? null : withArt(was === null ? face : { ...face, was: { text: was.text, cost: was.cost } });
 }
 
-/** A card in a trade, as an entry; one that leaves her deck has its name struck out, as at the dealer's (out.tsx). */
-const Entered = (props: { readonly face: CardFace; readonly leaves?: boolean; readonly mini: boolean }): ReactNode => (
-  <span className="m-entered" data-leaves={props.leaves === true ? "" : undefined} data-kind={props.face.kind} data-rarity={props.face.rarity}>
-    <Initial cost={props.face.cost} />
-    <span>
-      {props.mini && <span className="m-entered-mini"><Art artKey={props.face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>}
-      <b><span>{nameOf(props.face)}</span></b>
-      <span data-words="rules"><Costs face={props.face} /><RulesText text={props.face.text} size={20} tips={false} was={props.face.was?.text} /></span>
+/** A card in a trade, as an entry; one that leaves her deck has its name struck out, as at the dealer's (out.tsx). Held, it answers for itself, within the choice it stands in; a press on it is the choice's. */
+function Entered(props: { readonly face: CardFace; readonly leaves?: boolean; readonly mini: boolean }): ReactNode {
+  const { face } = props, el = useFace(face), tip = useTipOfCard(face, { acts: true, focusable: false });
+  return (
+    <span ref={el} {...tip} className="m-entered" data-leaves={props.leaves === true ? "" : undefined} data-kind={face.kind} data-rarity={face.rarity}>
+      <Initial cost={face.cost} />
+      <span>
+        {props.mini && <span className="m-entered-mini"><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>}
+        <b><span><Named face={face} /></span></b>
+        <span data-words="rules"><Costs face={face} /><RulesText text={face.text} size={20} tips={false} was={face.was?.text} /></span>
+      </span>
     </span>
-  </span>
-);
+  );
+}
 
 /** One thing of a trade: its sign and its number, or what it is. `leaves`: a card that goes out of her deck; `did`: it is done, and `gone` if she has it no more. */
 export function Thing(props: { readonly of: Told; readonly relics: Relics; readonly phone: boolean; readonly leaves: boolean; readonly did?: boolean; readonly gone?: boolean }): ReactNode {
@@ -102,7 +105,7 @@ export function Choice(props: { readonly choice: ChoiceAt; readonly relics: Reli
   const { choice } = props, shut = choice.key === null;
   const all = [...choice.pays, ...choice.gets], tip = useTipOn({ title: choice.label, line: all.map((x) => `${x.text}.`).join(" ") }, all.map((x) => `${x.text}. ${saysOf(x)}`).join(" "));
   return (
-    <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={{ "data-tip-clear": "others", ...(shut ? { "data-shut": "" } : {}), ...(props.picked ? { "data-picked": "" } : {}) }}>
+    <ActionButton actionKey={choice.key} tip={tip} label={[choice.label, ...all.map((x) => x.text)].join(". ")} reason={choice.not ?? undefined} className="m-choice" attrs={{ "data-tip-clear": "others", ...(shut ? { "data-shut": "" } : {}), ...(props.picked ? { "data-picked": "" } : {}) }}>
       <Slip />
       <Paraph />
       <span className="m-choice-says"><b>{choice.label}</b>{shut && choice.not !== null && <span className="m-not">{choice.not}</span>}</span>
@@ -121,16 +124,17 @@ export const Chosen = (props: { readonly came: CameAt; readonly relics: Relics; 
 );
 
 const { initial, fillet } = MANNER.book, P = '[data-form="phone"]', u = (n: number): string => `calc(${n} * var(--u))`, read = (n: number): string => `max(14px, ${u(n)})`;
-/** How wide the words of an event stand beside its picture (where.tsx), in `--u`. */
-const WORDS = 896;
 export const CHOICE_CSS = `
 ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-kind="${k}"] { --kind: ${initial[k]}; }`).join(" ")}
-.m-event .m-head { width: ${u(WORDS)}; }
-.m-event [data-region="choices"] { display: flex; flex-direction: column; align-items: stretch; gap: ${u(30)}; width: ${u(WORDS)}; }
+/* How wide the words of an event are its leaf says (leaves.ts), and where they stand. */
+.m-event { padding-left: var(--words-x); } .m-event .m-head { width: var(--words); } .m-event .m-head h1 { margin: var(--low) 0 var(--under); } .m-event .m-head p { max-width: var(--tale); }
+.m-event[data-apart] { display: grid; grid-template: auto 1fr / var(--words) var(--apart); column-gap: calc(var(--apart-x) - var(--words-x) - var(--words)); }
+.m-event[data-apart] > .m-head { grid-area: 1 / 1 / 3 / 2; } .m-event[data-apart] > :is([data-region="choices"], [data-chosen]) { grid-area: 1 / 2; margin-top: var(--apart-y); --words: var(--apart); } .m-event[data-apart] > .m-foot { grid-area: 2 / 2; justify-self: start; } .m-event[data-apart] h1 { line-height: 1.18; }
+.m-event [data-region="choices"] { display: flex; flex-direction: column; align-items: stretch; gap: ${u(30)}; width: var(--words); }
 /* Two cards made better are two entries, one over the other: the longest a choice gets. */
 .m-event:not([data-form="phone"] *):has([data-of="cards"]) { gap: ${u(18)}; } .m-event:not([data-form="phone"] *):has([data-of="cards"]) [data-region="choices"] { gap: ${u(14)}; }
 /* The sentence on its own line, and under it what it takes and, beside that, what it gives. */
-.m-choice.m-choice.m-choice { position: relative; display: grid; grid-template-columns: ${u(32)} 1fr 1fr; column-gap: ${u(22)}; row-gap: ${u(8)}; align-items: start; box-sizing: border-box; width: ${u(WORDS)}; min-height: ${u(92)}; margin: 0; padding: ${u(10)} 0; background: none !important; border: none !important; border-image: none !important; color: ${INK.iron}; text-align: left; white-space: normal; opacity: 1; cursor: pointer; }
+.m-choice.m-choice.m-choice { position: relative; display: grid; grid-template-columns: ${u(32)} 1fr 1fr; column-gap: ${u(22)}; row-gap: ${u(8)}; align-items: start; box-sizing: border-box; width: var(--words); min-height: ${u(92)}; margin: 0; padding: ${u(10)} 0; background: none !important; border: none !important; border-image: none !important; color: ${INK.iron}; text-align: left; white-space: normal; opacity: 1; cursor: pointer; }
 .m-choice.m-choice.m-choice:is(:disabled, [data-chosen]) { cursor: default; }
 .m-choice > :not(.m-slip) { position: relative; }
 .m-choice > .m-slip.m-slip { left: ${u(-18)}; right: auto; top: ${u(-6)}; width: calc(100% + ${u(32)}); height: calc(100% + ${u(12)}); opacity: 0; transition: opacity .1s; }
@@ -172,8 +176,8 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-event:not([data-form="phone"] *) > .m-foot { margin-left: ${u(54 - 16)}; }
 [data-took] .m-choice.m-choice.m-choice:not([data-picked]) { opacity: 0; transition: opacity .12s; } [data-took] ~ .m-foot { visibility: hidden; }
 
-${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: 566px; gap: 7px; }
-${P} .m-choice.m-choice.m-choice { width: 566px; grid-template-columns: 17px 156px 174px 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
+${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: var(--words); gap: 7px; }
+${P} .m-choice.m-choice.m-choice { width: var(--words); grid-template-columns: 17px var(--says, 156px) var(--pays, 174px) 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
 ${P} .m-choice > .m-slip.m-slip { left: -8px; top: -2px; width: calc(100% + 13px); height: calc(100% + 4px); }
 ${P} .m-paraph { width: 17px; height: 18px; margin-top: 1px; }
 ${P} .m-choice-says { grid-column: auto; flex-flow: column; align-items: stretch; gap: ${u(6)}; } ${P} .m-choice-says > b { font-size: 17px; line-height: 1.13; } ${P} .m-terms[data-side="pays"] { grid-column: auto; } ${P} .m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; }

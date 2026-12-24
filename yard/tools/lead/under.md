@@ -6,7 +6,7 @@ Whoever designs, builds or paints gets that page, his message, and the part from
 
 Then one short question to somebody who gets only the telling: "What do I do in a turn, and what makes it hard?" If they cannot say, the telling
 is squeezed or the game is not clear, and the writer mends whichever it is. (On 23 December the owner could see how to play one of six tellings, and
-one such reader the same one and no other. Twelve judges who had read the whole pages had said nothing of it.)
+one such reader the same one and no other. The judges who had read the whole pages had said nothing of it.)
 
 ---
 

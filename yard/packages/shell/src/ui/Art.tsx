@@ -37,6 +37,7 @@ function Drawn(props: Props) {
       data-art={props.artKey}
       data-art-status={r.status}
       data-art-coming={c.mark}
+      decoding={c.decoding}
       onLoad={c.onLoad}
       onError={c.onError}
       style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...(at === undefined ? {} : { objectPosition: at }), ...props.style, ...c.style }}
@@ -52,5 +53,5 @@ export function Picture(props: { readonly url: string; readonly style: CSSProper
   useEffect(() => {
     if (!c.coming) onHere?.();
   }, [c.coming]);
-  return <img ref={c.ref} src={c.src} alt="" draggable={false} data-art={props.artKey} data-art-coming={c.mark} onLoad={c.onLoad} onError={c.onError} style={{ ...props.style, ...c.style }} />;
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} data-art={props.artKey} data-art-coming={c.mark} decoding={c.decoding} onLoad={c.onLoad} onError={c.onError} style={{ ...props.style, ...c.style }} />;
 }

@@ -64,7 +64,7 @@ function paidBy(run: RunState): Paid | null {
   return had === undefined || had.stop !== (run.map?.at ?? null) ? null : { gold: run.gold - had.gold, jars: favorsOf(run).slice(had.jars), healed: Math.max(0, run.hp - (had.hp ?? run.hp)) };
 }
 
-/** With the Bill of Fare her cards cost nothing, and say so wherever one is seen: core prints what a card costs in anybody's hand. */
+/** With Everything Must Go her cards cost nothing, and say so wherever one is seen: core prints what a card costs in anybody's hand. */
 const free = <T>(seen: T): T =>
   (Array.isArray(seen) ? seen.map(free) : seen === null || typeof seen !== "object" ? seen : Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, k === "cost" && typeof v === "number" && "text" in seen ? 0 : free(v)]))) as T;
 

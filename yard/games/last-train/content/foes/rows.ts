@@ -46,7 +46,13 @@ export type FoeRow = {
   readonly apart?: number;
   /** The foe whose pictures it has: for one of two that are one kind to a player and differ by what they go for. */
   readonly drawnAs?: string;
+  /** For a boss: how large it stands, and what it goes on, which is how it moves and sounds until it has rows of its own for that (client/rail/foes.json, client/heard.ts). */
+  readonly stands?: Stands;
 };
+/** What a foe goes on: rails of its own, the road beside the line, the water, or the sky. */
+export type Ground = "rails" | "road" | "water" | "sky";
+/** `tall`: how many times as tall as other foes. */
+export type Stands = { readonly tall: number; readonly on: Ground };
 export type FoeRows = Readonly<Record<string, FoeRow>>;
 
 /** A hit on Daisy, and one on a carriage. */

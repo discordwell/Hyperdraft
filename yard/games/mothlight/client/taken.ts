@@ -5,6 +5,7 @@
 import { play } from "./audio/hand.ts";
 import { DEED } from "./road/skin/deeds.ts";
 import { sew } from "./sewn.ts";
+import { moved } from "./stall.ts";
 import type { Sum } from "./sums.ts";
 import { holds, saidOf } from "./sums.ts";
 import { TURNS, copyOf, fly, middle } from "./turning.ts";
@@ -81,7 +82,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
 
 /** The fire takes what it was given. */
 function flare(at: Element | null, pace: number): void {
-  if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
+  if (at instanceof HTMLElement && typeof at.animate === "function") moved("flares", at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" }));
 }
 
 /** One button after another in a purse, no two that follow each other alike. */
@@ -89,6 +90,8 @@ const RATES = [1, 1.13, 0.92, 1.2, 1.05, 0.88, 1.16, 0.96] as const;
 
 /** How many pour at most of what is not shown one by one, how long after one another, in ms at the plain speed, how long each is on its way, and how wide the least of them is as it sets out. */
 const POURS = 6, NEXT_MS = 70, POUR_MS = 520, WIDE = 64;
+/** How long its sum is still read once the last of it has landed. */
+const READ_MS = 700;
 
 /** What pours is a copy of what lies there, or, where that is a sign beside a price, a button. */
 function coin(src: HTMLElement): HTMLElement {
@@ -127,6 +130,8 @@ export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum;
       ],
       { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
     );
+    // What has gone into the purse no longer lies here (from film, 2026-12-24: the four buttons and their +4 lay on the page to its end).
+    own?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90 * pace, delay: (after + NEXT_MS * i) * pace, fill: "forwards" });
     const come = (): void => {
       one.remove();
       play(paid.of === "gold" ? "gold.one" : "heart.one", { rate: RATES[i % RATES.length]!, gain: i === many - 1 ? 1 : -1.5 });
@@ -134,4 +139,5 @@ export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum;
     };
     void way.finished.then(() => { come(); if (i === 0 || i === many - 1) bump(at, pace); }, come);
   }
+  row?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 * pace, delay: (after + NEXT_MS * many + POUR_MS + READ_MS) * pace, easing: "ease-in", fill: "forwards" });
 }

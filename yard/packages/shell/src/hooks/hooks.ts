@@ -200,7 +200,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       });
     },
     here: () => {
-      const obs = store.obs();
+      // The page's, not the run's: the way back shows an earlier moment and leaves the run where it stands.
+      const { obs } = store.getSnapshot();
       return obs === null ? null : stateHash(obs);
     },
     observation: () => store.obs(),

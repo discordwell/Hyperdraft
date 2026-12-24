@@ -46,7 +46,7 @@ function drawn(store: Store<Shape>, [w, h]: readonly [number, number]): { readon
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const { shell } = store.getSnapshot();
   const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
-  return { page: html(createElement(Page, { box: b.box })) + html(createElement(CornerLayer, { box: b.box, panel: null, inert: false })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
+  return { page: html(createElement(Page, { box: b.box })) + html(createElement(CornerLayer, { box: b.box, panel: null, inert: false, fight: false })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
 }
 const press = (key: string) => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} }) as KeyPress;
 const listed = (html: string): number[] => [...html.matchAll(/data-pile="([^"]*)"/g)].flatMap((m) => m[1]!.split(" ").map(Number));

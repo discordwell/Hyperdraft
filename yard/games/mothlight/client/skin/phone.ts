@@ -62,6 +62,8 @@ const CSS = `
 /* One thin ring: the shell's two, and a glow round them, lay over the name of the card before it. */
 .ph-slot[data-lifted] button[data-selected] { outline: none; }
 .ph-slot[data-lifted] .card { outline: 3px solid rgb(${LAMP}); outline-offset: -1px; }
+/* A card carried off to the sea has left its place, as on the desk. */
+[data-carries] .ph-slot[data-lifted] { opacity: 0.3; }
 .ph-rest { position: absolute; left: 0; top: 0; bottom: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 1px; color: var(--on-card); pointer-events: none; overflow: hidden; }
 .ph-slot .card > svg path + path { display: none; }
 .ph-art { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 5px 5px 3px 3px; }
@@ -95,6 +97,9 @@ const CSS = `
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
 .ph .ph-on-one { gap: 5px; padding: 2px 6px 2px 4px; border-radius: 9px; font-size: ${WORDS}; line-height: 1.1; }
 .ph .ph-on-one b { font-size: calc(20px * var(--k, 1)); }
+/* "1–2" beside Undo, which keeps its place. */
+.ph .ph-on-one b[data-more] { font-size: calc(15px * var(--k, 1)); }
+.ph .ph-on-one:has(b[data-more]) { gap: 3px; padding: 2px 3px; }
 .ph .ph-on-one .on-one-gives { gap: 1px; }
 .ph .ph-on-one .on-one-gives > span { gap: 3px; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
@@ -110,7 +115,7 @@ const CSS = `
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
 
 /* A card read before it is taken */
-.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
+.ph-sheet { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 240ms linear; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${WORDS} !important; }
@@ -121,8 +126,8 @@ const CSS = `
 .ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-becomes small { font-size: 13px; }
 .ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
-.ph-sheet button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
-.ph-sheet button.go { min-height: 58px; }
+.ph-deeds button { width: 100%; min-height: ${TAP}; font-size: 17px; line-height: 1; }
+.ph-deeds button.go { min-height: 58px; }
 /* A second tap in haste, meant for the card, finds no button under it yet. */
 .ph-deeds { animation: ph-wake 250ms; }
 @keyframes ph-wake { from, to { pointer-events: none; } }
@@ -155,6 +160,7 @@ const CSS = `
 .ph-aboard::-webkit-scrollbar { display: none; }
 .shore:has(> .ph-aboard) > .shore-page { pointer-events: none; }
 .shore:has(> .ph-aboard) .shore-foot > * { pointer-events: auto; }
+.shore[data-region="fence"][data-sea]::before { background: none; }
 /* Dark under the buttons; and under the strip, once a card has gone behind it. */
 .ph-aboard-veils { position: absolute; left: ${-PAST}px; right: ${-PAST}px; top: 0; bottom: 0; pointer-events: none; }
 .ph-aboard-veils::before, .ph-aboard-veils::after { content: ""; position: absolute; left: 0; right: 0; }
@@ -247,7 +253,6 @@ const CSS = `
 [data-form="phone"] ${SHEET} { width: 86% !important; }
 [data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
-[data-form="phone"] .shore .ways-notes { font-size: 13px; }
 /* More below: the row at the foot of what scrolls fades out. */
 [data-form="phone"] .shore .deal[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }
@@ -263,15 +268,25 @@ const CSS = `
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
 /* With runs behind Pip the name went over the glass's top edge (2026-12-23): how the last ones went stands beside their row. */
 [data-form="phone"] .harbour .title-side { gap: 8px; padding-bottom: 0; }
-[data-form="phone"] .harbour .before { grid-auto-flow: column; align-items: center; min-height: 0; gap: 14px; white-space: nowrap; }
+[data-form="phone"] .harbour .before { grid-template-columns: max-content minmax(0, 1fr); justify-content: start; align-items: center; min-height: 0; gap: 0 14px; }
+[data-form="phone"] .harbour .before p { text-wrap: nowrap !important; }
+[data-form="phone"] .harbour .before [data-region="record-notice"] { grid-row: 2; grid-column: 1 / -1; }
+/* A glass as low as a small phone's under the browser's bars has no height for the run that waits and for how the last ones went. */
+@media (max-height: 350px) {
+  [data-form="phone"] .harbour .title-side { gap: 4px; }
+  [data-form="phone"] .harbour nav { gap: 6px; }
+  [data-form="phone"] .harbour nav > .onward { min-height: 48px; margin-bottom: 0; padding-top: 4px; padding-bottom: 8px; }
+  [data-form="phone"] .harbour .starts { gap: 4px; }
+  [data-form="phone"] .harbour nav .starts button { height: 44px; }
+  [data-form="phone"] .harbour nav:has(> .onward) ~ .before { display: none; }
+}
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
 [data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 64px; min-height: 48px; }
 
 /* The shell's own layers, out to the window's edges */
-[data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }
 [data-form="phone"] [data-control="rules"]:not(.string-quay *) { min-width: 48px !important; min-height: 48px !important; }
-[data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
+[data-form="phone"] [data-region^="drawer-"]:not([data-spread]) { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 
 /* What a press says */
 /* What the words of a card mean, beside the card: its rule is there to read. */

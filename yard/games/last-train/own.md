@@ -82,8 +82,18 @@ words, with `key.png` beside them, and nothing else of this page:
 > in full 3D, him just taking a swing or doing something that represents
 > the attack. (12-13)
 
+> (12-23) The intro should say that you were eaten "by the worst fucking people in the world" [...] This has caused you to be
+> sent to Human Hell [...] this is more of a throwaway joke than something I want to be a major part of the game!
+> the rest of the game can be mostly cowboy themed.
+
+So where his first message says Cow Hell, the last of these holds: Hell is the opening's, and every other picture, name and line is a western's.
+
 **Its one tension, in a sentence a player would say:** "I could burn the whole train to finish this now, but look at what I've built."
 
 A card on a carriage works by itself every turn, so the train is worth more the longer it stands. Wide Open sets it alight: every carriage
-works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the next hand. Every card, foe, fitting
+works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the ash pan. Every card, foe, fitting
 and stop pushes on when to spend the train, or belongs to another game.
+
+**What only this game does:** a card is used in one of two ways, played or coupled to the train, and the cards coupled work by themselves, front to back, every turn. The turn ends by a lever: END TURN, a Highball that runs the train once more, or Wide Open, which sets it alight and leaves her with none. The page is a train in a running land. Going into it now, not all of it up yet: health, deck and money stand on the cars they belong to, with no strip on top; a card is a ticket, torn at its holes when it is coupled; a reward comes on a flatcar and the lever is the way on; a boss is heard as a second set of wheels, falls into step beside her, and has his name turned up on a station board; near death her own cow bell is heard; a card is made better by turning its bolts; a lost run is its ticket, punched at every stop and torn where she fell. It counts in Heat, in Cinders and in small sums of money by five.
+
+**What it leaves to others:** dice, a hand played as one set, rows and squares to stand on, a second bar of health, foes answered by a card in their own turn, a heart that beats or a red edge at low health, a silence before a boss, a hammer or a forge, a town to come home to, a story told in talk. No creature follows the pointer, and nothing is chosen for the player.

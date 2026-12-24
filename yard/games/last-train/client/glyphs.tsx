@@ -1,22 +1,34 @@
 // Last Train's glyphs (packages/shell/src/game.ts `GlyphSet`; shape.tsx `GLYPHS` names every one): each an SVG body in
-// a 24-unit box in the current colour, with its name for a tooltip and label mode. Intents, statuses, the run bar, the
-// train's counts and the chart's stops draw from it (the early slice's art unit, 2026-12-14). Drawn as the railway's
-// own signs where the thing is the railway's (a water tower, an engine shed, a semaphore for the way on), and plain
-// where it is the fight's (a hit, Block). Each title is the game's own word, short enough to read in label mode; a foe's
-// signs take theirs from foe-signs.ts.
+// a 24-unit box in the current colour, with its name for a tooltip and label mode; her card alone has its own paint.
+// Intents, statuses, the run bar, the train's counts and the chart's stops draw from it (the early slice's art unit,
+// 2026-12-14). Drawn as the railway's own signs where the thing is the railway's (a water tower, an engine shed, a
+// semaphore for the way on), and plain where it is the fight's (a hit, Block). Each title is the game's own word, short
+// enough to read in label mode; a foe's signs take theirs from foe-signs.ts.
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { UNREAD_GLYPH } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { SIGN_SAYS } from "./foe-signs.ts";
 import type { GlyphName } from "./shape.tsx";
+import { INK } from "./skin.tsx";
+import { CLOPPER_SIGN } from "./station-cuts.ts";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string, w = 2.2): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dot = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
 const ring = (x: number, y: number, r: number, w = 2.2): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
 
+/**
+ * Her blue Clopper card: money has this one sign wherever it is said (the owner, 2026-12-23), before what she has
+ * (clopper.tsx `Purse`), what a thing costs, what one pays and what a foe takes. It alone is in its own paint, in a plum
+ * edge that holds it on any ground.
+ */
+const herCard = (x: number, y: number, k: number): string => `<g transform="translate(${x} ${y}) scale(${k})">${CLOPPER_SIGN.of}<rect x="1.2" y="1.2" width="45.6" height="27.6" rx="3.6" fill="none" stroke="${INK.plumDeep}" stroke-width="2.4"/></g>`;
+
 /** A small flatcar on its two trucks, the base the train's glyphs stand on. */
 const FLATCAR = `${line("M2 15h20")}${dot(7, 18.5, 2)}${dot(17, 18.5, 2)}`;
+
+/** A cow's skull: what falls. */
+const SKULL = `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.2 1-6.8 1-7 0l-.9-4.8L6 11.5c-.6-2-.2-4 1-5Z")}${line("M6.6 7.5C4 7.5 2 6 1.8 3M17.4 7.5C20 7.5 22 6 22.2 3", 2.4)}<circle cx="9.3" cy="11" r="1.7" fill="var(--plate)"/><circle cx="14.7" cy="11" r="1.7" fill="var(--plate)"/><path d="M10.6 17.4h.1M13.3 17.4h.1" stroke="var(--plate)" stroke-width="1.6" stroke-linecap="round"/>`;
 
 /**
  * The glyphs the shell draws by its own names: a foe's intent unread (`UNREAD_GLYPH`), which this game's foes show
@@ -27,13 +39,14 @@ export const SHELL_GLYPHS: readonly string[] = [UNREAD_GLYPH];
 export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: string; readonly title: string } } = {
   // ---- the run bar and the piles ----
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
-  // The run's money is the Cash Cow's scrip: a punched ticket of the company store.
-  gold: { svg: `${line("M3 7h18v10H3zM7 7v10")}${dot(14.5, 12, 2.2)}`, title: "Money" },
+  gold: { svg: herCard(0, 4.5, 0.5), title: "Money" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   // A fitting: a hex nut on its bolt.
   relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
   // Energy is the boiler's pressure (packet section 5): a gauge with its needle up.
   energy: { svg: `${ring(12, 13, 8.5)}${line("M12 13l4.5-5.5")}${dot(12, 13, 1.8)}${line("M7 4.5l-1.5-2M17 4.5l1.5-2", 1.8)}`, title: "Energy" },
+  /** A card that comes to the hand undrawn: a fan of three, as they are held. */
+  hand: { svg: `<path d="M.7 8L5.2 5.6L6.6 19.8ZM7.3 4.6L12.8 4L8.8 18ZM15 4L23 6.4L19.3 19.4L11.2 17Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>`, title: "Hand" },
   draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
   discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
 
@@ -81,8 +94,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: SIGN_SAYS.freeze.title },
   // Turns the train round: two arrows, each after the other.
   turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: SIGN_SAYS.turn.title },
-  // Takes money: the punched ticket of the run bar, and down it goes.
-  rob: { svg: `${line("M2 4.5h14v8.5H2zM5.5 4.5V13", 2)}${dot(10.8, 8.7, 1.9)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
+  // Takes money: her card, and down it goes.
+  rob: { svg: `${herCard(0, 3, 0.35)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
   // Halves your Heat: Heat's flame, only its lower half burning.
   halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
   // Destroys the carriage it stands on: one leaning off the rail it stood on.
@@ -96,7 +109,11 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
 
   // The turn as it is laid out (ahead.tsx): one that falls, a cow's skull; the foe the carriages hit first, a sight.
-  falls: { svg: `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.2 1-6.8 1-7 0l-.9-4.8L6 11.5c-.6-2-.2-4 1-5Z")}${line("M6.6 7.5C4 7.5 2 6 1.8 3M17.4 7.5C20 7.5 22 6 22.2 3", 2.4)}<circle cx="9.3" cy="11" r="1.7" fill="var(--plate)"/><circle cx="14.7" cy="11" r="1.7" fill="var(--plate)"/><path d="M10.6 17.4h.1M13.3 17.4h.1" stroke="var(--plate)" stroke-width="1.6" stroke-linecap="round"/>`, title: "Falls" },
+  falls: { svg: SKULL, title: "Falls" },
+  // The skull behind the arrow every number to come stands behind: it acts, and then it falls.
+  "then-falls": { svg: `${fill("M.5 8.5L5 12L.5 15.5Z")}<g transform="translate(5.2 2.6) scale(.79)">${SKULL}</g>`, title: "Then it falls" },
+  // An hourglass: what is for next turn (a clock's face is the energy's gauge).
+  later: { svg: `${line("M6 2.8h12M6 21.2h12", 2.6)}${line("M7.5 3c0 5 4.5 5.4 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 5.4-4.5 9s4.5 4 4.5 9", 1.8)}${fill("M8.6 20.5c.6-2.6 2-3.4 3.4-4.6 1.4 1.2 2.8 2 3.4 4.6Z")}`, title: "Next turn" },
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
 
   // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).
@@ -107,14 +124,18 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   air: { svg: fill("M2 17C4 9 11 4.5 22 4c-1.4 2.2-3 3.6-5 4.6 1 .1 1.9.3 2.7.7-1.7 1.9-3.6 3-5.7 3.5.8.3 1.5.7 2 1.2C12.5 16.5 7 17.5 2 17Z"), title: "In the air" },
   // Pricks: a barb on its wire.
   pricks: { svg: line("M1.5 12h21M8 5.5l8 13M16 5.5l-8 13", 2.4), title: "Pricks" },
-  // Clings on: the marks of three claws.
-  clings: { svg: line("M4.5 3c0 7 1.5 12 5 17M11.5 2.5c0 7 1 12 3.5 17M18.5 3c0 6 .5 10 2 14", 2.6), title: "Clings on" },
+  // Mends its models: a hammer.
+  mends: { svg: `${fill("M5 3h9l4 3.5v2H5Z")}${line("M10 8v13.5", 3)}`, title: "Mends its models" },
+  // Two moves a turn: two horseshoes, one after the other.
+  twice: { svg: line("M3.2 19.5C1.2 15 1.4 8.5 5.8 8.5S10.4 15 8.4 19.5M13.6 13.5C11.6 9 11.8 2.5 16.2 2.5S20.8 9 18.8 13.5", 2.6), title: "Two moves a turn" },
   // Goes mad: a jaw, its teeth out.
   mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
   // Fights on: a second heart behind the first.
   then: { svg: `${line("M9 8.5C9.5 5 14.5 4 16 7c1.5-3 6-2.3 6 1.5 0 3-2 5-5 7.5", 2)}${fill("M9.5 21.5C4.5 17.5 2 15 2 12.2a3.7 3.7 0 0 1 7.5-1.1 3.7 3.7 0 0 1 7.5 1.1c0 2.8-2.5 5.3-7.5 9.3Z")}`, title: "Fights on" },
 
   // ---- the chart ----
+  // The act's chart itself, as it folds.
+  map: { svg: line("M2.5 6.5l6.3-3 6.4 3 6.3-3v14l-6.3 3-6.4-3-6.3 3ZM8.800 3.500v14M15.200 6.500v14"), title: "Map" },
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
   // The last stop of the act's line: the buffer stop at the end of the track.
   last: { svg: `${line("M2 20h20M6 20v-8h12v8M4 12h16")}${line("M9 12V8h6v4", 1.8)}`, title: "End of the line" },

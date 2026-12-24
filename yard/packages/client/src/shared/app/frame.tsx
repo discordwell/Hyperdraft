@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { BoxContext } from "../../../../shell/src/app/box.ts";
 import { FrameContext } from "../layout/phone.ts";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
-import { CLIENT_FORMS, frameOf } from "../layout/screens.ts";
+import { CLIENT_FORMS, frameOf, pastOf } from "../layout/screens.ts";
 import { Upright } from "../../run/Upright.tsx";
 import type { Past } from "../session/past.ts";
 import { useViewport } from "./viewport.ts";
@@ -19,7 +19,10 @@ import { useViewport } from "./viewport.ts";
  */
 export function useFrame(): FormResult {
   const v = useViewport();
-  return useMemo(() => frameOf({ w: v.w, h: v.h }, CLIENT_FORMS, v.insets), [v.w, v.h, v.insets]);
+  return useMemo(() => {
+    const fit = frameOf({ w: v.w, h: v.h }, CLIENT_FORMS, v.insets);
+    return fit.ok ? { ok: true, frame: { ...fit.frame, past: pastOf(fit.frame, v) } } : fit;
+  }, [v.w, v.h, v.insets]);
 }
 
 /** What each ask says: the desk's as it always was; to a phone, to turn it (the shell's words, app/App.tsx `ASK_WORDS`). */
@@ -49,8 +52,8 @@ export function AskLayer(props: { readonly ask: Ask; readonly over: boolean; rea
   );
 }
 
-/** The box, with the ask drawn over the page and never in its place. `on` is what the page listens for on it. */
-export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | null; readonly past: Past; readonly box?: Ref<HTMLDivElement>; readonly on?: HTMLAttributes<HTMLDivElement>; readonly children: ReactNode }) {
+/** The box, with the ask drawn over the page and never in its place. `on` is what the page listens for on it. `open`: the page reaches past the box to the window's edges (the title). */
+export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | null; readonly past: Past; readonly box?: Ref<HTMLDivElement>; readonly on?: HTMLAttributes<HTMLDivElement>; readonly open?: boolean; readonly children: ReactNode }) {
   const f = props.frame;
   return (
     <FrameContext.Provider value={f}>
@@ -61,7 +64,7 @@ export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | nu
           data-form={f.form ?? "desk"}
           inert={props.ask !== null}
           aria-hidden={props.ask !== null ? true : undefined}
-          style={{ ...hisStyle(hisPlaces(f.size, f.form)), position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
+          style={{ ...hisStyle(hisPlaces(f.size, f.form)), position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: props.open === true ? "visible" : "clip" }}
           onContextMenu={(e) => e.preventDefault()}
           {...props.on}
         >

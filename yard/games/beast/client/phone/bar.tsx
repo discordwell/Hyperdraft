@@ -1,166 +1,135 @@
-// The run bar on a phone held sideways (the YARD kit, beast stage 1, 2026-12-19; DESIGN 1.1, 1.2): one row 48 tall (the
-// shell's `PHONE.bar`), so every item in it is a finger's size, on every page of the run. Pure: no React, no DOM.
+// What stands along the picture's top edge on a phone held sideways (the YARD kit, beast stage 1, 2026-12-19; DESIGN 1.1,
+// 1.2): the corners of his camera's viewfinder (corners.ts, finder.tsx), one row 48 tall (the shell's `PHONE.bar`), so
+// every thing in it is a finger's size, on every page of the run. Pure: no React, no DOM.
 //
-// What the desk's bar holds (views.tsx `Bar`, fight.tsx `Fight`, dress.tsx `DRESS.bar`) and where each goes here:
-//   the dress: his face, the eye and who is watching, the thumb and the likes, the bell and the subscribed, the act as
-//     the video's chapter, the Route line under the bar. On a phone the Route line is not drawn under the bar (its 22 px
-//     are the stage's): its parts and its word stand at the head of the map drawer and in the channel's popout. The
-//     chapter (the place's name) stands in the middle while the row has room, else in those two places too. Where the
-//     row is short the face, the eye, the thumb and the bell fold into one chip, the channel: the face and who is
-//     watching, a tap opens a popout with all three counts and their words, the chapter and the Route;
-//   health, prize money, the trophies (one chip: the first one's picture and "+N"; a tap lists them all with their
-//     words), the deck, his cells, the hard rooms walked past, a forfeit owed, the map, the settings;
-//   in a fight, beast's piles and UNDO come up into the bar, as the shell's own phone bench puts them (test/bench/phone
-//     on the shell-box branch): the draw pile and the discard pile (each opens its drawer), the cards out this turn and
-//     the cards used up (each a count; folded into the discard pile's drawer where the row is short), and UNDO.
-// The fight's right-hand items stand at fixed places (`fightBarSlots`), so the fight's layout knows where its piles and
-// UNDO are without knowing what the left side holds.
+// At its left, from the corner: the red light and REC, the tape's counter with his money, the stack of tapes that is his
+// deck; then what the run holds now: the trophies (one chip: the first one's picture and "+N"; a tap lists them all with
+// their words), the hard rooms walked past, a forfeit owed, who is watching (a tap says all three counts of
+// his channel), the run's deal, and that the browser keeps no save. At its right the battery, which is his health; before
+// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. The act's place and the Route
+// stand at the head of the map's drawer: no room is theirs here.
+// The right side stands at fixed places (`rightCorner`), so the fight's layout knows where UNDO is. The fight's piles
+// stand by the hand they feed (phone/fight.tsx).
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Page, Part, PartKind } from "./rect.tsx";
 import { BAR_H, SIDE, TAP, part } from "./rect.tsx";
 
 /**
- * Each item's width on a phone: its glyph (18), its number in the bar's display digits at 14 px, its padding; a finger's
- * width at least. Health holds "100/100", prize money four digits, the counts two. The channel is his face and who is
- * watching ("1324"); the subscribed carries its one word. The chapter is the place alone ("The Deep Cells").
+ * Each thing's width on a phone: its glyph (18), its number in the bar's display digits at 14 px, its padding. The money
+ * holds four digits; who is watching four ("1324"); a run's deck counts his free cards too ("22/25", "28 +3": bag.tsx).
  */
 export const BAR_ITEM = {
-  face: 36,
-  watching: 74,
-  liked: 56,
-  subscribed: 152,
-  channel: 96,
-  chapter: 150,
-  health: 100,
-  prize: 74,
+  rec: 52,
+  /** The red light alone, its word folded away. */
+  light: 14,
+  prize: 80,
+  deck: 72,
+  bag: 90,
   trophies: 60,
-  deck: 56,
-  /** Between fights the deck's item counts his free cards too ("22/25", "28 +3": bag.tsx `bagCount`). */
-  bag: 72,
-  cells: 56,
   behind: 48,
   owed: 56,
-  ahead: 56,
+  watching: 62,
+  likes: 50,
+  subscribed: 50,
+  variant: TAP,
+  unsaved: 104,
+  undo: 56,
+  cells: 56,
   map: TAP,
-  variant: 52,
-  draw: 56,
-  discard: 56,
-  out: 48,
-  used: 56,
-  undo: 60,
+  rules: TAP,
   settings: TAP,
+  /** The battery and its nub. */
+  health: 160,
 } as const;
 export const BAR_GAP = 4;
+/** The battery's nub, at its right. */
+export const NUB = 9;
 
-/** What the bar holds at the moment. */
+/** What stands there at the moment. */
 export type BarNeeds = {
-  /** The fight's bar (its piles and UNDO), or a page's between fights (health, his cells, a forfeit owed). */
+  /** A fight's (UNDO), or a page's between fights (his cells, a forfeit owed). */
   readonly fight: boolean;
   readonly trophies: number;
   /** Hard rooms walked past, a forfeit owed, his cells: drawn only while there are some. */
   readonly behind: boolean;
   readonly owed: boolean;
   /** Bars a won dare puts up in the next fight. Absent: none. */
-  readonly ahead?: boolean;
   readonly cells: boolean;
   readonly map: boolean;
-  /** In a fight: cards out this turn, cards used up. */
-  readonly out: boolean;
-  readonly used: boolean;
   /** The run's variant's mark (the shell's `VariantMark`). */
   readonly variant: boolean;
-  /** Whether the place's name stands in the bar: a page of the run in the dress. */
-  readonly chapter: boolean;
+  /** The browser keeps no save, which stands there while it does not. Absent: it keeps it. */
+  readonly unsaved?: boolean;
 };
 
 /**
- * The folds the bar makes, in order, while its row is wider than the box: the chapter goes (to the map drawer's head
- * and the channel's popout); the dress folds into the channel; the cards out and used up fold into the discard pile's
- * drawer; the hard rooms walked past become a mark on the map's item (said at the head of the map drawer); a forfeit
- * owed becomes a mark on health (said in its popout); the variant's mark goes into the channel's popout.
+ * What gives way, in order, while the row is wider than the picture: who subscribed and the likes, which the watchers' own
+ * words say then; REC's word (its light stays); who is watching, which changes nothing in a run; the deal's mark; the hard
+ * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; last, on
+ * the narrowest, that the browser keeps no save.
  */
-export const FOLDS = ["chapter", "dress", "piles", "behind", "owed", "variant"] as const;
+export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "unsaved"] as const;
 export type Fold = (typeof FOLDS)[number];
 
-type Item = { readonly name: string; readonly w: number; readonly kind: PartKind; readonly px?: number };
+type Name = keyof typeof BAR_ITEM;
+type Item = { readonly name: Name; readonly kind: PartKind };
+const item = (name: Name, kind: PartKind = "explain"): Item => ({ name, kind });
+/** The width a row of things takes with its gaps. */
+const span = (xs: readonly Item[]): number => xs.reduce((a, x) => a + BAR_ITEM[x.name] + BAR_GAP, 0);
 
-const item = (name: keyof typeof BAR_ITEM, kind: PartKind = "explain"): Item => ({ name, w: BAR_ITEM[name], kind, px: 13 });
-
-/** The fight's right-hand items, from the bar's right edge: settings, map, deck, UNDO, the discard pile, the draw pile. */
-const FIGHT_RIGHT: readonly Item[] = [item("draw", "control"), item("discard", "control"), item("undo", "control"), item("deck", "control"), item("map", "control"), item("settings", "control")];
-
-/** The width a row of items takes with its gaps. */
-const span = (xs: readonly Item[]): number => xs.reduce((a, x) => a + x.w, 0) + Math.max(0, xs.length - 1) * BAR_GAP;
-
-/** Where each of the fight's right-hand items stands in a bar `w` wide: the same whatever the left side holds. */
-export function fightBarSlots(w: number): { readonly draw: Rect; readonly discard: Rect; readonly undo: Rect; readonly deck: Rect; readonly map: Rect; readonly settings: Rect } {
-  let x = w - SIDE - span(FIGHT_RIGHT);
-  const at: Record<string, Rect> = {};
-  for (const it of FIGHT_RIGHT) {
-    at[it.name] = { x, y: 0, w: it.w, h: BAR_H };
-    x += it.w + BAR_GAP;
-  }
-  return { draw: at["draw"]!, discard: at["discard"]!, undo: at["undo"]!, deck: at["deck"]!, map: at["map"]!, settings: at["settings"]! };
-}
-
-/** The items of the bar's two sides before any fold, the dress first, as the desk orders them. */
-function itemsOf(need: BarNeeds, folds: ReadonlySet<Fold>): { readonly left: readonly Item[]; readonly middle: Item | null; readonly right: readonly Item[] } {
-  const left: Item[] = folds.has("dress") ? [item("channel")] : [{ name: "face", w: BAR_ITEM.face, kind: "picture" }, item("watching"), item("liked"), item("subscribed")];
-  if (!need.fight) left.push(item("health"));
-  left.push(item("prize"));
-  if (need.trophies > 0) left.push(item("trophies"));
-  if (need.behind && !folds.has("behind")) left.push(item("behind"));
-  if (need.fight && need.out && !folds.has("piles")) left.push(item("out"));
-  if (need.fight && need.used && !folds.has("piles")) left.push(item("used"));
-  if (!need.fight && need.owed && !folds.has("owed")) left.push(item("owed"));
-  if (!need.fight && need.ahead === true && !folds.has("owed")) left.push(item("ahead"));
-  if (need.variant && !folds.has("variant")) left.push(item("variant"));
-  const middle = need.chapter && !folds.has("chapter") ? { name: "chapter", w: BAR_ITEM.chapter, kind: "words" as const, px: 13 } : null;
-  const right: Item[] = need.fight ? [...FIGHT_RIGHT] : [...(need.cells ? [item("cells")] : []), { ...item("bag", "control"), name: "deck" }, ...(need.map ? [item("map", "control")] : []), item("settings", "control")];
-  if (need.fight && !need.map) right.splice(right.findIndex((x) => x.name === "map"), 1);
-  return { left, middle, right };
-}
-
-/**
- * The run bar on a phone: its items left and right as the desk's bar orders them, the chapter between, folded (`FOLDS`)
- * until the row stands inside the box. `folds` names the folds made. A fight's right-hand items stand where
- * `fightBarSlots` puts them (a fight without the map keeps its slot empty, so nothing moves when it comes).
- */
-export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: readonly Fold[] } {
-  const room = size.w - 2 * SIDE;
-  const made = new Set<Fold>();
-  const fits = (): boolean => {
-    const { left, middle, right } = itemsOf(need, made);
-    const all = [...left, ...(middle === null ? [] : [middle]), ...(need.fight ? FIGHT_RIGHT : right)];
-    return span(all) + 2 * BAR_GAP <= room;
+/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds; `first` is UNDO's or the cells' place. */
+export function rightCorner(w: number): { readonly first: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
+  let x = w - SIDE;
+  const next = (width: number): Rect => {
+    x -= width;
+    const r = { x, y: 0, w: width, h: BAR_H };
+    x -= BAR_GAP;
+    return r;
   };
+  const health = next(BAR_ITEM.health), settings = next(TAP), rules = next(TAP), map = next(TAP);
+  return { first: next(BAR_ITEM.undo), map, rules, settings, health };
+}
+
+/** The left side's things after `folds`, from the corner on. */
+function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
+  const stands = (there: boolean, name: Name & Fold, kind: PartKind = "explain"): Item[] => (there && !folds.has(name) ? [item(name, kind)] : []);
+  return [
+    item(folds.has("rec") ? "light" : "rec", "picture"),
+    item("prize"),
+    item(need.fight ? "deck" : "bag", "control"),
+    ...(need.trophies > 0 ? [item("trophies")] : []),
+    ...stands(need.behind, "behind"),
+    ...stands(!need.fight && need.owed, "owed"),
+    ...stands(true, "watching"),
+    ...stands(true, "likes"),
+    ...stands(true, "subscribed"),
+    ...stands(need.variant, "variant"),
+    ...stands(need.unsaved === true, "unsaved", "words"),
+  ];
+}
+
+/** The row along the top edge, folded (`FOLDS`) until it stands inside the picture; `folds` names what gave way. */
+export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: readonly Fold[] } {
+  const right = rightCorner(size.w);
+  const first = need.fight || need.cells;
+  const room = (first ? right.first : need.map ? right.map : right.rules).x - BAR_GAP - SIDE;
+  const made = new Set<Fold>();
   for (const f of FOLDS) {
-    if (fits()) break;
+    if (span(leftOf(need, made)) <= room) break;
     made.add(f);
   }
-  const { left, middle, right } = itemsOf(need, made);
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
+  const stand = (name: string, kind: PartKind, r: Rect): void => void parts.push(part(name, kind, r, { in: "bar", ...(kind === "picture" ? {} : { px: 13 }) }));
   let x = SIDE;
-  for (const it of left) {
-    parts.push(part(it.name, it.kind, { x, y: 0, w: it.w, h: BAR_H }, { in: "bar", ...(it.px === undefined ? {} : { px: it.px }) }));
-    x += it.w + BAR_GAP;
+  for (const it of leftOf(need, made)) {
+    stand(it.name === "bag" ? "deck" : it.name === "light" ? "rec" : it.name, it.kind, { x, y: 0, w: BAR_ITEM[it.name], h: BAR_H });
+    x += BAR_ITEM[it.name] + BAR_GAP;
   }
-  const leftEnd = x;
-  if (need.fight) {
-    const at = fightBarSlots(size.w);
-    for (const it of right) parts.push(part(it.name, it.kind, at[it.name as keyof typeof at], { in: "bar", px: 13 }));
-  } else {
-    x = size.w - SIDE - span(right);
-    for (const it of right) {
-      parts.push(part(it.name, it.kind, { x, y: 0, w: it.w, h: BAR_H }, { in: "bar", ...(it.px === undefined ? {} : { px: it.px }) }));
-      x += it.w + BAR_GAP;
-    }
-  }
-  if (middle !== null) {
-    const rightStart = Math.min(...parts.filter((p) => p.in === "bar" && p.r.x >= leftEnd).map((p) => p.r.x));
-    const w = Math.min(middle.w + 40, rightStart - BAR_GAP - leftEnd);
-    parts.push(part("chapter", "words", { x: leftEnd + Math.max(0, (rightStart - BAR_GAP - leftEnd - w) / 2), y: 0, w, h: BAR_H }, { in: "bar", px: 13 }));
-  }
+  if (first) stand(need.fight ? "undo" : "cells", need.fight ? "control" : "explain", right.first);
+  if (need.map) stand("map", "control", right.map);
+  stand("rules", "control", right.rules);
+  stand("settings", "control", right.settings);
+  stand("health", "explain", right.health);
   return { size, parts, folds: FOLDS.filter((f) => made.has(f)) };
 }

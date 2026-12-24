@@ -8,7 +8,7 @@ import { counted, shareForEach, shareSaid, withCows } from "../face.ts";
 import type { Family, Part, Saying } from "../rows.ts";
 import { giveBlock } from "../run.ts";
 import { sideOf } from "../side.ts";
-import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach } from "../say.ts";
+import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach, times } from "../say.ts";
 import { foesOf, targetOf } from "../strike.ts";
 import { tallyRow } from "../table.ts";
 import { FLAGGED, MEANS, PRICE, RATTLED, STRENGTH } from "../worth.ts";
@@ -60,10 +60,10 @@ function ofItsFoe(ctx: TrainCtx, d: Doing, is: (foe: number) => boolean): number
 
 /** The carriages kept safe, by number where the card stands on the train. */
 function safeSays(a: HoldOf<"safe">, w: Saying): string {
-  if (a.who === "all") return "no carriage can be destroyed or climbed aboard";
-  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be destroyed or climbed aboard`;
+  if (a.who === "all") return "no carriage can be destroyed or boarded";
+  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be destroyed or boarded`;
   const f = reach(a.who, w.place);
-  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be destroyed or climbed aboard`;
+  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be destroyed or boarded`;
 }
 
 /** The damage of a typical turn of the foes'. */
@@ -75,7 +75,7 @@ const turnsOf = (a: { readonly till?: Till }): number => (a.till === "fight" ? 3
 
 export const GUARD: Family<
   "block" | "flag" | "rattle" | "strength" | "throwOff",
-  "block" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
+  "block" | "blockLeft" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
   "stopped" | "foeHits" | "struck" | "boarded" | "felled",
   "noSmoke" | "moreBlock" | "keepBlock" | "blockToHeat" | "noHits" | "softer" | "takesAll" | "holds" | "carHolds" | "decoy" | "saves" | "safe" | "seeTwo"
 > = {
@@ -87,7 +87,7 @@ export const GUARD: Family<
         if (a.equal === undefined) return counted(c, w, (n) => `gain ${n} Block`);
         const each = shareForEach(a.equal);
         // A cow aboard adds once to a share, however many are counted, so what it adds is said after them.
-        return clause(`${each === null ? `gain Block equal to ${shareSaid(a.equal)}` : `gain ${each.n} Block for each ${each.each}`}${c.n === 0 ? "" : `, and ${c.n} more`}`);
+        return clause(`${each === null ? `gain Block equal to ${shareSaid(a.equal)}` : `gain ${each.n} Block for each ${each.each}`}${c.n === 0 ? "" : `, plus ${c.n}`}`);
       },
       worth: (a, v) => (v.count(a) + (a.equal === undefined ? 0 : (tallyRow(a.equal.of).mean * a.equal.bps) / 10000)) * PRICE.block,
     },
@@ -116,6 +116,16 @@ export const GUARD: Family<
   },
   tallies: {
     block: { reads: (ctx) => ctx.port.block(), each: "Block you have", many: "Block you have", whole: "your Block", asks: (least) => `if you have ${least} Block or more`, mean: MEANS.block, grows: SCALE_COUNTS.block },
+    // Past the turn it is of nothing is left of it.
+    blockLeft: {
+      reads: (ctx) => (ctx.s.fight.blockLeft?.turn === ctx.port.turn() ? ctx.s.fight.blockLeft.n : 0),
+      each: "Block you still had as your turn started",
+      many: "Block you still had as your turn started",
+      asks: (least) => (least === 1 ? "if you still have Block" : `if you still have ${least} Block or more`),
+      mean: 2,
+      found: 0.4,
+      grows: SCALE_COUNTS.block,
+    },
     named: {
       reads: (ctx) => carsNamed(ctx.port).length,
       // Regression (a player's run, 2026-12-22): "a carriage a foe's intent names this turn", which nobody would say.
@@ -128,7 +138,7 @@ export const GUARD: Family<
     },
     blockCars: {
       reads: (ctx) => Object.values(ctx.s.run.blockBy).filter((n) => n > 0).length,
-      each: { played: "carriage that gained you Block in the last pass", coupled: "carriage that has gained you Block this pass" },
+      each: { played: "carriage that gained you Block in the last pass", coupled: "carriage that gained you Block this pass" },
       asks: (least, face) => `if ${least === 1 ? "a carriage" : `${numberWord(least)} carriages`} ${face === "played" ? "gained you Block in the last pass" : `${least === 1 ? "has" : "have"} gained you Block this pass`}`,
       mean: 1.5,
       grows: SCALE_COUNTS.walls,
@@ -171,10 +181,10 @@ export const GUARD: Family<
       },
       worth: (a) => (Math.min(a.n ?? Infinity, MEANS.block) / 2) * PRICE.block * turnsOf(a),
     },
-    blockToHeat: { stack: "most", says: (a) => alone(`${until(a)}Block you still have as your turn starts becomes Heat${a.n === 1 ? "" : `, ${a.n} for each`}`), worth: (a) => a.n * 2 * PRICE.heat * turnsOf(a) },
+    blockToHeat: { stack: "most", says: (a) => alone(`${until(a)}each Block you still have as your turn starts becomes ${a.n} Heat`), worth: (a) => a.n * 2 * PRICE.heat * turnsOf(a) },
     noHits: { stack: "any", says: (a) => alone(`${until(a)}foes' hits deal nothing`), worth: (a) => HITS * PRICE.block * turnsOf(a) },
     softer: { stack: "add", says: (a) => alone(`${until(a)}the foes' first hit each turn deals ${a.n} less`), worth: (a) => a.n * PRICE.block * turnsOf(a) },
-    takesAll: { stack: "any", says: (a) => alone(`the hit that destroys this carriage goes no further, however hard${a.to === "hand" ? ", and you get this card back" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
+    takesAll: { stack: "any", says: (a) => alone(`the hit that destroys this carriage goes no further${a.to === "hand" ? ", and you get this card back" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
     // Each is asked of its own carriage alone.
     holds: { stack: "most", says: (a) => alone(`it isn't destroyed until it has taken ${a.n} damage`), worth: (a) => (a.n / 10) * PRICE.block },
     carHolds: { stack: "most", says: (a, w) => alone(`${until(a)}a carriage takes up to ${a.n} of a hit, not ${w.t.hold}`), worth: (a) => (a.n / 10) * PRICE.block * turnsOf(a) },
@@ -182,8 +192,8 @@ export const GUARD: Family<
     saves: {
       stack: "any",
       says: (a) => {
-        const often = a.first === undefined ? "" : `${a.first === 1 ? "once" : `${numberWord(a.first)} times`} a ${a.inFight === true ? "fight" : "turn"}, `;
-        return alone(`${often}a hit that gets past your Block destroys this carriage instead, and ${a.rest === true ? "hits deal nothing until your next turn" : "deals nothing"}`);
+        const often = a.first === undefined ? "" : `${a.first === 1 ? "once" : times(a.first)} a ${a.inFight === true ? "fight" : "turn"}, `;
+        return alone(`${often}a hit that gets past your Block destroys this carriage ${a.rest === true ? "instead, and hits deal nothing until your next turn" : "and does nothing else"}`);
       },
       worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
     },

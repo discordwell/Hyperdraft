@@ -8,10 +8,13 @@ import type { Act, Aimed, Gait, Knock, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { lay, learn, reachOf } from "./ground.ts";
 import type { Footing, Lighting } from "./keyed.ts";
 import { paintedTexture } from "./painted-texture.ts";
+import { rehearsal } from "./rehearsal.ts";
+import { askAll, holdShaders } from "./shaders.ts";
 import { isShared, join, leave } from "./shared.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
@@ -82,7 +85,7 @@ export interface Cast {
   /** It answers a blow with its own body: the shell shoves it, and leaves its lean, its hop and its turn to it (`Told.struck`). */
   readonly answers?:true;
   /** It watches the one it faces: the shell tells it of their moves (`Told.saw`). */
-  readonly watches?:true;
+  readonly watchful?:true;
   /** `false`: its blows trail no light and none grows behind it for them. Absent: they do. */
   readonly trails?:false;
   /**
@@ -116,6 +119,8 @@ export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
   /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
   makeShots?():Shots;
+  /** One thing of each kind its figures bring in later (a blow's star, its sparks): never seen, and drawn once beforehand (rehearsal.ts), so that the first of them holds no fight up. */
+  makeAhead?():THREE.Object3D;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller, darker and further up the ground, so none goes through another; and of two who stand close the right one is before the left. */
   clears?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
@@ -397,7 +402,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watchful: model.watchful, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -452,11 +457,9 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
 /** The lamp a fight at this place stands in. */
 export const litAt = (style:Cinema, backdrop:string):Lighting|undefined => typeof style.lit === "function" ? style.lit(backdrop) : style.lit;
 
-export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
-  renderer.autoClear = false;
-  // See-through for the sake of `front` alone: over what it is cleared to it looks as it does with no way through.
-  if (style.over !== true && style.front !== undefined) canvas.style.background = renderer.getClearColor(new THREE.Color()).getStyle();
+/** A place and those in it, drawn on a canvas of its own, or on one that outlives it (`Easel`): that one is as it was when this is gone, but for the shaders, which stay linked. */
+export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:string, title=false) {
+  const {canvas,renderer} = "renderer" in on ? on : easel(on,style);
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);
@@ -479,10 +482,16 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   actors.add(motes);
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
+  const ahead = title ? undefined : style.makeAhead?.();
+  if (ahead) {
+    ahead.visible = false;
+    actors.add(ahead);
+  }
+  const unseen = title ? undefined : rehearsal(renderer,actors,camera);
   const cast = new Map<string,ReturnType<typeof actor>>();
   // The stage is a user of whatever its figures share, so the next of a kind finds it on the graphics card.
   const shared = new Set<{ dispose(): void }>();
-  let width = 0, height = 0;
+  let width = 0, height = 0, own: Size = [1,1];
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
@@ -495,10 +504,12 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
-    renderer.setSize(width,height,false);
+    // On a canvas that has this size already it would be taken for another, and the page would wait for the graphics card.
+    if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
     seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
@@ -514,24 +525,31 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }
   // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
   const BEHIND = .45;
-  /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
-  function look(part: Rect | null, w:number, h:number) {
+  /**
+   * Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it; `on` its way there `from` another
+   * part, 0 to 1, what of the place goes on `under` its foot, and how much less than them the place comes nearer.
+   */
+  function look(part: Rect | null, w:number, h:number, on = 1, under = 0, behind = BEHIND, from:Rect = {x:0,y:0,w,h:h+under}) {
     if (part === null) {
       if (camera.view?.enabled) uncut();
       return;
     }
-    const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
-    // Of the place, what stands behind them, and never past its edge.
-    const x = Math.min(w - wide,Math.max(0,part.x + (part.w - wide) / 2)), y = Math.min(h - tall,Math.max(0,part.y + (part.h - tall) / 2));
-    camera.setViewOffset(w,h,part.x,part.y,part.w,part.h);
-    seaCamera.setViewOffset(w,h,x,y,wide,tall);
+    // Of the place, what stands behind them, in their picture's own shape, and never past its edge.
+    const tall = Math.min(h + under,w * part.h / part.w,part.h + (h - part.h) * behind), wide = tall * part.w / part.h;
+    const x = Math.min(w - wide,Math.max(0,part.x + (part.w - wide) / 2)), y = Math.min(h + under - tall,Math.max(0,part.y + (part.h - tall) / 2));
+    const way = (was:number, cut:number) => was + (cut - was) * on;
+    camera.setViewOffset(w,h,way(from.x,part.x),way(from.y,part.y),way(from.w,part.w),way(from.h,part.h));
+    seaCamera.setViewOffset(w,h,way(from.x,x),way(from.y,y),way(from.w,wide),way(from.h,tall));
   }
   const seen = new Set<string>();
+  /** Whether something stands here whose shaders have not been asked for. */
+  let unasked = true;
   function stand(id:string, key:string) {
     const figure = actor(key,style,keyed !== undefined);
     for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
     actors.add(figure.group);
     cast.set(id,figure);
+    unasked = true;
     return figure;
   }
   /** The figure standing as `id`, built where there is none of that `key` yet. */
@@ -622,7 +640,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const strikes = (id:string) => cast.get(id)?.strikes ?? false;
   /** Whether it answers a blow with its own body. */
   const answers = (id:string) => cast.get(id)?.answers ?? false;
-  const watches = (id:string) => cast.get(id)?.watches ?? false;
+  const watches = (id:string) => cast.get(id)?.watchful ?? false;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
@@ -684,11 +702,20 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     positions.needsUpdate = true;
     const figures = [...cast.values()], faint = figures.filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha}));
-    if (keyed) {
-      for (const {halo} of figures) halo.material.opacity *= keyed.glow;
-      keyed.lay(figures);
-      keyed.shadows(faint.length > 0 || style.front != null);
+    if (keyed) for (const {halo} of figures) halo.material.opacity *= keyed.glow;
+    keyed?.lay(figures);
+    const asks = unasked;
+    unasked = false;
+    if (asks) askAll(renderer,[sky,seaCamera]);
+    keyed?.figures(true);
+    if (asks) {
+      askAll(renderer,[actors,camera]);
+      unseen?.cast();
     }
+    // Before the lamp's shadows are asked for: whoever is drawn alone here would stand alone in them.
+    unseen?.next();
+    keyed?.figures(false);
+    keyed?.shadows(faint.length > 0 || style.front != null);
     drawFront();
     renderer.clear();
     renderer.render(sky,seaCamera);
@@ -696,6 +723,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     keyed?.figures(true);
     drawFaint(renderer,actors,camera,faint);
     keyed?.figures(false);
+    holdShaders(renderer);
   }
   /** When the figure standing as `id` knocks on the ground as it goes down, where it falls by itself, else null; `back`: where it will be up again from it. */
   const falls = (id:string,back=false) => { const one = cast.get(id); return ((back ? one?.fallsBack : undefined) ?? one?.falls)?.knocks ?? null; };
@@ -726,14 +754,17 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
     release(sky);
     for (const resource of shared) if (leave(resource)) resource.dispose();
     keyed?.destroy();
+    if (on !== canvas) return;
     renderer.dispose();
+    // Off the page it would keep its picture until the browser clears up, and on a phone that is much (measured 2026-12-23).
+    canvas.width = canvas.height = 1;
   }};
 }
 

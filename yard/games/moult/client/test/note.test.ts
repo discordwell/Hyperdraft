@@ -26,7 +26,7 @@ import { fights } from "./fights.ts";
 /** So much of her is the ends of her hair. */
 const HAIR = 10;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const CARDS = { five: ["Cut", "Plate", "Plate", "Crusher", "Grit in the Joint"], ten: ["All Four at Once+", "All Four at Once", "Crusher+", "Crusher", "The Arm as Well", "Plate+", "Cut", "Cut+", "Rather the Arm+", "Crab's Eyes"] };
+const CARDS = { five: ["Cut", "Plate", "Plate", "Crusher", "Grit in the Joint"], ten: ["All Four at Once+", "All Four at Once", "Crusher+", "Crusher", "The Arm as Well", "Plate+", "Cut", "Cut+", "Rather the Arm+", "Another One Under It"] };
 const TEXT = { five: "Deal 14 damage.", ten: "Every hit that would take health off you this turn takes a limb instead, while you have one to spare." };
 
 /** What of the hand is read, on the desk: all of an entry but its picture. */

@@ -6,6 +6,10 @@
 // and 30. The hard ones and the boss cost half as much again and took 8 turns until 2026-12-23: a run lost in Act 1 was lost
 // there, slowly, behind a train still small (players, whole runs on Hard). Nearly every move makes its foe stronger, so that
 // sitting a fight out behind Block loses it (test/waiting.test.ts).
+//
+// On 2026-12-24 the hard ones lost a fifth to two fifths of their health and seven of the plain ones' foes a fifth, and most of
+// those hit 1 or 2 harder: a player who covers herself first was asked nothing more by turn 5, and the fight went on for as long
+// again (23 kept trains, players/whole.ts --guards; `quiet` there). Strength that climbs faster changed none of that.
 
 import type { FoeRow, FoeRows } from "./rows.ts";
 import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
@@ -16,12 +20,11 @@ import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
  */
 const hand = (climb: string, end: "front" | "rear") =>
   ({
-    name: "Brand Hand", role: "regular", hp: 28, data: { at: "aboard" },
-    cycle: [move(climb, "fist", [word(`board:${end}`), hit(3)], 1), move("Iron It Out", "flame", [onCar(6, "car:mine")], 1), move("Lend a Hand", "fist", [hit(6)], 1)],
+    name: "Brand Hand", role: "regular", hp: 22, data: { at: "aboard" },
+    cycle: [move(climb, "fist", [word(`board:${end}`), hit(4)], 1), move("Iron It Out", "flame", [onCar(7, "car:mine")], 1), move("Lend a Hand", "fist", [hit(7)], 1)],
   }) as const satisfies FoeRow;
 
 const JUMP = move("Jump the New One", "fist", [word("board:newest"), hit(4)], 1);
-const SPOT_CHECK = move("Spot Check", null, [word("board:front")], 1);
 
 export const ACT1_FOES = {
   // The Drag comes on his second move, once there is a train to slow. Drawn at 58; 6, 5, 10.
@@ -35,10 +38,10 @@ export const ACT1_FOES = {
   // the back every turn. Regression: a dog bit the back carriage on turn 1, so whatever was laid was gone at once, and the
   // best way to play the fight was to throw it a card a turn and have no train (players/opening.ts measures it).
   heeler: {
-    name: "Heeler", role: "regular", hp: 38, data: { at: "alongside" },
-    waits: move("Snap", "bite", [hit(10)], 1),
+    name: "Heeler", role: "regular", hp: 30, data: { at: "alongside" },
+    waits: move("Snap", "bite", [hit(11)], 1),
     first: move("Catch Up", null, [], 1),
-    cycle: [move("Nip the Heels", "bite", [onCar(10, "car:rear")], 1), move("Snap", "bite", [hit(10)], 1)],
+    cycle: [move("Nip the Heels", "bite", [onCar(11, "car:rear")], 1), move("Snap", "bite", [hit(11)], 1)],
   },
   // One climbs onto each end of the train and stops the carriage there: the two are one kind but for the end (`hand`).
   brand_hand: hand("Climb On in Front", "front"),
@@ -58,50 +61,52 @@ export const ACT1_FOES = {
   },
   // Drawn at 27; 3, 8, 6.
   cow_tipper: {
-    name: "Cow Tipper", role: "regular", hp: 33, data: { at: "aboard" },
-    cycle: [move("Lean On It", "fist", [word("board:middle"), hit(3)], 1), move("Push Comes to Shove", "fist", [hit(8)], 1), move("Leave a Tip", "fist", [word("tip"), hit(6)], 1)],
+    name: "Cow Tipper", role: "regular", hp: 26, data: { at: "aboard" },
+    cycle: [move("Lean On It", "fist", [word("board:middle"), hit(4)], 1), move("Push Comes to Shove", "fist", [hit(9)], 1), move("Leave a Tip", "fist", [word("tip"), hit(7)], 1)],
   },
   // Drawn at 58; 5, 3, 9.
   notice_imp: {
-    name: "Notice Imp", role: "regular", hp: 62, data: { at: "aboard" },
-    first: move("Post a Notice", "reach", [word("board:third"), hit(7)]),
-    cycle: [move("Bill by the Carriage", "reach", [word("bill", 3), hit(3)], 1), move("Final Notice", "reach", [hit(14)], 2)],
+    name: "Notice Man", role: "regular", hp: 50, data: { at: "aboard" },
+    first: move("Post a Notice", "reach", [word("board:third"), hit(8)]),
+    cycle: [move("Bill by the Carriage", "reach", [word("bill", 3), hit(4)], 1), move("Final Notice", "reach", [hit(15)], 2)],
   },
-  // As drawn.
+  // Drawn at 27; 5, 9.
   gandy_dancer: {
-    name: "Gandy Dancer", role: "regular", hp: 27, data: { at: "ahead" },
-    cycle: [move("Cut In", "club", [drag(1), hit(5)]), move("Dip", "club", [hit(9)]), move("Pick Up the Tempo", null, [everyFoe(1), block(5)])],
+    name: "Gandy Dancer", role: "regular", hp: 22, data: { at: "ahead" },
+    cycle: [move("Cut In", "club", [drag(1), hit(6)]), move("Dip", "club", [hit(10)]), move("Pick Up the Tempo", null, [everyFoe(1), block(5)])],
   },
   // The clowns stand in the way of the rider, and duck together: first, so that they hit on the turn he goes for a carriage.
   // Drawn at 15; 3, the hit first.
   rodeo_clown: {
-    name: "Rodeo Clown", role: "regular", hp: 15, data: { at: "alongside", inWay: true }, apart: 0,
-    cycle: [move("Barrel of Laughs", null, [block(6)]), move("Slapstick", "club", [hit(4)])],
+    name: "Rodeo Clown", role: "regular", hp: 12, data: { at: "alongside", inWay: true }, apart: 0,
+    cycle: [move("Barrel of Laughs", null, [block(6)]), move("Slapstick", "club", [hit(5)])],
   },
   // Drawn at 36; 8, 10.
   bronc_rider: {
-    name: "Bronc Rider", role: "regular", hp: 42, data: { at: "alongside" },
+    name: "Bronc Rider", role: "regular", hp: 34, data: { at: "alongside" },
     cycle: [move("Eight Seconds", "club", [hit(12)], 2), move("Break the Wild One", "club", [onCar(10, "car:hardest")], 1)],
   },
-  // He climbs back onto the front carriage each time round, so what stands there matters all fight. Drawn at 100, climbing on
-  // once; 13, 15.
+  // He climbs back onto the front carriage each time round, so what stands there matters all fight: under 80 health he falls
+  // before that costs anything (test/foes/act1.test.ts). He hits as he climbs back on: until 2026-12-24 one turn in three
+  // cost nothing. Drawn at 100, climbing on once; 13, 15.
   brand_inspector: {
-    name: "The Brand Inspector", role: "elite", hp: 100, data: { at: "aboard" },
-    first: SPOT_CHECK,
-    cycle: [move("Hot Iron", "flame", [hit(19)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1), SPOT_CHECK],
+    name: "The Brand Inspector", role: "elite", hp: 80, data: { at: "aboard" },
+    first: move("Spot Check", null, [word("board:front")], 1),
+    cycle: [move("Hot Iron", "flame", [hit(21)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1), move("Second Look", "flame", [word("board:front"), hit(8)], 1)],
   },
   // One Fence Rider beside him at a time: with one there his whistle is a hit. The one he calls falls to a hit or two: with a
   // whole Rider's health each, they were most of the fight. Drawn at 86; 8, 11 on each end, 14 and 6.
   ramrod: {
-    name: "The Ramrod", role: "elite", hp: 80, data: { at: "alongside", calls: { foe: "fence_rider", hp: 12 } },
+    name: "The Ramrod", role: "elite", hp: 58, data: { at: "alongside", calls: { foe: "fence_rider", hp: 12 } },
     cycle: [move("Sit Up Straight", "club", [block(5), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
   },
-  // Its big one comes every third turn, to the timetable, and is most of what it does: under 108 health it falls before the second
-  // one, and there is nothing to hold Block for (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22. The big one was 25 until
-  // 2026-12-23: the fight still took 25 health in 8 turns (players, whole runs on Hard), more than the other two hard ones.
+  // Its big one comes every third turn, to the timetable, and is most of what it does. Until 2026-12-24 only that one made it
+  // stronger, and a train that stood sat the fight out for 15 turns. At this health it falls about as the second big one
+  // comes, so holding Block for that is worth a card; from 82 on each card held made the fight a turn longer, and was worth
+  // nothing (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22.
   milk_train: {
-    name: "The Milk Train", role: "elite", hp: 108, data: { at: "ahead" },
-    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)]), move("Skim", "club", [hit(7), block(6)]), move("Express Delivery", "water", [hit(22)], 1)],
+    name: "The Milk Train", role: "elite", hp: 66, data: { at: "ahead" },
+    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)], 1), move("Skim", "club", [hit(6), block(4)], 1), move("Express Delivery", "water", [hit(20)], 1)],
   },
   // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card). Drawn at 140.
   hangman: {
@@ -110,6 +115,6 @@ export const ACT1_FOES = {
   },
   hook_car: {
     name: "Hook Car", role: "boss", hp: 32, data: { at: "alongside", role: "hook" },
-    cycle: [move("Hook the Back Carriage", null, [word("hook")]), move("Swing at the Cab", "hook", [hit(6)])],
+    cycle: [move("Hook the Back Carriage", null, [word("hook:rear")]), move("Swing at the Cab", "hook", [hit(6)])],
   },
 } as const satisfies FoeRows;

@@ -5,6 +5,7 @@
 // land blurs, holds it while the cars run, and settles again. A long train is heavy: it takes longer to gather and longer
 // to settle, and each car feels the pull after the one before it (`rushAt`).
 
+import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { CRUISE, HARD, RUN } from "./parts.ts";
 
 /** Ms to gather a highball's speed and to lose it again, for a train of no cars, and what each car adds. */
@@ -14,8 +15,24 @@ const SETTLE = { ms: 1500, car: 90 } as const;
 const HOLD_MS = 900;
 const RUN_UP = 260;
 const RUN_DOWN = 700;
+/** From a stand to the cruise: a heavy train takes the slack up first. */
+const SET_OFF_MS = 3200;
+/** To come to a halt beside what she stops at, and to gather way again. */
+const HALT = { stops: 900, starts: 1300 } as const;
+/** She pulls once more as a fight is won, before she brakes for what fell. */
+const WINS = 380;
+/** The hardest she pulls, by a highball's pace. */
+const STRAINS = 2.4;
 /** Without a word that the cars have fired, a run ends this long after its last one. */
 const LAST_CAR = 1600;
+/** The pace it starts back at as a turn comes again: some 470 px of rail in 420 ms, and then it runs on. */
+const BACK = -7;
+/** A run lost: how long the rods and the land take to come to a stand, and for how much of it the stack still gives smoke. */
+const DIES = { ms: 1200, smokes: 0.8 } as const;
+/** The last field: how the way she still has to go shrinks as she rolls in, by a power of the time left; and how long after it her stack gives smoke. */
+const ROLLS_IN = { by: 2.3, smokes: 1100 } as const;
+/** Who beat her does not wait: how far he has got ahead, px at scale 1, by the square of the ms since. */
+const GOES_ON = 0.0008;
 /** How long the pull is remembered: long enough for the last car of the longest train to feel it. */
 const KEPT = 1600;
 
@@ -26,20 +43,30 @@ export class Travel {
   stride = 0;
   pace = 1;
   private cars = 0;
-  /** What the train is doing: cruising, running (its cars fire) or running hard. */
-  private doing: "cruise" | "run" | "hard" = "cruise";
+  /** What the train is doing: standing, pulling out, cruising, running (its cars fire), running hard, coming to a stand for good, or rolling in where the line ends. */
+  private doing: "stand" | "off" | "cruise" | "run" | "hard" | "dies" | "arrives" = "cruise";
+  /** How long the fire has been out, by the stage's time, ms. */
+  private out = 0;
   private from = 1;
   private since = 0;
   private until = Number.POSITIVE_INFINITY;
   private height = 0;
+  private halted = false;
+  private in = { far: 0, ms: 0, at: 0 };
+  /** What was left of it a frame ago. */
+  private left0 = 0;
+  /** How hard this pull is. */
+  private pull = 1;
   private readonly past: { readonly at: number; readonly rush: number }[] = [];
 
   load(cars: number): void {
     this.cars = cars;
   }
 
-  private turn(to: "cruise" | "run" | "hard"): void {
+  private turn(to: "off" | "cruise" | "run" | "hard"): void {
+    if (this.dying || this.arriving) return;
     this.doing = to;
+    this.pull = 1;
     this.from = this.pace;
     this.since = this.clock;
   }
@@ -50,13 +77,34 @@ export class Travel {
     this.until = this.clock + 6000;
   }
 
+  /**
+   * One pull, and no longer: she stands after it, or goes on as she did. Where she comes to a stand the pull is as hard as
+   * it takes to bring her `least` farther, px at scale 1, and no harder than `STRAINS`.
+   */
+  pulls(least = 0): void {
+    this.turn("hard");
+    this.until = this.height = this.clock + WINS;
+    const far = this.toRest;
+    if (far === 0 || far >= least) return;
+    this.pull = STRAINS;
+    this.pull = Math.min(STRAINS, 1 + ((STRAINS - 1) * (least - far)) / Math.max(1, this.toRest - far));
+  }
+
+  /** How much farther she goes until she stands, as things are now: 0 once she does. */
+  get toRest(): number {
+    if (!this.halted) return 0;
+    const t: Travel = Object.assign(Object.create(Travel.prototype) as Travel, this, { past: [] });
+    for (let ms = 0; ms < 4000 && (t.pace !== 0 || t.doing !== "cruise"); ms += 16) t.step(16);
+    return t.way - this.way;
+  }
+
   private get gathers(): number {
     return GATHER.ms + GATHER.car * this.cars;
   }
 
   /** A car is about to fire: the train runs quicker, or goes on running hard. */
   car(): void {
-    if (this.doing === "cruise") this.turn("run");
+    if (this.doing === "cruise" || this.doing === "off") this.turn("run");
     this.until = this.clock + LAST_CAR;
     if (this.doing === "hard") this.until = Math.max(this.until, this.height);
   }
@@ -67,30 +115,172 @@ export class Travel {
     else this.stop();
   }
 
+  /** It has not left yet. */
+  waits(): void {
+    if (this.dying || this.arriving) return;
+    this.doing = "stand";
+    this.pace = 0;
+  }
+
+  /** It leaves, if it stood: whether it did. */
+  setOff(): boolean {
+    if (this.doing !== "stand") return false;
+    this.turn("off");
+    this.until = Number.POSITIVE_INFINITY;
+    return true;
+  }
+
   /** Whatever it was doing is over: it settles now. */
   stop(): void {
-    if (this.doing !== "cruise") this.turn("cruise");
+    if (this.doing === "run" || this.doing === "hard") this.turn("cruise");
     this.until = Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * What a scene says of her fire: out, she comes to a stand, or stands there `now`; burning, she goes on where she was
+   * dead, or where the scene is `another`, a page or a fight she was not in.
+   * Regression (Undo out of a lost run, 2026-12-24): the fight one came back to was the page and the fight she had died in,
+   * so she stayed dead in it, and its foes, who had run on ahead of her, stood far off the page.
+   */
+  fire(burns: boolean, another: boolean, now: boolean): void {
+    if (!burns) this.dies(now);
+    else if (another || this.dying) this.lives();
+  }
+
+  /** The fire is out. */
+  dies(now: boolean): void {
+    if (!this.dying) {
+      this.from = Math.max(0, this.pace);
+      this.out = 0;
+      this.doing = "dies";
+      this.until = Number.POSITIVE_INFINITY;
+    }
+    if (now) {
+      this.out = Math.max(this.out, DIES.ms);
+      this.pace = 0;
+    }
+  }
+
+  lives(): void {
+    if (!this.dying && !this.arriving) return;
+    this.doing = "cruise";
+    this.from = this.pace = 1;
+  }
+
+  get dying(): boolean {
+    return this.doing === "dies";
+  }
+
+  /** She rolls in over the last `far` px (at scale 1) of the line, for `ms`, and stands: there now, for none. */
+  arrives(far: number, ms: number): void {
+    this.doing = "arrives";
+    this.until = Number.POSITIVE_INFINITY;
+    this.in = { far, ms, at: this.clock };
+    this.left0 = this.left;
+    this.pace = 0;
+    // No pull of the page before is felt here: it would hold every vehicle off its place for as long as she stands.
+    this.past.length = 0;
+  }
+
+  get arriving(): boolean {
+    return this.doing === "arrives";
+  }
+
+  /** How far she has still to roll in, px at scale 1. */
+  get left(): number {
+    if (!this.arriving || this.in.ms <= 0) return 0;
+    return this.in.far * (1 - Math.min(1, (this.clock - this.in.at) / this.in.ms)) ** ROLLS_IN.by;
+  }
+
+  /**
+   * How a vehicle that rides so comes in with all of the train, from past the page's edge. Regression (a film of a won run's
+   * page, 2026-12-23): the stage held every vehicle inside that edge, so the first carriage stood in the tender until the
+   * engine had drawn it out.
+   */
+  brings(c: Carry, scale: number): Carry {
+    return this.arriving ? { ...c, dx: c.dx + this.left * scale, past: true } : c;
+  }
+
+  /** How long she has stood where the line ends, ms; null before. */
+  get arrived(): number | null {
+    const since = this.clock - this.in.at - this.in.ms;
+    return this.arriving && since >= 0 ? since : null;
+  }
+
+  /** She has come to her stand. */
+  get stands(): boolean {
+    return this.arriving ? this.arrived !== null : this.dying && this.out >= DIES.ms;
+  }
+
+  /** How much smoke the stack gives, 1 to 0. */
+  get breath(): number {
+    if (this.arriving) return this.in.ms <= 0 ? 0 : Math.max(0, 1 - (this.arrived ?? 0) / ROLLS_IN.smokes);
+    return this.dying ? Math.max(0, 1 - this.out / (DIES.ms * DIES.smokes)) : 1;
+  }
+
+  /** How far whoever beat her has gone on ahead of her, px at scale 1. */
+  get ahead(): number {
+    return this.dying ? GOES_ON * this.out ** 2 : 0;
+  }
+
+  /** She stands, or goes on: what a page she stops at says of her. */
+  stand(still: boolean, now: boolean): void {
+    if (still === this.halted) return;
+    this.halted = still;
+    this.stop();
+    this.turn("cruise");
+    if (now) this.pace = this.from = still ? 0 : 1;
   }
 
   /** A fight opens at speed, and settles as the camera comes to rest. */
   open(pace: number): void {
+    if (this.dying) return;
     this.pace = pace;
     this.turn("cruise");
   }
 
-  step(dt: number): void {
+  /** The fight goes back to an earlier turn, and the train rolls back with it. */
+  back(): void {
+    this.open(BACK);
+  }
+
+  /** How fast it goes, whichever way: what blurs and streams by it knows no way, and none of it stands still. */
+  get quick(): number {
+    return this.dying || this.arriving ? this.pace : Math.max(1, Math.abs(this.pace));
+  }
+
+  /** `staged`: how far the stage's time went meanwhile, which a pass at Fast hurries. */
+  step(dt: number, staged = dt): void {
     this.clock += dt;
+    if (this.dying) {
+      this.out += staged;
+      this.pace = this.from * Math.max(0, 1 - this.out / DIES.ms) ** 1.3;
+      this.way += CRUISE * this.pace * dt;
+      // Whoever beat her runs on as he ran.
+      this.stride += dt;
+      return;
+    }
+    if (this.arriving) {
+      const was = this.left0;
+      const went = was - (this.left0 = this.left);
+      this.way += went;
+      this.pace = dt > 0 ? went / dt / CRUISE : 0;
+      this.stride += dt;
+      return;
+    }
+    if (this.doing === "stand") return;
     if (this.clock >= this.until) this.stop();
     const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
-    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : 1;
-    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
+    const rest = this.halted ? 0 : 1;
+    const goal = this.doing === "hard" ? HARD * this.pull : this.doing === "run" ? RUN : rest;
+    const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.doing === "off" ? SET_OFF_MS : this.halted ? HALT.stops : this.from >= 0 && this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
     const k = u(ms);
     // Gathering starts slow and bites; settling lets go at once and trails off.
-    const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
+    const e = this.doing === "off" ? k * k : this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
     this.pace = this.from + (goal - this.from) * e;
     this.way += CRUISE * this.pace * dt;
-    this.stride += dt * Math.sqrt(Math.max(0.6, this.pace));
+    this.stride += dt * Math.sqrt(this.doing === "off" ? this.pace : Math.max(0.6, this.pace));
+    if (this.doing === "off" && k === 1) this.turn("cruise");
     this.past.push({ at: this.clock, rush: this.rush });
     while (this.past.length > 2 && this.past[0]!.at < this.clock - KEPT) this.past.shift();
   }

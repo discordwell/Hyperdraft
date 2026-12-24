@@ -24,7 +24,7 @@ export function BoardsLayer(props: { readonly covered: boolean }) {
 }
 
 /** What stands over the field and must stay in sight: every figure, its plate, its marks, what it will do, and a line said. */
-const STANDS = "[data-figure-tip], [data-plate-of], [data-marks-of], [data-intent-of], [data-stage-line] > *, [data-region=corner]";
+export const STANDS = "[data-figure-tip], [data-plate-of], [data-marks-of], [data-intent-of], [data-stage-line] > *, [data-region=corner]";
 /** What a phone's sentence may take of the box's width before it breaks to a second line. */
 const PHONE_WORDS_W = 176;
 

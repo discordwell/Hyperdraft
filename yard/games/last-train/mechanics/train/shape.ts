@@ -40,9 +40,9 @@ const TALLIES: Readonly<Record<Tally, Reads>> = {
   repeatsTurn: "any", repeatsSince: "place", cardsPlayed: "any", laid: "any", drawn: "any", drawnPast: "any", heatTurn: "any", spentTurn: "any",
   lostFight: "any", lostSelf: "any", lostLately: "any", burnedFight: "any", foeHits: "any",
   cinders: "any", hand: "any", cars: "any", full: "any", atBack: "place", wallCars: "any", colours: "any",
-  cows: "any", cowCars: "any", cowsThere: "cows", named: "any", flagged: "any", goesForTrain: "any",
-  heat: "any", block: "any", energy: "any", health: "any", scrip: "any",
-  ownRepeats: "place", frontRepeats: "any", itsFires: "heard",
+  cows: "any", cowCars: "any", ownCows: "place", cowsThere: "cows", named: "any", flagged: "any", goesForTrain: "any",
+  heat: "any", block: "any", blockLeft: "any", energy: "any", health: "any", scrip: "any",
+  worked: "place", ownRepeats: "place", frontRepeats: "any", itsFires: "heard",
   took: "taken", heard: "heard",
 };
 const WHOS: Readonly<Record<WhoName, true>> = { ahead: true, behind: true, rear: true, front: true, self: true, heard: true, sides: true, all: true, others: true, allAhead: true, heaters: true, cowed: true };
@@ -148,7 +148,7 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, sharedHerd: NONE, swingLay: NONE, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE,
+  keepHand: NONE, sharedHerd: NONE, swingLay: NONE, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE,
   handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, alightTimes: N, burnLate: N, spareFires: N, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },

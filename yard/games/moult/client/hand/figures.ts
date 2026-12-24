@@ -21,7 +21,8 @@ export function signOf(op: Op): string | null {
     case "gainEnergy": return "energy";
     case "draw": return "draw";
     case "applyStatus": return op.status in glyphs ? op.status : null;
-    case "mech": return BLOWS.has(op.ev) ? "hit" : op.ev in glyphs ? op.ev : null;
+    // What Loy gives for her Shell is energy, and the foe's rule gives it (mechanics/beasts/loy.ts `offers`).
+    case "mech": return BLOWS.has(op.ev) ? "hit" : op.ev === "gives" ? "energy" : op.ev in glyphs ? op.ev : null;
     default: return null;
   }
 }

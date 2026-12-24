@@ -33,14 +33,14 @@ export const valueField = {
  * `after`: the health the turn leaves (PlateModel.after): what it takes is drawn hatched on the bar itself, so the bar
  * shows both what the figure has and what it will have.
  */
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined; readonly soon?: PlateModel["soon"]; readonly part?: number }) {
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined; readonly soon?: PlateModel["soon"]; readonly part?: number; /** In a hung plate's row, as short as the row leaves it, or (true) a line along the plate's foot, under its numbers (`rowFit`). */ readonly low?: boolean }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
   const left = props.after === undefined ? hp : Math.max(0, Math.min(props.after, hp));
   const cuts = props.part === undefined ? [] : Array.from({ length: Math.ceil(max / props.part) - 1 }, (_, i) => (i + 1) * props.part!);
   return (
-    <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
-      <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} />
+    <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: props.low === undefined ? 36 : 0, overflow: "hidden", ...(props.low === true ? { flex: "none", border: "none" } : {}) }}>
+      <Fill share={hp / max} sure={left / max} ink={`var(--hp-${props.owner})`} ends />
       {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
       {props.soon !== undefined && (
         <span data-hp-soon={props.owner} style={{ position: "absolute", left: `${(100 * Math.max(0, props.soon.hp - props.soon.loses)) / max}%`, top: 0, bottom: 0, width: `${(100 * Math.min(props.soon.hp, props.soon.loses)) / max}%`, background: "repeating-linear-gradient(135deg, var(--hp-trough) 0 3px, transparent 3px 6px)" }} />
@@ -72,15 +72,49 @@ export function useNamePx(): (u: number) => number {
 /** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
 export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
 
+/** The size of a health's most, after its number. */
+const mostSize = (u: number): number => Math.max(12, 14 * u);
+
+/** A digit's width in a hung plate's row, as a share of its size. */
+const ROW_DIGIT = 0.5;
+/** The shortest bar that says how much is left, and the shield beside a bar drawn low, in units of `u`. */
+const BAR_LEAST = 24;
+const LOW_SHIELD = 0.8;
+
+/**
+ * How a hung plate's one row stands in `w`, decided by all it may ever hold (its Block and what the turn leaves it too),
+ * so nothing in it moves house as they come and go. Where a bar is too short to read it is a line along the plate's foot
+ * (`low`); where the shield finds no room it takes the most's (`tight`); in less than that the row is drawn smaller (`u`).
+ * Regression (pictures at 667 by 375 and 1024 by 768, 2026-12-23): in a plate 84 to 106 px wide what the turn leaves
+ * stood under the next plate, and with Block up the bar ran out of it over the lever.
+ */
+export function rowFit(w: number, max: number, u: number, fs: (px: number) => number): { readonly u: number; readonly low: boolean; readonly tight: boolean; readonly shield: number } {
+  const n = String(max).length;
+  const gap = 6 * u;
+  const least = 11 * u + 4 + n * fs(22 * u) * ROW_DIGIT + 8 * u + gap + Math.max(38 * u, 12 * u + n * fs(20 * u) * ROW_DIGIT);
+  const most = (n + 0.6) * fs(mostSize(u)) * ROW_DIGIT;
+  const bar = gap + BAR_LEAST * u;
+  const low = w < least + most + bar;
+  const shield = low ? LOW_SHIELD * u : u;
+  const guard = 28 * shield + gap;
+  const tight = w < least + most + guard + (low ? 0 : bar);
+  const need = least + (tight ? Math.max(most, guard) : most + guard);
+  return { u: u * Math.min(1, w / need), low, tight, shield: shield * Math.min(1, w / need) };
+}
+
 /** "47/70": health large, the most small after it, on their own dark back so they read over any picture. */
-export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number }) {
+export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number; /** The health's figures all of one width and room kept for as many as the most has: nothing beside them moves as they count. */ readonly still?: boolean; /** The most is not written: its room is another's (`rowFit`). */ readonly bare?: boolean }) {
   const fs = usePlateText();
   return (
     <span className="display" style={{ fontSize: fs(22 * props.u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
-      <span data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
-      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: fs(Math.max(12, 14 * props.u)) }}>
-        /{props.max}
+      <span data-value-of={valueField.hp(props.figure)} style={props.still === true ? { display: "inline-block", minWidth: `${String(props.max).length}ch`, textAlign: "right", fontVariantNumeric: "tabular-nums" } : undefined}>
+        {props.hp}
       </span>
+      {props.bare !== true && (
+        <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: fs(mostSize(props.u)) }}>
+          /{props.max}
+        </span>
+      )}
     </span>
   );
 }
@@ -98,6 +132,24 @@ export function HpAfter(props: { readonly figure: FigureId; readonly after: NonN
         <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
       </svg>
       {glyph !== undefined ? <Glyph name={glyph} size={Math.max(16, 24 * props.u)} /> : <span>{`${mark ?? ""}${hp ?? ""}`}</span>}
+    </span>
+  );
+}
+
+/**
+ * The room at the end of a plate's one row for what the turn leaves (`Plate` `hung`): as wide for any number up to the
+ * figure's most as for its glyph, so the bar beside it keeps its length as the number changes; it opens and closes as the
+ * shield's does, the bar giving way.
+ */
+export function AfterRoom(props: { readonly figure: FigureId; readonly max: number; readonly after: PlateModel["after"]; readonly u: number; readonly gap: number }) {
+  const { motion, speed } = useSnap().shell.settings;
+  const fs = usePlateText();
+  const ms = levelOf(motion) === "off" ? 0 : ROOM_MS * speedFactor[speed];
+  const { u, after } = props;
+  const digits = String(props.max).length + (after?.mark === undefined ? 0 : 1);
+  return (
+    <span className="display" style={{ flex: "none", display: "flex", justifyContent: "flex-end", overflow: "hidden", fontSize: fs(20 * u), fontVariantNumeric: "tabular-nums", width: after === undefined ? 0 : `max(${38 * u}px, calc(${12 * u}px + ${digits}ch))`, marginLeft: after === undefined ? -props.gap : 0, ...(ms === 0 ? {} : { transition: `width ${ms}ms ease-out, margin-left ${ms}ms ease-out` }) }}>
+      {after !== undefined && <HpAfter figure={props.figure} after={after} u={u} />}
     </span>
   );
 }

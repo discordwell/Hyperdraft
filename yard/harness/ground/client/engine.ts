@@ -5,7 +5,7 @@
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
-import { SCHEMA, carried, printOf } from "../../../packages/run/src/index.ts";
+import { SCHEMA, carried, printOf, undoSpan } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
@@ -140,6 +140,7 @@ export const engine: Engine<Shape> = {
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
   own: (a) => !(a.do === "fight" && (a.fight as FightAct).kind === "end"),
   undoable: (_a, log) => eventsOf(log).every((e) => e.e !== "end" && !(e.e === "now" && e.reveals)),
+  undoSpan,
   ended(log) {
     const end = eventsOf(log).find((e) => e.e === "end");
     return end?.e === "end" ? (end.won ? "won" : "lost") : null;

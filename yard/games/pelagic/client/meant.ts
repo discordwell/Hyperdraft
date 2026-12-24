@@ -9,6 +9,7 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { findTerms } from "../../../packages/wiki/src/registry.ts";
 import { EVERYDAY } from "../content/everyday.ts";
+import { withPlus } from "../mechanics/fall/say.ts";
 import { THING } from "./shape.tsx";
 
 /** Each term a card's words name, in their order: its line, "Vent 2" with the card's own number. */
@@ -58,14 +59,19 @@ export function ownWords(terms: CompiledTerms | null, text: string): string {
 }
 const SAYS = new Map<string, string>();
 
+/** A card by its name, and how often it is practised. */
+type Named = { readonly name: string; readonly tier?: number };
+/** What a card is called wherever its name stands without its face: with its + once it is practised (mechanics/fall/say.ts `withPlus`; the owner, 2026-12-24). */
+export const called = (c: Named): string => withPlus(c.name, c.tier);
+
 /**
  * The tooltip of a card that is read: what its own words mean, under its name; none for one with no such word, but held
  * (a right click, a finger) with the way to its page. `title`: what a press on it does, where the page does not show that.
- * `small`: its face is too small to read, and its words come first. `why`: why it does nothing now, where it has no such words: a press on it says that too. `extra`: what is drawn under them.
+ * `small`: its face is too small to read, and its words come first. `why`: why it does nothing now, where it has no such words: a press on it says that too. `also`: what comes with it. `extra`: what is drawn under them.
  */
-export function useCardTip(card: { readonly card: string; readonly name: string; readonly text: string }, o: { readonly title?: string; readonly small?: boolean; readonly why?: string; readonly extra?: TipExtra } & Pick<NonNullable<Parameters<typeof useTip>[1]>, "focusOpens" | "focusable" | "acts" | "hovers"> = {}): TipProps {
-  const { title, small = false, why = "", extra, ...opts } = o;
+export function useCardTip(card: Named & { readonly card: string; readonly text: string }, o: { readonly title?: string; readonly small?: boolean; readonly why?: string; readonly also?: string; readonly extra?: TipExtra } & Pick<NonNullable<Parameters<typeof useTip>[1]>, "focusOpens" | "focusable" | "acts" | "hovers"> = {}): TipProps {
+  const { title, small = false, why = "", also = "", extra, ...opts } = o;
   const own = ownWords(useTerms(), card.text);
-  const line = [small ? card.text : "", own || why].filter((x) => x !== "").join("\n");
-  return useTip({ title: title ?? card.name, line, extra: { key: "", node: null, wide: WIDE, ...extra } }, { hovers: line !== "" || title !== undefined, ...opts, page: THING.card(card.card) });
+  const line = [small ? card.text : "", own || why, also].filter((x) => x !== "").join("\n");
+  return useTip({ title: title ?? called(card), line, extra: { key: "", node: null, wide: WIDE, ...extra } }, { hovers: line !== "" || title !== undefined, ...opts, page: THING.card(card.card) });
 }

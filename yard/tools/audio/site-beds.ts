@@ -40,6 +40,9 @@ const runBuild: RunBuild = (cmd, cwd) =>
 
 const shaOf = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
 
+/** Whether a bed comes from a download, which is pinned; one a game makes itself has nothing to pin, and its `sha256` is empty. */
+const isDownloaded = (b: Bed): boolean => b.sha256 !== "";
+
 /** Copies `from` to `to` whole or not at all: another build may be reading or writing the same cache. */
 function put(from: string, to: string): void {
   const part = `${to}.${process.pid}.part`;
@@ -99,17 +102,19 @@ export async function makeBeds(t: AudioTable, yard: string, cache: string, run: 
       }
       return;
     }
-    const store = join(kept, b.sha256);
-    if (t.sourceDir !== null && !keptHere(t, b) && existsSync(store) && shaOf(store) === b.sha256) {
+    const store = isDownloaded(b) ? join(kept, b.sha256) : null;
+    if (store !== null && t.sourceDir !== null && !keptHere(t, b) && existsSync(store) && shaOf(store) === b.sha256) {
       mkdirSync(t.sourceDir, { recursive: true });
       put(store, join(t.sourceDir, t.sourceFile(b)));
     }
     const r = await run([...(keptHere(t, b) ? t.bedBuild.offline : t.bedBuild.online), b.id], yard);
-    if (!existsSync(store) && keptHere(t, b)) put(join(t.sourceDir!, t.sourceFile(b)), store);
+    if (store !== null && !existsSync(store) && keptHere(t, b)) put(join(t.sourceDir!, t.sourceFile(b)), store);
     if (!builtHere(t, b)) failed.set(b.id, `exit ${r.code}: ${r.said.trim().split("\n").slice(-2).join(" ").slice(-300)}`);
     else if (recipe !== null) for (const f of playedAt(b)) put(f.here, f.store);
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let b = queue.shift(); b !== undefined; b = queue.shift()) await make(b); }));
+  // A game's own piece may be cut from a downloaded one (Last Train's won page), so the downloaded ones are whole first.
+  for (const turn of [queue.filter(isDownloaded), queue.filter((b) => !isDownloaded(b))])
+    await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let b = turn.shift(); b !== undefined; b = turn.shift()) await make(b); }));
   if (recipe !== null) sweep(composed);
   return failed;
 }

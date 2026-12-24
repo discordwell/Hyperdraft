@@ -14,13 +14,17 @@ describe("the Bull Bar's cards", () => {
       says: "Play: Gain # Block. Couple: Gain # Block. Whenever your Block stops a hit completely, a cow climbs aboard this carriage.",
       grows: [SCALE_COUNTS.cows],
     },
-    bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that has gained you Block this pass.", grows: [SCALE_COUNTS.walls] },
+    bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that gained you Block this pass.", grows: [SCALE_COUNTS.walls] },
     buffer_stop: { says: "Play: Gain # Block now and # more next turn. Couple: Gain # Block; # if this is your back carriage." },
     pressure_cooker: {
-      says: "Play: Lose all your Block. Generate # Heat for each. Couple for #: Block you still have as your turn starts becomes Heat, # for each.",
+      says: "Play: Lose all your Block. Generate # Heat for each. Couple for #: Gain # Block. Each Block you still have as your turn starts becomes # Heat.",
       grows: [SCALE_COUNTS.block],
     },
-    armour_plate: { says: "Play: Gain # Block, and # more for each carriage a foe is going for. Couple: Gain # Block, and # more for each carriage a foe is going for.", grows: [SCALE_COUNTS.named] },
+    sleeping_car: {
+      says: "Play: Gain # Block. If you still have any as your next turn starts, draw # cards. Couple: Gain # Block. If you still have any as your turn starts, draw a card.",
+      plus: "Play: Gain # Block. If you still have any as your next turn starts, draw # cards. Couple: Gain # Block. If you still have any as your turn starts, draw # cards.",
+    },
+    armour_plate: { says: "Play: Gain # Block, plus # for each carriage a foe is going for. Couple: Gain # Block, plus # for each carriage a foe is going for.", grows: [SCALE_COUNTS.named] },
     cow_tipping: {
       says: "Play: Deal damage equal to your Block. Couple: Deal damage equal to half of your Block.",
       plus: "Play: Deal damage equal to one and a half times your Block. Couple: Deal damage equal to your Block.",
@@ -40,8 +44,8 @@ describe("the Bull Bar's cards", () => {
       grows: [SCALE_COUNTS.block],
     },
     holy_cow: {
-      says: "Play: Until your next turn, foes' hits deal nothing. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and deals nothing.",
-      plus: "Play: Until your next turn, foes' hits deal nothing. Draw # cards. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and hits deal nothing until your next turn.",
+      says: "Play: Until your next turn, foes' hits deal nothing. Couple: Once a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
+      plus: "Play: Until your next turn, foes' hits deal nothing. Draw # cards. Couple: Twice a fight, a hit that gets past your Block destroys this carriage and does nothing else.",
     },
     cowlossus: { says: "Play: Deal # damage for every # health you have. Couple: A foe that goes for a carriage goes for this one. It isn't destroyed until it has taken # damage.", grows: [SCALE_COUNTS.health] },
   });
@@ -73,13 +77,27 @@ describe("Bull Bar, played and coupled", () => {
     });
   });
 
-  it("Pressure Cooker: all your Block as Heat, now, or as each turn starts", () => {
+  it("Pressure Cooker: all your Block as Heat, now, or as each turn starts, with a little of its own", () => {
     bothTiers("pressure_cooker", (k, n) => {
       const s = scene({ hand: [k], block: 9 }).play(k);
       expect([s.block, s.heat]).toEqual([0, 9 * n("played", "heat")]);
       const next = scene({ cars: [k, "brace"], foes: [hits(3)], block: 9 }).end();
-      expect([next.block, next.heat]).toEqual([2, 6 * n("coupled", "while")]);
+      expect([next.block, next.heat]).toEqual([2 + n("coupled", "block"), 6 * n("coupled", "while")]);
     });
+  });
+
+  it("Sleeping Car: Block, and cards if some of it is left as the next turn starts, the first time or every time", () => {
+    for (const [k, played, coupled] of [["sleeping_car", 2, 1], ["sleeping_car+", 2, 2]] as const) {
+      const s = scene({ hand: [k], foes: [hits(4)] }).play(k);
+      const next = s.end();
+      expect([s.block, next.hand.length, next.block]).toEqual([k === "sleeping_car" ? 7 : 10, 5 + played, 0]);
+      expect(next.change({ block: 9 }).end().hand, "the next turn alone").toHaveLength(5);
+      expect(scene({ hand: [k], foes: [hits(10)] }).play(k).end().hand).toHaveLength(5);
+      // Coupled, its own 2 Block is there for the foes of the turn after.
+      const bed = scene({ cars: [k], foes: [hits(1)], block: 2 }).end();
+      expect([bed.hand.length, bed.block, bed.end().hand.length]).toEqual([5 + coupled, 2, 5 + coupled]);
+      expect(scene({ cars: [k], foes: [hits(3)], block: 2 }).end().hand).toHaveLength(5);
+    }
   });
 
   it("Armour Plate: more for each carriage they go for, the card counted as your turn stands", () => {
@@ -161,23 +179,26 @@ describe("Bull Bar, played and coupled", () => {
   });
 
   it("Holy Cow: a turn no hit does anything in; coupled, it goes in the place of the first that would get past your Block", () => {
-    for (const [k, drawn, past] of [["holy_cow", 0, 20], ["holy_cow+", 2, 0]] as const) {
+    for (const [k, drawn] of [["holy_cow", 0], ["holy_cow+", 2]] as const) {
       const s = scene({ hand: [k], cars: ["brace"], foes: [bites(20), hits(20)] }).play(k);
       const next = s.end();
       expect([s.hand.length, next.health, next.train]).toEqual([drawn, 80, ["brace"]]);
       // The first hit takes 5 of the Block and no more; the second would get past what is left.
       const coupled = scene({ cars: ["headbutt", k], foes: [hits(5), hits(20), hits(20)], block: 9 }).end();
-      expect([coupled.health, coupled.train]).toEqual([80 - Math.max(0, past - 4), ["headbutt"]]);
+      expect([coupled.health, coupled.train]).toEqual([80 - (20 - 4), ["headbutt"]]);
     }
   });
 
   // Regression: an upgraded Holy Cow with a Spare Parts behind it, and nothing played, let nothing through for twelve turns in eight of the twelve hard fights.
-  it("Holy Cow: whatever couples it again, it saves her once a fight", () => {
-    for (const k of ["holy_cow", "holy_cow+"] as const) {
-      const once = scene({ cars: [k, "spare_parts+"], foes: [hits(20)] }).end();
-      expect([once.health, once.train]).toEqual([80, [k, "spare_parts+"]]);
-      const twice = once.end();
-      expect([twice.health < 80, twice.train]).toEqual([true, [k, "spare_parts+"]]);
+  it("Holy Cow: whatever couples it again, it saves her once a fight, twice upgraded", () => {
+    for (const [k, times] of [["holy_cow", 1], ["holy_cow+", 2]] as const) {
+      let now = scene({ cars: [k, "spare_parts+"], foes: [hits(20)] });
+      for (let i = 0; i < times; i++) {
+        now = now.end();
+        expect([now.health, now.train]).toEqual([80, [k, "spare_parts+"]]);
+      }
+      now = now.end();
+      expect([now.health < 80, now.train]).toEqual([true, [k, "spare_parts+"]]);
     }
   });
 
@@ -195,7 +216,7 @@ describe("Bull Bar, played and coupled", () => {
 
   // Regression: it said it isn't destroyed until it has taken 30 damage, and a hook, a fire and your own crane took it whole.
   it("Cowlossus: no hook, fire or card takes it off before that", () => {
-    const hook = scene({ cars: ["headbutt", "cowlossus", "headbutt"], foes: [foe([[word("hook")]])] }).end();
+    const hook = scene({ cars: ["headbutt", "cowlossus", "headbutt"], foes: [foe([[word("hook:rear")]])] }).end();
     expect(hook.train).toEqual(["headbutt", "cowlossus", "headbutt"]);
     expect(scene({ cars: ["cowlossus"], alight: { 1: 1 } }).end().train).toEqual(["cowlossus"]);
     expect(scene({ cars: ["cowlossus"], hand: ["cut_loose"] }).play("cut_loose").train).toEqual(["cowlossus"]);

@@ -41,7 +41,7 @@ describe("the plan of a run", () => {
     const open = JSON.stringify([plan.acts.map(({ hidden: _h, ...a }) => a), plan.stops.map(({ hidden: _h, ...s }) => s), plan.things.filter((t) => t.hidden !== true)]);
     expect(plan.acts.map((a) => a.hidden?.map((h) => h.title) ?? [])).toEqual([[], ["Who stands at a fight", "Who stands at a hard fight", "Its boss"], ["Who stands at a fight", "Who stands at a hard fight", "The last boss"]]);
     expect(plan.acts.at(-1)!.hidden!.at(-1)!.lines).toEqual(["Carmine"]);
-    expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).sort()).toEqual(FIGHTS.filter((f) => f.act === 3).map((f) => FIGHT_SPECS[f.key]!.name).sort());
+    expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).sort()).toEqual([...new Set(FIGHTS.filter((f) => f.act === 3).map((f) => FIGHT_SPECS[f.key]!.name))].sort());
     for (const name of plan.acts.flatMap((a) => (a.hidden ?? []).flatMap((h) => h.lines))) for (const told of [`"${name}"`, `"${name}: `]) expect(open).not.toContain(told);
     const shut = (id: string) => plan.stops.find((s) => s.id === id)!.hidden!;
     expect(shut("unknown").map((h) => h.lines.length)).toEqual([1, 2, 3].map((act) => unknownPool(act).length));

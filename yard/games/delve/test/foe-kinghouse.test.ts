@@ -1,0 +1,151 @@
+// The King in his walking house (mechanics/course/foes/kinghouse.ts; 2026-12-24): "Each turn it steps on two of your
+// blocks. If a wall holds a foot, the house falls over and loses its next turn." Each turn is played as it was shown
+// (`asShown`).
+
+import { describe, expect, it } from "vitest";
+import type { EncSim } from "../../../packages/core/src/index.ts";
+import { HOUSE, stepOf } from "../content/act3/index.ts";
+import { game } from "../content/index.ts";
+import { KIT } from "../content/kit.ts";
+import { CRACKS, RISE } from "../content/statuses.ts";
+import { saysNow } from "../mechanics/course/foes/index.ts";
+import { feetAt } from "../mechanics/course/foes/kinghouse.ts";
+import type { CourseState } from "../mechanics/types.ts";
+import { courseIn, read } from "./helpers/course-fixture.ts";
+import type { FoeFight, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
+
+type State = Parameters<typeof read>[0];
+const HARD = 1;
+/** What a foot strikes for at its turn of steps number `k`, from 0. */
+const weighs = (k: number): number => stepOf(true, k);
+/** A wall's health that holds a foot of its first turn of steps. */
+const HOLDS = 2 * weighs(0);
+const PIECE = weighs(0) + HOUSE.piece[HARD];
+/** The house as it steps for the time number `k`, over blocks 1 and 3 where nothing else is said. */
+const fight = (row: Row, { k = 0, before }: { readonly k?: number; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight =>
+  foeFight([{ key: "kinghouse", move: "Step" }], row, {
+    len: 5, hard: true, lit: true,
+    before: (es, c) => {
+      es.run.hp = es.run.maxHp = 300;
+      for (const me of Object.values(c.foes!)) Object.assign(me, { at: 0, next: 2, n: weighs(k), own: { past: 0, stepped: k } });
+      before?.(es, c);
+    },
+  });
+const house = (s: State) => read(s, game).enc.enemies.find((e) => e.enemy === "delve_kinghouse")!;
+const me = (f: FoeFight, s: State = f.s) => stateOfFoe(s, f.foes[0]!);
+const stands = (s: State) => courseIn(s, game).built.map((b) => [b.at, b.health]);
+const kinds = (t: ReturnType<typeof asShown>) => t.signs.map((s) => [s.kind, "block" in s.on ? s.on.block + 1 : null, s.n ?? null]);
+
+describe("the King in his walking house", () => {
+  it("strikes nobody on turn one, and from then on two blocks lie in its shadow, one block between them, a block further each turn and back again", () => {
+    const f = foeFight([{ key: "kinghouse", move: "Come Nearer" }], [], { len: 5, hard: true, lit: true });
+    expect([me(f)?.at, me(f)?.next]).toEqual([undefined, undefined]);
+    const turn = asShown(f);
+    expect([turn.lost, me(f, turn.next)?.at, me(f, turn.next)?.next, me(f, turn.next)?.n]).toEqual([0, 0, 2, weighs(0)]);
+    expect(Array.from({ length: 6 }, (_, k) => feetAt(5, k))).toEqual([[0, 2], [1, 3], [2, 4], [1, 3], [0, 2], [1, 3]]);
+    expect([feetAt(3, 4), feetAt(4, 1), feetAt(7, 5)]).toEqual([[0, 2], [1, 3], [3, 5]]);
+  });
+
+  // Regression (2026-12-24): with a Rise of 1 the rule said 45 where the blocks said 46, and the first 45 while it lay before a step of 90.
+  it("says in its rule what the next step strikes for as it lands, on every turn", () => {
+    const says = (f: FoeFight, s: State = f.s) => Number(/for (\d+) with each foot/.exec(saysNow(read(s, game), courseIn(s, game), house(s)).says!)![1]);
+    const first = foeFight([{ key: "kinghouse", move: "Come Nearer" }], [], { len: 5, hard: true, lit: true, before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [RISE]: 1 }) });
+    const lies = fight([{ stands: { kind: "wall", health: HOLDS } }]);
+    expect([says(first), says(fight([])), says(lies, asShown(lies).next)]).toEqual([weighs(0) + 1, weighs(0), weighs(1)]);
+  });
+
+  it("with nothing there both feet strike her, and the next turn's are heavier", () => {
+    const f = fight([]), turn = asShown(f);
+    expect(kinds(turn)).toEqual([["stomps", 1, weighs(0)], ["stomps", 3, weighs(0)]]);
+    expect([turn.lost, headOf(f)?.text]).toEqual([2 * weighs(0), `Step ${weighs(0)}x2`]);
+    expect(me(f, turn.next)).toMatchObject({ at: 1, next: 3, n: weighs(1) });
+  });
+
+  it("a wall under the left foot that has more health holds it: the right foot still strikes, and then the house falls over, lies a turn and gets up", () => {
+    const f = fight([{ stands: { kind: "wall", health: HOLDS } }]), turn = asShown(f);
+    const left = stands(turn.next)[0]![1]!;
+    expect([kinds(turn), turn.lost, left > 0]).toEqual([[["stomps", 1, weighs(0)], ["trips", 1, null], ["stomps", 3, weighs(0)], ["falls", null, null]], weighs(0), true]);
+    expect([me(f, turn.next)?.down, me(f, turn.next)?.at]).toEqual([true, undefined]);
+    const lying = asShown(nextTurn(f, turn.next, []));
+    expect([lying.signs, lying.lost]).toEqual([[], 0]);
+    // It goes on from where it was, and is as heavy as if that turn had struck.
+    expect(me(f, lying.next)).toMatchObject({ at: 1, next: 3, n: weighs(1) });
+    expect(me(f, lying.next)?.down).toBeUndefined();
+  });
+
+  it("a wall under the right foot holds that one, and the left one has struck her: a wall meets only the foot that comes down on it", () => {
+    const f = fight([null, { stands: { kind: "wall", health: 90 } }, { stands: { kind: "wall", health: HOLDS } }]), turn = asShown(f);
+    expect([kinds(turn).map(([kind, at]) => [kind, at]), turn.lost]).toEqual([[["stomps", 1], ["stomps", 3], ["trips", 3], ["falls", null]], weighs(0)]);
+    expect([me(f, turn.next)?.down, stands(turn.next)[0]![1]! >= 90]).toEqual([true, true]);
+  });
+
+  it("a wall under each foot spares her both", () => {
+    const wall = { stands: { kind: "wall", health: HOLDS } } as const, f = fight([wall, null, wall]), turn = asShown(f);
+    expect([kinds(turn).map(([kind, at]) => [kind, at]), turn.lost, me(f, turn.next)?.down]).toEqual([[["stomps", 1], ["trips", 1], ["stomps", 3], ["trips", 3], ["falls", null]], 0, true]);
+  });
+
+  it("a wall it breaks takes its health off the step, and the rest goes on to her; exactly as much is no hold", () => {
+    const thin = asShown(fight([{ stands: { kind: "wall", tier: 0, health: 5 } }]));
+    expect(kinds(thin).map(([kind]) => kind)).toEqual(["stomps", "stomps"]);
+    expect(stands(thin.next)).toEqual([]);
+    const took = 2 * weighs(0) - thin.lost;
+    expect(took).toBeGreaterThanOrEqual(5);
+    // The wall mends in her Work before the foot comes: what it had then is what the step lost.
+    const even = fight([{ stands: { kind: "wall", tier: 0, health: weighs(0) - (took - 5) } }]), turn = asShown(even);
+    expect([turn.lost, me(even, turn.next)?.down]).toEqual([weighs(0), undefined]);
+  });
+
+  it("her Guard meets what comes through, and what is no wall is thrown down to the discard pile", () => {
+    const f = fight([{ stands: "cairn" }, "brace", { stands: "lamp" }]), turn = asShown(f);
+    expect(turn.signs.filter((s) => s.kind === "throws").map((s) => ("card" in s.on ? s.on.card : null))).toEqual([f.uids[0], f.uids[2]].filter((_, i) => i === 0 || courseIn(f.s, game).built.some((b) => b.uid === f.uids[2] && b.at === 2)));
+    expect(turn.lost).toBeLessThan(2 * weighs(0));
+    expect(read(turn.next, game).enc.piles.discard.concat(read(turn.next, game).enc.piles.hand.map((h) => h.uid), read(turn.next, game).enc.piles.unseen)).toContain(f.uids[0]);
+  });
+
+  it("a card her Work is done with loses nothing under a foot", () => {
+    const f = fight(["pick", null, "pick"]), turn = asShown(f);
+    expect(turn.signs.map((s) => s.kind)).toEqual(["stomps", "stomps"]);
+    expect(turn.hits.length).toBe(2);
+  });
+
+  it("at each notch a piece falls as the Work ends, under the right foot, then the left, then on the last free block, and what holds the step trips it", () => {
+    const to = (left: number) => (es: EncSim): void => void (es.enc.enemies[0]!.hp = left);
+    const top = HOUSE.hp[HARD], notch = (i: number): number => Math.floor((top * (HOUSE.parts - i)) / HOUSE.parts) + 1;
+    const one = fight(["pick"], { before: to(notch(1)) }), turn = asShown(one);
+    expect(kinds(turn)).toEqual([["sheds", 3, PIECE], ["stomps", 1, weighs(0)], ["stomps", 3, weighs(0)], ["trips", 3, null], ["falls", null, null]]);
+    expect(stands(turn.next)).toEqual([[2, PIECE - weighs(0)]]);
+    // Down to its last quarter in one Work: three pieces.
+    const three = asShown(fight([null, "pick"], { before: to(60) }));
+    expect(kinds(three)).toEqual([["sheds", 3, PIECE], ["sheds", 1, PIECE], ["sheds", 5, PIECE], ["stomps", 1, weighs(0)], ["trips", 1, null], ["stomps", 3, weighs(0)], ["trips", 3, null], ["falls", null, null]]);
+    expect(courseIn(three.next, game).pieces).toEqual(Object.fromEntries(stands(three.next).map((_, i) => [courseIn(three.next, game).built[i]!.uid, [1, 0, 2][i]])));
+  });
+
+  it("a piece that breaks is gone, and is in none of her piles", () => {
+    const f = fight([{ stands: { kind: "wall", tier: 0, health: 5 } }], { before: (_es, c) => void (c.pieces = { [c.built[0]!.uid]: 0 }) }), turn = asShown(f), uid = f.uids[0]!;
+    const { enc } = read(turn.next, game);
+    expect(courseIn(turn.next, game).built).toEqual([]);
+    expect([...enc.piles.discard, ...enc.piles.unseen, ...enc.piles.window, ...enc.piles.hand.map((h) => h.uid)].map(Number)).not.toContain(Number(uid));
+  });
+
+  it("a notch its Cracks take it past drops a piece before the feet come down", () => {
+    const f = fight([], { before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: Math.floor((HOUSE.hp[HARD] * 3) / 4) + 3, statuses: { [CRACKS]: 5 } }) });
+    expect(kinds(asShown(f)).map(([kind]) => kind)).toEqual(["sheds", "stomps", "stomps", "trips", "falls"]);
+  });
+
+  it("the shield-bearer's shield holds the first foot, and no later one; the bucket keeps its menders off as it gets up", () => {
+    const has = (piece: "warmth" | "dew") => (es: EncSim): void => void es.run.flags.push(KIT[piece]);
+    const first = fight([], { before: has("warmth") }), held = asShown(first);
+    expect([kinds(held), held.lost, me(first, held.next)?.down]).toEqual([[["trips", 1, null], ["stomps", 3, weighs(0)], ["falls", null, null]], weighs(0), true]);
+    expect(asShown(fight([], { k: 1, before: has("warmth") })).lost).toBe(2 * weighs(1));
+    const up = (bucket: boolean): number => {
+      const f = foeFight([{ key: "kinghouse", move: "Get Up" }], [], { len: 5, hard: true, lit: true, before: (es, c) => {
+        es.enc.enemies[0]!.hp = 100;
+        Object.assign(Object.values(c.foes!)[0]!, { down: true });
+        if (bucket) has("dew")(es);
+      } });
+      return house(asShown(f).next).hp - 100;
+    };
+    expect([up(false), up(true)]).toEqual([HOUSE.patch[HARD], 0]);
+  });
+});

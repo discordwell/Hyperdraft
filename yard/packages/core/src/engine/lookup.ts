@@ -35,21 +35,29 @@ export function faceOf(game: Game, run: RunState, uid: CardUid): CardFace | null
 }
 
 export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {
-  return es.enc.enemies.find((e) => e.uid === uid) ?? null;
+  for (const e of es.enc.enemies) if (e.uid === uid) return e;
+  return null;
 }
+
+const beyond = (es: EncSim, e: EnemyState): boolean => enemyDef(es.game.content, e.enemy).untouchable === true || !mechFoeReach(es, e.uid);
 
 /** The enemies a hand of yours can reach: all but those who are not yours to hit (content EnemyDef `untouchable`), now (a module's `reach`). */
 export function touchable(es: EncSim): EnemyState[] {
+  if (es.still === undefined) return withinReach(es);
+  return (es.still.touchable ??= withinReach(es));
+}
+
+function withinReach(es: EncSim): EnemyState[] {
   const all = es.enc.enemies;
-  const beyond = (e: EnemyState) => enemyDef(es.game.content, e.enemy).untouchable === true || !mechFoeReach(es, e.uid);
-  return all.some(beyond) ? all.filter((e) => !beyond(e)) : all;
+  for (const e of all) if (beyond(es, e)) return all.filter((x) => !beyond(es, x));
+  return all;
 }
 
 /** Narrows a Sim to the encounter screen, or throws. */
 export function encSim(sim: Sim, stack: EncSim["stack"] = []): EncSim {
   const screen = sim.state.screen;
   if (screen.screen !== "encounter") throw new Error(`not in an encounter (screen ${screen.screen})`);
-  return { ...sim, enc: screen.enc, run: sim.state.run, stack };
+  return { ...sim, enc: screen.enc, run: sim.state.run, stack, still: undefined };
 }
 
 /** Rule 129: where a card is gained (gainPlace), part of its origin. */

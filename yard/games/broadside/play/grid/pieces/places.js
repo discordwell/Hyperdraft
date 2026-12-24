@@ -17,12 +17,20 @@ import { flat } from './worlds.js'
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 
 // ---------------------------------------------------------------- what stands there
-/** One of their freighters, bow to +x: a spine with an engine behind, and along it what it carries, which is steel. half: 1 the part before the middle, -1 behind it. */
-const freighter = (half) => (g) => {
+/** What has been cut out of one of the freighters that one sees on the map (../board/gap.js): its blunt bow, a length of its spine with two holds on it, or its bridge, on which the yellow lamp still burns. x, y, z: the middle of its foot. */
+const cutUp = {
+  bow: (g, x, y, z, s) => { hue(g, INK.star).box(x, y, z, 17, 13, 21, { bev: 1.6 }); hue(g, INK.herDark).box(x + s * 8.6, y + 7, z, 1.2, 2.6, 15, { bev: 0 }); hue(g, INK.herSide).box(x - s * 12, y + 4, z, 9, 4, 4, { bev: 0.3 }) },
+  hold: (g, x, y, z) => { hue(g, INK.herSide).box(x, y + 4, z, 27, 4, 4, { bev: 0.3 }); for (const [a, c] of [[-7, INK.star], [6, INK.herToo]]) hue(g, c).box(x + a, y, z, 10, 13, 25, { bev: 0.8 }) },
+  bridge: (g, x, y, z) => { hue(g, INK.star).box(x, y, z, 14, 15, 20, { bev: 1 }); hue(g, INK.herToo).box(x, y + 15, z, 7, 5, 12, { bev: 0.6 }); hue(g, INK.haul, KIND.lamp).box(x, y + 20, z, 3.4, 2.4, 3.4, { bev: 0 }) },
+}
+/** One of their haulers, bow to +x: a spine with an engine behind, and along it what it carries, a freighter cut up. half: 1 the part before the middle, -1 behind it. (The lead, 2026-12-24.) */
+const hauler = (half) => (g) => {
   const s = half; hue(g, INK.himToo).prism(rect(s > 0 ? -2 : -62, s > 0 ? 58 : 2, -5, 5), -4, 4, { bev: 0.8 }); for (const x of [6, 30, 54]) hue(g, INK.him).box(s * x, -7, 0, 3, 14, 27, { bev: 0.5 })
-  for (const x of [18, 42]) for (const z of [-1, 1]) for (const y of [0, 1]) hue(g, (x + z + y * 3) % 4 ? INK.herToo : INK.her).box(s * x, y ? 1 : -11, z * 8, 19, 11, 12.4, { bev: 0.7 })
+  for (const z of [-9, 9]) hue(g, INK.himToo).box(s * 30, 3, z, 54, 2.5, 3, { bev: 0.3 }); for (const [what, x] of s > 0 ? [['bow', 43], ['hold', 17]] : [['bridge', -15], ['hold', -40]]) cutUp[what](g, x, 5, 0, s)
   if (s > 0) { hue(g, INK.him).prism(mirror([[56, 10], [68, 8], [78, 3]]), -8, 8, { bev: 1.2 }); hue(g, INK.lamp, KIND.lamp).box(71, 4, 0, 1.6, 2, 8, { bev: 0 }) } else { hue(g, INK.him).prism(rect(-72, -58, -13, 13), -9, 9, { bev: 1 }); for (const z of [-7, 7]) bell(g, -78, 0, z, 6, { long: 10, skin: INK.himToo, inner: INK.himDark }) }
 }
+/** One of the freighters whole, as one sees it on the map, bow to +x. (The lead, 2026-12-24: at the gap they have closed the same ones wait.) */
+const freighter = (g) => { cutUp.bridge(g, -34, 0, 0); cutUp.hold(g, -14, 0, 0); cutUp.hold(g, 14, 0, 0); cutUp.bow(g, 39, 0, 0, 1); for (const z of [-6, 6]) bell(g, -43, 6, z, 5, { long: 8, skin: INK.herToo, inner: INK.herDark }) }
 /** a wall of plates between two rocks. half: which side of the gap */
 const gate = (half) => (g) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) hue(g, (i + j) % 2 ? INK.him : INK.himToo).box(half * (15 + i * 29), -34 + j * 35, 0, 28, 34, 7, { bev: 1.2 }); hue(g, INK.himDark).box(half * 45, -4, 5, 88, 5, 5, { bev: 0.4 }) }
 /** one frame over her, as a foundry has them side by side: two legs and a beam, open to +z */
@@ -79,7 +87,7 @@ const PLACES = {
     }
   }, { ahead: [-96, 6, -34], through: [6, 8, 46] }],
   convoy: [[24, 32, 380, 136, [0, 0, 0]], (k) => {
-    const at = [[-104, -52], [4, -6], [104, 42]], all = at.map(([x, z]) => ({ x, z, halves: [1, -1].map((s) => k.thing((a) => { a.put(metal(own(a, freighter(s)), 0, his)); if (s < 0) for (const j of [-7, 7]) a.flame([-79, 0, j], [-116, 0, j], 6) })) })), box = [...Array(12)].map((_, i) => k.steel((g) => hue(g, i % 3 ? INK.herToo : INK.her).box(0, -5, 0, 17, 10, 11, { bev: 0.7 })))
+    const at = [[-104, -52], [4, -6], [104, 42]], all = at.map(([x, z]) => ({ x, z, halves: [1, -1].map((s) => k.thing((a) => { a.put(metal(own(a, hauler(s)), 0, his)); if (s < 0) { for (const j of [-7, 7]) a.flame([-79, 0, j], [-116, 0, j], 6); a.burst([-15, 27, 0], 9, INK.haul) } })) })), box = [...Array(12)].map((_, i) => k.steel((g) => hue(g, i % 3 ? INK.herToo : INK.her).box(0, -5, 0, 17, 10, 11, { bev: 0.7 })))
     k.rubble(18, [[-250, 250], [-90, -20], [-150, 100]], 7)
     return (q, t) => all.forEach(({ x, z, halves }, i) => {
       const go = Math.max(q.all && clamp((q.all - i * 0.14) / 0.72), i === 2 ? q.one : 0), far = 1 - (1 - go) ** 3, y = Math.sin(t * 0.6 + i * 2) * 1.2; k.burst([x, 4, z], go / 0.7, 92)
@@ -104,8 +112,10 @@ const PLACES = {
   }, { cut: [20, 18, 6] }],
   shut: [[10, 26, 340, 128, [0, 0, 0]], (k, { pic }) => {
     k.stone(8, [-176, 0, 0], 84); k.stone(3, [178, -4, 0], 86, { ice: true }); k.rubble(18, [[-250, 250], [-90, 40], [-160, 90]], 6, (x) => Math.abs(x) > 80)
-    const doors = [-1, 1].map((s) => k.thing((a) => a.put(metal(own(a, gate(s)), 0, his)))), ship = k.of(pic, { lit: 0 }), more = [-52, 48].map((x) => k.thing((a) => a.ship('corvette', { his: true, run: 0.4 }), { at: [x, 26, -60], turn: PI / 2, size: 1.8 }))
-    return (q, t) => { const go = slowly(clamp(q.open / 0.6)), out = slowly(clamp((q.open - 0.3) / 0.7)); doors.forEach((g, i) => k.puts(g, [(i ? 1 : -1) * 74 * go, 0, 0], (i ? 1 : -1) * 0.25 * go)); k.burst([0, 0, 8], q.open / 0.3, 60); more.forEach((g, i) => { g.position.y = 26 + Math.sin(t + i * 2) }); k.puts(ship, [0, 2, lerp(-70, 76, out)], PI / 2 - 0.7 * out, 1.9); ship.lit = q.open; return ship }
+    const doors = [-1, 1].map((s) => k.thing((a) => a.put(metal(own(a, gate(s)), 0, his)))), ship = k.of(pic, { lit: 0 }), more = [-56, 0, 54].map((x) => ({ x, g: k.thing((a) => { a.put(metal(own(a, freighter), 0, slabs)); a.burst([-34, 23, 0], 9, INK.haul) }) }))
+    return (q, t) => { const go = slowly(clamp(q.open / 0.6)), out = slowly(clamp((q.open - 0.3) / 0.7)); doors.forEach((g, i) => k.puts(g, [(i ? 1 : -1) * 74 * go, 0, 0], (i ? 1 : -1) * 0.25 * go)); k.burst([0, 0, 8], q.open / 0.3, 60)
+      more.forEach(({ x, g }, i) => { const f = slowly(clamp((q.open - 0.26 - 0.1 * i) / 0.5)), way = bow([x, 24, -52], [x * 0.2, 14, -6], [-96 + i * 96, -6, 150], f); k.puts(g, [way[0], way[1] + Math.sin(t + i * 2) * (1 - f), way[2]], PI / 2 + [0.5, 0, -0.5][i] * f, 0.62); g.visible = f < 1 }) // pushed open, they go
+      k.puts(ship, [0, 2, lerp(-70, 76, out)], PI / 2 - 0.7 * out, 1.9); ship.lit = q.open; return ship }
   }, { open: [0, 8, 8] }],
   hangar: [[-24, 36, 370, 158, [0, 8, 30]], (k, { pic }) => {
     const w = k.wreck(slabs, { x: -14, z: -30, way: [0, 0] }, { at: [0, -10, -30], lives: [3, 4] }), stands = w.where([-112, 9, 40]).add(V(0, -10, -30)).toArray(), ship = k.of(pic, { at: stands, lit: 0 }), other = k.of(pic, { at: w.where([84, 9, 40]).add(V(0, -10, -30)).toArray(), turn: PI / 2, size: 1.3, lit: 0 }), cut = k.plate([128, 14, 8], 0.05, [104, 46, 84]); k.at.load = stands

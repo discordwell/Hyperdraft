@@ -98,7 +98,7 @@ const drag = async (uid: number, row: "home" | "down"): Promise<void> => {
 
 /** The deck's page: a card down and another home by taps, both again by drags, a tap refused, and by the keys alone. */
 async function changeDeck(): Promise<void> {
-  await press('[data-control="gang"]');
+  await press('[data-control="deck"]');
   await see("deck");
   const [back] = home();
   if (back === undefined) return fault("nobody is home to take down");
@@ -129,7 +129,7 @@ async function changeDeck(): Promise<void> {
   await page.keyboard.press("Enter");
   await took(setting("home", back), "keys home");
   await see("deck-keys");
-  await press('[data-control="drawer-close"]');
+  await press('[data-control="deck"]');
 }
 
 /** One step of the run by its key: with the mouse where the page has its gesture, else by the page's hook. */
@@ -196,9 +196,9 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
     }
     // Regression (2026-12-23): those who may stay home come out of her cards, and a quick press on her cards sent one home.
     if (rewards === 1) {
-      const cards = await middle('[data-control="gang"]');
-      for (let i = 0; i < 12 && (await page.locator('[data-control="drawer-close"]').count()) === 0; i++) await page.mouse.click(cards.x, cards.y);
-      await press('[data-control="drawer-close"]');
+      const cards = await middle('[data-control="deck"]');
+      for (let i = 0; i < 12 && (await page.locator('[data-region="drawer-gang"]').count()) === 0; i++) await page.mouse.click(cards.x, cards.y);
+      await press('[data-control="deck"]');
     }
     await took(key, "take a card");
     await see(`taken-${rewards}`);
@@ -218,10 +218,10 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
       await took(setting("down", out), "put back");
       await see("put-back");
       const other = down()[0]!;
-      await press('[data-control="gang"]');
+      await press('[data-control="deck"]');
       await press(card(other));
       await took(setting("home", other), "tap home");
-      await press('[data-control="drawer-close"]');
+      await press('[data-control="deck"]');
     }
     await changeDeck();
     continue;
@@ -248,7 +248,7 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
   }
   for (const key of keys) await make(key);
 }
-await press('[data-control="gang"]');
+await press('[data-control="deck"]');
 await see("the-end");
 console.log("stops", stops, "health", obs().run.hp, "cards down", down().length, "home", home().map(nameOf), "made", made, "said by the page", await page.evaluate(() => (window as unknown as Win).__yard.errors()));
 await browser.close();

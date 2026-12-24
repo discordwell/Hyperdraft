@@ -148,7 +148,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: {},
     fire: () => undefined,
-    words: () => "hits with the card beside it",
+    words: () => "hits with cards beside it, losing half its health",
     // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
     worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),
     scales: () => [],
@@ -228,6 +228,7 @@ export function hitBacks(c: CourseState, data: (card: string) => CourseCardData,
  */
 export function falls(c: CourseState, data: (card: string) => CourseCardData, port: Pick<WorkPort, "toppled" | "backNext" | "emit">, thing: { readonly uid: number; readonly card: string }): void {
   port.toppled(thing.uid);
+  if (c.pieces?.[thing.uid] !== undefined) return;
   const d = data(thing.card);
   if (!isWall(d) && d.feeds !== "cairn") return;
   const up = c.built.filter(onCourse).flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "rebuild" ? [stepsAt(o.n, b.tier)] : [])));

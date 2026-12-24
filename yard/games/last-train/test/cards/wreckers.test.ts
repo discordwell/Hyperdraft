@@ -24,28 +24,29 @@ describe("the Wreckers' cards", () => {
       plus: "Play: Destroy your back carriage. Every other carriage activates twice. Couple: When this carriage is destroyed, activate every other carriage twice.",
     },
     straw_cow: {
-      says: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, however hard.",
-      plus: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, however hard, and you get this card back.",
+      says: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further.",
+      plus: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, and you get this card back.",
     },
     loose_coupling: { says: "Play: Destroy your back carriage to gain # Block. Couple: Gain # Block. When this carriage is destroyed, draw # cards." },
     insurance_job: {
-      says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw a card next turn.",
-      plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw # cards next turn.",
+      says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw a card next turn.",
+      plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw # cards next turn.",
       grows: [SCALE_COUNTS.lost],
     },
-    scrap_heap: { says: "Play: Deal # damage, and # more for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
+    scrap_heap: { says: "Play: Deal # damage, plus # for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
     wrecking_crane: { says: "Play: Deal # damage. Destroy your back carriage to deal # more. Couple: Destroy the carriage ahead. If you do, deal # damage." },
+    kindling: { says: "Play: Deal # damage. Each carriage destroyed since last turn generates # Heat. Couple: Deal # damage. Each other one destroyed generates # Heat.", grows: [SCALE_COUNTS.lost] },
     spare_parts: {
-      says: "Play: Couple the last # cards in your discard pile on your empty carriages. Couple: The first other carriage destroyed each turn couples again next turn.",
-      plus: "Play: Couple the last # cards in your discard pile on your empty carriages. Couple: Whenever another carriage is destroyed, it couples again next turn.",
+      says: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Once a turn, when another carriage is destroyed, it couples again next turn.",
+      plus: "Play: Couple the last # cards in your discard pile on empty carriages. Couple: Whenever another carriage is destroyed, it couples again next turn.",
       grows: [SCALE_COUNTS.lost],
     },
     ghost_car: {
-      says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage, and # more for each time it was destroyed this fight. If destroyed, it couples again next turn.",
+      says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage. Each time it's destroyed, it couples again next turn and deals # more.",
       grows: [SCALE_COUNTS.lost],
     },
     rolling_blaze: { says: "Play: Set your train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice.", plus: "Play: Set your train alight. Every carriage activates. Couple for #: Alight carriages activate three times each pass, not twice." },
-    udder_destruction: { says: "Play: Destroy every carriage. Deal # damage to every foe for each. Couple: When this carriage is destroyed, destroy the others. Deal every foe # damage for each." },
+    udder_destruction: { says: "Play: Destroy every carriage. Each deals # damage to every foe. Couple: When it's destroyed, destroy the others. Each deals # damage to every foe." },
   });
 });
 
@@ -165,6 +166,17 @@ describe("Wreckers, played and coupled", () => {
     });
   });
 
+  // Regression (a cold reader, 2026-12-23): only what still lay in the discard pile came back. Shuffled into the draw pile in
+  // between, or drawn since, the card stayed there, and Ghost Car was played for nothing.
+  it("Ghost Car: your last wrecks couple again wherever their cards are now", () => {
+    for (const k of ["ghost_car", "ghost_car+"] as const) {
+      const wrecked = scene({ hand: ["udder_destruction", "round_trip", k], cars: ["coal_shovel", "headbutt"] }).play("udder_destruction");
+      const shuffled = wrecked.play("round_trip");
+      expect([wrecked.discard, shuffled.discard]).toEqual([expect.arrayContaining(["coal_shovel", "headbutt"]), ["round_trip"]]);
+      expect([...shuffled.play(k).train].sort()).toEqual(["coal_shovel", "headbutt"]);
+    }
+  });
+
   it("Rolling Blaze: the whole train alight and run; coupled, what is alight goes three times", () => {
     for (const k of ["rolling_blaze", "rolling_blaze+"] as const) {
       const s = scene({ hand: [k], cars: ["headbutt", "headbutt"], energy: 2 }).play(k);
@@ -179,6 +191,18 @@ describe("Wreckers, played and coupled", () => {
       expect([s.train, s.foes]).toEqual([[], TWO.map(() => 200 - 18 - 3 * n("played", "hit"))]);
       const next = scene({ cars: ["brace", "brace", k], foes: [bites(9), idle()] }).end();
       expect([next.train, next.foes]).toEqual([[], TWO.map(() => 200 - 2 * n("coupled", "hit"))]);
+    });
+  });
+
+  it("Kindling: damage, and Heat for what they wrecked since the last turn and what she did in this one; coupled, Heat for each other carriage as it goes", () => {
+    bothTiers("kindling", (k, n) => {
+      const s = scene({ hand: ["cut_loose"], draw: [k], cars: ["brace", "brace", "brace"], foes: [bites(9), idle()] }).end();
+      const lit = s.play(k);
+      expect([s.foes[0]! - lit.foes[0]!, lit.heat]).toEqual([n("played", "hit"), n("played", "heat")]);
+      const next = scene({ cars: ["brace", "brace", k, "brace"], foes: [bites(9), bites(9, "front")] }).end();
+      expect([next.heat, next.foes]).toEqual([2 * n("coupled", "heat"), [200 - n("coupled", "hit"), 200]]);
+      // Its own end feeds nothing.
+      expect(scene({ cars: [k], foes: [bites(9)] }).end().heat).toBe(0);
     });
   });
 

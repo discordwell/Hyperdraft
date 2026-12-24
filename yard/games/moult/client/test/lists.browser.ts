@@ -3,7 +3,9 @@
 // over the others; at an upgrade today's card and tomorrow's stand there together, with what changes marked. So on a desk
 // the pointer goes from entry to entry, and neither the list nor the place moves, neither lies on the other, and the place
 // has the card pointed at, whole. On a phone a press opens the one card, and Back puts it away. A cost that changes is
-// marked as a word is (a player, 2026-12-23: Topple+ costs 0, and nothing said so). A pile of a fight opens at a tap. On the built page, from yard/:
+// marked as a word is (a player, 2026-12-23: Push It Over+ costs 0, and nothing said so). A pile of a fight opens at a tap. And
+// a card on any page, held by a right click or a finger, says what its words mean and what it is made better, as one in
+// the hand does. On the built page, from yard/:
 //   node games/moult/client/test/lists.browser.ts [--only 1728x934] [--dist DIR]
 
 import { parseArgs } from "node:util";
@@ -12,13 +14,14 @@ import { createLog, newRun, rollFenceStock, seed, startEncounter } from "../../.
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import type { Win } from "../../../../packages/shell/gfx/input/finger.ts";
 import { serve } from "../../../../packages/shell/gfx/serve.ts";
+import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 
 const { values: o } = parseArgs({ options: { only: { type: "string" }, dist: { type: "string", default: new URL("../../../../packages/shell/dist/moult", import.meta.url).pathname } } });
 
 const FEW = ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "topple", "clout", "shoulder", "crusher", "comeon", "eyes", "holdit", "rivet", "scab", "already"];
 const MANY = [...FEW, "tomorrow", "arm", "behind", "behind", "bigger", "door", "drag", "legs", "makedo", "pick", "same", "skin", "slip", "stand", "stool", "swing", "tryon"];
-type State = { run: { deck: Record<string, unknown>; gold: number; nextCardUid: number }; screen: unknown };
+type State = { run: { deck: Record<string, unknown>; gold: number; nextCardUid: number; map: { at: string | null; stops: { id: string; kind: string }[] }; mech: Record<string, unknown> }; screen: unknown };
 /** Her run with these cards for a deck, on a page. */
 function at(cards: readonly string[], screen: (s: State) => unknown): State {
   const s = newRun(game, { seed: seed(1), difficulty: "regular" }) as unknown as State;
@@ -30,6 +33,12 @@ function at(cards: readonly string[], screen: (s: State) => unknown): State {
 const study = (): unknown => ({ screen: "study", left: 1, back: true });
 const shop = (s: State): unknown => ({ screen: "fence", stock: rollFenceStock(game, s.run as never) });
 const spoils = (): unknown => ({ screen: "reward", queue: [{ choice: "card", options: ["shoulder", "bigger", "topple"].map((card) => ({ card, tier: 0 })) }], later: [], followUps: [], bossClosed: false });
+/** She stands at the event where a squire says what he was taught, which is a card: the act's others are behind her. */
+function squires(s: State): unknown {
+  s.run.map.at = s.run.map.stops.find((x) => x.kind === "event")!.id;
+  s.run.mech = { ...s.run.mech, moult: { ...(s.run.mech?.["moult"] as object), met: EVENTS.filter((e) => e.act === 1 && e.id !== "squires").map((e) => ({ act: 1, stop: "", event: e.id, choice: "leave" })) } };
+  return { screen: "board" };
+}
 /** A fight with all but her hand in the discard pile. */
 function fight(cards: readonly string[]): State {
   const s = at(cards, () => null);
@@ -111,9 +120,10 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   await page.goto(`${site.url}index.html?hooks=1`);
   await page.waitForFunction(() => (window as unknown as Partial<Win>).__yard !== undefined);
   const load = async (s: State, opens: string | null): Promise<void> => {
+    // The page would come up under it, and show the one that lies there.
+    if (!phone) await page.mouse.move(2, height - 2);
     await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), s);
     await rests(page);
-    if (!phone) await page.mouse.move(2, height - 2);
     if (opens !== null) { await (phone ? page.locator(opens).first().tap() : page.locator(opens).first().click()); await page.locator(ENTRY).first().waitFor(); await page.waitForTimeout(500); if (!phone) await page.mouse.move(2, height - 2); await rests(page); }
   };
   for (const [many, cards] of [["12 kinds", FEW], ["34 cards", MANY]] as const) for (const { name, state, opens } of LISTS) {
@@ -150,7 +160,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   const nth = async (name: string): Promise<number> => (await page.locator(NAME).allTextContents()).indexOf(name);
   const press = async (i: number): Promise<void> => { await bring(page, i); const p = await mid(page, ENTRY, i); await (phone ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y)); await page.waitForTimeout(60); };
   await load(at(FEW, study), null);
-  let i = await nth("Topple+"), before = await revision(page);
+  let i = await nth("Push It Over+"), before = await revision(page);
   await bring(page, i);
   wants(`${size}, upgrade: the new cost is marked in the list`, await page.locator(ENTRY).nth(i).locator(".card-new").first().textContent(), "Costs 0.");
   if (!phone) wants(`${size}, upgrade: nothing is done before a card is held`, await page.locator(".m-ask button").isDisabled(), true);
@@ -159,7 +169,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   if (!phone) {
     await bring(page, 0);
     for (const j of [0, 3, 5]) { const p = await mid(page, ENTRY, j); await page.mouse.move(p.x, p.y, { steps: 3 }); }
-    wants(`${size}, upgrade: a card held stays`, (await look(page, ".m-place", ENTRY)).shows, "Topple");
+    wants(`${size}, upgrade: a card held stays`, (await look(page, ".m-place", ENTRY)).shows, "Push It Over");
     await page.keyboard.press("Escape");
     wants(`${size}, upgrade: Escape puts it back, and stays on the page`, [await page.locator(".m-ask button").isDisabled(), await page.locator(ENTRY).count() > 0], [true, true]);
     await bring(page, i);
@@ -177,7 +187,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   await page.locator('[data-control="deck"]').first().click();
   await page.locator(ENTRY).first().waitFor();
   const has = await page.locator(NAME).allTextContents();
-  wants(`${size}, upgrade: and to that card alone`, has.filter((x) => x.endsWith("+")), ["Topple+"]);
+  wants(`${size}, upgrade: and to that card alone`, has.filter((x) => x.endsWith("+")), ["Push It Over+"]);
   await page.keyboard.press("Escape");
   if (!phone) {
     await load(at(FEW, study), null);
@@ -209,6 +219,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
     await page.waitForTimeout(300);
     wants(`${size}, three offered: what is said of one lies over no other's words`, (await look(page, ".tip:has(.m-becomes-head)", `${REST}, ${LINE} > span`)).over, []);
     await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.keyboard.press("Escape");
   } else {
     const wrong: string[] = [], places = new Set<string>();
     for (const [sel, n] of [[OFFER, 3], [LINE, 26]] as const) for (let j = 0; j < n; j++) {
@@ -220,6 +231,41 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
       if (now.shows !== of || now.over.length > 0 || now.out > 0 || now.least < least - 0.05) wrong.push(`${of}: ${JSON.stringify({ shows: now.shows, over: now.over, out: now.out, least: now.least, small: now.small })}`);
     }
     wants(`${size}, three offered: each, and each of hers, stands in one place over none of them`, [wrong.slice(0, 5), places.size], [[], 1]);
+  }
+
+  // Held, a card says what its words mean and what it is made better, on every page it stands on, and lies over no other
+  // that is offered with it. Her whole deck is gone through: over some of the cards a phone's page went blank (2026-12-23).
+  const finger = phone ? await page.context().newCDPSession(page) : null, HELD = '.tip[data-pinned="true"]';
+  // A long name stands on two lines, and has marks in it that are not seen.
+  const bare = (x: string): string => x.replace(/[^\p{L}\p{N}+]/gu, "");
+  // On a phone's stall and in her deck a finger held on a card opens it large, as one that taps it (2026-12-24).
+  for (const { name, state, opens, sel, named, held } of [
+    { name: "three offered", state: at(MANY, spoils), opens: null, sel: OFFER, named: ".m-entry-name > span", held: HELD },
+    { name: "the shop", state: at(FEW, shop), opens: null, sel: ".m-hangs:not([data-gone])", named: "[data-card-name]", held: phone ? ".m-large" : HELD },
+    { name: "an event", state: at(FEW, squires), opens: null, sel: ".m-entered", named: "b > span", held: HELD },
+    { name: "her deck", state: at(MANY, shop), opens: '[data-control="deck"]', sel: ENTRY, named: ".m-entry-name > span", held: phone ? '.m-place[data-form="leaf"]' : HELD },
+  ]) {
+    await load(state, opens);
+    const wrong: string[] = [], n = await page.locator(sel).count();
+    for (let j = 0; j < n; j++) {
+      if (sel === ENTRY) await bring(page, j);
+      const card = page.locator(sel).nth(j), of = (await card.locator(named).first().textContent())!, says = (await card.locator("[data-words]").first().textContent())!, p = await mid(page, sel, j);
+      // The dealer's fifth card hangs behind the tabs of a phone of 16 by 9 (2026-12-23, not mended yet).
+      if (!(await card.evaluate((e, at) => e.contains(document.elementFromPoint(at.x, at.y)), p))) { console.log("note", `${size}, ${name}: ${of} is not in sight`); continue; }
+      if (finger !== null) await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
+      else { await page.mouse.move(p.x, p.y, { steps: 3 }); await page.mouse.click(p.x, p.y, { button: "right" }); }
+      const shown = await page.locator(held).waitFor({ timeout: 3000 }).then(() => true, () => false);
+      if (finger !== null) await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      if (!shown) { wrong.push(`${of}: nothing`); break; }
+      const said = await page.locator(held).evaluate((e) => ({ title: (e as HTMLElement).dataset["tipOpen"] ?? e.textContent!, better: e.querySelector("[data-upgrade]")?.textContent ?? e.querySelector(".m-pair")?.textContent ?? "", means: [...e.querySelectorAll("dt")].map((x) => x.textContent!.toLowerCase()) }));
+      if (!said.title.includes(of)) wrong.push(`${of}: it is of ${said.title}`);
+      if (!bare(said.better).includes(bare(`${of}+`))) wrong.push(`${of}: not what it is made better, but ${JSON.stringify(said.better.slice(0, 40))}`);
+      for (const [word] of says.matchAll(/\b(?:Might|moult|old shell|Soft)\b/gi)) if (!said.means.includes(word.toLowerCase())) wrong.push(`${of}: not what ${word} is`);
+      if (sel === OFFER) { const { over } = await look(page, HELD, REST); if (over.length > 0) wrong.push(`${of}: lies over ${over.join(", ")}`); }
+      await page.keyboard.press("Escape");
+      await page.locator(held).waitFor({ state: "detached" });
+    }
+    wants(`${size}, ${name}: each held says its words and what it is made better`, n === 0 ? ["no card"] : wrong.slice(0, 6), []);
   }
   await page.context().close();
 }

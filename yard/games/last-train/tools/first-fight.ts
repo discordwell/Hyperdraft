@@ -38,7 +38,8 @@ const hand = o.phone ? finger(page, await context.newCDPSession(page)) : mouse(p
 
 let shots = 0;
 const shot = async (name: string): Promise<void> => {
-  await page.screenshot({ path: join(o.out, `${String(++shots).padStart(2, "0")}-${name}.png`) });
+  // Drawn in software on a busy machine, a page of the opening takes Chrome over half a minute to photograph.
+  await page.screenshot({ path: join(o.out, `${String(++shots).padStart(2, "0")}-${name}.png`), timeout: 240_000 });
 };
 const say = (line: string): void => console.log(line);
 /** What was heard since the last look, a run of one sound told once. */
@@ -64,6 +65,17 @@ const at = (selector: string): Promise<Point | null> =>
     }
     return null;
   }, selector);
+/** The same once it has stood still over three drawn frames: on a slow machine a hand is still closing up long after a card has left it. */
+async function atRest(selector: string): Promise<Point | null> {
+  let last = await at(selector);
+  for (let same = 0, looks = 0; last !== null && same < 3 && looks < 60; looks++) {
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(drawn)));
+    const now = await at(selector);
+    same = now !== null && now.x === last.x && now.y === last.y ? same + 1 : 0;
+    last = now;
+  }
+  return last;
+}
 const press = async (selector: string): Promise<boolean> => {
   const p = await at(selector);
   if (p !== null) await hand.press(p);
@@ -122,7 +134,7 @@ async function kept(turn: number): Promise<void> {
 /** Drags the first card of a name to a place; whether it left the hand. */
 async function play(card: string, drop: string, picture?: string): Promise<boolean> {
   const before = (await names(HELD, "aria-label")).length;
-  const from = await at(`${HELD}[aria-label^="${card}"]`);
+  const from = await atRest(`${HELD}[aria-label^="${card}"]`);
   const to = await at(`[data-drop="${drop}"]`);
   if (from === null || to === null) return false;
   await hand.drag(from, to, picture === undefined ? undefined : async () => (await rest(250), shot(picture)));
@@ -145,6 +157,8 @@ await shot("title");
 await press('[data-control="new-run"]');
 await rest(500);
 await shot("new-run");
+// The menu's car is still pulling in: a press on START before it stands misses it.
+await atRest('[data-control="start"]');
 await press('[data-control="start"]');
 await page.waitForSelector('[data-control="intro-continue"]');
 for (let n = 1; (await at('[data-control="intro-continue"]')) !== null && n < 9; n++) {

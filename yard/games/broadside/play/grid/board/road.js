@@ -4,10 +4,15 @@
 // Every number and every price is read from the rules. The page says names, rules, costs and what one gets, and nothing else (own.md: no line whose only work is to sound). What everything is called is in names.md, and nothing is at sea; the code still says chart, yard, quiet, watch and sail. Saved at every step, in the browser.
 // table.host: who holds the run when this page stands in the shell (../../../client/play.tsx). Then it is asked for every step and no run is written down here.
 import { road } from '../../run/road.mjs'
-import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, TAKEN, told, TURNED, WRECK, YARD } from '../../run/table.mjs'
+import { ACTS, CAPTAIN, END, FIGHT, QUIET, REGULAR, SIGNALS, STOPS, TAKEN, TURNED, WRECK, YARD } from '../../run/table.mjs'
+import { backs, undone, undoNames } from '../../run/undo.mjs'
 import { INK, tokens } from '../pieces/palette.js'
 import { after, lays } from './after.js'
-import { brief, cardFace, counted } from './card.js'
+import { brief, cardFace, counted, hisOwn } from './card.js'
+import { gains, minus, plus, share } from './gains.js'
+import { foot } from './foot.js'
+import { corner } from './corner.js'
+import { icon, told as signed } from './icons.js'
 import { hung, plate, plates, said, stand } from './hangs.js'
 import { cards, page, tile } from './list.js'
 import { WELD } from './weld.js'
@@ -15,14 +20,14 @@ import { SWINGS } from './alongside.js'
 import { TAKES } from './there.js'
 import { chart as space, OPENS as STANDS, RISES } from './chart.js'
 import { mark } from './marks.js'
+import { named as plussed } from './named.js'
 import { take } from './take.js'
 import { notches, ship as cutOpen } from './frame.js'
 import CSS from './road.css?inline'
 
 /** What a finger hits is larger than what one sees, where there is no room for more: 44 high. (The lead, 2026-12-23.) */
 const HIT = '<i class="hit"></i>', esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`, times = (list, one) => list.filter((q) => q === one).length
-const RARE = { plain: '', seldom: 'uncommon', old: 'rare' }, STOPS = { fight: 'Fight', captain: 'Captain', signal: 'Signal', wreck: 'Wreck', quiet: 'Cover', yard: 'Foundry' }
+const times = (list, one) => list.filter((q) => q === one).length
 const HOLD = 500, SAILS = 1.5, INTO = 2, MEETS = 1.8, OUT = 1.2, calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches // milliseconds a finger is held on a part before it is seen on her; seconds she takes to the next stop, into a fight, where the eye comes down on her, and to somebody who comes before her then (entrance.js); seconds the eye draws back from her after one
 
 /** table: what mountTable gives. toy, words: the toy's. begin(fight): the table plays it. */
@@ -34,65 +39,74 @@ export function makeRoad(table, toy, words) {
   let s = null, on = false, begins = false, shut = false /* a saved run could not be opened */, over = null /* what the pointer is on: 'at.lane' */, view = null /* a page over the chart: 'deck' */, sailing = null, draws = false /* the act begins: the eye has still to draw back from her */, fought = false /* a fight is still on the stage, and the map comes out of it */, side = 'stop' /* on a phone: the stop, or the chart */
 
   // ------------------------------------------------ kept in the browser
-  const keep = () => { if (!host) try { localStorage.setItem(KEY, JSON.stringify({ s, on })) } catch {} }
+  /** The ship of the run that was lost last: The Other One may have her deck and her parts in the next. (Hosted, the shell keeps it: ../../../client/engine.ts, profiles.) */
+  const LOST = `${KEY}.lost`, wreck = () => { try { const q = JSON.parse(localStorage.getItem(LOST)); return Array.isArray(q?.deck) && Array.isArray(q.parts) ? q : null } catch { return null } }
+  /** Whether two states say the same: what was read from the store has its fields in another order. (Played by hand, 2026-12-23: every order of the match was thrown away when the page was opened a second time.) */
+  const alike = (...two) => { const [a, b] = two.map((q) => JSON.stringify(q, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v))); return a === b }
+  let past = [] /* alone: every choice at this stop that Undo can take back, { s, key, then }, the latest last. In the shell the shell has them */; const since = () => (past.at(-1)?.then === s ? past : [])
+  /** The same out of the store: the keys stepped again from where they began, and none of them where that does not come to what stands there now. */
+  const rebuilt = ({ base, keys } = {}) => { if (!base || !keys?.length) return []; try { let q = base; const all = keys.map((key) => ({ s: q, key, then: q = R.step(q, key).state })); if (!alike(q, s)) return []; all.at(-1).then = s; return all } catch { return [] } }
+  const keep = () => { if (!host) try { const all = since(); localStorage.setItem(KEY, JSON.stringify({ s, on, ...(all.length && { past: { base: all[0].s, keys: all.map((q) => q.key) } }) })); if (s?.end === 'lost') localStorage.setItem(LOST, JSON.stringify({ deck: s.deck, parts: s.parts })) } catch {} }
   const held = () => { s = host.run(); on = true; draws = s.at === 0 && !Object.keys(s.want).length }; if (host) held()
-  else try { const was = JSON.parse(localStorage.getItem(KEY)); if (was?.s) { s = R.migrate(was.s); shut = !s; on = !!s && !!was.on && !s.end } } catch {}
+  else try { const was = JSON.parse(localStorage.getItem(KEY)); if (was?.s) { s = R.migrate(was.s); shut = !s; on = !!s && !!was.on && !s.end; if (s) past = rebuilt(was.past) } } catch {}
 
   /** What each captain has cost her when they met last, in any run on this machine: { id: { cost, beaten } }. */
   const MET = `${KEY}.met`; let costs = null
   const met = () => { if (!costs) try { costs = JSON.parse(localStorage.getItem(MET)) ?? {} } catch { costs = {} } return { ...costs, ...Object.fromEntries((s?.log ?? []).filter((q) => q.id && q.kind !== 'fight').map((q) => [q.id, { cost: Math.max(0, q.before - q.left), beaten: !q.left }])) } }
-  const meets = () => { costs = met(); try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
+  const trial = !!host?.trial?.() /* one boss opened by itself: what this browser remembers of the player's own runs stays as it is */, meets = () => { costs = met(); if (!trial) try { localStorage.setItem(MET, JSON.stringify(costs)) } catch {} }
 
   // ------------------------------------------------ words
-  const card = (id) => words.cards?.[id] ?? { name: id, text: '' }, part = (id) => words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }, fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
-  const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a])), rarity = (id) => RARE[T.cards[plainOf[id] ?? id]?.[1]] ?? ''
-  const trade = (i) => `<b class="t${i}">${esc(T.trades[i])}</b>`, actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
-  const text = (id) => esc(card(id).text)
-  const line = (id) => esc(brief(card(id)))
-  const face = (id, more = '') => cardFace(id, card(id), { foot: `${esc(card(id).goes ?? '')}${more}` })
-  const partFace = (id, more = 'On her hull') => cardFace(id, { tone: 'var(--bay)', ...part(id) }, { cls: ' part', foot: more })
-  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop. */
-  const who = (id) => R.captain(id, s.left)
+  /** The words of a card. parts: of whoever has it, for with some a ship goes further. */
+  const card = (id, { parts } = s ?? { parts: [] }) => { const w = words.cards?.[id]; return w ? (w.far && R.isShip(id) ? { ...w, far: toy.goesOf({ parts }, id) } : w) : { name: id, text: '' } }, part = (id, bay = null) => (bay !== null && words.hung?.(id, bay)) || (words.parts?.[id] ?? words.cards?.[id] ?? { name: id, text: '' }), fight = (id) => { const l = R.lineup(id); return { name: l.name, about: (s?.hard === 'hard' && l.hard || l).about ?? '' } }
+  const plainOf = Object.fromEntries(Object.entries(R.REFITTED).map(([a, b]) => [b, a]))
+  const actOf = (n) => `Act ${n + 1}, ${ACTS[n].name}`
+  const partFace = (id, bay) => cardFace(id, { tone: 'var(--bay)', lies: ['part'], ...part(id, bay) }, { cls: ' part' }) // bay: where it hangs, if that is known by now
+  /** A captain as he is in this run: the last one has what she left lying, and more of it with every stop, or the ship she lost last. */
+  const who = (id) => R.captain(id, s.left, s.lost), last = () => ({ kind: 'end', id: R.holds(s, ACTS.length - 1), last: 1 })
+  /** What a stop of the map is, by the key it has there. */
+  const stopOn = (key) => (key === 'last' ? last() : R.stopAt(s, ...key.split('.').map(Number)))
   /** Whoever holds the end of the act she is in. */
   const endName = (q) => who(q.chart.end).name
   const nameOf = (q) => ({ fight: () => `the fight, ${T.trades[q.trade].toLowerCase()}`, captain: () => who(q.id).name, signal: () => 'the signal', wreck: () => 'the wreck', quiet: () => 'cover', yard: () => 'the foundry' })[q.kind]().replaceAll(' ', '\u00a0').replace('\u00a0', ' ')
 
-  /** What a stop gives, and how. First who is there, then one column for each thing. */
+  let later = {} // of: a state of the run, as: what she is when she leaves this stop with what is chosen now. What lies ahead of her on the map is for her as she is then: a part that is taken here lies in no wreck there
+  const hence = () => (later.of === s ? later.as : (later = { of: s, as: s.place === 'stop' ? R.see(s).then : s }).as)
+  const G = gains({ card, part, kinds: words.kinds, of: (id) => T.cards[id], plain: (id) => plainOf[id], better: R.refitted, trades: T.trades })
+  /** What a stop has and what is to be had there: who is there, with his sentence while he is pointed at; what he has; and behind the line what is to be had, where a slash stands between things of which she takes one, or none. All of it signs, numbers and pictures (gains.js). */
   function gives(q) {
-    const row = (how, what, cls = '') => `<p${cls && ` class="${cls}"`}><i>${how}</i>${what}</p>`, is = (name, more = '', who = '') => `<div><h3>${name}${more ? ` <span>${more}</span>` : ''}</h3>${who ? `<p class="who">${who}</p>` : ''}</div>`, says = (id) => esc(fight(id).about), does = (p) => esc((phone && brief(part(p))) || part(p).text) // on the phone all of it ran out below the page
-    const pay = ({ steel, mended }) => ((n) => row('Out of the wrecks', `${steel} steel${n ? `, and ${n} hull mended` : ''}`))(s.hard === 'hard' ? mended : REGULAR.mended)
-    /** What the last meeting with him has cost, in whichever run on this machine it was. (The lead, 2026-12-23.) */
-    const last = (id, line) => { const q = met()[id]; return q ? line('Last time', q.beaten ? 'She was beaten' : q.cost ? `${q.cost} hull` : 'nothing') : '' }
-    /** A card of his, and besides that his part or his yard crew; at an end his part or one of two more. */
-    const leaves = (p, crew, holds) => { const hands = `His yard crew mends ${crew < 1 ? 'half of what' : 'all that'} the match took`, more = holds > 1; return `${row('One of three, or none', 'Cards of his, uncommon, rare or refitted')}${p ? row('And', `<b>${esc(part(p).name)}</b>. ${does(p)}`, 'off') : ''}${more ? row(p ? 'Or' : 'And', `One of ${p ? holds - 1 : holds} parts you do not have, unseen`) : ''}${crew ? row(p ? 'Or' : 'And', hands) : ''}` }
-    /** A captain before he is met: what he does, his ship, his parts, his deck, what he has cost her when they met last, and what he leaves. What he will cost is not said: that was what a player of ours loses, and whoever plays loses more. (The lead, 2026-12-23: "it must not be said as if it were theirs".) */
-    const him = (id, how, { steel, crew, parts: holds, mends }) => { const c = who(id); return `${is(esc(c.name), how)}<p class="ship"><em>${esc(c.does ?? c.about)}</em><b>${c.hull}</b> hull${c.parts.map((p) => `<span>${esc(part(p).name)}</span>`).join('')}${phone ? last(id, (how, what) => `<em><i>${how}</i> ${what}</em>`) /* no room there for a column more */ : ''}</p>${decked(c.deck, c.carries ? 'What she left' : '' /* the lead's words, 2026-12-23: these and no more */)}${phone ? '' : last(id, row)}${steel ? (phone && mends ? row('Then', `${steel} steel, and she is whole again`) : row('Out of the wrecks', `${steel} steel`)) + leaves(R.partOf(s, id), s.hard === 'hard' || !crew ? crew : REGULAR.crew, holds) : ''}` }
-    if (q.kind === 'fight') return `${is('Short fight', trade(q.trade), says(q.id))}${row('One of three, or none', `Cards, all ${trade(q.trade)}`)}${pay(FIGHT)}`
-    if (q.kind === 'captain') return him(q.id, 'Captain', CAPTAIN)
-    if (q.kind === 'signal') return `${is(esc(SIGNALS[q.signal].name))}${Object.values(SIGNALS[q.signal].choices).map((c) => { const t = told(c, T.trades, (id) => card(id).name); return row(esc(c[0]), `${Object.keys(c[1]).length ? `${esc(t.costs)}. ` : ''}${esc(t.gives)}.`) }).join('')}`
-    if (q.kind === 'wreck') { const { part: p, card: c, steel } = R.lies(s, q), [first, ...further] = WRECK.looks; return `${is('Wreck')}${steel ? row('In it', `${steel} steel`) : row('In it', p ? `<b>${esc(part(p).name)}</b>. ${does(p)}` : `<b>${esc(card(c).name)}</b>${plainOf[c] ? ', refitted' : ''}. ${text(c)}`, 'off') + row('To get at it', `${first} hull, or leave it there`)}${row('Further in', `A second thing for ${further[0]} hull, a third for ${further[1]}, unseen`)}` }
-    if (q.kind === 'quiet') return `${is('Cover')}${row(`${many(QUIET.watches, 'hour')}, one for each`, `Mend ${QUIET.mend.hull} hull. Refit a card. Clear a Jammed card. Break up a ship of yours: ${QUIET.strip.hull} hull, and the card is out of the deck.`)}`
-    if (q.kind === 'yard') { const more = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0; return `${is('Foundry')}${row('Parts', `Up to three, ${YARD.price.small + more} or ${YARD.price.great + more} steel each`)}${row('Cards', `One of each kind, refitted, ${YARD.cards.price.plain + more} to ${YARD.cards.price.old + more} steel`)}${row('Plates', `${YARD.plates.hull} hull for ${YARD.plates.price + more} steel, as often as you like`)}${row('Struck off', `One card out of the deck, ${YARD.strike + YARD.more * s.struck + more} steel`)}${row('Built again', `A ship that is lost for good, ${YARD.rebuild + more} steel`)}` }
-    return s.act + 1 < ACTS.length ? him(q.id, 'Holds the way out', END) + (phone ? '' /* it stands with the steel: a column more was off the page */ : row('Then', `She is whole again, and ${ACTS[s.act + 1].name} lies open`)) : him(q.id, 'Holds the way out', {}) + row('Then', 'The run is won')
+    const hard = s.hard === 'hard', box = (cls, ...html) => `<div class="tp-${cls}">${html.filter(Boolean).join('')}</div>`, name = (t, signs = '', line = '') => box('who', `<h3>${t}</h3>`, signs && `<p>${signs}</p>`, line && `<p class="line">${esc(line)}</p>`), pair = (...html) => `<span class="pair">${html.join('')}</span>`, or = (...all) => pair(all.filter(Boolean).join('<u>/</u>')), foes = (id) => ((all) => all?.length && box('row', G.foes(all)))(toy.FOES_OF?.[id])
+    const three = (says) => icon('three', null, { says }), unseen = (n, says) => icon('unseen', n, { says }), steel = (...n) => icon('steel', n.join('\u2009/\u2009'))
+    /** A captain before he is met: his hull, what he has cost her when they met last in whichever run on this machine, his parts, his deck, which a press opens, and what he leaves. What he will cost is not said: that was what a player of ours loses, and whoever plays loses more. (The lead, 2026-12-23: "it must not be said as if it were theirs".) */
+    const him = (id, { steel: pays, crew, parts: holds, mends }, end = '') => {
+      const c = who(id), was = met()[id], p = pays && R.partOf(hence(), id), helps = hard || !crew ? crew : REGULAR.crew, heals = hard || !mends ? mends : REGULAR.mends
+      return name(esc(c.name), `${icon('captain', null, { his: true, ...(end && { name: 'Holds the way out', says: end }), more: c.heir ? 'He has the deck and the parts of the last ship you lost.' : c.carries ? 'He has what she left behind.' : '' })}${icon('hull', c.hull, { his: true })}${was ? was.beaten ? icon('breaks', null, { harm: true, name: 'Last time', says: 'He has broken her up.' }) : icon('hull', was.cost ? minus(was.cost) : 0, { harm: !!was.cost, name: 'Last time', says: 'What the last match with him has cost her.' }) : ''}`, c.does ?? c.about)
+        + box('has', c.parts.length && box('row', c.parts.map((p) => G.pic(p, { is: true, cls: 'part' })).join('')), foes(id), `<button class="tp-row" data-road="view:him.${esc(id)}" aria-label="His cards">${counted(c.deck).map(([id, n]) => G.pic(id, { n })).join('')}</button>`)
+        + (pays ? box('gets', steel(plus(pays)), three('Three cards of his: uncommon, rare or refitted. She takes one, or none.'), or(p && G.pic(p, { is: true, cls: 'part', more: 'He leaves it when he is beaten.' }), holds > 1 && unseen(`\u00d7${p ? holds - 1 : holds}`, `Parts she does not have. She takes one of the ${holds}, or none.`), crew && icon('mend', share(helps), { says: `His yard crew mends ${helps < 1 ? 'half of what' : 'all that'} the match with him took.` })), heals && (heals < 1 ? icon('mend', share(heals), { says: 'When he is beaten, half of the hull she lacks is mended.' }) : icon('mend', `${s.of}/${s.of}`, { says: 'When he is beaten, her hull is whole again.' }))) : '')
+    }
+    if (q.kind === 'fight') return `${name('Fight', G.family(q.trade))}${box('has', foes(q.id))}${box('gets', steel(plus(FIGHT.steel)), three(`Three cards, all ${T.trades[q.trade]}. She takes one, or none.`), !hard && icon('mend', plus(REGULAR.mended)))}`
+    if (q.kind === 'captain') return him(q.id, CAPTAIN)
+    if (q.kind === 'signal') return `${name(esc(SIGNALS[q.signal].name))}${Object.values(SIGNALS[q.signal].choices).map(([does, costs, brings]) => box('way', `<b>${esc(does)}</b>`, `<p>${G.costs(costs)}${G.gives(brings) || (Object.keys(costs).length ? '' : icon('nothing'))}</p>`)).join('')}`
+    if (q.kind === 'wreck') { const { part: p, card: c, steel: lies } = R.lies(hence(), q), [first, ...further] = WRECK.looks, costs = (n) => icon('hull', minus(n), { harm: true }); return `${name('Wreck')}${box('gets', lies ? steel(plus(lies)) : pair(G.pic(p ?? c, { is: !!p, cls: 'large' }), costs(first)), ...further.map((n) => pair(unseen(null, 'One thing more. What it is one sees when it is paid for.'), costs(n))))}` }
+    if (q.kind === 'quiet') return `${name('Cover', icon('hour', QUIET.watches))}${box('gets', icon('mend', plus(QUIET.mend.hull)), icon('refit', 1), icon('jammed', minus(1), { says: 'One Jammed card goes out of her deck.' }), pair(icon('strike', 1, { says: 'One of her ships is broken up, and its card goes out of her deck.' }), icon('mend', plus(QUIET.strip.hull))))}`
+    if (q.kind === 'yard') { const dear = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0, { price, cards: { price: each } } = YARD; return `${name('Foundry')}${box('gets', pair(icon('part'), steel(price.small + dear, price.great + dear)), pair(icon('card', null, { name: 'A card', says: 'One of each family, refitted.' }), steel(...new Set(Object.values(each).map((n) => n + dear)))), pair(icon('mend', plus(YARD.plates.hull)), steel(YARD.plates.price + dear)), pair(icon('strike', 1), steel(YARD.strike + YARD.more * s.struck + dear)), pair(icon('build', 1), steel(YARD.rebuild + dear)))}` }
+    return s.act + 1 < ACTS.length && !q.last ? him(q.id, END, `Behind him lies ${ACTS[s.act + 1].name}.`) : him(q.id, {}, 'When he is beaten, the run is won.')
   }
 
-  /** A deck as a list one can count: the greatest names first come as they stand in it. */
-  const decked = (ids, head = '') => `<p class="decked">${head && `<em>${head}</em>`}${[...new Set(ids)].map((id) => `<span style="--tone:${card(id).tone ?? '#7f8ea8'}"><b>${times(ids, id)}</b>${esc(card(id).name)}${plainOf[id] ? '<small>refitted</small>' : ''}</span>`).join('')}</p>`
-
   const drawn = new Set(table.scene.cards?.ids?.() ?? []) // the pictures there are. Without one a part stands on the map by its name in the captain's tip alone
-  const picOf = (q) => { const lies = q.kind === 'wreck' ? R.lies(s, q) : {}, p = q.kind === 'captain' ? R.partOf(s, q.id) : lies.part, pic = p ? part(p).pic ?? p : lies.card && (card(lies.card).pic ?? lies.card); return drawn.has(pic) ? pic : null }
+  const picOf = (q) => { const lies = q.kind === 'wreck' ? R.lies(hence(), q) : {}, p = q.kind === 'captain' ? R.partOf(hence(), q.id) : lies.part, pic = p ? part(p).pic ?? p : lies.card && (card(lies.card).pic ?? lies.card); return drawn.has(pic) ? pic : null }
   // ------------------------------------------------ the chart
   /** Where each captain was struck when he broke up, by his stop: so he lies there, also when the page is opened again. The rules do not know it, so it is kept beside the run and not in it, on this machine and of the last run only. (The lead, 2026-12-23: "the wreck on the map broken as it broke in the fight".) */
   const STRUCK = `${KEY}.struck`; let struck = {}; try { struck = JSON.parse(localStorage.getItem(STRUCK)) ?? {} } catch {}
-  const lain = ({ act, at }, end) => { const run = `${s.seed}.`; struck = { ...Object.fromEntries(Object.entries(struck).filter(([k]) => k.startsWith(run))), [`${run}${act}.${at}`]: end }; try { localStorage.setItem(STRUCK, JSON.stringify(struck)) } catch {} }
+  const lain = ({ act, at }, end) => { const run = `${s.seed}.`; struck = { ...Object.fromEntries(Object.entries(struck).filter(([k]) => k.startsWith(run))), [`${run}${act}.${at}`]: end }; if (!trial) try { localStorage.setItem(STRUCK, JSON.stringify(struck)) } catch {} }
   let W = null, of = null // the space of the map, while it has the stage, and whose it is
+  let flat = null // the same map lies over a fight, drawn flat, for the stage is the fight's then: where a stop stands on it and how a way runs, as W tells it (atlas)
   const rows = () => R.rows(s), abreast = () => s.chart.rows[0].length, lanes = () => [...Array(abreast()).keys()]
   /** The part of the page the chart has: left, top, right, bottom. */
   const room = () => (phone ? [4, 47, innerWidth - 4, innerHeight - (abreast() > 3 ? 136 : 124)] : [10, 98, innerWidth - 10, innerHeight - 24 - 300 * fit()])
   /** How large the lower page is: a window smaller than it was made for shows all of it smaller, and leaves the map the room. */
   const fit = () => (phone ? 1 : Math.min(1, Math.max(0.7, Math.min(innerWidth / 1728, innerHeight / 880))))
   /** The map has the stage. True when it has just come there. */
-  function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.voice.world(s.act); table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, shows: () => sheet.classList.remove('unseen') })), { anew: !s.act && !s.at }); W.fit(room()); return true }
+  function floats() { const own = `${s.seed}.${s.act}`; if (W && !W.gone && of === own) return false; of = own; table.scene.voice.world(s.act); table.scene.lend((stage) => (W = space(stage, { rows: rows(), abreast: abreast(), act: s.act, calm, phone, other: who(last().id).great, shows: () => sheet.classList.remove('unseen'), heard: () => table.scene.voice.far(0.6, 'plate') })), { anew: !s.act && !s.at }); W.fit(room()); return true }
   /** The picture that was there melts into the one that is there now. */
   function melts(shot, seconds = 0.4) { shot.style.pointerEvents = 'none'; root.querySelector('canvas').after(shot); shot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: seconds * 1000, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => shot.remove()) }
   /** How the fight that waits will show her, and him from her: there the eye comes down to (chart.js, sails). Where on the page a fight has her is not known before it stands, and the eye makes that up when it is there. */
@@ -101,51 +115,63 @@ export function makeRoad(table, toy, words) {
   function into() { const from = W.near, shot = table.scene.shot(), q = R.stopAt(s), last = q.kind !== 'captain'; enter(); const comes = table.seen.him && table.enters(last); melts(shot, comes ? 0.15 : 0.4); if (!comes) table.scene.arrive(from, 0.9) }
   const laneOf = (at) => (at < 1 || at > rows() ? null : s.way[at - 1])
   /** Where a stop stands on the page, in pixels. */
-  const spot = (at, lane = null) => W.px(at, at < 1 || at > rows() ? null : lane).map(Math.round)
+  const spot = (at, lane = null) => (flat ?? W).px(at, at < 1 || at > rows() ? null : lane).map(Math.round)
   /** The lanes from a stop to the row after it. */
   const next = (at, l) => (at === 0 ? lanes() : at >= rows() ? [] : lanes().filter((n) => n === l || (n === l + 1 && s.chart.cross[at - 1][l] === 1) || (n === l - 1 && s.chart.cross[at - 1][l - 1] === -1)))
   /** Every stop she can still come to from these: 'at.lane'. */
   function reach(from) { const out = new Set(), go = (at, l) => { const k = `${at}.${l}`; if (out.has(k)) return; out.add(k); if (at < rows()) for (const n of next(at, l)) go(at + 1, n) }; for (const [at, l] of from) go(at, l); return out }
   /** The way between two stops on the page. It ends at the ring around a captain, who is longer than any other stop. */
   function way(a, b) {
-    const own = ([at, l]) => at > rows() || (at > s.at && s.chart.rows[at - 1][l].kind === 'captain'), wide = W.him * 0.58 + 3, high = phone ? 28 : 42
-    const outside = (stop) => { if (!own(stop)) return () => true; const [x, y] = W.px(...stop), w = stop[0] > rows() ? wide * 1.4 : wide; return ([a, b]) => ((a - x) / w) ** 2 + ((b - y) / high) ** 2 > 1 }
-    return W.way(a, b, a[0] === s.at).filter(outside(a)).filter(outside(b)).map((p) => p.map((q) => q.toFixed(1)).join(' ')).join('L')
+    const own = ([at, l]) => at > rows() || (at > s.at && s.chart.rows[at - 1][l].kind === 'captain'), wide = (flat ?? W).him * 0.58 + 3, high = phone ? 28 : 42
+    const outside = (stop) => { if (!own(stop)) return () => true; const [x, y] = (flat ?? W).px(...stop), w = stop[0] > rows() ? wide * 1.4 : wide; return ([a, b]) => ((a - x) / w) ** 2 + ((b - y) / high) ** 2 > 1 }
+    return (flat ?? W).way(a, b, a[0] === s.at).filter(outside(a)).filter(outside(b)).map((p) => p.map((q) => q.toFixed(1)).join(' ')).join('L')
   }
+  /** The freighters of this act, at every stop where somebody may sit fast, and at which she has been: [at, lane, how many]. Nothing of it is kept: it is read off her way. */
+  const hauls = () => { const all = s.chart.rows.flatMap((row, r) => row.map((q, l) => [r + 1, l, /^(yard|wreck)$/.test(q.kind) ? 0 : [1, 1, 2, r > 1 ? 0 : 1, 1][(s.seed + r * 7 + l * 3) % 5]])).filter((q) => q[2]), been = ([at, l]) => s.way[at - 1] === l && (at < s.at || (at === s.at && s.place === 'stop') || s.at > rows()); return { stuck: all.filter((q) => !been(q)), free: all.filter(been) } }
+  /** Whom she has broken lies at his stop, and at the beginning of an act he who held the end of the last one. */
+  const fallen = (act, at) => s.log.some((q) => q.act === act && q.at === at && q.broke) && (struck[`${s.seed}.${act}.${at}`] ??= { x: [55, -70, -10][(act + at) % 3], z: at % 2 ? 30 : -30 })
+  /** Every way of this act, and how plain it is. */
+  const everyWay = (plain) => Array.from({ length: rows() + 1 }, (_, at) => (at ? lanes() : [null]).flatMap((l) => (at === rows() ? [null] : next(at, l)).map((m) => ({ from: [at, l], to: [at + 1, m], plain: plain(at, l, m) })))).flat()
+  /** The map as the run stands. ways: as `everyWay` gives them; sees(at, lane): how plainly a captain is seen there; fell: how he broke up who held the end, if she has broken him. */
+  function paints(ways, sees, fell) {
+    const n = rows(), old = s.act && fallen(s.act - 1, R.rows({ ...s, act: s.act - 1 }) + 1)
+    W.paint(ways, [[-8, null], ...Array.from({ length: s.at + 1 }, (_, at) => [at, laneOf(at)])], [...s.chart.rows.flatMap((row, r) => row.map((q, l) => q.kind === 'captain' && (!(r + 1 === s.at && s.way[r] === l) || fallen(s.act, r + 1)) && { at: r + 1, lane: l, ship: who(q.id).great, end: s.way[r] === l && fallen(s.act, r + 1) || undefined, plain: sees(r + 1, l) })).filter(Boolean), ...(old ? [{ at: 0, lane: null, ship: who(s.log.findLast((q) => q.act === s.act - 1 && q.kind === 'end').id).great, end: old, plain: 0.5 }] : []), { at: n + 1, lane: null, ship: who(s.chart.end).great, plain: fell ? 0.7 : 1, last: 1, end: fell }], { ...hauls(), laid: ACTS.slice(0, s.act).reduce((n, a) => n + a.rows, Math.min(s.at, rows())) }); W.lies(s.at, laneOf(s.at))
+  }
+  /** What she can do from where she is, as the map shows it. Over a fight nothing is ordered on it, and it shows the ways that will be open. */
+  const looked = () => { const v = R.see(s); return flat ? { ...v, course: { ...v.course, nexts: s.at > rows() ? [] : next(s.at, laneOf(s.at)) } } : v }
   function chart(v) {
     const { course: c } = v, n = rows(), here = [s.at, laneOf(s.at)], line = (a, b, cls) => { const d = way(a, b); return `<path class="case" d="M${d}"/><path class="${cls}" d="M${d}"/>` }, wake = (a, b) => `<path class="wake" d="M${way(a, b)}"/>`
     const to = c.next === null ? null : [s.at + 1, c.next], then = c.after === null || !to ? null : [s.at + 2, c.after]
-    const can = reach(then ? [then] : to ? (s.at + 1 >= n ? [to] : c.afters.map((l) => [s.at + 2, l])) : c.nexts.map((l) => [s.at + 1, l]))
-    let lines = ''; const courses = []
-    for (let at = 0; at <= n; at++) for (const l of at ? lanes() : [null]) for (const m of at === n ? [null] : next(at, l)) courses.push({ from: [at, l], to: [at + 1, m], plain: (at > s.at ? can.has(`${at}.${l}`) : at === s.at && l === here[1]) && (at === n || can.has(`${at + 1}.${m}`) || at === s.at) ? 1 : 0.12 })
+    const can = reach(flat ? c.nexts.map((l) => [s.at + 1, l]) : then ? [then] : to ? (s.at + 1 >= n ? [to] : c.afters.map((l) => [s.at + 2, l])) : c.nexts.map((l) => [s.at + 1, l]))
+    let lines = ''; const courses = everyWay((at, l, m) => ((at > s.at ? can.has(`${at}.${l}`) : at === s.at && l === here[1]) && (at === n || can.has(`${at + 1}.${m}`) || at === s.at) ? 1 : 0.12))
     if (to) lines += wake(here, to) + (then ? wake(to, then) : '') + line(here, to, `way under${c.back ? ' back' : ''}`); else if (s.at < n) for (const l of c.nexts) lines += line(here, [s.at + 1, l], 'way may')
-    if (s.at === n && s.place === 'stop') lines += line(here, [n + 1, null], 'way under')
+    if (s.at === n && (flat || s.place === 'stop')) lines += line(here, [n + 1, null], 'way under')
     if (to && s.at + 1 < n) for (const l of c.afters) lines += line(to, [s.at + 2, l], `way ${then?.[1] === l ? 'then' : 'may'}`)
     const stops = []
     s.chart.rows.forEach((row, r) => row.forEach((q, l) => {
-      const at = r + 1, k = `${at}.${l}`, isNext = at === s.at + 1, isAfter = at === s.at + 2 && c.afters.includes(l) && c.next !== null, may = s.place === 'stop' && ((isNext && c.nexts.includes(l)) || isAfter), mine = to && isNext && c.next === l, dear = may && isNext && s.ordered !== null && l !== s.ordered, chosen = then && at === s.at + 2 && c.after === l
+      const at = r + 1, k = `${at}.${l}`, isNext = at === s.at + 1, isAfter = at === s.at + 2 && c.afters.includes(l) && c.next !== null, may = s.place === 'stop' && ((isNext && c.nexts.includes(l)) || isAfter), mine = to && isNext && c.next === l, dear = (may || (flat && c.nexts.includes(l))) && isNext && s.ordered !== null && l !== s.ordered, chosen = then && at === s.at + 2 && c.after === l
       const cls = [q.kind, (may || mine || chosen) && 'named' /* a name stands only where she can be sent, and under the pointer (tip): the others say by their picture what they are. (The lead, 2026-12-23.) */, at === s.at && s.way[r] === l && 'here', at < s.at && s.way[r] === l && 'been', at <= s.at && s.way[r] !== l && 'past', mine && 'next', chosen && 'after', may && !mine && !chosen && (dear ? 'alter' : 'may'), at > s.at && !can.has(k) && !mine && !(isNext && !to) && !isAfter && !may && 'far'].filter(Boolean).join(' '), [x, y] = spot(at, l)
-      const him = q.kind === 'captain' && who(q.id), sunk = q.kind === 'wreck' && at > s.at && R.lies(s, q), carries = q.kind === 'fight' ? T.trades[q.trade] : sunk ? (sunk.steel ? `${sunk.steel} steel` : `${sunk.part ? part(sunk.part).name : card(sunk.card).name}, \u2212${WRECK.looks[0]}\u00a0hull`) /* what it costs to get at it (the lead, letter 22: "a wreck on the map costs hull") */ : him ? `${him.hull} hull` : '', key = `${isNext ? 'next' : 'after'}:${l}`
-      stops.push(`<button class="stop ${cls}" data-stop="${k}"${mine || (may && !dear && isNext) ? ' data-n="1"' : chosen || isAfter ? ' data-n="2"' : ''}${may && R.legal(s).some((q) => q.key === key) ? ` data-road="${key}"` : ''} style="left:${x}px;top:${y}px">${mark({ ...q, pic: at > s.at && picOf(q) })}<span>${him ? `${esc(him.name)}${phone ? ` <i>${him.hull}</i>` : ''}` : `${STOPS[q.kind]}${phone && q.kind === 'fight' ? `<i class="t${q.trade}">, ${T.trades[q.trade].toLowerCase()}</i>` : ''}${phone && sunk && !sunk.steel ? ` <i>\u2212${WRECK.looks[0]}</i>` : ''}`}</span>${carries ? `<em class="${q.kind === 'fight' ? `t${q.trade}` : ''}">${esc(carries)}</em>` : ''}${dear && !mine ? `<em class="dear">\u2212${TURNED.hull} hull</em>` : ''}${hit}</button>`)
+      const him = q.kind === 'captain' && who(q.id), sunk = q.kind === 'wreck' && at > s.at && R.lies(hence(), q), on = { on: true } /* explained by the page below, which tells of this stop */, carries = q.kind === 'fight' ? icon(['craft', 'escort', 'ordnance'][q.trade], null, { ...on, cls: `t${q.trade}` }) : sunk ? (sunk.steel ? icon('steel', plus(sunk.steel), on) : icon('hull', minus(WRECK.looks[0]), { ...on, harm: true })) /* what it costs to get at it (the lead, letter 22: "a wreck on the map costs hull"); what lies there is its picture */ : him ? icon('hull', him.hull, { ...on, his: true }) : '', key = `${isNext ? 'next' : 'after'}:${l}`
+      stops.push(`<button class="stop ${cls}" data-stop="${k}"${mine || (may && !dear && isNext) ? ' data-n="1"' : chosen || isAfter ? ' data-n="2"' : ''}${may && R.legal(s).some((q) => q.key === key) ? ` data-road="${key}"` : ''} style="left:${x}px;top:${y}px">${mark({ ...q, pic: at > s.at && picOf(q), plus: q.kind === 'wreck' && R.lies(hence(), q).card in plainOf })}<span>${him ? esc(him.name) : STOPS[q.kind]}${phone && carries ? ` <i>${carries}</i>` : ''}</span>${carries || (dear && !mine) ? `<em>${phone && q.kind !== 'fight' ? '' : carries}${dear && !mine ? icon('hull', minus(TURNED.hull), { on: true, harm: true, cls: 'dear' }) : ''}</em>` : ''}${hit}</button>`)
     }))
-    const [x, y] = spot(n + 1); stops.push(`<button class="stop end" data-stop="${n + 1}.0" style="left:${x}px;top:${y}px">${mark({ kind: 'end', act: s.act })}<span>${esc(who(s.chart.end).name)}${phone ? ` <i>${who(s.chart.end).hull}</i>` : ''}</span><em>${who(s.chart.end).hull} hull</em>${hit}</button>`)
-    const lies = (act, at) => s.log.some((q) => q.act === act && q.at === at && q.broke) && (struck[`${s.seed}.${act}.${at}`] ??= { x: [55, -70, -10][(act + at) % 3], z: at % 2 ? 30 : -30 }) // whom she has broken lies at his stop, and at the beginning of an act he who held the end of the last one
-    const old = s.act && lies(s.act - 1, R.rows({ ...s, act: s.act - 1 }) + 1)
-    W.paint(courses, [[-8, null], ...Array.from({ length: s.at + 1 }, (_, at) => [at, laneOf(at)])], [...s.chart.rows.flatMap((row, r) => row.map((q, l) => q.kind === 'captain' && (!(r + 1 === s.at && s.way[r] === l) || lies(s.act, r + 1)) && { at: r + 1, lane: l, ship: who(q.id).great, end: s.way[r] === l && lies(s.act, r + 1) || undefined, plain: r + 1 > s.at ? (can.has(`${r + 1}.${l}`) || (r === s.at && c.nexts.includes(l)) ? 1 : 0.4) : s.way[r] === l ? 0.5 : 0.22 })).filter(Boolean), ...(old ? [{ at: 0, lane: null, ship: who(s.log.findLast((q) => q.act === s.act - 1 && q.kind === 'end').id).great, end: old, plain: 0.5 }] : []), { at: n + 1, lane: null, ship: who(s.chart.end).great, plain: 1, last: 1 }]); W.lies(...here)
+    const [x, y] = spot(n + 1); stops.push(`<button class="stop end${s.at > n ? ' here' : ''}" data-stop="${n + 1}.0" style="left:${x}px;top:${y}px">${mark({ kind: 'end', id: s.chart.end })}<span>${esc(who(s.chart.end).name)}${phone ? ` <i>${icon('hull', who(s.chart.end).hull, { on: true, his: true })}</i>` : ''}</span><em>${phone ? '' : icon('hull', who(s.chart.end).hull, { on: true, his: true })}</em>${hit}</button>`)
+    if (s.act + 1 < ACTS.length) { const [x, y, long] = (flat ?? W).last; stops.push(`<button class="stop last" data-stop="last" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--long:${long.toFixed(0)}px" aria-label="${esc(who(last().id).name)}">${flat ? mark({ kind: 'end', id: last().id }) : ''}</button>`) } // whoever is the last lies far off from the first map on. Nothing is written there: pointed at he is told as every captain is, with what she has left him so far (the owner, 2026-12-24)
+    if (flat) return `<div class="chart"><svg>${courses.map((q) => `<path class="lane" style="opacity:${q.plain}" d="M${way(q.from, q.to)}"/>`).join('')}${Array.from({ length: Math.min(s.at, n + 1) }, (_, at) => `<path class="way been" d="M${way([at, laneOf(at)], [at + 1, laneOf(at + 1)])}"/>`).join('')}${lines}</svg>${stops.join('')}<i class="she" style="left:${spot(...here)[0]}px;top:${spot(...here)[1]}px">${mark({ kind: 'she' })}</i><div class="tip" hidden></div></div>`
+    paints(courses, (at, l) => (at > s.at ? (can.has(`${at}.${l}`) || (at === s.at + 1 && c.nexts.includes(l)) ? 1 : 0.4) : s.way[at - 1] === l ? 0.5 : 0.22))
     return `<div class="chart" style="--him:${Math.round(W.him)}px"><svg>${lines}</svg>${stops.join('')}<div class="tip" hidden></div></div>`
   }
 
   // ------------------------------------------------ what she is, along the top
   /** Her hull cut open, as it lies over the fights: a room for each mark. */
-  const hull = (is, wide = innerWidth < 1300 ? 'narrow' : '') => cutOpen(table.scene.solid('me'), s.of, { size: phone ? 'phone' : wide, is })
+  const hull = (is, wide = innerWidth < 1300 ? 'narrow' : '', over) => cutOpen(table.scene.solid('me'), s.of, { size: phone && !over ? 'phone' : wide, is, over })
   function head(v) {
-    const t = v.then, more = (a, b) => (a === b ? '' : `<em class="${b > a ? 'up' : 'down'}">${b}</em>`), jammed = times(t.deck, 'jammed')
-    return `<header class="rd-top"><button data-do="menu">Menu${hit}</button><div class="homes" title="Her hull">${hull((i) => (i < Math.min(s.hull, t.hull) ? 'on' : i < s.hull ? 'on dims' : i < t.hull ? 'heals' : ''))}<p><b>${s.hull}${more(s.hull, t.hull)}</b> <small>of ${s.of}${phone ? '' : ' hull'}</small></p></div><div class="coin"><u></u><b>${s.steel}${more(s.steel, t.steel)}</b><small>steel</small></div><button data-road="view:deck" class="${view === 'deck' ? 'on' : ''}"><b>${s.deck.length}${more(s.deck.length, t.deck.length)}</b> cards${jammed ? `<small data-shows="card:jammed">${jammed} Jammed</small>` : ''}${hit}</button><div class="act">${notches(s.at, rows())}<p>${phone ? `Act ${s.act + 1}` : esc(actOf(s.act))}${s.at ? `, <em>stop ${s.at}${phone ? '' : ` of ${rows()}`}</em>` : ''}</p></div>${near() ? `<nav>${[['stop', lies()], ['chart', 'The map']].map(([k, t]) => `<button data-road="side:${k}" class="${side === k ? 'on' : ''}">${t}${hit}</button>`).join('')}</nav>` : ''}</header>`
+    const t = v.then, then = (a, b) => (a === b ? '' : `<em class="${b > a ? 'up' : 'down'}">${b}</em>`), jammed = times(t.deck, 'jammed')
+    return `<header class="rd-top"><div class="homes" title="Her hull">${hull((i) => (i < Math.min(s.hull, t.hull) ? 'on' : i < s.hull ? 'on dims' : i < t.hull ? 'heals' : ''))}<p>${icon('hull', `${s.hull}/${s.of}`)}${then(s.hull, t.hull)}</p></div><div class="coin">${icon('steel', s.steel)}${then(s.steel, t.steel)}</div><div class="act" ${signed('stop', { n: `${s.at}/${rows()}` })}>${notches(s.at, rows())}<p>${phone ? `Act ${s.act + 1}` : esc(actOf(s.act))} <em>${s.at}/${rows()}</em></p></div>${corner({ deck: { n: s.deck.length, then: t.deck.length, jammed, key: 'D', on: view === 'deck', does: `data-road="view:${view === 'deck' ? '' : 'deck'}"` }, map: { on: !near() || side === 'chart', does: near() ? `data-road="side:${side === 'chart' ? 'stop' : 'chart'}"` : 'aria-disabled="true"' /* the page is the map */ }, menu: 'Esc' })}</header>`
   }
 
   /** Her hull from above, and what sits at each of her six bays: her bow to the right as on the map, on a phone up. A part that is taken here hangs there until Go, and a press on another bay hangs it there; with all six full he says which one it comes for, and then both can be read, what comes and what goes. (The lead, 2026-12-23: "the six places drawn on her hull in the offer, full ones with their part".) */
   function berths({ seats: { come, places, sits, open } }) {
-    return `<div class="berths${open ? ' asks' : ''}"><span class="hers"></span>${s.sits.map((was, b) => { const id = sits[b], isNew = places.includes(b); return `<button data-bay="${b}" ${come.length ? `data-road="place:${b}"` : 'aria-disabled="true"'} class="${[id ? 'full' : '', isNew && 'new', open && !isNew && 'may'].filter(Boolean).join(' ')}" data-shows="${id ? `part:${esc(id)}` : 'free'}" aria-label="${esc(`${T.bays?.[b] ?? ''}: ${id ? part(id).name : 'free'}`)}">${id ? `<b>${esc(part(id).name)}</b>` : ''}${isNew && was ? `<s>${esc(part(was).name)}</s>` : ''}</button>` }).join('')}${sits.some(Boolean) || come.length ? '' : '<small>Places for parts</small>' /* the lead's words, 2026-12-23: until the first part sits there */}</div>`
+    return `<div class="berths${open ? ' asks' : ''}"><span class="hers"></span>${s.sits.map((was, b) => { const id = sits[b], isNew = places.includes(b); return `<button data-bay="${b}" ${come.length ? `data-road="place:${b}"` : 'aria-disabled="true"'} class="${[id ? 'full' : '', isNew && 'new', open && !isNew && 'may'].filter(Boolean).join(' ')}" data-shows="${id ? `part:${esc(id)}` : 'free'}" aria-label="${esc(`${T.bays?.[b] ?? ''}: ${id ? part(id).name : 'free'}`)}">${id ? `<b>${esc(part(id).name)}</b>` : ''}${isNew && was ? `<s>${esc(part(was).name)}</s>` : ''}</button>` }).join('')}${sits.some(Boolean) || come.length ? '' : `<small>${icon('part', `0/${s.sits.length}`, { name: 'Places for parts', says: 'One part can sit at each of her six bays.' })}</small>` /* until the first part sits there */}</div>`
   }
 
   const hulls = new Map() // her pictures, by what sits on her
@@ -154,7 +180,10 @@ export function makeRoad(table, toy, words) {
     const has = sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])); W?.wears(has, s.hull, s.of)
     const box = sheet.querySelector('.berths .hers'), w = box?.clientWidth, h = box?.clientHeight; if (!w) return
     const key = [w, h, ...sits].join(), k = (box.currentCSSZoom ?? 1) * devicePixelRatio; const cv = hulls.get(key) ?? table.scene.cards.above(has, Math.round(w * k), Math.round(h * k), phone); if (hulls.size > 40) hulls.clear(); if (!cv.none) hulls.set(key, cv)
-    box.replaceChildren(cv); for (const e of box.parentElement.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px` }
+    const all = box.parentElement, apart = Math.abs(cv.bays[1][0] - cv.bays[0][0]) * w
+    box.replaceChildren(cv); for (const e of all.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px`; e.style.width = `${Math.min(all.clientWidth * 0.24, apart - 2)}px` } // no bay lies on the next one
+    // where Go has much to say she is small, and the names of her parts lay over each other: then they are told at the bay that is pointed at, as everywhere (found in the film of a reward, 2026-12-23)
+    all.classList.remove('tight'); const names = [...all.querySelectorAll('button b')].map((e) => e.getBoundingClientRect()); all.classList.toggle('tight', names.some((a, i) => names.slice(i + 1).some((b) => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom && b.top < a.bottom)))
   }
 
   // ------------------------------------------------ what lies at this stop
@@ -171,10 +200,10 @@ export function makeRoad(table, toy, words) {
   let welding = null // the card that is being refitted as the page is drawn: one sees it done
   /** Things side by side under a line of their own, as many such lots beside each other as there are. */
 
-  /** What lies about in the fights of the act that opens here, in the rules' own words. */
-  const ground = () => { const t = R.act(s.act).ground; return t ? `<p>${esc(t)}</p>` : '' }
+  /** What lies ahead in the act that opens here: how many stops, whoever holds the way out, and what lies about in its fights. */
+  const onward = () => { const t = R.act(s.act).ground; return t ? icon('rock', null, { name: 'In every fight here', says: t }) : '' } // how many stops, and who holds the end, is seen on the map (gap.js) and said nowhere (the owner's decision of 2026-12-23: "9 stops, then The Carrier" goes, on every page where it stands)
   /** What a choice at a signal costs, and what it gives. */
-  const price = ({ text: does, costs, gives }) => { const { card: c, part: p } = s.here, t = told([does, costs, gives], T.trades), what = gives.card ? `<b>${esc(card(c).name)}</b>${plainOf[c] ? ', refitted' : ''}. ${line(c) || text(c)}` : gives.part ? `<b>${esc(part(p).name)}</b>. ${esc(brief(part(p)) || part(p).text)}` : null, led = (l) => esc(l).replace(/^(Costs|Gives|Takes) /, '<i>$1</i> '); return `<p class="costs${Object.keys(costs).length ? '' : ' free'}">${led(t.costs)}</p><p class="gives">${what ? `<i>Gives</i> ${what}` : led(t.gives)}</p>` }
+  const price = ({ text: does, costs, gives }) => { const { card: c, part: p } = s.here, one = gives.card ? card(c) : gives.part ? part(p) : null; return `${G.costs(costs) ? `<p class="costs">${G.costs(costs)}</p>` : ''}${one ? `<p class="gives"><b>${plussed(one.name)}</b> ${esc(brief(one) || one.text)}</p><footer>${foot(one.lies ? one : { lies: [s.sits.some((id) => !id) ? 'part' : 'swap'] }, { kind: gives.card ? kindOf(c) : '' })}</footer>` : G.gives(gives) ? `<p class="gives">${G.gives(gives)}</p>` : G.costs(costs) ? '' : `<p class="gives">${icon('nothing')}</p>`}` }
   /** The cards of her deck, where what is chosen at a signal wants one of them named. */
   const which = () => {
     const gives = s.want.pick ? SIGNALS[s.here.signal].choices[s.want.pick][2] : {}
@@ -185,59 +214,69 @@ export function makeRoad(table, toy, words) {
   const strikes = (takes) => cards('strike', [{ all: order(own()).map((id) => { const on = s.want.strike === id; return entry(id, { key: `strike:${id}`, may: R.legal(s).some((k) => k.key === `strike:${id}`), n: times(s.deck, id), on, tag: on && 'Struck off' }) }) }], { takes })
   /** Her hours at Cover: what each has gone to, and a press takes that back; the cards that can be refitted, where the second of two alike comes at the end, when the first is done; and what else an hour can be spent on. */
   function hours(v) {
-    const does = s.want.does ?? [], t = v.then, { left } = v.watches, say = (d) => { const [w, id] = d.split(':'); return w === 'mend' ? `Mend ${QUIET.mend.hull} hull` : w === 'clear' ? 'Clear a Jammed card' : w === 'strip' ? `Break up ${card(id).name}` : `Refit ${card(id).name}` }
+    const does = s.want.does ?? [], t = v.then, { left } = v.watches, say = (d) => { const [w, id] = d.split(':'); return w === 'mend' ? icon('mend', plus(QUIET.mend.hull)) : w === 'clear' ? icon('jammed', minus(1), { says: 'One Jammed card goes out of her deck.' }) : `${icon(w === 'strip' ? 'strike' : 'refit', null, { says: w === 'strip' ? 'This ship is broken up, and its card goes out of her deck.' : '' })}<b>${plussed(card(w === 'refit' ? R.refitted(id) : id).name)}</b>` }
     const done = (id) => does.flatMap((d, i) => (d === `refit:${id}` ? [`not:${i}`] : [])), of = (id) => [...done(id).map((key) => ({ key, on: true, n: 1 })), ...(t.deck.includes(id) ? [{ key: `refit:${id}`, n: times(t.deck, id), may: left > 0 }] : [])].map((q, nth) => better(id, { ...q, nth, now: q.on && id === welding && nth === done(id).length - 1 })), refits = order(v.refits).map(of)
     return {
-      bar: `<div class="watches">${does.map((d, i) => `<button data-road="not:${i}" class="done" title="Take it back">${esc(say(d))}</button>`).join('')}${'<span>1 hour</span>'.repeat(left)}</div>`,
+      bar: `<div class="watches">${does.map((d, i) => `<button data-road="not:${i}" class="done" aria-label="Take it back">${say(d)}</button>`).join('')}${`<span>${icon('hour')}</span>`.repeat(left)}</div>`,
       refits: [...v.refits.length ? refits.map(([q], i) => q ?? entry(order(v.refits)[i], { gone: true })) : [], ...refits.flatMap((q) => q.slice(1))], // each keeps its place while she is here (a fresh player, 2026-12-23: they moved up, and the next press fell on another one)
       ships: order(own().filter(R.isShip)).map((id) => { const n = times(t.deck, id), i = does.indexOf(`strip:${id}`); return entry(id, n ? { key: `strip:${id}`, n, may: left > 0 } : i < 0 ? { gone: true } : { key: `not:${i}`, on: true, tag: 'Broken up' }) }),
       whole: t.hull >= t.of, jams: s.deck.includes('jammed'),
     }
   }
-  const tale = () => { const [title, ...all] = won(); return `<h2>${title}</h2>${all.map((q) => `<p>${q}</p>`).join('')}` }
+  const tale = () => { const [title, all] = won(); return `<h2>${title}</h2><p class="signs">${all}</p>` }
   /** On the page of the map: what is said of the stop she is at. What a fight has left to be taken hangs over the wreck, and what can be done at a signal stands at the place itself: along(). */
   const PAGES = {
-    start: () => `<h2>${esc(ACTS[s.act].name)}</h2><p>${rows()} stops, then ${esc(who(s.chart.end).name)}.</p>${ground()}`,
-    gap: () => `${tale()}<p><b>${esc(ACTS[s.act].name)}</b>: ${rows()} stops, then ${esc(who(s.chart.end).name)}.</p>${ground()}`,
+    start: () => `<h2>${esc(ACTS[s.act].name)}</h2><p class="signs">${onward()}</p>`,
+    gap: () => `${tale()}<h2>${esc(ACTS[s.act].name)}</h2><p class="signs">${onward()}</p>`,
   }
 
-  /** The one button that goes on: it says what will happen. */
+  /** The one button that goes on. On it stand what goes and what comes, as signs with their numbers, and where she goes then, by name; while something is still to be said it is dark, with the sign of what is asked for, and the words are in its box. */
   function go(v) {
-    const w = s.want, { course: c } = v, does = [], t = v.then
-    if (w.further) return { key: 'look', big: 'Look further in', small: `costs ${v.further} hull, at once` }
-    const { parts: [his, more] = [], crew } = s.here.one ?? {}, also = more ? 'a part' : [his && 'his part', crew && 'his crew'].filter(Boolean).join(' or '), left = phone && wrecked() && also && w.one === undefined // the second choice hangs further along the beam there (a stranger, 2026-12-23: "I can't tell whether it leads to the second choice or skips it")
-    const ask = { card: `Take a card, or none${left ? `. Then ${also}` : ''}`, one: `${phone && wrecked() ? 'Now' : 'Take'} ${also}, or n${his && crew ? 'either' : 'one'}`, pick: 'Choose one', refit: 'Which card?', strike: 'Which card?', place: v.seats.open && `All six bays are full. What comes off for ${esc(part(v.seats.open).name)}?`, course: c.next === null ? 'Choose the first stop' : phone && side === 'stop' ? 'Choose the stop after' /* Go lies under the plates there: with a long name it stood on one */ : `Choose the stop after ${nameOf(s.chart.rows[s.at][c.next])}` /* the lead, 2026-12-23: "And after the wreck?" was not understood */ }[v.asks]
-    const kinds = [...new Set([...s.deck, ...t.deck])], got = kinds.filter((id) => times(t.deck, id) > times(s.deck, id) && id !== 'jammed'), gone = kinds.filter((id) => times(t.deck, id) < times(s.deck, id)), jams = times(t.deck, 'jammed') - times(s.deck, 'jammed')
-    for (const id of got) does.push(plainOf[id] && gone.includes(plainOf[id]) ? `refits ${card(id).name}` : t.wrecked.length < s.wrecked.length && s.wrecked.includes(id) ? `builds ${card(id).name}` : `takes ${card(id).name}`)
-    for (const id of gone) if (!got.some((g) => plainOf[g] === id)) does.push(id === 'jammed' ? `clears ${many(-jams, 'Jammed card')}` : `${v.stop.kind === 'quiet' ? 'breaks up' : 'strikes off'} ${card(id).name}`)
-    const bays = t.sits.flatMap((id, b) => (id && id !== s.sits[b] ? [b] : [])); if (bays.length > 1) does.push(`takes ${bays.length} parts`) /* each stands above, at its bay */; else for (const b of bays) does.push(`takes ${part(t.sits[b]).name}${s.sits[b] ? ` for ${part(s.sits[b]).name}` : ''}`)
-    if (t.steel < s.steel) does.push(`pays ${s.steel - t.steel} steel`)
-    if (t.hull < s.hull) does.push(`costs ${s.hull - t.hull} hull`)
-    if (t.hull > s.hull) does.push(`mends ${t.hull - s.hull} hull`)
-    if (jams > 0) does.push(`${jams} Jammed`)
-    if (v.stop.kind === 'yard' && !does.length) does.push('buys nothing')
-    if (delves() && waiting().length) does.push(`leaves ${stays()}`)
-    if (v.watches?.left) does.push(`${many(v.watches.left, 'hour')} unspent`)
-    return { key: ask ? null : 'sail', big: 'Go', small: ask ?? `${does.length ? `${esc(does.join(', ').replace(/^./, (c) => c.toUpperCase()))}<i>then ` : ''}to ${s.at >= rows() ? esc(endName(s)) : c.next === null ? '' : nameOf(s.chart.rows[s.at][c.next])}${does.length ? '</i>' : ''}` } // two lines, first what she takes, then where she goes (the lead, 2026-12-23, after a fresh player on a phone: "to the fight, Escorts takes Slow Torpedo")
+    const w = s.want, { course: c } = v, does = [], t = v.then, does_ = (id, n, says, how = {}) => does.push(icon(id, n, { says: says ? `${says}.` : '', ...how }))
+    if (w.further) return { key: 'look', big: 'Look further in', small: icon('hull', minus(v.further), { harm: true, says: 'Paid at once, for one thing more.' }) }
+    const { parts: [his, second] = [], crew } = s.here.one ?? {}, also = second ? 'a part' : [his && 'his part', crew && 'his crew'].filter(Boolean).join(' or '), after = c.next === null ? null : s.chart.rows[s.at][c.next]
+    const ask = v.asks && { card: ['three', 'Take a card, or none', also && w.one === undefined && `Then ${also}, or n${his && crew ? 'either' : 'one'}.`], one: ['part', `Take ${also}, or n${his && crew ? 'either' : 'one'}`], pick: ['', 'Choose one', 'Each plate is one thing she can do here.'], refit: ['refit', 'Which card?', 'The card that is made better.'], strike: ['strike', 'Which card?', 'The card that goes out of her deck.'], place: ['swap', 'What comes off?', v.seats.open && `All six bays are full. One part comes off for ${part(v.seats.open).name}.`], course: ['', c.next === null ? 'Choose the first stop' : `Choose the stop after ${nameOf(after)}` /* the lead, 2026-12-23: "And after the wreck?" was not understood */, 'A ring that blinks is a stop she can go to.'] }[v.asks]
+    if (ask) { const [id, name, says] = ask; return { key: null, big: 'Go', tells: signed('pic', { name, says: says || 'It hangs there.' }), small: v.asks === 'course' ? `<span class="nth">${c.next === null ? 1 : 2}</span>` : id && icon(id, null, { on: true }) } }
+    const kinds = [...new Set([...s.deck, ...t.deck])], got = kinds.filter((id) => times(t.deck, id) > times(s.deck, id) && id !== 'jammed'), gone = kinds.filter((id) => times(t.deck, id) < times(s.deck, id)), jams = times(t.deck, 'jammed') - times(s.deck, 'jammed'), named = (ids) => ids.map((id) => card(id).name).join(', ')
+    const refits = got.filter((id) => plainOf[id] && gone.includes(plainOf[id])), builds = got.filter((id) => !refits.includes(id) && t.wrecked.length < s.wrecked.length && s.wrecked.includes(id)), takes = got.filter((id) => !refits.includes(id) && !builds.includes(id)), goes = gone.filter((id) => id !== 'jammed' && !refits.some((g) => plainOf[g] === id)), bays = t.sits.flatMap((id, b) => (id && id !== s.sits[b] ? [part(id).name + (s.sits[b] ? ` for ${part(s.sits[b]).name}` : '')] : []))
+    if (takes.length) does_('card', plus(takes.length), `Into her deck: ${named(takes)}`, { name: 'Takes' })
+    if (bays.length) does_('part', plus(bays.length), `At her bays: ${bays.join(', ')}`, { name: 'Takes' })
+    if (refits.length) does_('refit', refits.length, `Made better: ${named(refits)}`)
+    if (builds.length) does_('build', builds.length, `Back in her deck: ${named(builds)}`)
+    if (goes.length) does_('strike', goes.length, `Out of her deck: ${named(goes)}`)
+    if (t.steel < s.steel) does_('steel', minus(s.steel - t.steel))
+    if (t.hull < s.hull) does_('hull', minus(s.hull - t.hull), '', { harm: true })
+    if (t.hull > s.hull) does_('mend', plus(t.hull - s.hull))
+    if (jams) does_('jammed', jams > 0 ? plus(jams) : minus(-jams), jams < 0 && 'Out of her deck', { harm: jams > 0 })
+    if (delves() && waiting().length) does_('left', waiting().length, `She has not taken it, and it stays in the wreck: ${waiting().map((f) => (f.card ? card(f.card) : part(f.part)).name).join(', ')}`, { name: 'Stays there' })
+    if (v.watches?.left) does_('hour', v.watches.left, 'So many are not spent yet, and are lost when she goes', { harm: true })
+    return { key: 'sail', big: 'Go', small: `${does.length ? `<span class="signs">${does.join('')}</span>` : ''}<i>${s.at >= rows() ? esc(endName(s)) : after ? `${after.kind === 'captain' ? esc(who(after.id).name) : STOPS[after.kind]}${after.kind === 'fight' ? G.family(after.trade) : ''}` : ''}</i>` } // first what she takes, then where she goes (the lead, 2026-12-23, after a fresh player on a phone: "to the fight, Escorts takes Slow Torpedo")
   }
 
   // ------------------------------------------------ the sheet
   /** All she has, or a captain: the parts first. */
-  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...part(id) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again`, all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
+  const listed = ({ parts, deck, wrecked: gone = [] }, his = false) => { const whose = his ? 'his' : 'her', all = { all: order([...new Set(deck)]).map((id) => entry(id, { n: times(deck, id), w: card(id, { parts }) })) }; return parts.length || gone.length ? [...(parts.length ? [{ title: `On ${whose} hull`, all: parts.map((id) => ({ id, w: { tone: 'var(--bay)', ...(his ? hisOwn(part(id)) : part(id, s.sits.indexOf(id))) } })) }] : []), { title: `In ${whose} deck`, ...all }, ...(gone.length ? [{ title: 'Lost for good', note: icon('build', gone.length, { says: `A foundry can build ${gone.length > 1 ? 'them' : 'it'} again.` }), all: counted(gone).map(([id, n]) => entry(id, { n })) }] : [])] : [all] }
   /** Her deck, or a captain's: every card with its words. */
-  const deck = (v) => { const c = view.startsWith('him.') && who(view.slice(4)); return `<div class="over spreads">${c ? page(`${esc(c.name)}: ${c.hull} hull, ${many(c.deck.length, 'card')}`, 'data-road="view:"', view, listed({ parts: c.parts, deck: c.deck }, true)) : page(`Your deck: ${many(v.then.deck.length, 'card')}`, 'data-road="view:"', 'deck', listed(v.then))}</div>` }
+  const deck = (v) => { const c = view.startsWith('him.') && who(view.slice(4)); return `<div class="over spreads">${c ? page(`${esc(c.name)}${icon('hull', c.hull, { his: true })}${icon('card', c.deck.length, { says: 'So many cards are in his deck.' })}`, 'data-road="view:"', view, listed({ parts: c.parts, deck: c.deck }, true)) : page(`Your deck${icon('card', v.then.deck.length)}`, 'data-road="view:"', 'deck', listed(v.then))}</div>` }
   /** The road lets go of the page, and what it had begun there is over with it: its end moves the eye and goes on with the run, and by then a lesson or a fight has both. */
-  const hide = () => { W?.stops(); swings = dips = false; sailing = null; sheet.hidden = true; root.classList.remove('on-road') }
+  const hide = () => { W?.stops(); swings = dips = false; sailing = null; sheet.hidden = true; folds(); root.classList.remove('on-road') }
+  /** The map over a fight, whole: where she is and has been, what she is ordered to and the ways that are still open, and at its foot what is told of a stop on the map. Nothing can be ordered on it, and the fight under it stands as it stood. (The lead's letter 49, 2026-12-24.) */
+  function atlas() {
+    const [side, top, foot] = phone ? [8, 44, 6] : [Math.round(Math.max(20, innerWidth * 0.03)), 72, 20], w = innerWidth - 2 * side, h = innerHeight - top - foot, low = h - (phone ? 116 : 300 * fit()), n = rows() + 1, X = (at) => w * (at + 0.45) / (n + 1.15), Y = (lane) => (phone ? 4 : 18) + (low - (phone ? 6 : 34)) * (lane === null ? 0.5 : (lane + 0.5) / abreast()), px = (at, lane = null) => [X(at), Y(at < 1 || at >= n ? null : lane)], clear = phone ? 20 : 34
+    flat = { px, him: phone ? 50 : 72, last: phone ? [w - 36, 28, 46] : [w - 76, 52, 84] /* far off, over the end of this act, small and pale as in space */, way: (a, b) => { const [x, y] = px(...a), [u, v] = px(...b), all = Array.from({ length: 33 }, (_, i) => { const k = i / 32; return [x + (u - x) * k, y + (v - y) * k * k * (3 - 2 * k)] }); return all.filter(([p, q]) => (a[0] === 0 || Math.hypot(p - x, q - y) > clear) && Math.hypot(p - u, q - v) > clear) } }
+    const v = looked(); sheet.style.setProperty('--fit', fit()); sheet.className = `road flat wide${abreast()}`; sheet.innerHTML = `<div class="atlas" style="inset:${top}px ${side}px ${foot}px">${chart(v)}</div>${view ? deck(v) : ''}`; sheet.hidden = false; root.classList.add('maps'); tip()
+  }
+  const folds = () => { if (!flat) return; flat = null; over = view = null; sheet.hidden = true; sheet.innerHTML = ''; root.classList.remove('maps') }
   function draw() {
+    if (flat && on && s.place === 'fight') return atlas(); folds()
     if (!on || s.place === 'fight') return hide()
     const last = fought && { near: table.scene.seen(), shot: table.scene.shot() }, q = s.log.at(-1); if (fought === 'lesson') last.near.him = null; if (last && last.near.him) lain(q, last.near.him.end)
     const comes = floats(), v = R.see(s), { course: c } = v; table.scene.voice.plays(v.stop.kind === 'yard' ? 'yard' : 'map')
-    // That she swings one stop late no sentence says: the two next stops lie in her wake ahead with 1 and 2 on them, the one she can no longer change is solid, the one that is being chosen blinks, and at most four words stand under it. (The lead, 2026-12-23.)
-    const odd = s.place === 'stop' && c.next === null && c.nexts.length ? '<p class="odd">Choose the first stop</p>' : s.place === 'stop' && c.after === null && c.afters.length ? '<p class="odd">Choose the stop after</p>' : c.back ? `<p class="odd">She is turned off her way: ${TURNED.hull} hull.</p>` : ''
+    // That she swings one stop late no sentence says: the two next stops lie in her wake ahead with 1 and 2 on them, the one she can no longer change is solid, and the one that is being chosen blinks. (The lead, 2026-12-23.) What it costs to turn her off her way stands on Go.
     const place = [s.seed, s.act, s.at].join(), named = (e) => e.closest('.cards')?.dataset.list ?? e.className, was = sheet.dataset.place === place ? Object.fromEntries([...sheet.querySelectorAll('.tale,.has')].map((e) => [named(e), e.scrollTop])) : {} // a list stays where he has scrolled it
-    const own = near(), ahead = ordered(), g = go(v), there = !own ? null : side === 'stop' && !open(v) ? 'chart' /* she goes on from the map */ : !g.key && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The map' : lies(); if (hides() && open(v)) g.small = `${many(v.watches.left, 'hour')} unspent`; if (delves() && open(v)) g.small = `Leaves ${stays()}` } if (forge() && list && side === 'stop') { const w = s.want; g.key = 'list:'; g.big = 'Back'; g.small = list === 'strike' ? (w.strike ? `Strikes off ${esc(card(w.strike).name)}` : 'Strikes nothing off') : w.builds?.length ? `Builds ${w.builds.map((i) => esc(card(s.wrecked[i]).name)).join(', ')}` : 'Builds nothing' } // one sees the stop or the map, and the button leads to the one where something is still to be said
+    const own = near(), ahead = ordered(), g = go(v), there = !own ? null : side === 'stop' && !open(v) ? 'chart' /* she goes on from the map */ : !g.key && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The map' : lies(); if (hides() && open(v)) g.small = icon('hour', v.watches.left, { harm: true, says: 'Not spent, and gone when she goes.' }); if (delves() && open(v)) g.small = stays() } if (forge() && list && side === 'stop') { const w = s.want; g.key = 'list:'; g.big = 'Back'; const own = list === 'strike' ? (w.strike ? [w.strike] : []) : (w.builds ?? []).map((i) => s.wrecked[i]), named = own.map((id) => card(id).name).join(', '); g.tells = ''; g.small = own.length ? icon(list, own.length, { says: `${named}.` }) : '' } // one sees the stop or the map, and the button leads to the one where something is still to be said
     sheet.style.setProperty('--fit', fit()); sheet.className = `road at-${v.stop.kind} see-${side} wide${abreast()}${W.seen || last ? '' : ' unseen'}`; const drawn = chart(v), came = !!W.by /* the eye has come down to it on the way */, from = last ? last.near : comes && !(draws && !table.scene.flying) /* a run that begins out of the menu shows its map first, and the eye comes down from it */ ? null : 'map', hangs = along(v, from), fresh = hangs && sheet.dataset.seen !== place ? (from === 'map' && !came ? ' fresh late' : ' fresh') : ''; sheet.dataset.seen = hangs ? place : ''
-    sheet.classList.toggle('along', !!hangs); sheet.classList.toggle('lit', !!hangs && (swings || !!v.seats.open)); sheet.innerHTML = `${head(v)}${hangs ? hangs.replace('class="hangs', `class="hangs${fresh}`) : drawn + odd + (ahead && !own ? brought() : '')}<section class="here">${hangs || phone || ahead ? '' : `<div class="tale">${PAGES[v.stop.kind](v)}</div><div class="has">${hooks() ? had() : ''}</div>`}<div class="on">${hangs || phone ? '' : berths(v)}<button class="sail${g.key && !((hides() || (delves() && !s.want.further)) && open(v)) /* it waits, for hours are left, or something hangs there */ ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`; if (!W.whole && !hangs) sheet.classList.add('backs')
+    sheet.classList.toggle('along', !!hangs); sheet.classList.toggle('lit', !!hangs && (swings || !!v.seats.open)); sheet.innerHTML = `${head(v)}${undoB()}${hangs ? hangs.replace('class="hangs', `class="hangs${fresh}`) : drawn + (ahead && !own ? brought() : '')}<section class="here">${hangs || phone || ahead ? '' : `<div class="tale">${PAGES[v.stop.kind](v)}</div><div class="has">${hooks() ? had() : ''}</div>`}<div class="on">${hangs || phone ? '' : berths(v)}<button class="sail${g.key && !((hides() || (delves() && !s.want.further)) && open(v)) /* it waits, for hours are left, or something hangs there */ ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'} ${g.tells ?? ''}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`; if (!W.whole && !hangs) sheet.classList.add('backs')
     table.faces?.now([...[...sheet.querySelectorAll('.has [data-pic]')].map((e) => e.dataset.pic), ...[s.here.part && part(s.here.part), s.here.card && card(s.here.card)].flatMap((q, i) => (q ? [q.pic ?? s.here[['part', 'card'][i]]] : [])) /* what a signal has, when it comes out */]) // no offer opens before the pictures of all its cards are there (the lead, 2026-12-23)
     would = null; sheet.hidden = false; root.classList.add('on-road'); if (hangs && hooks()) tightens(); under(); sheet.dataset.place = place; herself(hangs && swings ? s.sits : v.seats.sits); for (const e of sheet.querySelectorAll('.tale,.has')) if (was[named(e)]) e.scrollTop = was[named(e)]; more(); tip(); beside(); fought = false; if (last) melts(last.shot)
     const news = place !== stood; stood = place; if (hangs) draws = false; if (calm) return; if (news && !hangs) rises(); if (fresh && !calm && from) return goes(last || came ? STANDS : RISES, 'lands', {}, () => {}, () => sheet.querySelector('.hangs')?.classList.remove('fresh')) /* a press that was meant for the way there ends it, and takes nothing of what then lies under it (the lead, 2026-12-23) */; if (!comes || hangs) return
@@ -266,72 +305,83 @@ export function makeRoad(table, toy, words) {
   const bought = (key) => { const [what, id] = key.split(':'), { buys = [], builds = [], strike } = s.want; return what === 'buy' ? buys.includes(id) : what === 'build' ? builds.includes(+id) : what === 'strike' && strike === id }
   /** What hangs there of a wreck and is neither taken nor left. */
   const waiting = () => s.here.finds.slice(0, s.here.shown).filter((f, i) => !f.steel && s.want.keep?.[i] === undefined)
-  const stays = () => waiting().map((f) => esc(f.card ? card(f.card).name : part(f.part).name)).join(', ')
+  const stays = () => icon('left', waiting().length, { says: `She has not taken it, and it stays in the wreck: ${waiting().map((f) => (f.card ? card(f.card) : part(f.part)).name).join(', ')}.` })
   const beaten = () => s.log.findLast((q) => q.id), small = () => beaten().kind === 'fight', lies = () => (hides() ? 'Cover' : delves() ? 'The wreck' : forge() ? 'The foundry' : calls() ? 'The signal' : berthed() ? 'The berth' : small() ? 'The wrecks' : 'His wreck')
   let lot = 0 /* which of the two one sees on a phone, where the beam is shorter than what hangs on it */, again = false /* and there he looks once more at what hangs, before he has said what comes off her for his part */, swings = false /* something is on its way aboard, or back */, dips = false /* and on a phone the eye goes down to her with a part, so one sees where it is set down */
   /** Where a card belongs on her: a ship to an open bay, what flies by itself to her tubes, an order to her bridge. */
   const aboard = (id) => (R.isShip(id) ? Math.max(0, s.sits.findIndex((q) => !q)) : T.cards[plainOf[id] ?? id]?.[0] === 2 ? 'tube' : 'bridge')
   /** Of which kind a card is, and how rare. */
-  const kindOf = (id) => { const [i] = T.cards[plainOf[id] ?? id] ?? []; return i === undefined ? '' : `<b>${esc(T.trades[i])}${rarity(id) ? `, ${rarity(id)}` : ''}</b>` }
+  const kindOf = (id) => G.kind(id)
   /** In lots, each under a line of its own: [{ asks, title, all: [{ key, on, pic, to, said, slim, face }] }]. pic null: an empty claw, and nothing is taken with it. face: the same as a card, for the page of the map. */
   function lots() {
     if (delves()) return [finds()]; if (forge()) return goods(); const { offer, one: { parts = [], crew } = {} } = s.here, both = parts.length && crew, { come, places } = R.see(s).seats, more = parts.length > 1, free = s.sits.filter((id) => !id).length
-    const comes = free ? 'On her hull' : 'One of hers comes off', no = (key, name, line, on) => ({ key, on, pic: null, to: 'bridge', slim: true, said: { name, line } })
-    return [{ asks: 'card', title: 'One card, or none', all: [...offer.map((id, i) => ({ key: `card:${i}`, on: s.want.card === i, pic: card(id).pic ?? plainOf[id] ?? id, to: aboard(id), said: said(card(id), kindOf(id)) })), no('card:none', 'None', `Your deck stays at <b>${s.deck.length}</b> cards.`, s.want.card === null)] },
-      ...(parts.length || crew ? [{ asks: 'one', title: `${more ? 'One part' : [parts.length && 'His part', crew && 'his yard crew'].filter(Boolean).join(' or ').replace(/^h/, 'H')}, or ${both ? 'neither' : 'none'}`, all: [
-        ...parts.map((id, i) => ({ key: `part:${i}`, on: s.want.one === `part:${i}`, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null /* it stays in the claw until he has said which one comes off for it */, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(id), goes: comes }, more && R.captain(beaten().id).parts.includes(id) ? '<b>Off his ship</b>' : ''), line: esc(brief(part(id)) || part(id).text) } })),
-        ...(crew ? [{ key: 'crew', on: s.want.one === 'crew', pic: 'hisCrew', to: 'bridge', said: { name: 'His crew', tone: 'var(--bay)', line: `Mends <b>${crew}</b> hull, to ${s.hull + crew} of ${s.of}.` } }] : []),
-        no('none', both ? 'Neither' : 'None', free ? `<b>${free}</b> of her bays ${free === 1 ? 'stays' : 'stay'} free.` : 'All her parts stay.', s.want.one === 'none')] }] : [])]
+    const no = (key, name, line, on) => ({ key, on, pic: null, to: 'bridge', slim: true, said: { name, line } })
+    return [{ asks: 'card', title: icon('three', null, { name: 'One card, or none', says: HAND }), all: [...offer.map((id, i) => ({ key: `card:${i}`, on: s.want.card === i, pic: card(id).pic ?? plainOf[id] ?? id, to: aboard(id), said: said(card(id), kindOf(id)) })), no('card:none', 'None', icon('card', s.deck.length, { says: 'Her deck stays as it is.' }), s.want.card === null)] },
+      ...(parts.length || crew ? [{ asks: 'one', title: `${parts.length ? icon('part', null, { name: more ? 'One part, or none' : both ? 'His part, or his crew, or neither' : 'His part, or none', says: free ? 'It is bolted on at a bay of hers.' : 'All six bays are full: one of hers comes off for it.' }) : ''}${both ? '<u>/</u>' : ''}${crew ? icon('mend', null, { name: both ? 'Or his crew' : 'His crew, or none', says: 'They mend her, and stay behind.' }) : ''}`, all: [
+        ...parts.map((id, i) => ({ key: `part:${i}`, on: s.want.one === `part:${i}`, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null /* it stays in the claw until he has said which one comes off for it */, hides: true, said: said({ tone: 'var(--bay)', ...part(id, places[come.indexOf(id)]), lies: [free ? 'part' : 'swap'] }, more && R.captain(beaten().id).parts.includes(id) ? icon('captain', null, { his: true, name: 'Off his ship', says: 'It was his. The others lay in his hold.' }) : '') })),
+        ...(crew ? [{ key: 'crew', on: s.want.one === 'crew', pic: 'hisCrew', to: 'bridge', said: { name: 'His crew', tone: 'var(--bay)', line: `${icon('mend', plus(crew))}${icon('hull', `${s.hull + crew}/${s.of}`, { says: 'So much she has then.' })}` } }] : []),
+        no('none', both ? 'Neither' : 'None', icon('part', `${s.sits.length - free}/${s.sits.length}`, { name: 'Parts', says: 'Her parts stay as they are, so many of six.' }), s.want.one === 'none')] }] : [])]
   }
   /** What was found in a wreck so far, and that one can look further in. row: which claw has it (alongside.js): what lies deeper in has one too, and the last of them goes in for it. */
   function finds() {
-    const { finds: all, shown } = s.here, { further, seats: { come, places } } = R.see(s), free = s.sits.some((id) => !id), looks = further && `Costs <b>${further} hull</b>, at once, for one thing more.`
-    return { asks: 'keep', title: 'Any of it, or nothing', all: [...all.slice(0, shown).map(({ card: c, part: p, steel, hull }, row) => {
-      const on = s.want.keep?.[row] === true, key = `${on ? 'leave' : 'keep'}:${row}`, tag = hull ? `Costs ${hull} hull` : '', costs = tag && `<b class="costs">${tag}</b>`
-      if (steel) return { row, key: null, on: false, pic: 'steel', to: 'bridge', said: { name: 'Steel', line: `<b>${steel} steel</b>, hers already.` } }
+    const { finds: all, shown } = s.here, { further, seats: { come, places } } = R.see(s), free = s.sits.some((id) => !id), looks = further && icon('hull', minus(further), { harm: true, says: 'Paid at once, for one thing more.' })
+    return { asks: 'keep', title: icon('unseen', null, { name: 'Any of it, or nothing', says: 'She pays for each thing she takes.' }), all: [...all.slice(0, shown).map(({ card: c, part: p, steel, hull }, row) => {
+      const on = s.want.keep?.[row] === true, key = `${on ? 'leave' : 'keep'}:${row}`, costs = hull ? icon('hull', minus(hull), { harm: true, says: 'What it costs to get at it.' }) : '', tag = costs
+      if (steel) return { row, key: null, on: false, pic: 'steel', to: 'bridge', said: { name: 'Steel', line: icon('steel', plus(steel), { says: 'It is hers already.' }) } }
       if (c) return { row, key, on, tag, pic: card(c).pic ?? plainOf[c] ?? c, to: aboard(c), said: said(card(c), kindOf(c) + costs) }
-      return { row, key, on, tag, pic: part(p).pic ?? p, to: places[come.indexOf(p)] ?? null, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(p), goes: free || on ? 'On her hull' : 'One of hers comes off' }, costs), line: esc(brief(part(p)) || part(p).text) } }
+      return { row, key, on, tag, pic: part(p).pic ?? p, to: places[come.indexOf(p)] ?? null, hides: true, said: said({ tone: 'var(--bay)', ...part(p, places[come.indexOf(p)]), lies: [free || on ? 'part' : 'swap'] }, costs) }
     }), ...(further ? [{ row: all.length, key: 'further', on: !!s.want.further, pic: null, to: 'bridge', slim: true, said: { name: 'Look further in', line: looks } }] : [])] }
   }
+  /** A price in steel. short: so much of it she has not. */
+  const priced = (price, short = 0) => icon('steel', price, { harm: short > 0, name: 'Price', more: short > 0 ? `She has ${short} too little.` : '' })
   /** What is for sale, parts and cards, each with its price; and what she cannot pay now says by how much. */
   function goods() {
     const { stock, goods: cards = [] } = s.here, { then, seats: { come, places } } = R.see(s), free = s.sits.some((id) => !id), of = ({ id, price }) => {
-      const key = `buy:${id}`, on = bought(key), short = on ? 0 : price - then.steel, costs = `<b class="${short > 0 ? 'costs' : 'pays'}">${price} steel${short > 0 ? `, ${short} short` : ''}</b>`
-      return R.PARTS[id] ? { key, on, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null, hides: true, said: { ...said({ tone: 'var(--bay)', ...part(id), goes: free || on ? 'On her hull' : 'One of hers comes off' }, costs), line: esc(brief(part(id)) || part(id).text) } }
+      const key = `buy:${id}`, on = bought(key), short = on ? 0 : price - then.steel, costs = priced(price, short)
+      return R.PARTS[id] ? { key, on, pic: part(id).pic ?? id, to: places[come.indexOf(id)] ?? null, hides: true, said: said({ tone: 'var(--bay)', ...part(id, places[come.indexOf(id)]), lies: [free || on ? 'part' : 'swap'] }, costs) }
         : { key, on, pic: card(id).pic ?? plainOf[id] ?? id, to: aboard(id), said: said(card(id), kindOf(id) + costs) }
     }
-    return [stock.length && { asks: 'buy', title: many(stock.length, 'part'), small: stock.length < YARD.parts ? 'She has the others' : '', all: stock.map(of) }, cards.length && { asks: 'goods', title: many(cards.length, 'card'), small: 'In your first hand in the next fight', all: cards.map(of) }].filter(Boolean)
+    return [stock.length && { asks: 'buy', title: icon('part', stock.length, { name: 'Parts for sale', says: stock.length < YARD.parts ? 'She has the others.' : 'As many as she can pay for.' }), all: stock.map(of) }, cards.length && { asks: 'goods', title: icon('card', cards.length, { name: 'Cards for sale', says: `One of each family, refitted. ${HAND}` }), all: cards.map(of) }].filter(Boolean)
   }
-  /** And what is done there to her and to her deck: plates for her hull, a ship that was lost, a card that goes. Which one is said in a list of its own (decks), for nobody chooses a card by its name alone (the lead, 2026-12-23). */
+  /** Her hull, cut open: a press on a room that is open welds everything up to it, a steel for each, and a press on the last one that was welded takes it back. */
+  function whole() {
+    const { plates: n = 0 } = s.want, { hull: each } = YARD.plates, to = s.hull + n * each, can = new Set(R.legal(s).map((k) => k.key)), step = (key, sign) => `<button data-road="plates:${key}" aria-label="${key}"${can.has(`plates:${key}`) ? '' : ' disabled'}>${sign}</button>`
+    const lid = (i, place) => { const k = Math.ceil((i + 1 - s.hull) / each), key = `plates:${k === n ? k - 1 : k}`; return k < 1 ? '' : `<button data-road="${key}" style="${place}" aria-label="${i + 1} hull"${can.has(key) ? '' : ' disabled'}></button>` }
+    return `<div class="steps">${step('less', '\u2212')}${hull((i) => (i < s.hull ? 'on' : i < to ? 'heals' : ''), phone ? 'broad' : innerWidth < 1300 ? 'narrow' : 'wide', lid)}${step('more', '+')}</div>`
+  }
+  /** And what is done there to her and to her deck: steel for her hull, a ship that was lost, a card that goes. Which one is said in a list of its own (decks), for nobody chooses a card by its name alone (the lead, 2026-12-23). */
   function wares(v, top) {
-    const { rebuild, strike, plates } = s.here, { plates: n = 0, builds = [], strike: out } = s.want, can = (key) => R.legal(s).some((k) => k.key.startsWith(key)), step = (key, sign) => `<button data-road="plates:${key}" aria-label="${key}"${can(`plates:${key}`) ? '' : ' disabled'}>${sign}</button>`, short = (price) => (price > v.then.steel ? `, ${price - v.then.steel} short` : '')
-    const lists = (key, name, price, got) => `<button class="hang slim ware${got.length ? ' on' : ''}" data-road="list:${key}"${can(key) ? '' : ' disabled'}><header><span>${name}</span></header><p>${got.length ? `${got.map((id) => esc(card(id).name)).join(', ')}, <b>${price * got.length} steel</b>` : `<b>${price} steel</b>${short(price)}`}</p></button>`
-    return `<div class="wares" style="top:${top}px">${s.hull < s.of ? `<div class="hang slim ware"><header><span>Plates</span></header><p><b>${plates} steel</b> for ${YARD.plates.hull} hull${n ? '' : short(plates)}</p><div class="steps">${step('less', '\u2212')}<b>${n}</b>${step('more', '+')}</div></div>` : ''}${s.wrecked.length ? lists('build', 'Build a lost ship again', rebuild, builds.map((i) => s.wrecked[i])) : ''}${lists('strike', 'Strike one card off', strike, out ? [out] : [])}</div>`
+    const { rebuild, strike, plates } = s.here, { plates: n = 0, builds = [], strike: out } = s.want, can = (key) => R.legal(s).some((k) => k.key.startsWith(key)), short = (price) => Math.max(0, price - v.then.steel)
+    const lists = (key, name, price, got) => `<button class="hang slim ware${got.length ? ' on' : ''}" data-road="list:${key}"${can(key) ? '' : ' disabled'}><header><span>${name}</span></header><p>${got.length ? `<b>${got.map((id) => plussed(card(id).name)).join(', ')}</b>${priced(price * got.length)}` : priced(price, short(price))}</p></button>`
+    return `<div class="wares" style="top:${top}px">${s.hull < s.of ? `<div class="hang slim ware welds"><header><span>Mend</span></header><p>${icon('mend', plus(Math.min((n || 1) * YARD.plates.hull, s.of - s.hull)))}${priced((n || 1) * plates, n ? 0 : short(plates))}</p>${whole()}</div>` : ''}${s.wrecked.length ? lists('build', 'Build a lost ship again', rebuild, builds.map((i) => s.wrecked[i])) : ''}${lists('strike', 'Strike one card off', strike, out ? [out] : [])}</div>`
   }
   let list = null // which of them has its list open; at Cover what the list below the plates is of
   /** The list hangs on the beam in place of what is for sale, which has run on along it. */
   function decks(v) {
     const box = hooked(lots()), m = W.moored, away = (x) => x - innerWidth * 1.3, build = list === 'build', price = s.here[build ? 'rebuild' : 'strike']; m.fit({ ...box, xs: box.xs.map(away), backs: box.backs.map(([x, ...q]) => [away(x), ...q]) }); m.shows()
-    const takes = phone && ((q) => (q.on ? 'Take it back' : `${build ? 'Build' : 'Strike off'}, ${price} steel`)), html = build ? cards('build', [{ all: s.wrecked.map((id, i) => entry(id, { nth: i, key: `build:${i}`, may: R.legal(s).some((k) => k.key === `build:${i}`), on: bought(`build:${i}`), tag: bought(`build:${i}`) && 'Built again' })) }], { takes }) : strikes(takes)
-    return `<div class="hangs lists" style="--beam:${Math.round(box.beam)}px;--how:${phone ? 38 : Math.round(box.top)}px;--from:${Math.round(box.top)}px"><h3 class="title">${build ? 'Build a lost ship again' : 'Strike one card off'}<small>${price} steel${build ? ' each' : ''}</small></h3>${html}</div>`
+    const takes = phone && ((q) => (q.on ? 'Take it back' : `${build ? 'Build' : 'Strike off'} ${icon('steel', price, { on: true })}`)), html = build ? cards('build', [{ all: s.wrecked.map((id, i) => entry(id, { nth: i, key: `build:${i}`, may: R.legal(s).some((k) => k.key === `build:${i}`), on: bought(`build:${i}`), tag: bought(`build:${i}`) && 'Built again' })) }], { takes }) : strikes(takes)
+    return `<div class="hangs lists" style="--beam:${Math.round(box.beam)}px;--how:${phone ? 38 : Math.round(box.top)}px;--from:${Math.round(box.top)}px"><h3 class="title">${build ? 'Build a lost ship again' : 'Strike one card off'}${priced(price)}</h3>${html}</div>`
   }
   /** Whom she has met here, and that it is over. (The lead, 2026-12-23, after a stranger took "Closing In: broken" for a fault on her: "Say 'Closing In is beaten.'") */
   const beat = () => { const q = R.stopAt(s); return s.here.won.away ? `${who(q.id).name} got away` : q.kind === 'fight' ? `${T.trades[q.trade]} ${q.trade < 2 ? 'are' : 'is'} beaten` : `${who(q.id).name} is beaten` }
   /** A ship of theirs by its name: a small foe, or one that a captain has sent out. */
   const called = (id) => (words.kinds?.[id] ?? card(id)).name
-  const HAND = 'A card you take is in your first hand in the next fight'
-  /** What a fight has left: whom she has beaten, and then a sentence for each thing. */
-  const won = () => { const { steel, mended, lost, jammed, away, his, prizes = [] } = s.here.won, end = beaten(); return [esc(end.kind === 'end' ? `${ACTS[end.act].name} lies behind her` : beat()),
-    `<b>${steel} steel</b>${prizes.length ? `, <b>${TAKEN.steel * prizes.length}</b> of it for ${prizes.length > 1 ? `${prizes.length} ships` : `the ${esc(called(prizes[0]))}`} she has taken` : away ? ', nothing else' : ' cut out of the wrecks'}${mended ? `, ${mended} hull mended` : ''}.`, away && his?.[0] && `He has ${his[0]} of ${his[1]} hull left.`,
-    lost.length && `<em>Lost for good: ${lost.map((id) => esc(card(id).name)).join(', ')}.${phone ? '' : ` A foundry can build ${lost.length === 1 ? 'it' : 'them'} again.`}</em>`, jammed && `<em>${many(jammed, 'Jammed card')}${phone ? '' : ' in your deck'}: she is down to half her hull.</em>`].filter(Boolean) }
+  /** Of every card that is taken or bought. */
+  const HAND = 'It is in her first hand in the next fight.'
+  /** What a fight has left: whom she has beaten, and then what came of it, as signs. */
+  const won = () => {
+    const { steel, mended, lost, jammed, away, his, prizes = [] } = s.here.won, end = beaten(), names = (ids) => ids.map((id) => card(id).name).join(', ')
+    return [esc(end.kind === 'end' ? `${ACTS[end.act].name} lies behind her` : beat()), [icon('steel', plus(steel), { says: prizes.length ? `${TAKEN.steel * prizes.length} of it for ${prizes.map(called).join(', ')}, which she has taken.` : 'Cut out of the wrecks.' }), mended && icon('mend', plus(mended)), away && his?.[0] && icon('hull', `${his[0]}/${his[1]}`, { his: true, says: 'So much hull he has left.' }),
+      lost.length && icon('lost', lost.length, { harm: true, name: 'Lost for good', says: `${names(lost)}. A foundry can build ${lost.length === 1 ? 'it' : 'them'} again.` }), jammed && icon('jammed', plus(jammed), { harm: true, more: 'That fight left her half her hull or less.' /* and not "she is down to half her hull" beside 12 of 12: the end of an act has mended her (act 1 by hand, 2026-12-23) */ })].filter(Boolean).join('')]
+  }
   /** The same in one line under the strip. */
   const brought = () => {
-    if (berthed()) return `<p class="how"><b>${esc(ACTS[s.act].name)}.</b> ${rows()} stops, then ${esc(who(s.chart.end).name)}. ${esc(R.act(s.act).ground ?? '')}${phone ? ` ${HAND}.` : ''}</p>`; if (!s.here.won) return '' /* the page's own button names it (the lead, 2026-12-23) */
-    const [title, ...all] = won(); return `<p class="how"><b>${title}.</b> ${all.join(' ')}${phone && wrecked() && all.length === 1 && !s.here.won.prizes?.length ? ` ${HAND}.` : '' /* one line, and never on the beam */}</p>`
+    if (berthed()) return `<p class="how"><b>${esc(ACTS[s.act].name)}</b>${onward()}</p>`; if (!s.here.won) return '' /* the page's own button names it (the lead, 2026-12-23) */
+    const [title, all] = won(); return `<p class="how"><b>${title}</b>${all}</p>`
   }
   /** One of her six places: what sits there as she is told in v, and what that would take the place of. */
   function seat({ seats: { sits, places, open } }, b, would = false) {
-    const id = sits[b], was = s.sits[b], isNew = would ? id && id !== was : places.includes(b); return { is: [id ? 'full' : '', isNew && (would ? 'would' : 'new'), open && !isNew && 'may'].filter(Boolean).join(' '), shows: would && isNew ? (was ? `part:${esc(was)}` : 'free') : id ? `part:${esc(id)}` : 'free', name: id ? part(id).name : 'free', html: `${id ? `<b>${esc(part(id).name)}</b>` : '<i>Free</i>'}${isNew && was ? `<s>${esc(part(was).name)}</s>` : ''}` }
+    const id = sits[b], was = s.sits[b], isNew = would ? id && id !== was : places.includes(b); return { is: [id ? 'full' : '', isNew && (would ? 'would' : 'new'), open && !isNew && 'may'].filter(Boolean).join(' '), shows: would && isNew ? (was ? `part:${esc(was)}` : 'free') : id ? `part:${esc(id)}` : 'free', name: id ? part(id).name : 'free', html: `${id ? `<b>${esc(part(id).name)}</b>` : icon('part', null, { on: true, cls: 'free' })}${isNew && was ? `<s>${esc(part(was).name)}</s>` : ''}` }
   }
   let dives = null // on a phone, for as long as a finger lies on a part: the eye goes down to her
   /** Each of her six places, on herself: what sits there, and what comes there now. m: whoever knows where on the page they are. */
@@ -361,15 +411,15 @@ export function makeRoad(table, toy, words) {
   }
   /** Cover: the same, and all that her hours can go to is on this one page: a plate for each, and under them the cards of the one that wants a card named: which can be refitted, or, at a press on its plate, which ship is broken up. */
   function cover(v, from) {
-    const { bar, refits, ships, whole } = hours(v), does = (s.want.does ?? []).map((d) => d.split(':')), there = stops(), m = W.moors(there.key, s.at, laneOf(s.at), there, from), box = laid(v), px = (q) => `${Math.round(q)}px`, hour = (q) => many(QUIET[q].watches, 'hour'), may = (key) => (R.legal(s).some((k) => k.key === key) ? '' : ' disabled'), all = ways(), of = all.includes(list) ? list : all.find((id) => id === 'refit' || id === 'strip')
+    const { bar, refits, ships, whole } = hours(v), does = (s.want.does ?? []).map((d) => d.split(':')), there = stops(), m = W.moors(there.key, s.at, laneOf(s.at), there, from), box = laid(v), px = (q) => `${Math.round(q)}px`, hour = (q) => icon('hour', QUIET[q].watches), may = (key) => (R.legal(s).some((k) => k.key === key) ? '' : ' disabled'), all = ways(), of = all.includes(list) ? list : all.find((id) => id === 'refit' || id === 'strip')
     m.fit(box); m.shows(); m.choose(does.map(([w]) => w), does.filter(([w]) => w === 'strip').map(([, id]) => picOfCard(id)).at(-1), v.then.deck.filter(R.isShip).map(picOfCard)[0])
-    const costs = (q, gives, more = '') => `<p class="costs free${gives ? '' : ' only'}"><i>Costs</i> ${hour(q)}${more}</p>${gives ? `<p class="gives"><i>Gives</i> ${gives}</p>` : ''}`, one = (id, key, name, html) => `<button class="hang slim${of === id ? ' hung' : ''}" data-road="${key}"${key.startsWith('list') ? '' : may(key)}><header><span>${name}</span></header>${html}</button>`
-    const plates = { mend: () => one('mend', 'mend', 'Mend', whole ? '<p class="gives only">She is whole.</p>' : costs('mend', `${QUIET.mend.hull} hull`)), clear: () => one('clear', 'clear', 'Clear a Jammed card', costs('clear', !phone && 'one Jammed fewer' /* its name says so */)), refit: () => one('refit', 'list:refit', 'Refit a card', `<p class="costs free only"><i>Costs</i> ${hour('refit')}</p>`), strip: () => one('strip', 'list:strip', 'Break up a ship', costs('strip', `${QUIET.strip.hull} hull`, ', and the card')) }
-    const takes = phone && ((q) => (q.on ? 'Take it back' : `${of === 'strip' ? 'Break up' : 'Refit'}, ${hour(of)}`))
+    const costs = (q, gives = '') => `<p class="gives">${hour(q)}${gives}</p>`, mended = does.findIndex(([w]) => w === 'mend') /* it is done once here, and a second press takes it back */, one = (id, key, name, html) => `<button class="hang slim${of === id ? ' hung' : ''}${key.startsWith('not:') ? ' on' : ''}" data-road="${key}"${key.startsWith('list') ? '' : may(key)}><header><span>${name}</span></header>${html}</button>`
+    const plates = { mend: () => one('mend', mended < 0 ? 'mend' : `not:${mended}`, 'Mend', whole && mended < 0 ? `<p>${icon('hull', `${s.of}/${s.of}`, { more: 'She is whole.' })}</p>` : costs('mend', icon('mend', plus(QUIET.mend.hull)))), clear: () => one('clear', 'clear', 'Clear a Jammed card', costs('clear', icon('jammed', minus(1), { says: 'One Jammed card goes out of her deck.' }))), refit: () => one('refit', 'list:refit', 'Refit a card', costs('refit', icon('refit', 1))), strip: () => one('strip', 'list:strip', 'Break up a ship', costs('strip', `${icon('strike', 1, { says: 'The card of the ship goes out of her deck.' })}${icon('mend', plus(QUIET.strip.hull))}`)) }
+    const takes = phone && ((q) => (q.on ? 'Take it back' : `${of === 'strip' ? 'Break up' : 'Refit'} ${icon('hour', QUIET[of].watches, { on: true })}`))
     return `<div class="hangs stand lists" style="--how:${px(box.how)}"><div class="hours" style="right:${phone ? 326 : Math.round(586 * fit())}px"><h2>Cover</h2>${bar}</div>${phone ? '' : `<svg>${leads(m, box, all, does.map(([w]) => w))}</svg>`}<div class="rack" style="left:${px(box.cols[0].x)};top:${px(box.top)};column-gap:${box.gap}px;grid-template-columns:${box.cols.map((q) => px(q.w)).join(' ')}">${all.map((id) => plates[id]()).join('')}</div>${of ? cards(of, [{ all: of === 'strip' ? ships : refits }], { takes }) : ''}</div>`
   }
-  /** The wreck she has come to, as the map wants it (chart.js, moors): one of theirs that was broken long ago, and what lies in it, seen or not. */
-  const old = () => ({ key: [s.seed, s.act, s.at].join(), him: { kind: table.scene.shipOf(), met: { x: [50, -64, -8][s.at % 3], z: s.at % 2 ? 30 : -30 } }, hangs: [...s.here.finds.map((f, i) => ({ deep: i >= s.here.shown, pic: f.steel ? 'steel' : f.card ? card(f.card).pic ?? plainOf[f.card] ?? f.card : part(f.part).pic ?? f.part })), { pic: null }], heard: (what, ...how) => table.scene.voice[what](...how) })
+  /** The wreck she has come to, as the map wants it (chart.js, moors): one like her that was broken here long ago, with her blunt bow, for it has kept this way open before her (the lead, 2026-12-24), and what lies in it, seen or not. */
+  const old = () => ({ key: [s.seed, s.act, s.at].join(), him: { kind: 'her', met: { x: [50, -64, -8][s.at % 3], z: s.at % 2 ? 30 : -30 } }, hangs: [...s.here.finds.map((f, i) => ({ deep: i >= s.here.shown, pic: f.steel ? 'steel' : f.card ? card(f.card).pic ?? plainOf[f.card] ?? f.card : part(f.part).pic ?? f.part })), { pic: null }], heard: (what, ...how) => table.scene.voice[what](...how) })
   /** The foundry, as the map wants it: its walls beyond her, and all that is for sale. */
   const works = () => ({ key: [s.seed, s.act, s.at].join(), foundry: true, hangs: lots().flatMap((l) => l.all), heard: (what, ...how) => table.scene.voice[what](...how) })
   /** Where all that hangs has its place. low: on a phone the eye has gone down to her. */
@@ -383,8 +433,8 @@ export function makeRoad(table, toy, words) {
     const what = all.flatMap((l) => l.all), down = phone && ['one', 'keep', 'buy'].includes(asks) && (dips || (!!v.seats.open && !again)) /* a phone has no room for the plates and for all six of her places: the eye goes down to her */, over = (low) => hooked(all, low), box = over(down), fits = (low) => m.fit(rowed(over(low), all)); fits(down); m.shows(); if (delves()) for (let i = 0; i <= s.here.finds.length; i++) m.finds(i, what.some((q) => q.row === i), new_)
     for (const [i, q] of what.entries()) m.takes(q.row ?? i, q.on && !!q.pic && q.to !== null, { to: q.to, hides: q.hides, now: new_ })
     const px = (q) => `${Math.round(q)}px`, press = (q, more) => (q.key === null ? `<div class="hang" ${more}>${plate(q.said)}</div>` : `<button class="hang${q.slim ? ' slim' : ''}${q.on ? ' on' : ''}${q.pic && q.to === null ? ' yet' : ''}${q.said.weld ? ' welded' : ''}" data-road="${esc(q.key)}"${q.hides ? ' data-part' : ''} ${more}${R.legal(s).some((k) => k.key === q.key) ? '' : ' disabled'}>${plate(q.said)}</button>`)
-    const prizes = box.won.map((q, i) => { const all = box.won.length < taken.length ? taken : [taken[i]]; return `<div class="hang slim prize" style="left:${px(q.x)};top:${px(box.top)};width:${px(q.w)};--head:${px(box.head)};--thing:${px(box.thing)}"><header><span>${all.length > 1 ? `${all.length} ships` : esc(called(all[0]))}</span></header><i></i><p>Taken: <b>${TAKEN.steel * all.length} steel</b></p></div>` }).join('')
-    const titles = all.map((l, i) => { const [a, b] = box.spans[i], on = l.all.find((q) => q.on), text = `${l.title}${phone && on ? `<small>${on.pic ? esc(on.said.name) : 'left'}</small>` : !phone && (l.small || l.asks === 'card') ? `<small>${l.small ?? HAND}</small>` : ''}`; return phone ? `<button data-road="lot:${i}" class="title${i === lot ? ' on' : ''}">${text}</button>` : `<h3 class="title" style="left:${px((a + b) / 2)};top:${px(box.beam)}">${text}</h3>` }).join('') + (phone && yard ? `<button data-road="lot:${all.length}" class="title${lot === all.length ? ' on' : ''}">Her hull and deck</button>` : '')
+    const prizes = box.won.map((q, i) => { const all = box.won.length < taken.length ? taken : [taken[i]]; return `<div class="hang slim prize" style="left:${px(q.x)};top:${px(box.top)};width:${px(q.w)};--head:${px(box.head)};--thing:${px(box.thing)}"><header><span>${all.length > 1 ? `${all.length} ships` : plussed(called(all[0]))}</span></header><i></i><p>${icon('steel', plus(TAKEN.steel * all.length), { says: `For what she has taken: ${all.map(called).join(', ')}.` })}</p></div>` }).join('')
+    const titles = all.map((l, i) => { const [a, b] = box.spans[i], on = l.all.find((q) => q.on), text = `${l.title}${phone && on ? `<small>${plussed(on.said.name)}</small>` : ''}`; return phone ? `<button data-road="lot:${i}" class="title${i === lot ? ' on' : ''}">${text}</button>` : `<h3 class="title" style="left:${px((a + b) / 2)};top:${px(box.beam)}">${text}</h3>` }).join('') + (phone && yard ? `<button data-road="lot:${all.length}" class="title${lot === all.length ? ' on' : ''}">Her hull and deck</button>` : '')
     tightens = () => { const a = phone && sheet.querySelector('.rack:not(.seats *)')?.getBoundingClientRect(), b = sheet.querySelector('.sail').getBoundingClientRect(), by = a && a.right > b.left ? Math.ceil(a.bottom + 4 - b.top) : 0; if (by <= 0) return; tight = Math.min(40, tight + by); fits(down); sheet.querySelector('.rack').style.setProperty('--thing', `${over(down).thing}px`) }
     dives = () => { fits(true); for (const e of sheet.querySelectorAll('.bays button')) { const [x, y] = m.bay(+e.dataset.bay); e.style.left = px(x); e.style.top = px(y) } sheet.querySelector('.hangs').classList.add('seats') }
     return `<div class="hangs${phone ? ` lot-${lot}` : ''}${down ? ' seats' : ''}" style="--beam:${px(box.beam)};--how:${px(box.how)}">${brought()}${phone ? `<nav class="titles">${titles}</nav>` : titles}${prizes}${plates(box, what.map((q, i) => ({ ...q, tone: q.said.tone, i: q.row ?? i })), press)}${yard && (!phone || lot === all.length) ? wares(v, Math.round(box.top)) : ''}${(delves() ? s.here.finds.slice(0, s.here.shown).some((f) => f.part) : yard ? s.here.stock.length : s.here.one?.parts.length) && (!phone || ['one', 'keep', 'buy'].includes(asks)) ? bays(v, m) : ''}</div>`
@@ -406,7 +456,7 @@ export function makeRoad(table, toy, words) {
   }
   /** Something of the wreck was taken or left: it swings aboard, and when nothing is open any more the eye goes up to the map by itself. Nobody waits for it: any press meanwhile counts as ever. */
   function swung(what, arg) {
-    const v = R.see(s), next = !open(v) && what !== 'leave' && arg !== 'less' && !(forge() && !bought(`${what}:${arg}`) && what !== 'plates') /* who puts back is not done */, l = phone && wrecked() && ['one', 'place'].includes(v.asks) ? 1 : lot, over = () => { swings = dips = false; if (sheet.hidden || !near()) return; if (next) side = 'chart'; lot = l; if (next || phone) draw(); else herself(v.seats.sits) }
+    const v = R.see(s), next = !open(v) && what !== 'leave' && arg !== 'less' && !(forge() && !bought(`${what}:${arg}`) && what !== 'plates') /* who puts back is not done */, l = phone && wrecked() && ['one', 'place'].includes(v.asks) ? 1 : lot, over = () => { swings = dips = false; if (sheet.hidden || !near()) return; if (next) { side = 'chart'; asked = false } lot = l; if (next || phone) draw(); else herself(v.seats.sits) }
     if (calls() || hides()) { if (next) { if (calm) return void setTimeout(over); swings = true; W.plays(TAKES, null, over) } return } // it is seen being done
     if (arg === 'none') table.scene.voice.empties(what === 'card' ? 0 : 0.7); if (calm) return void setTimeout(over); swings = true; dips = phone && (what === 'part' || what === 'place' || (what === 'keep' && !!s.here.finds[arg].part) || (what === 'buy' && !!R.PARTS[arg])); W.plays(SWINGS, null, over)
   }
@@ -427,17 +477,17 @@ export function makeRoad(table, toy, words) {
   /** A text that is longer than its place shows that it goes on. */
   const more = () => { for (const e of sheet.querySelectorAll('.tale,.has')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 2) }
   /** The stop she is ordered to. */
-  const ordered = () => { const { course: c } = R.see(s); return s.place !== 'stop' ? null : c.next !== null ? `${s.at + 1}.${c.next}` : s.at === rows() ? `${s.at + 1}.0` : null }
+  const ordered = () => { const { course: c } = R.see(s); return s.place !== 'stop' && !flat ? null : c.next !== null ? `${s.at + 1}.${c.next}` : s.at === rows() ? `${s.at + 1}.0` : null }
   /** What the stop under the pointer is and gives, or the one that was tapped; and while there is none, the one she is ordered to, as if it were. (The lead, 2026-12-23.) */
   function tip() {
-    const { course: c } = R.see(s), e = sheet.querySelector('.tip'), here = over ?? ordered(); if (!e) return; for (const q of sheet.querySelectorAll('.stop.told')) if (q.dataset.stop !== here) q.classList.remove('told'); if (!here || sailing) { e.hidden = true; if (phone) apart(); return } sheet.querySelector(`[data-stop="${here}"]`)?.classList.add('told'); if (phone) apart()
-    const [at, l] = here.split('.').map(Number), q = R.stopAt(s, at, l), alter = at === s.at + 1 && s.ordered !== null && c.nexts.includes(l) && l !== s.ordered
-    e.classList.toggle('calls', q.kind === 'signal'); e.innerHTML = `${gives(q)}${q.id && q.kind !== 'fight' ? (phone ? `<button data-road="view:him.${esc(q.id)}">His cards</button>` : `<p class="hint">${sheet.querySelector(`[data-stop="${here}"][data-road]`) ? 'Press C' : 'Click him'} to read his cards</p>`) : ''}${alter ? `<p class="bad"><i>Instead</i>She is on her way to another stop. To turn her here costs ${TURNED.hull} hull.</p>` : ''}`; const his = e.querySelector(':scope>button'); if (his) e.querySelector('div').append(his) /* under his name, where a phone never cuts it off */; e.hidden = false
+    const { course: c } = looked(), e = sheet.querySelector('.tip'), here = over ?? ordered(); if (!e || sailing) return; for (const q of sheet.querySelectorAll('.stop.told')) if (q.dataset.stop !== here) q.classList.remove('told'); if (!here) { e.hidden = true; if (phone) apart(); return } sheet.querySelector(`[data-stop="${here}"]`)?.classList.add('told'); if (phone) apart()
+    const [at, l] = here.split('.').map(Number), q = stopOn(here), alter = at === s.at + 1 && s.ordered !== null && c.nexts.includes(l) && l !== s.ordered
+    e.classList.toggle('points', here === over); e.innerHTML = gives(q); table.smalls?.now([...e.querySelectorAll('[data-small]')].map((i) => i.dataset.small)) /* a number without its picture says nothing (the lead, 2026-12-24) */; if (here !== over) table.faces?.now([...e.querySelectorAll('[data-pic]')].map((i) => i.dataset.pic)) /* the page is new, and nobody waits for it under the pointer */; if (alter) (e.querySelector('.tp-who p') ?? e.querySelector('.tp-who')).insertAdjacentHTML('beforeend', icon('hull', minus(TURNED.hull), { harm: true, name: 'Turned off her way', says: 'She is on her way to another stop. To turn her to this one costs so much hull.' })); e.hidden = false
   }
 
   /** On a phone a short fight says its kind behind "Fight". Where that would run into the name of the stop before or after it, the kind stands below as it does at the desk, and first at the one that has no price there. (The lead, 2026-12-23.) */
   function apart() {
-    const all = [...sheet.querySelectorAll('.stop:is(.named,.told,.end)')], place = (e) => e.querySelector(':scope>span:not(.port)').getBoundingClientRect(); for (const e of all) e.classList.remove('low')
+    const all = [...sheet.querySelectorAll('.stop:is(.named,.told,.end):not(.last)')], place = (e) => e.querySelector(':scope>span:not(.port)').getBoundingClientRect(); for (const e of all) e.classList.remove('low')
     for (const e of all.filter((q) => q.matches('.fight')).sort((a, b) => a.matches('.alter') - b.matches('.alter'))) { const a = place(e); if (all.some((o) => { const b = place(o); return o !== e && a.left < b.right + 4 && b.left < a.right + 4 && a.top < b.bottom && b.top < a.bottom })) e.classList.add('low') }
   }
 
@@ -446,7 +496,7 @@ export function makeRoad(table, toy, words) {
   function beside(e = looks && sheet.querySelector(`[data-shows="${looks}"]`)) {
     const on = sheet.querySelector('.beside'); looks = e?.dataset.shows ?? null; if (!on) return; on.hidden = !e || !!sailing; if (on.hidden) return
     const [what, id] = looks.split(':'), { come, open } = R.see(s).seats, hung = e.matches(':is(.berths,.bays) [data-road]:not(.new)') && (open ?? come.at(-1)); if (what !== 'free') table.faces?.now([(what === 'part' ? part(id) : card(id)).pic ?? id])
-    on.classList.toggle('plain', id === 'jammed'); on.innerHTML = what === 'free' ? `<p>${hung ? `${esc(part(hung).name)} can hang here. The bay works as before.` : 'Free'}</p>` : `${what === 'part' ? partFace(id) : face(id)}${hung ? `<p>Comes off for ${esc(part(hung).name)}, and is gone</p>` : ''}` // what a place takes, said on the place: a free one nothing at all (a fresh player, 2026-12-23: "Side Plates costs me the port stern bay for good. I only understood that now")
+    on.classList.toggle('plain', id === 'jammed'); on.innerHTML = what === 'free' ? `<p>${hung ? `${esc(part(hung).name)} can hang here. The bay works as before.` : 'A free bay: a part can sit here.'}</p>` : `${what === 'part' ? partFace(id, e.dataset.bay) : cardFace(id, card(id))}${hung ? `<p>Comes off for ${esc(part(hung).name)}, and is gone</p>` : ''}` // what a place takes, said on the place: a free one nothing at all (a fresh player, 2026-12-23: "Side Plates costs me the port stern bay for good. I only understood that now")
     const a = e.getBoundingClientRect(), b = on.getBoundingClientRect(), over = e.closest('.berths,.strike')?.getBoundingClientRect().top ?? a.top, under = e.matches('.rd-top *'), rack = !phone && e.matches('.bays *') && sheet.querySelector('.rack') /* beside what stands pale at her seat, and under the plates */, side = 240 * fit(), left = phone ? (a.left > innerWidth / 2 ? a.left - b.width - 10 : a.right + 10) : rack ? (a.left + a.width / 2 + side + b.width < innerWidth - 260 ? a.left + a.width / 2 + side : a.left + a.width / 2 - side - b.width) : a.left + a.width / 2 - b.width / 2, top = under ? a.bottom + 10 : phone ? a.top + a.height / 2 - b.height / 2 : rack ? Math.max(rack.getBoundingClientRect().bottom + 14, a.top + a.height / 2 - b.height / 2) : over - b.height - 10 /* over her whole hull or the whole list: nothing one could press next lies under it */
     on.style.left = `${Math.max(8, Math.min(innerWidth - b.width - 8, left))}px`; on.style.top = `${Math.max(phone ? 44 : 8, Math.min(innerHeight - b.height - 8, top))}px`
   }
@@ -466,20 +516,33 @@ export function makeRoad(table, toy, words) {
   }
 
   // ------------------------------------------------ going on
-  function enter() { over = null; view = null; ended(); if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { lot = tight = 0; again = false; list = null; if (swings) W.stops(); swings = dips = false; side = near() && (open() || forge() || (delves() && R.see(s).further)) ? 'stop' : 'chart'; draw() } }
+  function enter() { over = null; view = null; ended(); if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { lot = tight = 0; again = false; list = null; if (swings) W.stops(); swings = dips = false; asked = false; side = near() && (open() || forge() || (delves() && R.see(s).further)) ? 'stop' : 'chart'; draw() } }
   /** A fight that is over has its page before anything else, wherever he comes from. */
   function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep(); meets(); const n = s.here?.won?.mended; if (n) table.scene.voice.mends(n) } }
   /** Go: what he has taken goes where it belongs (take.js), then she goes along her lane to the next stop. The run stands at the next stop from the press on, and any press shows the end of both. */
   function sails(then) {
-    const was = s, off = () => {
-      if (phone && side !== 'chart') { const top = sheet.querySelector('.rd-top'); s = was; side = 'chart'; draw(); s = then; sheet.querySelector('.rd-top').replaceWith(top) }
+    const was = s, maps = () => { if (phone && side !== 'chart') { const top = sheet.querySelector('.rd-top'); s = was; side = 'chart'; draw(); s = then; sheet.querySelector('.rd-top').replaceWith(top) } }, off = () => {
+      maps()
       const place = !calm && near() && !wrecked() ? (delves() ? old() : forge() ? works() : stops()) : null, fights = !calm && then.place === 'fight', q = R.stopAt(then), meets = fights && q.kind !== 'fight', seconds = meets ? MEETS : fights ? INTO : SAILS
       W.sails([then.at - 1, laneOf(then.at - 1)], [then.at, laneOf(then.at)], seconds, fights ? waits(then.fight, q.kind !== 'captain') : null, place)?.fit(hooks() ? rowed(hooked(lots()), lots()) : laid(R.see(s))) /* she comes to a place, and the eye comes down to it while she goes */; if (!fights) table.scene.voice.plays('map') /* what was heard at the stop stays behind */; table.scene.voice.sails(seconds, meets ? 'meets' : fights ? 'into' : 'on'); if (fights) goes(seconds + 0.02 /* the last picture of it is drawn */, `sailing dives${meets ? ' meets' : ''}`, {}, into); else { const next = then.place === 'fight' ? enter : comes; goes(seconds, `sailing${place ? ' dives' : ''}`, {}, next, next) }
     }
-    const took = calm ? null : takes(); s = then; keep(); if (took) goes(took.len, 'taking', took, off, then.place === 'fight' ? enter : () => { off(); W.now(); sailing.done() }); else off()
+    if (over) { over = null; tip() } const from = [s.at, laneOf(s.at)], took = calm ? null : takes(), later = phone && side !== 'chart' /* there the map comes up only now */, sent = () => (calm ? null : sends(then.left.slice(was.left.length), from)), flies = (all, next) => { const list = all.filter(Boolean); if (list.length) goes(Math.max(...list.map((q) => q.len)), 'taking', { at: (t) => list.forEach((q) => q.at(t)), end: () => list.forEach((q) => q.end()) }, next, then.place === 'fight' ? enter : () => { off(); W.now(); sailing.done() }); else next() }, first = [took, !later && sent()]; s = then; keep(); flies(first, later ? () => { maps(); flies([sent()], off) } : off)
+  }
+  /** He who held the end of an act is broken: the eye goes up from the two of them to the map of that act, and whoever has followed her goes by her and out through the gap. After the last one all go, and that gap is open. Then comes what comes after it; a press shows that at once. was: the run as it stood in the fight. (The lead, 2026-12-24.) */
+  function through(was, near, then) {
+    const now = s, shot = table.scene.shot(), last = now.end === 'won', q = now.log.at(-1); if (near.him?.end) lain(q, near.him.end)
+    s = was; folds(); floats(); paints(everyWay(() => 0.12), () => 0.3, near.him?.end ?? { x: 0, z: 0 }); s = now
+    sheet.className = 'road through'; sheet.innerHTML = ''; sheet.dataset.place = ''; sheet.hidden = false; root.classList.add('on-road'); melts(shot); W.fit([0, 0, innerWidth, innerHeight], [was.at - 3.6, was.at + 0.7]) /* nothing else is on the page, and what there is to see is at the end of the act */; W.draws(was.at, null, OUT, near)
+    let gone = false; const after = () => { const shot = table.scene.shot(); sheet.classList.remove('through'); then(); melts(shot) }; goes(last ? 5.2 /* the picture that stays with whoever has done it: a breath longer (the lead, 2026-12-24) */ : 3, 'leaving', { at: (t) => { if (gone || t < OUT * 0.4) return; gone = true; W.leaves(last) } }, after, after)
   }
   /** She has come to a stop: one hears which it is, and its page is there. */
   function comes() { table.scene.voice.lands(R.stopAt(s).kind); enter() }
+  /** What she leaves lying goes to him, for he has it from now on (../../run/road.mjs, holds): its small picture flies the whole way over the map to where he lies, while what she takes goes to her. No more than three, for more says no more. (The lead, 2026-12-24.) */
+  function sends(ids, from) {
+    if (!ids.length || trial) return null; const pics = ids.slice(0, 3).map((id) => (words.parts?.[id] ?? words.cards?.[id])?.pic ?? id), box = sheet.getBoundingClientRect(), [ax, ay] = W.px(...from), [bx, by] = W.last, EACH = 0.07, FLY = 0.52; table.faces?.now(pics)
+    const all = pics.map((pic) => { const e = document.createElement('i'); e.className = 'sent'; e.dataset.pic = pic; sheet.append(e); return e }), at = (t) => all.forEach((e, i) => { const q = Math.max(0, Math.min(1, (t - i * EACH) / FLY)), k = q * q * (3 - 2 * q); e.style.opacity = Math.min(1, q * 8, (1 - q) * 8); e.style.transform = `translate(${ax + (bx - ax) * k - box.left}px, ${ay + (by - ay) * k - box.top - (phone ? 40 : 90) * Math.sin(Math.PI * k)}px) translate(-50%, -50%) scale(${1 - 0.6 * k})` }); at(0)
+    return { len: FLY + EACH * (all.length - 1) + 0.06, at, end: () => all.forEach((e) => e.remove()) }
+  }
   /** What there is to see of what was taken, or null. */
   function takes() {
     const all = (sel) => [...sheet.querySelectorAll(sel)], one = (sel) => sheet.querySelector(sel), w = s.want, h = s.here, { come, places } = R.see(s).seats, deck = one('[data-road="view:deck"]'), sits = [...s.sits], [hull, steel, cards] = [one('.homes b').firstChild, one('.coin b').firstChild, deck.querySelector('b').firstChild]
@@ -499,32 +562,51 @@ export function makeRoad(table, toy, words) {
   let pressed = null // the press that is being answered: the one that sends her on is not one that ends her way
   function goes(seconds, how, { at, end } = {}, next = enter, skip = enter) {
     const over = (then) => { sailing = null; W.stops(); end?.(); sheet.classList.remove(...cls); then() }, cls = how === 'taking' ? ['sailing', how] : how.split(' ')
-    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { by: pressed, done: () => { table.scene.voice.cut(); over(() => { W.now(); skip() }) } }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
+    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll(/^(sailing|taking)/.test(how) ? '.beside' : '.tip,.beside')) e.hidden = true /* what is said of the stop she goes to stays until the eye comes down there, and no place stands empty (the lead, 2026-12-24) */; sailing = { by: pressed, done: () => { table.scene.voice.cut(); over(() => { W.now(); skip() }) } }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
   }
+  let asked = false // he has asked for the map himself, and Escape leads back from it
   function act(key) {
     const [what, arg] = key.split(':')
     if (what === 'view') { view = arg || null; return draw() }
-    if (what === 'side') { if (swings) W.stops(); swings = dips = false; side = arg; return draw() }
+    if (what === 'side') { if (swings) W.stops(); swings = dips = false; side = arg; asked = arg === 'chart'; return draw() }
     if (what === 'list') { list = arg || null; return draw() }
     if (what === 'lot') { again = lot === +arg && !again; lot = +arg; return draw() }
-    if (key === 'early') return early()
+    if (key === 'early') return early(); if (key === 'undo') return undo()
     if (!R.legal(s).some((k) => k.key === key)) return; again = false
-    const then = host ? host.step(key) : R.step(s, key).state; if (!then) return; if (key === 'sail') return sails(then)
+    const was = s, idle = backs(key) && alike(R.step(s, key).state.want, s.want) /* it is chosen already: the page goes on, and Undo has nothing more to take back */, then = idle ? s : host ? host.step(key) : R.step(s, key).state; if (!then) return; if (!idle && !host) past = backs(key) ? [...since(), { s: was, key, then }] : []; if (key === 'sail') return sails(then)
     if (then.hull > s.hull) table.scene.voice.mends(then.hull - s.hull)
     if (what === 'refit' && !calm) welding = arg
-    s = then; keep(); if (over && ![null, undefined, 'course'].includes(R.see(s).asks)) { hush = over; over = null } const hangs = near() && side === 'stop' && ['card', 'part', 'crew', 'none', 'place', 'pick', 'refit', 'strike', 'mend', 'clear', 'strip', 'keep', 'leave', 'buy', 'build', 'plates'].includes(what); if (what === 'look') side = 'stop'; if (forge() && (what === 'strike' || (what === 'build' && !R.legal(s).some((k) => k.key.startsWith('build') && !bought(k.key))))) list = null /* and what is for sale comes back */; if (hangs) swung(what, what === 'none' ? 'none' : arg); draw(); if (welding) welds(); welding = null
+    const fewer = what === 'plates' && (then.want.plates ?? 0) < (s.want.plates ?? 0)
+    s = then; keep(); const hangs = near() && side === 'stop' && ['card', 'part', 'crew', 'none', 'place', 'pick', 'refit', 'strike', 'mend', 'clear', 'strip', 'keep', 'leave', 'buy', 'build', 'plates'].includes(what); if (what === 'look') side = 'stop'; if (forge() && (what === 'strike' || (what === 'build' && !R.legal(s).some((k) => k.key.startsWith('build') && !bought(k.key))))) list = null /* and what is for sale comes back */; if (hangs) swung(what, what === 'none' ? 'none' : fewer ? 'less' : arg); draw(); if (welding) welds(); welding = null
   }
-  /** The stop that was ordered last, with the pointer still on it: it says nothing more while something on the page waits for an answer. (A fresh player, 2026-12-23: what is told of the captain lay over "Which card?", for which Go waits.) */
-  let hush = null
+  // ------------------------------------------------ Undo
+  // "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet" (the owner, 2026-12-24, for every game.) So every choice at a stop is taken back by one press, the latest first, until she sails, on Hard as on Regular; only Go and a further look into a wreck stand (../../run/undo.mjs). How much further it goes back on Regular is the shell's.
+  const undoName = undoNames(R, words, T.bays)
+  /** What Undo takes back now, by its name, or null. */
+  const undoes = () => { if (!on || !s) return null; if (host) return host.takes(); const all = since(); if (!all.length) return null; const q = all[undone(all.map((q) => q.key)).named]; return undoName(q.s, q.key) }
+  /** It stands at one place on every page of a stop and on the map, with what it takes back, as in a match. */
+  const undoB = () => { const what = undoes(); return `<button class="undo" data-road="undo"${what === null ? ' disabled' : ''}><span>Undo${what === null ? '' : ` ${plussed(what)}`}</span>${HIT}</button>` }
+  function undo() {
+    const was = s; do { if (host) { if (!host.undo()) break; s = host.run() } else { const all = since(); if (!all.length) break; const n = all.length - undone(all.map((q) => q.key)).steps; s = all[n].s; past = all.slice(0, n) } } while (alike(s, was) && undoes() !== null) /* a run of the slider that came back to where it began is no choice */
+    if (s === was) return; keep(); table.scene.sound('taken'); shown(was)
+  }
+  /** What stands now was not come to by going on: it was taken back to. So it is there at once, with no way to it, no card that flies in and no steel that is counted, and at a stop the page is open where the choice was made that can now be made again. was: what stood there before. */
+  function shown(was) {
+    if (swings) W.stops(); swings = dips = again = asked = draws = fought = false; over = view = welding = null; if (flat) folds(); const panel = root.querySelector('.tb-panel'); if (table.scene.flying) table.scene.lands(); panel.hidden = true; if (panel.querySelector('.ends')) panel.innerHTML = ''; root.querySelectorAll('.tb-last').forEach((q) => q.remove()) /* they would go out over what stands there now */
+    if (s.place === 'fight') { hide(); begins = true; return table.begin(s.fight, undefined, null, true) } if (s.end) return ends()
+    const { act, at } = s, a = was?.want ?? {}, b = s.want, place = [s.seed, act, at].join(), here = was?.place === 'stop' && [was.seed, was.act, was.at].join() === place, other = here ? Object.keys({ ...a, ...b }).filter((k) => !alike([a[k]], [b[k]])) : [], is = (...all) => all.some((k) => other.includes(k)), way = is('next', 'after')
+    side = near() && !way && (other.length || open() || forge()) ? 'stop' : 'chart'; stood = sheet.dataset.seen = place
+    const spent = (a.does ?? []).find((d, i) => d !== b.does?.[i]) ?? (b.does ?? []).find((d, i) => d !== a.does?.[i]), hour = spent?.split(':')[0]; list = forge() ? (is('strike') ? 'strike' : is('builds') ? 'build' : null) : /^(refit|strip)$/.test(hour) ? hour : here ? list : null
+    if (hooks()) { const all = lots(), turned = [...(a.buys ?? []), ...(b.buys ?? [])].find((id) => (a.buys ?? []).includes(id) !== (b.buys ?? []).includes(id)), asks = is('card') ? 'card' : is('one') ? 'one' : is('keep', 'further') ? 'keep' : turned ? (turned in R.PARTS ? 'buy' : 'goods') : is('places') ? (forge() ? 'buy' : delves() ? 'keep' : 'one') : null, i = is('plates', 'strike', 'builds') ? all.length : all.findIndex((l) => l.asks === asks); lot = i < 0 ? 0 : i } tight = 0
+    draw(); W.now()
+  }
   /** Go is pressed and something is still to be said: Go is heavy and stops (press.js), and what is asked for lights up once. (The lead, 2026-12-23: "let the thing that is asked for stir once when Go is pressed too early", and "Here nothing shakes".) */
   function early() {
     if (pressed?.type === 'keydown') table.balks(sheet.querySelector('.sail'))
     const at = wrecked() && phone && side === 'stop' ? { card: 0, one: 1, place: 1 }[R.see(s).asks] : lot; if (at !== undefined && (at !== lot || again)) { lot = at; again = false; draw() } // what is asked for hangs further along the beam
-    const e = sheet.querySelector({ card: ':is(.had,.rack)', one: ':is(.had,.rack)', pick: ':is(.answers,.stand .rack)', refit: '.cards .all', strike: '.cards .all', place: '.berths,.bays', course: '.odd' }[R.see(s).asks]); if (!e) return
+    const e = sheet.querySelector({ card: ':is(.had,.rack)', one: ':is(.had,.rack)', pick: ':is(.answers,.stand .rack)', refit: '.cards .all', strike: '.cards .all', place: '.berths,.bays', course: '.chart' }[R.see(s).asks]); if (!e) return
     e.classList.remove('stirs'); void e.offsetWidth; e.classList.add('stirs')
   }
-  /** Whether two states say the same: what was read from the store has its fields in another order. (Played by hand, 2026-12-23: every order of the match was thrown away when the page was opened a second time.) */
-  const alike = (...two) => { const [a, b] = two.map((q) => JSON.stringify(q, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v))); return a === b }
   const taped = () => { const m = s?.log.at(-1)?.match; const all = m?.keys?.length ? R.replay(m) : null; return all && toy.over(all.at(-1).state) ? all : null } // of a match that an older build has kept from its middle on, or under other rules, nothing
   /** Every wound of the run (../shadow/wounds.mjs), the last one last, and at which stop. What an older build has not kept by whom is a wound somewhere on her, without a word. */
   const wounds = () => s.log.flatMap((q) => (q.hurt ?? (q.id && q.before > q.left ? [{ n: q.before - q.left, at: [((q.act * 5 + q.at * 3) % 7) - 3, q.at % 2 ? 1 : -1] }] : [])).map((h) => ({ ...h, stop: q })))
@@ -540,18 +622,18 @@ export function makeRoad(table, toy, words) {
     hide(); const past = toy.over(table.state) ? null : taped(); if (past) { begins = true; table.begin(past.at(-1).state) } // the page was opened again since: she lies as that match left her
     table.scene.voice.plays(s.end === 'won' ? 'title' : 'wreck')
     const him = toy.over(table.state) && table.seen.him, fights = s.log.filter((q) => q.id && q.left && !q.away).length, small = s.fighting && s.at <= rows() && !him ? `: ${esc(fight(s.fighting).name)}` : '', lost = s.end === 'lost', all = wounds()
-    table.ends(`<h2>${lost ? 'She is beaten.' : 'She is through.' /* the lead, 23 December: "All three gaps are open" named something no player had read of */}</h2>${lost ? `<p class="fell">${esc(table.felled())}</p>` : ''}<p>${lost ? `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.${him ? ` ${esc(him.name)} had ${him.hull} of ${him.hullMax} hull left.` : ''}` : `${esc(ACTS.at(-1).name)} lies behind her. ${s.hull} of ${s.of} hull left.`} ${many(fights, 'fight')} won.</p>
+    table.ends(`<h2>${lost ? 'She is beaten.' : 'She is through.' /* the lead, 23 December: "All three gaps are open" named something no player had read of */}</h2>${lost ? `<p class="fell">${esc(table.felled())}</p>` : ''}<p>${lost ? `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.` : `${esc(ACTS.at(-1).name)} lies behind her.`}</p><p class="counts">${him ? icon('hull', `${him.hull}/${him.hullMax}`, { his: true, name: him.name, says: 'What was left of his hull.' }) : lost ? '' : icon('hull', `${s.hull}/${s.of}`, { says: 'What is left of her hull.' })}${icon('won', fights)}</p>
       <div class="holes" data-over="${phone ? 0.15 : 0.27}" data-under="${phone ? (lost ? 0.68 : 0.86) : 0.79}" data-most="${phone ? 3 : 8}"><svg></svg>${named(all, lost).map((i) => `<p data-hole="${i}" class="${lost && i === all.length - 1 ? 'burns' : ''}"><small>${stopOf(all[i].stop)}</small><b>${esc(did(all[i]))}</b></p>`).join('')}</div>
-      <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${table.review ? '<button data-do="review">Look back<small>The last match</small></button>' : ''}<button data-road="had">What she had<small>${many(s.deck.length, 'card')}, ${many(s.parts.length, 'part')}</small></button></div>`,
-    { after: s.end, opens: lay, stage: (stage, leaves) => after(stage, { wounds: all, missing: s.of - s.hull, lost, leaves: () => { holes = null; leaves() }, tells: (...at) => { holes = at; lay() } }) })
+      <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${undoes() === null ? '' : `<button data-road="undo">Undo<small>${plussed(undoes())}</small></button>` /* only where whoever holds the run takes a lost turn back */}${table.review ? '<button data-do="review">Look back<small>The last match</small></button>' : ''}<button data-road="had">What she had<small>${icon('card', s.deck.length)}${icon('part', s.parts.length)}</small></button></div>`,
+    { after: s.end, opens: lay, stage: (stage, leaves) => after(stage, { calm, other: who(last().id).great, heard: () => table.scene.voice.far(0.6, 'plate'), wounds: all, missing: s.of - s.hull, lost, leaves: () => { holes = null; leaves() }, tells: (...at) => { holes = at; lay() } }) })
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
-  /** hard: as the menu has it. seed: null for a new one. */
-  function start(hard, seed = null) { if (host) return host.again(); table.skip(); if (root.matches('.last')) table.passes(); s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard); shut = false; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
+  /** hard: as the menu has it. seed: null for a new one; the same run again has the same last captain, and so the ship it was begun with. */
+  function start(hard, seed = null) { if (host) return host.again(); table.skip(); if (root.matches('.last')) table.passes(); s = R.start(seed ?? 1 + Math.floor(Math.random() * 1e6), hard, seed === null ? wreck() : s?.lost); shut = false; on = true; draws = true; keep(); root.querySelector('.tb-panel').hidden = true; if (W && !W.gone) table.scene.home(); enter() }
 
   // For as long as a finger lies on a part one sees where it would stand, and nothing is taken by that.
   let sinks = 0, spoke = false // this press has shown that, and is no other press besides
-  sheet.addEventListener('pointerdown', (e) => { spoke = false; const part = e.pointerType !== 'mouse' && !sailing && e.target.closest('.hang[data-part]:not(:disabled,.on)'); if (part) sinks = setTimeout(() => { spoke = true; dives?.(); hangs(part) }, HOLD) })
+  sheet.addEventListener('pointerdown', (e) => { spoke = false; const part = e.pointerType !== 'mouse' && !sailing && !e.target.closest('.hang [data-icon]') /* a sign is told, and its plate stays */ && e.target.closest('.hang[data-part]:not(:disabled,.on)'); if (part) sinks = setTimeout(() => { spoke = true; dives?.(); hangs(part) }, HOLD) })
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (!sinks) return; clearTimeout(sinks); sinks = 0; if (sheet.querySelector('.hangs.seats') && would) { would = null; draw() } })
   sheet.addEventListener('contextmenu', (e) => { if (sinks) e.preventDefault() })
   for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)
@@ -561,28 +643,45 @@ export function makeRoad(table, toy, words) {
     if (spoke) { spoke = false; e.stopPropagation(); return }
     if (sailing) { e.stopPropagation(); e.preventDefault(); return sailing.done() } // any press shows the end, and does nothing else
     if (passes) { passes = false; e.stopPropagation(); return }
+    if (flat && e.target === sheet) return folds() // a press beside it
     if (e.looked) return // a finger's first tap on a card of a list shows it (list.js)
     if (phone && !sheet.hidden) { const q = e.target.closest('[data-shows]'); beside(q); if (q?.matches('.rd-top *')) return } // the first tap on a name shows it, and Go decides
     const at = phone && e.target.closest('[data-stop]')?.dataset.stop; if (at) { over = at; tip() } // a tap says what it is, and orders it where it can be ordered
-    const who = !phone && e.target.closest('.stop:is(.captain,.end):not([data-road])')?.dataset.stop; if (who) { view = `him.${R.stopAt(s, ...who.split('.').map(Number)).id}`; return draw() }
+    const who = !phone && e.target.closest('.stop:is(.captain,.end,.last):not([data-road])')?.dataset.stop; if (who) { view = `him.${stopOn(who).id}`; return draw() }
     const b = e.target.closest('[data-road]'); if (!b || b.disabled) return
     const key = b.dataset.road
-    if (key === 'ends') return ends(); if (key === 'had') return table.open(page(`What she had: ${many(s.deck.length, 'card')}`, 'data-road="ends"', 'deck', listed(s)), 'spreads'); if (key === 'new') return start(table.choice.hard); if (key === 'same') return start(s.hard, s.seed); if (key === 'on') { on = true; keep(); root.querySelector('.tb-panel').hidden = true; return enter() }
+    if (key === 'ends') return ends(); if (key === 'had') return table.open(page(`What she had${icon('card', s.deck.length)}`, 'data-road="ends"', 'deck', listed(s)), 'spreads'); if (key === 'new') return start(table.choice.hard); if (key === 'same') return start(s.hard, s.seed); if (key === 'on') { on = true; keep(); root.querySelector('.tb-panel').hidden = true; return enter() }
     if (key) act(key)
   })
-  addEventListener('resize', () => { sailing?.done(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
+  addEventListener('resize', () => { sailing?.done(); if (flat) return draw(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
   sheet.addEventListener('scroll', more, true)
-  sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k && k === hush) return; hush = null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
+  /** Where the pointer was last. What comes to lie under a pointer that rests is not pointed at before it moves: a card was picked, the map came, and the page told of an old fight that lay under the hand, beside "Go" (2026-12-24). */
+  let mouseAt = null, slid = false; addEventListener('pointermove', (e) => { mouseAt = [e.clientX, e.clientY] }, true)
+  sheet.addEventListener('pointerover', (e) => { slid = !!mouseAt && e.clientX === mouseAt[0] && e.clientY === mouseAt[1]; if (!slid) points(e) })
+  const points = (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; clearTimeout(settles); settles = 0; const down = toward(e); if (k === over || e.pointerType === 'touch' || (over && e.target.closest('.tip'))) return; const goes = () => { settles = 0; over = k; tip() }; if (over && down) settles = setTimeout(settle = goes, rests = k ? 220 : 600); else goes() }
+  /** On the way down to what is said of a stop the pointer comes past others and past nothing: that is said until it stands still there, for its signs are pointed at too. */
+  let settles = 0, settle = null, rests = 0 /* so long the pointer lies still before it means what is under it */, prior = null; const drift = [0, 0]
+  /** Whether the way it takes now ends on the page below. */
+  function toward({ clientX: x, clientY: y }) {
+    if (prior && (x !== prior[0] || y !== prior[1])) { drift[0] = drift[0] / 3 + x - prior[0]; drift[1] = drift[1] / 3 + y - prior[1] } prior = [x, y]
+    const r = sheet.querySelector('.tip:not([hidden])')?.getBoundingClientRect(), at = x + drift[0] / drift[1] * ((r?.top ?? 0) - y); return !!r && drift[1] > 0 && at > r.left - 80 && at < r.right
+  }
+  sheet.addEventListener('pointermove', (e) => { if (slid && (e.movementX || e.movementY)) { slid = false; points(e) } const down = toward(e); if (settles && down) { clearTimeout(settles); settles = setTimeout(settle, rests) } })
   sheet.addEventListener('pointerover', (e) => { if (phone || e.pointerType === 'touch') return; const q = e.target.closest('[data-shows]'); if ((q?.dataset.shows ?? null) !== looks || q) beside(q) })
   sheet.addEventListener('pointerover', (e) => { if (!phone && e.pointerType !== 'touch' && s.place === 'stop') hangs(e.target.closest(':is(.has,.berths,.hangs) [data-road]')) })
   sheet.addEventListener('pointerover', (e) => { if (!phone && e.pointerType !== 'touch') W?.moored?.points(+(e.target.closest('.hang')?.dataset.i ?? -1)) })
   addEventListener('keydown', (e) => {
+    if (/^(z|backspace)$/i.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && root.querySelector('.tb-panel:not([hidden]) .ends [data-road=undo]')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) undo(); return }
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
     e.stopImmediatePropagation()
     if (sailing) return e.repeat || sailing.by === e ? undefined : sailing.done()
-    if (e.key === 'Escape') { if (view) { view = null; return draw() } if (forge() && list) return act('list:'); return table.menu() }
-    const told = over ?? ordered(); if (/^c$/i.test(e.key) && told && !view && sheet.querySelector('.tip')) { const q = R.stopAt(s, ...told.split('.').map(Number)); if (q.id && q.kind !== 'fight') { view = `him.${q.id}`; return draw() } }
-    if (e.key === 'Enter') { e.preventDefault(); if (e.repeat) return /* a key held down goes on once */; const b = sheet.querySelector('.sail'); if (!b.disabled) act(b.dataset.road); return }
+    const k = e.key.toUpperCase(); if (e.repeat && /^[MD]$|^ESCAPE$/.test(k)) return
+    if (k === 'M' && !view) return flat ? folds() : near() ? act(`side:${side === 'chart' ? 'stop' : 'chart'}`) : undefined
+    if (k === 'Z' || k === 'BACKSPACE') { e.preventDefault(); const b = sheet.querySelector('.undo'); if (e.repeat || !b || view) return; if (b.disabled) table.balks(b); else { undo(); table.gives(b) } return }
+    if (k === 'D') { view = view === 'deck' ? null : 'deck'; return draw() }
+    if (k === 'ESCAPE') { if (view) { view = null; return draw() } if (flat) return folds(); if (asked && side === 'chart' && near()) return act('side:stop'); if (forge() && list) return act('list:'); return table.menu() }
+    const told = over ?? ordered(); if (/^c$/i.test(e.key) && told && !view && sheet.querySelector('.tip')) { const q = stopOn(told); if (q.id && q.kind !== 'fight') { view = `him.${q.id}`; return draw() } }
+    if (e.key === 'Enter') { e.preventDefault(); if (e.repeat) return /* a key held down goes on once */; const b = sheet.querySelector('.sail'); if (b && !b.disabled) act(b.dataset.road); return }
     const n = Number(e.key), all = [...sheet.querySelectorAll('.hang,.cards .one[data-road]')]; if (n >= 1 && all[n - 1] && !all[n - 1].disabled) act(all[n - 1].dataset.road)
   }, true)
 
@@ -593,15 +692,19 @@ export function makeRoad(table, toy, words) {
     begins: () => { const mine = begins; begins = false; if (!mine) { hide(); if (on) { on = false; keep() } } return mine },
     /** One order of a fight for who holds the run: false where it was refused, and then it is not played here either. */
     plays: (key) => !host || !on || s.place !== 'fight' || !!host.step(key),
-    /** Whether an order may be taken back: who holds the run takes it back first. */
-    undoes: () => !host || !on || s.place !== 'fight' || host.undo(),
+    /** What whoever holds the run would take back now, by its name, or null. */
+    takes: () => (host && on ? host.takes() : null),
+    /** Undo in a fight: who holds the run takes it back first. to: where the table goes by itself, if it can. False where nothing is taken back, or where that is not what stands now: then it is shown from here, whatever it is. */
+    undoes: (to) => { if (!host || !on || s.place !== 'fight') return !!to; if (!host.undo()) return false; const was = s; s = host.run(); if (to && s.place === 'fight' && alike(s.fight, to)) return true; table.scene.sound('taken'); shown(was); return false },
+    /** Something outside the page has taken the run back. */
+    shows: () => { const was = s; held(); shown(was) },
     /** The run as its holder has it now: another one was begun, or the lesson is over. was: the run had the table before the lesson. */
     /** learned: out of the lesson, so the eye goes up from her there. */
     back: (was = false, learned = false) => { if (root.matches('.last') && !table.scene.flying) table.passes(); if (host) held(); else if (was) { on = true; keep() } else return false; root.querySelector('.tb-panel').hidden = true; if (W && !W.gone && s.at === 0) table.scene.home(); if (learned && !calm && s.place !== 'fight') fought = 'lesson'; enter(); return true },
     /** After every order. Who holds the run is past a fight as soon as it is over; here its end has still to be seen (`landed`). */
     keep: (fight, events, keys) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight, false, events, keys) /* without its orders nothing of a match could be taken back or looked back over once the page was opened again (played by hand, 2026-12-23) */; return keep() } const is = host.run(); if (is.place === 'fight') s = is },
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
-    pics: () => { const of = (q) => [...sheet.querySelectorAll(q)].map((e) => e.dataset.pic); return sheet.hidden ? null : [...of('.has [data-pic]'), ...of('.stop:not(.past) [data-pic]'), ...s.deck.map((id) => words.cards?.[id]?.pic ?? id)] }, // and her deck, before it is dealt
+    pics: () => { const of = (q) => [...sheet.querySelectorAll(q)].map((e) => e.dataset.pic); return sheet.hidden ? null : [...of('.tip [data-pic]'), ...of('.has [data-pic]'), ...of('.stop:not(.past) [data-pic]'), ...s.deck.map((id) => words.cards?.[id]?.pic ?? id)] }, // and her deck, before it is dealt
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
     /** The fight she is in, order by order, as far as the run has kept it: nothing where that does not come to what stands there now, for these rules may be other ones. */
     had: () => { const all = s.match?.keys?.length ? R.replay(s.match) : []; return all.length && alike(all.at(-1).state, s.fight) ? all : [] },
@@ -611,11 +714,20 @@ export function makeRoad(table, toy, words) {
     ended: () => on && !!(host ? host.run() : s.place === 'fight' ? R.stands(s, table.state, true) : s).end,
     /** The end of a fight has been seen. */
     landed: () => { if (!on) return false; if (s.place !== 'fight') { if (s.end) ends(); return true } // the menu was closed at a stop, or after the last page
-      const lie = calm ? [] : table.scene.wrecks(); s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); if (!s.end && s.here.won?.steel) gathers(lie, s.here.won.steel); return true },
+      const lie = calm ? [] : table.scene.wrecks(), was = s, seen = calm ? null : table.scene.seen(); s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; const opens = seen && was.at > R.rows(was) && (s.end === 'won' || s.act > was.act); fought = !calm && !s.end && !opens; keep()
+      const then = () => { enter(); if (!s.end && s.here.won?.steel) gathers(opens ? [] : lie, s.here.won.steel) }; if (opens) through(was, seen, then); else then(); return true },
+    /** The map over the fight she is in, or it goes again; nothing where the page is a page of the run itself. */
+    maps: () => { if (!on || trial || s.place !== 'fight') return; if (flat) return folds(); over = view = null; atlas() },
+    /** It lies there. */
+    get atlas() { return !!flat },
+    /** Her corner in a fight, or null where no run is played. */
+    corner: () => (on ? corner({ deck: { n: s.deck.length, jammed: times(s.deck, 'jammed'), key: 'C', does: 'data-do="deck"' }, map: s.end || trial /* there is one fight and no way to it */ ? null : { does: 'data-do="map"', on: false } }) : null),
+    /** Her whole deck and her parts, over a fight or the last page. */
+    lists: () => { if (!on) return false; table.open(page(`Your deck${icon('card', s.deck.length)}`, 'data-do="close"', 'deck', listed(s)), 'spreads'); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
     /** She is on her way, or what was taken is. */
     get moves() { return !!sailing },
-    get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, /** What this stop has beyond her, or null. */ get place() { return W && !W.gone ? W.moored : null }, act, rules: R,
+    get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, /** The map, or null. */ get map() { return W && !W.gone ? W : null }, /** What this stop has beyond her, or null. */ get place() { return W && !W.gone ? W.moored : null }, act, rules: R,
   }
 }

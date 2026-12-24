@@ -61,10 +61,10 @@ describe("saves", () => {
     expect(back.undo()).toBe(true);
     expect(s.undo()).toBe(true);
     expect(back.obs()).toEqual(s.obs());
-    // Taken back to the bottom, the history is gone from the save; a step that cannot be undone clears it too.
+    // Taken back to the bottom, the save keeps what one can go forward over again, until another step is taken.
     back.undo();
     expect(reload(store).undoDepth()).toBe(0);
-    expect((JSON.parse(store.getItem(SLOT)!) as { readonly undo: unknown }).undo).toBeNull();
+    expect(reload(store).aheadDepth()).toBe(2);
     // A history that does not end on the saved state (another build's steps) is dropped, not trusted.
     s.act(guard().key);
     const raw = JSON.parse(store.getItem(SLOT)!) as Record<string, unknown>;

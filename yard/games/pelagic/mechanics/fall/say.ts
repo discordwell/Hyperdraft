@@ -27,14 +27,20 @@ import { nth, numberWord } from "./words.ts";
 
 const BODIES: Readonly<Record<string, string>> = { fry: "Fry", pup: "Pup", ghost: "Ghost", kin: "Kin" };
 
+/**
+ * A card's name with a + behind it once it is practised, in the log, on the page and in what a tooltip says. The owner,
+ * 2026-12-24: "cards should show if they have an upgrade or not. Little + next to the card title!"
+ */
+export const withPlus = (name: string, tier = 0): string => `${name}${"+".repeat(tier)}`;
+
 /** What a creature of hers is called: by its card, or what it is where no card made it. */
-export function creatureName(game: Game, key: string): string {
-  return BODIES[key] ?? game.content.cards[cardId(idOf(key))]?.name ?? kitName(game, key);
+export function creatureName(game: Game, key: string, tier = 0): string {
+  return BODIES[key] ?? withPlus(game.content.cards[cardId(idOf(key))]?.name ?? kitName(game, key), tier);
 }
 
 const followerSaid = (es: EncSim, s: FallState, id: number): string => {
   const f = byId(s, id);
-  return f === null ? `follower ${id}` : `${creatureName(es.game, f.key)} ${id}`;
+  return f === null ? `follower ${id}` : `${creatureName(es.game, f.key, f.tier)} ${id}`;
 };
 
 const cardSaid = (es: EncSim, uid: number): string => {
@@ -46,7 +52,7 @@ const cardSaid = (es: EncSim, uid: number): string => {
 /** A card by its name alone, as a sentence of the log names it. */
 const cardName = (es: EncSim, uid: number): string => {
   const inst = es.run.deck[uid as CardUid];
-  return inst === undefined ? "a card" : (es.game.content.cards[inst.card]?.name ?? "a card");
+  return inst === undefined ? "a card" : withPlus(es.game.content.cards[inst.card]?.name ?? "a card", inst.tier);
 };
 
 const foeSaid = (es: EncSim, uid: number): string => {
@@ -87,6 +93,8 @@ export function actWords(es: EncSim, s: FallState, payload: string): string {
 // ---- read back from what is typed ---------------------------------------------------------------------------------------------
 
 const plain = (x: string): string => x.toLowerCase().replace(/\s+/g, " ").trim();
+/** A name without the + of a practised card: who types "Bosun 1" for "Bosun+ 1" means the same one. */
+const bare = (x: string): string => plain(x).replace(/\++(?= |$)/g, "");
 
 type Named = { readonly t: "thing"; readonly thing: Thing } | { readonly t: "foe"; readonly foe: number } | { readonly t: "colour"; readonly colour: Colour } | { readonly t: "word"; readonly word: string };
 
@@ -96,23 +104,24 @@ function thingTyped(typed: string, at: TypedAt, before: readonly Named[]): Named
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
   const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
-  const laid = v.sources.find((x) => want === `#${x.card}` || want.replace(/ \([a-z]+\)/, "") === plain(`${x.name} #${x.card}`));
+  const laid = v.sources.find((x) => want === `#${x.card}` || bare(want.replace(/ \([a-z]+\)/, "")) === bare(`${x.name} #${x.card}`));
   if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
     const uid = at.card(typed);
     return uid === null ? null : thing("c", uid);
   }
-  const numbered = mine.find((f) => want === String(f.id) || want === plain(`${f.name} ${f.id}`));
+  const numbered = mine.find((f) => want === String(f.id) || bare(want) === bare(`${f.name} ${f.id}`));
   if (numbered !== undefined) return thing("f", numbered.id);
   // A name alone is hers where one follower has it, then a foe's, then a card's, then a laid source's.
-  const alike = mine.filter((f) => plain(f.name) === want);
+  const exact = mine.filter((f) => plain(f.name) === want);
+  const alike = exact.length > 0 ? exact : mine.filter((f) => bare(f.name) === want);
   if (alike.length === 1) return thing("f", alike[0]!.id);
   const foe = at.foe(typed);
   if (foe !== null) return { t: "foe", foe };
   const uid = at.card(typed);
   const again = (id: number): boolean => before.some((x) => x.t === "thing" && x.thing.t === "c" && x.thing.id === id);
   if (uid !== null) return thing("c", again(uid) ? (v.hand.find((h) => plain(h.name) === want && !again(h.card))?.card ?? uid) : uid);
-  const source = v.sources.find((x) => plain(x.name) === want);
+  const source = v.sources.find((x) => bare(x.name) === bare(want));
   return source === undefined ? null : thing("s", source.card);
 }
 
@@ -127,8 +136,8 @@ const nowhere = (words: readonly string[]): Refused => ({ refused: `"${words.joi
 
 /** What is typed, as the things it names in order: at each place the longest run of words that names one. */
 function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
-  // A colour stands in brackets, and so does a card's tier, which is part of its name.
-  const words = typed.replace(/\((glow|drift|heat)\)/gi, " $1 ").replace(/([,+]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "");
+  // A colour stands in brackets; the + right behind a name is part of it, and any other joins two.
+  const words = typed.replace(/\((glow|drift|heat)\)/gi, " $1 ").replace(/(,|->|(?<![a-z!])\+|\+(?=[a-z]))/gi, " $1 ").split(/\s+/).filter((w) => w !== "");
   const out: Named[] = [];
   for (let i = 0; i < words.length; ) {
     let next = 0;
@@ -255,9 +264,9 @@ function causeSaid(es: EncSim, s: FallState, c: Cause): string | null {
     case "foe":
       return c.id === undefined ? "The hunt" : foeNamed(es, c.id, c.key);
     case "follower":
-      return c.id === undefined ? creatureName(es.game, c.key) : `${creatureName(es.game, c.key)} ${c.id}`;
+      return c.id === undefined ? creatureName(es.game, c.key) : byId(s, c.id)?.key === c.key ? followerSaid(es, s, c.id) : `${creatureName(es.game, c.key)} ${c.id}`;
     case "card":
-      return creatureName(es.game, c.key);
+      return creatureName(es.game, c.key, es.run.deck[c.id as CardUid]?.tier);
   }
 }
 
@@ -265,7 +274,7 @@ function causeSaid(es: EncSim, s: FallState, c: Cause): string | null {
 function whoSaid(es: EncSim, s: FallState, t: Told): string {
   const w = t.who;
   if (w === undefined) return "";
-  if ("f" in w) return byId(s, w.f) === null && t.was !== undefined ? `${creatureName(es.game, t.was.key)} ${w.f}` : followerSaid(es, s, w.f);
+  if ("f" in w) return byId(s, w.f) === null && t.was !== undefined ? `${creatureName(es.game, t.was.key, t.was.tier)} ${w.f}` : followerSaid(es, s, w.f);
   if ("e" in w) return foeNamed(es, w.e, foeKey(t, w.e));
   return cardSaid(es, w.c);
 }
@@ -376,7 +385,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.most:
       return n === 0 ? "so much has happened at once that nothing more answers it" : `${who === "" ? "this" : who} has done this ${n} times, the most in one turn`;
     case FALL_EV.becomes: {
-      const then = t.was === undefined ? who : creatureName(es.game, t.was.key);
+      const then = t.was === undefined ? who : creatureName(es.game, t.was.key, t.was.tier);
       return who.startsWith(then) ? `${who} is ${now ?? "another"} now` : `${then} ${t.who !== undefined && "f" in t.who ? `${t.who.f} ` : ""}becomes ${who}${now === null ? "" : `, ${now}`}${young}`;
     }
     case FALL_EV.fused: {
@@ -484,14 +493,26 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return t.who !== undefined && "c" in t.who ? `${hunterName(es)} has ${cardName(es, t.who.c)} in her mouth` : `${hunterName(es)} closes her mouth on ${who}`;
     case FALL_EV.lightOut:
       return `her light goes out${n === 0 ? "" : `, and ${n === 1 ? "one of yours swims" : `${numberWord(n)} of yours swim`} out of her mouth`}`;
+    case FALL_EV.steals:
+      return `${hunterName(es)} takes ${who} out of your hand`;
+    case FALL_EV.drops:
+      return n === 0 ? `${hunterName(es)} has nothing to drop, and takes no more` : `${hunterName(es)} drops all he took: ${n === 1 ? "it costs" : `${numberWord(n)} cards that cost`} you nothing`;
     case FALL_EV.meal: {
       const more = n === 0 ? "nothing more on his strikes" : `+${n} on each of his strikes this turn`;
       return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;
     }
+    case FALL_EV.bare:
+      return "nothing is left of the whale, and he frenzies from the next turn";
+    case FALL_EV.covers:
+      return `${who} is gone under his ink, for this fight`;
+    case FALL_EV.clears:
+      return `his ink comes off ${who}, which stays on your draw pile`;
+    case FALL_EV.dry:
+      return "your draw pile has run out, and he frenzies from the next turn";
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:
-      if (t.was !== undefined && t.foe !== undefined && "f" in t.foe) return `${creatureName(es.game, t.was.key)} ${t.foe.f} is with the hunt now, as ${who}${now === null ? "" : `, ${now}`}`;
+      if (t.was !== undefined && t.foe !== undefined && "f" in t.foe) return `${creatureName(es.game, t.was.key, t.was.tier)} ${t.foe.f} is with the hunt now, as ${who}${now === null ? "" : `, ${now}`}`;
       return `${foeOfTold(es, t, who)} arrives${now === null ? "" : `, ${now}`}`;
     case FALL_EV.second:
       return `he ${(s.flags[PACK] ?? 0) > 0 ? "eats his pack and " : ""}rises again, at ${n}`;

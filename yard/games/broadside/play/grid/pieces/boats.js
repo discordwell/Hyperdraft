@@ -189,8 +189,8 @@ export function hers(p, r = 1e3, [x, z] = [0, 0]) {
 const prizes = new Set()
 /** They took it: one sees it become hers, and it goes home by itself, past her and out behind her. It is no piece of the board any more. by: where the pod sits */
 export function prize(p, by) { prizes.add(p); leave(p); p.act = null; p.queue = Promise.resolve(); return play(p, 'home', { by }).then(() => { if (prizes.delete(p)) drop(p) }) }
-/** another board */
-export const clears = () => { for (const p of prizes) drop(p); prizes.clear() }
+/** another board: nothing of what broke on the last one drifts into it. (The wreck of one lesson lay in the next, and was taken for an enemy, 2026-12-24.) */
+export const clears = () => { for (const p of prizes) drop(p); prizes.clear(); for (const e of halves) e.g.removeFromParent(); halves = []; left = []; shots = []; pricks = [] }
 /** a claw comes, goes and breaks in ways of its own (claw.js) */
 const HOOK = { launch: claw.launch, spent: claw.spent, taken: (p, o) => claw.taken(p, o, DO.taken), under: (p, o) => claw.taken(p, { from: [p.at0.x + S, p.at0.z], ...o }, DO.taken) }
 export function play(p, motion, o = {}) { const how = (p.claw && HOOK[motion]) || DO[motion]; if (!how) return Promise.resolve(); p.waits = p.slow = false; return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...how(p, o), t0: null, done } })) }
@@ -246,9 +246,9 @@ export function frame(camera, seconds) {
   blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats, light, small: [...all].filter((p) => p.parent && p.visible && !p.over && !isTorpedo(p) && !greats.includes(p)) }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0; marks.instanceMatrix.needsUpdate = marks.instanceColor.needsUpdate = true; marks.visible = marks.count > 0
 }
 /** whether a great ship can stand before it: it lies on the far side of it, and near */
-const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), far = Math.sign(local(g, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 130 })
+const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), [a, b] = local(g, look.x, look.z); return (Math.abs(u) < 230 && v * b < 0 && Math.abs(v) < 130) || (Math.abs(v) < 110 && u * a < 0 && Math.abs(u) < 310) /* before the bow of one who flies away from us, or behind the stern of one who comes: a Corvette of hers lay half under his bow, and its −1 stood on him (act 2 by hand, 2026-12-23) */ })
 /** one flame out of a bell: at rest it only glimmers */
-const burn = (p, X, Y, Z, r, run, h = 0) => { const { k } = p, l = p.it.light, on = (1 - p.dark) * (1 - p.gone) * (1 - 0.8 * (p.tired ?? 0)), a = at(p, X, Y, Z), long = r * (0.8 + 9 * run) * (0.92 + 0.08 * Math.sin(clock * 37 + Z * 3 + p.seed)), b = at(p, X - Math.cos(h) * long, Y, Z - Math.sin(h) * long); if (!p.it.burns) light.glow(a, r * (1.5 + 0.9 * run) * k, l.drive, (0.35 + 0.6 * run) * on, { core: 0.25 }); if (run > 0.03) { light.streak(b, a, r * 1.3 * k, l.drive, run * on, 0.25); light.streak(a.clone().lerp(b, 0.5), a, r * 0.6 * k, l.lamp, run * on, 0.3) } }
+const burn = (p, X, Y, Z, r, run, h = 0) => { const { k } = p, l = p.it.light, on = (1 - p.dark) * (1 - p.gone) * (1 - 0.8 * (p.tired ?? 0)) * (1 - (p.ruin ?? 0)), a = at(p, X, Y, Z), long = r * (0.8 + 9 * run) * (0.92 + 0.08 * Math.sin(clock * 37 + Z * 3 + p.seed)), b = at(p, X - Math.cos(h) * long, Y, Z - Math.sin(h) * long); if (!p.it.burns) light.glow(a, r * (1.5 + 0.9 * run) * k, l.drive, (0.35 + 0.6 * run) * on, { core: 0.25 }); if (run > 0.03) { light.streak(b, a, r * 1.3 * k, l.drive, run * on, 0.25); light.streak(a.clone().lerp(b, 0.5), a, r * 0.6 * k, l.lamp, run * on, 0.3) } }
 /** Where it has been a moment ago: one thin pale line behind each of its engines, or behind each of a flight. It is made only while it goes, and is gone a breath later */
 const LAST = 1.1, BENDS = 46
 function trail(p) {
@@ -290,18 +290,27 @@ function grips(p, dt) {
   p.arms.scale.set(0.3 + 0.7 * out, 1, 0.55 + 0.6 * out - 0.15 * shuts); if (shuts > 0.9) B.grasp = clock
   const hot = p.act?.holds ? p.burns * (0.7 + 0.3 * Math.sin(clock * 43)) : shuts > 0 && shuts < 1 ? 1 - shuts : 0; if (hot > 0.1) for (const s of [1, 0, -1]) if (s || p.act?.holds) light.glow(at(p, s ? 23 : 13, 2.4, s * 9.8), 7 * p.k * hot, INK.fire, 1)
 }
+/** Hers that will be gone with this turn (p.doomed, ../board/scene.js): it hangs where it is, come apart along its own seams and dark, its engines and lamps out, and is whole again as soon as that is no longer so. Of a flight each craft has lost its tail and tumbles.
+ *  (The lead, 2026-12-23, letter 46: "the thing itself broken, dark and torn in its own place"; a red cross lay on it, and beside his hull that was read as his dead.) */
+const TEARS = 0.22
+function ruins(p, dt) {
+  const k = p.ruin = clamp((p.ruin ?? 0) + (p.doomed && !p.over ? dt : -dt) / (calm ? 0.01 : TEARS)), e = smooth(0, 1, k), { it } = p; if (it.swarm) { p.hull.ruin = e; return } if (!k && !p.broken) return
+  if (!p.broken) { p.broken = new T.Group(); for (const { g, at } of parted(p.own, it)) { g.mid = at.clone(); p.broken.add(g) } p.sway.add(p.broken) }
+  p.broken.visible = k > 0; for (const m of p.hull.children) if (m !== p.hull.through) m.visible = !k; if (!k) return
+  p.broken.children.forEach((g, j) => { const r = (n) => rnd(j * 7 + 3, n + p.kind.length) - 0.5, far = j < 2 ? (j ? -1 : 1) * it.long * 0.13 : 0, m = g.mid; g.position.set(m.x * (1 + 0.12 * e) + (far + r(1) * 3) * e, m.y + r(2) * 3 * e, m.z * (1 + 0.25 * e) + (j < 2 ? (j ? -1 : 1) * it.wide * 0.12 : r(3) * 5) * e); g.rotation.set(r(4) * 0.8 * e, (j < 2 ? (j ? 1 : -1) * 0.2 : r(5) * 0.8) * e, r(6) * 0.4 * e); g.dress({ uDark: 0.55 }) })
+}
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light, a0 = -p.rotation.y, on = p.far && dt > 0 ? ((p.position.x - p.far.x) * Math.cos(a0) + (p.position.z - p.far.z) * Math.sin(a0)) / dt : 0; (p.far ??= V()).copy(p.position); p.going = Math.max(p.act ? p.going : 0, on > 25 && on < 900 ? clamp(on / 110) : 0) // whoever is carried forward by the table, as a tug when it pushes, burns too
-  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); hangs(p, dt); if (p.shove) gives(p); if (p.arms) grips(p, dt); if (p.claw) claw.lies(p); p.low = lerp(p.low ?? 0, p.fuel === 1 ? 1 : 0, 1 - Math.exp(-dt * 3)); if (p.low < 0.01) p.low = 0; p.hull.fly?.(clock + p.seed, p.run, p.load, p.low); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
-  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) if (g) g.dress({ uDark: Math.max(p.dark, 0.62 * (p.tired ?? 0)), uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
-  if (it.marks) lights(p, dt)
+  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); hangs(p, dt); if (p.shove) gives(p); if (p.arms) grips(p, dt); if (p.claw) claw.lies(p); p.low = lerp(p.low ?? 0, p.fuel === 1 ? 1 : 0, 1 - Math.exp(-dt * 3)); if (p.low < 0.01) p.low = 0; ruins(p, dt); p.hull.fly?.(clock + p.seed, p.run, p.load, p.low); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
+  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) if (g) g.dress({ uDark: Math.max(p.dark, 0.62 * (p.tired ?? 0), 0.55 * p.ruin), uGone: p.gone, uWarm: warm, ...(p.hull === g && (it.swarm ? { uCut: p.ruin > 0.5 ? 1 : 0 } : { uBite: p.bite ?? [0, 0, 0] })) }); if (!p.visible) return
+  if (it.marks && p.ruin < 0.5) lights(p, dt)
   if (p.hull.through) p.hull.through.visible = !p.under && hidden(p.position)
   if (p.turret) { const she = greats.find((g) => g.side !== p.side), a = -p.rotation.y, to = she && !p.dark ? Math.atan2(she.position.z - p.position.z, she.position.x - p.position.x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }
   if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [i, [X, Y, Z, h]] of p.hull.where.entries()) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.low ? p.hull.fire[i] : p.run, h) }
   for (const [X, Z, r] of it.jets) burn(p, X, 0.3, Z, r, Math.max(p.run, it.burns ?? 0))
   trail(p)
-  for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (1 - 0.7 * (p.tired ?? 0)) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
+  for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (1 - p.ruin) * (1 - 0.7 * (p.tired ?? 0)) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
 }
 
 /** Whoever leans on a great ship at u along it, on the side v is on */

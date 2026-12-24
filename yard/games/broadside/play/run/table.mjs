@@ -5,7 +5,7 @@
 export const HULL = { hard: 12, regular: 24 }
 /** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
 export const PLACES = 6
-export const REGULAR = { mended: 2, crew: 1 }
+export const REGULAR = { mended: 2, crew: 1, mends: 1 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
@@ -15,7 +15,7 @@ export const ACTS = [
   { id: 'dense', name: 'The Dense Ring', abreast: 4, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 1 }, fights: 2,
     first: null, last: ['quiet', 'yard', 'quiet', 'quiet'], holds: { fight: 5, captain: 14, signal: 6, wreck: 2, quiet: 3, yard: 2 } },
   { id: 'inner', name: 'The Inner Edge', abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
-    first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 3, wreck: 1, quiet: 1, yard: 1 } },
+    first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 2, wreck: 1, quiet: 1, yard: 2 } }, // two foundries and two signals (one and three until 2026-12-23: on every second map a stop had no foundry within the next four. The lead: "money that cannot be spent is no choice")
 ]
 /** No way through a chart passes two of these running, nor more captains than this one after another. */
 export const RUNNING = { captains: 2, never: ['yard', 'quiet', 'wreck'] }
@@ -28,8 +28,9 @@ export const TURNED = { hull: 2 }
 
 /** Of small craft, escorts and ordnance: what a foe carried, what a card is. */
 export const KINDS = 3
+/** STEEL: one of it is one hull, a piece as large as one of her twelve compartments, so every price and every pay is a small number that can be laid beside her hull. (The lead, 2026-12-23. Until then 20 of it bought 3 hull: a pay of 10, a card at 50, a part at 90, and nobody could say what that was in hull. What a run earns in hull is the same as then, within a twentieth, act by act.) */
 /** She sets out with the first deck, this much steel, and one card of three on her deck: one of each kind, refitted. */
-export const START = { steel: 20, offer: { odds: { plain: 1, seldom: 1 }, refitted: 1 } }
+export const START = { steel: 3, offer: { odds: { plain: 1, seldom: 1 }, refitted: 1 } }
 
 /** Somebody who has taken `from` things that go together (ROAD.families; the first deck does not count) finds more of them: each is so many times as likely as another card wherever something is drawn. Nothing says so.
  *  (The lead, 2026-12-23: who decides after the second stop to build on torpedoes, guns, the ram, flights or small ships has by the end of act 1 three cards or parts for it and by the end of act 2 six or seven, "without luck". ./builds.mjs counts it.) */
@@ -37,18 +38,19 @@ export const LEANS = { from: 2, times: 3 }
 
 /** A short fight: one of three, all of what the foe carried, or none. `first`: one of the three is never a plain card. Steel is cut out of the wrecks. Nothing mends her on the way but Cover, a foundry, the crew of a captain who is beaten and what has a price. */
 export const FIGHT = {
-  steel: 10, mended: 0,
+  steel: 2, mended: 0,
   offer: { cards: 3, first: { seldom: 85, old: 15 }, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
 }
-/** For each ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings 10 steel after a won fight, and it is seen".) */
-export const TAKEN = { steel: 10 }
+/** For each ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings steel after a won fight, and it is seen".) */
+export const TAKEN = { steel: 1 }
 /** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends this share of what the match with him took, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".)
  *  (The crew mended 4, and a captain takes 3 on the way: every match began whole, no hit was ever carried on, and Cover was empty. The lead, 2026-12-23.) */
-export const CAPTAIN = { steel: 20, crew: 0.5, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
-/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+export const CAPTAIN = { steel: 3, crew: 0.5, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
+/** The captain at the end of an act: the gap is open, whoever comes up through it mends so much of what she lacks, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+ *  (It mended all of it: 3.1 hull behind act 1 and 2.3 behind act 2, more than anything else on the way but his crews, and no wound ever came over from one act into the next. Act 2 ended none of forty Hard runs, and 24 were won. The count of `players`, 24 December 2026.)
  *  (His own stood alone there and was taken 61 times of 61, so that every run that saw act 3 had the same two. The lead, 2026-12-23: "he holds out THREE parts and she takes one".) */
-export const END = { steel: 40, mends: 1 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
+export const END = { steel: 5, mends: 0.5 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */
@@ -58,14 +60,17 @@ export const REFUSED = 2
 
 /** A wreck: what lies in it stands on the map, a card or a part, and all of it is good. `looks`: the hull it costs to get at it, the first number when she takes it, and then what each look further in costs, unseen. `refitted`: how likely a card is a refitted one. `steel`: where there is nothing left she could use.
  *  (It cost nothing and was taken 86 times of 100 where it lay beside another stop. The lead, 2026-12-23: "give a wreck a price one weighs", "about half is right". The first number is what to turn. Sixty Hard runs of the test sailor: at 2 it steers for a wreck beside another stop 42 times of 100 when it builds a plan, at 1 53 times, at 3 17 times; at 2 it leaves one thing of three there.) */
-export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }, refitted: 1, steel: 20, looks: [2, 2, 3] }
-/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates, and it is out of the deck, whether she is hurt or not.
- *  (It gave what hull the ship has, more than mending did, and so the poorest ship was always the answer, and an answer that is always right is none. The lead, 2026-12-23: mending gives 3 and a ship 2, "so one mends when one is hurt and breaks up when a card is in the way, and neither does the other's work". For who wins it hardly matters.) */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
-/** The foundry: bought, for steel. `parts` of them, and one card of each kind, refitted, by these odds (the lead, 2026-12-23: "the foundry shows, beside the parts, three cards for steel, one of each kind"). `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
- *  (A run comes to one or two foundries and earns 400 steel. At 40 and 60 for a part it could buy all three every time and had 220 left at the end: nothing was a choice.) */
-export const YARD = { parts: 3, price: { small: 60, great: 90 }, cards: { odds: { plain: 2, seldom: 3, old: 1 }, refitted: 1, price: { plain: 40, seldom: 50, old: 70 } }, plates: { price: 20, hull: 3 }, rebuild: 25, strike: 30, more: 10, dearer: 10 }
+export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }, refitted: 1, steel: 3, looks: [2, 2, 3] }
+/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its steel, and it is out of the deck, whether she is hurt or not.
+ *  (It gave what hull the ship has, more than mending did, and so the poorest ship was always the answer, and an answer that is always right is none. The lead, 2026-12-23: mending gives 3 and a ship 2, "so one mends when one is hurt and breaks up when a card is in the way, and neither does the other's work". For who wins it hardly matters.)
+ *  `times`: so often in one Cover. (Both hours went into mending, and in act 2 she mended 10.1 hull and lost 9.6: she stood whole before every captain, and no hit was carried on. Forty Hard runs of `players`, 24 December 2026. So the other hour is for something else.) */
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 3, times: 1 }, strip: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
+/** The foundry: bought, for steel. `parts` of them, and one card of each kind, refitted, by these odds (the lead, 2026-12-23: "the foundry shows, beside the parts, three cards for steel, one of each kind"). `plates`: so much hull for so much, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
+ *  (A run comes to one or two foundries and earns about 60 steel. When a part cost 6 and 9 it could buy all three every time and had 33 left at the end: nothing was a choice. A small part is cheap again for act 1, where bays are free and 4 to 8 steel are in hand; from act 2 on all six are mostly full and it only changes places.) */
+export const YARD = { parts: 3, price: { small: 6, great: 13 }, cards: { odds: { plain: 2, seldom: 3, old: 1 }, refitted: 1, price: { plain: 6, seldom: 7, old: 10 } }, plates: { price: 1, hull: 1 }, rebuild: 4, strike: 4, more: 1, dearer: 1 }
 
+/** What each kind of stop is called. */
+export const STOPS = { fight: 'Fight', captain: 'Captain', signal: 'Signal', wreck: 'Wreck', quiet: 'Cover', yard: 'Foundry' }
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
 export const NEXT = { tailed: 'one more of them, already behind her' }
 
@@ -74,15 +79,15 @@ export const NEXT = { tailed: 'one more of them, already behind her' }
  * costs: hull, steel, jammed (cards), next (a harder start of the next fight). gives: hull, steel, card [kind, how rare] (it is seen before he chooses), part (seen as well), refit and strike (one card, and he says which).
  */
 export const SIGNALS = {
-  dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom', { ship: 1 }] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
+  dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom', { ship: 1 }] }], cut: ['Cut up the wreck', {}, { steel: 1 }] } },
   mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 1 }, { card: [2, 'plain', { is: 'mine', refitted: 1 }] }], round: ['Go round', {}, {}] } },
-  convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 45 }], one: ['Break the last one', {}, { steel: 10 }] } },
-  workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 15 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
-  frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 12 }] } },
-  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
-  hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'seldom', { ship: 1, refitted: 1 }] }], cut: ['Cut up its hull', {}, { steel: 12 }] } },
-  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 35 }], on: ['Go on', {}, {}] } },
-  berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }] } },
+  convoy: { name: 'Three of their haulers, loaded with cut-up freighters', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 6 }], one: ['Break the last one', {}, { steel: 1 }] } },
+  workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 2 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
+  frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 2 }] } },
+  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [0, 1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
+  hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'seldom', { ship: 1, refitted: 1 }] }], cut: ['Cut up its hull', {}, { steel: 2 }] } },
+  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 5 }], on: ['Go on', {}, {}] } },
+  berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the steel off its walls', {}, { steel: 2 }] } },
 }
 
 export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }

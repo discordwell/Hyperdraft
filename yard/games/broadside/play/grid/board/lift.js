@@ -2,6 +2,8 @@
 // a ship is a wide platform with the ship on it, what is launched stands nose up in a tube, a gun stands on a square mount, an order is a plate of her bridge with its sign painted on it. The words stand on the wall of the lift. All that can be laid stand at one height, and what cannot stands lower, and in the shadow. (The lead, 2026-12-23, letter 35: "every lift that can be played stands at ONE height, every one that cannot stands low"; a stranger looked for a meaning in the heights and found none.)
 import { brief } from './card.js'
 import { dots } from './dots.js'
+import { foot } from './foot.js'
+import { named } from './named.js'
 import { tokens } from '../pieces/palette.js'
 import CSS from './lift.css?inline'
 
@@ -17,10 +19,12 @@ export const FORMS = {
 }
 /** The sign of an order, painted flat on its plate, 64 by 64: she and hers look to the right, as on the board. (The lead, 2026-12-23: "Full Burn the flame at the stern, Grapple the line and hook.") */
 const DART = (x, y, k = 1) => `<path d="M${x} ${y - 9 * k}L${x + 22 * k} ${y}L${x} ${y + 9 * k}L${x + 5 * k} ${y}Z"/>`, ROCKET = (x, y) => `<path d="M${x} ${y - 5}H${x + 17}L${x + 26} ${y}L${x + 17} ${y + 5}H${x}L${x - 5} ${y + 10}V${y - 10}Z"/>`
+/** A card with a flight on it, held in the hand: x: its left edge, lean: how far it leans, about the wrist below. */
+const HELD = (x, lean) => `<path fill-rule="evenodd" transform="rotate(${lean} ${x < 32 ? 18 : 46} 64)" d="M${x} 22h27v42h-27ZM${x + 2.5} 33L${x + 24.5} 42L${x + 2.5} 51L${x + 7.5} 42Z"/>`
 const SIGNS = {
   ahead: '<path d="M62 32L50 18H36V46H50Z"/><path d="M32 18V27L6 22.5ZM32 29V35L0 32ZM32 37V46L6 41.5Z"/>',
   grapple: '<path d="M0 29H26V35H0Z"/><path d="M26 25H34V28C44 27 50 21 50 12L62 18C61 32 50 40 40 40C50 41 58 47 60 58L48 58C46 47 42 40 34 37V39H26Z"/>',
-  scramble: `<path d="M4 4H12V60H4ZM12 4H24V11H12ZM12 53H24V60H12Z"/>${DART(22, 32, 1.1)}${DART(40, 16)}${DART(40, 48)}`,
+  scramble: `${HELD(3, -8)}${HELD(34, 8)}<path d="M26 0H38V8H47L32 21L17 8H26Z"/>`, // two flights come into the hand, as cards (the lead, 2026-12-24: they left an open hatch, and the card brings them from the deck)
   aboard: '<path d="M60 4H52V60H60ZM52 4H40V11H52ZM52 53H40V60H52Z"/><path d="M4 21L38 32L4 43L12 32Z"/>',
   again: `${DART(4, 32, 1.35)}${DART(31, 32, 1.35)}`,
   rerun: `${ROCKET(10, 18)}${ROCKET(32, 44)}`,
@@ -33,7 +37,7 @@ const sign = (id) => (SIGNS[id] ? `<svg class="sign" viewBox="0 0 64 64" preserv
 /** One place in the hand with its hatch: `card` is the html of its lift, or nothing: then the hatch is shut. */
 export const slot = (form, card = '') => `<div class="slot ${form}${card ? '' : ' shut'}"><i class="hatch"><b></b><b></b></i>${card}</div>`
 /** w: its words, as card.js has them. uid: which card. key: its number. why: what a grey one says of itself, once it is looked at. */
-export const lift = (id, w, form, { cls = '', uid, key, why = '' }) => slot(form, `<div class="card lift ${form}${cls}" data-uid="${esc(uid)}" data-thing="${esc(w.pic ?? id)}"><i class="pad"></i><i class="thing">${form === 'plate' ? sign(w.pic ?? id) : ''}</i><i class="rim"></i><div class="wall"><header><span>${esc(w.name)}</span>${dots(w.cost)}</header><p class="brief">${esc(brief(w) || w.text)}</p><p class="all">${esc(w.text)}</p>${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${esc(w.goes)}<kbd>${key}</kbd></footer></div></div>`)
+export const lift = (id, w, form, { cls = '', uid, key, why = '' }) => slot(form, `<div class="card lift ${form}${cls}" data-uid="${esc(uid)}" data-thing="${esc(w.pic ?? id)}"><i class="pad"></i><i class="thing">${form === 'plate' ? sign(w.pic ?? id) : ''}</i><i class="rim"></i><div class="wall"><header><span>${named(w.name)}</span>${dots(w.cost)}</header><p class="brief">${esc(brief(w) || w.text)}</p><p class="all">${esc(w.text)}</p>${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${foot(w)}<kbd>${key}</kbd></footer></div></div>`)
 
 /** Her deck, w points wide, seen a little from above: what the lifts stand in, and the edge before them. A pale rail far off, blue plates with their seams running away from the eye, a pale beam at the edge, and her side below it with the windows of whoever lives there. One hard light. (The lead, 2026-12-23, letter 38, a stranger: "the cards do not feel part of her") */
 export function deck(w, phone) {

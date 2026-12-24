@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { HandSpot } from "../src/ui/hand/lay.ts";
-import { RAISED, layHand } from "../src/ui/hand/lay.ts";
+import { RAISED, layHand, reachOf } from "../src/ui/hand/lay.ts";
 import type { Row, Strip } from "../src/ui/hand/row.ts";
 import { answers, goAside, inSight, placeAt, standAside, stays } from "../src/ui/hand/row.ts";
 
@@ -42,6 +42,18 @@ describe("how a hand lies", () => {
     expect(layHand(9, 1277, LAY)[0]).toMatchObject({ narrow: true, w: 167, inSight: 126 });
     expect(layHand(12, 1277, LAY)[0]).toMatchObject({ narrow: true, w: 167, inSight: 88 });
     expect(layHand(12, 1052, LAY)[0]!.inSight).toBeGreaterThanOrEqual(60);
+  });
+
+  // Regression (a lead's look at a hand, 2026-12-23): what a page keeps its tooltips clear of was the row alone, and a card's
+  // words lay on the corners of the cards that lean beside it.
+  it("takes as much of the page as its cards do, the corners of those that lean among it", () => {
+    const row = { x: 100, y: 600, w: 1277, h: 218 };
+    const spots = layHand(8, row.w, LAY);
+    expect(reachOf(row, spots)).toEqual(row);
+    // A card 150 by 218 that leans 4 degrees has its upper corner 5 px over its place.
+    const leans = reachOf(row, spots.map((s, i) => ({ ...s, lean: i === 2 ? -4 : 0 })));
+    expect([Math.round(leans.y), Math.round(leans.y + leans.h)]).toEqual([595, 823]);
+    expect(reachOf(row, spots.map((s) => ({ ...s, y: -12 }))).y).toBe(588);
   });
 
   // Told by a lead (2026-12-23): at eight and nine cards side by side the others showed less while one was raised.
@@ -199,6 +211,10 @@ describe("a raised card", () => {
     expect([Math.round(x), w]).toEqual([90, 120]);
     // The last one lies under nobody, so it cannot show less: it stands whole at the row's end.
     expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 210, 300]);
+    // Unless a game needs it wider, for its words: then they give that much more, alike still.
+    const words = goAside(row, 1, 160, within(400), undefined, 160);
+    expect([Math.round(words.x), words.w]).toEqual([70, 160]);
+    expect(row.map((s, i) => Math.round(s.x + words.by[i]!))).toEqual([0, 100, 230, 300]);
   });
 });
 
@@ -318,6 +334,7 @@ describe("the card under the pointer while cards come and go", () => {
         each(was.uids, (_, at) => {
           for (const x of points(was, at)) {
             const now = kept(was, room, uids(n + 1), x), end = now.spots.at(-1)!;
+            if (!end.narrow && now.spots.every((s) => !s.narrow)) continue;
             if (end.full !== undefined) narrow++;
             const says = `one to ${n} in ${room}: on ${at} at ${Math.round(x)}`;
             each(now.spots, (s, i) => {
@@ -363,6 +380,74 @@ describe("the card under the pointer while cards come and go", () => {
     expect(now.spots.slice(0, 3)).toEqual(was.spots.slice(0, 3));
     expect(now.spots.slice(3).map((s) => s.narrow)).toEqual([true, true, true, true, false]);
     for (const s of now.spots) expect(s.narrow).toBe(s.inSight < s.w);
+  });
+
+  // Told by a lead (a judge's film, 2026-12-24): seven whole cards, two more drawn, and in one frame all nine showed no word,
+  // though nine have room for theirs.
+  describe("of a game whose cards are read narrower than they are mostly drawn", () => {
+    const WIDE = 244;
+    const swell = (n: number, room: number): Row<HandSpot> => ({ uids: uids(n), spots: layHand(n, room, { h: 262, w: 200, whole: 88, gap: n > 8 ? 6 : n > 6 ? 8 : 14, raised: WIDE }) });
+    const to = (was: Row<HandSpot>, of: readonly number[], room: number, x: number) => stays(was, { uids: of, spots: swell(of.length, room).spots }, x, { room: within(room), wide: WIDE });
+    const whole = (row: Row<HandSpot>): boolean => row.spots.every((s, i) => !s.narrow && s.w >= 88 && inSight(row.spots, i) === s.w);
+    /** The card at `x`, where it lies and where it is raised, and that the others show all of themselves beside it. */
+    const raised = (row: Row<HandSpot>, room: number, x: number, says: string): number => {
+      const at = row.uids.indexOf(under(row, x)!), { x: from, w, by } = goAside(row.spots, at, WIDE, within(room), x);
+      const now = row.spots.map((s, i) => (i === at ? { x: from, w } : { x: s.x + by[i]!, w: s.w }));
+      each(now.slice(1), (s, i) => expect(s.x - now[i]!.x - now[i]!.w, says).toBeGreaterThanOrEqual(-0.5));
+      expect([now[0]!.x >= -0.5, now.at(-1)!.x + now.at(-1)!.w <= room + 0.5, from <= x && x < from + w], says).toEqual([true, true, true]);
+      return from;
+    };
+
+    it("has every card keep its words as two are drawn, and the one under the pointer its place", () => {
+      const was = swell(7, 1180), x = was.spots[2]!.x + 80, now = to(was, uids(9), 1180, x);
+      expect(swell(9, 1180).spots.every((s) => !s.narrow)).toBe(true);
+      expect(whole(now)).toBe(true);
+      expect(now.spots[2]).toMatchObject({ x: was.spots[2]!.x, w: was.spots[2]!.w });
+      expect(raised(now, 1180, x, "nine")).toBeCloseTo(raised(was, 1180, x, "seven"), 0);
+    });
+
+    it("keeps its place for it, and lays it over nobody's words, wherever the pointer rests", () => {
+      let [kept, all] = [0, 0];
+      for (const room of [900, 1180, 1277])
+        for (const n of [4, 5, 6, 7, 8])
+          for (const more of [1, 2]) {
+            const was = swell(n, room);
+            if (swell(n + more, room).spots[0]!.narrow) continue;
+            each(was.uids, (uid, at) => {
+              for (const x of points(was, at)) {
+                const now = to(was, uids(n + more), room, x), says = `${more} to ${n} in ${room}: on ${at} at ${Math.round(x)}`;
+                expect(under(now, x), says).toBe(uid);
+                all++;
+                if (!whole(now)) continue;
+                kept++;
+                expect(now.spots[at]!.x, says).toBe(was.spots[at]!.x);
+                // Raised it goes along over its place at the most.
+                expect(Math.abs(raised(now, room, x, says) - raised(was, room, x, says)), says).toBeLessThanOrEqual(25);
+              }
+            });
+          }
+      expect(kept / all).toBeGreaterThan(0.6);
+    });
+
+    it("keeps them so while cards are drawn one by one and played, and opens no wider before the pointer has gone", () => {
+      let row = swell(7, 1180);
+      const x = row.spots[2]!.x + 80, place = row.spots[2]!.x;
+      for (const of of [uids(8), uids(9), [1, 2, 3, 4, 5, 6, 8, 9], [1, 2, 4, 5, 6, 8, 9], [1, 2, 4, 5, 6, 8, 9, 10], [2, 4, 5, 6, 8, 9, 10]]) {
+        const [was, came] = [row, of.some((uid) => !row.uids.includes(uid))];
+        row = to(row, of, 1180, x);
+        expect(whole(row), `${of}`).toBe(true);
+        raised(row, 1180, x, `${of}`);
+        if (of.includes(1)) expect(row.spots[2]!.x, `${of}`).toBe(place);
+        const w = (of: Row<HandSpot>, uid: number): number => of.spots[of.uids.indexOf(uid)]!.w;
+        if (!came) for (const uid of of.slice(3)) expect(w(row, uid), `${uid} of ${of}`).toBeLessThanOrEqual(w(was, uid));
+      }
+      // The last one played from under the pointer leaves the others where they are.
+      const [last, end] = [row.spots.at(-1)!, row.uids.slice(0, -1)];
+      const less = to(row, end, 1180, last.x + last.w / 2);
+      expect(less.spots.map((s) => [s.x, s.w, s.narrow])).toEqual(row.spots.slice(0, -1).map((s) => [s.x, s.w, false]));
+      expect(under(less, last.x + last.w / 2)).toBeNull();
+      expect(to(row, end, 1180, -20).spots).toEqual(swell(end.length, 1180).spots);
+    });
   });
 
   it("stands still as the cards of a hand come one by one into a row laid for all of them, and one taken back comes to its old place", () => {

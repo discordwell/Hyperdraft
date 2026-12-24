@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Frame, Manner } from "../card-manners.ts";
-import { fightIn, fullestFight, mannerLines, withHand } from "../card-manners.ts";
+import { allWell, fightIn, fullestFight, mannerLines, withHand } from "../card-manners.ts";
 
 type Save = { run: { deck: Record<string, { uid: number; card: string; tier: number }>; nextCardUid: number }; screen: { screen: string; enc?: { pending: unknown; piles: { hand: { uid: number; paired: boolean }[]; window: number[]; unseen: number[]; discard: number[]; exhausted: number[] } } } };
 const KINDS = ["strike", "guard", "dash"];
@@ -66,4 +66,14 @@ it("says each kind once, the worst place of it first and then the others", () =>
   expect(mannerLines(found)).toEqual(["covered: 12 cards: one shows 60 px less; also 8 cards", "small: the deck: words of 13.0 px"]);
   expect(mannerLines([{ ...found[0]!, at: "1440x900" }])).toEqual(["small: the deck at 1440x900: words of 13.0 px"]);
   expect(mannerLines([])).toEqual([]);
+});
+
+// Regression (2026-12-24): no hand of Put It Down could be laid, and its report ended in "nothing is covered, cut, too small or jumps".
+it("says that all is well of what was looked at alone, and nothing where nothing was", () => {
+  const read = { hands: [5, 8], lists: ["deck"], found: [] };
+  expect(allWell(read)).toBe("nothing is covered, cut, too small or jumps");
+  expect(allWell({ ...read, lists: [] })).toBe("nothing is covered, cut, too small or jumps in its hand");
+  expect(allWell({ ...read, hands: [] })).toBe("nothing is covered, cut or too small in its lists");
+  expect(allWell({ hands: [], lists: [], found: [] })).toBeNull();
+  expect(allWell({ ...read, found: [{ kind: "small", where: "the deck", what: "words of 13.0 px", much: 2 }] })).toBeNull();
 });

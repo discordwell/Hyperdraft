@@ -63,7 +63,7 @@ const NOTHING_TRIES = 16;
  * drawn again until it shows none too, as the screen says.
  */
 export function publicSample(game: Game, state: GameState, sampleSeed: Seed): GameState {
-  const s = cloneState(state);
+  const s = cloneState(state, game);
   redrawPiles(s, sampleSeed);
   if (s.screen.screen !== "encounter") return s;
   const enc = s.screen.enc;
@@ -103,7 +103,9 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
   const hesitate = actor.actor === "enemy" && es.enc.enemies.find((x) => x.uid === actor.uid)?.intent?.hesitate === true;
   const was = { ...cursor }, given = actor.actor === "scene" ? es.enc.scene.intent : es.enc.enemies.find((x) => x.uid === actor.uid)?.intent;
   const before = { taken: cursor.taken - 1, lastPick: cursor.prevPick, prevPick: cursor.prevPick };
-  for (let k = 0; k < NOTHING_TRIES; k++) {
+  // A move that comes by its place in the order comes again at every try: one try says what sixteen would.
+  const rolled = cursor.first !== undefined || (pattern.opener[before.taken] === undefined && pattern.then.kind !== "cycle");
+  for (let k = 0; k < (rolled ? NOTHING_TRIES : 1); k++) {
     Object.assign(cursor, before);
     const at: EncSim = k === 0 ? es : { ...es, run: { ...es.run, seed: seed(hash32(es.run.seed, rngKeys.sampleIntent(), k)) } };
     set({ action: effectiveAction(es, actor, nextAction(at, actor, pattern, cursor, es.enc.turn)), hesitate });

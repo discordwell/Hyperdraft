@@ -26,7 +26,8 @@ import { gameWith } from "../../test/helpers/own-cards.ts";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { seamPictures } from "../pages.tsx";
-import { lastWordsOf, lineHold } from "../said.ts";
+import { comingOf } from "../arrival.ts";
+import { lastWordsOf } from "../said.ts";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, layKey } from "../shape.tsx";
 import { RUN } from "../sheet/layout.ts";
@@ -100,7 +101,7 @@ const pastBuck = (s: GameState): GameState => {
   return left === undefined ? s : take(s, left.key).state;
 };
 
-/** The run back on the chart, each page left as it is, Buck's cards left and Water's drink taken. */
+/** The run back on the chart, each page left as it is, Buck's cards left and a station's drink taken. */
 function toChart(from: GameState): GameState {
   let s = from.screen.screen === "encounter" ? winFight(from).state : from;
   for (let i = 0; i < 60 && s.screen.screen !== "board"; i++) {
@@ -140,6 +141,20 @@ const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.obser
 const handOf = (s: LtState): number[] => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
 
 describe("a fight opens once it can be seen", () => {
+  // Regression (a film, 2026-12-23): 2.9 s went by from the press to a card in the hand. The foes came one after another, and
+  // the hand waited until the last of them was drawn; no press hurried any of it.
+  it("deals the hand as the foes ride in, however many come and whether they are drawn yet or not", async () => {
+    // Her first, which Buck's cards are left for.
+    const s = newRun(game, { seed: seed(21), difficulty: "regular" });
+    const key = observe(game, s).legal.find((l) => l.key.endsWith(":pass"))!.key as string as ActionKey;
+    const { store, run } = opened(s);
+    store.press(key);
+    store.setPresent([FIG.hero]);
+    await run(RUN.all + 700);
+    expect(foesShown(store).length).toBeGreaterThan(0);
+    expect(turnShown(store)).toBe(1);
+  });
+
   it("plays nothing of the fight behind the pictures over it, however long they stand", () =>
     straightOn(async () => {
       const { state, key } = beforePicture();
@@ -172,13 +187,11 @@ describe("a fight opens once it can be seen", () => {
     store.setPresent([FIG.hero, ...foesShown(store)]);
     const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
-    const line = lineHold(enc.case.id as string);
-    expect(line).toBeGreaterThan(1000);
     await run(4000);
     expect(turnShown(store)).toBeGreaterThan(0);
   });
 
-  it("holds the boss's line for as long as it takes to say when nobody presses", async () => {
+  it("goes on a moment after the boss stands there when nobody presses", async () => {
     const { state, key } = beforeBoss();
     const { store, run } = opened(state);
     store.press(key);
@@ -187,11 +200,61 @@ describe("a fight opens once it can be seen", () => {
     store.setPresent([FIG.hero, ...foesShown(store)]);
     const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
-    const line = lineHold(enc.case.id as string);
-    await run(line - 200);
+    await run(comingOf(enc, store.getSnapshot().shell.settings, false)!.holds - 200);
     expect(turnShown(store)).toBe(0);
     await run(4000);
     expect(turnShown(store)).toBeGreaterThan(0);
+  });
+
+  // Regression (a film with the motion off, 2026-12-23): his first turn was told before the page was drawn, so his name
+  // stood on no board and he said nothing; at the instant speed too.
+  it.each([{ motion: "reduced" }, { speed: "instant" }] as const)("draws a boss who does not ride in (%o) with his name beside him, and only then deals the hand, at once", async (patch) => {
+    const { state, key } = beforeBoss();
+    const { store, run } = opened(state);
+    store.setSettings(patch);
+    store.press(key);
+    store.setPresent([FIG.hero]);
+    await run(RUN.all + 1000);
+    expect(foesShown(store)).toHaveLength(2);
+    expect(turnShown(store)).toBe(0);
+    const page = createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: desk(), model: store.getSnapshot().model, send: sendOf(store) }));
+    expect(renderToStaticMarkup(page)).toContain("data-name-board");
+    store.setPresent([FIG.hero, ...foesShown(store)]);
+    await run(200);
+    expect(turnShown(store)).toBe(1);
+  });
+});
+
+describe("a turn hurried to its end", () => {
+  // Regression (a film, 2026-12-23): END TURN pressed again and again went past the winning shot, the blow and the fall.
+  it("stops at the shot that wins the fight, and shows it at its own pace once the page has drawn what stood before it", async () => {
+    let s = newRun(game, { seed: seed(21), difficulty: "regular" });
+    s = structuredClone(take(s, observe(game, s).legal.find((l) => l.key.endsWith(":pass"))!.key).state);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // Everyone falls to one shot, and a carriage is laid for each of them.
+    const foes = s.screen.enc.enemies;
+    for (const e of foes) (e as { hp: number }).hp = 1;
+    const shoots = s.screen.enc.piles.hand.filter((h) => String(s.run.deck[h.uid as never]!["card" as never]) === (card("headbutt") as string));
+    expect(shoots.length).toBeGreaterThanOrEqual(foes.length);
+    const { store, run } = opened(s);
+    store.setPresent([FIG.hero, ...foesShown(store)]);
+    for (const [i] of foes.entries()) {
+      store.press(layKey({ card: shoots[i]!.uid as unknown as number, flatcar: i + 1 }));
+      await run(1500);
+    }
+    const alive = (): number => (store.getSnapshot().model.view?.inner.encounter?.enemies ?? []).filter((e) => e.hp > 0).length;
+    expect(alive()).toBe(foes.length);
+    for (let i = 0; i < 4; i++) store.press("endTurn:" as ActionKey);
+    expect(store.getSnapshot().model.near).toBe(true);
+    expect(alive()).toBe(1);
+    await run(300);
+    expect(alive(), "it waits for the page").toBe(1);
+    sendOf(store)({ kind: "local", msg: { t: "near" } });
+    await run(150);
+    expect(alive(), "the shot is on its way").toBe(1);
+    await run(1500);
+    expect(alive()).toBe(0);
+    expect(store.getSnapshot().model.land).toBeDefined();
   });
 });
 
@@ -290,10 +353,10 @@ describe("a foe's blow on a carriage", () => {
   // Regression (two players' looks, 2026-12-21): the carriage was gone before any number stood, and one number over Daisy
   // was all that was said of a blow her Block and the carriage had both met.
   it("is told as it is taken: her Block spent, what the carriage takes, the carriage knocked loose, and the rest on her", () => {
-    let s = start("a1_heelers", ["brace", "cowcatcher", "headbutt", "headbutt", "headbutt"]);
+    let s = start("a1_heelers", ["graze", "cowcatcher", "headbutt", "headbutt", "headbutt"]);
     const kind = (u: number) => String(s.inner.run.deck[u as never]!["card" as never]);
     const lay = handOf(s).find((u) => kind(u) === (card("headbutt") as string))!;
-    // From turn 3 on one heeler bites her and the other goes for the carriage: a Cowcatcher and a Brace last past the first and not the second.
+    // From turn 3 on one heeler bites her and the other goes for the carriage: a Cowcatcher and a Graze last past the first and not the second.
     for (let turn = 1; turn < 3; turn++) s = told(s, "endTurn:").state;
     for (const u of handOf(s).filter((x) => kind(x) !== (card("headbutt") as string))) s = told(s, `play:${u}`).state;
     s = told(s, layKey({ card: lay, flatcar: 1 }) as string).state;

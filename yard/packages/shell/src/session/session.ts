@@ -15,9 +15,13 @@ import { ENVELOPE_VERSION } from "../game.ts";
 import type { RecordLine } from "./record.ts";
 import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
+import type { FightKept, FightsKept } from "../lookback/kept.ts";
+import { keptAfter, keptAt, keptBack, keptOn } from "../lookback/kept.ts";
 import type { RunEnd, RunKept } from "./past.ts";
 import type { KeyValueStore } from "./save.ts";
 import { readSlot, setAside, writeSlot } from "./save.ts";
+import type { Begins, Taken, Way } from "./way.ts";
+import { beginsAt, floorOf, holding, settles, stepped, wayFrom } from "./way.ts";
 
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
@@ -25,8 +29,8 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 /** "run" writes the save and records; "fixture" is a frame or a test, and writes nothing. */
 export type SessionMode = "run" | "fixture";
 
-/** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace. */
-export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace };
+/** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace, and whether it can look back at a lost fight (game.ts `GameClient.lookback`), which its runs' fights are then kept for. */
+export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace; readonly lookback?: unknown };
 
 export type SessionInit<G extends GameShape> = {
   readonly mode: SessionMode;
@@ -59,45 +63,73 @@ export type Accepted<G extends GameShape> = {
 
 export type Refusal = { readonly ok: false; readonly reason: string };
 
-/** A step UNDO can take back: the state and observation before it, and its key (a reload steps the keys again). */
-type UndoFrame<G extends GameShape> = { readonly state: StateOf<G>; readonly obs: ObsOf<G>; readonly key: ActionKey };
+/** Everything the session holds of a moment of the run, so that going back to it is all of it put back and nothing undone by itself. */
+type Moment<G extends GameShape> = {
+  readonly state: StateOf<G>;
+  readonly obs: ObsOf<G>;
+  readonly profile: ProfileOf<G>;
+  /** The run was won (Envelope.won): its save is offered still, on its ending. */
+  readonly won: boolean;
+  /** What the runs remembered here need of this one (Envelope.run). */
+  readonly run: RunKept | null;
+  /** The fight the run stands in, to be begun again once it is lost (Envelope.fights); null for a game that does not look back, and in a fixture. */
+  readonly fights: FightsKept<G> | null;
+};
+
+/**
+ * The way before the oldest moment held here, as far as it has been stepped again, and all its keys: a run gone on with
+ * holds the last of its steps at once, and those before them once somebody goes that far, or while there is nothing else to
+ * do (`recall`).
+ */
+type Behind<G extends GameShape> = { readonly moments: Moment<G>[]; readonly steps: Taken[]; readonly keys: readonly ActionKey[] };
+
+/** How many of the last steps a save's page holds as it opens: a stop's, or a turn's or two. */
+const NEAR = 24;
+
+/** A run before its end was counted. */
+const going = (run: RunKept | null): RunKept | null => {
+  if (run === null) return null;
+  const { end: _, ...rest } = run;
+  return rest;
+};
+
+/** Whether two moments stand in the same fight, or between the same two. */
+const sameFight = <G extends GameShape>(a: FightsKept<G> | null, b: FightsKept<G> | null): boolean => a === b || (a !== null && b !== null && a.now?.base === b.now?.base && a.before === b.before);
 
 export class Session<G extends GameShape> {
   readonly mode: SessionMode;
   private readonly engine: Engine<G>;
   private readonly ns: Namespace;
-  private state: StateOf<G>;
-  private observation: ObsOf<G>;
   private legalNow: readonly Legal<G>[] | null = null;
-  private readonly undoStack: UndoFrame<G>[] = [];
+  /** Where the run stands, what it can be taken back to and what lies ahead again (way.ts). */
+  private way: Way<Moment<G>>;
+  private behind: Behind<G> | null = null;
+  /** The keys of the steps ahead past those held, of a run gone on with after it was gone back into. */
+  private beyond: readonly ActionKey[] = [];
+  /** Where the way back ends (way.ts `settles`): a run's own difficulty, and a fixture's by its state; a game that says none is as on Hard. */
+  readonly difficulty: Difficulty;
   private readonly store: KeyValueStore | null;
   private readonly kept: () => unknown;
   /** The run's record and where it goes; null when this session records nothing. */
   private readonly box: RunLogBox | null;
   private recorder: RunRecord<G> | null = null;
-  /** The run was won (Envelope.won): its save is offered still, on its ending. */
-  private won = false;
-  /** What the runs remembered here need of this one (Envelope.run). */
-  private run: RunKept | null;
   private readonly by: string | undefined;
   private readonly at: (obs: ObsOf<G>) => string | null;
   revision = 0;
-  profile: ProfileOf<G>;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
   saveError: string | null = null;
 
-  constructor(game: SessionGame<G>, state: StateOf<G>, init: SessionInit<G>) {
+  constructor(game: SessionGame<G>, state: StateOf<G>, init: SessionInit<G> & { readonly won?: boolean; readonly fights?: FightsKept<G> | null; readonly begins?: Begins }) {
     this.engine = game.engine;
     this.ns = game.ns;
-    this.state = state;
     this.mode = init.mode;
     this.store = init.store;
-    this.profile = init.profile;
     this.kept = init.kept ?? (() => null);
-    this.run = init.run ?? null;
     this.by = init.by;
     this.at = init.at ?? (() => null);
-    this.observation = this.engine.observe(state);
+    const run = init.run ?? null;
+    this.difficulty = run?.difficulty ?? difficultyIn(game.engine, state) ?? "hard";
+    this.way = wayFrom({ state, obs: this.engine.observe(state), profile: init.profile, won: init.won === true, run, fights: init.fights ?? null }, init.begins);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
     // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
     if (this.box?.enabled === true && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
@@ -110,7 +142,8 @@ export class Session<G extends GameShape> {
     if (init.mode === "run" && init.store !== null) setAside(init.store, expectOf(game, init.by));
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
-    const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false } });
+    const fights = init.mode === "run" && game.lookback !== undefined ? keptAt(game.engine, state) : null;
+    const s = new Session(game, state, { ...init, profile, rec: null, run: { difficulty: setup.difficulty, fought: false }, fights });
     // The profile newRun read, not the one it returns: a replay starts the run from the same one. A run started while
     // RECORD RUNS is off is never recorded, though it be switched on later.
     if (s.box?.enabled === true)
@@ -122,9 +155,9 @@ export class Session<G extends GameShape> {
   /** A run continued from its save; a save whose record cannot be read is played on unrecorded. */
   static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec" | "run">): Session<G> {
     // Read again by the engine: a run carried over has the profile an earlier build wrote.
-    const s = new Session(game, env.state, { ...init, mode: "run", profile: game.engine.profiles.parse(env.profile), rec: env.rec, run: env.run ?? null });
-    if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
-    s.won = env.won === true;
+    const fights = game.lookback === undefined ? null : keptOn(game.engine, env.fights ?? null, env.state, env.undo, env.by === undefined || env.by !== init.by);
+    const s = new Session(game, env.state, { ...init, mode: "run", profile: game.engine.profiles.parse(env.profile), rec: env.rec, run: env.run ?? null, won: env.won === true, fights, begins: env.undo === null ? (env.begins ?? null) : null });
+    if (env.undo !== null) s.wayOf(env.undo, env.begins ?? null);
     return s;
   }
 
@@ -135,62 +168,100 @@ export class Session<G extends GameShape> {
 
   /** A fixture that stands where this session stands now: a lesson's step goes back to where it began (app/store.ts). */
   copy(): Session<G> {
-    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.state, this.profile);
+    return Session.fixture({ id: "", engine: this.engine, ns: this.ns }, this.now.state, this.now.profile);
+  }
+
+  /** The moment the run stands at. */
+  private get now(): Moment<G> {
+    return this.way.moments[this.way.at]!;
   }
 
   obs(): ObsOf<G> {
-    return this.observation;
+    return this.now.obs;
+  }
+
+  get profile(): ProfileOf<G> {
+    return this.now.profile;
   }
 
   /** The profile of a player whose first run this is, lost where it stands: a frame of a lost ending is drawn for him (Store.openDeals). */
   firstLost(): ProfileOf<G> {
-    return this.engine.profiles.afterRun(this.engine.profiles.fresh, this.state, "lost");
+    return this.engine.profiles.afterRun(this.engine.profiles.fresh, this.now.state, "lost");
   }
 
   /** What a profile knows once this run is left where it stands for a new one. */
   leftOn(profile: ProfileOf<G>): ProfileOf<G> {
-    return this.engine.profiles.left?.(profile, this.state) ?? profile;
+    return this.engine.profiles.left?.(profile, this.now.state) ?? profile;
   }
 
   /** The presented view of the current state: where a replay starts. */
   view(): ViewOf<G> {
-    return this.engine.present(this.state);
+    return this.engine.present(this.now.state);
   }
 
   legal(): readonly Legal<G>[] {
-    this.legalNow ??= this.engine.legal(this.observation);
+    this.legalNow ??= this.engine.legal(this.now.obs);
     return this.legalNow;
   }
 
   /** The action's name, for a control's label and the log (§6.13). */
   nameOf(key: string): string {
-    return this.engine.name(this.observation, key as ActionKey);
+    return this.engine.name(this.now.obs, key as ActionKey);
   }
 
   isLegal(key: string): boolean {
     return this.legal().some((l) => l.key === key);
   }
 
-  /** One press, one action (§3.2 rule 2): the key is read again against the state by the engine. */
-  act(key: string): Accepted<G> | Refusal {
-    const r = this.engine.step(this.state, key as ActionKey);
-    if (!r.ok) return { ok: false, reason: NO_LONGER_POSSIBLE };
-    const before = this.observation;
-    const after = this.engine.observe(r.state);
-    const shown = this.engine.shown(r.log, before, after);
-    const lines = this.engine.narrate(r.log, before, after);
-    const ended = this.engine.ended(r.log);
-    if (ended !== null) this.won = ended === "won";
-    const undoable = this.engine.undoable(r.action, r.log);
-    if (undoable) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey });
-    else this.undoStack.length = 0;
-    if (ended !== null && this.mode === "run") this.profile = this.engine.profiles.afterRun(this.profile, r.state, ended);
-    this.state = r.state;
-    this.commit(after);
-    this.record(key as ActionKey, r.state, r.log, undoable, ended);
+  /** Whether this action shows nothing hidden (`Engine.undoable`), so that UNDO could take it back in every run: read on a copy, nothing is taken. */
+  takesBack(key: string): boolean {
+    return this.from(this.now, key as ActionKey)?.taken.undoable ?? false;
+  }
+
+  /** The moment a step leads to, what the way keeps of it and all that the engine says of it; null for one the engine refuses. */
+  private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null } | null {
+    const { engine } = this;
+    const r = engine.step(was.state, key);
+    if (!r.ok) return null;
+    const obs = engine.observe(r.state);
+    const ended = engine.ended(r.log);
+    const marks = engine.marks?.(r.log, was.obs, obs) ?? [];
+    return {
+      to: {
+        state: r.state,
+        obs,
+        profile: ended !== null && this.mode === "run" ? engine.profiles.afterRun(was.profile, r.state, ended) : was.profile,
+        won: ended === null ? was.won : ended === "won",
+        run: going(was.run),
+        fights: was.fights === null ? null : keptAfter(was.fights, key, marks, r.state, ended),
+      },
+      taken: { key, undoable: engine.undoable(r.action, r.log, was.state), act: ended === "won" || marks.some((m) => m.t === "fought" && m.act === true && m.result === "won"), fight: marks.some((m) => m.t !== "play") },
+      action: r.action,
+      log: r.log,
+      ended,
+    };
+  }
+
+  private committed(was: Moment<G>, r: NonNullable<ReturnType<Session<G>["from"]>>): Committed<G> {
+    const after = r.to.obs;
+    return { key: r.taken.key, action: r.action, before: was.obs, after, shown: this.engine.shown(r.log, was.obs, after), lines: this.engine.narrate(r.log, was.obs, after), ended: r.ended };
+  }
+
+  /** One press, one action (§3.2 rule 2): the key is read again against the state by the engine. `turn`: the one held whole now (Slice.holds). */
+  act(key: string, turn: string | null = null): Accepted<G> | Refusal {
+    const was = this.now;
+    const r = this.from(was, key as ActionKey);
+    if (r === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
+    const { to, taken, ended } = r;
+    const committed = this.committed(was, r);
+    if (this.way.at === this.way.steps.length && this.beyond[0] !== taken.key) this.beyond = [];
+    this.wayOn(holding(this.way, turn, this.difficulty));
+    this.recorder?.settle((this.behind?.keys.length ?? 0) + this.way.at);
+    // A turn is held whole as long as the run goes on.
+    this.steppedOn(taken, to, ended !== null);
+    this.record(taken.key, to.state, r.log, this.keeps(), ended);
     this.save();
-    const committed: Committed<G> = { key: key as ActionKey, action: r.action, before, after, shown, lines, ended };
-    return { ok: true, committed, expected: this.engine.present(r.state), kind: this.engine.own(r.action) ? "own" : "other" };
+    return { ok: true, committed, expected: this.engine.present(to.state), kind: this.engine.own(r.action) ? "own" : "other" };
   }
 
   /**
@@ -198,9 +269,9 @@ export class Session<G extends GameShape> {
    * whether it commits (no legal action from there leads back to what is seen now). The state is untouched.
    */
   ahead(): { readonly key: ActionKey; readonly after: ObsOf<G>; readonly view: ViewOf<G>; readonly legal: readonly Legal<G>[]; readonly commits: boolean }[] {
-    const here = stateHash(this.observation);
+    const here = stateHash(this.now.obs);
     return this.legal().flatMap((l) => {
-      const r = this.engine.step(this.state, l.key);
+      const r = this.engine.step(this.now.state, l.key);
       if (!r.ok) return [];
       const after = this.engine.observe(r.state);
       const legal = this.engine.legal(after);
@@ -212,22 +283,65 @@ export class Session<G extends GameShape> {
     });
   }
 
-  /** How many steps UNDO can take back (§6.9). */
-  undoDepth(): number {
-    return this.undoStack.length;
+  /** The way goes on by a step; one that settles what was before it leaves nothing behind. */
+  private steppedOn(taken: Taken, to: Moment<G>, over: boolean): void {
+    const ahead = this.way.at < this.way.steps.length;
+    if (ahead && this.way.steps[this.way.at]!.key !== taken.key) this.beyond = [];
+    else if (!ahead) this.beyond = this.beyond.slice(1);
+    const on = stepped(this.way, taken, to, this.difficulty);
+    if (settles(taken, this.difficulty)) this.behind = null;
+    this.wayOn(over ? holding(on, null, this.difficulty) : on);
   }
 
-  /** What one undo takes back now: how many frames from the top (`Engine.undoSpan`), and the one it is named by; null with none. */
-  private undoNow(): { readonly from: number; readonly named: UndoFrame<G> } | null {
-    const n = this.undoStack.length;
-    if (n === 0) return null;
-    const span = this.engine.undoSpan?.(this.undoStack.map((f) => f.key)) ?? { steps: 1, named: n - 1 };
-    return { from: n - span.steps, named: this.undoStack[span.named]! };
+  /** Whether the last step can be taken back still, by UNDO or with its whole turn. */
+  private keeps(): boolean {
+    return this.way.at > 0;
+  }
+
+  /** How many steps UNDO can take back (§6.9). */
+  undoDepth(): number {
+    return (this.behind?.keys.length ?? 0) + this.way.at - floorOf(this.way, this.difficulty);
+  }
+
+  /** How many steps that were gone back over lie ahead, to be gone over again. */
+  aheadDepth(): number {
+    return this.way.steps.length - this.way.at + this.beyond.length;
+  }
+
+  /** What a player saw as the turn held whole began, or null with no step of it to take back. */
+  turnAt(): ObsOf<G> | null {
+    const { turn, at, moments } = this.way;
+    return turn === null || turn.from >= at ? null : moments[turn.from]!.obs;
+  }
+
+  /** Takes the turn held whole back to where it began, as though none of it had been played. */
+  turnBack(): boolean {
+    const { turn, at, moments, steps } = this.way;
+    if (turn === null || turn.from >= at) return false;
+    this.recorder?.forget(at - turn.from);
+    this.beyond = [];
+    this.goneTo({ ...this.way, moments: moments.slice(0, turn.from + 1), steps: steps.slice(0, turn.from), at: turn.from, turn: null });
+    return true;
+  }
+
+  /** What one undo takes back now: the moment it goes back to (`Engine.undoSpan`), and the step it is named by; null with none. */
+  private undoNow(): { readonly to: number; readonly named: number } | null {
+    if (this.way.at === 0 && this.behind !== null) this.recall();
+    const floor = floorOf(this.way, this.difficulty), { at, steps } = this.way;
+    if (at === floor) return null;
+    const span = this.engine.undoSpan?.(steps.slice(floor, at).map((s) => s.key)) ?? { steps: 1, named: at - floor - 1 };
+    return { to: at - span.steps, named: floor + span.named };
   }
 
   /** The key of the action an undo would take back now, or null. */
   undoKey(): string | null {
-    return this.undoNow()?.named.key ?? null;
+    const now = this.undoNow();
+    return now === null ? null : this.way.steps[now.named]!.key;
+  }
+
+  /** A step's name, read on the page it was taken on. */
+  private stepName(i: number): string {
+    return this.engine.name(this.way.moments[i]!.obs, this.way.steps[i]!.key);
   }
 
   /**
@@ -236,30 +350,200 @@ export class Session<G extends GameShape> {
    */
   undoName(): string | null {
     const now = this.undoNow();
-    return now === null ? null : this.engine.name(now.named.obs, now.named.key);
+    return now === null ? null : this.stepName(now.named);
+  }
+
+  /** The observation of the moment one press of UNDO goes back to, or null. */
+  undoTo(): ObsOf<G> | null {
+    const now = this.undoNow();
+    return now === null ? null : this.way.moments[now.to]!.obs;
+  }
+
+  /** Where the way back begins: with the run, or later (on Regular an act's boss was beaten there: way.ts). */
+  begins(): Begins {
+    return beginsAt(this.way, this.difficulty);
   }
 
   undo(): boolean {
     const now = this.undoNow();
     if (now === null) return false;
-    const { from } = now;
-    const frame = this.undoStack[from]!;
-    for (let n = this.undoStack.length; n > from; n--) this.recorder?.undo();
-    this.undoStack.length = from;
-    this.state = frame.state;
-    this.commit(frame.obs);
-    this.save();
+    for (let n = this.way.at; n > now.to; n--) this.recorder?.undo();
+    this.goneTo({ ...this.way, at: now.to });
     return true;
+  }
+
+  /**
+   * The whole of the way UNDO reaches and the way ahead, the oldest moment first, and which of them the run stands at. All of
+   * it is stepped here first, where a reload left some of it for later.
+   */
+  whole(): { readonly moments: readonly ObsOf<G>[]; readonly at: number } {
+    this.recall();
+    const floor = floorOf(this.way, this.difficulty);
+    return { moments: this.way.moments.slice(floor).map((m) => m.obs), at: this.way.at - floor };
+  }
+
+  /** The names of the steps between those moments. */
+  stepNames(): readonly string[] {
+    return this.way.steps.slice(floorOf(this.way, this.difficulty)).map((_, i) => this.stepName(i + floorOf(this.way, this.difficulty)));
+  }
+
+  /** What a player sees at one of them, without going there. */
+  viewAt(i: number): ViewOf<G> {
+    return this.engine.present(this.way.moments[floorOf(this.way, this.difficulty) + i]!.state);
+  }
+
+  /** Goes to one of them, back or forward; the last step of a way forward is given as it was taken. False where the run stands there already. */
+  goTo(i: number, stepped: (step: Committed<G>) => void = () => {}): boolean {
+    const to = floorOf(this.way, this.difficulty) + i, { at } = this.way;
+    if (to === at || this.way.moments[to] === undefined) return false;
+    if (to > at) {
+      for (let n = at; n < to; n++) {
+        const step = this.redoOne();
+        if (step === null) break;
+        if (n === to - 1) stepped(step);
+      }
+      this.save();
+      return this.way.at > at;
+    }
+    for (let n = at; n > to; n--) this.recorder?.undo();
+    this.goneTo({ ...this.way, at: to });
+    return true;
+  }
+
+  /** The name of the step that going forward takes again now, or null with none ahead. */
+  redoName(): string | null {
+    const key = this.redoKey();
+    return key === null ? null : this.nameOf(key);
+  }
+
+  private redoKey(): ActionKey | null {
+    return this.way.steps[this.way.at]?.key ?? this.beyond[0] ?? null;
+  }
+
+  /** Takes again the step gone back over last, and gives it as it was taken: the run stands where it led to, and nothing plays. Null with none ahead. */
+  redo(): Committed<G> | null {
+    const step = this.redoOne();
+    if (step !== null) this.save();
+    return step;
+  }
+
+  private redoOne(): Committed<G> | null {
+    const was = this.now;
+    const key = this.redoKey();
+    const r = key === null ? null : this.from(was, key);
+    if (r === null) return null;
+    this.steppedOn(r.taken, r.to, r.ended !== null);
+    this.record(r.taken.key, r.to.state, r.log, this.keeps(), r.ended);
+    return this.committed(was, r);
+  }
+
+  /** Which of the run's fights, or of the ways between two, one stands in: another number for each of those that can be gone back to. */
+  stretch(): number {
+    return (this.behind?.keys.length ?? 0) + this.way.steps.slice(0, this.way.at).findLastIndex((s) => s.fight);
+  }
+
+  /** The run stands somewhere else on its way. */
+  private goneTo(way: Way<Moment<G>>): void {
+    this.wayOn(way);
+    this.save();
+  }
+
+  /**
+   * Steps the older part of the way again, and what lies ahead past what is held, for as long as `on` lets it; true once all
+   * of it is here. What does not lead to where the run stands (a build that plays it otherwise) is dropped.
+   */
+  recall(on: () => boolean = () => true): boolean {
+    while (this.behind !== null) {
+      const { moments, steps, keys } = this.behind;
+      const key = keys[steps.length];
+      if (key === undefined) {
+        const { way } = this, n = steps.length;
+        const whole = stateHash(moments[n]!.state) === stateHash(way.moments[0]!.state);
+        this.way = !whole ? { ...way, begins: null } : { ...way, moments: [...moments.slice(0, n), ...way.moments], steps: [...steps, ...way.steps], at: way.at + n, turn: way.turn === null ? null : { ...way.turn, from: way.turn.from + n } };
+        this.behind = null;
+        break;
+      }
+      if (!on()) return false;
+      const r = this.from(moments[steps.length]!, key);
+      if (r === null) {
+        this.behind = null;
+        this.way = { ...this.way, begins: null };
+        break;
+      }
+      moments.push(r.to);
+      steps.push(r.taken);
+    }
+    while (this.beyond.length > 0) {
+      if (!on()) return false;
+      const r = this.from(this.way.moments.at(-1)!, this.beyond[0]!);
+      if (r === null) {
+        this.beyond = [];
+        break;
+      }
+      this.beyond = this.beyond.slice(1);
+      this.way = { ...this.way, moments: [...this.way.moments, r.to], steps: [...this.way.steps, r.taken] };
+    }
+    return true;
+  }
+
+  /** The way as its save keeps it (game.ts `UndoHistory`), or null with nowhere to go back to and nothing ahead. */
+  private wayKept(): UndoHistory<G> | null {
+    const { behind, way, now } = this;
+    const { moments, steps, at, turn } = way;
+    const n = behind?.keys.length ?? 0;
+    const ahead = [...steps.slice(at).map((s) => s.key), ...this.beyond];
+    if (n + at === 0 && ahead.length === 0) return null;
+    const first = behind?.moments[0] ?? moments[0]!;
+    let near = Math.min(Math.max(0, at - NEAR), turn?.from ?? at);
+    while (near < at && !sameFight(moments[near]!.fights, now.fights)) near++;
+    const { now: fight = null, before = null } = first.fights ?? {};
+    return {
+      base: first.state,
+      keys: [...(behind?.keys ?? []), ...steps.slice(0, at).map((s) => s.key)],
+      ...(ahead.length === 0 ? {} : { ahead }),
+      ...(turn === null ? {} : { turn: turn.name, ...(n + turn.from === 0 ? {} : { from: n + turn.from }) }),
+      ...(n + near === 0 ? {} : { near: { at: n + near, state: moments[near]!.state } }),
+      ...(first.profile === now.profile ? {} : { profile: first.profile }),
+      ...(first.fights === null ? {} : { fights: { before, now: fight === null ? null : { ...fight, base: fight.base === first.state ? "here" : fight.base === now.fights?.now?.base ? "now" : { state: fight.base } } } }),
+    };
+  }
+
+  /** The way a save kept: its last steps are here at once, the ones before them once they are asked for (`recall`). */
+  private wayOf(undo: UndoHistory<G>, begins: Begins): void {
+    const { now } = this;
+    const keys = undo.keys as readonly ActionKey[];
+    const moment = (state: StateOf<G>, fights: FightsKept<G> | null): Moment<G> => ({ state, obs: this.engine.observe(state), profile: undo.profile === undefined ? now.profile : this.engine.profiles.parse(undo.profile), won: false, run: going(now.run), fights });
+    const started = (): FightsKept<G> | null => {
+      if (now.fights === null || undo.fights === undefined) return now.fights === null ? null : keptBack(now.fights, keys.length);
+      const { before, now: fight } = undo.fights;
+      if (fight === null) return { before, now: null };
+      const base = fight.base === "here" ? undo.base : fight.base === "now" ? now.fights.now?.base : fight.base.state;
+      return { before, now: base === undefined ? null : ({ ...fight, base } as FightKept<G>) };
+    };
+    const n = undo.near?.at ?? 0;
+    const moments = [undo.near === undefined ? moment(undo.base, started()) : moment(undo.near.state, now.fights === null ? null : keptBack(now.fights, keys.length - n))];
+    const steps: Taken[] = [];
+    for (const key of keys.slice(n)) {
+      const r = this.from(moments.at(-1)!, key);
+      if (r === null) return;
+      moments.push(r.to);
+      steps.push(r.taken);
+    }
+    // The record says what was played; the way back is only a convenience, so one that leads elsewhere is dropped, not trusted.
+    if (stateHash(moments.at(-1)!.state) !== stateHash(now.state)) return;
+    this.way = { moments: [...moments.slice(0, -1), now], steps, at: steps.length, turn: undo.turn === undefined ? null : { name: undo.turn, from: (undo.from ?? 0) - n }, begins };
+    if (n > 0) this.behind = { moments: [moment(undo.base, started())], steps: [], keys: keys.slice(0, n) };
+    this.beyond = (undo.ahead ?? []) as readonly ActionKey[];
   }
 
   /** The run's seed, shown once the run is over (§7.8): public only then. */
   seedIfOver(): number | null {
-    return this.engine.seedIfOver(this.state);
+    return this.engine.seedIfOver(this.now.state);
   }
 
   /** The variant the run plays, or null for the default. */
   variant(): string | null {
-    return this.engine.variantOf(this.state);
+    return this.engine.variantOf(this.now.state);
   }
 
   /** Whether the run has ended: nothing is legal in it. */
@@ -269,39 +553,49 @@ export class Session<G extends GameShape> {
 
   /** Whether the run was won. */
   isWon(): boolean {
-    return this.won;
+    return this.now.won;
+  }
+
+  /** The fight this run was lost in, to be begun again (lookback/kept.ts); null while the run goes on, for one won, and for one lost anywhere else. */
+  lostFight(): FightKept<G> | null {
+    const now = this.now.fights?.now ?? null;
+    return now?.lost === true ? now : null;
   }
 
   /** What the runs remembered here need of this one (past.ts), or null for one whose save says none of it. */
   runKept(): RunKept | null {
-    return this.run;
+    return this.now.run;
   }
 
   /** The run's first fight has begun, or its end was counted: kept with its save. `difficulty`: for a save that names none. */
   keepRun(difficulty: Difficulty, now: { readonly fought: boolean } | { readonly end: RunEnd }): void {
-    this.run = { difficulty, fought: true, ...this.run, ...now };
+    const { moments, at } = this.way;
+    this.way = { ...this.way, moments: moments.map((m, i) => (i === at ? { ...m, run: { difficulty, fought: true, ...m.run, ...now } } : m)) };
     this.save();
   }
 
   /** Writes the slot now (a run's slice changed what it keeps). */
   save(): void {
     if (this.mode !== "run" || this.store === null) return;
-    const variant = this.engine.variantOf(this.state), at = this.at(this.observation);
+    const { state, obs, profile, won, run, fights } = this.now;
+    const variant = this.engine.variantOf(state), at = this.at(obs);
     const env: Envelope<G> = {
       v: ENVELOPE_VERSION,
       game: this.ns,
       schema: this.engine.schema,
       contentHash: this.engine.contentHash(variant) ?? "",
       variant,
-      state: this.state,
-      profile: this.profile,
+      state,
+      profile,
       kept: this.kept(),
       rec: this.recorder?.snapshot() ?? null,
-      undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key) },
-      ...(this.won ? { won: true as const } : {}),
-      ...(this.run === null ? {} : { run: this.run }),
+      undo: this.wayKept(),
+      ...(this.way.begins === null ? {} : { begins: this.way.begins }),
+      ...(won ? { won: true as const } : {}),
+      ...(run === null ? {} : { run }),
       ...(this.by === undefined ? {} : { by: this.by }),
       ...(at === null ? {} : { at }),
+      ...(fights === null ? {} : { fights }),
     };
     this.saveError = writeSlot(this.store, env);
   }
@@ -309,7 +603,7 @@ export class Session<G extends GameShape> {
   // -------------------------------------------------------------------------
   // The record (BRIEF 5.13; runlog.ts)
 
-  private record(key: ActionKey, after: StateOf<G>, log: Log<EventOf<G>>, undoable: boolean, ended: "won" | "lost" | null): void {
+  private record(key: ActionKey, after: StateOf<G>, log: Log<EventOf<G>>, held: boolean, ended: "won" | "lost" | null): void {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null) return;
@@ -317,19 +611,18 @@ export class Session<G extends GameShape> {
       this.stopRecording();
       return;
     }
-    rec.commit(key, after, undoable);
+    rec.commit(key, after, held);
     if (ended !== null) {
       rec.finish(after, ended, box.iso());
       box.keep(rec.allLines());
     }
-    if (ended !== null || this.engine.closesChunk(log)) this.sendChunk();
+    if (ended !== null || !held || this.engine.closesChunk(log)) this.sendChunk();
   }
 
-  /** The record's settled lines not sent yet go as one chunk; none are taken while the box is not sending (runlog.ts). */
+  /** The record's settled lines not sent yet go; none are taken while the box is not sending (runlog.ts). */
   private sendChunk(): void {
     if (this.box?.sending !== true) return;
-    const chunk = this.recorder?.takeChunk() ?? null;
-    if (chunk !== null) this.box.send(chunk);
+    for (const chunk of this.recorder?.takeChunks() ?? []) this.box.send(chunk);
   }
 
   /** The replay of the last step has ended: the next action's time is the player's own from here (Recorder.ready). */
@@ -363,7 +656,7 @@ export class Session<G extends GameShape> {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null || rec.finished) return;
-    rec.finish(this.state, "abandoned", box.iso());
+    rec.finish(this.now.state, "abandoned", box.iso());
     box.keep(rec.allLines());
     this.sendChunk();
     this.save();
@@ -384,8 +677,11 @@ export class Session<G extends GameShape> {
     return this.recorder?.allLines() ?? null;
   }
 
-  private commit(obs: ObsOf<G>): void {
-    this.observation = obs;
+  private wayOn(way: Way<Moment<G>>): void {
+    if (way === this.way) return;
+    const was = this.now;
+    this.way = way;
+    if (this.now === was) return;
     this.legalNow = null;
     this.revision++;
   }
@@ -403,25 +699,14 @@ function abandonSaved<G extends GameShape>(game: SessionGame<G>, store: KeyValue
   if (rec === null || rec.finished) return;
   rec.finish(slot.envelope.state, "abandoned", box.iso());
   box.keep(rec.allLines());
-  const chunk = box.sending ? rec.takeChunk() : null;
-  if (chunk !== null) box.send(chunk);
+  for (const chunk of box.sending ? rec.takeChunks() : []) box.send(chunk);
 }
 
-/**
- * The undo stack a save's history stands for: the keys stepped again from its base, each frame the state before its
- * key. None when a key is refused or the steps do not end on the saved state (the record says what was played; the
- * history is only a convenience, so it is dropped rather than trusted).
- */
-function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G>, now: StateOf<G>): UndoFrame<G>[] {
-  const frames: UndoFrame<G>[] = [];
-  let s = undo.base;
-  for (const k of undo.keys) {
-    const r = engine.step(s, k as ActionKey);
-    if (!r.ok) return [];
-    frames.push({ state: s, obs: engine.observe(s), key: k as ActionKey });
-    s = r.state;
-  }
-  return stateHash(s) === stateHash(now) ? frames : [];
+/** The difficulty a state plays on, where its game is on the chassis (core's RunState) or says it on the state itself; null for one that says none. */
+function difficultyIn<G extends GameShape>(engine: Pick<Engine<G>, "pack">, state: StateOf<G>): Difficulty | null {
+  const inner = (engine.pack?.state(state) ?? state) as { readonly difficulty?: unknown; readonly run?: { readonly difficulty?: unknown } } | null;
+  const d = inner?.run?.difficulty ?? inner?.difficulty;
+  return d === "regular" || d === "hard" ? d : null;
 }
 
 /** What a page expects of a save of this game. A run it carries over from another build is one the engine can show and play. `by`: the page's first script. */
