@@ -14,7 +14,7 @@ import { shuts } from './shuts.mjs'
  *  went(s, was, by)       he has made one space (by 0) or a swing (by -1, 1) and lay on the cells `was` before. After every space, not once a turn.
  *  struck(s, side, n)     so much in all has reached that side of him this turn by now, armor counted in: 'port', 'starboard', 'bow', 'stern'. n is Infinity when her bow goes into it.
  *  moved(s)               both have gone, the bays have not opened yet.
- *  pulls(s, at, his)      [dx, dy]: so far the rule moves a great ship that lies at `at` { x, y, face } when a turn ends. his: true or false, he or she; null: a torpedo at `at` { x, y }. For what is told of the
+ *  pulls(s, at, his, was) [dx, dy]: so far the rule moves a great ship that lies at `at` { x, y, face } when a turn ends. was: where it lay as that turn began, and `was.other` where the other one did, if that is known. his: true or false, he or she; null: a torpedo at `at` { x, y }. For what is told of the
  *                         turn after this one and for whoever thinks ahead, from either chair (`s.chair` 1: he is `s` itself). It changes nothing.
  *  climbs(s)              (x, y, a, b) => n: so many spaces more a flight of either side needs from x, y to a, b. From either chair.
  *  shuns(s)               (x, y) => true for a place at him where the rule takes whoever lies there: when the game itself chooses the place, it takes another one if there is one.

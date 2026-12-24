@@ -61,11 +61,11 @@ function fires({ engines, burns }, m, shows) {
     `varying float vIn, vI; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(burns[0])}, ${vec(burns[1])}, step(0.5, vIn)), vI), 1.0); }`, { with: { side: T.DoubleSide } }), m.instanceMatrix.count); f.instanceMatrix = m.instanceMatrix; f.frustumCulled = false; f.renderOrder = -11; return f
 }
 /** Where the pieces of whoever held the end of an act go as the eye rises from him: his bow to one side of her way, the rest of him to the other, beyond the gap, and she lies between them. (The lead, 2026-12-24: "so that one sees that she went through".) */
-const FLUNG = { 2: [[-187, -200], [112, 150], [112, 150]], 3: [[-187, -200], [60, 142], [135, 164]] } // broken in two, or in more: piece by piece from his bow on, in his own frame
-const two = (q) => `vec2(${q.map((n) => n.toFixed(1)).join(', ')})`
-/** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. end: how it broke up. */
-export function captains(ship, count, end = null) {
-  const great = CAPTAINS[ship] ?? his, g = end ? lain(great, end) : great.shapes().hull.clone(), to = end && FLUNG[g.attributes.piece.array.at(-1) < 2 ? 2 : 3], m = new T.InstancedMesh(g, flat('him', `varying vec3 vN, vC; varying float vI; attribute float shows; ${end ? 'attribute float piece, flung; ' : ''}void main(){ vec3 p = position; ${end ? `p.xz += flung*(piece < 0.5 ? ${two(to[0])} : piece < 1.5 ? ${two(to[1])} : ${two(to[2])}); ` : ''}vN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p, 1.0); }`,
+const FLUNG = { 2: [[-187, -200], [112, 150], [112, 150]], 3: [[-187, -200], [60, 142], [135, 164]] }, ASIDE = [40, 125] // broken in two, or in more: piece by piece from his bow on, in his own frame; ASIDE: so much further his bow and the rest lie on the last map, for there they go by on both sides of her
+const two = ([x, z], more) => `vec2(${x.toFixed(1)}, ${(z < 0 ? z - more[0] : z + more[1]).toFixed(1)})`
+/** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. end: how it broke up; more: how much further apart its pieces go than FLUNG says. */
+export function captains(ship, count, end = null, more = [0, 0]) {
+  const great = CAPTAINS[ship] ?? his, g = end ? lain(great, end) : great.shapes().hull.clone(), to = end && FLUNG[g.attributes.piece.array.at(-1) < 2 ? 2 : 3], m = new T.InstancedMesh(g, flat('him', `varying vec3 vN, vC; varying float vI; attribute float shows; ${end ? 'attribute float piece, flung; ' : ''}void main(){ vec3 p = position; ${end ? `p.xz += flung*(piece < 0.5 ? ${two(to[0], more)} : piece < 1.5 ? ${two(to[1], more)} : ${two(to[2], more)}); ` : ''}vN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p, 1.0); }`,
     `varying vec3 vN, vC; varying float vI; uniform vec3 uSun; ${FLAT} void main(){ vec3 c = lined(back(vC), ${vec(INK.himEdge)}, normalize(vN), uSun, 1.0); gl_FragColor = vec4(mix(${vec(INK.space)}, c, vI), 1.0); }`, { with: { vertexColors: true, side: T.DoubleSide } }), count), O = new T.Object3D()
   for (const k of ['shows', 'flung']) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(count).fill(k === 'shows' ? 1 : 0), 1)); m.frustumCulled = false; m.renderOrder = -10; m.count = 0; if (!end) m.add(fires(CAPTAINS[ship] ?? his, m, g.attributes.shows))
   return { m, stand(list) { m.count = list.length; for (const f of m.children) f.count = m.count; list.forEach(({ x, z, turn, size, plain, flung = 0 }, i) => { O.position.set(x, 0, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(size); O.updateMatrix(); m.setMatrixAt(i, O.matrix); g.attributes.shows.array[i] = plain; g.attributes.flung.array[i] = flung }); m.instanceMatrix.needsUpdate = g.attributes.shows.needsUpdate = g.attributes.flung.needsUpdate = true } }
@@ -92,7 +92,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   const v = new T.Vector3(), size = new T.Vector2(), villain = act < 2 ? captains(other, 1) : null /* on the last map he is one of those who wait */, fades = (k) => villain?.stand([{ x: 0, z: 0, turn: 0, size: 1, plain: (other === 'fall' ? 1 : 0.68) * k }]) /* who holds on there is dark himself */; if (villain) { ice.him.add(villain.m); fades(1) }
   const ground = planet.position.clone()
   let W = 1, H = 1, box = [0, 0, 1, 1], span = [0, rows + 1.7], eye = { x: 0, z: 0, far: 6000 }, disc = null, dive = null, goes = null, clock = 0, gone = false, stale = true, painted = '', dims = 1 // stale: the picture is not what it should be. While nothing moves none is drawn
-  let hung = false; sky.onBeforeRender = (_, scene, eye) => { if (eye.disc) { const d = eye.disc(disc); hung = true; far.dark = 1 - d.k; hang(far, eye, d) } else if (hung) { hung = false; far.dark = 0; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true) } } // on the way here from another page it comes from where it lay there (flight.js)
+  let hung = false; sky.onBeforeRender = (_, scene, eye) => { if (eye.disc) { const d = eye.disc(disc); hung = true; far.dark = 1 - d.k; hang(far, eye, d) } else if (hung) { hung = false; behind() } } // on the way here from another page it comes from where it lay there (flight.js)
   const map = cam.clone() // the eye that has all of the map: the marks stand where that one sees the stops, wherever the eye is now
   const px = ([x, z], y = 0, by = cam) => { v.set(x, y, z).project(by); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   function stand(e) { cam.aspect = W / H; cam.near = e.far * 0.12; cam.far = e.far * 6 + 3000; cam.position.set(e.x, Math.sin(PITCH) * e.far, e.z + Math.cos(PITCH) * e.far); cam.lookAt(e.x, 0, e.z); cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.getDrawingBufferSize(size); const dots = R.getPixelRatio(); net.u.uPage.value.copy(size); net.u.uDots.value = dots; sky.material.uniforms.uDots.value = dots }
@@ -115,10 +115,10 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   const kind = ({ ship, end }) => (end ? `${ship} ${end.x} ${end.z}` : ship)
   /** Where he is on the map: across her way when he waits, and beside it when she has broken him. */
   const rest = ({ at, lane, end, last }) => { const [x, z] = place(at, lane), [a, b] = flow(at, lane), turn = Math.atan2(b, a) + Math.PI; const { x: to, z: aside } = ice.him.position; return end && last ? [x + 210, z, turn] : end ? [x - 50, z + BESIDE, turn + 0.4] : last && !villain ? [x + to, z + aside, turn + ice.him.rotation.y] /* on the last map he shuts the gap that he lies in: gap.js, shut */ : [x, z, turn] }
-  let swung = 0 // he on the last map was out of his place in the last picture
+  let swung = 0, yields = 0 // he on the last map was out of his place in the last picture; how far those who wait have made way when the last gap is open: then nobody lies in a lane any more
   /** Everybody who waits, each where he is, or one of them on his way: { of, x, z, turn, size }. shown: how much of the others there is. */
   function waits(one = null, shown = 1) {
-    for (const [of, h] of fleet) h.stand(who.filter((q) => kind(q) === of && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last, end } = q, k = last ? LAST * (phone ? 1.2 : 1) : small /* no larger on a phone, though it is small there: two of them one after the other are two ships, with the way between them (the lead, 2026-12-23) */; const flung = end && last ? 1 : 0; if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, end ? 0.7 : 1, one.k), flung: flung * (1 - one.k) }; const [x, z, turn] = rest(q); return { x, z, turn, size: k, plain: plain * shown, flung } }))
+    for (const [of, h] of fleet) h.stand(who.filter((q) => kind(q) === of && (shown > 0.02 || q === one?.of)).map((q) => { const { at, lane, plain, last, end } = q, k = last ? LAST * (phone ? 1.2 : 1) : small /* no larger on a phone, though it is small there: two of them one after the other are two ships, with the way between them (the lead, 2026-12-23) */; const flung = end && last ? 1 : 0; if (q === one?.of) return { ...one, size: lerp(k, 1, one.k), plain: lerp(plain, end ? 0.7 : 1, one.k), flung: flung * (1 - one.k) }; const [x, z, turn] = rest(q), o = last || end ? 0 : ice.opens; return { x: x - 50 * o, z: z + BESIDE * o, turn: turn + 0.3 * o, size: k, plain: plain * shown * (1 - 0.4 * o), flung } })); yields = ice.opens
   }
   /** An eye that was told from her, in the world. */
   const from = (q, { x, z, turn }) => { const c = Math.cos(turn), n = Math.sin(turn); return { ...q, at: { x: x + q.ahead * c - q.abeam * n, z: z + q.ahead * n + q.abeam * c }, side: q.side - turn } }
@@ -134,10 +134,12 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     seats(k)
     const dim = 1 - smooth(0, 0.55, k), he = near.him && dive.he, his = he && (near.low ? near.him(left) : near.him); net.u.uSeen.value = dim; dims = 1 - smooth(0.30, 0.86, k) /* the ice stays longer than the marks: one sees it open at her bow */; fades(dims); const [a, b, turn] = he ? rest(he) : [], q = he?.last && he.end ? k * k : k /* whoever is parted there is out of the way before the wall behind him is seen */; waits(he && { of: he, k: q, x: lerp(a, x + his.x, q), z: lerp(b, z + his.z, q), turn: turn + wrap(his.turn - turn) * q }, dim); aim(x, z, 1500 * (520 / 1500) ** k)
   }
+  /** The world lies on the page where it does, but far away: whoever passes before it is seen, and not cut off at its edge. */
+  function behind() { far.dark = 0; hang(far, map, disc) }
   /** Where a stop is on the page when the eye has all of it. */
   function dives(stop, near) { lands(); const [x, z] = place(...stop); dive = { stop, near, at: [x, z], page: px([x, z]), he: who.find((q) => q.at === stop[0] && q.lane === stop[1]), k: 0 } }
   /** The eye has the whole map, and everything lies where it lies there. */
-  function lands() { const there = dive?.back?.there; dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); far.dark = 0; net.u.uSeen.value = dims = 1; fades(1); stand(eye); map.copy(cam); disc = discOf(far, cam); waits(); aim(); there?.() }
+  function lands() { const there = dive?.back?.there; dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); net.u.uSeen.value = dims = 1; fades(1); stand(eye); map.copy(cam); disc = discOf(far, cam); behind(); waits(); aim(); there?.() }
   let moor = null // the wreck that lies alongside her, and what hangs over it: alongside.js
   /** What a stop has beyond her, made and put there. comes: where he lay from her in the fight, whose wreck it is. */
   function makes(key, at, lane, what, comes) {
@@ -157,7 +159,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     paint(ways, been, ships, { stuck = [], free = [], laid = 0 } = {}) {
       const is = JSON.stringify([ways, been, ships, stuck, free, laid]); if (is === painted) return; painted = is; stale = true
       const gone = (l) => been.some(([at, lane], i) => at === l.from[0] && lane === l.from[1] && been[i + 1]?.[1] === l.to[1] && been[i + 1]?.[0] === l.to[0]); net.draw(ways.filter((l) => !gone(l)).map((l) => ({ way: between(line(l.from, l.to), l.to[0] > rows ? 1.7 * CLEAR : CLEAR), ink: INK.hersToo, plain: 0.16 + 0.50 * l.plain, wide: phone ? 1.1 : 1.5 })))
-      for (const q of ships) if (!fleet.has(kind(q))) { const h = captains(q.ship, q.end ? 1 : most, q.end); fleet.set(kind(q), h); all.add(h.m) }
+      for (const q of ships) if (!fleet.has(kind(q))) { const h = captains(q.ship, q.end ? 1 : most, q.end, villain ? undefined : ASIDE); fleet.set(kind(q), h); all.add(h.m) }
       who = ships; if (!dive) waits(); ice.shows({ ways: ways.map((l) => [l.from, l.to]), way: been, stuck, free, laid })
     },
     /** She lies at this stop, her bow the way everything goes there: every course begins so. */
@@ -199,7 +201,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
         if (opens) { const q = clamp((clock - (opens.t0 ??= clock)) / OPENS), now = { ...she, turn: opens.turn + wrap(she.turn - opens.turn) * slowly(q) }; near = slowly(q); put(now.x, now.z, now.turn); sees(on(opens.own, from(moor.side.spec, she), now, near, 0.06)); seats(1); aim(she.x, she.z, 620); if (q >= 1) moor.opens = null } else { put(she.x, she.z, she.turn); comes(slowly(moor.k)) }
         moor.side.frame(dt, clock, near, 1 - moor.k); if (!moor.to && moor.k <= 0) { const { there } = moor; moor.there = null; lands(); there?.() } else if (moor.to && moor.k >= 1 && moor.there) { const { there } = moor; moor.there = null; there() }
       }
-      ice.frame(dt, clock, { k: way, dim: dims }); if (!villain && !dive && (swung || ice.him.position.x)) { swung = ice.him.position.x; waits() } if (!moves() && !calm) her.at0.burn = by() ? 0 : 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
+      ice.frame(dt, clock, { k: way, dim: dims }); if (!villain && !dive && (swung || ice.him.position.x || ice.opens !== yields)) { swung = ice.him.position.x; waits() } if (!moves() && !calm) her.at0.burn = by() ? 0 : 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
       ship.frame(cam, clock); space.render(cam); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
     },

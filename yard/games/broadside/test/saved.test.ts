@@ -62,7 +62,7 @@ describe("the session's run", () => {
   });
   it("takes back an order of a turn, and none once the turn has ended", () => {
     const s = Session.fixture<Shape>(game, inFight, engine.profiles.fresh);
-    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log, inFight); })!;
+    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log); })!;
     s.act(order.key);
     expect(s.undo()).toBe(true);
     expect(s.obs()).toEqual(inFight);
@@ -148,7 +148,7 @@ describe("a match against a captain", () => {
     expect(s.match!.keys.filter((k) => k.startsWith("his:")).length).toBe(2);
     expect(run.replay(copy(s.match!)).map((b) => copy(b.state))).toEqual(stood);
     const r = engine.step(began, his(began) as ActionKey);
-    expect(r.ok && engine.undoable(r.action, r.log, began)).toBe(false);
+    expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
   });
   it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };
