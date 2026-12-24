@@ -82,3 +82,13 @@ twice, the girl before her examination leaves one behind. Each is painted by ano
 (`holdAt` in client/moving.ts): nobody bends, and yet one sees at a glance which end is low. What is *going to* be is bleached with a light line round it, so that nobody takes it for somebody
 who is there. The painted piano was three times as high as the board has room for: the black front over its keys is left out (`art/grand.py`), nothing is squeezed. In the lesson everything
 stands a hand lower than in a run, because the lesson's words lie where a head and its number are.
+
+**The hand** (12-23, by the lead): it is dealt key by key, low notes to high, and each key sounds its own; at the turn's end it goes to its pile the same way, and a key that was played goes there while he
+heaves. A key says how far it lifts the end *now*: where the ladder is broken off above it, the smaller number stands on it in red.
+
+**Two ladders, two numbers.** The rungs in the bar are what both have left together, and nobody loses by that number: one end on the floor is the end. So END TURN says the rungs of each end by itself, in his colour and
+in hers, and what the next turn will open with is told a turn ahead where no strength there is could hold it.
+
+**What it looks like when a floor is won** (12-23, by the lead): the two set it down, straighten up, throw their arms up, and sit down against it; she peels an orange. It is the only rest they get between two floors, so it is shown whole.
+
+**The ways up the house:** three doors wide, and they part and meet again at nearly every floor. A run has about five real choices of a door where it had four, and one run in thirty has two or fewer, where it was one in nine.

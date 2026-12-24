@@ -78,6 +78,23 @@ const aimsAt = (f: Fight, uid: string): "foe" | "place" | null => words.aims(fac
 const targets = (f: Fight, uid: string): Body[] => people(f).filter((w) => w.place >= 0 || faceOf(f, uid).does.every((u) => u.v !== "startle"));
 
 /** Whether a key in the hand does this. */
+/**
+ * What a key says when it lifts an end by fewer rungs than are printed on it: the ladder is broken off above it, or the end is tied fast. Null: it does
+ * what is printed. Counted for the lifts a key begins with, since what comes before a later one moves the end first. Regression (12-23): a HOIST that
+ * said 4 gave 2, and nothing told the stranger why.
+ */
+export function saysNow(f: Fight, uid: string): string | null {
+  const { does } = faceOf(f, uid);
+  let cut = false;
+  const now = [...does];
+  for (const [i, u] of does.entries()) {
+    if (u.v !== "up") break;
+    const e = u["e"] as End, n = u["n"] as number, goes = f.tied === e ? 0 : Math.max(0, Math.min(n, f.reach[e] - f.h[e]));
+    now[i] = { ...u, n: goes };
+    cut ||= goes < n;
+  }
+  return cut ? words.words(now) : null;
+}
 export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));
 /** Why a card would do nothing now, at an end where it asks for one; null where it does something. */
 export function idle(f: Fight, uid: string, chosen: End | null = null): string | null {
