@@ -4,12 +4,13 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { BoardProps } from '../../module';
+import { Here, type Play } from '../../here';
 import type { Who } from '../../types';
 import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Sign, drawn, landOf } from './art';
-import { meets } from './beats';
-import { BED_MS, MOBS, STUFFS, bare, known, other, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
+import { meets, soonOf } from './beats';
+import { BED_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -131,10 +132,20 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
   );
 }
 
+/** What an event of theirs does to whom it is aimed at, while it is held up and until it has come true: the numbers and the skull that also
+ * stand over what one aims at oneself. */
+function useSoon(): Play {
+  const play = usePlay<McBoard>(), { board, preview, table: { coming, page } } = play;
+  return useMemo(() => {
+    const soon = !preview && coming && (coming.by === 'foe' || page?.watch) ? soonOf(board, coming) : null;
+    return (soon ? { ...play, preview: soon } : play) as unknown as Play;
+  }, [play, board, preview, coming, page?.watch]);
+}
+
 /** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
 const PLATE = { small: { whole: 52, least: 38 }, large: { whole: 78, least: 42 } };
 function Piece({ id, card, at, places, line = null, room = Infinity }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number }) {
-  const { table } = usePlay<McBoard>();
+  const { table, preview } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const ghost = id.startsWith(GHOST);
   const real = ghost ? id.slice(1) : id;
@@ -148,7 +159,7 @@ function Piece({ id, card, at, places, line = null, room = Infinity }: { id: str
   const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
   const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
   return (
-    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
+    <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
       <i className="mc-hit" />
       {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
@@ -343,7 +354,7 @@ function useCracks(who: Who, side: Side): RefObject<HTMLSpanElement> {
 function atNone(who: Who, side: Side, cards: McBoard['cards']): string {
   const [they, their, them, lose] = who === 'you' ? ['you', 'your', 'you', 'you lose'] : ['they', 'their', 'them', 'they lose'];
   return side.bed === null ? `No Bed any more: at 0 ${lose}.`
-    : !wakes(side) ? `${cards[side.kept_awake_by!]?.name} stands in ${their} base, and the Bed does not wake ${them}: at 0 ${lose}.`
+    : !wakes(side) ? `${cards[standsAt(side, side.kept_awake_by)!]?.name} stands in ${their} base, and the Bed does not wake ${them}: at 0 ${lose}.`
       : `At 0 ${they} wake in ${their} Bed once, with ${side.max_health} and without ${their} gear.`;
 }
 
@@ -945,9 +956,9 @@ export function World({ board }: BoardProps<McBoard>) {
   if (!fallen) last.current = null;
   else if (table.beat?.last && !last.current) last.current = view.actors.find((a) => a.id === board[fallen].id)!.at;
   const near = last.current && places.cam.project(last.current);
-  const question = wanted(board);
+  const question = wanted(board), soon = useSoon();
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-aims={hold && aim ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />
@@ -955,8 +966,10 @@ export function World({ board }: BoardProps<McBoard>) {
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <i className="mc-whose" data-who={table.over ? undefined : board.active} aria-hidden />
       <div className="mc-over-world">
-        {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
-        {LANES.map((n) => <Lane key={n} n={n} board={seen} places={places} />)}
+        <Here.Provider value={soon}>
+          {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
+          {LANES.map((n) => <Lane key={n} n={n} board={seen} places={places} />)}
+        </Here.Provider>
       </div>
       <i className="mc-hush" aria-hidden />
       <Clock board={light} places={places} />
