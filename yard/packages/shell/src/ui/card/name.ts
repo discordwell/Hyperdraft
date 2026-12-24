@@ -83,6 +83,25 @@ export function keptNameSteps(narrow: boolean, words: boolean, least: number, wh
   ];
 }
 
+/** The least a title goes down to on one line, where its game gives no other. */
+export const LINE_NAME_LEAST = 11;
+
+/**
+ * The title's sizes where a game has every name on one line (skin `FaceReads.one`): at `size`, then its letters a little
+ * closer, then half a px smaller at a time, so far that none is ever cut.
+ */
+export function lineNameSteps(size: number): readonly NameStep[] {
+  const closer: NameStep[] = [];
+  for (let px = size; px >= 6; px -= 0.5) closer.push({ px, wrap: false, track: "-0.02em" });
+  return [{ px: size, wrap: false }, ...closer];
+}
+
+/** The step of those a title `wide` px wide at `steps[at]` is tried at next, with `room` for it: the first that may hold it, so that a long one is not drawn at each. */
+export function nextNameStep(steps: readonly NameStep[], at: number, wide: number, room: number): number {
+  const px = (steps[at]!.px * room) / wide, next = steps.findIndex((s, i) => i > at && s.px <= px + 0.5);
+  return next === -1 ? steps.length - 1 : next;
+}
+
 /**
  * The title's own box at a step: room for its letters' ink, at most two lines of it, three at the last steps.
  * No step breaks a word anywhere: a word breaks only at a syllable `syllables` marks.
