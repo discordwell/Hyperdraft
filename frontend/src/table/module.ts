@@ -115,6 +115,10 @@ export interface Laying {
   once?: boolean;
   /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
   stop?: string;
+  /** Several alike, of which the server asks for one at a time: each thing that can be laid, and the answer that stands for it. */
+  as?: ReadonlyMap<string, string>;
+  /** All that the big button makes, where those are not the answers as they were pressed (the next of several alike is asked for once the first is made). */
+  ids?: readonly string[];
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -143,13 +147,16 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType<{ you: string; foe: string }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** What stands large for the deck that is chosen, one component for as long as the door is open: a new `deck` was just chosen. `shown` is the one
+   * that is pointed at, itself or its small picture below (a finger: the large one was tapped): `Deck.makes` says what is in it. Default: its picture. */
+  DeckStands?: ComponentType<{ deck: Deck; shown: Deck | null; yours: boolean }>;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
   Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */

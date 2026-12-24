@@ -1,0 +1,55 @@
+/* The door (Leader.tsx): the two that are chosen stand on the court where the two in front stand at the table, and as large (`.pk-front`).
+   What there is to choose lies outside of them. */
+[data-game=pokemon] .t-door { --edge: #1b2b45; --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); --A: calc(344 * var(--u)); }
+[data-game=pokemon] .t-seat-face { position: relative; overflow: visible; width: var(--A); aspect-ratio: 63 / 88; border-radius: 0; background: none; box-shadow: none; }
+[data-game=pokemon] .t-door-v { display: none; }
+[data-game=pokemon] .t-door-head p { text-wrap: balance; }
+[data-game=pokemon] .t-seat-words small { color: var(--edge); font-weight: 600; }
+@media (min-width: 701px) {
+  [data-game=pokemon] .t-door-seats { grid-template-columns: 1fr 1fr; gap: calc(136 * var(--u)); }
+  [data-game=pokemon] .t-seat { grid-template: auto 1fr / minmax(0, 1fr) var(--A); gap: 18px calc(30 * var(--u)); }
+  [data-game=pokemon] .t-seat ~ .t-seat { grid-template-columns: var(--A) minmax(0, 1fr); }
+  [data-game=pokemon] .t-seat-now { display: contents; }
+  [data-game=pokemon] .t-seat-face { grid-area: 1 / 2 / span 2; }
+  [data-game=pokemon] .t-seat ~ .t-seat .t-seat-face { grid-column: 1; }
+  [data-game=pokemon] .t-seat-words { grid-area: 1 / 1; margin-top: calc(56 * var(--u)); }
+  [data-game=pokemon] .t-seat-decks { grid-area: 2 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
+  [data-game=pokemon] .t-seat ~ .t-seat > .t-seat-decks, [data-game=pokemon] .t-seat ~ .t-seat .t-seat-words { grid-column: 2; }
+}
+@media (max-width: 700px) {
+  [data-game=pokemon] .t-door { --p: min(calc(100vw / 390), calc((100dvh - 44px) / 800)); --u: calc(.62 * var(--p)); --A: min(calc((100vw - 46px) / 2), calc(277 * var(--u))); }
+  [data-game=pokemon] .t-door-seats { grid-template-columns: 1fr 1fr; gap: 14px; }
+  [data-game=pokemon] .t-seat { align-content: start; }
+  [data-game=pokemon] .t-seat-now { display: grid; gap: 26px; justify-items: center; }
+  [data-game=pokemon] .t-seat-words { width: 100%; }
+  [data-game=pokemon] .t-seat-words p { margin-top: 4px; min-height: 6.25em; font-size: 13.5px; line-height: 1.25; }
+  [data-game=pokemon] .t-seat-decks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; overflow: visible; }
+  [data-game=pokemon] .t-seat-deck > span { padding: 10px 1px 3px; font-size: 10px; text-align: center; letter-spacing: -.01em; }
+}
+
+.pk-leader { position: relative; width: 100%; height: 100%; }
+.pk-leader > .pk-disc { width: 124%; }
+.pk-leader-stands { position: relative; height: 100%; transform-origin: 50% 100%; animation: pk-breathes 2.7s ease-in-out infinite alternate; will-change: transform; transition: opacity .16s; }
+.pk-leader[data-who=foe] .pk-leader-stands { animation-delay: -1.5s; }
+.pk-leader .pk-stand { height: 100%; transform-origin: 50% 100%; }
+.pk-leader .t-painting { border-radius: 4.6% / 3.3%; box-shadow: 0 calc(16 * var(--u)) calc(34 * var(--u)) rgb(20 35 60 / .42); }
+@keyframes pk-breathes { to { transform: scale(1.01, 1.022); } }
+
+/* The five that make the deck, its face in the middle, open towards the middle of the court and never over the choice beside them. */
+.pk-five { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.pk-five > span {
+  --d: calc(var(--i) - 2); --from: -.17; --by: .27; position: absolute; left: 18%; bottom: 13%; width: 64%; aspect-ratio: 63 / 88; z-index: var(--i); opacity: 0; transform-origin: 50% 100%;
+  transform: scale(.86); transition: transform .2s cubic-bezier(.4, 0, 1, .6), opacity .14s;
+}
+.pk-leader[data-who=foe] .pk-five > span { --from: -.91; }
+.pk-leader[data-open] .pk-five > span {
+  opacity: 1; transform: translate(calc((var(--from) + var(--i) * var(--by)) * var(--A)), calc(var(--d) * var(--d) * .024 * var(--A))) rotate(calc(var(--d) * 4.5deg));
+  transition: transform .3s cubic-bezier(.2, .9, .3, 1.15), opacity .1s; transition-delay: calc(90ms + var(--i) * 24ms);
+}
+.pk-leader[data-open] .pk-leader-stands { opacity: .4; transition-delay: 90ms; }
+.pk-five .t-painting { box-shadow: 0 0 0 1px rgb(20 30 50 / .35), 0 8px 22px rgb(20 35 60 / .45); }
+@media (max-width: 700px) {
+  .pk-five > span { --from: -.18; --by: .345; left: 16%; width: 68%; }
+  .pk-leader[data-who=foe] .pk-five > span { --from: -1.2; }
+}
+@media (prefers-reduced-motion: reduce) { .pk-leader-stands { animation: none; } .pk-five > span { transition: none; } }
