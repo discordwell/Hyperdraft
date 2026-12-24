@@ -73,6 +73,7 @@ export const ICONS = {
   plain: { name: 'Plain', says: 'The most common cards.' },
   uncommon: { name: 'Uncommon', says: 'Rarer than a plain card.' },
   rare: { name: 'Rare', says: 'The rarest cards.' },
+  scrap: { name: 'Thrown out', says: 'Cards of the hand that fly out as scrap when the turn ends.' },
   won: { name: 'Fights won', says: 'So many fights of this run lie behind her.' },
   stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
   map: { name: 'Map', says: 'Where she has been, and where she can still go.' },

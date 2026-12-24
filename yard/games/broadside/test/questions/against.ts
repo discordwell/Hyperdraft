@@ -305,6 +305,13 @@ export const PROOFS: Proofs = {
       const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
     },
   },
+  "jettison-back": {
+    says: "yes", shows: "Jettison with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
+    run() {
+      const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = [];
+      const thrown = press(s, "his:", "card:j:off2"); expect(thrown.hand).toEqual([]); expect([...thrown.pile].sort()).toEqual(["jettison", "torpedo"]); expect(turn(thrown).hand.map((c) => c.id).sort()).toEqual(["jettison", "torpedo"]);
+    },
+  },
   "his-escorts": {
     says: "no", shows: "The Carrier as he begins, with one hull left and a torpedo behind him",
     run() {

@@ -3,9 +3,9 @@
 export const PLANS = {
   swarm: { cards: { fighters: 1.2, bombers: 1.8, drones: 1.4, lead: 2, guard: 1, scramble: 1.2, aboard: 1.2, again: 1.6, tender: 1.2 }, parts: { deck2: 5, patrol: 4, rail: 4, catapult: 3, bunkers: 2 } },
   escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, again: 1.8, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
-  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, rerun: 1.8, mine: 0.8, grapple: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
-  ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
-  side: { cards: { gun: 1.6, long: 2, close: 1.8, hold: 1.8, roll: 1.8, seal: 1, grapple: 0.8, tug: 0.6 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
+  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, rerun: 1.8, mine: 0.8, grapple: 0.6, jettison: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
+  ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6, jettison: 1 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
+  side: { cards: { gun: 1.6, long: 2, close: 1.8, hold: 1.8, roll: 1.8, seal: 1, grapple: 0.8, tug: 0.6, jettison: 1 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
 }
 export const OTHER = 0
 const of = (plan, id) => PLANS[plan].cards[id]
@@ -28,7 +28,7 @@ export const VALUES = {
   // guesses, until the players hand has counted what got another job on 23 December
   torpedo2: 0.5, guard: 0.5, guard2: 0.7,
   spread: 0.8, spread2: 0.9,
-  roll: 0.3, roll2: 0.5,
+  roll: 0.3, roll2: 0.5, jettison: 0.3, jettison2: 0.6,
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
 export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['side'], patrol: ['swarm'], escort: ['swarm', 'escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
