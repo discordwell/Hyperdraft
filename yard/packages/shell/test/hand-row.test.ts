@@ -408,6 +408,32 @@ describe("the card under the pointer while cards come and go", () => {
       }
   });
 
+  // Regression (2026-12-23): in a hand that stands in the middle of its room the middle of the third of five cards is the end
+  // of the third of six, so one was drawn, the mouse stirred by a px, and the next card was up.
+  it("has the pointer as deep in it as it was, or a quarter of the way through its place, so that it takes more than a stir to leave it", () => {
+    const deep = (was: Row<Strip>, now: Row<Strip>, x: number, says: string): void => {
+      const uid = under(was, x)!, [had, has] = [answers(was.spots, was.uids.indexOf(uid)), answers(now.spots, now.uids.indexOf(uid))];
+      const [at, quarter] = [x + (now.off ?? 0), (has.to - has.from) / 4];
+      expect(at - has.from, says).toBeGreaterThanOrEqual(Math.min(quarter, x - had.from) - 1e-6);
+      expect(has.to - at, says).toBeGreaterThanOrEqual(Math.min(quarter, had.to - x) - 1e-6);
+    };
+    // Cards that cannot be covered, side by side about the middle of 1000 px.
+    const side = (n: number): Row<Strip> => {
+      const step = Math.min(204, 1010 / n);
+      return { uids: uids(n), spots: uids(n).map((_, i) => ({ x: Math.round(500 + (i - n / 2) * step), w: Math.round(step - 22) })) };
+    };
+    const five = stays(side(5), side(6), 500, { room: { ...within(1000), tight: 11 }, wide: 236, gives: 1 });
+    expect(five.spots).toEqual(side(6).spots);
+    for (const x of [500, 501, 510, 490]) expect(under(five, x), `at ${x}`).toBe(3);
+    for (const n of [3, 5, 6, 7, 8])
+      for (const more of [1, 2, 3])
+        each(uids(n), (_, at) => {
+          for (const x of points(side(n), at)) deep(side(n), stays(side(n), side(n + more), x, { room: { ...within(1000), tight: 11 }, wide: 236, gives: 1 }), x, `${more} to ${n}, on ${at} at ${Math.round(x)}`);
+        });
+    for (const room of ROOMS)
+      for (const n of [5, 7, 8, 9, 11]) each(uids(n), (_, at) => points(lay(room, uids(n)), at).forEach((x) => deep(lay(room, uids(n)), kept(lay(room, uids(n)), room, uids(n + 1), x), x, `one to ${n} in ${room}, on ${at} at ${Math.round(x)}`)));
+  });
+
   it("is laid anew when nothing of it is left, or the pointer is on none of it", () => {
     const [was, now] = [lay(1277, uids(5)), lay(1277, [11, 12, 13])];
     expect(stays(was, now, was.spots[2]!.x + 5, { room: within(1277), wide: RAISED.w })).toBe(now);

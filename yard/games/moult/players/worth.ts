@@ -4,7 +4,7 @@
 // a person sees does.
 
 import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyDef, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
-import { enemyDef, opsIn } from "../../../packages/core/src/index.ts";
+import { enemyDef, opsIn, waveSlots } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
@@ -298,6 +298,12 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
   if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0 });
+  // Those on their way in are counted as standing there, as the sign at the picture's edge says they will be: a room is not won while it is empty.
+  const next = es.enc.waves.findIndex((w) => w.came === 0);
+  if (next >= 0) for (const { enemy } of waveSlots(es, next)) {
+    const def = enemyDef(es.game.content, enemy), as = { uid: -1, enemy, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
+    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0 });
+  }
   foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
 
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.

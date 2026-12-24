@@ -497,4 +497,4 @@ async function main(argv: readonly string[]): Promise<number> {
   return 2;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exit(await main(process.argv.slice(2)));
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

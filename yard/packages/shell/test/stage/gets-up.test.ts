@@ -71,6 +71,16 @@ describe("a figure that fell and gets up", () => {
     expect([late.alpha < 0.5, Math.abs(late.rotation) > 1.2]).toEqual([true, true]);
   });
 
+  // Regression (a game filmed, 2026-12-23): the next one in stood in the body of the one before him for three quarters of a second.
+  it("makes room at once when another comes in", () => {
+    const m = mount(CAST("blob"), { prune: false });
+    m.play([{ e: "down", who: "boss" }, { e: "fall", who: "boss", how: "fall" }, { e: "enter", who: "other", from: "right" }]);
+    m.settle();
+    const comes = m.cues.find((c) => c.d.beats.some((b) => b.beat === "arrive"))!.t;
+    expect(m.look("boss", comes)!.alpha).toBe(1);
+    expect(m.driver.director.rigs.get("boss")!.leaveAt).toBeLessThanOrEqual(comes + 250);
+  });
+
   it("lies with its whole length on the stage, however near the edge it stood", () => {
     const m = mount([{ id: "boss", art: "blob", x: 1400 }], { prune: false });
     m.play([{ e: "down", who: "boss" }]);

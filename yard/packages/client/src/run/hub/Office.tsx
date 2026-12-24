@@ -41,7 +41,7 @@ import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { MAP_GOES } from "./Carry.tsx";
 import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
-import { useDayOff } from "./dayoff.tsx";
+import { DaysOff, useDayOff } from "./dayoff.tsx";
 import { AtTheDoor, DoorFace, DoorTag, doorKey } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
@@ -174,9 +174,9 @@ export function floorSeen(layout: OfficeLayout, pic: Rect, screenH: number): Off
  * or the keyboard's focus (first-run.new.md 18: "nothing carries a plaque: each thing names itself when the pointer
  * rests on it").
  */
-function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; /** What it is the page's only way to, by its name. */ readonly control?: string | undefined; readonly children?: ReactNode }) {
+function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; /** It is the way out to the map. */ readonly out?: boolean; /** What it is the page's only way to, by its name. */ readonly control?: string | undefined; readonly children?: ReactNode }) {
   return (
-    <button type="button" className="hot" data-thing={props.thing} data-control={props.control} data-move-on={props.thing === "door" ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+    <button type="button" className="hot" data-thing={props.thing} data-control={props.control} data-move-on={props.out === true ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
       {props.label !== null && <span className="hot-label">{props.label}</span>}
     </button>
@@ -298,7 +298,7 @@ const SILL = { x: 0.742, y: 0.571, w: 0.236, size: 0.0345 } as const;
 const DRAWN_W = 1799;
 
 /** Today's leaf on the wall's own calendar, what he keeps on the window sill, and the cards of those who owe him one under the calendar. */
-function OnTheWall(props: { readonly pic: Rect; readonly run: RunView; readonly act: number; readonly phone: boolean }) {
+function OnTheWall(props: { readonly pic: Rect; readonly board: BoardView; readonly run: RunView; readonly act: number; readonly phone: boolean }) {
   const { pic, run } = props;
   const size = Math.min(SILL.size, SILL.w / Math.max(1, run.relics.length)) * pic.w;
   const teller = witnessOf(run.tuning?.name);
@@ -309,6 +309,11 @@ function OnTheWall(props: { readonly pic: Rect; readonly run: RunView; readonly 
       </span>
       <span className="his-leaf wall-leaf" style={{ ...pos({ x: PAPER.x * pic.w, y: PAPER.y * pic.h, w: PAPER.w * pic.w, h: PAPER.h * pic.h }), ["--his-k" as string]: pic.w / DRAWN_W }}>
         <LeafSays wall />
+        {props.board.noDaysOff !== true && (
+          <span className="wall-off">
+            <DaysOff board={props.board} size={Math.round((34 * pic.w) / DRAWN_W)} ground="paper" />
+          </span>
+        )}
         {teller !== null && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={props.act} />}
       </span>
       <Kept run={run} size={size} style={{ position: "absolute", left: SILL.x * pic.w, bottom: (1 - SILL.y) * pic.h, flexWrap: "nowrap", alignItems: "flex-end", gap: 0, minHeight: props.phone ? 44 : size }} />
@@ -580,11 +585,16 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const way = dayWayOn(obs, store.game.content, snap.dayCase);
   const lamp = today.props.includes("landing_lamp");
   const telephone = today.rings.has("telephone");
-  const visited = today.glass !== null || board.door !== undefined;
+  // Who has something to sell stands at the glass himself, before whoever brought a lead (it is on the map and in the file).
+  const glass = board.door !== undefined && today.says === null ? null : today.glass;
+  const visited = glass !== null || board.door !== undefined;
+  // He is his offer, and the door he stands at with him: the way out is then the map on the wall. Regression (a player's
+  // first half hour, 2026-12-23): a press on the man behind the glass opened the map, and only the paper what he has.
+  const his = door !== undefined && way === null;
   const papers = papersToday(act, obs.run.day, today);
   const arrivals = today.arrivals.flatMap((a) => {
     const r = arrivalRect(layout, pic, a.show);
-    const lead = board.leads.find((l) => l.lead === a.lead);
+    const lead = a.show.glass !== undefined && glass === null ? undefined : board.leads.find((l) => l.lead === a.lead);
     // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];
@@ -614,7 +624,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <ShakingPhone ring={telephone ? rings : 0} act={act} />
-          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} comes={newDay === null ? null : newDay.from + NEW_DAY.face} />
+          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} comes={newDay === null ? null : newDay.from + NEW_DAY.face} />
           {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
             .filter((p) => p !== "landing_lamp")
@@ -627,7 +637,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {!props.file && <Shade pic={pic} lit={[...things.map((t) => thingRect(pic, t)), ...arrivalsAt]} />}
         <LampBreath act={act} />
         {today.rings.has("window") && <WindowCall pic={pic} act={act} />}
-        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
+        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" out={his} onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} from={newDay?.from ?? null} act={act} pic={pic} />
         </Hot>
         {way !== null && props.file ? (
@@ -647,15 +657,15 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
             </span>
           </WayPress>
         ) : (
-          <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
+          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" out onClick={() => store.goHub({ at: "map" })} />
         )}
-        {door !== undefined && today.glass === null && <DoorFace door={door} at={faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
+        {door !== undefined && (his || glass === null) && <DoorFace door={door} whole={his} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         {/* Under it hang the cards of those who owe him one, where its label would stand. */}
         <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
           {props.file && <CalendarPad day={obs.run.day} />}
         </Hot>
-        {!props.file && <OnTheWall pic={pic} run={obs.run} act={act} phone={isPhone(props.frame)} />}
+        {!props.file && <OnTheWall pic={pic} board={board} run={obs.run} act={act} phone={isPhone(props.frame)} />}
         {newDay !== null && visited && <Calls key={`knock.${obs.run.day}`} by="knock" after={(newDay.from + NEW_DAY.knocks) * pace} />}
         {newDay !== null && <CalendarLeaf key={obs.run.day} day={newDay.was} at={newDay.from + NEW_DAY.leaf} pic={pic} />}
         {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
@@ -883,7 +893,7 @@ function PaperFoot() {
  * office; BUILD-WORDS W4). Its name is the words table's, "Ida's paper" (VOICE.md: never "carbon").
  */
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
-  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
+  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, through: true, extra: { key: "ida-paper", node: <PaperFoot /> } });
   const pad = useTapPad(true);
   return (
     <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))}>
@@ -947,6 +957,7 @@ function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; read
     title: "",
     line: "",
     width: w + 24,
+    through: true,
     extra: {
       key,
       node: (

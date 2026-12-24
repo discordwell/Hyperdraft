@@ -4,7 +4,7 @@ import { box, both, group, cord, egg, plate, rod, loft, ring, weather, mesh, typ
 import { wheel } from './props.ts';
 import { chain } from './monuments.ts';
 import { ground, poolOfLight } from './pictures.ts';
-import type { Stage } from './stage.ts';
+import { standBack, type Stage } from './stage.ts';
 import { player, stand, wall, joint, reach, hover, wallShadow, contact, ledge } from './blocking.ts';
 
 // The same young Greedygut through the front and into the dome. A small
@@ -141,29 +141,25 @@ function snapped(p:T.Object3D,x:number,y:number,z:number,angle:number) {
 export function bunker(s:Stage) {
   ground(s,'bg.front.trench');
   const p=s.actors;
-  wall(p,-.87,1.25,-4,8.39,5);
-  const bunker=group(p,0,0,-3.32);
-  for(let i=0;i<6;i++) {
-    const x=-4.14+i*1.27;
-    box(bunker,P.deep,x,1.66,0,1.29,.59,.31);
-    box(bunker,P.iron,x,1.66,.22,.097,.68,.21);
-    for(const d of both) box(bunker,P.steel,x,1.66+.31*d,.14,1.3,.082,.43);
-  }
-  for(const y of [.89,1.01]) rod(bunker,P.iron,[-5,y,0],[3.5,y,0],.044);
-  weather(bunker,3);
-  sandbags(p,1.34,-.5,-1.89,12,4);
-  planks(p,-1.57,-1.29,-.78,6.54);
-  const w=stand(s,'wheels',-2.29,-1.19,.36,2.22);
-  joint(w,'crown').rotation.x=.42;
-  stand(s,'hero',-.59,-1.26,.88,1.89);
-  const n=nibs(s,2.48,-1.18,.26,3.38);
-  reach(n,-1,[-39,44,17],[-36,66,34]);
-  const held=snapped(joint(n,'stance'),-20,71,35,-2.99);
-  held.scale.setScalar(32);
-  contact(s,2.48,-1.2,-.79,3.53);
-  snapped(p,.63,-1.03,1.34,-.18);
-  contact(s,1.06,-1.32,1.16,1.28);
-  poolOfLight(p,P.fill,-1.76,.28,-2.19,5.69,3.13,.33);
+  // The eye is near the floor. The slit in the wall is the only light, and the pegs stand against it.
+  standBack(s,1,-.3);
+  wall(p,0,1.9,-6,10.4,7);
+  box(p,P.iron,0,1.02,-5.6,9.4,.62,.2);
+  box(p,P.edge,0,1.02,-5.48,9.1,.3,.05);
+  for(const [w,h,k] of [[13,.52,1],[9,1.9,.7]] as const) poolOfLight(p,P.bone,.3,1.02,-5.3,w,h,k);
+  sandbags(p,0,-1.1,-5,17,3);
+  planks(p,0,-1.72,-1.4,9.4);
+  const n=nibs(s,2.42,-1.7,-3.2,4.1,.12), back=joint(n,'crown').parent!, bend=.62;
+  back.rotation.z+=bend;
+  for(const d of both) joint(n,'sleeve'+d).position.sub(back.position).applyAxisAngle(new T.Vector3(0,0,1),bend).add(back.position);
+  joint(n,'crown').rotation.set(.1,-.1,-.1);
+  reach(n,-1,[-58,14,24],[-72,30,38]);
+  reach(n,1,[14,34,24],[-6,8,34]);
+  const held=snapped(joint(n,'stance'),-73,33,44,1.36);
+  held.scale.setScalar(40);
+  contact(s,2.42,-1.62,-4.4,3.6);
+  poolOfLight(p,P.bone,.3,-1.5,-1.1,5.6,.7,.5);
+  stand(s,'wheels',-1.75,-1.72,2.2,8.9,'idle',.1);
 }
 
 export function fire(s:Stage) {
@@ -261,6 +257,7 @@ function highway(s:Stage) {
 
 export function road(s:Stage) {
   highway(s);
+  standBack(s,.62,.2,1);
   const p=s.actors;
   dome(p,-1.57,.16,-5.64,3.89);
   cauldron(p,-3.55,.19,-3.39,.91);

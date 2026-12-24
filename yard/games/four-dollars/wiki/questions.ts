@@ -52,9 +52,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "wild-hunch", q: "Does a wild count as a different symbol for Hunch?", a: "No. Only boot, lens, lips, key and book count.", also: ["can a wild card help hunch"] },
     { id: "wild-pair", q: "Does a wild pair with any card?", a: "Yes, with any card that shows a symbol. Junk shows none, so it never pairs.", also: ["what does a wild card pair with"] },
     { id: "wild-look", q: "What is the diamond symbol on a card?", a: "A wild. It counts as any one of the five symbols.", also: ["what is the diamond on my card", "what does the diamond mean", "what is the symbol with four points"] },
-    { id: "wild-extra", q: "Why did I get an extra wild?", a: `Most often it is Hunch or the Floor. Hunch gives ${tune.hunch.wilds} when the cards you spend show ${tune.hunch.threshold} different symbols, and ${tune.hunch.allFive} for all five. The Floor gives ${floor.wilds} when you spend ${floor.minSpent} or more cards and none fits. Some relics give one too.`, also: ["where do free wilds come from", "why was a wild added to my case", "where did an extra wild come from"] },
+    { id: "wild-extra", q: "Why did I get an extra wild?", a: `You get ${tune.hunch.wilds} when the cards you spend show ${tune.hunch.threshold} different symbols, and ${tune.hunch.allFive} for all five. You get ${floor.wilds} when you spend ${floor.minSpent} or more cards and none fits. Some relics give one too.`, also: ["where do free wilds come from", "why was a wild added to my case", "where did an extra wild come from"] },
   ],
-  "t:floor": [{ id: "floor-one", q: "Do I get the Floor's wild if I spend only one card that doesn't fit?", a: `No. Spend at least ${floor.minSpent}, unless your spend limit is 1. Then 1 is enough.`, also: ["one card that fits nothing", "floor with a single card"] }],
+  "t:floor": [{ id: "floor-one", q: "Do I get a wild if I spend only one card that doesn't fit?", a: `No. Spend at least ${floor.minSpent}, unless your spend limit is 1. Then 1 is enough.`, also: ["one card that fits nothing", "bad hand with a single card"] }],
   "t:rewrite": [{ id: "rewrite-keeps", q: "Do I lose what I put on a step when it is rewritten?", a: "No. What is on it stays, up to what the new step asks for.", also: ["does a rewrite reset progress", "step changed do I start over"] }],
   "t:defeat": [
     { id: "defeat-early", q: "Does it count if I beat the enemy before the step opens?", a: "Yes. The step fills as soon as it opens.", also: ["kill him before the defeat step", "defeat step already dead"] },
@@ -128,13 +128,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "off-locked", q: "Why is the shop locked today?", a: "You can't take a day off, so Rest, Study and the shop are shut. It is so before your first lead of an act, on the day after a day off, with none left, and on a day you must follow a lead.", also: ["why is the shop locked", "why is rest closed today", "what does the padlock mean", "why can't I rest"] },
   ],
   "t:lead": [
-    { id: "lead-dots", q: "What are the dots on a lead?", a: "The days it is still open, counting today.", also: ["what do the circles on a lead mean", "what are the white dots under a lead", "how long is a lead open"] },
+    { id: "lead-dots", q: "What is the number on a calendar leaf on a lead?", a: "The last day it is open. A lit leaf is today, a red ring means it has to be followed by that day.", also: ["what does the number under a lead mean", "what is the small calendar on a lead", "how long is a lead open"] },
   ],
   "t:goes-cold": [
-    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day. A snowflake on its card means it will be gone, a lemon that it will come back harder, and a red triangle that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
+    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day and is gone. A lemon on its card means that it will come back harder, and a red triangle that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
   ],
   "t:vanishes": [
-    { id: "snowflake", q: "What does the snowflake on a lead mean?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what is the snowflake", "what is the ice symbol on the map", "what is the star shape on a lead"] },
+    { id: "just-gone", q: "What if a lead has no lemon and no red triangle?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
   ],
   "t:sours": [
     { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. It is harder and pays its money, but no card.`, also: ["what does soured mean", "is a sour lead worth it"] },

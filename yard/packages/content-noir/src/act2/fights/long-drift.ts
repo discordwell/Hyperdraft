@@ -17,7 +17,7 @@ const slot = (enemy: EnemyId, opensOn?: ActionId): EnemySlot => ({ enemy, cast: 
 export const longDrift: Fight = {
   kase: {
     id: DRIFT, name: "The Long Drift", act: 2, tier: "normal", street: false,
-    mech: says(`Nobody until turn ${HERE}. Then five men at once.`, "They're coming", { rule: { id: "far_off" } }),
+    mech: says(`Nobody until turn ${HERE}. Then five men at once.`, "They're coming", { pic: "clock" }, { rule: { id: "far_off" } }),
     place: { plate: "bg/case/the_long_drift", mirror: false, ways: [] },
     opening: null,
     people: [{ who: OLD_SANDHOG, at: 0.08 }],

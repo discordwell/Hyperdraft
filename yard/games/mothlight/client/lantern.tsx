@@ -106,6 +106,9 @@ export function LostCard({ rect, over, small = false }: { readonly rect: { reado
   );
 }
 
+/** Over the hand and between Pip's marks and the first foe's: in the middle of the hand it lay over a foe's marks. */
+export const handFullAt = ({ figures: [pip, foe], stage }: { readonly figures: readonly { readonly plate: { readonly x: number; readonly w: number } }[]; readonly stage: { readonly w: number } }): number => (pip!.plate.x + pip!.plate.w + (foe?.plate.x ?? stage.w / 2)) / 2;
+
 /** Said over a hand that can hold no more: a guest made four Fireflies, got three, and was not told (2026-12-22). */
 export function HandFull({ hand, x, y, small = false }: { readonly hand: number; readonly x: number; readonly y: number; readonly small?: boolean }) {
   const cap = game.content.economy.handCap;

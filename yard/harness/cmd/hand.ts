@@ -65,7 +65,7 @@ async function read(browser: Browser, m: Manifest, url: string, w: Window, count
     const got = await mannersOf(page, { counts, frames, touch: w.touch, pictures: (p) => void pictures.push(p) });
     return { ...got, window: w, pictures, failed: null };
   } catch (e) {
-    return { hands: [], lists: [], found: [], window: w, pictures, failed: (e instanceof Error ? e.message : String(e)).split("\n")[0]! };
+    return { hands: [], lists: [], found: [], unread: [], window: w, pictures, failed: (e instanceof Error ? e.message : String(e)).split("\n")[0]! };
   } finally {
     await ctx.close().catch(() => undefined);
   }
@@ -156,6 +156,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         console.log(`hand ${m.id}: ${hands.length === 0 ? "no hand of its own cards could be laid" : `hands of ${hands.join(", ")} cards`}, and ${lists.length === 0 ? "no list of cards was found" : `${lists.length} lists (${lists.join(", ")})`}; ${windows.map((w) => w!.said).join(", ")}; in ${Math.round((performance.now() - t0) / 1000)} s`);
         for (const l of mannerLines(found)) console.log(`  ${l}`);
         if (found.length === 0 && reads.every((r) => r.failed === null)) console.log("  nothing is covered, cut, too small or jumps");
+        for (const what of new Set(reads.flatMap((r) => r.unread))) console.log(`  not looked at: ${what}`);
         for (const r of reads) if (r.failed !== null) console.log(`  ${r.window.said} was not read to its end: ${r.failed}`);
         console.log(`  pictures: ${file}`);
         return 0;
