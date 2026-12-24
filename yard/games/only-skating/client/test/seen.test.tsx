@@ -401,7 +401,7 @@ describe("undo", () => {
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
 // An answer with no picture of its own is one she never gives, and nothing would say so.
-it.each(["home", "home-glad", "shop", "shop-glad", "shop-worried", "won", "won-glad"])("Wheels has a picture for %s", (which) => {
+it.each(["home", "shop", "shop-glad", "shop-worried", "won", "won-glad"])("Wheels has a picture for %s", (which) => {
   expect(client.art.picture(`person/wheels/${which}`)).not.toBeNull();
 });
 

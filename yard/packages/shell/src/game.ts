@@ -800,7 +800,7 @@ export type Beat =
    * `own`, with `down`: a stage that has a move of the figure's named `defeat` shows that instead of turning it over, `ms`
    * long; at each of its `knocks` it comes down, and the picture feels it.
    */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly by?: OwnMove; readonly late?: true; readonly after?: number; readonly own?: { readonly ms: number; readonly knocks: readonly number[] } }
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly by?: OwnMove; readonly late?: true; readonly after?: number; readonly own?: { readonly ms: number; readonly knocks: readonly number[] }; readonly back?: true }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -1978,6 +1978,11 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /**
+   * How wide the box of its title and of the page before a run may be, in design px, where their picture goes on past
+   * `WIDEST` (a screen of 21 by 9 is 2150). Absent: as wide as every other page of it.
+   */
+  readonly titleFills?: number;
   /**
    * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.

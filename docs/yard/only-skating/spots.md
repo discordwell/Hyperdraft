@@ -637,7 +637,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   is his: 4 health, Block or no Block, unless the landing wins the fight. At the E he is out of
   the fight, and her oldest debt goes with him, as if she had paid it, and its Bailiff with it. If she
   owes nothing he leaves 40 coin. The one who comes last goes down to his own trick alone: a line that ends on another
-  doesn't reach him, he has the rope's sign beside his own, and the board says "Only a landing that ends on his trick
+  doesn't reach him, he has the sign of a man behind a wall beside his own, and the board says "Only a landing that ends on his trick
   reaches him. Else 4 health."
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
@@ -779,7 +779,7 @@ first hit 2.4 times harder: [level.md](level.md).)
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
   she is over, and two men stand at the edge with their toes in the air. The man over there stands clear of the other
-  two, with the rope's sign on him: the sign of everybody no landing reaches, the Greedygut behind his pots too.
+  two, with the man behind a wall on him: the sign of everybody no landing reaches, the Greedygut behind his pots too.
 - **The rule:** the last of the three stands on the far side. No landing reaches him, nor runs on to him, while another
   of the three is up. Once, before the next two come: a landed line worth 90 to 120, its points times its multiplier, 60 to 80 on Regular, whose
   foes have two thirds of the health, and she is over. It is a long way down and costs her 6 health, Block or no Block;

@@ -171,9 +171,9 @@ const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH
  * what she drops. `piece` is the one to turn for a harder or a kinder fight: it is asked of every deck, once for each kind
  * it wants. `hp` is his health each time he stands there: when he falls he has what stands in the pool hung up again and is
  * up once more, so no one landing ends it, however large. What she had brought loose by then comes down on her all the same.
- * The second is small, because she starts it with no line.
+ * The second is the larger: the first a good line fells on her second turn, and after it she needs his pieces again.
  */
-export const COLLECTION = { hp: [4500, 2000], own: 16, piece: { hard: 20, regular: 10 }, counts: 2 } as const;
+export const COLLECTION = { hp: [3000, 4200], own: 16, piece: { hard: 20, regular: 10 }, counts: 2 } as const;
 export const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
 /** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it has come loose over her; he lets it go as he makes his move; it stands in the pool. */
 export const [UP, LOOSE, DOWN, FALLS] = [0, 1, 2, 3] as const;
@@ -445,8 +445,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-collection": {
     says: pieceSays,
     ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind counts double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more and hangs up again what stands in the pool, and what has come loose still falls on you.`,
-    more: "Block stops a piece, and from your second turn on he hits you himself as well. When he falls he gets up once, and what stands in the pool goes back up.",
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    more: "Block stops a piece, and from turn 2 he hits you himself as well. When he falls he gets up once, hits you all the same, and hangs up what stands in the pool.",
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
@@ -497,7 +497,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       at.now.on = at.now.on.map((x) => (x === DOWN ? UP : x));
       if (down > 0) moved(at.es, down, 1, () => "What stood in the pool goes back up.", uid, HAULS);
     },
-    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health, and what stands in the pool goes back up. What has come loose still falls on you.` }]),
+    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health and hits you that same turn, with what has come loose. What stands in the pool goes back up.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
     now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: "Block stops a piece, and he hits you himself as well. He won't get up again." }) }),
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),

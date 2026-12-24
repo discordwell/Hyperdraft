@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { cornerOf, meshesOf, settle } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import type { Stage } from './stage.ts';
 import type { Move } from './poses.ts';
 import { P, random } from './palette.ts';
@@ -50,9 +51,20 @@ export function bendLeg(a:T.Group,d:number,knee:Pt,ankle:Pt) {
   return foot;
 }
 
+function lowestOf(a:T.Group): number {
+  const at=new T.Vector3();
+  settle(a);
+  return meshesOf(a).filter(mesh=>mesh.visible).reduce((low,mesh)=>{
+    for(let i=0;i<mesh.geometry.getAttribute('position').count;i++) low=Math.min(low,cornerOf(mesh,i,at).y);
+    return low;
+  },Infinity);
+}
+
 // Keep both axles level and measure from the actual tyres, also when the
 // board is re-seated or viewed from the far side of the figure.
 export function hover(a:T.Group,top:number,gap:number) {
+  // The board of one who moves by himself is on the same skin as he is: its tyres are the lowest of him.
+  if(byHimself(a)) { a.position.y+=top+gap-lowestOf(a); return; }
   const board=joint(a,'board');
   board.updateWorldMatrix(true,true);
   a.position.y+=top+gap-new T.Box3().setFromObject(board,true).min.y;
