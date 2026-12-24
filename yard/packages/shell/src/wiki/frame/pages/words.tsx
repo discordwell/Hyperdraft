@@ -41,7 +41,7 @@ export function WordsPage() {
           <h2>{head}</h2>
           <div className="wk-signs2">
             {signs.filter((s) => (s.under ?? OVER_A_FOE) === head).map((s) => (
-              <div key={s.sign} className="wk-sign" data-wk-say={s.line} tabIndex={0}>
+              <div key={`${s.sign} ${s.name}`} className="wk-sign" data-wk-say={s.line} tabIndex={0}>
                 <Gl name={s.sign} size={small} />
                 <b>{s.to === undefined ? s.name : <To to={s.to}>{s.name}</To>}</b>
               </div>

@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { CardEntry } from "../../../../../wiki/src/entries.ts";
 import { find } from "../../../../../wiki/src/find.ts";
-import { CARD_W, CardBox, Chance, Copy, Exact, Friends, Head, Plain, Rar, SmallAsks, To, WordList, cls, rarityName } from "../bits.tsx";
+import { CARD_W, CardBox, Chance, Copy, Exact, Friends, Head, Plain, Rar, SmallAsks, To, WordList, cls, rarityName, useListWide } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
 import { cap, headOf, once, rarer, sideOf, untold } from "../made.ts";
 import type { Filter, Reading, Sort } from "../state.ts";
@@ -65,7 +65,7 @@ export function CardsPage() {
   const { filter, side, sort } = useReading();
   const all = w.e.cards, up = side === "up";
   const by: Sort = sort ?? (w.e.groups.length > 0 ? "group" : "rarity");
-  const xs = passing(w, filter, up);
+  const xs = passing(w, filter, up), wide = useListWide(side === "both");
   const groups = w.e.groups.filter((g) => all.some((c) => c.group === g.id));
   const costs = once(all.map((c) => costOf(c, up))).filter((c) => c !== "").sort(cheaper);
   const rarities = once(all.map((c) => c.rarity ?? "")).filter((r) => r !== "" && all.filter((c) => c.rarity === r).length > 4).sort((a, b) => rarer(a) - rarer(b));
@@ -74,11 +74,11 @@ export function CardsPage() {
   const one = (c: CardEntry) =>
     side === "both" ? (
       <div key={c.id} className="wk-pairbox">
-        <CardBox id={c.id} at="list" />
-        {c.tiers.length > 1 && <CardBox id={c.id} at="list" tier={1} hold />}
+        <CardBox id={c.id} at="list" wide={wide} />
+        {c.tiers.length > 1 && <CardBox id={c.id} at="list" wide={wide} tier={1} hold />}
       </div>
     ) : (
-      <CardBox key={c.id} id={c.id} at="list" tier={up ? 1 : 0} hold />
+      <CardBox key={c.id} id={c.id} at="list" wide={wide} tier={up ? 1 : 0} hold />
     );
   const cut = Object.values(filter).some((v) => v !== "");
   const loose = xs.filter((c) => !groups.some((g) => g.id === c.group));
@@ -88,7 +88,7 @@ export function CardsPage() {
         {all.some((c) => c.tiers.length > 1) && (
           <div className="wk-switch" role="group" aria-label="Which side">
             {SIDES.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={side === id} onClick={() => reading.set({ side: id })}>
+              <button key={id} type="button" className="wk-sw" aria-pressed={side === id} onClick={() => reading.set({ side: id })}>
                 {name ?? w.e.say.upgraded ?? "Upgraded"}
               </button>
             ))}
@@ -155,7 +155,7 @@ export function CardsPage() {
           <p className="wk-count">
             <b>{xs.length}</b> of {all.length}
             {filter.q !== "" && ` with “${filter.q}”`}
-            <button type="button" onClick={() => reading.set({ filter: NO_FILTER })}>
+            <button type="button" className="wk-word" onClick={() => reading.set({ filter: NO_FILTER })}>
               Show all
             </button>
           </p>
@@ -259,7 +259,7 @@ export function Tray() {
         {held.map((id) => (
           <span key={id} className="wk-hc">
             <CardBox id={id} at="tray" />
-            <button type="button" aria-label={`Let go of ${w.at.get(`c:${id}`)?.it.name ?? "it"}`} onClick={() => reading.hold(id)}>
+            <button type="button" className="wk-x" aria-label={`Let go of ${w.at.get(`c:${id}`)?.it.name ?? "it"}`} onClick={() => reading.hold(id)}>
               <FrameSign name="x" size={16} />
             </button>
           </span>
@@ -273,7 +273,7 @@ export function Tray() {
         ) : (
           form === "desk" && <p>Hold another beside it.</p>
         )}
-        <button type="button" onClick={() => reading.set({ held: [] })}>
+        <button type="button" className="wk-word" onClick={() => reading.set({ held: [] })}>
           Let go
         </button>
       </div>
