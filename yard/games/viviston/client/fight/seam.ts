@@ -3,6 +3,7 @@
 
 import type { Icon } from "../../look/icons.ts";
 import type { Since } from "../../rules/fight-door.ts";
+import type { Plus } from "../../rules/plus.ts";
 
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
@@ -83,6 +84,8 @@ export interface Rules {
   places(hand: Hand): number;
   /** What the way it has grown is called; null: it has not grown further. */
   grown(hand: Hand): string | null;
+  /** The sign of one that was made better (`rules/plus.ts`). */
+  plus(hand: Hand): Plus;
   /** Where a hand's own picture is, as `part/palm`: the one on its card. */
   slot(hand: Hand): string;
   /** Who or what took a hand from this turn, by the `by` of a "room" event; "": nobody with a name. */
