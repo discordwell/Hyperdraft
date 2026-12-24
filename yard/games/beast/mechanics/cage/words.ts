@@ -732,7 +732,9 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   if (said === null) return [];
   const { face, shown, body, loud } = said, { effect } = face;
   const read = countsNow(face, now, on);
-  const counts = (b: Clause): readonly AmountNow[] => [b, ...(b.also ?? [])].flatMap((c) => read(c) ?? []);
+  // Bars and Hype with no count are no count: a number of their own stands in the printed one's place, in a fight's hand.
+  const plain = (c: ClauseAt): boolean => c.floor === null && PLAIN_NOW.has(evAt(effect, c.op));
+  const counts = (b: Clause): readonly AmountNow[] => [b, ...(b.also ?? [])].flatMap((c) => (plain(c) ? [] : (read(c) ?? [])));
   if (now.fight === null || now.inHand === null) return body.flatMap(counts);
   const printed = printedOps(game, card, tier);
   const put = (op: number, n: number | null, says = numberAt(shown, op), was = numberAt(printed, op)): readonly AmountNow[] => (n === null || (n === was && n === says) ? [] : [{ op, floor: null, n, was }]);
@@ -744,7 +746,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   return [
     ...body.flatMap((b): readonly AmountNow[] => {
       if (b === reveal) return counts(b).map((a) => ({ ...a, n: spent }));
-      if (!frightens(b)) return b.floor === null && PLAIN_NOW.has(b.ev) ? put(b.op, read(b)?.n ?? null) : counts(b);
+      if (!frightens(b)) return [b, ...(b.also ?? [])].flatMap((c) => (plain(c) ? put(c.op, read(c)?.n ?? null) : (read(c) ?? [])));
       if (b.ev === "scareClass") return [...put(main, it), ...put(b.op, other)];
       if (b.op === main) return put(main, it === null ? null : it - spent);
       if (b.ev === "scareLoose") return put(b.op, other);

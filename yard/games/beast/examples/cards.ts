@@ -275,7 +275,7 @@ const R = (n: number): DeckEntry => card(`Shot${n}`, "reaction_shot");
 
 const hypeHolds: ModuleExample = {
   id: "hype-holds",
-  title: `Two Reaction Shots make Hype ${2 * SHOT}: Surprise! still frightens 5, and the Hype is still ${2 * SHOT} after two of the guards' turns`,
+  title: `Two Reaction Shots make Hype ${2 * SHOT}: Surprise! still frightens 6, and the Hype is still ${2 * SHOT} after two of the guards' turns`,
   teaches: [],
   setup: room("guards", [R(1), R(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
   script: [
@@ -299,7 +299,7 @@ const hypeHolds: ModuleExample = {
 
 const megaphoneTurn: ModuleExample = {
   id: "megaphone-turn",
-  title: `Star Power at Hype ${SHOT}: Surprise! on a guard frightens it ${SHOT} more and Put Up Bars nothing more; next turn Surprise! is 5 again, and Star Power is in the discard pile, not used up`,
+  title: `Star Power at Hype ${SHOT}: Surprise! on a guard frightens it ${SHOT} more and Put Up Bars nothing more; next turn Surprise! is 6 again, and Star Power is in the discard pile, not used up`,
   teaches: [],
   // A3 r1: Star Power draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
   setup: room("guards", [R(1), R(2), card("Star Power", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
@@ -360,7 +360,7 @@ const BUILDER = ACT_ONE_THINGS.scp_1048.nerve, LITTLE = ACT_ONE_THINGS.bear.nerv
 
 const unboxingFloor: ModuleExample = {
   id: "unboxing-floor",
-  title: `Worth the Hype at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare")}; at Hype ${SHOT} it frightens it ${n("unboxing", "scare") + SHOT * n("unboxing", "scareByHype")}, and the Hype stays ${SHOT}`,
+  title: `Worth the Hype at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare") + loudOf("unboxing")}; at Hype ${SHOT} it frightens it ${n("unboxing", "scare") + loudOf("unboxing") + SHOT * n("unboxing", "scareByHype")}, and the Hype stays ${SHOT}`,
   teaches: [],
   setup: room("room_1048", [card("Unboxing1", "unboxing"), R(1), card("Unboxing2", "unboxing"), B(1), S(1), R(2), S(2), D(1), D(2), B(2)], { Builder: 1, Bear: 2 }),
   script: [
