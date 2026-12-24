@@ -71,6 +71,7 @@ import { costWith, endThen, landsWith, useLeaps, useOnEach, useOnHer, useWould }
 import { BESIDE_HIM, Body, FigureAnchor, againOf, figureRect, handNote, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
 import { hammersOf } from "../hammers.ts";
 import { Hung, hangsHere, hungFoot, looseEnd } from "../hung.tsx";
+import { dialIn } from "../hour.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp } from "../line.tsx";
 import { Asks, Owes, debtOn } from "../asks.tsx";
@@ -450,7 +451,7 @@ export function PhoneFight(props: Props) {
   const styles = hangsHere(trick) ? besideSign(mech!.line, costs.place, box, IN_PLAY_H) : inPlayRect(l, box, overPot);
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
-  const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
+  const counted = { landed: m.landed ?? null, obs: o, dial: dialIn(l, enc.enemies), at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
   // How far down the place's sign reaches: its rule is on it, in two lines, until she has done something.
