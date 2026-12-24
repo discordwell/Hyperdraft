@@ -1044,6 +1044,20 @@ test("a caught ship that comes free next turn can be taken up itself, and the bo
   }
 });
 
+// On a phone the icons of a small ship cover all of the hand that holds it, and it could neither be moved nor let go of (2026-12-24).
+test("a finger that taps an icon takes nothing up, and one that pulls from there takes up what lies under it", async () => {
+  rests = whole = true;
+  const s = board({ hand: ["palm:3", "palm:3"], deck: ["palm", "palm"], foes: [{ kind: "tagalong", acts: [{ t: "shot", n: 8, rib: 1 }] }], crates: 4, on: { a0: "f1" }, turn: 1 }), stage = up(844, 390, true);
+  await lies(stage, s);
+  const seam = stage as unknown as { p(id: string): Spot; under(at: Spot): string | null; iconAt(at: Spot): unknown; readonly grab: { readonly by: string } | null };
+  // What of the hand on the ship lies under an icon, or so near to one that a finger means the icon.
+  const hand = seam.p("a0"), spots = Array.from({ length: 21 * 21 }, (_, i) => ({ x: hand.x - 40 + 4 * (i % 21), y: hand.y - 40 + 4 * Math.floor(i / 21) })), at = spots.find((q) => seam.iconAt(q) !== undefined && seam.under(q) === "a0");
+  if (at === undefined) throw new Error("no icon lies on the hand"); const under = seam.under(at);
+  stage.finger = true; stage.down(at); expect(seam.grab, "a tap").toBeNull(); stage.up(at); expect(seam.grab, "a tap").toBeNull();
+  stage.down(at); stage.move({ x: at.x + 5, y: at.y + 5 }); expect(seam.grab, "it trembles").toBeNull(); stage.move({ x: at.x + 20, y: at.y + 60 }); expect(seam.grab?.by).toBe(under);
+  stage.cancel(); stage.dispose();
+});
+
 test("without the long ship its windows are dark, and when nothing can come of them any more they are gone", async () => {
   const last = (more: object): Fight => ({ ...board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "station", acts: [{ t: "shot", n: 13, rib: 1 }] }, { kind: "station", acts: [{ t: "load", in: 1 }] }], turn: 6, city: 5, ...more }), act: 3, rank: "boss" }) as unknown as Fight;
   // Also when the wounds of that turn are more than her blood: they hung there, and nobody knew that it was over (2026-12-22).
