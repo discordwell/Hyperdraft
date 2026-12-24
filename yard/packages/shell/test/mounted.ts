@@ -75,7 +75,10 @@ class Knot {
     held.by = this;
     for (const on of [...(body.hears.get("focusin") ?? [])]) on({ type: "focusin", target: this, relatedTarget: null, bubbles: true, preventDefault() {}, stopPropagation() {} });
   }
-  scrollIntoView() {}
+  /** As Chrome's answer (161), a promise each: an effect that hands it to React as its clean-up stops the page as what it stood on goes (2026-12-24). */
+  scrollIntoView() { return Promise.resolve(); }
+  scrollTo() { return Promise.resolve(); }
+  scrollBy() { return Promise.resolve(); }
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
   /** The nearest that `is` so, from itself up. */
@@ -87,7 +90,12 @@ class Knot {
       return tag !== undefined && (tag === "" || this.nodeName === tag.toUpperCase()) && (attr === undefined || (value === undefined ? this.attrs.has(attr) : this.attrs.get(attr) === value));
     });
   }
+  /** Nothing is laid out here, so nothing stands in anything. */
+  readonly offsetParent = null;
+  readonly offsetLeft = 0;
+  readonly offsetTop = 0;
   getClientRects() { return []; }
+  getAnimations() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   /** What listens here, react-dom among them, and what hears first, on the way down (its capture). */
   readonly hears = new Map<string, Set<(e: unknown) => void>>();
@@ -100,10 +108,10 @@ class Knot {
 /** What React was given for an element. */
 const propsOf = (k: Knot): Readonly<Record<string, unknown>> => (k as unknown as Record<string, Readonly<Record<string, unknown>>>)[Object.keys(k).find((x) => x.startsWith("__reactProps")) ?? ""] ?? {};
 const PRESSES = ["onClick", "onPointerDown", "onPointerUp"] as const;
-export type { Knot };
+export { Knot };
 
-/** Stands `node` on a page of its own until the test is over. */
-export async function mounted(node: ReactNode) {
+/** Stands `node` on a page of its own until the test is over. `has`: what else the page's window has. */
+export async function mounted(node: ReactNode, has: object = {}) {
   const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
     createElement: (name: string) => new Knot(doc, 1, name), createElementNS: (_: string, name: string) => new Knot(doc, 1, name),
     createRange: () => ({ selectNodeContents() {}, getClientRects: () => [] }),
@@ -123,7 +131,7 @@ export async function mounted(node: ReactNode) {
   // What is taken off the page leaves the focus to the body, and nobody is told.
   const focused = (): Knot => ((by) => (by !== null && body.contains(by) ? by : body))((doc as unknown as Page).held.by);
   Object.defineProperty(doc, "activeElement", { get: focused });
-  vi.stubGlobal("window", win);
+  vi.stubGlobal("window", Object.assign(win, has));
   // A test that hears the page's keys itself has put its own there.
   if (!("addEventListener" in globalThis)) {
     vi.stubGlobal("addEventListener", win.addEventListener);
@@ -200,6 +208,8 @@ export async function mounted(node: ReactNode) {
     },
     /** The style of the first element with this attribute, as it stands now. */
     styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
+    /** Takes it down before the test is over, for a test that stands many: one left standing draws itself again with each tooltip of the next. */
+    away: () => act(async () => root.unmount()),
     /** Draws this in its place, as React would on a page that has changed. */
     draw: (next: ReactNode) => root.render(next),
     /** Runs `does` and lets the page take in what comes of it. */
