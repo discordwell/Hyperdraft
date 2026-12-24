@@ -3,14 +3,17 @@ frontend/src/table/recorded/finance-scenes.json."""
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 from typing import Any
 
 from src.ai.finance.port import PORT, SEATS
+from src.cards.finance.floor import DECKS, deck
+from src.engine import finance_core as C
 from src.engine.finance_core import Floor
 from src.server.routes.table import _move
 from src.table.game import table_game
-from tests.finance.table import do, table
+from tests.finance.table import do, evenings, table
 
 GAME = table_game("finance")
 
@@ -67,6 +70,31 @@ def ends() -> dict[str, Any]:
     return out
 
 
+def prices() -> list[dict[str, Any]]:
+    """What the page needs of a board to draw its flags, slips and banners, out of matches of random moves, and beside it what each side then pays
+    on each day shown. Every one has a kind of difference between what is printed and what is paid that none before it has."""
+    seen, out = set(), []
+    for seed in range(60):
+        rng = random.Random(seed)
+        f = C.new_floor(seed, tuple(deck(rng.choice(list(DECKS))) for _ in range(2)))
+        while f.winner is None and f.turn < 30:
+            listed = [a for a in PORT.legal(f, PORT.decision(f)) if not a.disabled_reason]
+            if f.phase == "main" and f.ask is None and not f.sent and f.turn > 3:
+                for you in (0, 1):
+                    board, pays = GAME.board(f, SEATS[you]), evenings(f)
+                    owes = [f.seats[i].debt for i in (you, 1 - you)]
+                    kinds = {("mine" if f.active == you else "theirs", min(i, 1), who, day[f"{who}_rate"] - day["rate"], day["your_rate"] == day["their_rate"], day[f"{who}_bill"] > 0,
+                              day[f"{who}_bill"] != day[f"{who}_rate"] * owes[who == "their"])
+                             for i, day in enumerate(board["tape"]) for who in ("your", "their") if day[f"{who}_rate"] is not None and day[f"{who}_rate"] != day["rate"] or i and day[f"{who}_bill"] != day[f"{who}_rate"] * owes[who == "their"]}
+                    if len(kinds - seen) > 2:
+                        seen |= kinds
+                        purse = {who: {k: v for k, v in board[who].items() if not isinstance(v, list) or k == "bill_takes"} | {"face_down": [], "floor": [], "discard": []} for who in ("you", "foe")}
+                        out.append({"board": {"active": board["active"], "phase": "main", "tape": board["tape"], **purse, "attack": None, "cards": {}},
+                                    "pays": [{"who": "you" if seat == you else "foe", "day": day + 1, "bill": bill, "out": gone} for (seat, day), (_, bill, gone) in pays.items()]})
+            assert PORT.apply(f, rng.choice(listed)).ok
+    return out
+
+
 if __name__ == "__main__":
     to = Path(__file__).parents[2] / "frontend/src/table/recorded/finance-scenes.json"
-    to.write_text(json.dumps({"turns": turns(), "ends": ends()}, separators=(",", ":")) + "\n")
+    to.write_text(json.dumps({"turns": turns(), "ends": ends(), "prices": prices()}, separators=(",", ":")) + "\n")
