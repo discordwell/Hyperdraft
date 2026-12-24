@@ -84,9 +84,9 @@ export const SIGNALS = {
   convoy: { name: 'Three of their haulers, loaded with cut-up freighters', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 6 }], one: ['Break the last one', {}, { steel: 1 }] } },
   workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 2 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
   frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 2 }] } },
-  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [0, 1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
+  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1] /* the one rare ship is met from act 2 on */, choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
   hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'seldom', { ship: 1, refitted: 1 }] }], cut: ['Cut up its hull', {}, { steel: 2 }] } },
-  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 5 }], on: ['Go on', {}, {}] } },
+  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'seldom'] }], burst: ['Go over it', { hull: 2 }, { steel: 5 }], on: ['Go on', {}, {}] } },
   berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the steel off its walls', {}, { steel: 2 }] } },
 }
 
