@@ -13,6 +13,7 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
 import { CLOSER } from "./closer-names.ts";
@@ -80,7 +81,7 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
   const { cards, at, onLook } = props;
   const c = cards[0]!, n = cards.length, step = n === 1 ? 0 : Math.min(6, PILE / (n - 1));
   // What it says stands beside the list: held, it opens as everywhere.
-  const says = c.tip ?? { title: c.face.title, line: c.face.text };
+  const says = c.tip ?? { title: c.face.title, line: wordsOf(c.face) };
   const tip = useTip(says, { hovers: false, page: cardPage(c.face), ...(onLook === undefined && at === LISTED.desk ? { acts: false } : {}) });
   const show = () => props.onShow(c.uid);
   const face = <ListFace face={c.face} zone={props.zone} at={at} />;
