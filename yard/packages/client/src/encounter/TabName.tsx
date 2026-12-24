@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import { NameLines, Plus, bareName } from "../shared/ui/card/Name.tsx";
-import { cardName } from "../shared/ui/card/words.ts";
+import { cardName, plusOf } from "../shared/ui/card/words.ts";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 
 /** The least a name is set at, in px: under it nobody reads it on a phone. */
@@ -46,7 +46,7 @@ export function TabName(props: { readonly face: CardFaceView; readonly size: num
         <NameLines face={face} />
       ) : (
         <span style={{ display: "block", position: "relative" }}>
-          <span ref={said} style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", ...(cut.over ? { maxHeight: `${cut.lines * LINE}em`, ...UNDER_PLUS } : {}) }}>
+          <span ref={said} style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", ...(cut.over ? { maxHeight: `${cut.lines * LINE}em`, ...(plusOf(face) === "" ? {} : UNDER_PLUS) } : {}) }}>
             {bareName(face)}
             {!cut.over && (
               <>
