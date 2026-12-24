@@ -4,6 +4,7 @@
 
 import type { CSSProperties } from "react";
 import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import type { Delivered } from "../../../packages/shell/src/game.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { game } from "../content/index.ts";
@@ -71,7 +72,7 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
             <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 5 : 8, height: h, padding: phone ? "0 9px 0 2px" : "0 12px 0 3px", borderRadius: h / 2, background: "var(--chip)", border: "2px solid var(--hot)", color: "var(--on-chip)", whiteSpace: "nowrap" }}>
               <ThingHeld thing={{ picture: ART.part(p.relic), name, text: "" }} size={h - 8} />
               <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
-                {!phone && <span style={{ fontSize: 12 }}>{name}</span>}
+                {!phone && <span style={{ fontSize: asText(12) }}>{name}</span>}
                 <b style={{ fontSize: phone ? 13 : 15 }}>{PART_ROWS[key].did(p.n)}</b>
               </span>
             </span>

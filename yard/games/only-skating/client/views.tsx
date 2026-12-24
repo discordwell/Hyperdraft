@@ -20,6 +20,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -313,7 +314,7 @@ function Reward(props: Props) {
         {boss && <div className="col" style={{ position: "absolute", left: body.x, width: body.w, top: body.y, alignItems: "center" }}>{won()}</div>}
         <Hung deck={run.deck as unknown as readonly Owned[]} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={boss ? body.y : null} />
         {paid}
-        {own !== null && <span data-own-cards="" className="display" style={{ position: "absolute", left: body.x, width: body.w, top: HANGS.feet * k + lower, height: (HANGS.board.top - HANGS.feet) * k, display: "grid", placeItems: "center", fontSize: 30 * k, lineHeight: 1, color: "var(--game-brass)" }}>{own}</span>}
+        {own !== null && <span data-own-cards="" className="display" style={{ position: "absolute", left: body.x, width: body.w, top: HANGS.feet * k + lower, height: (HANGS.board.top - HANGS.feet) * k, display: "grid", placeItems: "center", fontSize: asText(30 * k), lineHeight: 1, color: "var(--game-brass)" }}>{own}</span>}
         <div style={{ position: "absolute", right: 0, bottom: tailH(props.box) - kerbH(props.box) + APART / 2, width: tailW(props.box), display: "flex", flexDirection: "column", alignItems: "center", gap: APART / 2 }}><OfferSigns run={run} choice={choice} /></div>
         <div style={{ position: "absolute", left, top: boss ? low : boardTop, filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
           <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
@@ -447,7 +448,7 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
       </h2>
     );
   return (
-    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
+    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : asText(44), ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, justifyContent: "center", ...(paid === null ? { rotate: "-5deg" } : { flexDirection: "column", gap: 14 }), ...props.at } : {}) }}>
       {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`}
       {props.coin > 0 && (
