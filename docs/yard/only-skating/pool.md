@@ -282,7 +282,7 @@ A part that only does something beside something else you have is not offered to
 | **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | any boss | The hand is a pocket, and it fills. The first one is full already. |  |
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
-| **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
+| **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. Your multiplier stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
 | **Dumpster Key** | uncommon | When you skip a card, you can throw one of yours away for 30 coin. | the run list | For this run a page with nothing on it is still worth walking to, and coin has a second use. |  |
 | **Pay to Play** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
 | **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |
@@ -378,8 +378,8 @@ Each thing a deck can run on has cards that make it, cards that spend it, and ca
 
 | | Grind | Hands | Flip |
 |---|---|---|---|
-| **Spin** | Hurricane, Smith | Method, Japan | Tre Flip, Gazelle Flip, Revert |
-| **Grind** | | Layback, Body Armour, Caveman | Bluntslide, Pop Out, Feeble |
+| **Spin** | Hurricane, Smith | Method | Tre Flip, Gazelle Flip, Revert |
+| **Grind** | | Layback, Body Armour, Caveman | Bluntslide, Pop Out |
 | **Hands** | | | Fingerflip, Nosebone, and Look, No Hands |
 
 ## Nine decks, as a player tells them
@@ -395,8 +395,8 @@ Cards: Big Spender, Energy Drink, Put Money on It, Hush Money, Lunch Money, Phot
 **The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips, and that would land for 153. Hold My Drink with six left, and it lands for 440. With Cargo Shorts those six are still there next turn."
 Cards: Show Off, Juggling Act, Hold My Drink, Blindside, Call It a Night, Curl Up, Too Cool, Easy Come, Eat It. Parts: Cargo Shorts, Thin Soles, Shopping Cart.
 
-**The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Stalefish, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
-Cards: Second Wind, Muscle Memory, Scout, Stalefish, White Knuckles, Switch Up, Sweep the Spot, Manual. Parts: Wood Chipper, Dumpster Key, Razor Tail, Worn-In Deck.
+**The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Long Game, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
+Cards: Second Wind, Muscle Memory, Scout, Long Game, White Knuckles, Switch Up, Sweep the Spot, Manual. Parts: Wood Chipper, Dumpster Key, Razor Tail, Worn-In Deck.
 
 **Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 52. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 142 with The Cleaver. Then a Rail Ride on its own, and that's 30 more. Three foes, one turn."
 Cards: Hair Trigger, Getting Warmer, Stomp, Cannonball, Big Spin, On a Roll, Broken Record, Kinetic, Kick Out. Parts: The Cleaver, Double Set, The Strongbox.

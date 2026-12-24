@@ -58,7 +58,7 @@ export interface Cast {
    */
   feet?():readonly (readonly [at:number, high:number, wide:number])[];
   /** It goes down by itself: the shell leaves out its topple and tells it since when it falls (`Told.felled`). */
-  readonly falls?:{ readonly knocks:readonly Knock[]; /** From where its feet are: it is not thrown. */ readonly stays?:true };
+  readonly falls?:{ readonly knocks:readonly Knock[]; /** From where its feet are: it is not thrown. */ readonly stays?:true; /** It takes all of the ground, from its front edge back. */ readonly deep?:true };
   /** And where it will be up again from it by itself, in one that goes down in another way then. */
   readonly fallsBack?:{ readonly knocks:readonly Knock[] };
   /** How long it takes to be on its feet again from where it lies, ms (`Told.felled` `up`). Absent: as long as any other. */
@@ -753,6 +753,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const falls = (id:string,back=false) => { const one = cast.get(id); return ((back ? one?.fallsBack : undefined) ?? one?.falls)?.knocks ?? null; };
   /** Whether the figure standing as `id` goes over from where its feet are, and is not thrown by the blow that fells it. */
   const stays = (id:string) => cast.get(id)?.falls?.stays === true;
+  const deep = (id:string) => cast.get(id)?.falls?.deep === true;
   const lain = (id:string) => cast.get(id)?.lain() ?? null;
   const rises = (id:string) => cast.get(id)?.rises ?? null;
   /** Has the figure standing as `id` this far off the floor, in the stage's units: its shadows stay on it. */
@@ -780,7 +781,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,stays,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,endOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,stays,deep,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,endOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

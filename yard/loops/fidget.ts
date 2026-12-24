@@ -19,7 +19,7 @@ import { seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { cardsUp, nowhere, tap } from "../packages/shell/gfx/input/finger.ts";
 import type { Page } from "./whole.ts";
 
-type Win = { __yard: ShellHooks; __pressedAt?: Point & { readonly t: number }; /** The next press is the second of a double click. */ __again?: boolean; __gap?: number | null };
+type Win = { __yard: ShellHooks; __pressedAt?: Point & { readonly t: number }; /** The next press is the second of a double click. */ __again?: boolean; __gap?: number | null; /** The last presses it had, in words. */ __presses?: readonly string[] };
 type Point = { readonly x: number; readonly y: number };
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ function thingsRead(): Thing[] {
 const SLACK = 3;
 
 /** One of the hand that lies somewhere else in it, among what `standsOtherwise` says: a hand closes up over the places of the cards that were played once the pointer has left it, or the page is laid out anew. */
-const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+)( \(\d+\))? stands at/;
+const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+|action-key=(play|chooseCard):\d+)( \(\d+\))? stands at/;
 
 /** What stands otherwise than it did, in words, the plainest first: gone, come, moved, saying or being something else. */
 export function standsOtherwise(was: readonly Thing[], now: readonly Thing[], slack = SLACK): string[] {
@@ -210,7 +210,7 @@ async function waysOut(at: At, top: Open): Promise<{ readonly said: string; read
   const { page } = at, desk = at.by.kind === "desk";
   const key = (k: string) => ({ said: k, go: () => page.keyboard.press(k) });
   const on = async (sel: string, said: string) => (await seenAll(page, sel)).slice(0, 1).map((p) => ({ said, go: () => press(at, p) }));
-  if (top.wiki) return [...(desk ? [key("Escape"), key("w")] : []), ...(await on("[data-wk-shut], [data-wiki-close]", "its close mark")), ...(await on("[data-wiki-ground], [data-wiki-scrim]", "a press beside it"))];
+  if (top.wiki) return [...(desk ? [key("Escape")] : []), ...(await on("[data-wk-shut], [data-wiki-close]", "its close mark")), ...(await on("[data-wiki-ground], [data-wiki-scrim]", "a press beside it")), ...(await on('[data-region="corner"] [data-control="rules"][aria-expanded="true"]', "its own sign"))];
   if (top.way) return [...(desk ? [key("Escape")] : []), ...(await on("[data-way-beside]", "a press beside it"))];
   if (top.over?.startsWith("drawer:") === true) return [...(desk ? [key("Escape")] : []), ...(await on('[data-control="drawer-close"]', "its close mark")), ...(await on("[data-drawer-beside]", "a press beside it")), ...(await on('[data-region="corner"] [aria-expanded="true"]', "its own sign"))];
   return [];
@@ -356,10 +356,11 @@ const FIDGETS: readonly Fidget[] = [
     can: (o) => o.signs.length + o.piles.length > 0,
     go: async (at, o) => {
       const was = await openNow(at.page);
-      if (!(await open(at, at.chance.of([...o.signs, ...o.piles])))) return;
+      const first = at.chance.of([...o.signs, ...o.piles]);
+      if (!(await open(at, first))) return;
       if (at.chance.is(0.5)) await pokes(at);
       if (at.chance.is(0.4)) {
-        const other = (await seenAll(at.page, '[data-region="corner"] [data-control]:not([data-control="undo"]):not([aria-pressed="true"]):not([aria-expanded="true"])'));
+        const other = (await seenAll(at.page, '[data-region="corner"] [data-control]:not([data-control="undo"]):not([aria-pressed="true"]):not([aria-expanded="true"])')).filter((s) => s.name !== first.name);
         if (other.length > 0) (await open(at, at.chance.of(other))) && at.chance.is(0.3) && (await pokes(at));
       }
       await shut(at, was);
@@ -613,7 +614,7 @@ export type FidgetOpts = { readonly seed: number; /** One before about every `ev
 /** How a move is made: as ever, its last button pressed twice (at the ordinary pace, or at Instant), or the next one's pressed while it plays. */
 export type Manner = "plain" | "twice" | "twice at Instant" | "hurried";
 
-export const FIDGET_NAMES: readonly string[] = [...FIDGETS.map((f) => f.id), "twice", "hurried"];
+export const FIDGET_NAMES: readonly string[] = [...FIDGETS.map((f) => f.id), "twice", "hurried", "left"];
 /** Of the moves before which nothing is done, one in so many is made in another manner. */
 const MANNERS = 6;
 
@@ -628,6 +629,13 @@ export class Fidgets {
 
   private takes(id: string): boolean {
     return this.o.only.length === 0 || this.o.only.includes(id);
+  }
+
+  /** Whether the mouse stays where it pressed, to see what the page it led to makes of it (`leftThere`): after every such press. */
+  leaves(): boolean {
+    if (!this.takes("left")) return false;
+    this.count["left"] = (this.count["left"] ?? 0) + 1;
+    return true;
   }
 
   /** Whether something is done now, before action `n` of the run; `where` tells two moments of one action apart (a page, the picture over it). */
@@ -663,6 +671,7 @@ export class Fidgets {
     let fault: string | null = null, looks: string[] = [];
     try {
       await f.go(at, o);
+      await away(at);
       await still(page);
       // A page loaded again counts from nothing; one taken back has moved, and the run is held to it.
       if (f.id !== "undo" && f.id !== "reload" && (await revision(page)) !== rev) fault = `the run moved ${(await revision(page)) - rev} steps, and no move was made`;
@@ -705,11 +714,29 @@ export function keepsPress(): void {
           w.__again = false;
           if (!late) w.__pressedAt = { x, y, t };
         }
+        if (type === "pointerdown" || type === "click") {
+          const on = (e.target as Element).closest?.("[data-action-key], [data-card-uid], [data-control], [data-takes-clicks], [data-region]"), name = on?.getAttributeNames().find((a) => /^data-(action-key|card-uid|control|takes-clicks|region)$/.test(a));
+          const { clientX: x, clientY: y } = e as MouseEvent;
+          w.__presses = [...(w.__presses ?? []).slice(-11), `${type === "click" ? "click" : "press"} ${Math.round(e.timeStamp)} ms at ${Math.round(x)},${Math.round(y)}${name === undefined ? "" : ` on ${name.slice(5)}=${on!.getAttribute(name)}`}${late ? " (kept from it)" : ""}`];
+        }
         if (late) e.stopImmediatePropagation(), e.preventDefault();
       },
       { capture: true, passive: false },
     );
 }
+
+/** The last presses a page had, and the last moves in the run it keeps, for whoever looks into why it stopped. */
+export const lastOf = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const kept = Object.values(localStorage).flatMap((v): string[] => {
+      try {
+        return (JSON.parse(v) as { undo?: { keys?: string[] } }).undo?.keys?.slice(-4) ?? [];
+      } catch {
+        return [];
+      }
+    });
+    return `its last presses: ${((window as unknown as Win).__presses ?? []).join(", ") || "none"}; the last moves of the run it keeps: ${kept.join(", ") || "none"}`;
+  });
 
 /** The place pressed last, pressed again at once, as the second half of a double click or of two quick taps; returns how long after the first the page had it, ms, and whether that was soon enough to be one. */
 export async function pressAgain(at: Hands): Promise<{ readonly gap: number; readonly came: boolean }> {
@@ -765,4 +792,66 @@ export async function putDown(at: Hands): Promise<void> {
     }
     await wait(at, 400);
   }
+}
+
+/** Every piece of writing in sight but what only passes (a caption, a number that flies). Self-contained: run in the page. */
+function wordsRead(): string[] {
+  return [...document.body.querySelectorAll<HTMLElement>("*")].flatMap((el) => {
+    const own = [...el.childNodes].flatMap((k) => (k.nodeType === 3 ? [k.nodeValue ?? ""] : [])).join(" ").trim().replace(/\s+/g, " ");
+    if (own === "" || el.closest('style, script, [data-fx], [data-region="captions"], [data-drag-ghost]') !== null) return [];
+    const r = el.getBoundingClientRect();
+    return r.width < 1 || r.height < 1 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? [] : [own];
+  });
+}
+
+/** What stands in `a` more often than in `b`. */
+export function moreIn(a: readonly string[], b: readonly string[]): string[] {
+  const left = new Map<string, number>();
+  for (const x of b) left.set(x, (left.get(x) ?? 0) + 1);
+  return a.filter((x) => {
+    const n = left.get(x) ?? 0;
+    left.set(x, n - 1);
+    return n <= 0;
+  });
+}
+
+/**
+ * A press ended a turn or led to another page, and the mouse stays where it pressed: whatever has come to lie there now was
+ * pointed at by nobody. The page as it stands, and as it stands once the mouse is off it: whatever is otherwise in the two
+ * and comes of the mouse, in words. Leaves the mouse off everything.
+ */
+export async function leftThere(at: Hands): Promise<Pick<Told, "looks" | "before">> {
+  type Read = { readonly things: Thing[]; readonly words: string[]; readonly open: Open };
+  const read = async (): Promise<Read> => ({ things: await at.page.evaluate(thingsRead), words: await at.page.evaluate(wordsRead), open: await openNow(at.page) });
+  const alike = (a: Read, b: Read): boolean => standsOtherwise(a.things, b.things).length === 0 && moreIn(a.words, b.words).length === 0 && moreIn(b.words, a.words).length === 0;
+  const settled = async (): Promise<Read> => {
+    // Longer than a thing pointed at takes to answer.
+    await wait(at, 450);
+    let last = await read();
+    for (const end = performance.now() + 2500; performance.now() < end; ) {
+      await wait(at, 150);
+      const now = await read();
+      if (alike(last, now)) return now;
+      last = now;
+    }
+    return last;
+  };
+  const lies = await at.page.evaluate(() => (window as unknown as Win).__pressedAt ?? null);
+  const rests = await settled(), before = await at.page.screenshot({ type: "jpeg", quality: 60 }).catch(() => null);
+  await away(at);
+  const off = await settled();
+  if (alike(rests, off) && openWords(rests.open) === openWords(off.open)) return { looks: [], before };
+  // What only passed meanwhile (a part's own sign as the fight begins) is not there again once the mouse is back.
+  if (lies !== null) await at.page.mouse.move(lies.x, lies.y, { steps: 2 });
+  const back = lies === null ? rests : await settled();
+  await away(at);
+  const said = (xs: readonly string[]): string => xs.slice(0, 5).map((x) => `"${x.slice(0, 40)}"`).join(", ");
+  const both = (a: readonly string[], b: readonly string[]): string[] => a.filter((x) => b.includes(x));
+  const only = both(moreIn(rests.words, off.words), moreIn(back.words, off.words)), gone = both(moreIn(off.words, rests.words), moreIn(off.words, back.words));
+  const looks = [
+    ...(openWords(rests.open) === openWords(off.open) ? [] : [`${openWords(rests.open)} lay open, and with the mouse off it ${openWords(off.open)}`]),
+    ...(only.length + gone.length === 0 ? [] : [`the page said ${said(only) || "less"}, and with the mouse off it ${said(gone) || "no such thing"}`]),
+    ...both(standsOtherwise(rests.things, off.things), standsOtherwise(back.things, off.things)).slice(0, 6),
+  ];
+  return { looks, before };
 }
