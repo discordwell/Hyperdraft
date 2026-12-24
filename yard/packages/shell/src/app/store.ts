@@ -502,8 +502,8 @@ export class Store<G extends GameShape> {
   }
 
   private asOneNow = false;
-  /** Several moves the page is told of once, at their end: none between is drawn, or turned to (app/turn.ts). */
-  private asOne(moves: () => void): void {
+  /** Moves the page is told nothing of by themselves: whoever makes them tells it at their end. */
+  private untold(moves: () => void): void {
     const outer = this.asOneNow;
     this.asOneNow = true;
     try {
@@ -511,6 +511,11 @@ export class Store<G extends GameShape> {
     } finally {
       this.asOneNow = outer;
     }
+  }
+
+  /** Several moves the page is told of once, at their end: none between is drawn, or turned to (app/turn.ts). */
+  private asOne(moves: () => void): void {
+    this.untold(moves);
     this.emit();
   }
 
@@ -1152,7 +1157,9 @@ export class Store<G extends GameShape> {
     this.back = true;
     this.peeked = null;
     if (this.wayOpen !== null) this.wayOpen = { ...this.wayOpen, list: this.listed(s) };
-    this.replayer.reset(s.view());
+    // A replay that still runs ends here, and the page hears of it with the rest. Regression (2026-12-24): told of it before the
+    // jump was counted, the page took UNDO just after the map had come for a step from the map on, and turned it away so.
+    this.untold(() => this.replayer.reset(s.view()));
     this.inertUntil = 0;
     this.show(s.obs());
     // Nothing changed by a step of the game just now: numbers stand (ui/count.ts).
