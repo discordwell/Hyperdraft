@@ -4,8 +4,9 @@
 
 import type { Intro } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { drawIntro } from "./story-page.tsx";
 
 const intro = game.content.intro;
 if (intro === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
 
-export const INTRO: Intro = intro;
+export const INTRO: Intro = { ...intro, draw: drawIntro(intro) };
