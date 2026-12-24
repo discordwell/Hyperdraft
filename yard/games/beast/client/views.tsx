@@ -47,7 +47,7 @@ import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { SCENE_IN_MS, SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { SCENE_IN_MS, SCENE_ROWS, SceneFoot, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -174,7 +174,7 @@ export function usePurseWaits(m: Model): boolean {
  * Regression (the G2 verifier, 2026-12-17; LN294): the money stood on the bar's right, and the deck drawer, which opens
  * on the page's right, covered it at every size. The fight bar keeps it on its left too.
  */
-function Bar(props: Dressed) {
+function Bar(props: Dressed & { /** One of a won run's last pictures plays (`Ending`). */ readonly film?: boolean }) {
   const o = pageObs(props.model);
   if (o === null) return null;
   return (
@@ -199,7 +199,7 @@ function LastCorner(props: Dressed) {
   );
 }
 
-function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
+function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly film?: boolean }) {
   const { o } = props;
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
@@ -213,6 +213,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       act={chapterAct(props.model)}
       size={props.box.size}
       live={false}
+      film={props.film === true}
       plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null }}
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
@@ -1632,7 +1633,9 @@ function Ending(props: Dressed) {
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
-  // The foot's left end stands clear of his money and his deck.
+  // The foot's left end stands clear of his money and his deck. Under the pictures of a won run it is the one of the films
+  // between the acts, SKIP and all, and none of that stands there (as asked, 2026-12-24).
+  const film = won && !last;
   const { deck } = corners(props.box.size), clear = phone ? 0 : deck.x + deck.w + 20 - rect.x - 16;
   // Under the deals and under the tape the ways on have the window's whole width, and stand in one row.
   const inRow = under || footed > 0;
@@ -1661,7 +1664,16 @@ function Ending(props: Dressed) {
     </span>
   );
   const onWall = wall === null ? null : <WallLine text={wall} size={wallPx} lit={lit} row={won} />;
-  const foot = (
+  const goesOn = (
+    <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? MAIN_FACE : aside) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+      CONTINUE
+    </TipButton>
+  );
+  const foot = film ? (
+    <SceneFoot n={n} of={pages.length} onSkip={() => props.send({ kind: "local", msg: { t: "scene", to: pages.length - 1 } })}>
+      {goesOn}
+    </SceneFoot>
+  ) : (
     <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12, paddingLeft: clear }}>
       {last && under ? null : last ? (
         <>
@@ -1689,11 +1701,9 @@ function Ending(props: Dressed) {
               <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
             ))}
           </span>
-          <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
-            <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? MAIN_FACE : aside) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
-              CONTINUE
-            </TipButton>
-            {!won && again}
+          <span key="on" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+            {goesOn}
+            {again}
           </span>
         </>
       )}
@@ -1701,7 +1711,7 @@ function Ending(props: Dressed) {
   );
   return (
     <div data-region="ending" {...(tape === null ? {} : { "data-tape-line": "" })} style={{ position: "absolute", inset: 0 }}>
-      <Bar {...props} dress={woundBack(props.dress, tape)} />
+      <Bar {...props} dress={woundBack(props.dress, tape)} film={film} />
       {tape !== null ? (
         <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : endingFoot(rows))} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
           <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 26px 24px", zIndex: asked ? 4 : 1 }}>

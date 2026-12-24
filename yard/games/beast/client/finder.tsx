@@ -215,6 +215,8 @@ export function Finder(props: {
   readonly size: { readonly w: number; readonly h: number };
   /** The red light: on while he fights. */
   readonly live: boolean;
+  /** A film plays down to the picture's foot: his money, his deck and the way through the act are not under it. */
+  readonly film?: boolean;
   /** His camera is off for a moment (filming.tsx): the light is out and the angles are gone. */
   readonly off?: boolean;
   readonly plate: PlateModel;
@@ -255,11 +257,13 @@ export function Finder(props: {
         <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
         {props.held}
       </div>
-      <span style={{ pointerEvents: "auto" }}>
-        <TapeCounter {...props.money} rect={place.money} />
-        <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
-      </span>
-      {bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
+      {props.film !== true && (
+        <span style={{ pointerEvents: "auto" }}>
+          <TapeCounter {...props.money} rect={place.money} />
+          <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
+        </span>
+      )}
+      {props.film !== true && bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
     </div>
   );
 }
