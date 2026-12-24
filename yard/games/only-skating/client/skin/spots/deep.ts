@@ -77,6 +77,12 @@ const set: SpotSet = {
     const lies = k.pin(.17, k.hero.y+.004, 2.9), pile = k.part(lies); loft(pile, SAND, [[-10, 170, 70, 0], [14, 146, 62, 2], [44, 96, 44, 5], [70, 42, 22, 8], [80, 6, 6, 9]], 1, .045, 0, 10); pile.visible = false;
     const dust = shine(lies, 620, 360, [0, 40, 60], [.86, .7, .42], 's=pow(max(0.,1.-length(q)),1.3)*(.5+1.5*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.05,-time*.09)).g-.2));', clock); dust.renderOrder = 7; dust.visible = false;
 
+    // ---- what a landing does to the place, by how deep she comes up from: tiles off the wall, and the dust of the floor ----
+    const TILES = 72, his = k.perches[0] ?? { x: .85, y: .66 }, shed = k.pin(his.x-.03, .4, 1.7), chip = new T.InstancedMesh(new T.BoxGeometry(11, 11, 3), plain(0x4f8d9e), TILES);
+    const flies = Array.from({ length: TILES }, () => ({ x: (r()-.5)*520, y: (r()-.35)*190, vx: (r()-.5)*420, vy: 120+r()*300, turn: 4+r()*9, late: r()*.12 }));
+    shed.add(chip); chip.visible = false; chip.frustumCulled = false;
+    const under = k.pin(his.x, his.y+.01, 2.7), ring = shine(under, 900, 420, [0, 30, 40], [.9, .78, .52], 's=pow(max(0.,1.-length(q)),1.2)*(.45+1.6*(texture2D(smog,st*vec2(.7,.4)+vec2(-time*.04,-time*.11)).g-.2));', clock); ring.renderOrder = 7; ring.visible = false;
+
     // ---- the light: the lamp on her mark, the day coming down, and the dark ----
     const lamp = shine(street, 330, 230, [across(.362)*.52, low+RISE/2-10, NEAR+14], [1, .78, .42], 's=.62*pow(max(0.,1.-length(q*vec2(1.,1.05))),1.25);', clock); lamp.renderOrder = 7;
     const day = shine(street, 900, 640, [40, 150, 300], [.92, .86, .6], CONE(.2, .66, .34), clock);
@@ -86,22 +92,32 @@ const set: SpotSet = {
     }));
     dark.frustumCulled = false; dark.renderOrder = 5; street.add(dark);
 
-    /** Where she is on the way down and where she is going, and the cart: how far through its tipping it is. */
-    const deep = { at: 0, goal: 0, time: -1 };
+    /** Where she is on the way down and where she is going, how deep she last came up from, and the day a landing lets in. */
+    const deep = { at: 0, goal: 0, from: 0, lit: 0, time: -1 };
     const stand = (): void => {
       const n = Math.min(deep.at, BUILT-1);
       well.position.set(0, n*RISE, -n*TREAD);
       steps.forEach(({ g }, i) => { g.visible = i<n+1.001 && i>n-SEEN; });
       const gone = 1-.8**deep.at;
-      dark.material.uniforms['deep']!.value = gone; day.material.uniforms['push']!.value = .35+1.1*gone; day.scale.x = 1-.62*gone; lamp.material.uniforms['push']!.value = .55+.75*gone;
+      dark.material.uniforms['deep']!.value = gone; day.material.uniforms['push']!.value = .35+1.1*gone+deep.lit; day.scale.x = 1-.62*gone; lamp.material.uniforms['push']!.value = .55+.75*gone;
       if (deep.goal+1>BUILT) rewrite(deep.goal+1);
     };
-    const swing = { by: 0 };
+    const swing = { by: 0 }, put = new T.Object3D();
     stand();
     const over = (t: number, a: number, b: number): number => { const s = Math.min(1, Math.max(0, (t-a)/(b-a))); return s*s*(3-2*s); };
     return {
       play: {
-        deep: (at) => { deep.goal = Math.round(downFrom(Math.min(at, .999))); if (deep.time <= 0) { deep.at = deep.goal; stand(); } },
+        deep: (at) => {
+          const goal = Math.round(downFrom(Math.min(at, .999)));
+          deep.from = goal > deep.goal ? 0 : Math.max(deep.from, deep.goal); deep.goal = goal; if (deep.time <= 0) { deep.at = deep.goal; stand(); } },
+        boom: (t) => {
+          const by = Math.min(5, deep.from), on = by > 0 && t > 0 && t < 1; chip.visible = ring.visible = on; deep.lit = on ? .5*by*(1-t)**2 : 0; stand();
+          if (!on) return;
+          ring.material.uniforms['push']!.value = (.3+.28*by)*over(t, 0, .06)*(1-over(t, .2, 1)); ring.scale.setScalar((.4+.2*by)*(.45+.75*Math.sqrt(t)));
+          swing.by = .05*by*(1-t); chip.count = Math.min(TILES, by*15);
+          flies.slice(0, chip.count).forEach((f, i) => { const s = Math.max(0, t*1.1-f.late); put.position.set(f.x+f.vx*s*(.6+.12*by), f.y+f.vy*s-900*s*s, 30+i%7*9); put.rotation.set(f.turn*s, f.turn*s*.7, i); put.scale.setScalar(s === 0 ? 0 : .6+(i%5)*.16); put.updateMatrix(); chip.setMatrixAt(i, put.matrix); });
+          chip.instanceMatrix.needsUpdate = true;
+        },
         // It goes over, it is on her, and it comes level again; what it brought lies there till her next turn.
         cart: (t) => {
           const big = Math.min(4, 1+deep.goal*.7), n = Math.sqrt(big);

@@ -54,6 +54,20 @@ describe("a landing played back", () => {
     expect(p.hit).toBeGreaterThanOrEqual(1000);
   });
 
+  it("comes up a deep place one step after another, adds the whole landing once more at each, and is there on the number that hits", () => {
+    for (const n of [1, 2, 4, 30]) {
+      const once = landing(4), deals = once.deals * n;
+      const p = playbackOf({ ...once, deals, items: n === 1 ? [] : [{ what: "place", n, words: "" }] } as unknown as Landing);
+      const up = p.steps.flatMap((s) => (s.mark === undefined ? [] : [s.mark]));
+      expect(p.steps.length - up.length, "her own tricks first").toBe(4);
+      expect(once.deals + up.reduce((sum, m) => sum + m.adds, 0)).toBe(deals);
+      if (n > 1) expect(up.at(-1)).toMatchObject({ on: 1, sum: deals });
+      expect(up.map((m) => m.on)).toEqual(up.map((_, i) => up.length - i));
+      expect(p.counted - playbackOf(once).counted, `${n} steps`).toBeLessThanOrEqual(960);
+      expect(stepAt(p, p.sum)).toBeNull();
+    }
+  });
+
   it("is bigger for a bigger landing", () => {
     expect(forceOf(5)).toBe(0);
     for (const [less, more] of [[12, 40], [40, 120], [120, 390]] as const) expect(forceOf(more)).toBeGreaterThan(forceOf(less) + 0.1);

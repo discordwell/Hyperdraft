@@ -185,7 +185,7 @@ export const SPOTS = {
   // The Deep End itself, the sand carts tipping into it. No ring: on his white floor it is black, and reads as the first of her marks.
   pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["marks", "sand1", "sand2"] },
   // The same pool, and there is more of it: its wall goes down in steps, and his cart hangs over her.
-  deep: { in: "deep-end", fights: ["a3-deep"], rides: "the coping of one step after another", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["deep", "cart"] },
+  deep: { in: "deep-end", fights: ["a3-deep"], rides: "the coping of one step after another", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: null, moves: ["deep", "cart", "boom"] },
 } as const satisfies Readonly<Record<string, Spot>>;
 
 export type SpotId = keyof typeof SPOTS;
