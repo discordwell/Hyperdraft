@@ -1,7 +1,8 @@
 /**
  * Paints what the game's door shows into frontend/public/minecraft/door: the empty land by day, at dusk and at night, in a wide window and on a
  * phone, and whoever leads a deck as they stand in that light, large and small. The land by day also stands on the table until the browser has
- * built and lit its own; ../land.webp is that one for a wide window in a smaller picture, which is there at once.
+ * built and lit its own; ../land.webp is that one for a wide window in a smaller picture, which is there at once. land-far.webp and
+ * land-far-phone.webp, beside the game's code and part of it, are the land in large blocks, for the moment before.
  *   node scripts/minecraft-art/door.mjs [land|leaders]      (NODE_PATH: where `playwright` is found)
  */
 import { createServer } from 'node:http';
@@ -64,9 +65,9 @@ const open = async (deviceScaleFactor) => {
   await tab.waitForFunction(() => window.leader);
   return tab;
 };
-const keep = (name, url) => {
+const keep = (name, url, to = out) => {
   const bytes = Buffer.from(url.split(',')[1], 'base64');
-  writeFileSync(join(out, `${name}.webp`), bytes);
+  writeFileSync(join(to, `${name}.webp`), bytes);
   console.log(name, `${Math.round(bytes.length / 1000)} kB`);
 };
 
@@ -84,6 +85,7 @@ if (only !== 'leaders') for (const [which, fine] of Object.entries(LAND)) for (c
   }, [png, wide, quality]);
   keep(`land${which === 'phone' ? '-phone' : ''}-${hour}`, await taken(w * fine, 0.35));
   if (which === 'desk' && hour === 'day') keep('../land', await taken(1575, 0.62));
+  if (hour === 'day') keep(`land-far${which === 'phone' ? '-phone' : ''}`, await taken(which === 'phone' ? 64 : 105, 0.4), join(scene, '..')); // about 1 kB, it goes into the code
   await tab.close();
 }
 if (only !== 'land') {

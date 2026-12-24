@@ -23,7 +23,7 @@ export function ahead(addresses: readonly string[]): void {
     asked.add(address);
     void (async () => {
       try {
-        const answer = await fetch(address);
+        const answer = await fetch(address, { priority: 'low' }); // what stands on the page goes before it
         if (!answer.ok) throw new Error(String(answer.status));
         const image = new Image();
         image.src = URL.createObjectURL(await answer.blob());
