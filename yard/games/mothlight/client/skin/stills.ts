@@ -95,7 +95,8 @@ export function drawStill(id: string, canvas: HTMLCanvasElement) {
     fray.cue([{ beat: "hit", who: "foe", amount: 24, blocked: false, by: null }], 170, 220, false);
   }
   once();
-  if (!place) return canvas.toDataURL("image/webp", 0.82);
+  // The story's first picture is what the run waits for on a slow line: at this it is two thirds of the weight and looks the same (2026-12-24).
+  if (!place) return canvas.toDataURL("image/webp", id === "cover" ? 0.82 : 0.72);
   // The pieces it is made of come with the first picture, and stand in the second. The right of it is what the answers' boards lie on in the game, and is left out.
   once();
   const small = document.createElement("canvas");

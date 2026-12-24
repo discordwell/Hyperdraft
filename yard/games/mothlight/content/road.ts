@@ -7,8 +7,8 @@ import { enemies, fights } from "./coasts.ts";
 // ---- the chart ---------------------------------------------------------------------------------------------------
 
 const ROWS = 9;
-/** The first row a fight of the act's heavier half may stand on: the first few find a run with ten weak cards. */
-const HEAVY_FROM = 3;
+/** The first row, by act, a fight of its heavier half may stand on: the first few find a run with ten weak cards, in Act 1 the first five (2026-12-24). */
+const HEAVY_FROM: Readonly<Record<ActNo, number>> = { 1: 5, 2: 3, 3: 3, 4: 3 };
 
 const weight = (kase: (typeof fights)[number]): number =>
   kase.enemies.reduce((sum, slot) => { const foe = enemies.find(enemy => enemy.id === slot.enemy)!; return sum + (foe.hardBaseHp ?? foe.hp); }, 0);
@@ -16,7 +16,7 @@ const weight = (kase: (typeof fights)[number]): number =>
 /** The heavier half of each act's ordinary fights, by the health that waits there. */
 const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3] as ActNo[]).flatMap(act => {
   const plain = fights.filter(kase => kase.act === act && kase.tier === "normal").sort((a, b) => weight(a) - weight(b));
-  return plain.slice(Math.ceil(plain.length / 2)).map(kase => [kase.id, HEAVY_FROM] as const);
+  return plain.slice(Math.ceil(plain.length / 2)).map(kase => [kase.id, HEAVY_FROM[act]] as const);
 }));
 
 /**
