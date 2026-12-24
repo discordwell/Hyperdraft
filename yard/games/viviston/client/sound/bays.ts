@@ -7,7 +7,6 @@ import type { Drawn } from "./flesh.ts";
 import { grains, gust, hit, inside, moan, stretch, thud, wet } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
 import { line } from "./kit.ts";
-import type { People } from "../peoples.ts";
 import { OPENS, SHUTS } from "../../look/doors.ts";
 import { bolts, engine, flurry, grind, near, shutters, sings, skin, tock, tone } from "./them.ts";
 
@@ -202,6 +201,3 @@ export const HOLD = {
     },
   },
 } as const satisfies Record<string, Drawn>;
-/** Whose the machine is (`machineOf` in look/pieces.ts): one of theirs, or her own. */
-export type Make = People | "own";
-export const bayOf = (whose: Make): keyof typeof HOLD => `bay.${whose}`;

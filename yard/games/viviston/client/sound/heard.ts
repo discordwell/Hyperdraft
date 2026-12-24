@@ -11,7 +11,7 @@ import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { NEW_LOOK } from "../weapons.ts";
 import type { Sound } from "./sounds.ts";
-import { CUT } from "./page.ts";
+import { AT } from "./numbers.ts";
 import { needs } from "./sounds.ts";
 import { varied } from "./varied.ts";
 
@@ -49,7 +49,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "days": {
       if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
       // After a journey each is heard as it is seen to go out (`look/city/burns.ts`): somebody sings, and is cut off as it is dark.
-      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * CUT) * quick() }));
+      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - 1000 * AT.cut) * quick() }));
       return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     }
     case "relit": return before === null || last === null || there === 0 ? [] : sailing(before.lights, last.lights, last.day - before.day).lit.slice(0, MOST).map((at): Ask => ({ sound: "lights.on", after: at * quick() }));
