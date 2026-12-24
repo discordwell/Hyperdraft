@@ -742,9 +742,9 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.flat,
-      name: "Stands up again",
+      name: "Stands up",
       kind: "term",
-      forms: ["stands? up again"],
+      forms: ["stands? up(?: again)?"],
       short: "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
       page: ["Ring Wall does this too. It stands up with only the health it gains then, and until then no card counts it."],
       rules: ["course.wall-flat", "course.count"],

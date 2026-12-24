@@ -143,7 +143,7 @@ describe("the faces at stone", () => {
     ["counting", "Every fourth card you lay after it activates twice. Also a Cairn."],
     ["throughstone", "Wall 10, +5 each turn. Also a Cairn."],
     ["claimcairn", "Dig 2 each turn, from any block. Also a Cairn."],
-    ["turf", "Wall 5, +5 each turn. Broken, it stands up again. Hits with cards beside it, losing half its health."],
+    ["turf", "Wall 5, +5 each turn. Broken, it stands up. Hits with cards beside it, losing half its health."],
     ["hurdle", "Wall 7, +5 each turn. Blinds attackers. Hits with cards beside it, losing half its health."],
     ["staggered", "Each wall gains the health of the wall before it, and 5 more."],
     ["isthatall", "This turn, your walls gain the health that hits would take from them."],

@@ -103,7 +103,7 @@ export const words: GameWords = {
     // so each face holds its numbers in the words a card holds (`cards.words`).
     "each turn": "It stays on its block for the rest of the fight and activates every turn.",
     Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each turn after that.",
-    "stands up again": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
+    "stands up": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
     // A4 r2 (2026-12-18; LN449, LN456): what Temper counts is said here, in the game's own sentence (course/ops/edges.ts),
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,

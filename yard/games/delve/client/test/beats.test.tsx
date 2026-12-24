@@ -11,6 +11,7 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import type { Laid as LaidCue } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
+import { edit } from "../../test/helpers/course-fixture.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
@@ -267,6 +268,22 @@ describe("delve's cue table", () => {
     const attacks = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.at.includes(HERO)), hits = laid.flatMap((c) => beatsOf(c, "hit")).filter((b) => b.who === HERO);
     expect(attacks.map((b) => b.who)).toEqual(f.foes.map(foeFigure));
     expect(hits.map((b) => [b.amount, b.blocked])).toEqual(Array.from({ length: attacks.reduce((n, b) => n + b.hits, 0) }, () => [0, false]));
+  });
+
+  // 2026-12-24 (Throw It a Bone): the same, for a blow that lands on another foe: nothing of it is hers, and each ends on whom it strikes.
+  it("a foe she threw a bone strikes the front foe, hit for hit, in his turn and as he snaps", () => {
+    for (const [row, opens] of [[[null, null], "Tear"], [["sledge"], "Howl"]] as const) {
+      const f = foeFight([{ key: "noonman", hp: 400, full: 400 }, { key: "wolf", hp: 400, full: 400, move: opens }], row, { meadow: true });
+      const s = edit(f.s, (es) => void Object.assign(es.enc.mech!["noise"]!, { bone: 1, came: [{ uid: f.foes[1], level: 1 }] }), game), [front, wolf] = f.foes.map(foeFigure);
+      const o = observe(game, s), r = step(game, s, { t: "endTurn", payload: f.payload });
+      if (!r.ok) throw new Error("the row was refused");
+      const after = observe(game, r.state), laid = layOut({ inner: playerView(s), row: [], fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
+      const his = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === wolf && b.hits > 0), hers = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === HERO);
+      expect(his.map((b) => [b.at, b.hits]), opens).toEqual([[[front], opens === "Tear" ? 2 : 1]]);
+      // Hers are the Sledgehammer's two, and his is none of them.
+      expect(hers.map((b) => b.hits), opens).toEqual(opens === "Tear" ? [] : [2]);
+      expect(laid.flatMap((c) => beatsOf(c, "hit")).filter((b) => b.who === front).length, opens).toBe(2);
+    }
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole

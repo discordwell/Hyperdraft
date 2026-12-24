@@ -203,7 +203,7 @@ describe("the terms delve draws", () => {
   // word is a term wherever the card's words stand.
   it("marks each family word a card says, in every card's words and on every page that draws them", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
-      [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up again/, "stands-up-again"],
+      [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up\./, "stands-up-again"],
       [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bbeside walls\b/, "beside-walls"], [/\bbehind your walls\b/, "behind-your-walls"], [/\blevels?\b/, "level"],
       [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with cards beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"], [/\bdifferent status\b/, "statuses"],
     ];

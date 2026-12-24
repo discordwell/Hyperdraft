@@ -15,8 +15,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Row, Thing } from "../../test/helpers/foe-fight.ts";
+import { edit } from "../../test/helpers/course-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { rowFace } from "../course.tsx";
+import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import { pressCard } from "../fight.tsx";
 import { heldPlaces } from "../held-places.tsx";
@@ -247,6 +249,41 @@ describe("Runaway Cart in the air", () => {
       const m = modelOf(s), rolls = r.log.flatMap(flat).find((e) => e.e === "mech" && (e.ev === "rolled" || e.ev === "rolledOff"))!;
       expect([...rolledBy({ ...m, view: engine.fold(m.view!, rolls) })]).toEqual([[on[at], goes]]);
     }
+  });
+});
+
+describe("Throw It a Bone in the air", () => {
+  const words = (html: string) => html.replace(/&#x27;/g, "'");
+
+  it("over a block shows whom it wakes, that he comes in behind the others, and what he hits the front foe for", () => {
+    const { s, hand: [bone] } = turn([null, "pick"], [{ kind: "bone", tier: 2 }], { sleeps: true, lit: true });
+    expect(held(s, bone!).idle.size).toBe(0);
+    const him = engine.observe(s).inner.screen, sleeper = him.view === "encounter" ? (him.mech!["noise"] as unknown as { next: { hit: number } }).next : null;
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, bone!), over = words(page(s, form, bone!, 0));
+      expect([none.includes("data-den-wakes"), over.includes("data-den-wakes")], form).toEqual([false, true]);
+      expect(over, form).toContain(`comes in behind the others as the Work ends, and hits the front foe for ${2 * sleeper!.hit} from next turn.`);
+      expect([none.includes("data-after-awaits"), over.includes("data-after-awaits")], form).toEqual([false, form === "desk"]);
+      expect(over, form).toMatch(new RegExp(`From next turn on the [A-Z][A-Za-z ]+ hits it for ${2 * sleeper!.hit}\\.`));
+    }
+  });
+
+  it("has quiet frames where nothing sleeps, and says so", () => {
+    const { s, hand: [bone] } = turn([null, "pick"], ["bone"]);
+    expect([...held(s, bone!).idle.keys()]).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(page(s, "desk", bone!, 0)).toContain("Nothing sleeps here.");
+  });
+
+  it("turns who is up already: his move is for the front foe, and nothing of it is told of Wren", () => {
+    const up = turn([], [], { sleeps: true, lit: true, before: (es) => void Object.assign(es.enc.mech!["noise"]!, { owed: 1, sends: "delve_noonman" }) }), woken = go(up.s, KEY.work);
+    const hers = woken.inner.screen.screen === "encounter" ? woken.inner.screen.enc.enemies : [];
+    expect(hers.length).toBe(2);
+    const on = { ...woken, inner: edit(woken.inner, (es) => void Object.assign(es.enc.mech!["noise"]!, { bone: 2 }), game) }, him = hers[0]!.uid as unknown as number, front = hers[1]!.uid as unknown as number;
+    const [before, after] = [woken, on].map((s) => engine.observe(s));
+    expect(after!.turn!.after.hero.hits).toBeLessThan(before!.turn!.after.hero.hits);
+    expect(after!.turn!.after.foes.find((f) => f.uid === front)!.bones?.length).toBeGreaterThan(0);
+    expect(after!.turn!.after.foes.find((f) => f.uid === him)!.bones).toBeUndefined();
+    for (const form of ["desk", "phone"] as const) expect([page(woken, form, null), page(on, form, null)].map((html) => [html.includes("hits the front foe"), html.includes("Who you threw a bone hits it")]), form).toEqual([[false, false], [true, true]]);
   });
 });
 
