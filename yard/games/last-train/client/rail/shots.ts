@@ -79,7 +79,7 @@ function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => P
     for (let i = 0; i < 1 + n; i++) {
       const a = turn + (i - n / 2) * 0.7;
       const d = (20 + (60 + 16 * n) * out(u)) * k;
-      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), i % 2 === 1 ? DRAW.lamp : kind === "slag" || kind === "ice" ? DRAW.white : DRAW.steel, 2.5 * k);
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), kind === "ice" ? DRAW.white : i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
     }
   });
 }
@@ -93,7 +93,7 @@ export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: 
   if (o.flashed !== true) marks.add(leavesAt - 20, leavesAt + MOUTH_MS, (pen, t) => {
     const a = o.from();
     const u = over(t, leavesAt - 20, MOUTH_MS + 20);
-    pen.at(a.x, a.y, 0, k * (1 - 0.55 * u)).poly(star(17 + 5 * size, 0.42, 7, 0.3), DRAW.lamp, line);
+    pen.at(a.x, a.y, 0, k * (1 - 0.55 * u)).poly(star(17 + 5 * size, 0.42, 7, 0.3), kind === "ice" ? DRAW.white : DRAW.lamp, line);
   });
   marks.add(leavesAt, lands + RUNS_IN_MS, (pen, t) => {
     const [a, b] = [o.from(), o.to()];
