@@ -293,15 +293,16 @@ export const sorryGun = part({
   },
 });
 
-/** What it hits with: more by half of a container, wreck or missile it holds, once it has grown that way. */
-const lance = (c: C, a: Hand, n: { readonly x: number; readonly half: number }): number => n.x + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
+/** What it hits with where so many hands are on the ship: more by half of a container, wreck or missile it holds, once it has grown that way. */
+const lance = (c: C, a: Hand, n: { readonly x: number; readonly more: number; readonly half: number }, on: number): number => n.x + n.more * on + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
 export const looseOne = part({
-  id: "looseOne", name: "Second Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { x: 2, half: 2 },
-  text: "Each time another hand grabs a ship, this one hits that ship for {x}.",
-  job: "moves when the others do",
-  on: { otherGrab: (c, a, n, _b, id) => { const f = c.foe(id); if (f && !a.limp) c.hurt(f, lance(c, a, n), a); } },
+  id: "looseOne", name: "Second Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { x: 2, more: 2, half: 2 },
+  // Harder for each hand on that ship, where every grab was the same small hit: hands belong on one ship (asked for so, 2026-12-24).
+  text: "Each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
+  job: "moves when the others do, and hardest where they gather",
+  on: { otherGrab: (c, a, n, b, id) => { const f = c.foe(id); if (f && !a.limp) c.hurt(f, lance(c, a, n, c.holders(id).filter((h) => h.id !== b.id).length), a); } },
   own: { name: "Half Release", grip: 4, text: "It hits harder by half the number of a container, wreck or missile it holds." },
-  metal: { name: "Answers Blows", grip: 4, text: "So it does each time a ship strikes: that ship.", on: { foeFires: (c, a, n, f) => { if (!a.limp) c.hurt(f, lance(c, a, n), a); } } },
+  metal: { name: "Answers Blows", grip: 4, text: "So it does each time a ship strikes: that ship.", on: { foeFires: (c, a, n, f) => { if (!a.limp) c.hurt(f, lance(c, a, n, c.holders(f.id).length), a); } } },
 });
 
 /** The largest of what a foe fires this turn; of equals the first. */

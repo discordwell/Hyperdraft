@@ -137,9 +137,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "From there too, for the grip that hand had left.",
   },
   looseOne: {
-    as: "It need not hold anything itself, but it must not have let go this turn. A grab of its own does nothing.",
+    as: "It need not hold anything itself, but it must not have let go this turn. If it is on that ship, it is one of the hands there. A grab of its own does nothing.",
     own: "Rounded down. What it holds stays in the hand, as large as it was.",
-    metal: "Before that blow lands, and again before each further one. If the ship breaks by it, the blow does not come.",
+    metal: "Before that blow lands, and again before each further one: harder for each hand on that ship then. If the ship breaks by it, the blow does not come.",
   },
   kettleLid: {
     as: "Its largest blow of this turn. Of two that are equal, the first. A ship with one blow does not strike. The others come.",

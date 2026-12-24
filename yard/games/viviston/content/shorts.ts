@@ -53,7 +53,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   lastGasp: "At grip {last} it holds with {x}",
   letterbox: { as: "Once a fight it grabs a blow", own: "Grabs all of a ship's blows, once" },
   longNose: "Throws at once, {more} harder",
-  looseOne: "Hits any ship others grab, for {x}",
+  looseOne: "Hits any grabbed ship, +{more} a hand",
   midwife: "A wound it closes becomes a hand",
   milkTeeth: "Slipping brings {fingers:word} Fingers",
   mother: "On a hand: {x:times} its grip",
