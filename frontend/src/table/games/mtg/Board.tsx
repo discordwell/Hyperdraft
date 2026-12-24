@@ -12,7 +12,7 @@ import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
-import { Aims, Asked, Buried, OUT, Undone, Uses, buriedIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Loose, OUT, Undone, Uses, buriedIn, awayIn, comesToNothing, drawn, lifeSays, marksSay, speedSays, throughSays, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard, useLoose } from '../../magic';
 import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
@@ -86,7 +86,7 @@ function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | nul
   if (fight?.result) for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
   for (const [, to, n] of struck) at(to).hurt = Math.max(0, at(to).hurt - n);
   for (const id of [...(fight?.result?.dies ?? []), ...fallen]) at(id).dies = true;
-  if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
+  if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') Object.assign(at(id), { dies: true, away: awayIn(then, id, fate) });
   // A land that fights and is struck down is a land again; one that only lies down does that as the turn ends.
   if (then?.turn === board.turn) for (const id of laidDown(board, then!)) at(id).dies = true;
   return falls;
@@ -246,7 +246,7 @@ const treesOf = (dyes: Dye[]): Dye[][] => (dyes.length > 2 ? [[dyes[0]], dyes.sl
 /** A side's lands: blossoms on the tree of their colour. One that gives two colours goes where fewer hang. */
 function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   const play = usePlay<MagicBoard>(), { zone, card, preview } = play;
-  const lands = zone(`${who}.lands`), trees = treesOf(dyes), then = preview?.board as MagicBoard | undefined;
+  const lands = zone(`${who}.lands`), trees = treesOf(dyes), then = preview?.board as MagicBoard | undefined, loose = useLoose(who).length;
   const hung: { id: string; ghost: boolean }[][] = trees.map(() => []);
   for (const land of lands) {
     const mana = manaOf(card(land.id));
@@ -255,15 +255,18 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
     hung[to].push(land);
   }
   const spots = new Map<string, [number, number]>();
+  let ready: [number, number]; // mana made and not spent: at the foot of the first tree, or behind the last blossom
   if (l.phone) {
     const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields);
-    const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), step = Math.min(30, (wide - from) / Math.max(1, all.length - 1)); // the piles begin there
+    const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), last = Math.max(1, all.length - 1), step = Math.min(30, (wide - from - (loose ? 8 + loose * 17 : 0)) / last); // the piles begin there
     all.forEach((land, i) => spots.set(land.id, [bed.x + from + i * step, bed.y + (i % 2 ? 5 : -5)]));
+    ready = [bed.x + from + (all.length ? (all.length - 1) * step + 21 : 0), bed.y];
   } else {
     hung.forEach((some, i) => {
       const tree = l.trees[who][i], heart = tree.y - crownOf(tree.h).up;
       cluster(some.length, 25).forEach(([x, y], n) => spots.set(some[n].id, [tree.x + x, heart + y]));
     });
+    ready = [l.trees[who][0].x, l.trees[who][0].y + 22];
   }
   return (
     <>
@@ -278,6 +281,7 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
           </Thing>
         );
       })}
+      <div className="ty-loose" style={{ transform: `translate(${u(ready[0])}, ${u(ready[1])})` }}><Loose who={who} /></div>
     </>
   );
 }
@@ -465,7 +469,7 @@ function Buttons({ phone }: { phone: boolean }) {
       <div className="ty-buttons">
         <div className="ty-beside">
           {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="ty-small">{WORDS[m.kind]}</MoveButton>)}
-          {here && <MoveButton move={here} className="ty-small ty-never">Not here again</MoveButton>}
+          {here && <MoveButton move={here} className="ty-small ty-never" says={`For the rest of this match you do not stop at this moment of ${board.active === 'you' ? 'your' : 'their'} turn, unless they do something. Set its flag on the cord to stop here again.`}>Not here again</MoveButton>}
           {phone ? hold && <button type="button" className={`t-button ty-small ty-hold ${wary ? 'ty-kept' : ''}`} aria-expanded={cord} aria-label="Where you stop" onClick={() => setCord(!cord)}><Flag /></button> : always}
         </div>
         <Controls />
@@ -582,7 +586,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} fight={shown?.result ? shown : null} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
-            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies || undone.includes(s.who)} worn={worn(s.id)} />
+            <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={undone.includes(s.who) || (falls.get(s.id)?.away ? 'away' : !!falls.get(s.id)?.dies)} worn={worn(s.id)} />
           ))}
           {/* Whose turn it is not, their half lies in the dark, but not who stands on it. */}
           <div className="ty-shade" /><div className="ty-shade" data-of="foe" />

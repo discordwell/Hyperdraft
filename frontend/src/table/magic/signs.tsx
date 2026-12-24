@@ -51,8 +51,17 @@ export const signsOf = (card: Card | undefined): string[] => WORDS.filter((w) =>
 
 export const SignOf = ({ word }: { word: string }) => <svg viewBox="0 0 24 24" aria-label={word}><path d={PATHS[word]} fillRule="evenodd" fill="currentColor" /></svg>;
 
-export function Signs({ card }: { card: Card | undefined }) {
+/** It came this turn. */
+export const Snail = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 44 30" aria-label="It came this turn" data-say="It cannot attack yet.">
+    {[['#21172a', 5.5, 6], ['#c9b98f', 2.6, 3.2]].map(([c, a, b]) => <g key={c} fill="none" stroke={c as string} strokeLinecap="round"><path d="M3 27c8-1 9-6 15-6h14c3 0 4-8 4-12l3-6m-3 7l6-5" strokeWidth={a} /><path d="M3 27h28c4 0 6-4 6-9" strokeWidth={b} /></g>)}
+    <circle cx="19" cy="13.500" r="11" fill="#d98a72" stroke="#21172a" strokeWidth="1.800" /><path d="M19 13.500a2.500 2.500 0 0 1 3 3 5 5 0 0 1-8.500-1 7 7 0 0 1 12-6" fill="none" stroke="#21172a" strokeWidth="1.900" />
+  </svg>
+);
+
+/** The words of a card as signs, and the snail for one that `waits` a turn before it may attack. */
+export function Signs({ card, waits = false }: { card?: Card; waits?: boolean }) {
   const words = signsOf(card);
   // On a card a word that is explained is only named: the card tells what it means, once.
-  return words.length ? <span className="mx-signs">{words.map((w) => <i key={w} title={termOf(w) ?? meaning(w)}><SignOf word={w} /></i>)}</span> : null;
+  return words.length || waits ? <span className="mx-signs">{waits && <Snail className="mx-snail" />}{words.map((w) => <i key={w} title={termOf(w) ?? meaning(w)}><SignOf word={w} /></i>)}</span> : null;
 }

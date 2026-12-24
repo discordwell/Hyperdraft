@@ -106,7 +106,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
   const swap = !still && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
   const word = playing ? `Back to ${foe}` : short > 0 ? <><DeckSign /> {size}/{run.least}</> : `Play ${foe}`;
-  const many = deck.spells.length > SPELLS;
+  const many = deck.spells.length > SPELLS, laidOut = same(deck, run.suggested);
 
   const trade = swap && (
     <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.`}
@@ -119,10 +119,11 @@ export function Build({ run, does, show }: PartProps<Settled>) {
         <Sign sign={<SpellSign />} name={some(deck.spells.length, 'spell')} over={many}
           says={`The cards of your deck that are no lands. ${many ? `${SPELLS} is usual: with more, you lack the lands to pay for them more often.` : `${SPELLS} is usual.`}`}>{deck.spells.length}{many && <i>/{SPELLS}</i>}</Sign>
         <Sign sign={<LandSign />} name={some(lands, 'land')} says="The lands of your deck, all those in the window. Each turn a land pays 1 of what a card costs.">{lands}</Sign>
+        {!still && laidOut && <Sign sign={<WandSign />} name="Laid out for you" says={`This deck was laid out for you: the best ${SPELLS} of your cards in two colours, and the lands for them. Change what you like.`} />}
       </h2>
       {phone && trade}
       {!still && laid.length > 1 && <button type="button" className="t-button dr-undo" aria-label="Undo" data-say="Takes back what you changed last." onClick={undo}>↶</button>}
-      {!still && !same(deck, run.suggested) && <button type="button" className="t-button dr-lays" aria-label="Lay it out for me" data-say={`The best ${SPELLS} of your cards in two colours, and the lands for them. Undo brings yours back.`} onClick={() => lay(run.suggested, false)}><WandSign /></button>}
+      {!still && !laidOut && <button type="button" className="t-button dr-lays" aria-label="Lay it out for me" data-say={`The best ${SPELLS} of your cards in two colours, and the lands for them. Undo brings yours back.`} onClick={() => lay(run.suggested, false)}><WandSign /></button>}
     </header>
   );
   return (

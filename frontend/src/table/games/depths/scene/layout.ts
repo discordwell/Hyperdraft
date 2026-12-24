@@ -2,7 +2,7 @@
  * Where everything lies: the water's five depths, and a berth for every boat. The rules know a boat's depth and nothing
  * of left and right; a boat keeps to the place it was launched at, and gives way only as far as its neighbours need.
  */
-import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board';
+import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board-state';
 import type { Who } from '../../../types';
 import { hullOf } from './hulls';
 import { clamp, mix } from './maths';

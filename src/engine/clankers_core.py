@@ -618,6 +618,15 @@ def take_off(s: State, i: int, r: Robot, p: Piece) -> Piece:
     return fresh(p)
 
 
+def _answer(s: State, i: int, moment: str, gone: Piece | Robot) -> None:
+    """Tell a seat what is gone. What a workshop loses to that says so in the log (``answers``): the page shows it with the break."""
+    at = len(s.log or ())
+    fire(s, i, moment, gone=gone)
+    for event in (s.log or ())[at:]:
+        if event["what"] == "workshop":
+            event["answers"] = gone.id
+
+
 def settle(s: State) -> None:
     """Break what is broken, let what came off land, and see whether a workshop is down."""
     while True:
@@ -648,9 +657,9 @@ def settle(s: State) -> None:
                 to_yard(s, p)
             if p.id != r.id:
                 for j in (0, 1):
-                    fire(s, j, "part_off", gone=p)
+                    _answer(s, j, "part_off", p)
         for i, r in broken:
-            fire(s, i, "ally_breaks", gone=r)
+            _answer(s, i, "ally_breaks", r)
     down = [i for i in (0, 1) if s.seats[i].life <= 0]
     if down and s.phase != "over":
         s.phase, s.asks = "over", []

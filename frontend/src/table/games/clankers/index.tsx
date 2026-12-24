@@ -104,7 +104,6 @@ export default defineGame<Clankers>({
     { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
     { title: 'Attack their workshop', text: `They can put one robot in the way of each of yours, and the power left over hits the workshop. Bring it from ${SAID.numbers.workshop} to 0 to win. Parts that were shot off lie in the yard, where either side can weld them on for ${SAID.numbers.yard} compute.`, picture: <HitScreen /> },
   ],
-  greets: true, // the goal stands on the crane's sign over the first question, and the rest is said by the big button when it matters
   lesson,
   tell,
   beat,

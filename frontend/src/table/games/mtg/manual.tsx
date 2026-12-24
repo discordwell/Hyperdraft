@@ -1,7 +1,7 @@
 /** Every sign of the tapestry in the middle of a sentence (`magic/told.tsx`): the chapter "The signs" of the wiki, and the signs over a card's words there. */
 import type { ReactNode } from 'react';
 import { Skull } from '../../kit';
-import { Moon, Pip, SignOf, printed, signsWith, wordsAs, type Draw } from '../../magic';
+import { Moon, Out, Pip, SignOf, printed, signsWith, wordsAs, type Draw } from '../../magic';
 import type { Who } from '../../types';
 import { BEADS } from './Cord';
 import type { Dye } from './cloth/dye';
@@ -33,6 +33,7 @@ export const SIGNS: Readonly<Record<string, Draw>> = {
   plate: pair,
   after: (value = '') => told('after', value),
   falls: () => told('falls', <Skull />),
+  gone: () => told('falls', <Out />),
   coin: (n) => told('coin', n),
   alike: (n) => told('alike', `×${n}`),
   snail: () => told('snail', SNAIL),

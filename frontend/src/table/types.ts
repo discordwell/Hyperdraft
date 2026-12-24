@@ -71,7 +71,7 @@ export type Beat = {
 export interface Step<B extends Board = Board> {
   n: number;
   by: Who | null;
-  /** The move's kind, or the table's own: `deal`, `undo`, `fault`, `over`. */
+  /** The move's kind, `alone` for one that nobody chose, or the table's own: `deal`, `undo`, `fault`, `over`. */
   kind: string;
   label: string;
   source: string | null;
