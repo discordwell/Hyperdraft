@@ -18,7 +18,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -62,7 +62,7 @@ import { Ride, afloat, gaitOf, onRails } from "./ride.ts";
 import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
 import { HALTS_HEARD, says } from "./says.ts";
-import { rings, shoot } from "./shots.ts";
+import { crossesAs, rings, shoot } from "./shots.ts";
 import { Flies } from "./flies.ts";
 import { flungOf, thrownBy } from "../flung.ts";
 import { Show } from "./show.ts";
@@ -418,7 +418,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
       const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k, ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
-      if (!flown) shoot(marks, { kind: shotOf(kind), size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
+      if (!flown) shoot(marks, { kind: crossesAs(kind), size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
       return true;
     }
     const blow = /^(drives|throws):(\d)(?::(\w+))?$/.exec(b.cue);
