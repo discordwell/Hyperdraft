@@ -30,7 +30,7 @@ function flightOf(e: GameEvent): { readonly what: string; readonly to: Landing }
 }
 
 /** Where on the bar each lands; on the shelf, at the end of the row. */
-function placeOf(at: Landing): DOMRect | null {
+export function placeOf(at: Landing): DOMRect | null {
   const el = document.querySelector(PLACE[at]);
   if (el === null) return null;
   const r = el.getBoundingClientRect();
