@@ -1,12 +1,15 @@
 // The way back as a list (UNDO held): from now down to where the act's last boss fell or the run began. A line for each
-// turn of the case he stands in, and for each case, reward and morning before it; what he went back over stays on it, to
-// go forward by again. Pure; ui/WayBack.tsx draws it.
+// turn of the case he stands in, and for each case, reward and morning before it, with what he took or bought there; what
+// he went back over stays on it, to go forward by again. Pure; ui/WayBack.tsx draws it.
 
 import type { JournalEntry } from "./journal.ts";
 import type { Stands } from "./session.ts";
 
-/** A line: the step of the way it stands before, what it says, the day where another begins, and where it lies from him. */
-export type Line = { readonly at: number; readonly says: string; readonly day: number | null; readonly where: "ahead" | "here" | "behind" };
+/** A thing he took or bought: its name, and its picture's key where it has one. */
+export type Took = { readonly name: string; readonly art: string | null };
+
+/** A line: the step of the way it stands before, what it says, what he took there, the day where another begins, and where it lies from him. */
+export type Line = { readonly at: number; readonly says: string; readonly took: readonly Took[]; readonly day: number | null; readonly where: "ahead" | "here" | "behind" };
 
 export type WayList = { readonly lines: readonly Line[]; readonly ends: string };
 
@@ -24,10 +27,22 @@ export const STANDS: Readonly<Record<Stands, string>> = {
   seen: "On Hard you can't go back over what showed you something new, such as a card you drew.",
 };
 
-type Entry = Pick<JournalEntry, "act" | "day" | "caseName" | "turn" | "t">;
+type Entry = Pick<JournalEntry, "act" | "day" | "caseName" | "turn" | "t" | "key" | "name" | "said">;
+
+const REWARD = "Reward";
 
 /** What is chosen of a reward: the way begins at the boss's, with no case before it on the list. */
 const REWARDS: ReadonlySet<string> = new Set(["takeRelic", "leaveRelic", "takeCard", "skipCard", "takeThing", "leavePiece"]);
+
+/** What an action takes, by the kind of picture it has. */
+const TAKES: Readonly<Record<string, "card" | "relic" | null>> = { takeCard: "card", buyCard: "card", takeRelic: "relic", buyRelic: "relic", takeThing: null };
+
+/** The choice he regrets is what he looks for on the list. */
+function tookOf({ t, key, said, name }: Entry): readonly Took[] {
+  const kind = TAKES[t];
+  if (kind === undefined) return [];
+  return [{ name: (said ?? name).replace(/^take (.+)$/i, "$1").replace(/^buy (.+) for .+$/i, "$1"), art: kind === null ? null : `${kind}/${key.slice(key.indexOf(":") + 1)}` }];
+}
 
 /** The steps of a way he took in one place, one after another: a case, its reward, or a morning. */
 type Part = { readonly act: number; readonly day: number; readonly name: string; readonly fight: boolean; readonly from: number; to: number };
@@ -41,26 +56,27 @@ function partsOf(steps: readonly Entry[]): readonly Part[] {
     if (sameDay && last.fight === fight && (!fight || e.turn! >= steps[last.to]!.turn!)) last.to = i;
     else {
       const reward = last === undefined ? REWARDS.has(e.t) : sameDay && last.fight;
-      parts.push({ act: e.act, day: e.day, name: fight ? (e.caseName ?? "The case") : reward ? "Reward" : "Morning", fight, from: i, to: i });
+      parts.push({ act: e.act, day: e.day, name: fight ? (e.caseName ?? "The case") : reward ? REWARD : "Morning", fight, from: i, to: i });
     }
   }
   return parts;
 }
 
-/** The lines, the newest first. He stands before the step numbered `at`. */
-export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: number; readonly begins: keyof typeof ENDS }): WayList {
+/** The lines, the newest first. He stands before the step numbered `at`; the way has come to `day`, which may be one its last step began. */
+export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: number; readonly day: number; readonly begins: keyof typeof ENDS }): WayList {
   const { steps, at } = way;
-  const marks: { readonly at: number; readonly says: string; readonly day: number }[] = [];
+  const marks: { readonly at: number; readonly says: string; readonly took?: readonly Took[]; readonly day: number }[] = [];
   const parts = partsOf(steps);
   for (const p of parts) {
     // The last step's end is where he stands with nothing ahead of him: its case is his still, and its turns are told.
     const his = p.fight && at >= p.from && (at <= p.to || (at === steps.length && p === parts.at(-1)));
-    if (!his) marks.push({ at: p.from, says: p.name, day: p.day });
+    const took = p.fight ? [] : steps.slice(p.from, p.to + 1).flatMap(tookOf);
+    if (!his) marks.push({ at: p.from, says: p.name === REWARD && took.length === 0 ? `${REWARD}: nothing taken` : p.name, took, day: p.day });
     else for (let i = p.from; i <= p.to; i++) if (i === p.from || steps[i]!.turn !== steps[i - 1]!.turn) marks.push({ at: i, says: i === p.from ? `${p.name}: turn ${steps[i]!.turn}` : `Turn ${steps[i]!.turn}`, day: p.day });
   }
-  marks.push({ at: steps.length, says: at === steps.length ? "Now" : "Where you were", day: steps.at(-1)?.day ?? 1 });
+  marks.push({ at: steps.length, says: at === steps.length ? "Now" : "Where you were", day: way.day });
   // He stands in the part that began last before here.
   const here = marks.findLastIndex((m) => m.at <= at);
-  const lines = marks.map((m, i): Line => ({ at: m.at, says: m.says, day: i === marks.length - 1 || marks[i + 1]!.day !== m.day ? m.day : null, where: i > here ? "ahead" : i === here ? "here" : "behind" }));
+  const lines = marks.map((m, i): Line => ({ at: m.at, says: m.says, took: m.took ?? [], day: i === marks.length - 1 || marks[i + 1]!.day !== m.day ? m.day : null, where: i > here ? "ahead" : i === here ? "here" : "behind" }));
   return { lines: lines.reverse(), ends: ENDS[way.begins] };
 }

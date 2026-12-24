@@ -119,6 +119,21 @@ describe("a coach's note", () => {
     if (beside) for (const x of [at.from.x, at.to.x]) expect(x < shop.x - 5 || x > shop.x + shop.w + 5, JSON.stringify(at)).toBe(true);
   });
 
+  // Regression (2026-12-24, on film at 844 by 390 and at 1024): a pin and the wider tag under it were one box to the line, which
+  // ended in its corner, on the roofs beside the pin.
+  it("ends its line on the pin or on its tag, never in the empty corner between them", () => {
+    const pin = { x: 296, y: 237, w: 46, h: 46 }, tag = { x: 269, y: 285, w: 99, h: 30 };
+    const thing = { x: 269, y: 237, w: 99, h: 78 };
+    const inside = (p: { x: number; y: number }, b: Box) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+    // Whatever else is on the map drives the note to each side of it in turn.
+    const whole = { x: 12, y: 12, w: 820, h: 366 };
+    const sides = [whole, { ...whole, x: 349, w: 483 }, { ...whole, w: 256 }, { ...whole, y: 320, h: 58 }, { ...whole, x: 349, w: 483, h: 200 }, { ...whole, w: 270, h: 200 }];
+    for (const [i, bounds] of sides.entries()) {
+      const { to } = placeNote(thing, { w: 232, h: 54 }, [], bounds, [], [pin, tag])!;
+      expect(inside(to, pin) || inside(to, tag), `${i}: ${JSON.stringify(to)}`).toBe(true);
+    }
+  });
+
   // Regression (2026-12-24, an act played by a finger): a long note with no room gave way to a short one, was then taken to be as small
   // as that one, had room again, was drawn and had none, without end, and React took the whole page down.
   it("keeps the size it was drawn at when another note stands there, so a note without room stays away", () => {

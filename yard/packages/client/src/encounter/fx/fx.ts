@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef, View } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, StepView, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -127,6 +127,9 @@ export function acceptsOf(text: string): Set<CardSymbol> {
   for (const s of SYMBOL_WORDS) if (new RegExp(`\\b${s}\\b`).test(text)) out.add(s);
   return out;
 }
+
+/** How long a symbol the closed case had no room for takes to fall, ms. */
+const SPARE = 300;
 
 /**
  * Which pooled tokens a placement of `n` on a step takes, for the drawing only:
@@ -634,11 +637,40 @@ export class EncounterFx {
     }
     const ends = this.ends(d);
     if (ends !== null && this.getEnding() === null) this.ending = { session: this.store.getSnapshot().session, how: ends, closes: null };
+    if (ends !== null) this.leaves(this.time.of(d).t);
     const req = runEventCue(encounterCues, d) ?? runMarkCue(encounterMarkCues, d);
     if (req === null) return;
     this.apply(req, d);
     if (this.items.length > 0 || this.arrivals.size > 0 || this.ending !== null) this.loop();
     this.bump();
+  }
+
+  /**
+   * The case is over with symbols still waiting over the clip: no step has room for them and nothing says they are lost, so
+   * they drop out with the table. Regression (seen on film, 2026-12-24): a book hung beside Captain Royce under CASE CLOSED.
+   */
+  private leaves(t: number): void {
+    for (const tok of this.pool.splice(0)) {
+      const it = this.items.find((x) => x.id === tok.id);
+      if (it !== undefined && it.kind === "token") this.drops(it, t, SPARE);
+    }
+  }
+
+  /** The chest of the man a step puts its symbols on, each worth some of his health; null for every other step, and while no stage draws him. */
+  private takesIt(step: StepView | undefined): Point | null {
+    const falls = step?.goals.find((g) => g.goal === "defeat");
+    if (falls?.goal !== "defeat" || falls.symbolWorth === undefined) return null;
+    const him = this.enc?.enemies.find((e) => e.enemy === falls.enemy);
+    return him === undefined ? null : (stageReach(this.store).get()?.chest(him.uid) ?? null);
+  }
+
+  /** A symbol nothing takes falls from where it waits, small and turning, and is gone after `dur`. */
+  private drops(it: Extract<Item, { readonly kind: "token" }>, t: number, dur: number): Rect {
+    const here = tokenAt(it, t).r;
+    it.lost = true;
+    if (!this.still) it.keys.push({ t, r: here }, { t: t + dur, r: { x: here.x + 4, y: here.y + 70, w: here.w * 0.4, h: here.h * 0.4 }, rot: 40 });
+    it.until = t + dur;
+    return here;
   }
 
   /** Facts kept for the faces, whatever the speed. */
@@ -775,8 +807,9 @@ export class EncounterFx {
         return;
       }
       case "wilds": {
-        // The slip that says so rises over his head, and its symbols come out of the notebook in his hand.
-        const at = this.inHand();
+        // The slip that says so rises over his head, and its symbols come out of the notebook in his hand, or out of the man you pinned it on.
+        const him = req.from === undefined ? null : (stageReach(this.store).get()?.chest(req.from) ?? null);
+        const at = him === null ? this.inHand() : around(him, this.size.w * IN_HAND, this.size.h * IN_HAND);
         if (at === null) return;
         const over = { x: at.x + at.w / 2, y: at.y + at.h / 2 - this.size.h * 0.95 };
         this.items.push({ kind: "pop", id: this.id("pop"), text: req.label, at: over, from: t0, until: t0 + SLIP_MS, dir: "up", slip: true });
@@ -800,6 +833,7 @@ export class EncounterFx {
         const trips = homecomings(req.n, dur);
         this.worked = { step: req.step, from: t0, to: t0 + trips.at(-1)!.home + BREATH };
         if (idx !== -1) this.placing = req.step;
+        const him = this.takesIt(steps[idx]);
         trips.forEach((trip, k) => {
           const lands = t0 + trip.home;
           // Each symbol is heard as it goes home, in its own voice and on the step's next note.
@@ -810,7 +844,7 @@ export class EncounterFx {
           const tile = this.locate(`[data-step-key="${req.step}"]`);
           const ring = this.locate(`[data-step-key="${req.step}"] [data-ring-index="${req.after - req.n + k}"]`) ?? tile ?? around(from, ON_CARD, ON_CARD);
           // It is over its ring as the tile has it while it stands out.
-          const to = tile === null || idx === -1 ? ring : { x: tile.x + (ring.x - tile.x) * STANDS, y: tile.y + (ring.y - tile.y) * STANDS, w: ring.w * STANDS, h: ring.h * STANDS };
+          const to = him !== null ? around(him, DISC, DISC) : tile === null || idx === -1 ? ring : { x: tile.x + (ring.x - tile.x) * STANDS, y: tile.y + (ring.y - tile.y) * STANDS, w: ring.w * STANDS, h: ring.h * STANDS };
           if (!this.still) it.flight = { from, by: { x: from.x + BENT, y: to.y + to.h / 2 }, to: around(center(to), Math.min(to.w, to.h, DISC), Math.min(to.w, to.h, DISC)), t0: t0 + trip.away, t1: lands };
           it.step = req.step;
           it.lands = lands;
@@ -823,11 +857,8 @@ export class EncounterFx {
         for (const tok of this.pool.splice(0, req.n)) {
           const it = this.items.find((x) => x.id === tok.id);
           if (it === undefined || it.kind !== "token") continue;
-          const here = tokenAt(it, t0).r;
+          const here = this.drops(it, t0, dur);
           pop ??= here;
-          it.lost = true;
-          if (!this.still) it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: { x: here.x + 4, y: here.y + 70, w: here.w * 0.4, h: here.h * 0.4 }, rot: 40 });
-          it.until = t0 + dur;
         }
         if (pop !== null) this.items.push({ kind: "pop", id: this.id("pop"), text: `${req.n} LOST`, at: { x: pop.x + pop.w / 2, y: pop.y }, from: t0, until: t0 + dur * 2, dir: "up" });
         return;

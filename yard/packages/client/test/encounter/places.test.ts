@@ -37,12 +37,12 @@ function open(id: string, seed: number): Store {
 }
 const model = (store: Store) => encounterModel(store.getSnapshot(), frameAt(1728, 934), store.game.content)!;
 const landing = (store: Store, step: string) => {
-  const { spend, optionalFirst, sent } = store.getSnapshot().staging;
-  return store.currentSession()!.plan(spend, optionalFirst, sent)!.landing.steps.reduce((n, x) => n + (x.step === step ? x.adds : 0), 0);
+  const { spend, sent } = store.getSnapshot().staging;
+  return store.currentSession()!.plan(spend, false, sent)!.landing.steps.reduce((n, x) => n + (x.step === step ? x.adds : 0), 0);
 };
 const ended = (store: Store) => {
-  const { spend, optionalFirst, sent } = store.getSnapshot().staging;
-  const p = store.currentSession()!.plan(spend, optionalFirst, sent)!;
+  const { spend, sent } = store.getSnapshot().staging;
+  const p = store.currentSession()!.plan(spend, false, sent)!;
   return { lost: p.lost, closes: p.closes, falls: p.falls, landing: p.landing, foes: p.foes };
 };
 
@@ -121,7 +121,7 @@ describe("a card in his hand", () => {
         const one = fresh();
         const then = thenOf(one, model(one), { uid, ...spot.goes })!;
         const went = drop(one, model(one), { uid, from: "hand", x: 0, y: 0, ...spot.goes });
-        expect(went, `${of} on ${name}`).toBe(name === SLOT || name.startsWith("step:") || name === "optional" ? "staged" : "played");
+        expect(went, `${of} on ${name}`).toBe(name === SLOT || name.startsWith("step:") ? "staged" : "played");
         one.timeline.finish();
         if (one.getSnapshot().obs!.screen.view !== "encounter") {
           expect(then.over, `${of} on ${name}`).toBe(true);

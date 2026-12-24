@@ -78,8 +78,8 @@ describe("dragging a card", () => {
     const m = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const uid = enc(store).hand.find((h) => h.symbols.includes("wild"))!.uid as CardUid;
     const goes = () => {
-      const { spend, optionalFirst, sent } = store.getSnapshot().staging;
-      return store.currentSession()!.plan(spend, optionalFirst, sent)!.landing.steps.filter((x) => x.adds > 0).map((x) => x.step);
+      const { spend, sent } = store.getSnapshot().staging;
+      return store.currentSession()!.plan(spend, false, sent)!.landing.steps.filter((x) => x.adds > 0).map((x) => x.step);
     };
     const held = { uid, x: 0, y: 0 };
     const over = (stepKey: string) => ({ ...held, ...placeTakes(m(), placesOf(store, m(), uid), { stepKey }) });
@@ -88,7 +88,7 @@ describe("dragging a card", () => {
     expect(drop(store, m(), { ...over("keep_them_off_the_line"), from: "clip" })).toBe("staged");
     expect(goes()).toEqual(["keep_them_off_the_line"]);
     expect(drop(store, m(), { ...held, from: "clip", zone: null, target: null })).toBe("returned");
-    expect(store.getSnapshot().staging).toEqual({ spend: [], optionalFirst: false, sent: {} });
+    expect(store.getSnapshot().staging).toEqual({ spend: [], sent: {} });
     expect(drop(store, m(), { ...over("keep_them_off_the_line"), from: "hand" })).toBe("staged");
     expect(goes()).toEqual(["keep_them_off_the_line"]);
     expect(store.press(store.endTurnKey()!)).toBeNull();
@@ -123,7 +123,7 @@ describe("dragging a card", () => {
       const fits = (...asked: readonly string[]) => card.symbols.some((x) => asked.includes(x));
       const at = (place: Parameters<typeof placeTakes>[2]) => placeTakes(m, placesOf(store, m, card.uid as CardUid), place);
       for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
-      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(stepKey === open && fits(...asked) ? { zone: "spend", target: null, step: stepKey } : home);
+      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(stepKey === open && fits(...asked) ? { zone: "spend", target: null, step: stepKey } : { ...home, no: stepKey });
     }
   });
 

@@ -15,7 +15,7 @@ import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resol
 import { firstTurnState, saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
-import { loadBody } from "../../src/stage/body.ts";
+import { loadBody, loadFolds } from "../../src/stage/body.ts";
 import { hasBody } from "../../src/stage/made.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
 import { testStore } from "./store-runs.ts";
@@ -279,12 +279,15 @@ describe("a fighter in the 3D fight", () => {
       ahead.want([], []);
       const blow = loadBody("char.augie.boot", { x: 0, y: 0 });
       void loadBody("char.augie.idle", { x: 0, y: 0 });
+      // Regression (a first visit on a slow line, 2026-12-24): the folds of every blow came at once, 440 KB before the opening's next picture.
+      for (const file of ["char.augie.boot", "char.augie.idle"]) void loadFolds(file);
       await turn();
       expect(asked).toContain("bodies/char.augie.idle.bin");
       expect(asked.filter((f) => f.includes("boot"))).toEqual([]);
       vi.useFakeTimers({ toFake: ["setTimeout"] });
       hand();
       await inTheEnd(blow);
+      expect(asked.filter((f) => f.startsWith("relief/")).slice(0, 1)).toEqual(["relief/char.augie.idle.webp"]);
       expect(asked).toContain("bodies/char.augie.boot.bin");
     } finally {
       vi.useRealTimers();

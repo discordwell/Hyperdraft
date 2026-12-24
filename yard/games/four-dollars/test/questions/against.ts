@@ -9,8 +9,8 @@ import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, flagId, g
 import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { REST_HP, eco } from "../../wiki/numbers.ts";
-import { A_BOX, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
+import { ON_HIM, REST_HP, eco } from "../../wiki/numbers.ts";
+import { A_BOX, ERRAND_PAYS, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { SOURED_FOR, inCase, level, playedOn } from "../helpers/proof.ts";
 
@@ -117,6 +117,13 @@ function solves(s: GameState, until: (s: GameState) => boolean): GameState {
   }
   return s;
 }
+const PRICE = "every_man_has_his_price";
+/** How often this one can still be paid off with any card. */
+const left = (s: GameState, id: string): number => seen(s).enemies.find((e) => e.enemy === id)?.bribe?.left ?? 0;
+/** This card of the hand, spent on him. */
+const gives = (s: GameState, id: string, to: string): GameState => take(s, (a) => a.t === "answer" && a.enemy === foe(s, to).uid && a.card !== null && cardIn(s, a.card) === id);
+/** Ninth Street with Every Man Has His Price in play and these in hand. */
+const priced = (...ids: string[]): GameState => plays(inside("ninth_street_shakedown", [card("Price", PRICE), ...ids.map((id, i) => card(`${id}${i}`, id))]), PRICE);
 /** The turn on which spending those two closes the case. */
 function lastTurn(s: GameState): GameState {
   for (let i = 0; i < 25; i++) {
@@ -572,6 +579,33 @@ export const AGAINST: Proofs = {
   },
 
   // ---- the boss ---------------------------------------------------------------------------------------------------------------
+  "ragman-calls": {
+    says: "yes",
+    shows: "In his loft, with every Debtor out of the room as he comes, the Ragman brings one on turns 1 and 4 and on none of the next ten. With the debts read inside those four the Debtors are gone, and none comes again.",
+    plays: [],
+    pack: () => {
+      /** The Debtors put out of the room, as if each had been beaten. */
+      const alone = (s: GameState): GameState => {
+        const n = structuredClone(s), fight = fightOf(n) as { enemies: EnemyState[] };
+        fight.enemies = fight.enemies.filter((e) => e.enemy !== "debtor");
+        return n;
+      };
+      const called: number[] = [];
+      let s = alone(inside(LOFT, deckOf("duck", "duck", "duck", "duck", "duck")));
+      for (let turn = 1; turn <= 14; turn++) {
+        s = ends(rested(s, 9999)); // his Grit grows every turn
+        if (standing(s, "debtor").length > 0) called.push(turn);
+        s = alone(s);
+      }
+      expect(called).toEqual([1, 4]);
+      s = solves(inside(LOFT, solving("jab", "jab", "jab")), (x) => filled(x, "read_the_debts"));
+      expect(fightOf(s).turn).toBeLessThanOrEqual(4);
+      for (let i = 0; i < 6; i++) {
+        expect(standing(s, "debtor")).toHaveLength(0);
+        s = ends(rested(s, 9999));
+      }
+    },
+  },
   "ragman-how": {
     says: "fact",
     shows: "In his loft, on the roofs and in Sorkin's vault: with the steps before the last ones filled he falls, and the case closes with a step beside his empty. Beaten in the loft on turn 1, it doesn't.",
@@ -612,6 +646,32 @@ export const AGAINST: Proofs = {
       // Everywhere else a boss's fall is among the last steps, and every boss's case asks for symbols too.
       for (const c of bosses.filter((x) => x.goesOn === undefined)) expect(c.beats.at(-1)!.steps.some((x) => x.goals.some((g) => g.goal === "defeat" && typeof g.enemy === "string" && noir.content.enemies[g.enemy]!.role === "boss")), c.id).toBe(true);
       expect(bosses.filter((c) => !stepsOf(c).some((x) => x.goals.some((g) => g.goal === "symbols"))).map((c) => c.id)).toEqual([]);
+    },
+  },
+  "boss-down": {
+    says: "yes",
+    shows: "The Ragman and Captain Royce with every other step full: two Ducks laid on a man with two symbols of health left close the case, and on one with three they don't. Every boss of Act 1 is so and none after it, and Election Night closes on symbols with its boss on his feet.",
+    plays: [],
+    pack: () => {
+      for (const c of [LOFT, ROYCE]) {
+        const him = c === ROYCE ? ROYCE : "ragman", own = c === ROYCE ? "defeat_captain_royce" : "defeat_the_ragman";
+        const open = solves(inside(c, solving("duck", "duck", "duck")), (x) => progressSteps(fightOf(x).progress).every((q) => q.filled || q.key === own));
+        const left = (hp: number): GameState => {
+          const s = rested(worn(open, him, hp));
+          stepOf(s, own).placed = 0;
+          return s;
+        };
+        expect(going(ends(left(2 * ON_HIM), "duck", "duck")), c).toBe(false);
+        expect(going(ends(left(3 * ON_HIM), "duck", "duck")), c).toBe(true);
+      }
+      const bosses = cases.filter((c) => c.tier === "boss");
+      const byHand = (c: CaseDef): boolean => stepsOf(c).some((x) => x.goals.some((g) => g.goal === "defeat" && g.symbolWorth === ON_HIM));
+      expect(bosses.filter((c) => byHand(c) !== (c.act === 1)).map((c) => c.id)).toEqual([]);
+      const without = bosses.filter((c) => stepsOf(c).every((x) => x.goals.some((g) => g.goal === "symbols")));
+      expect(new Set(without.map((c) => c.name)).size).toBeGreaterThan(1);
+      const last = lastTurn(inside("election_night", solving("jab", "jab", "jab"), { act: 2 }));
+      expect(fightOf(last).enemies.filter((e) => noir.content.enemies[e.enemy]!.role === "boss").length).toBeGreaterThan(0);
+      expect(spends(rested(last)).run.lastEncounter).toMatchObject({ result: "victory" });
     },
   },
   "boss-early": {
@@ -683,6 +743,30 @@ export const AGAINST: Proofs = {
       const his = runs.find((r) => String(dealtAct(noir.content.acts[0]!, r).boss.fallback) === LOFT)!;
       const met = (...flags: readonly string[]): string => String(bossCase(noir, { ...his, act: 1, flags: flags.map(flagId) }));
       expect([met("ragman_warned"), met("ragman_warned", "sorkin_tickets"), met("sorkin_tickets"), met()]).toEqual(["the_roofs", "the_roofs", "sorkins_vault", LOFT]);
+    },
+  },
+  "errand-what": {
+    says: "fact",
+    shows: "The same case on day 3 as a Walk-in and as a Crook's Errand: the errand pays more, and no card. Nobody of his is promised for the boss after the Walk-in, and a Mugger after the errand. In each act it pays more than the one before.",
+    plays: [],
+    pack: () => {
+      const { pays, sends } = noir.content.jobs!.kinds[jobId("errand")]!;
+      const did = (kind: string) => {
+        const s = follows(TAR, { kind, setup: { deck: solving("jab", "jab", "duck") } });
+        const won = solves(s, (x) => !going(x));
+        return { paid: won.run.gold - s.run.gold, card: won.screen.screen === "reward" && won.screen.queue.some((q) => q.choice === "card"), sent: won.run.sent ?? null };
+      };
+      const errand = did("errand"), walkIn = did("walk_in");
+      const [least, most] = [...ERRAND_PAYS.matchAll(/\d+/g)].map(Number) as [number, number];
+      expect(errand.paid).toBeGreaterThanOrEqual(least);
+      expect(errand.paid).toBeLessThanOrEqual(most);
+      expect(walkIn.paid).toBeLessThan(least);
+      expect([errand.card, walkIn.card]).toEqual([false, true]);
+      expect(errand.sent).toMatchObject({ act: 1, enemy: "mugger" });
+      expect(walkIn.sent).toBeNull();
+      const lows = pays!.map((ways) => (ways[0]!.gold as { readonly min: number }).min);
+      expect(lows.every((n, i) => i === 0 || n > lows[i - 1]!)).toBe(true);
+      expect([lows.length, sends!.length]).toEqual([3, 3]);
     },
   },
   "errand-man": {
@@ -991,6 +1075,55 @@ export const AGAINST: Proofs = {
       expect(fightOf(boss).tier).toBe("boss");
       expect(fightOf(boss).rack).toHaveLength(1);
       expect(legal(boss).some((a) => a.t === "play" && cardIn(boss, a.card) === "owed_captain_toomey")).toBe(false);
+    },
+  },
+
+  // ---- Every Man Has His Price ------------------------------------------------------------------------------------------------
+  "price-own": {
+    says: "no",
+    shows: "At the Gilded Bell the Bouncer asks for lips. Given a Duck, which has them, he can still be paid off the turn after; given a Jab he cannot. At Five at Table each takes any card, and there is no envelope.",
+    plays: [],
+    pack: () => {
+      const bell = plays(inside("last_call_at_the_gilded_bell", [card("Price", PRICE), card("D", "duck"), card("J", "jab"), card("J2", "jab"), card("J3", "jab")]), PRICE);
+      expect(left(bell, "bouncer")).toBe(1);
+      expect(["duck", "jab"].map((id) => left(ends(gives(bell, id, "bouncer")), "bouncer"))).toEqual([1, 0]);
+      const table = seen(plays(inside("five_at_table", [card("Price", PRICE), card("D", "duck"), card("J", "jab")]), PRICE)).enemies;
+      expect(new Set(table.map((e) => [e.answer?.symbol, e.bribe?.left].join()))).toEqual(new Set(["wild,"]));
+    },
+  },
+  "price-spent": {
+    says: "yes",
+    shows: "On Ninth Street the Mugger is given Loose Lips: everybody is Exposed at once, a spend is gone, he does nothing, and nothing lies on the case.",
+    plays: [],
+    pack: () => {
+      const street = priced("loose_lips", "jab");
+      const paid = gives(street, "loose_lips", "mugger");
+      expect(["mugger", "pickpocket"].map((id) => statuses(paid, id)["exposed"] ?? 0)).toEqual([1, 1]);
+      expect(seen(street).spendLimit - seen(paid).spendLimit).toBe(1);
+      expect(foe(paid, "mugger").intent?.hesitate).toBe(true);
+      expect(fightOf(paid).progress).toEqual(fightOf(street).progress);
+    },
+  },
+  "price-two": {
+    says: "yes",
+    shows: "How often the Mugger can be paid off with one in play, with two, and with an upgraded one beside it.",
+    plays: [],
+    pack: () => {
+      const often = (...ups: boolean[]): number => left(ups.reduce((s) => plays(s, PRICE), inside("ninth_street_shakedown", [...ups.map((up, i) => card(`P${i}`, PRICE, up)), card("J", "jab")])), "mugger");
+      expect([often(false), often(false, false), often(false, true)]).toEqual([1, 2, 3]);
+    },
+  },
+  "price-late": {
+    says: "yes",
+    shows: "On the first turn in the wine cellar everybody is just in, and none can be paid off. Another rat comes in later: he can be, though the one who was paid before can't.",
+    plays: [],
+    pack: () => {
+      const deck = [card("Price", PRICE), ...Array.from({ length: 4 }, (_, i) => card(`J${i}`, "jab"))];
+      const open = (s: GameState) => seen(s).enemies.map((e) => (e.justIn ? "just in" : (e.bribe?.left ?? 0)));
+      expect(new Set(open(plays(starting("wine_cellar", deck), PRICE)))).toEqual(new Set(["just in"]));
+      const cellar = plays(inside("wine_cellar", deck), PRICE);
+      const paid = gives(cellar, "jab", "sewer_rat");
+      expect([open(paid), open(ends(rested(paid)))]).toEqual([[0, 1, 1, 1], [0, 1, 1, 1, 1]]);
     },
   },
 };

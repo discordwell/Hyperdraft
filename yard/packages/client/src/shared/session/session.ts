@@ -9,19 +9,20 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, supposeHidden, turnsOnUnseen, waitingPattern, wastedSpend, waysHidden, waysUnseen, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, supposeHidden, turnsOnUnseen, waitingPattern, wastedSpend, waysHidden, waysUnseen, withFirst, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { PREVIEW_SEED, andThrown, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
+import { PREVIEW_SEED, andThrown, eventsOf, pinPays, previewAction, revealOf } from "../preview/preview.ts";
 import type { City } from "./city.ts";
 import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
 import { casebook, filledIn, filledLately, findingsOf, flagsIn, unread } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
 import { toldAtOnce } from "./journal.ts";
+import { firstIn, firstKey } from "./first.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { afterRunEnded, beaterOf } from "./profile.ts";
@@ -152,8 +153,9 @@ export class Session {
   private steps: Step[] = [];
   /** What he went back over, the next first: the way forward again, until he does something else. */
   private ahead: Ahead[] = [];
-  /** Where on the page he stood as he first went back. */
+  /** Where on the page he stood as he first went back, and the run's day then: the last step may have ended the one it was taken on. */
   private newest: Place | null = null;
+  private newestDay = 0;
   /** The way back of a run opened again, while it is being done over from the run's start (`recall`). */
   private behind: Generator<void, { readonly steps: readonly Step[]; readonly folds: readonly TallyState[] } | null> | null = null;
   /** How many steps of a run on HARD `behind` will bring: a save written before it has, says so again. */
@@ -404,7 +406,9 @@ export class Session {
       state = r.state;
       yield;
     }
-    if (stateHash(state) !== stateHash(env.state)) return null;
+    // The step he has marked since he last did anything is in the save, and in no key yet.
+    const { screen } = env.state;
+    if (stateHash(withFirst(state, screen.screen === "encounter" ? (screen.enc.progress.first ?? null) : null)) !== stateHash(env.state)) return null;
     // Nothing of it is saved, kept or sent: it has no store, and its box goes nowhere.
     const box = new RunLogBox({ storage: null, url: null, transport: null, commit: null, now: () => 0, randomId: () => "", enabled: true });
     const s = new Session(game, from.state, { mode: "run", store: null, profile: env.unlost ?? env.profile, journal: env.journal.slice(0, from.at), runlog: box, rec: from.rec });
@@ -462,13 +466,41 @@ export class Session {
     return this.guide[this.guideAt] ?? null;
   }
 
+  /** The step he marked to go first, or null. */
+  private get first(): StepKey | null {
+    return this.state.screen.screen === "encounter" ? (this.state.screen.enc.progress.first ?? null) : null;
+  }
+
+  /**
+   * Marks the step everything that comes goes to first, or with null takes the mark off. It does nothing by itself, so no
+   * UNDO is spent on it and UNDO leaves it where it is: the run has it at once, and the journal and the record with the
+   * next thing he does (`act`). False: it cannot be marked now.
+   */
+  putFirst(key: StepKey | null): boolean {
+    if (!this.isLegal(firstKey(key))) return false;
+    this.state = withFirst(this.state, key);
+    this.commit(observe(this.game, this.state));
+    this.save();
+    return true;
+  }
+
+  /** The step marked to go first as the journal has it, which knows nothing yet of what he marked since he last did anything. */
+  private firstWritten(): StepKey | null {
+    for (let i = this.journal.length - 1; i >= 0 && this.journal[i]!.turn !== undefined; i--) {
+      const marked = firstIn(this.journal[i]!.key);
+      if (marked !== null) return marked === "" ? null : (marked as StepKey);
+    }
+    return null;
+  }
+
   /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
-  act(key: string, given: readonly BeatKind[] = [], pressed: Pressed | null = null): Committed | Refused {
+  act(key: string, given: readonly BeatKind[] = [], pressed: Pressed = { press: -1 - this.journal.length, place: null }): Committed | Refused {
     // Any answer to a scry is legal though the observation lists a few (core legalAction).
     const legal = legalAction(this.game, this.state, key);
     if (legal === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
     // On HARD what he does now may be the end of what lies behind him: it is known first.
     if (!this.free) this.recall();
+    if (firstIn(key) === null && this.first !== this.firstWritten()) this.act(firstKey(this.first), [], pressed);
     const before = this.observation;
     const fromView = playerView(this.state);
     const r = step(this.game, this.state, legal.action);
@@ -493,7 +525,7 @@ export class Session {
     const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
     const entry: JournalEntry = {
       key,
-      ...(pressed !== null && this.steps.at(-1)?.press === pressed.press ? { with: true } : {}),
+      ...(this.steps.at(-1)?.press === pressed.press ? { with: true } : {}),
       name: this.nameOf(key),
       said: spokenName(before, key),
       t: legal.action.t,
@@ -521,9 +553,9 @@ export class Session {
       this.cut = "boss";
     } else {
       this.movesOn(act, day, turn);
-      this.steps.push({ key, state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed?.press ?? -1 - this.journal.length, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed?.place ?? null, ...(ended === null ? {} : { lost: this.profile }) });
+      this.steps.push({ key, state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed.press, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed.place, ...(ended === null ? {} : { lost: this.profile }) });
     }
-    this.guideAt = this.suggested() === key ? this.guideAt + 1 : this.guide.length;
+    if (firstIn(key) === null) this.guideAt = this.suggested() === key ? this.guideAt + 1 : this.guide.length;
     if (receipt !== null) this.receipt = receipt;
     // The piece a full kit left behind, picked after the case closed: the slip says it over the choices still to come.
     const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
@@ -599,7 +631,11 @@ export class Session {
   undo(here: Place | null = null): Gone | false {
     if (this.steps.length === 0) this.recall();
     const press = this.steps.at(-1)?.press;
-    return press === undefined ? false : this.goBack(this.steps.findIndex((x) => x.press === press), here);
+    if (press === undefined) return false;
+    const { first } = this;
+    const gone = this.goBack(this.steps.findIndex((x) => x.press === press), here);
+    if (first !== this.first) this.putFirst(first);
+    return gone;
   }
 
   /** Whether there is a way back to show as a list: REGULAR's, once a step of it was taken. */
@@ -607,21 +643,23 @@ export class Session {
     return this.free && this.steps.length + this.ahead.length + (this.behind === null ? 0 : 1) > 0;
   }
 
-  /** The way he came since the act's last boss and went back over, a journal's line for each step of it; he stands before the one numbered `at`. */
-  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly begins: "run" | "boss" | "save" } | null {
+  /** The way he came since the act's last boss and went back over, a journal's line for each step of it, and the `day` it has come to; he stands before the step numbered `at`. */
+  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "boss" | "save" } | null {
     if (!this.free) return null;
     this.recall();
     const from = this.steps[0]?.journal ?? this.journal.length;
-    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, begins: from === 0 ? "run" : this.cut };
+    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, day: this.ahead.length === 0 ? this.state.run.day : this.newestDay, begins: from === 0 ? "run" : this.cut };
   }
 
   /** Goes to where he stood before the step of the way numbered `at`, back or forward again. */
   goTo(at: number, here: Place | null = null): Gone | false {
     if (at < this.steps.length) return this.goBack(at, here);
     this.onTheWay = true;
+    // Forward he goes the way he came, with the step marked that was.
+    this.state = withFirst(this.state, this.firstWritten());
     while (this.steps.length < at && this.ahead.length > 0) {
       const { key, press, place } = this.ahead[0]!;
-      if (!this.act(key, [], place === null ? null : { press, place }).ok) break;
+      if (!this.act(key, [], { press, place }).ok) break;
     }
     this.onTheWay = false;
     this.save();
@@ -633,7 +671,10 @@ export class Session {
     const was = back[0];
     if (was === undefined) return false;
     for (const _ of back) this.recorder?.undo();
-    if (this.ahead.length === 0) this.newest = here;
+    if (this.ahead.length === 0) {
+      this.newest = here;
+      this.newestDay = this.state.run.day;
+    }
     const over = this.state.screen.screen === "over";
     // The step he lost by is his to take again: nothing goes forward into the run's end.
     const again = back.flatMap((x, i): Ahead[] => (over && i === back.length - 1 ? [] : [{ key: x.key, press: x.press, place: x.place, entry: this.journal[x.journal]! }]));
@@ -838,6 +879,12 @@ export class Session {
     const legal = this.observation.legal.find((l) => l.key === key) ?? (key.startsWith("chooseCard:") ? legalAction(this.game, this.state, key) : null);
     if (legal === null || !PREVIEWED.has(legal.action.t)) return null;
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
+  }
+
+  /** Where the wilds of the man this play pins it on would lie, were he to fall now (preview.ts `pinPays`). */
+  pinPays(key: string): ReadonlyMap<StepKey, number> {
+    const action = this.observation.legal.find((l) => l.key === key)?.action;
+    return action?.t === "play" ? this.cached(`pin|${key}`, () => pinPays(this.game, this.state, action)) : new Map();
   }
 
   /** Whether the order the cards lie in the slots counts: the case makes the last of them better (core `closerCounts`). */

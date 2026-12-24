@@ -5,7 +5,7 @@
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
-import { endingLine, heldText } from "./text.ts";
+import { endingLine, heldText, twiceSaid } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
@@ -644,7 +644,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Drunk ${e.after}.`);
         break;
       case "answered":
-        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}${e.acts === true ? "." : `: ${e.ahead === true ? "next" : "this"} turn it does nothing.`}`);
+        if (e.bribe === true && e.card !== null) lines.push(`You pay ${n.unit({ unit: "enemy", uid: e.enemy })} off with ${n.card(e.card)}: this turn it does nothing.`);
+        else lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}${e.acts === true ? "." : `: ${e.ahead === true ? "next" : "this"} turn it does nothing.`}`);
         break;
       case "spendLimit":
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
@@ -690,6 +691,18 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
+        break;
+      case "pinned":
+        lines.push(`You pin it on ${n.enemy(e.enemy)}: Fill ${e.total} when ${n.enemy(e.enemy)} is defeated or you make it flee.`);
+        break;
+      case "sleepsOn":
+        lines.push(`You mean to sleep on it: end this turn with none of your spend limit used, and next turn ${twiceSaid(e.all)}.`);
+        break;
+      case "countsTwice":
+        lines.push(`You slept on it: this turn ${twiceSaid(e.all)}.`);
+        break;
+      case "pinPaid":
+        lines.push(`You had pinned it on ${n.enemy(e.enemy)}: Fill ${e.n}.`);
         break;
       case "hunch":
         pool = "spentHunch";

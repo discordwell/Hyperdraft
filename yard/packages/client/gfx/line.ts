@@ -213,7 +213,7 @@ async function reading(url: string, wait: number, shots: string | null, had: str
           const under = document.querySelector<HTMLImageElement>("[data-soft-place] img");
           if (l.place === 0 && (p?.plate != null || (under !== null && under.complete && under.naturalWidth > 0))) l.place = now;
           if (p?.plate != null && p.figures.length > 1 && p.figures.every((f) => f.box !== null && f.coming !== true) && l.people === 0) l.people = now;
-          if (l.people > 0 && [...document.images].every((i) => i.complete && !i.hasAttribute("data-waits"))) { l.whole = now; return; }
+          if (l.people > 0 && [...document.images].every((i) => i.complete)) { l.whole = now; return; }
         }
         setTimeout(look, 15);
       };

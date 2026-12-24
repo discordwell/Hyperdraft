@@ -4,9 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { bubblePlace, faceBox, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
+import { bubblePlace, chipBox, clearPlace, faceBox, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
+import { slipAt } from "../../src/encounter/Says.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -180,8 +182,43 @@ it.each([[1728, 934], [844, 390], [667, 375]] as const)("nobody's line lies on t
     const [bw, bh] = w > 1000 ? [342, 85] : [230, 50];
     const p = bubblePlace(m, line, bw, bh, m.enc.scene.intent !== null, [], [m.layout.band]);
     const his = speakerHead(m, { who: { by: "augie" } })!;
-    if (overlaps({ x: p.x, y: p.y, w: bw, h: bh }, faceBox(his.x, his.top, m.layout.augie.height))) on.push(id);
+    const { feet, height } = m.layout.augie;
+    if ([feet.y - height, his.top].some((top) => overlaps({ x: p.x, y: p.y, w: bw, h: bh }, faceBox(his.x, top, height)))) on.push(id);
   }
   expect(on).toEqual([]);
   expect(lines).toBeGreaterThan(5);
+});
+
+// The run's hook, said over its first case (hook.ts), at two of the four with the odd rule out. Regression (2026-12-24, on
+// the page): on a phone at the Night Court it lay on the rule and on a man's sign.
+it.each([[1728, 934], [1440, 900], [1024, 768], [844, 390], [750, 340]] as const)("Augie's line over a run's first case lies on no text, no sign, no number, nobody's face and no card (%i by %i)", async (w, h) => {
+  await assets();
+  const on: string[] = [];
+  for (const id of noir.content.acts[0]!.coldOpens) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id));
+    clock.advance(400);
+    const f = frameOf({ w, h });
+    if (!f.ok) throw new Error("no frame");
+    const m = encounterModel(store.getSnapshot(), f.frame, noir.content)!;
+    const l = m.layout;
+    const u = l.u;
+    const phone = l.phone === true;
+    // As the page draws them: the file, the slip under it, and his line, in four rows, three or two.
+    const says = (m.enc.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
+    const file: Rect = { x: l.band.x, y: l.band.y, w: Math.min(l.band.w, ({ night_court: 205, box_forty_one: 690 }[id as string] ?? 400) * u), h: l.band.h };
+    const size = phone ? SLIP.phone : SLIP.size * u;
+    const at = says === undefined ? null : slipAt(m, [], says.line.length, size, file, phone ? 1.6 * PAYS.bare * u : PAYS.tabs * u);
+    const slip: Rect[] = at === null ? [] : [{ x: l.band.x + at.x, y: l.band.y + at.y, w: at.w, h: slipTall(says!.line.length, at.w, size, at.top) }];
+    const p = clearPlace(m, [[330, 105], [430, 82], [590, 60]].map(([w, h]) => ({ max: w! * u, w: w! * u, h: h! * u })), [file, ...slip]);
+    if (p === null) {
+      on.push(`${id}: no place`);
+      continue;
+    }
+    const r = { x: p.x, y: p.y, w: p.w, h: p.h };
+    const heads = [...l.enemyFeet.map((feet, i) => faceBox(feet.x, feet.y - l.enemyDrawn[i]!, l.enemyDrawn[i]!)), ...m.extras.map((e) => faceBox(e.feet.x, e.box.y, e.box.h))];
+    const met = [file, ...slip, ...heads, ...l.chips.map((c) => chipBox(c, u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health]), l.hand].filter((x) => overlaps(r, x));
+    if (met.length > 0) on.push(`${id}: ${JSON.stringify(r)} on ${JSON.stringify(met)}`);
+  }
+  expect(on).toEqual([]);
 });

@@ -302,7 +302,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["P or Enter", "play the selected card, or aim it"],
   ["1 to 6 while aiming", "pick that enemy"],
   ["S", "stage or unstage the selected card"],
-  ["O", "take symbols first"],
+  ["O", "put the next step first"],
   ["E", "end the turn"],
   ["Z", "undo"],
   ["U", "read the card you are on, with its upgrade"],
