@@ -3,8 +3,10 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
 import { Drawer } from "./Drawer.tsx";
+import { rulesTip } from "./RunBar.tsx";
 import type { SettingRow, SettingWay, Slides } from "./settings.ts";
 import { useSettings } from "./settings.ts";
 import { useTip } from "./Tip.tsx";
@@ -98,6 +100,7 @@ const RULES: readonly SettingWay["id"][] = ["rules", "lesson", "story"];
 
 export function Settings() {
   const { rows, ways } = useSettings();
+  const { game } = useStore();
   const rules = ways.filter((w) => RULES.includes(w.id));
   const credits = ways.find((w) => w.id === "credits"), stop = ways.find((w) => w.id === "to-title");
   return (
@@ -107,7 +110,7 @@ export function Settings() {
         {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its first
             lesson asked for again. First, so a phone's short sheet shows it with no scroll. */}
         {rules.length > 0 && (
-          <Group title="Rules">
+          <Group title={rulesTip(game).title}>
             {rules.map((w) => (
               <Way key={w.id} way={w} />
             ))}
