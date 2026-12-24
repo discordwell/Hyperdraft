@@ -23,8 +23,8 @@ export interface PartProps<R extends Run = Run> {
   show: (run: Run) => void;
   /** Where the person's AI has brought the run since, when one plays in their place: what it did here is shown first. */
   coming?: Run | null;
-  /** Ends the tutorial. Null: this is none, or it has been ended. */
-  onSkip: (() => void) | null;
+  /** Ends the tutorial. Not there: this is none, or it has been ended. */
+  onSkip?: () => void;
 }
 
 const LOOK_MS = 2000;
@@ -43,7 +43,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   const onSkip = taught ? () => {
     endLesson('draft');
     setTaught(false);
-  } : null;
+  } : undefined;
   const show = useCallback((next: Run) => {
     setRun(next);
     setComing(null);

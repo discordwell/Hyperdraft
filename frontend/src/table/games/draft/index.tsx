@@ -11,6 +11,7 @@ import { learn, runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
 import './read.css';
+import './lesson.css';
 
 export default defineGame<MagicBoard>({
   ...magic,

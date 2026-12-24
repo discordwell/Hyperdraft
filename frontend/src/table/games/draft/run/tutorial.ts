@@ -21,14 +21,19 @@ export interface Told {
   lit: readonly string[];
   /** It means the big button, or that is what is left to be pressed. */
   go: boolean;
+  /** What it asks for has been done, though the pack is not passed on yet. */
+  met?: boolean;
   /** It speaks of what they cost. */
   cost?: boolean;
+  /** It speaks of the pile the person has. */
+  pile?: boolean;
 }
 
 const EARLY = [1, 2];
+const coloursIn = (card: PackCard): string => (card.colors ?? []).join('');
 /** Those of `names` that a deck of these colours can pay for. */
 const inThese = (names: readonly string[], cards: Record<string, PackCard>, colours: string) =>
-  names.filter((n) => cards[n].colors.length > 0 && cards[n].colors.every((c) => colours.includes(c)));
+  names.filter((n) => coloursIn(cards[n]) !== '' && [...coloursIn(cards[n])].every((c) => colours.includes(c)));
 
 /** What is said over a pack. Null: the first pack is over, and the person drafts alone. `taken`: what is lifted out of this one. */
 export function inPack(run: Picking, { sealed, taken }: { sealed: boolean; taken: readonly string[] }): Told | null {
@@ -40,15 +45,21 @@ export function inPack(run: Picking, { sealed, taken }: { sealed: boolean; taken
     return go ? { done: 2, say: `Pass the rest to ${run.around[0].name}, and you get what ${run.around[2].name} passes on.`, lit: [], go }
       : { done: 1, say: 'Take two cards you like, because your deck is built from them.', lit: left.filter((n) => GOOD.includes(n)), go };
   }
-  const own = 'WUBRG'.split('').filter((c) => run.pool.some((n) => cards[n].colors.some((of) => of === c))).join('');
-  const lit = inThese(left, cards, own), early = lit.filter((n) => EARLY.includes(cards[n].value));
-  if (made === 1 || (made === 2 && !inThese(run.pack, cards, own).some((n) => EARLY.includes(cards[n].value)))) {
-    const again = own.length === 0 ? 'Take cards of one colour' : own.length > 2 ? 'Stay with two colours' : `Take ${coloursOf(own, 'or')} again`;
-    return { done: 3, say: `${again}, because every colour needs its own lands.`, lit, go };
+  const many = (c: string) => run.pool.filter((n) => coloursIn(cards[n]).includes(c)).length;
+  const own = 'WUBRG'.split('').filter(many), second = [...own].sort((a, b) => many(b) - many(a))[1];
+  const most = own.filter((c) => many(c) >= many(second ?? c)).join(''); // the two they have most of: one blue card among ten does not make blue theirs
+  const lit = go ? [] : inThese(left, cards, most), early = (names: readonly string[]) => inThese(names, cards, most).filter((n) => EARLY.includes(cards[n].value));
+  if (made === 1 || (made === 2 && !early(run.pack).length)) {
+    const again = own.length === 0 ? 'Take cards of one colour' : own.length > 2 ? 'Stay with two colours' : `Take ${coloursOf(own.join(''), 'or')} again`;
+    return { done: 3, say: `${again}, because every colour needs its own lands.`, lit, go, met: go };
   }
-  if (made === 2) return { done: 4, say: 'Take cards that cost 1 or 2, which you can play early.', lit: early, go, cost: true };
-  if (made === 3) return { done: 5, say: 'Take two more, and your first pack comes back to you next.', lit, go };
-  if (made === 4) return { done: 5, say: 'Your first pack is back, so take what they have left you.', lit, go };
+  if (made === 2) {
+    const met = early(taken).length > 0;
+    return { done: 4, say: 'Take one that costs 1 or 2, which you can play early.', lit: met || go ? lit : early(left), go, met, cost: !met };
+  }
+  if (made === 3) return { done: 5, say: 'Take two more, and your first pack comes back to you next.', lit, go, met: go };
+  if (made === 4) return { done: 5, say: 'Your first pack is back, so take what they have left you.', lit, go, met: go };
+  if (run.pack.length <= run.take) return { done: 6, say: 'Take the last two, and your pile below shows what each costs.', lit, go, pile: true };
   return { done: 6, say: 'Go on until the pack is empty, then open the next one.', lit, go };
 }
 
@@ -59,7 +70,7 @@ export function atDeck(run: Settled, { seen, deck, short }: { seen: boolean; dec
   const own = 'WUBRG'.split('').filter((c) => deck.lands[c as keyof typeof deck.lands]).join('');
   const lit = inThese(run.pool.filter((n) => !deck.spells.includes(n)), run.cards, own);
   if (short > 0) return { say: 'A deck has at least forty cards, so put one back in.', lit, go: false };
-  if (!seen) return { say: 'Your deck is ready, so press a card only to change it.', lit, go: false };
+  if (!seen) return { say: 'Your deck is ready, so press a card only to change it.', lit: [], go: false };
   const { name } = run.next!;
   return { say: `Play ${name} first, and a win earns you one of ${HERS[name] ?? 'their'} cards.`, lit: [], go: true };
 }

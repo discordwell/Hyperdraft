@@ -59,8 +59,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     const tell = () => {
       const { hold, by, aim, looking } = live.current;
       if (looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
-      if (hold && (by === 'drag' || (aim && aim !== TABLE))) return; // what is being aimed at has its own answer there
-      const it = asked(at.x, at.y, false);
+      const it = asked(at.x, at.y, false), way = !!it && 'sign' in it && it.sign.matches('.t-choice [data-say]'); // which of the ways, once it has been let go
+      if (hold && !way && (by === 'drag' || (aim && aim !== TABLE))) return; // what is being aimed at has its own answer there
       if (hold && it && !('sign' in it)) return; // some signs stand only while a card is taken up (Depths' shields): a mouse at rest can ask them too
       if (it && ('sign' in it ? it.sign !== looking?.at : it.id !== looking?.id || signOn(it) !== (looking.on ?? null))) show(it);
     };

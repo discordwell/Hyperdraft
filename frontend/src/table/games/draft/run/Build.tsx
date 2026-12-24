@@ -22,7 +22,9 @@ import { WORDS } from './words';
 const SPELLS = 23;
 const LANDS: Readonly<Record<Colour, string>> = { W: 'Plains', U: 'Islands', B: 'Swamps', R: 'Mountains', G: 'Forests' };
 
-/** The lands for these spells, shared out by the mana signs on them. */
+const FEW = 6;
+/** The lands for these spells, shared out by the mana signs on them. Of two colours the lesser has at least six, as in the deck that is laid
+ * out for the person (`lands_for` in `src/ai/draft/drafter.py`): else the first card they add would take lands away from it. */
 export function landsFor(spells: string[], cards: Record<string, PackCard>, least: number): Lists['lands'] {
   const need = Object.fromEntries(COLOURS.map((c) => [c, 0])) as Record<Colour, number>;
   for (const name of spells) {
@@ -38,6 +40,8 @@ export function landsFor(spells: string[], cards: Record<string, PackCard>, leas
   const lands = Object.fromEntries(share.map(({ c, exact }) => [c, Math.floor(exact)])) as Partial<Record<Colour, number>>;
   let over = total - share.reduce((sum, { exact }) => sum + Math.floor(exact), 0);
   for (const { c } of [...share].sort((a, b) => (b.exact % 1) - (a.exact % 1))) if (over-- > 0) lands[c]! += 1;
+  const floor = Math.min(FEW, Math.floor(total / 2)), few = share.length === 2 && share.find(({ c }) => lands[c]! < floor);
+  if (few) for (const { c } of share) lands[c] = c === few.c ? floor : total - floor;
   return lands;
 }
 
@@ -111,7 +115,7 @@ export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
   const word = playing ? `Back to ${foe}` : short > 0 ? <><DeckSign /> {size}/{run.least}</> : `Play ${foe}`;
   const many = deck.spells.length > SPELLS, laidOut = same(deck, run.suggested);
 
-  const seen = keeps || !same(deck, run.deck), told = onSkip && !watch ? atDeck(run, { seen, deck, short }) : null, lit = told?.lit ?? [];
+  const seen = keeps || !laidOut, told = onSkip && !watch ? atDeck(run, { seen, deck, short }) : null, lit = told?.lit ?? [];
   const trade = swap && (
     <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.`}
       onClick={() => lay(having([...deck.spells.filter((n) => n !== swap.out), swap.in]))}><SwapSign /></button>
@@ -131,7 +135,7 @@ export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
     </header>
   );
   return (<>
-    {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} word={seen ? 'Skip' : 'Keep it'} onOver={seen ? onSkip! : () => setKeeps(true)} />}
+    {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} word={seen ? 'Skip' : 'Keep it'} main={!seen} onOver={seen ? onSkip! : () => setKeeps(true)} />}
     <Cards className="dr-build" cards={run.cards} does={turns} onTap={move} onShow={setShown} onDrop={(name, place) => {
       if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
