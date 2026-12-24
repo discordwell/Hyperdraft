@@ -29,6 +29,7 @@ import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx, Struck } from "./foe.ts";
 import { struckInWork } from "./foe.ts";
+import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
@@ -98,6 +99,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  flood,
   rider,
   veined,
 };
@@ -380,8 +382,9 @@ function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook:
 function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
   const e = enemyByUid(es, uid as EnemyUid);
   const ask = e === null ? "" : keyOf(e.enemy);
-  // The fight's own foes alone: one the noise brings asks what its kind asks.
-  const as = e === null || !fromList(e) ? undefined : caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  // The fight's own foes alone, but for a question that is the room's: one the noise brings asks what its kind asks.
+  const here = caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  const as = e === null || here === undefined || !(fromList(e) || FOES[here]?.wholeKind === true) ? undefined : here;
   if (FOES[as ?? ask] === undefined || c.foes?.[uid] !== undefined) return;
   (c.foes ??= {})[uid] = { ask, ...(as === undefined ? {} : { as }) };
   const a = asked(es, c, uid)!;

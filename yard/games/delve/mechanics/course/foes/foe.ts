@@ -122,6 +122,8 @@ export type Foe = {
   readonly strikesFor?: true;
   /** The same in one sentence, on its hover (as asked, 2026-12-23: "one sentence for what he does next, one for his own rule"); the rest is on its wiki page. Absent where `says` is one sentence. */
   readonly brief?: Foe["says"];
+  /** Of a question asked in one fight in place of a kind's own (types.ts `CourseCaseData.asks`): whoever of the kind is there asks it, one the noise brings too. Absent: the fight's own foes alone. */
+  readonly wholeKind?: true;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
   /**

@@ -135,7 +135,7 @@ export const hints: Hints = {
     // foes/badger.ts: he strikes before he digs in; a hit wakes him, or noise once it adds up to the mark, and he comes up past her walls that same turn.
     delve_badger: "He strikes before he digs in, so have a wall at each notch too. Asleep he strikes nobody, and any hit, or 3 noise in all, brings him up past your walls that same turn. That blow is weaker the longer he has slept, but he heals each turn: with Guard and heavy hits in hand wake him now, without them let him sleep a turn.",
     // ---- Act 2
-    delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch.",
+    delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch, and in The Flooded Stair on Hard it goes past your walls.",
     delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker.",
     delve_crawler: "Lay your hits under it, or use cards that hit every foe. Fell it before it gets to block 1, or it drops on you.",
     delve_watch: "Leave the block in his lamplight empty, or lay Guard left of it. Walls don't stop his spear.",
