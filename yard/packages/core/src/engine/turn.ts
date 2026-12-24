@@ -2,7 +2,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CardUid, StepKey } from "../ids.ts";
-import { cardUid, stepKey } from "../ids.ts";
+import { cardUid, isContentId, stepKey } from "../ids.ts";
 import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
@@ -291,7 +291,8 @@ export function parseSpendPayload(payload: string): { readonly spend: readonly C
   let sent = NOWHERE;
   if (body.includes("@")) {
     const to = parts.map((p) => p.split("@"));
-    if (to.some((p) => p.length > 2 || p[1] === "")) return null;
+    // A place that is no step's name is another game's payload: Last Train's says "9@2", a card laid on the second carriage.
+    if (to.some((p) => p.length > 2 || (p[1] !== undefined && !isContentId(p[1])))) return null;
     parts = to.map((p) => p[0]!);
     sent = Object.fromEntries(to.flatMap(([uid, step]) => (step === undefined ? [] : [[uid!, stepKey(step)]])));
   }

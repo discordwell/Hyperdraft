@@ -5,7 +5,7 @@ import { freshTurnState } from "../../src/index.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { C, R, A, E, calls, capture, labels, sim, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
-import { endTurn, spendPayload, startPlayerTurn } from "../../src/engine/turn.ts";
+import { endTurn, parseSpendPayload, spendPayload, startPlayerTurn } from "../../src/engine/turn.ts";
 import { finishCardPlay } from "../../src/engine/encounter.ts";
 
 vi.mock("../../src/engine/interpreter.ts", () => import("./fakes/interpreter.ts"));
@@ -145,5 +145,17 @@ describe("ending your turn", () => {
     expect(es.enc.piles.hand.length).toBe(2);
     expect(es.run.hp).toBe(70);
     expect(es.enc.turn).toBe(1);
+  });
+});
+
+describe("the end of a turn as it is written", () => {
+  it("is read back with where a card was sent", () => {
+    expect(parseSpendPayload("4@the_night_gate,9:opt")).toEqual({ spend: [uid(4), uid(9)], optionalFirst: true, sent: { "4": "the_night_gate" } });
+  });
+
+  // Regression (24 December 2026): every end of a turn reads its payload here, whoever's module defines it. Last Train's says
+  // "9@2", card 9 on the second carriage: 2 is no step's name, and the turn stopped with "invalid StepKey".
+  it("is nobody's here, and no error, where another module writes it otherwise", () => {
+    for (const other of ["9@2", "9@2,12@4", "9@", "9@a@b", "lay", "0", "9@The Gate"]) expect(parseSpendPayload(other)).toBeNull();
   });
 });
