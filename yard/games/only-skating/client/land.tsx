@@ -82,7 +82,7 @@ const costLine = (e: End, hp: number | null): string => [...e.bill.parts.filter(
  */
 export function LandMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: { readonly x: number; readonly y: number }; readonly look: LandLook; readonly name: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly points: boolean; readonly aimed: boolean; readonly taken: boolean; readonly parts: readonly SeenPart[]; readonly thing: string | null }) {
   const { end: e, then, look, hp, aimed } = props, uid = e.foe ?? 0;
-  const tip = useTip({ title: `${LAND} on ${props.name(uid)}: ${whole(e.deals ?? 0)} damage`, line: landLine(e, props.name, hp) });
+  const tip = useTip({ title: `${LAND} on ${props.name(uid)}: ${whole(e.deals ?? 0)} damage`, line: landLine(e, props.name, hp) }, { page: "t:land" });
   const arrived = useAlong(FIG.foe(uid));
   const gone = then === null;
   return (
@@ -161,7 +161,7 @@ function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; re
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on and how many of them that goes over. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = LOOKS[look.size], took = tookWords(e.took, props.foeName);
-  const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}` });
+  const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}` }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>

@@ -1,7 +1,7 @@
 // Ring and a half: fork spike-bill (bible/forks.json), kept open by T5 r1 as a named variant. A spike's ring is one and
 // a half noise, so each spike's bill is steeper and its upside stays as it is (P1).
 //
-// Why it is open: on the Fell, where the fork's measure looks, Raise the Fold's walls and Light the Room's light answer
+// Why it is open: on the Fell, where the fork's measure looks, Ring Wall's walls and Light the Room's light answer
 // their own arrivals, so no arm bills all four spikes; the players found the bill in the Salt and the Hall, carried by
 // the act's count, and paid in Works as much as in health.
 //

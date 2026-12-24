@@ -50,7 +50,10 @@ describe("what the plan says of an act", () => {
       const lines = [plan.acts[c.act - 1]!].flatMap((a) => [...Object.values(a.who ?? {}).flat(), ...(a.hidden ?? []).flatMap((h) => h.who ?? [])]).find((w) => w.name === c.name)!.says!;
       expect(lines).toEqual(KEEPERS[c.id]);
       expect(lines.join(" ")).toMatch(/^Won, it gives the /);
-      expect(Object.values(KIT_DOES).some((does) => lines.join(" ").includes(does))).toBe(c.act === LAST);
+      // He comes one of three ways, and the thing does something in each (2026-12-24).
+      const piece = c.onClose.flatMap((op) => (op.op === "setFlag" ? (pieceOf(op.flag) ?? []) : []))[0]!;
+      for (const does of Object.values(KIT_DOES[piece])) expect(lines.filter((line) => line.endsWith(`: ${does}`))).toHaveLength(c.act === LAST ? 1 : 0);
+      expect(lines).toHaveLength(1 + (c.act === LAST ? new Set(Object.values(KIT_DOES[piece])).size : 0));
     }
   });
 

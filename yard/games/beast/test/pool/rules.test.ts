@@ -31,7 +31,7 @@ describe("P-rules: the probe's words as the pool changes them", () => {
   });
 
   // B2: a big card's landed Loud is times 1 + the copies of Make Some Noise! played this fight.
-  it("two Make Some Noise! down: Lights Out's 5 lands three times", () => {
+  it("two Make Some Noise! down: Scream in the Dark's 5 lands three times", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "make_noise", null);
     playKind(r, "make_noise", null);
@@ -50,8 +50,8 @@ describe("P-rules: the probe's words as the pool changes them", () => {
     expect(r.fright(1) - before).toBe(2 + 2 * 3);
   });
 
-  // B4: an aimed card frightens its target the copies of Megaphone played this turn times his Hype more.
-  it("two Megaphones this turn: Surprise! adds twice his Hype", () => {
+  // B4: an aimed card frightens its target the copies of Star Power played this turn times his Hype more.
+  it("two Star Powers this turn: Surprise! adds twice his Hype", () => {
     const r = fakeRoom([BIG], { s: { hype: 5 } });
     playKind(r, "megaphone", null);
     playKind(r, "megaphone", null);
@@ -60,8 +60,8 @@ describe("P-rules: the probe's words as the pool changes them", () => {
     expect(r.fright(1) - before).toBe(5 + 1 + 2 * 5);
   });
 
-  // B7: each Loud lands on a Spooked thing once more for each Spooked on it.
-  it("Spooked twice: Lights Out's 5 lands on it three times", () => {
+  // B7: each Loud lands on a Jumpy thing once more for each Jumpy on it.
+  it("Jumpy twice: Scream in the Dark's 5 lands on it three times", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "creepy_mask", 1);
     playKind(r, "creepy_mask", 1);
@@ -106,7 +106,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     expect(game.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/until a door shuts on it/);
   });
 
-  // B4 and B3: Megaphone and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
+  // B4 and B3: Star Power and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
   it("F4: every probe power and this turn's switch counts its copies", () => {
     const r = fakeRoom([BIG]);
     for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, ev === "amp" ? 0 : 1, null, r.ctx);
@@ -135,7 +135,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, giving Hype or a Special
   // Guest counted none of them, and the words named four of eight (TT-0.4; P-rules' report, item 2).
   it("TT-0.4: the families' marks join the list and the count", () => {
-    expect(statusNames()).toEqual(["harder hits", "Spooked", "Starstruck", "a prize", "more Fright when aimed at", "Gives Hype", "Chills", "counting as 2 in the cage"]);
+    expect(statusNames()).toEqual(["harder hits", "Jumpy", "Starstruck", "a prize", "more Fright when aimed at", "Gives Hype", "Chills", "counting as 2 in the cage"]);
     const r = fakeRoom([BIG, { nerve: 60, push: 3, hit: 4 }]);
     for (const k of ["peekaboo", "thumbnail", "under_bed", "plus_one"] as const) playKind(r, k, 1);
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(4);
@@ -180,8 +180,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   });
 
   // The new marks' chips (A3 r1, synthesis 7, TT-0.6): each family's count that stands on a thing is drawn on it in the
-  // cage's view, with its number and its words, and Spooked's chip carries its number.
-  it("the new marks' chips: each family's count on a thing is in the view with its number and its words; Spooked with its number", () => {
+  // cage's view, with its number and its words, and Jumpy's chip carries its number.
+  it("the new marks' chips: each family's count on a thing is in the view with its number and its words; Jumpy with its number", () => {
     const statuses = new Set((fixture.statuses ?? []).map((d) => d.id as string));
     const own = new Set<string>(CAGE_COUNT_IDS);
     const defs = cage.counts!.filter((d) => d.on === "foe" && !own.has(d.id) && !statuses.has(d.id));

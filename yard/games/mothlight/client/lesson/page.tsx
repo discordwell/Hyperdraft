@@ -78,11 +78,5 @@ const onReward = (Reward: ComponentType<Props>) => (props: Props): ReactNode => 
   return <Reward {...props} />;
 };
 
-/** A lost turn that "Show me" lays on the page (the shell's lookback/show.ts) ends here: who stands there is seen, and the page's own buttons wait with the run. */
-const onEnding = (Ending: ComponentType<Props>) => (props: Props): ReactNode => {
-  useSnap();
-  return useStore().lesson() === null ? <Ending {...props} /> : <><Shore box={props.box} model={props.model} region="water" open left={null} /><Led {...props} /></>;
-};
-
 /** The game's pages with the lesson in them. */
-export const withLesson = (v: Views<Shape>): Views<Shape> => ({ ...v, fight: onFight(v.fight), reward: onReward(v.reward), ending: onEnding(v.ending!) });
+export const withLesson = (v: Views<Shape>): Views<Shape> => ({ ...v, fight: onFight(v.fight), reward: onReward(v.reward) });

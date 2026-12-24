@@ -8,6 +8,7 @@ import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
 import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
+import { flat } from "../src/ui/card/flat.ts";
 import { sendHome, undoneMs } from "../src/ui/hand/undone.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -152,6 +153,24 @@ describe("a drop", () => {
     };
     expect(ghostAt(250, 170)).toEqual([[250, 170]]);
     expect(ghostAt(120, 170)).toEqual([[120, 170]]);
+  });
+
+  // Regression (the live build of block world, 2026-12-24): the card in the air is drawn a little turned, and a turned line
+  // reaches past its box, so a face with a long line fitted at no size: a white sheet, no picture, its words at 9 px.
+  it("is measured as it lies flat, and stands as it stood after", () => {
+    const d = new DragStore();
+    d.set({ uid: 5, from: "hand", x: 500, y: 400, grab: { x: 10, y: 10 }, w: 112, h: 146, over: null });
+    const face: CardFace = { uid: 5, title: "Brace", text: "", kind: "skill", rarity: "common", art: null, glyph: null, cost: null, upgraded: false };
+    const [ghost] = tagsWith(render(testStore().store, createElement(DragLayer, { faceOf: () => face, store: d })), { "data-drag-ghost": "5" });
+    expect(ghost).toContain("rotate(-3deg)");
+    expect(ghost).toContain("data-turned");
+    const turned = { style: { transform: "rotate(-3deg)" } };
+    const words = (inAir: boolean) => ({ closest: (what: string) => (inAir && what === "[data-turned]" ? turned : null) }) as unknown as HTMLElement;
+    expect(flat(words(true), () => turned.style.transform)).toBe("none");
+    expect(turned.style.transform).toBe("rotate(-3deg)");
+    expect(() => flat(words(true), () => { throw new Error("no page"); })).toThrow("no page");
+    expect(turned.style.transform).toBe("rotate(-3deg)");
+    expect(flat(words(false), () => turned.style.transform)).toBe("rotate(-3deg)");
   });
 });
 

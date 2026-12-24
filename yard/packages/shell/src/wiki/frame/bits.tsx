@@ -6,8 +6,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
+import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, cap, entry, everywhere, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -65,7 +66,7 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
   const { draw, w } = useFrame();
   const box: CSSProperties = { width: props.w, height: props.h };
   // An entry's address is drawn as what it shows: a stop its sign, an event its scene.
-  const own = props.pic !== null && /^[tvsd]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
+  const own = props.pic !== null && /^[tvsdu]:/.test(props.pic) ? picOf(w, props.pic) : props.pic;
   if (own === null || own.startsWith("glyph:")) {
     const size = Math.min(props.w, props.h);
     return (
@@ -229,14 +230,39 @@ export function CardBox(props: { readonly id: string; readonly tier?: number; re
   );
 }
 
+/** Between two cards of a list, between two pairs of them, and between the two of a pair. */
+export const APART = { cards: 14, pairs: 26, pair: 4 } as const;
+
+/**
+ * How wide the cards of a list stand in a row of `leaf`: as many as have room at `list`, and then as wide as makes the row
+ * full, but no wider than reads well. One alone in its row may be larger than the rest. `pairs`: each stands beside what
+ * it becomes. (cardgames' lead, 2026-12-24, on a page 390 wide: "one column of 168 with 120 px empty beside it".)
+ */
+export function listWide(leaf: number, list: number, pairs = false): number {
+  const gap = pairs ? APART.pairs : APART.cards, one = pairs ? 2 * list + APART.pair : list;
+  const n = Math.max(1, Math.floor((leaf + gap) / (one + gap))), each = (leaf - (n - 1) * gap) / n;
+  return Math.floor(pairs ? Math.min(list * 1.25, (each - APART.pair) / 2) : Math.min(list * (n === 1 ? 1.6 : 1.25), each));
+}
+
+/** What a scroll bar takes from a page's width, where a browser draws one beside it. */
+const BAR = { desk: 18, phone: 0 } as const;
+/** The width a list of cards has on a page of the wiki. */
+export const useListWide = (pairs = false): number => {
+  const { box, form } = useFrame(), r = ROOM[form];
+  return listWide(box.w - r.rail - 2 * r.gut - BAR[form], CARD_W[form].list, pairs);
+};
+
 /** Cards beside each other, over as many rows as they need. */
-export const Cards = (props: { readonly ids: readonly string[]; readonly hold?: boolean }) => (
-  <div className="wk-cg">
-    {props.ids.map((id) => (
-      <CardBox key={id} id={id} at="list" hold={props.hold ?? true} />
-    ))}
-  </div>
-);
+export function Cards(props: { readonly ids: readonly string[]; readonly hold?: boolean }) {
+  const wide = useListWide();
+  return (
+    <div className="wk-cg">
+      {props.ids.map((id) => (
+        <CardBox key={id} id={id} at="list" wide={wide} hold={props.hold ?? true} />
+      ))}
+    </div>
+  );
+}
 
 // ---- what is rare ----------------------------------------------------------------------------------------------------
 
@@ -301,7 +327,7 @@ export function HardSwitch() {
   return (
     <div className="wk-switch" role="group" aria-label="Difficulty">
       {([["Regular", false], ["Hard", true]] as const).map(([name, is]) => (
-        <button key={name} type="button" aria-pressed={hard === is} onClick={() => reading.set({ hard: is })}>
+        <button key={name} type="button" className="wk-sw" aria-pressed={hard === is} onClick={() => reading.set({ hard: is })}>
           {name}
         </button>
       ))}
@@ -465,7 +491,7 @@ export function Things(props: { readonly of: readonly string[] }) {
             return (
               <To key={to} to={to} opens={hidden}>
                 <Pic pic={hidden ? null : picOf(w, to)} w={56} h={56} />
-                {hidden ? "Something still ahead" : cap(x.it.name)}
+                {hidden ? "Something still ahead" : cap(nameOf(x.it))}
               </To>
             );
           })}
@@ -491,6 +517,22 @@ export function lineOf(x: AnyEntry): string {
   }
 }
 
+/** About so many letters a row says of a thing. */
+const ROW_SAYS = 110;
+/**
+ * As many whole sentences of a text as a row has room for, the first of them always. The owner's rule (told by lasttrain's
+ * lead, 2026-12-24): words stand there whole or not at all, so a row ends at a sentence and never in three dots.
+ */
+export function few(text: string, most = ROW_SAYS): string {
+  const all = text.match(/\S.*?(?:[.!?…]["”’)]*(?=\s|$)|$)/gs) ?? [];
+  let said = all[0] ?? "";
+  for (const s of all.slice(1)) {
+    if (said.length + 1 + s.length > most) break;
+    said += ` ${s}`;
+  }
+  return said;
+}
+
 /** Whether an entry stands behind a press yet, by how far the player has come and what they have pressed open. */
 export function useShut(): (x: AnyEntry | null | undefined) => "act" | "met" | null {
   const { reached } = useFrame(), { opened } = useReading();
@@ -509,8 +551,8 @@ export function Row(props: { readonly to: string; readonly n?: number | undefine
     <To to={props.to} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
-        <b>{hidden === "met" ? "Something you have not met yet" : cap(x.it.name)}</b>
-        <i>{hidden === null ? <Plain text={lineOf(x)} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
+        <b>{hidden === "met" ? "Something you have not met yet" : cap(nameOf(x.it))}</b>
+        <i>{hidden === null ? <Plain text={few(lineOf(x))} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>
   );

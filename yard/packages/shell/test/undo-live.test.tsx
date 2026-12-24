@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { UndoButton } from "../src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../src/ui/UndoButton.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -62,5 +62,26 @@ describe("UNDO while a replay plays", () => {
     expect(store.press(play(store))).toBeNull();
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(depths).toEqual([1, 0]);
+  });
+});
+
+// Regression (2026-12-24, both of the first games): on Hard, where UNDO stands only while something goes back, it came up on
+// a page as one left it, for as long as the card taken there flew. A page that goes keeps the controls it had.
+describe("UNDO on Hard, on a page a step leaves", () => {
+  /** Whether it stands before the step, while the page it was taken on stands still, and after. */
+  const stands = (leaves: boolean): readonly boolean[] => {
+    const { store } = testStore({ speed: "normal", game: { ...tiny, views: { ...tiny.views, route: (m) => ({ view: "reward", ...(leaves ? { part: `${(m.shown ?? m.obs)?.hand.length}` } : {}) }) } } });
+    store.newRun("hard", { seed: 3, mode: "fixture" });
+    const now = (): boolean => undoStands(store.getSnapshot()), was = now();
+    expect(store.press(play(store))).toBeNull();
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    const meanwhile = now();
+    store.settleNow();
+    return [was, meanwhile, now()];
+  };
+
+  it("comes with the next page, and at once on a page that stays", () => {
+    expect(stands(true)).toEqual([false, false, true]);
+    expect(stands(false)).toEqual([false, true, true]);
   });
 });

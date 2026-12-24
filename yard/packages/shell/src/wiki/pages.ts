@@ -89,7 +89,10 @@ export const reachedNow = (): Reached => ({ act: reached, met: new Set([...stood
 /** The pages of the entries every game's frame is filled with: all of them but the ones nobody is told of yet. */
 export function entryPages(e: Entries, at: Reached): Pages {
   const all = allEntries(e).filter(({ it }) => it.waits?.unsaid !== true || isOpen(it.waits, at));
-  return { ids: new Set(all.map(({ to }) => to)), cards: new Map(e.cards.map((c) => [c.name.toLowerCase(), `c:${c.id}`])) };
+  const ids = new Set<string>(all.map(({ to }) => to));
+  // Regression (2026-12-24): a sign that led to a page another entry tells now ("Hits a carriage", once a rule's) had no way to the wiki.
+  for (const [was, to] of Object.entries(e.moved)) if (to !== undefined && ids.has(to)) ids.add(was);
+  return { ids, cards: new Map(e.cards.map((c) => [c.name.toLowerCase(), `c:${c.id}`])) };
 }
 
 /** A run has come to this act: its pages open, and those of the acts before it. */

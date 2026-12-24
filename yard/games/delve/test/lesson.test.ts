@@ -78,7 +78,7 @@ describe("the lesson's boards", () => {
     expect(solving("lay")).toEqual(["pick@0", "pick@1", "pick@2"]);
   });
 
-  it("order: he falls only with Swing Through to the left of the Pick", () => {
+  it("order: he falls only with Once More to the left of the Pick", () => {
     expect(solving("order")).toEqual(["swing@0 pick@1", "swing@1 pick@2"]);
   });
 
@@ -97,7 +97,7 @@ describe("the lesson's boards", () => {
     for (const c of loud) expect(c.foes, c.row).toBe(2);
   });
 
-  it("two: both fall in one Work only with Swing Through right before the Hail", () => {
+  it("two: both fall in one Work only with Once More right before the Hail", () => {
     const all = solving("two");
     expect(all.length).toBeGreaterThan(0);
     for (const row of all) expect(row).toMatch(/swing@(\d) hail@/);
