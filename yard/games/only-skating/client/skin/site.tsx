@@ -48,7 +48,7 @@ const bodyPart = (fetch: (city: City) => Promise<unknown>): Later<unknown> =>
 const FIGURES = new Map<BodyId, Later<unknown>>();
 /** Whose bodies are here or were on their way at least once. */
 const begun = new Set<BodyId>();
-/** A foe's body out of its file. Where it is not here as his fight begins, he stands as he is drawn in code. */
+/** A foe's body out of its file. Where it is not here as his fight begins, his outline stands there until it is (outline.ts). */
 function bodyOf(id: BodyId): Later<unknown> {
   const known = FIGURES.get(id) ?? bodyPart((city) => (begun.add(id), city.fetchBody(id)));
   FIGURES.set(id, known);

@@ -23,6 +23,7 @@ import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
+import { whoseBody } from "../bodies.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { BELOW_IDS, DIE, RISE } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
@@ -49,10 +50,10 @@ import { makeWorld, places } from "../skin/world.ts";
 const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
-/** The parties the style stage built a figure for, by the cast's own names. */
-const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", "prizefighter", ...BELOW_IDS];
+/** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
+const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "pay_wagon", "town_clock", "receiver", "prizefighter", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "critic", "seer"];
 
 /**
  * A test that measures a picture with the art check's own colour method, which is Python on numpy and Pillow. Where this
@@ -88,12 +89,13 @@ describe("the kept look, vigil", () => {
     for (const move of moves) expect(plan.painted.includes(move) || plan.code.includes(move), move).toBe(true);
   });
 
-  it("answers every foe of the pack with a built figure or the plain stand-in, and never throws", () => {
+  it("answers every foe of the pack who has no body with a built figure or the plain stand-in, and never throws", () => {
     const named = (id: string): string => aliases[id] ?? id;
-    for (const id of ENEMIES) expect(BUILT.includes(named(id)) || STAND_INS.includes(id), id).toBe(true);
+    const drawn = ENEMIES.filter((id) => whoseBody(id) === null);
+    for (const id of drawn) expect(BUILT.includes(named(id)) || STAND_INS.includes(id), id).toBe(true);
     // A stand-in is told from a built figure, so a party that is built stops being listed here.
     for (const id of STAND_INS) expect(BUILT.includes(named(id)), id).toBe(false);
-    for (const id of ENEMIES) {
+    for (const id of drawn) {
       const rig = makeCast(`enemy/${id}`);
       rig.animate(1.5, 1, 0);
       rig.animate(1.5, 0, 1);
@@ -192,7 +194,7 @@ describe("the cast, the places and the packet as the story and the research have
     // Her height is to the crown above her board in her most upright ride; theirs is to the crown above the ground.
     const ratio = ({ head, height }: { head: number; height: number }): number => head / height;
     const scuff = ratio(stature("player", ["idle", "roll", "grind"]));
-    const grown = ["villain", "mentor", "trooper", "sergeant"].map((k) => ratio(stature(k, ["idle"])));
+    const grown = ["villain", "mentor"].map((k) => ratio(stature(k, ["idle"])));
     expect(scuff).toBeLessThanOrEqual(Math.max(...grown));
   });
 
@@ -477,7 +479,7 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     for (const place of places.slice(0, 3)) {
       expect(named(makeWorld(place).root).filter((n) => n.startsWith("future:")), place).not.toEqual([]);
     }
-    for (const key of ["trooper", "knight", "attendant"]) {
+    for (const key of ["grimshaw", "knight", "framer"]) {
       expect(named(makeCast(key).root).filter((n) => n.startsWith("future:")), key).not.toEqual([]);
     }
   });
@@ -720,24 +722,13 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
     }
   });
 
-  it("sends a Bailiff in the sign of the god owed, cut into his blade (story 6.5)", () => {
-    expect(named(makeCast("bailiff").root).filter((n) => n.startsWith("sign:"))).toEqual([]);
-    for (const k of KINDS) {
-      const rig = makeCast("bailiff", 0, "asked", false, [k]);
-      expect(named(rig.root).filter((n) => n.startsWith("sign:")), k).toEqual([`sign:${k}`]);
-      expect(meshesOf(rig.root.getObjectByName(`sign:${k}`)!), k).toBeGreaterThan(0);
-    }
+  it("sends a Bailiff for the god owed longest (story 6.5; the sign on his hook: bodies.test)", () => {
     // In a composed fight a Bailiff comes for the debt owed longest; in the Last Park, on Velvet's account, the Catch's.
     const withBailiffs = COMPOSED.filter((x) => x.foes.some((g) => g.key === "bailiff"));
     expect(withBailiffs.map((f) => f.act)).toEqual([2, 4]);
     for (const f of withBailiffs) {
       const owed = f.act === 4 ? "hands" : f.debts[0]!;
       for (const g of f.foes.filter((x) => x.key === "bailiff")) expect(g.owed, `act ${f.act}`).toBe(owed);
-      const s = stage(1024, 768, "asked");
-      fight(s, f.act, true, {});
-      const drawn = s.actors.children.filter((c) => c.name === "bailiff");
-      expect(drawn.length, `act ${f.act}`).toBe(f.foes.filter((x) => x.key === "bailiff").length);
-      for (const b of drawn) expect(named(b).filter((n) => n.startsWith("sign:")), `act ${f.act}`).toEqual([`sign:${owed}`]);
     }
   });
 
@@ -1060,12 +1051,12 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
       return rig;
     };
     // Her horns are the Bailiffs' own: over the middle of her head they rise, in her head's own units, no higher than a
-    // Bailiff's over his.
+    // Bailiff's did over his as he was drawn in code, 28.57.
     const rise = (key: string): number => {
       const crown = rigOf(key).root.getObjectByName("crown")!;
       return (new T.Box3().setFromObject(crown).max.y - crown.getWorldPosition(new T.Vector3()).y) / crown.getWorldScale(new T.Vector3()).y;
     };
-    expect(rise("receiver"), "her horns' rise over her head, in head units").toBeLessThanOrEqual(rise("bailiff") * 1.05);
+    expect(rise("receiver"), "her horns' rise over her head, in head units").toBeLessThanOrEqual(28.57 * 1.05);
     // The hooked blade is held low and forward as a blade: it rises no higher than the foot of her head, it lies longer
     // than it stands, and it is the front of her, toward the foe.
     const receiver = rigOf("receiver");
@@ -1270,9 +1261,8 @@ describe("the look in the played game (T7 r5)", () => {
     }
   });
 
-  // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
-  // god never reached his blade.
-  it("draws Scuff's gods on her from her key, and a Bailiff's god in his blade from his id", () => {
+  // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in.
+  it("draws Scuff's gods on her from her key", () => {
     const names = (key: string): Set<string> => {
       const out = new Set<string>();
       makeCast(key).root.traverse((o) => void out.add(o.name));
@@ -1283,8 +1273,6 @@ describe("the look in the played game (T7 r5)", () => {
     for (const k of KINDS) expect(plain.has(`change:${k}`), `unblessed: ${k}`).toBe(false);
     expect(blessed.has("change:spin") && blessed.has("change:hands")).toBe(true);
     expect(blessed.has("change:grind") || blessed.has("change:flip")).toBe(false);
-    for (const k of KINDS) expect(names(`enemy/bailiff_${k}`).has(`sign:${k}`), `bailiff_${k}`).toBe(true);
-    expect([...names("enemy/rails_bailiff")].some((n) => n.startsWith("sign:")), "the rails' Bailiff").toBe(false);
   });
 
   // Regression: the shell lights its dust motes and Scuff's lamp in the setting's accent, and the blush drew 128 bright

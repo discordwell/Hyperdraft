@@ -2,6 +2,7 @@ import { Vector3, type Mesh, type Object3D } from 'three';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 import type { Told } from '../../../../packages/shell/src/stage/director.ts';
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
+import { whoseBody } from '../bodies.ts';
 import { aliases } from './cast.ts';
 import { BOOT, isBelow, staysPut } from './below/names.ts';
 import type { Does, Move, Steps } from './poses.ts';
@@ -28,17 +29,19 @@ type Way = {
 const MAN: Way = { on: 'legs', stride: 88, reach: .85, kicks: .64 };
 // He has his face before hers with the whistle in it.
 const OFFICER: Way = { ...MAN, does: { gun: { what: 'aims', reach: .85 }, whistle: { what: 'whistles', reach: .34 }, order: { what: 'orders', reach: 0 } } };
+const SOLDIER: Way = { ...MAN, reach: .92 }, KNIGHT: Way = { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 };
+/** By whose he is: a foe's own row, or that of the body he stands in (../bodies.ts), or of the figure he is drawn as (cast.ts `aliases`). */
 const WAYS: Readonly<Record<string, Way>> = {
-  levy: { ...MAN, reach: .92 }, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
+  levy: SOLDIER, trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
   attendant: { ...MAN, reach: .8, kicks: .46 }, alabaster: { ...MAN, stride: 120, reach: .52, kicks: .46 },
-  unbending: { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 }, greedygut: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
+  unbending: KNIGHT, oathless: KNIGHT, brute: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
   cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
   provost: OFFICER, marshal: OFFICER, velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
   shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };
 /** How `key`'s figure goes, or null for one that never leaves its place (names.ts `staysPut`). */
 export function wayOf(key: string): Way | null {
-  const raw = key.split('/').pop()!, name = aliases[raw] ?? raw;
+  const raw = key.split('/').pop()!, name = whoseBody(raw)?.body ?? aliases[raw] ?? raw;
   if (staysPut(raw)) return null;
   return WAYS[raw] ?? WAYS[name] ?? (isBelow(name) ? { on: 'hops', stride: 88, reach: .55 } : MAN);
 }
