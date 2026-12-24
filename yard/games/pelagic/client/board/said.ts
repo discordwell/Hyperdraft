@@ -221,7 +221,9 @@ export function foodSaid(b: Board, now: number): string {
 // ---- the turn's end ---------------------------------------------------------------------------------------------------------
 
 /** What the turn that wins costs her, or 0: the price on YOU WIN. */
-export const winCosts = (b: Board): number => (b.verdict === "wins" && !b.playing ? Math.max(0, b.maren.hp - b.maren.after) : 0);
+export const winCosts = (b: Board): number => (b.verdict === "wins" ? turnCosts(b) : 0);
+/** The health that goes as the turn ends, where it does not end her. */
+export const turnCosts = (b: Board): number => (b.verdict !== "dies" && !b.playing ? Math.max(0, b.maren.hp - b.maren.after) : 0);
 
 /**
  * YOU WIN's own words: that it is won, and whether the hunt still strikes before it is. Regression (a stranger, 2026-12-23):
