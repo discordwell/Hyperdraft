@@ -3,7 +3,7 @@
 // so that such a file is one like any other from there on (read.ts). What it has to say of that stands in its scene's
 // `extras.figure`: `holds`, the joint that has hold of what it carries; `hangs`, what swings on a joint (hangs.ts);
 // `crouch`, how much his hips sink in what he does (read.ts `Figure`); `hinge`, what is joined to a thing he carries by a pin
-// and goes wherever that goes (hinge.ts).
+// and goes wherever that goes (hinge.ts); `curls`, his fingers; `faces`, how the joints of his face make one (faces.ts).
 
 import * as THREE from "three";
 
@@ -13,11 +13,19 @@ export type Hangs = { readonly on: string; readonly stiff: number; readonly slow
 export type Door = { readonly door: number; readonly sway: number; readonly shut: number };
 /** What is joined to another thing by a pin, the second of two boards, a jaw, a lid: the joint that thing hangs on; and in degrees further open than the file has it, how far it falls open as he is struck, how far it opens and shuts as he stands, and where it is once he lies (below 0: shut further). */
 export type Hinge = { readonly on: string; readonly gape?: number; readonly breath?: number; readonly shut?: number };
-type Says = { readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart>> };
+/** A joint of a finger: what it is on, the line it shuts about, in the figure as its file has it, and how far, radians. */
+export type Curl = { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number };
+/** What rolls away from him as he falls (falls.ts): how big round it is, how far from its joint its middle is, which way its flat looks as he stands, how far it goes, in his heights, and how far round it comes on its way, radians. */
+export type Rolls = { readonly r: number; readonly from?: number; readonly face: readonly [number, number, number]; readonly far: number; readonly bend: number };
+/** A face, by the joints of it: how far each goes from where it is painted, in his heights, and is turned, degrees about each line. */
+export type Face = Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
+type Says = { readonly tall?: number; readonly curls?: Readonly<Record<string, Curl>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart>> };
 
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
 const SIDE = /-?1$/;
+/** The joints of a face, all of them on his head. */
+export const FACE = /^face-/;
 
 const saysOf = (scene: THREE.Object3D): Says => (scene.userData as { readonly figure?: Says }).figure ?? {};
 export const crouchIn = (scene: THREE.Object3D): number => saysOf(scene).crouch ?? 1;
@@ -35,6 +43,16 @@ export function bearsIn(scene: THREE.Object3D): string | null {
   const { holds = {}, hinge = {} } = saysOf(scene), things = [...new Set(Object.values(holds))];
   return things.length < 2 ? null : (things.slice(1).find((thing) => !/^weapon/.test(thing) && hinge[thing] === undefined && scene.getObjectByName(thing) !== undefined) ?? null);
 }
+/** His fingers (none in a file that has them in one with the hand), his faces, how often he blinks, s, and the one he is left with as he lies. */
+export const curlsIn = (scene: THREE.Object3D): Readonly<Record<string, Curl>> => saysOf(scene).curls ?? {};
+export type Looks = { readonly faces: Readonly<Record<string, Face>>; readonly blinks: number | null; readonly ends: string | null; /** What the file reckons his heights by. */ readonly tall: number | null };
+export const looksIn = (scene: THREE.Object3D): Looks | null => {
+  const { faces, blinks = null, ends = null, tall = null } = saysOf(scene);
+  return faces === undefined ? null : { faces, blinks, ends, tall };
+};
+/** Whether he sits down on his behind as he falls, what hangs from his belt over his legs before him (hangs.ts). */
+export const sitsIn = (scene: THREE.Object3D): boolean => (saysOf(scene).sits ?? 0) > 0;
+export const rollsIn = (scene: THREE.Object3D): Rolls | null => saysOf(scene).rolls ?? null;
 export const hangsIn = (scene: THREE.Object3D): Readonly<Record<string, Hangs>> => saysOf(scene).hangs ?? {};
 /** What of him is on a hinge, by its joint, and which hand has hold of it: the first of them that one has, or that is by itself. */
 export function hingeIn(scene: THREE.Object3D): (Hinge & { readonly name: string; readonly hand: string | null }) | null {
@@ -57,15 +75,17 @@ export function joined(scene: THREE.Object3D): void {
   if (joints.length === 0) return;
   const says = saysOf(scene), over: Record<string, string> = {};
   for (const [hand, thing] of Object.entries(says.holds ?? {})) over[thing] = hand;
-  for (const [thing, { on }] of [...Object.entries(says.hangs ?? {}), ...Object.entries(says.hinge ?? {})]) over[thing] = on;
+  for (const [thing, { on }] of [...Object.entries(says.hangs ?? {}), ...Object.entries(says.hinge ?? {}), ...Object.entries(says.curls ?? {})]) over[thing] = on;
   scene.updateMatrixWorld(true);
   for (const joint of joints) {
-    const side = SIDE.exec(joint.name)?.[0] ?? "", on = says.kind === "crawl" ? undefined : ON[joint.name.replace(SIDE, "")];
-    const above = joints.find((j) => j.name === (over[joint.name] ?? (on === undefined ? "" : on + (/^(hips|body)$/.test(on) ? "" : side))));
+    const side = SIDE.exec(joint.name)?.[0] ?? "", on = says.kind === "crawl" ? undefined : FACE.test(joint.name) ? "crown" : ON[joint.name.replace(SIDE, "")];
+    const above = joints.find((j) => j.name === (over[joint.name] ?? (on === undefined ? "" : on + (/^(hips|body|crown)$/.test(on) ? "" : side))));
     if (above !== undefined && joint.parent !== above) above.attach(joint);
   }
   scene.updateMatrixWorld(true);
-  for (const thing of Object.values(says.holds ?? {})) split(scene, thing);
+  // What he bears is nothing he strikes with (read.ts `isWeapon`), whatever its joint is called.
+  const bears = bearsIn(scene);
+  for (const thing of Object.values(says.holds ?? {})) split(scene, thing, thing === bears ? BORNE : `${thing}-held`);
 }
 
 /** The corners of a shape that `keeps` says, as a shape of their own. */
@@ -86,11 +106,13 @@ function part(shape: THREE.BufferGeometry, faces: readonly number[]): THREE.Buff
   return out.setIndex(turned);
 }
 
-/** Has what hangs on the joint `name` alone drawn as a mesh of that name, beside the one it was in. */
-function split(scene: THREE.Object3D, name: string): void {
+/** The mesh of what he bears. */
+export const BORNE = "borne";
+/** Has what hangs on the joint `name` alone drawn as a mesh by itself, called `as`, beside the one it was in. */
+function split(scene: THREE.Object3D, name: string, as: string): void {
   const whole: THREE.SkinnedMesh[] = [];
   scene.traverse((node) => {
-    if (node instanceof THREE.SkinnedMesh && !node.name.startsWith(name)) whole.push(node);
+    if (node instanceof THREE.SkinnedMesh && !node.name.startsWith(name) && node.name !== BORNE) whole.push(node);
   });
   for (const mesh of whole) {
     const shape = mesh.geometry as THREE.BufferGeometry, on = mesh.skeleton.bones.findIndex((b) => b.name === name), { skinIndex, skinWeight } = shape.attributes;
@@ -102,7 +124,7 @@ function split(scene: THREE.Object3D, name: string): void {
     }
     if (faces.some((f) => f.length === 0)) continue;
     const held = new THREE.SkinnedMesh(part(shape, faces[1]), mesh.material);
-    held.name = `${name}-held`;
+    held.name = as;
     mesh.parent!.add(held);
     held.bind(mesh.skeleton, mesh.bindMatrix);
     mesh.geometry = part(shape, faces[0]);

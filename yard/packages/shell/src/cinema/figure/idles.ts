@@ -7,6 +7,8 @@ import type { Copying, Does } from "./copies.ts";
 
 type Idle = {
   readonly adds: Sinks;
+  /** The face he makes meanwhile (features.ts), by its name in his file. */
+  readonly face?: string;
   /** How long it takes him, s; so long he is on his way into it, and as long out of it; and how long after one of them another does it, at least, and at most. */
   readonly long: number;
   readonly in: number;
@@ -80,6 +82,6 @@ export function idler(turns: Turns, n: number, own: number, by: IdlesBy) {
     const u = from === null ? idle.long : time - from, wants = soft(Math.min(u, idle.long - u) / idle.in);
     much = free ? wants : Math.max(0, much - Math.max(0, dt) / DROPS);
     if (!free || u >= idle.long) from = null;
-    return much === 0 ? null : { adds: [[idle.adds, much]], lift: 0, other: null, on: soft(Math.min(1, 4 * much)) };
+    return much === 0 ? null : { adds: [[idle.adds, much]], lift: 0, other: null, on: soft(Math.min(1, 4 * much)), ...(idle.face === undefined ? {} : { face: idle.face }) };
   };
 }
