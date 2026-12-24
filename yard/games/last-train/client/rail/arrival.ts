@@ -2,7 +2,7 @@
 // the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
 // steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
 // one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat,
-// showing off; a wagon on the road bounces past on its springs, the light of what it carries on the dust before it; and one that casts her train goes along under all of it, and slower the further on (copies.ts). It is all how
+// showing off; a wagon on the road bounces past on its springs in a cloud of its own light, well ahead of its place, and lets itself fall back; and one that casts her train goes along under all of it, and slower the further on (copies.ts). It is all how
 // he rides about his place (`Carry`), so a press has him there without a jump.
 //
 // Every time here is the stage's, which his plates and his line wait by. Regression (a stranger's film, 2026-12-24): he
@@ -57,7 +57,7 @@ function left(how: Comer, v: number): number {
     }
     case "wagon": {
       const u = clamp((v - SEEN.wagon) / (1 - SEEN.wagon));
-      return u < 0.66 ? 1 - 1.09 * (1 - (1 - u / 0.66) ** 2) : -0.09 * (1 - smooth((u - 0.66) / 0.34));
+      return u < 0.6 ? 1 - 1.3 * (1 - (1 - u / 0.6) ** 2) : -0.3 * (1 - smooth((u - 0.6) / 0.4));
     }
     case "boat": {
       const u = clamp((v - SEEN.boat) / (1 - SEEN.boat));
@@ -174,8 +174,8 @@ export class Arrival {
     if (on !== null && g.moving && on.ms >= SHORT_MS) {
       const over = on.ended === null ? 1 : 1 - clamp((clock - on.ended.at) / (2 * THERE_MS));
       const rides = on.how === "rides" || on.how === "wagon";
-      const rolls = this.atlas.smoke[g.act];
-      // Dust is of the ground it comes from, and a wagon's has the light of its great bottle on it.
+      // Dust is of the ground it comes from; a wagon's is the steam of its organ, in the light of its great bottle.
+      const rolls = on.how === "wagon" ? this.atlas.steam : this.atlas.smoke[g.act];
       smoke.layer.tint = on.how === "wagon" ? DRAW.lamp : rides ? DRAW.wash : DRAW.white;
       for (let i = 0; i < BANK.billows; i++) {
         const u = ((clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
