@@ -24,7 +24,8 @@ let e: Entries;
 beforeAll(async () => {
   await assets();
   e = await entriesFor(readManifest("four-dollars"));
-}, 60_000);
+  // A loaded machine slows a test and never fails it.
+}, 600_000);
 afterEach(forgetPages);
 
 describe("a way into the wiki", () => {

@@ -130,7 +130,7 @@ export function ShellBar(props: { readonly cut: Cut; /** With the Shell on her t
     return (
       <span key={k} className="m-piece m-whole" data-piece={pale ? "adds" : "whole"} data-parts={from === null ? undefined : ""} style={{ ...at, ...from, background: paint(of, p.from, p.to), ...(bare ? {} : { border: `1.3px solid ${deep ? INK.horn : INK.line}` }), ...(pale ? { opacity: 0.5 } : {}) }}>
         {from !== null && <span className="m-paled" style={{ inset: -1.3, background: PALE, borderBlock: `1.3px solid ${INK.line}` }} />}
-        <span className="m-fists">{Array.from({ length: bare ? 0 : n }, (_, i) => <svg key={i} data-fist={i < p.hers ? "hers" : "theirs"} width={size} height={size} viewBox="0 0 24 24" opacity={i < p.hers ? 1 : 0.3} style={i === 0 ? undefined : { marginLeft: (tight - 1) * size }} dangerouslySetInnerHTML={{ __html: paintOf("grit") }} />)}</span>
+        <span className="m-fists">{Array.from({ length: bare ? 0 : n }, (_, i) => <svg key={i} data-fist={i < p.hers ? "hers" : "theirs"} width={size} height={size} viewBox="0 0 24 24" opacity={i < p.hers ? 1 : 0.3} style={i === 0 ? undefined : { marginLeft: (tight - 1) * size }} dangerouslySetInnerHTML={{ __html: paintOf(of.gets ? "energy" : "grit") }} />)}</span>
         {goes(of, p.from, p.to)}
       </span>
     );
@@ -167,11 +167,11 @@ function Named(props: { readonly n: number; readonly has: number; readonly on: R
 }
 
 /** As she climbs out each fist leaves the bar with the Shell it stood for, and goes to the word Might under her health. `on`: how many there still are. */
-export function useFistsFly(bar: { readonly current: HTMLElement | null }, climbs: boolean, on: number, pace: number): void {
+export function useFistsFly(bar: { readonly current: HTMLElement | null }, climbs: boolean, on: number, pace: number, /** They are energy, and go to hers. */ flies = false): void {
   const waits = useRef<{ readonly fist: SVGElement; readonly from: DOMRect }[] | null>(null);
   useLayoutEffect(() => {
     if (climbs && waits.current === null) waits.current = [...bar.current!.querySelectorAll<SVGElement>('[data-piece="whole"] [data-fist="hers"]')].map((fist) => ({ fist: fist.cloneNode(true) as SVGElement, from: fist.getBoundingClientRect() }));
-    const all = waits.current, under = bar.current?.closest('[data-region="fight"]')?.querySelector('[data-status-row="player"]'), to = (under?.querySelector('[data-status="grit"]') ?? under)?.getBoundingClientRect();
+    const all = waits.current, under = bar.current?.closest('[data-region="fight"]')?.querySelector('[data-status-row="player"]'), energy = flies ? bar.current?.closest('[data-region="fight"]')?.querySelector('[data-value-of="energy"]') : null, to = (energy ?? under?.querySelector('[data-status="grit"]') ?? under)?.getBoundingClientRect();
     if (!climbs) waits.current = null;
     if (all === null || to === undefined || pace === 0) return;
     all.splice(climbs ? on : 0).reverse().forEach(({ fist, from: r }, i) => {
