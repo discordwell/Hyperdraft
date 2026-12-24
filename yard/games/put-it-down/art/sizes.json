@@ -3,6 +3,10 @@
   "w": 92,
   "h": 176
  },
+ "foe.aunt.falls": {
+  "w": 130,
+  "h": 155
+ },
  "foe.aunt.hit": {
   "w": 97,
   "h": 142
@@ -16,6 +20,10 @@
   ],
   "mid": 16
  },
+ "foe.aunt.slides": {
+  "w": 115,
+  "h": 122
+ },
  "foe.aunt.stands": {
   "w": 96,
   "h": 176,
@@ -26,6 +34,10 @@
   "h": 180,
   "mid": 48
  },
+ "foe.aunt.struck": {
+  "w": 130,
+  "h": 166
+ },
  "foe.aunt.walks": {
   "w": 117,
   "h": 168
@@ -34,6 +46,10 @@
   "w": 136,
   "h": 126
  },
+ "foe.boy.falls": {
+  "w": 84,
+  "h": 98
+ },
  "foe.boy.hangs": {
   "w": 67,
   "h": 140,
@@ -41,6 +57,10 @@
    48,
    137
   ]
+ },
+ "foe.boy.lands": {
+  "w": 88,
+  "h": 144
  },
  "foe.boy.sits.waits": {
   "w": 87,
@@ -58,6 +78,10 @@
  "foe.boy.stands.waits": {
   "w": 61,
   "h": 98
+ },
+ "foe.boy.struck": {
+  "w": 153,
+  "h": 146
  },
  "foe.crate.broken": {
   "w": 125,
@@ -88,6 +112,10 @@
    64
   ]
  },
+ "foe.keeper.falls": {
+  "w": 164,
+  "h": 172
+ },
  "foe.keeper.hangs": {
   "w": 119,
   "h": 207,
@@ -95,6 +123,10 @@
    61,
    201
   ]
+ },
+ "foe.keeper.lands": {
+  "w": 157,
+  "h": 116
  },
  "foe.keeper.slides": {
   "w": 186,
@@ -108,9 +140,21 @@
   "w": 76,
   "h": 194
  },
+ "foe.keeper.struck": {
+  "w": 203,
+  "h": 130
+ },
  "foe.keeper.tugs": {
   "w": 150,
   "h": 180
+ },
+ "foe.night.falls": {
+  "w": 171,
+  "h": 120
+ },
+ "foe.night.lands": {
+  "w": 106,
+  "h": 140
  },
  "foe.night.sits": {
   "w": 203,
@@ -126,6 +170,18 @@
   "h": 200,
   "mid": 43
  },
+ "foe.night.struck": {
+  "w": 125,
+  "h": 136
+ },
+ "foe.sailor.falls": {
+  "w": 113,
+  "h": 116
+ },
+ "foe.sailor.lands": {
+  "w": 170,
+  "h": 86
+ },
  "foe.sailor.slides": {
   "w": 151,
   "h": 148
@@ -134,6 +190,10 @@
   "w": 129,
   "h": 190,
   "mid": 53
+ },
+ "foe.sailor.struck": {
+  "w": 169,
+  "h": 188
  },
  "foe.sailor.ties": {
   "w": 162,
@@ -152,6 +212,10 @@
    90
   ]
  },
+ "foe.sitter.falls": {
+  "w": 129,
+  "h": 110
+ },
  "foe.sitter.hangs": {
   "w": 90,
   "h": 181,
@@ -159,6 +223,10 @@
    62,
    177
   ]
+ },
+ "foe.sitter.lands": {
+  "w": 134,
+  "h": 126
  },
  "foe.sitter.sits": {
   "w": 115,
@@ -177,6 +245,10 @@
   "h": 192,
   "mid": 43
  },
+ "foe.sitter.struck": {
+  "w": 120,
+  "h": 114
+ },
  "foe.widow.climbs": {
   "w": 82,
   "h": 193,
@@ -185,6 +257,10 @@
    55
   ]
  },
+ "foe.widow.falls": {
+  "w": 140,
+  "h": 172
+ },
  "foe.widow.hangs": {
   "w": 36,
   "h": 200,
@@ -192,6 +268,10 @@
    18,
    197
   ]
+ },
+ "foe.widow.lands": {
+  "w": 117,
+  "h": 136
  },
  "foe.widow.slides": {
   "w": 105,
@@ -205,6 +285,10 @@
  "foe.widow.stands.waits": {
   "w": 63,
   "h": 192
+ },
+ "foe.widow.struck": {
+  "w": 142,
+  "h": 196
  },
  "foe.widow.walks": {
   "w": 81,
@@ -311,7 +395,7 @@
   "h": 112
  },
  "relic.gloves": {
-  "w": 75,
+  "w": 74,
   "h": 24
  },
  "relic.ladder": {

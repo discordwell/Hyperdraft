@@ -130,8 +130,8 @@ export function hangsAt(l: Lay, f: Pick<Fight, "who"> & { readonly h: Two }, b: 
 export const turnsTo = (b: Body): -1 | 1 => ((b.place >= 0 && b.plan !== null && "end" in b.plan ? b.plan.end : other(b.side)) === 1 ? 1 : -1);
 /** She lets go of her crate so long after she has it up. */
 export const LETS = 70;
-/** So far, in places, one is thrown in the instant in which somebody runs into him; and so far one slips who can't hold on while another goes first. */
-const THROWN = 0.36, SLIPS = 0.5;
+/** So far, in places, one is thrown in the instant in which somebody runs into him; and so fast (places in a second), and no further than that, one slips who can't hold on while others go first. */
+const THROWN = 0.36, CREEPS = 0.5, SLIPS = 0.92;
 /** Whether he goes on down the lid by himself, now that whoever was before him is gone: he can't hold on where it slopes so, and the next place is free. `struck`: whoever was run into lets go. */
 export function slipping(f: Fight, w: Body, struck = false): boolean {
   const k = slope(f), dir = k > 0 ? -1 : 1, next = w.place + dir;
@@ -178,12 +178,13 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   /** How far each has slipped, towards the lower end. */
   const slip = (b: Body, t: number): number => {
     const from = slid.get(b.uid) ?? 0;
-    if (ev?.t === "cake" && slipping(now, b)) return mix(from, SLIPS, smooth(part(t, wind, w8.ms)));
+    // Whoever can't hold on is slipping while another goes first, and does not stop between one and the next: nobody stands still on a steep lid and then goes (the old aunt did, a strict eye, 12-24).
+    const creeps = (): number => Math.min(SLIPS, from + (CREEPS / 1000) * (from > 0 ? t : Math.max(0, t - wind) * smooth(part(t, wind, wind + 400))));
+    if (ev?.t === "cake" && slipping(now, b)) return creeps();
     if (ev?.t !== "slide" || b.uid === actor || b.place < 0) return from * (1 - smooth(part(t, 0, 140)));
     const hit = struck.get(b.uid);
     if (hit !== undefined && slipping(now, b, true)) return Math.max(from, THROWN * soft(part(t, hit, hit + STRUCK_MS)));
-    // Whoever can't hold on is slipping while another goes first: nobody stands still on a steep lid and then goes (the old aunt did, a strict eye, 12-24).
-    return slipping(now, b) ? mix(from, SLIPS, smooth(part(t, wind, w8.ms))) : from;
+    return slipping(now, b) ? creeps() : from;
   };
   if (ev?.t === "slide" && ev.off === undefined && one !== undefined) dipAt(one.place, at, 0.22 * force);
   if (ev?.t === "act" && one !== undefined) {
