@@ -225,9 +225,10 @@
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }
 /* It strains at its rope towards the banner it will strike. */
 .fi-trader[data-lined] .fi-air { transform: rotate(5deg) scale(1.09); } .fi-trader[data-who=foe][data-lined]:not([data-turned]) .fi-air { transform: rotate(-6deg) scale(1.09); }
-.fi-trader[data-can=use] .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
-.fi-trader:is([data-can=spot], [data-takes]) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
-.fi-trader:is([data-aimed], [data-takes=over]) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
+/* The glow wins over how a spent one looks (its rule is three lines on): one that can be struck did not light up. */
+.fi-trader[data-can=use]:is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
+.fi-trader:is([data-can=spot], [data-takes]):is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
+.fi-trader:is([data-aimed], [data-takes=over]):is(*, [data-rest]:not([data-fresh])) .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
 .fi-trader[data-struck] .fi-body { animation: fi-struck .3s; }
 .fi-trader[data-rest]:not([data-fresh]) .fi-air { transform: translateY(calc(8 * var(--u))) rotate(-4deg); filter: saturate(.76) brightness(.95); } .fi-trader[data-rest=new]:not([data-fresh]) .fi-air { filter: saturate(.86) brightness(.97); }
 .fi-trader[data-ghost] { opacity: .45; }
