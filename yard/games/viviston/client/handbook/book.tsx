@@ -10,7 +10,7 @@ import type { Hers } from "../../wiki/hers.ts";
 import type { Shelf } from "../../wiki/words.ts";
 import { BOOK, SHIPS_SAY, TIP_SAY } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
-import { HersNow, Hovers, Picture, To, bare } from "./bits.tsx";
+import { FormerNow, HersNow, Hovers, Picture, To, bare } from "./bits.tsx";
 import { HowShelf, RulePage } from "./how.tsx";
 import { PartPage, PartsShelf } from "./parts.tsx";
 import { ArmPage, PeopleShelf, PersonPage } from "./people.tsx";
@@ -66,18 +66,20 @@ export type BookProps = {
   /** Back to where it was before; none, and there is nowhere to go back to. */
   readonly back?: (() => void) | undefined;
   readonly close?: () => void;
-  /** Begins the lesson; none beside the game. */
-  readonly lesson?: () => void;
+  /** Opens the tutorial; none beside the game. */
+  readonly tutorial?: () => void;
   /** What she has, inside a run. */
   readonly hers?: Hers | null;
+  /** It finds parts by their former names, and says them for a while: beside the game only (asked for so, 2026-12-24). */
+  readonly former?: boolean;
 };
 
-export function Book({ at, go, back, close, lesson, hers = null }: BookProps) {
+export function Book({ at, go, back, close, tutorial, hers = null, former = false }: BookProps) {
   const [shelf, setShelf] = useState<Shelf>(hers === null ? "how" : "parts");
   const [typed, setTyped] = useState("");
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
   const page = at === null ? undefined : entryAt(at);
-  const found = useMemo(() => lookUp(typed), [typed]);
+  const found = useMemo(() => lookUp(typed, former), [typed, former]);
   const looking = typed.trim() !== "", on = page === undefined ? shelf : page.shelf;
   const open = useCallback((id: string) => { setTyped(""); go(id); }, [go]);
   useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [at, looking, shelf]);
@@ -88,7 +90,7 @@ export function Book({ at, go, back, close, lesson, hers = null }: BookProps) {
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
   const Shown = SHELF_OF[on];
   return (
-    <HersNow.Provider value={hers}><Hovers go={open}>
+    <FormerNow.Provider value={former}><HersNow.Provider value={hers}><Hovers go={open}>
       <div ref={root} className="hb" data-shelf={on} tabIndex={-1}>
         {/* The wheel turns the page over a tab too. */}
         <header className="hb-top" onWheel={(e) => body.current?.scrollBy({ top: e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 * e.deltaY : e.deltaY })}>
@@ -103,9 +105,9 @@ export function Book({ at, go, back, close, lesson, hers = null }: BookProps) {
         <div ref={body} className="hb-body">
           {looking ? (found.length > 0 ? <Found of={found} /> : <p className="hb-nothing">{BOOK.nothing(typed.trim())}</p>)
             : page !== undefined ? <div className="hb-open"><Index of={page} /><PageOf key={page.id} e={page} /></div>
-            : <div className="hb-shelf">{on === "how" && lesson !== undefined && <p className="hb-lead"><button type="button" className="hb-press" data-control="lesson" onClick={lesson}>{BOOK.lesson}</button></p>}<Shown /></div>}
+            : <div className="hb-shelf">{on === "how" && tutorial !== undefined && <p className="hb-lead"><button type="button" className="hb-press" data-control="tutorial" onClick={tutorial}>{BOOK.tutorial}</button></p>}<Shown /></div>}
         </div>
       </div>
-    </Hovers></HersNow.Provider>
+    </Hovers></HersNow.Provider></FormerNow.Provider>
   );
 }

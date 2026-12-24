@@ -59,7 +59,7 @@ function Open({ hers, on }: { readonly hers: Hers | null; readonly on: OnPage | 
   return createPortal(
     <div data-region="handbook" role="dialog" aria-modal="true" data-same={sign === null ? undefined : ""} style={{ position: "fixed", inset: 0, zIndex: 1000, ...(sign === null ? {} : { "--same-x": `${sign.left}px`, "--same-w": `${sign.width}px`, "--same-h": `${sign.height}px`, "--same-r": `${innerWidth - sign.left}px` }) } as CSSProperties}>
       <style>{BOOK_CSS + LOOK_BOOK_CSS}</style>
-      {on !== null && way.length === 1 && at === null ? <Signs on={on} go={go} close={close} /> : <Book at={at} go={go} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} lesson={() => { close(); begin(); }} hers={hers} />}
+      {on !== null && way.length === 1 && at === null ? <Signs on={on} go={go} close={close} /> : <Book at={at} go={go} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} tutorial={() => { close(); begin(); }} hers={hers} />}
     </div>,
     document.body,
   );

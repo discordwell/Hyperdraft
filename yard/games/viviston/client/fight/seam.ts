@@ -5,7 +5,7 @@ import type { Icon } from "../../look/icons.ts";
 import type { Since } from "../../rules/fight-door.ts";
 import type { Plus } from "../../rules/plus.ts";
 
-export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
+export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** It is only seen at what it is on, and takes hold of it next turn (`laid.ts`). */ readonly laid?: true; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
 export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; /** So many ends of a turn it does nothing. */ readonly still?: number; acts: readonly Act[]; /** What it has taken. */ has?: readonly Thing[]; /** What its kind keeps in mind: whose hand it has. */ readonly memo?: Readonly<Record<string, unknown>> };
@@ -32,13 +32,13 @@ export const goesIn = (e: Ev): boolean => e.t === "wound" || e.t === "batter";
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
-export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; };
+export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** The ships that something which was put off is for: the grip on each as that turn begins, what catches it, and its hull as that turn ends. */ readonly late: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null; readonly hull: number | null }>; };
 
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
 /** For how long a hand is no use. */
 export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.out} turns` : "no use this turn");
-/** A ship out of reach. `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
+/** A ship no hand can grab now. Hits and throws may get there all the same, and only where they do not is it "out of reach". `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
@@ -100,8 +100,12 @@ export interface Rules {
   blunt(f: Fight, foe: Foe, act?: Act): boolean;
   /** What a blow does that nothing stops: in a sentence. */
   gets(blunt: boolean): string;
+  /** The ship with the least hull, as the rules have it; undefined: none has a hull. */
+  weakest(f: Fight): Foe | undefined;
+  /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
+  haulers(kind: string): number | null;
   /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
-  means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "far" | "burn" | "blow", a?: Act): string;
+  means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "hands" | "far" | "burn" | "blow", a?: Act): string;
   /** Of a ship that has taken so much from us in this run, and is there again: what we get back with it. */
   owes(blood: number): readonly Sign[];
   /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */

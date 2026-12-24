@@ -201,8 +201,6 @@ ${cornerStyle}
 .seam-hole { fill: #4a2c10; }
 .seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
 .seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
-/* A lantern has come into Pip's hand: its own fire flares there. */
-.hand-flare { position: absolute; width: ${u(300, 130)}; height: ${u(300, 130)}; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--heart, #fff6dc) 90%, transparent), color-mix(in srgb, var(--fire, rgb(${LAMP})) 55%, transparent) 34%, transparent); }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
@@ -243,7 +241,10 @@ ${cornerStyle}
 /* The story a run begins with (story.tsx): over the sea, its words on the dark of the water. The page it lies over waits: what is dealt on it is dealt when the story is told. */
 .story { position: absolute; inset: 0; color: var(--paper); font-family: var(--font-body); font-weight: 500; }
 .story-sky { overflow: hidden; }
+/* The sea goes dark, and the first picture comes up out of that: one through the other, Pip stood in it twice (from film, 2026-12-24). */
+.story-sky::before { content: ""; position: absolute; inset: 0; background: rgb(${NIGHT}); animation: page-dark 240ms ease-in both; }
 .story-picture { position: absolute; inset: 0; animation: story-in 620ms ease-out both; }
+.story-picture:first-child { animation-delay: 210ms; }
 .story-picture > * { animation: story-nears 14s ease-out both; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }

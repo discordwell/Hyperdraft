@@ -22,7 +22,7 @@ const isJar = (state: GameState, a: Action): boolean => a.t === "play" && (state
 const plays = (state: GameState): GameState => does(state, (a) => a.t === "play" && !isJar(state, a));
 const drinks = (state: GameState): GameState => does(state, (a) => isJar(state, a));
 
-/** A fight, her hand all Cuts, energy enough, and Raw Spirit on her, which does nothing to anybody. */
+/** A fight, her hand all Cuts, energy enough, and Pick-Me-Up on her, which does nothing to anybody. */
 function facing(caseId: string, at: number): GameState {
   const state = newRun(game, { seed: seed(at), difficulty: "hard", deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never), log = createLog(false);
   state.run.act = Number(caseId.slice(1, 2)) as never;

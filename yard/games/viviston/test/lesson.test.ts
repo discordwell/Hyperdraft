@@ -1,4 +1,4 @@
-// The lesson: every order that is open in every one of its steps is played, by the rules. And a run knows nothing of it.
+// The tutorial: every order that is open in every one of its steps is played, by the rules. And a run knows nothing of it.
 
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { readRunLog } from "../../../packages/protocol/src/index.ts";
@@ -19,7 +19,7 @@ import type { Said, Step, Table } from "../client/lesson/lead.ts";
 import { END, lead, opens, played, told } from "../client/lesson/lead.ts";
 import { TAUGHT, steps } from "../client/lesson/steps.ts";
 import { table } from "../client/lesson/table.ts";
-import { first } from "../client/lesson/when.ts";
+import { lies } from "../client/lesson/when.ts";
 import { fresh, letGo, update } from "../client/local.ts";
 import { skins } from "../client/theme.ts";
 import { book } from "../content/game.ts";
@@ -138,7 +138,7 @@ describe("who leads through it", () => {
     expect(await t.press("add1")).toBe(false);
     await t.press(END);
     expect(t.said()).toMatchObject({ text: "It is 2.", good: false });
-    expect(t.words()).toEqual(["Again", "Next", "Skip"]);
+    expect(t.words()).toEqual(["Again", "Next", "Leave"]);
     t.go("Again");
     expect(t.said()).toMatchObject({ at: 0, text: "Add.", good: null });
     await t.press("add1"); await t.press(END);
@@ -150,11 +150,11 @@ describe("who leads through it", () => {
     expect(t.left).toEqual(["done"]);
   });
 
-  it("can be skipped at every moment", async () => {
+  it("can be left at every moment", async () => {
     for (const before of [[], ["add1"], ["add1", END]]) {
       const t = counts([l("One"), l("Two")]);
       for (const key of before) await t.press(key);
-      t.go("Skip");
+      t.go("Leave");
       expect(t.left).toEqual(["skipped"]);
     }
   });
@@ -181,10 +181,10 @@ describe("a run", () => {
     own.newRun("hard");
     const state = (): RunState => { const slot = readSlot<Shape>(storage, { game: game.ns, schema: engine.schema, contentHash: engine.contentHash }); if (slot.kind !== "ok") throw new Error(slot.kind); return slot.envelope.state; };
     const on = (): void => { expect(own.send({ kind: "act", key: choose(state()) as never })).toBeNull(); clock.advance(1000); };
-    while (state().place.at !== "fight") { expect(first(own.obs())).toBe(false); on(); }
-    return { own, state, on, end: async () => { looked("tip:after"); while (own.getSnapshot().model.legal.size > 0) on(); await runlog.flush(); return { state: state(), sent }; } };
+    while (state().place.at !== "fight") on();
+    return { own, state, storage, end: async () => { looked("tip:after"); while (own.getSnapshot().model.legal.size > 0) on(); await runlog.flush(); return { state: state(), sent }; } };
   }
-  /** The lesson on that page, step for step as it is asked for, up to where it is skipped. */
+  /** The tutorial over that page, step for step as it is asked for, up to where it is left. */
   async function learns(own: Store<Shape>, upTo = six.length): Promise<string> {
     let page: Store<Shape> | null = null, said: Said | null = null, how = "";
     const board = table(own as unknown as Store<GameShape>, (store) => { page = store; }), press = (word: string): void => (said as unknown as Said).buttons.find((b) => b.word === word)?.go();
@@ -196,18 +196,18 @@ describe("a run", () => {
       expect(said).toMatchObject({ good: true });
       press(how === "" && (said as unknown as Said).at + 1 === six.length ? "Done" : "Next");
     }
-    if (how === "") press("Skip");
+    if (how === "") press("Leave");
     return how;
   }
 
-  it("is the same run after the lesson, after it was skipped, and without it, and plays again from its record", async () => {
+  it("is the same run after the tutorial, after it was left, and without it, and plays again from its record", async () => {
     const runs = [];
     for (const lesson of [null, "done", "skipped"] as const) {
       const run = begun();
-      expect(first(run.own.obs())).toBe(true);
+      // Nobody is asked, and nothing opens by itself, at the first fight either (asked for so, 2026-12-24).
+      expect(lies()).toBe(false);
       if (lesson !== null) expect(await learns(run.own, lesson === "done" ? six.length : 1)).toBe(lesson);
       runs.push(await run.end());
-      expect(first(run.own.obs())).toBe(false);
     }
     const [without, done, skipped] = runs as [Awaited<ReturnType<ReturnType<typeof begun>["end"]>>, ...typeof runs];
     expect(done).toEqual(without);
@@ -220,15 +220,19 @@ describe("a run", () => {
     expect(again.run.final).toEqual(without.state);
   });
 
-  it("has the lesson only as its first fight begins", () => {
-    const run = begun();
-    expect(first(run.own.obs())).toBe(true);
-    run.on();
-    expect(first(run.own.obs())).toBe(false);
-    expect(first(null)).toBe(false);
+  it("lies in its slot as it lay when the tutorial is played over the title, and goes on from there", async () => {
+    const { own, state, storage } = begun(), at = state();
+    own.toTitle();
+    // The line of what waits to be sent goes on meanwhile, whatever is on the page.
+    const kept = () => [...storage.data].filter(([key]) => !key.endsWith(".outbox")), before = kept();
+    for (const upTo of [2, six.length]) expect(await learns(own, upTo)).toBe(upTo === six.length ? "done" : "skipped");
+    expect(kept()).toEqual(before);
+    expect(own.getSnapshot().shell).toMatchObject({ screen: "title", save: { kind: "ok" } });
+    expect(own.continueRun()).toBe(true);
+    expect(state()).toEqual(at);
   });
 
-  it("is taught as ever after the lesson, but for what whoever finished it has learnt", () => {
+  it("is taught as ever after the tutorial, but for what whoever finished it has learnt", () => {
     const fight = six[1]?.state as unknown as Seen, says = (): string | undefined => line(fight, rules, null)?.what;
     const before = says();
     expect(TAUGHT).toContain(before);

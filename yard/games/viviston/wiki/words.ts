@@ -46,11 +46,12 @@ export const BOOK = {
   shelves: { how: "How it works", parts: "Parts", people: "People", ships: "Ships", stops: "Stops", odds: "Odds" } satisfies Record<Shelf, string>,
   page: "Open its page",
   signs: "The signs on this page", whole: "The whole wiki", take: "Take",
-  lesson: "Learn to fight in six short steps",
+  tutorial: "Tutorial",
 } as const;
 
 export const PARTS_SAY = {
   count: (n: number, all: number): string => (n === all ? `All ${all} parts` : `${n} of ${all} parts`),
+  former: (name: string): string => `Called ${name} until 24 December 2026.`,
   none: "No part is all of these at once.",
   clear: "Show all",
   views: { faces: "Gallery", list: "Side by side" },
@@ -141,7 +142,7 @@ export const STOPS_SAY = {
   many: (least: number, most: number): string => (least === most ? `${least} in an act` : `${least} ${most - least > 1 ? "to" : "or"} ${most} in an act`),
   far: "Days from the way in", gives: "What it gives", choose: "Choices",
   sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop you have not made cannot be passed by. The blood a fight costs is an estimate: the same fight is played sixteen times, with your arms, parts and people as they are now and with other dice, and the card gives the middle one, and the fourth worst for when it goes badly.",
-  afterwards: "It only comes after a choice at another signal.", lies: "What can lie there beside the parts", wants: (n: number): string => (n === 1 ? "1 hand" : `${n} hands`),
+  afterwards: "It only comes after a choice at a signal, and at another stop.", lies: "What can lie there beside the parts", wants: (n: number): string => (n === 1 ? "1 hand" : `${n} hands`),
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing", nothingYet: "Nothing at once",
   signals: "Every signal", acts: (names: readonly string[]): string => `In ${list(names.map(inline), "or")}.`, anywhere: "In any act.",
@@ -169,7 +170,7 @@ export const FOLLOWS_SAY = {
   fight: "It is with ships of this act, those you have not met first, and pays like any other.",
   shut: (act: string): string => `In ${inside(act)} it cannot be chosen, for no act comes after.`, nothing: (act: string): string => `In ${inside(act)} nothing follows.`,
   from: (name: string, orHome: boolean): string => `It follows from a choice at ${name}${orHome ? ", or when you leave a part behind for the first time in a run" : ""}.`,
-  when: ({ ifFirst, at }: { readonly ifFirst: boolean; readonly at?: { readonly of: number | null } }): string => (at !== undefined ? (at.of === null ? "At once, if it goes well" : `At once, 1 time in ${at.of}`) : ifFirst ? "In its turn among the signals from the next act on, if you have left no part behind before in this run" : "At the first signal of the next act"),
+  when: ({ ifFirst, at, there = "" }: { readonly ifFirst: boolean; readonly at?: { readonly of: number | null }; /** At which stop somebody who comes back stands, and when. */ readonly there?: string }): string => (at !== undefined ? (at.of === null ? "At once, if it goes well" : `At once, 1 time in ${at.of}`) : `${there.charAt(0).toUpperCase()}${there.slice(1)}${ifFirst ? ", if you have left no part behind before in this run" : ""}`),
   /** What a search says of a word that stands behind a signal's press. The lead's words, 2026-12-22. */
   found: (name: string): string => `In a signal: ${name}`, says: (typed: string): string => `It says "${typed}". Press to read.`,
 } as const;
@@ -199,7 +200,7 @@ export const ODDS_SAY = {
   held: "Wrecks you hold when a fight ends", holds: [[1, "All"], [0.75, "Three in four"], [0.5, "Half"]] as readonly (readonly [number, string])[],
   pays: "Containers you can pay with at a dock", never: "Not on this way:",
   locked: "the odds of the people who are locked up, and which ships hold them",
-  follows: "Not counted: signals that only follow from a choice at another, or from a part you left behind. The first kind stands before every other signal of its act, so whoever has one coming hears one of the others fewer.",
+  follows: "Not counted: whoever comes back because of a choice, or writes because you left a part behind. They stand at other stops and take no signal's place. As long as one is to come back for a choice of this act, no signal of it brings another, if others are left.",
   sums: (runs: number, points: number): string => `Worked out from the lists the game deals from. In ${runs.toLocaleString("en-US")} runs dealt by the game's own rules along the usual way, no figure was more than ${points} points off.`,
 } as const;
 
@@ -254,7 +255,7 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "undo", group: "run", mark: "undo", name: "Undo", forms: ["undo"], short: "Takes back the last thing you did, as many times as you like.", more: ["It stops at the last time you saw something new: a roll, a stop, a draw."] },
 ];
 export const BEGINS = {
-  group: "How the next fight begins", price: (n: number): string => (n === 1 ? "A choice at a signal costs this." : "Some choices at a signal cost this."), gain: (n: number): string => (n === 1 ? "A choice at a signal gives this." : "Some choices at a signal give this."), found: (what: readonly string[]): string => `${list(what, "or")} in a wreck field gives this.`,
+  group: "How the next fight begins", twice: "If you have it twice, the second is for the fight after that.", price: (n: number): string => (n === 1 ? "A choice at a signal costs this." : "Some choices at a signal cost this."), gain: (n: number): string => (n === 1 ? "A choice at a signal gives this." : "Some choices at a signal give this."), found: (what: readonly string[]): string => `${list(what, "or")} in a wreck field gives this.`,
   names: { seen: "Seen", tired: "Tired", unseen: "Unseen", rested: "Rested", wounded: "Wounded", weak: "A thin place" },
 } as const;
 
@@ -270,7 +271,7 @@ export const STOP_LINES = {
   quiet: (heal: number, grown: number) => [`Heal ${heal} blood, or make one part better, or grow a new one: you choose one of ${grown}, all your own kind.`, "The first thing takes 1 day, the second 2, the third 3. You may lie there as long as you like.", "Looking costs nothing."],
   lifeboat: (n: number) => [`${n} people are there, and you see all of them. One of them comes aboard.`, "At least one of them costs you nothing.", "Whoever you leave is not met again in this run."],
   graveyard: (parts: number, salvage: number, arms: number) => [`${parts} parts and ${salvage} other things. Each wants 1 to 4 hands, and you choose what to carry off, as much as your hands can hold. You set out with ${arms}.`, "None of the other things lies there twice in a run until you have seen them all."],
-  signal: () => ["Two or three choices. Each says before you press what it costs and what it gives, now or in the next act.", "What follows from a choice stands at the first signal of the next act, before any other. Of two, the one chosen first comes first. If you stop at no signal in that act, it waits for the one after.", "A choice you cannot pay for, or that would give you nothing now, cannot be chosen. You can go on without choosing."],
+  signal: (from: number, to: number) => ["Two or three choices. Each says before you press what it costs and what it gives, now or later.", `Whoever comes back because of a choice stands at another stop, never at a signal, and the chart shows their face there from the first look. You meet them before the stop itself, and it costs no day. No two stand at one stop. If none that suits them is free, they come an act later. A few come in the same act, if a stop that suits them is ${from} or ${to} days off, and the choice says so.`, "A signal is always a new one. As long as somebody is to come back for a choice of this act, no signal of it brings another back, if others are left.", "A choice you cannot pay for, or that would give you nothing now, cannot be chosen. You can go on without choosing."],
   boss: (shows: number, kinds: number, relights: number, last: string, berth: string) => [`One ship lies across it, and there is no other way out of the act. Every wreck you hold there shows ${shows} parts, or fewer if the ship was called, and you choose one thing for each.`, "Somebody is locked up in it. When it is beaten they ask to come aboard, and you say yes or no.", `It pays one more arm: you choose one of ${kinds}.`, `In ${inside(last)} it is called ${inside(berth)}, and the run ends there. ${CITY.say(relights)}`],
 } as const;
 /** The same in two to six words, beside its sign (`signs.ts`). */

@@ -7,29 +7,36 @@ import type { ActionKey, Committed, ShellState } from "../../../../packages/shel
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
+import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, countAt, dragsTakeNothing, gaveBy } from "../going.ts";
+import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, opensFor, shownNow } from "../going.ts";
+import { NEAR_CSS } from "../near-css.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
-import type { Local, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx";
-import { FIG, keptDeck, pageObs } from "../shape.tsx";
+import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
+import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
-import { TURNS, turn } from "../turn.tsx";
-import { drawnAt } from "./page-at.tsx";
+import { LIT } from "../stop.tsx";
+import { LEVER, leverPlace } from "../layout.tsx";
+import { phoneLeverPlace } from "../phone/fight.tsx";
+import LIES from "../rail/lies.json" with { type: "json" };
+import { TURNS, TURNS_CSS, turn } from "../turn.tsx";
+import { boxAt, drawnAt } from "./page-at.tsx";
 
-/** The run played by the sim's player to the step that wins its first fight, the state after it, and the fight as it began. */
-function won(): { readonly step: Committed<Shape>; readonly state: LtState; readonly fight: LtState } {
+/** The run played by the sim's player to the step that wins its first fight, the states before and after it, and the fight as it began. */
+function won(): { readonly step: Committed<Shape>; readonly from: LtState; readonly state: LtState; readonly fight: LtState } {
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
   let s = engine.newRun({ seed: seedsOf("dev", 1)[0]!, difficulty: "regular", variant: null }, engine.profiles.fresh);
   let fight: LtState | null = null;
   for (let n = 0; n < 500; n++)
     for (const key of player.next(s)) {
-      const c = take(s, key);
+      const from = s, c = take(s, key);
       s = c.state;
       if (c.step.after.inner.screen.view === "encounter") fight ??= s;
-      if (c.step.before.inner.screen.view === "encounter" && c.step.after.inner.screen.view === "reward") return { ...c, fight: fight! };
+      if (c.step.before.inner.screen.view === "encounter" && c.step.after.inner.screen.view === "reward") return { ...c, from, fight: fight! };
     }
   throw new Error("no fight was won");
 }
@@ -67,15 +74,83 @@ describe("the last blow", () => {
     expect(page.land?.obs).toBe(WON.step.before);
   });
 
+  // Regression (the look at the wagon, 2026-12-23): they were set down on the lowest part of the picture, a boot or a hat, and
+  // hung over their own shadows.
+  it.each(Object.entries(LIES).flatMap(([kind, row]) => (row.length > 6 ? [kind] : [])))("lays who fell on the ground, the middle of him on his shadow and all of him clear of the lever: %s", (kind) => {
+    const stood = engine.present(WON.fight);
+    const view = { ...stood, inner: { ...stood.inner, encounter: { ...stood.inner.encounter!, enemies: [] } } };
+    const page = { ...pageAfter(fall + 1), land: { obs: WON.step.before, view, fallen: [{ uid: 99, kind }], fell: 99 } } as Model;
+    for (const [form, size, lever] of [["desk", { w: 1728, h: 934 }, leverPlace], ["phone", { w: 844, h: 390 }, phoneLeverPlace]] as const) {
+      const box = boxAt(size, form);
+      const lain = stageScene(page, box, "reward")!.figures.find((f) => f.lies !== undefined)!;
+      const { nearer } = lain.lies!;
+      const tall = LIES[kind as keyof typeof LIES][4]!;
+      expect(lain.art).toContain(kind);
+      // The line he lies on goes through him, his lowest part past it.
+      if (kind === "yard_bull" || kind === "fence_rider") expect([Math.abs(lain.lies!.foot) < 0.35, nearer! > 0.2]).toEqual([true, true]);
+      const { hub, k } = lever(size);
+      expect(lain.feet.y + nearer! * tall * lain.height).toBeLessThanOrEqual(hub.y - LEVER.press * k);
+    }
+  });
+
+  // Regression (a film of a won fight, 2026-12-23): only the last foe of a fight came up out of the blow that felled him,
+  // stood with nothing left, and fell then: his fall has her train begin to run free too, and so kept a moment of its own.
+  it("takes him down as it takes any other, and her train runs free from then on", () => {
+    const { step, from } = WON;
+    const { cues: laid } = layoutReplay<Shape>(engine.present(from), { shown: step.shown, panels: [] }, { engine, cues, obs: step.after, before: step.before, timing: { level: "light", reach: () => 0, going: (_who, _how, kill) => 400 + (kill ?? 0) } }, "normal");
+    const falls = laid.filter((c) => c.beats.some((b) => b.beat === "defeat"));
+    expect(falls.length).toBeGreaterThan(0);
+    for (const c of falls) expect(c.beats.map((b) => b.beat)).toContain("hit");
+    expect(falls.at(-1)!.beats).toContainEqual(expect.objectContaining({ beat: "scenery", cue: "won" }));
+  });
+
   it("holds the page for nothing: no beat after the fall waits for him to be gone", () => {
     const at = { view: VIEW, obs: WON.step.after, before: WON.step.before };
     const after = events(WON.step.shown).slice(fall + 1).flatMap((event) => cues.beats({ t: "event", event } as Parameters<typeof cues.beats>[0], at));
     expect(after.filter((b) => b.beat === "cut" || b.beat === "hold")).toEqual([]);
   });
 
-  it("has the whole offer standing within 500 ms, half of it at Fast", () => {
-    expect(GOES.after + 2 * GOES.apart + GOES.rises).toBeLessThanOrEqual(500);
-    expect(TURNS.won).toBeLessThanOrEqual(500);
+  it("is followed by the open land for a moment, and then by the whole offer, 1.2 s after it and half of that at Fast", () => {
+    // The page turns 160 to 300 ms after the blow lands, by how heavy he is.
+    const whole = 230 + GOES.after + 2 * GOES.apart + GOES.rises;
+    expect(whole).toBeGreaterThan(1100);
+    expect(whole).toBeLessThanOrEqual(1250);
+    // The hand is down and the ground clear long before.
+    expect(TURNS.won).toBeLessThanOrEqual(GOES.after - 200);
+  });
+
+  it("keeps nobody waiting: any press or key brings the offer at once, and only while it is still to come", () => {
+    const page = new EventTarget();
+    const moves = [120, 120, 120].map((currentTime) => ({ currentTime }) as { currentTime: number });
+    opensAt(moves, 700, page);
+    page.dispatchEvent(new Event("pointerdown"));
+    expect(moves.map((x) => x.currentTime)).toEqual([700, 700, 700]);
+    page.dispatchEvent(new Event("keydown"));
+    expect(moves[0]!.currentTime).toBe(700);
+    // Pressing on in the same place takes none of what it brought: the second quick press there does nothing.
+    const click = (x: number): boolean => page.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { clientX: x, clientY: 500, detail: 1 }));
+    expect([click(600), click(602), click(601)]).toEqual([true, false, true]);
+    const come = [{ currentTime: 900 }];
+    opensAt(come, 700, page);
+    page.dispatchEvent(new Event("keydown"));
+    expect(come[0]!.currentTime).toBe(900);
+  });
+});
+
+describe("the way to a fight", () => {
+  // Regression (a film, 2026-12-23): the train that stood loaded over the chart was another train, bare, in the frame the fight
+  // opened in. What stands on it is put off as she rolls there (rail/unload.ts), so the fight opens on the train that came.
+  it("is run with the train the fight opens on: what stood on its carriages is put off as she sets out", () => {
+    // The run played on from its first fight to the next.
+    const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
+    let c = WON as { readonly step: Committed<Shape>; readonly state: LtState };
+    for (let n = 0; n < 60 && !(c.step.before.inner.screen.view === "board" && c.step.after.inner.screen.view === "encounter"); n++) c = take(c.state, player.next(c.state)[0]!);
+    const { before, after } = c.step;
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    const cars = (obs: LtObs): readonly string[] => stageScene({ obs, shown: before, before, view: null, legal: [], shell: SHELL } as unknown as Model, box.box, "run")!.figures.filter((f) => String(f.id).startsWith("car:")).map((f) => f.art);
+    expect(cars(before).some((art) => art !== ART.flat)).toBe(true);
+    expect(cars(after)).toEqual(cars(before).map(() => ART.flat));
   });
 });
 
@@ -106,6 +181,18 @@ describe("what is taken", () => {
   const offered = WON.step.after.legal.find((l) => (l.key as string).startsWith("takeCard:"))!;
   const { step } = take(WON.state, offered.key as ActionKey);
 
+  // Regression (a film, 2026-12-23): a stop pressed about a second after the card was taken went nowhere: the taking was
+  // played like a foe's turn, after which the shell takes no press for a moment.
+  it("is the player's own step, so that the next press is taken at once", () => {
+    const own = (l: { readonly action: Parameters<typeof engine.own>[0] }): boolean => engine.own(l.action);
+    expect(WON.step.after.legal.length).toBeGreaterThan(3);
+    expect(WON.step.after.legal.filter((l) => !own(l)).map((l) => l.key)).toEqual([]);
+    // The way on is not: it brings foes, and what the page shows then is theirs.
+    const stops = step.after.legal.filter((l) => (l.key as string).startsWith("travel:"));
+    expect(stops.length).toBeGreaterThan(0);
+    expect(stops.filter(own)).toEqual([]);
+  });
+
   it("is counted by the bar once it is there, as the engine counts it, and not before", () => {
     const [was, now] = [keptDeck(step.before.inner.run.deck).length, keptDeck(step.after.inner.run.deck).length];
     expect(gaveBy(step.before.inner, step.after.inner).cards).toHaveLength(1);
@@ -116,6 +203,42 @@ describe("what is taken", () => {
     // Money runs up to what she has, and never past it.
     const paid = { from: 40, to: 63, at: 100, ms: 200 };
     expect([0, 100, 200, 300, 9000].map((t) => countAt(paid, t))).toEqual([40, 40, 52, 63, 63]);
+  });
+
+  // Regression (a film, 2026-12-23): the bar rose to 75 as she drank at a station, fell back to 49 with the page and rose again.
+  it("never sends her health back once the bar has shown it", () => {
+    const at = (o: LtObs, hp: number): LtObs => ({ ...o, inner: { ...o.inner, run: { ...o.inner.run, hp } } });
+    const [thirsty, drunk] = [at(step.after, 49), at(step.after, 75)];
+    const bar = (obs: LtObs, before: LtObs, hp: number, clock: number): number => shownNow({ obs, before, shell: SHELL } as unknown as Model, { gold: 0, hp, deck: 0 }, 1, clock).n.hp;
+    // She drinks on the page the stop was pressed on: the play moves the number there. Then the page goes.
+    const seen = [bar(thirsty, thirsty, 49, 0), bar(thirsty, thirsty, 75, 300), ...[600, 700, 900, 1400].map((t) => bar(drunk, thirsty, 75, t))];
+    expect(seen).toEqual([49, 75, 75, 75, 75, 75]);
+  });
+
+  // Regression (a film, 2026-12-23): a drink's 26 stood in the bar with the press, before any of it had got there.
+  it("is counted into her health once, as it gets to the bar, from the press of a drink on", () => {
+    const water: LtState = { inner: standing("water", { hp: 49 }), seam: [] };
+    const drink = engine.observe(water).legal.find((l) => (l.key as string).startsWith("offDuty:rest"))!;
+    const { before: thirsty, after: drunk } = take(water, drink.key).step;
+    expect([thirsty.inner.run.hp, drunk.inner.run.hp]).toEqual([49, 75]);
+    // Regression (a film, 2026-12-23): it was looked for within one day, which a drink ends, and no water fell.
+    expect(drinks(thirsty.inner, drunk.inner)).toBe(true);
+    const bar = (m: Partial<Model>, hp: number, clock: number): number => shownNow({ shell: SHELL, ...m } as Model, { gold: 0, hp, deck: 0 }, 1, clock).n.hp;
+    const lands = GOES.comes + GOES.behind;
+    const seen = [bar({ obs: thirsty }, 49, 0), bar({ obs: drunk, shown: thirsty, before: thirsty }, 49, 10), ...[60, lands, 400 + lands].map((t) => bar({ obs: drunk, shown: thirsty, before: thirsty }, 75, 10 + t)), bar({ obs: drunk, before: thirsty }, 75, 900 + lands)];
+    expect(seen).toEqual([49, 49, 49, 49, 75, 75]);
+  });
+
+  // Regression (a film, 2026-12-23): a press where the last foe had stood took a card that was not on the page yet.
+  it("takes no press before it is seen, and none waits longer than that", () => {
+    for (const waits of [0, GOES.clears, GOES.after])
+      for (const along of [false, true])
+        for (const i of [0, 1, 2]) {
+          const { delay, duration, seen } = arrives(i, { along, waits }, 1);
+          // Whole at three tenths of its way (going.ts `useComes`).
+          expect(seen).toBeGreaterThanOrEqual(delay + 0.3 * duration);
+          expect(seen - waits).toBeLessThanOrEqual(300);
+        }
   });
 
   it("is gone from the page with the press, whatever the step has still to play", () => {
@@ -138,6 +261,36 @@ describe("a card still being dragged as the last foe falls", () => {
     };
     expect(press([450, 822], [620, 540])).toBe(false);
     expect(press([620, 540], [622, 543])).toBe(true);
+  });
+});
+
+describe("the page that goes", () => {
+  // Regression (the shell's turn.ts, 2026-12-23): the shell names both ends as `data-turn-…` once the page that goes has been
+  // kept, and the fight's ground, hand and lever, named by those, went as one picture with the land.
+  it("has its pieces named while the shell keeps it, not after, but for the lever, which stands on the page that comes too", () => {
+    const named = TURNS_CSS.split("\n").filter((rule) => rule.includes("view-transition-name"));
+    const stays = 'html[data-turn-from="fight"][data-turn-to="reward"] [data-region="lever"]';
+    expect(named.filter((rule) => rule.startsWith(stays))).toHaveLength(1);
+    const goes = named.filter((rule) => !rule.startsWith(stays));
+    expect(goes).toHaveLength(9);
+    for (const rule of goes) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
+  });
+});
+
+describe("the page she leaves by the lever", () => {
+  // Regression (the look at the wagon, 2026-12-23): the chart was over the lever before the arm had come to its stop.
+  it("shows the arm at its stop before the chart comes over it, and has the chart whole no later than ever", () => {
+    const [pulled, pressed] = [opensFor(true), opensFor(false)];
+    expect(pulled.waits).toBeGreaterThanOrEqual(GOES.pulls * ARM_LANDS);
+    expect(pressed.waits).toBe(0);
+    for (const x of [pulled, pressed]) expect(x.waits + x.ms).toBe(GOES.opens);
+  });
+
+  // Regression (the same look): what she left lit up again as she left it. The copy that goes keeps none of a control's names.
+  it("keeps dim what she leaves: no rule that dims it reads a name the copy of the page is without", () => {
+    const dims = `${LIT}${NEAR_CSS}`.split("\n").filter((rule) => /^\[[^{]*data-(leaves|dropped)\b/.test(rule));
+    expect(dims.length).toBeGreaterThan(2);
+    for (const rule of dims) for (const name of NAMES) expect(rule.slice(0, rule.indexOf("{")), name).not.toMatch(new RegExp(`\\[${name}[\\]=]`));
   });
 });
 

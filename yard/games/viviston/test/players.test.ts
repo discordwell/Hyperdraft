@@ -9,7 +9,7 @@ import type { State } from "../fight/types.ts";
 import { run } from "../content/index.ts";
 import { PARTS } from "../content/cards.ts";
 import { SAVES } from "../content/worths.ts";
-import { bestFurther, HABITS, worst } from "../players/captain.ts";
+import { bestFurther, HABITS, partWorth, worst } from "../players/captain.ts";
 import type { CardInDeck, Way } from "../rules/types.ts";
 import { board, K, press } from "./board.ts";
 
@@ -81,7 +81,7 @@ it.each(["known", "looks"] as const)("sends a Palm home before a Suture, unless 
 describe("the player who knows what every part saves", () => {
   // 2026-12-23: it grew every Sling to Double Cast, whose number said several times what it saves in the fights of a run.
   it.each([
-    ["sling", "metal"], ["bigLoudOne", "own"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "own"], ["palm", "own"],
+    ["sling", "metal"], ["bigLoudOne", "metal"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "metal"], ["palm", "own"],
   ] as const)("grows %s the way that was measured to save more: %s", (id, way) => {
     const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ["a", ...(id === "palm" ? ["b"] : [])].map((uid): CardInDeck => ({ uid, id, level: 0, way: null, from: "start" })) };
     expect(bestFurther(s, HABITS)).toMatchObject({ uid: "a", way });
@@ -90,6 +90,17 @@ describe("the player who knows what every part saves", () => {
     const palms = (...ways: (Way | null)[]) => ({ ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ways.map((way, i): CardInDeck => ({ uid: `p${i}`, id: "palm", level: way ? 1 : 0, way, from: "start" })) });
     expect(bestFurther(palms("own", null, null, null, null), HABITS)?.way).toBe("own");
     expect(bestFurther(palms("own", "own", null, null, null), HABITS)?.way).toBe("metal");
+  });
+  // 2026-12-24: it took a fourth and a fifth Parting Blow, of which the second already saves next to nothing, so every deck ended alike.
+  it("wants one Parting Blow or one Twin Lance, and after either of them another part sooner", () => {
+    const wants = (id: string, ...has: string[]): number =>
+      partWorth({ ...run.newRun({ seed: 1, difficulty: "hard" }), deck: has.map((x, i): CardInDeck => ({ uid: `u${i}`, id: x, level: 0, way: null, from: "won" })) }, { id, level: 0, way: null }, HABITS);
+    for (const one of ["sorryGun", "looseOne"]) for (const other of ["sorryGun", "looseOne"]) {
+      expect(wants(one)).toBeGreaterThan(wants("coldHands"));
+      expect(wants(one, other)).toBeLessThan(wants("coldHands", other));
+      expect(wants(one, other, "sorryGun")).toBeCloseTo(wants(one, other, "palm"));
+    }
+    expect(wants("goodRiddance", "goodRiddance")).toBeGreaterThan(wants("looseOne", "looseOne"));
   });
   it("has a number for every part that can be found, and none thinks less of a part grown further", () => {
     for (const { id } of Object.values(PARTS).filter((p) => p.rarity !== "burden")) {
@@ -107,7 +118,7 @@ it("waits with a throw that is worth more next turn, and throws at once with a h
   expect([first("stillTicking"), first("palm")]).toEqual(["end", "throw"]);
 });
 
-// 2026-12-24: it put a turn together act by act, each of which had to help by itself, so a Release Muscle was the first to act, before any hand had let go.
+// 2026-12-24: it put a turn together act by act, each of which had to help by itself, so a Bulging Forearm was the first to act, before any hand had let go.
 it("lets hands go first where another then grips harder for it", () => {
   let s = board({ hand: ["goodRiddance", "palm:3", "palm:3", "palm:3", "palm:3"], deck: ["palm", "palm", "palm", "palm"], foes: [{ hull: 60, pull: 14, acts: [{ t: "shot", rib: 0, n: 8 }] }], crates: 4, turn: 2 });
   const next = player(K, PLAYERS.TWO, 1);

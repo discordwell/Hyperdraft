@@ -1,7 +1,9 @@
-// What a drag means. For whoever plays, a hand and what it holds are one: pulling at either does whatever either can do
-// where it is brought. A hand lets go only at its own place under her, or by the other button.
+// What a drag means. For whoever plays, a hand and the container it holds are one: pulling at either does whatever either can do
+// where it is brought. A hand on a ship or on a wound is pulled off it alone, and lets go wherever nothing takes it; the ship is pulled
+// at itself, and all hands on it come along.
 
 import { TAKE_BACK } from "../../rules/fight-door.ts";
+import { nextTurn } from "./laid.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Tried } from "./seam.ts";
 import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
 
@@ -12,7 +14,8 @@ export function taken(f: Fight, all: readonly Move[], id: string): Taken {
   const pressed = handOf(f, id), by = pressed ?? (handsOn(f, id).length === 1 ? handsOn(f, id)[0] : undefined);
   const load = pressed === undefined ? [id] : [pressed.on, ...(pressed.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
   // Of a hand that is held only itself is handed on: what it does, it does when it is pulled at itself.
-  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || handOf(f, x) === undefined)));
+  // The ship it holds stays too: what is pulled is what comes, the hand alone or, pulled at itself, the ship (asked for so, 2026-12-24). Brought to another ship it throws there what it has caught, for it cannot go over with that in its grip.
+  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || thingOf(f, x) !== undefined || m.verb === "throw")));
   // What can go nowhere itself, a wound or a ship that is not caught, is pulled for the hand on it. A ship brought to a ship is meant to be thrown, and is told why not.
   const itself = pressed === undefined && theirs.some((m) => m.verb === "put" || m.verb === "throw");
   const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));
@@ -22,8 +25,8 @@ export function taken(f: Fight, all: readonly Move[], id: string): Taken {
   const out = thingOf(f, id)?.home == null ? [] : all.flatMap((m): Move[] => (m.to === id && (m.verb === "grab" || m.verb === "move") ? [{ ...m, who: id, to: m.who }] : []));
   const moves: Move[] = [];
   for (const m of [...theirs, ...own, ...takes, ...out]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
-  // A ship that can only be handed over stays where it is while the hand on it is pulled.
-  const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x && m.verb !== "pass")));
+  // A ship stays where it is while a hand on it is pulled.
+  const comes = load.find((x) => thingOf(f, x) !== undefined);
   return { id: pressed !== undefined ? (comes ?? id) : isWound(id) ? (by?.id ?? id) : id, hand: by?.id ?? null, load: pressed === undefined ? (isWound(id) && by !== undefined ? null : id) : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
 }
 
@@ -82,7 +85,8 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
   // A container that is brought to a hand is taken by that hand.
   const m = asked.to !== null && thingOf(before, asked.who)?.home != null && handOf(before, asked.to) !== undefined ? { ...asked, who: asked.to, to: asked.who } : asked;
   const twice = (word: string): string => (brief ? "" : word);
-  if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
+  // The whole of it, and not only when: "Missing: whether it will hold" (asked for so, 2026-12-24).
+  if (it.events.some((e: Ev) => e.t === "putoff")) return nextTurn(m);
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
   const loses = (word: string): string => (was === undefined ? word : is?.hull === was.hull ? `${word}: stays ${is.hull}` : `${word}${twice(is === undefined ? ": breaks it" : `: ${was.hull} to ${is.hull}`)}`);
   /** A hand that could act and cannot any more. */

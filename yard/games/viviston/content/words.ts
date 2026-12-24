@@ -1,11 +1,10 @@
 // Every sentence in the game. Verbs are said here once each; no other file holds a line a player reads. They speak to the player: you and your (decided by the lead, 2026-12-24).
 
 import { RULES } from "../fight/engine.ts";
+import { SPREAD } from "../rules/returns.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
-import type { Begin, Came, Known, Use } from "../rules/types.ts";
-import { GROWN, TAKEN } from "../story/names.ts";
-import { PEOPLE } from "../story/people.ts";
-import { SIGNALS } from "./signals.ts";
+import type { Begin, Came, Coming, Known, Meets, Use } from "../rules/types.ts";
+import { type Back, SIGNALS, type Signal as Tale } from "../story/signals.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", made better your own way" : ", made better the metal's way");
@@ -19,6 +18,8 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
   wounded: `Next fight: a wound of ${RULES.wounded} is open from the start`,
   weak: "You know where the ship at the way out is thin: the first hand on it has twice its grip",
 };
+
+const NTH = ["Second", "Third", "Fourth", "Fifth"] as const;
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
   lifeboat: "You know who is in the next escape pod",
@@ -35,6 +36,19 @@ const goes = (n: number): string => `${n === 1 ? "one container or part is" : `$
 /** How it comes out, when that is known; null while it hangs on a later press, or nobody asked. */
 const now = (came: Came | "then" | undefined): Came | null => (came === undefined || came === "then" ? null : came);
 
+/** At which stop somebody who comes back is met. */
+const AT: Readonly<Record<Meets, string>> = { fight: "at a fight", hard: "at a prison ship", port: "at a dock", quiet: "in the drift", lifeboat: "at an escape pod", graveyard: "at a wreck field" };
+const backs = (id: string): Back => { const { back } = (SIGNALS as Readonly<Record<string, Tale>>)[id] ?? {}; if (back === undefined) throw new Error(`"${id}" does not come back`); return back; };
+/** Whom a choice brings back, and when: that stands on the page beside their face, and the rest is said when one points at it. Nothing of what they will offer (asked for so, 2026-12-24). */
+export const COMES_BACK = {
+  when: ({ act, days }: Pick<Coming, "act" | "days">): string => (days === null ? `back in act ${act}` : `back in ${many(days, "day")}`),
+  where: ({ id, act, days, at }: Coming): string => `${backs(id).who} will be ${AT[at]} ${days === null ? `in act ${act}` : `${many(days, "day")} from here`}.`,
+  /** On the chart, at the stop: who it is and what you did. */
+  line: (id: string): string => backs(id).line,
+  /** The same before anybody knows which act it is. */
+  any: (id: string): string => `${backs(id).who} will be ${COMES_BACK.there(id)}`,
+  there: (id: string): string => { const { when, at } = backs(id); return `${AT[at[0]]} ${when === "act" ? "in the next act" : `${when} or ${when + SPREAD} days later, or in the next act`}`; },
+};
 const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** The same words in the middle of a sentence, without their full stop. */
 const small = (s: string): string => (/^[A-Z][a-z]+ [A-Z]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)).replace(/\.$/, "");
@@ -59,26 +73,6 @@ const inFew = (u: Use): string => {
     default: throw new Error(`a page of an event has no words for "${u.v}"`);
   }
 };
-
-/** What a choice at a signal that follows gives, in a few words; what comes only an act after that, by whoever it brings. */
-const inShort = (u: Use): string => {
-  const n = Number(u["n"]), id = String(u["id"]);
-  switch (u.v) {
-    case "containers": return many(n, "container");
-    case "heal": return `${n} blood`;
-    case "lights": return `${many(n, "light")} of the city`;
-    case "card": return CALLED[id]?.name ?? id;
-    case "gain": return `${CALLED[id]?.name ?? id} comes aboard`;
-    case "person": return "somebody comes aboard";
-    case "further": return "one part made better";
-    case "parts": return `a ${u["rarity"] ?? "new"} part`;
-    case "next": return "a first turn on which they do nothing";
-    case "promise": return `${brings(id)[0]} one act later`;
-    default: throw new Error(`a promise has no words for "${u.v}"`);
-  }
-};
-const CALLED: Readonly<Record<string, { readonly name: string }>> = { ...GROWN, ...TAKEN, ...PEOPLE };
-const brings = (id: string): string[] => (SIGNALS as Readonly<Record<string, { readonly choices: readonly { readonly gain: readonly Use[] }[] }>>)[id]?.choices.map((c) => c.gain.toSorted((a, b) => Number(a.v === "next") - Number(b.v === "next")).map(inShort).join(" and ")) ?? [];
 
 export const RUN_WORDS: RunWords = {
   containers: (n, came) => {
@@ -126,11 +120,11 @@ export const RUN_WORDS: RunWords = {
   },
   gain: (name) => asks(name),
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
-  next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
+  // The next fight has the same already: this one is for the fight after it (asked for so, 2026-12-24).
+  next: (how, came) => { const nth = now(came)?.begins ?? 1; return nth === 0 ? `${BEGIN_WORDS[how]}, and that was so already` : nth === 1 ? BEGIN_WORDS[how] : BEGIN_WORDS[how].replace("Next fight", `${NTH[nth - 2] ?? `${nth}th`} fight from now`); },
   know: (what) => KNOW_WORDS[what],
-  // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
-  // It read two ways, as if some of it came by itself: it is a choice, and says so (asked for so, 2026-12-23). What has an "and" in it stands last.
-  promise: (id) => `At the first signal of the next act you choose: ${brings(id).toSorted((a, b) => Number(a.includes(" and ")) - Number(b.includes(" and "))).join(", or ")}`,
+  // It said "We will hear of this again", and nobody could tell when or what of (asked for so, 2026-12-23). A page draws it as a sign (`COMES_BACK`).
+  promise: (id) => COMES_BACK.any(id),
   shown: (n) => `A wreck shows ${many(n, "part")} more`,
   eats: (percent) => `Eating a wreck gives ${percent}% more blood`,
   strips: (n) => `Stripping a wreck gives ${many(n, "container")} more`,

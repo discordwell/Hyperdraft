@@ -57,14 +57,14 @@ import { LOOK_ENDING_CSS } from "../look/ending-css.ts";
 import { LOOK_TITLE_CSS } from "../look/title-css.ts";
 import { FOUND_CSS } from "./found-css.ts";
 import { Opened } from "./opened.tsx";
-import { isPhone } from "./parts.tsx";
+import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { GraveyardPage, QuietPage } from "./found.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND, begin } from "./sound/index.ts";
 import { dims, sound } from "./sound/mouth.ts";
-import { BAR_CSS, TITLE_CSS } from "./spine.ts";
+import { BAR_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
@@ -75,14 +75,9 @@ import { HeldPage } from "../look/hold.tsx";
 import { lookAhead, useDocksAhead } from "../look/ahead.ts";
 import { useNeeds } from "../look/needs.ts";
 
-/** The narrowest desk page: a window narrower than this gets the whole page smaller. */
-const NARROWEST = 1440;
 const fitted = (Of: View<Shape>): View<Shape> => (props) => {
-  const { size, scale, form } = props.box;
-  const k = size.w / NARROWEST;
-  if (form === "phone" || k >= 1) return <Of {...props} />;
-  const box = { ...props.box, size: { w: NARROWEST, h: size.h / k }, scale: scale * k };
-  return <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${k})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
+  const box = laidIn(props.box);
+  return box === props.box ? <Of {...props} /> : <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${box.scale / props.box.scale})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
 /** A little of it whenever the page has nothing else to do. */
 function spare(work: Iterator<unknown>): void {
@@ -93,7 +88,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS }));
   listen();
   softly();
   answers(sound);
@@ -108,7 +103,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
-    const lies = useLesson(props), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
+    const lies = useLesson(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
     useDocksAhead(wanted ? props.model.obs : null); useNeeds(wanted ? props.model.newest : null);
     return <>{lies ? <Lesson {...props} /> : !((props.model.local?.meeting === true || (!wanted && opened !== null)) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /></>;
   };
@@ -121,7 +116,7 @@ const ChartOpen = fitted((props) => {
   const [stop, at] = useState<string | null>(null);
   return <Opened {...props} beside={stop === null ? null : () => at(null)}>{(mine) => <ChartPage {...mine} seen={{ stop, at }} />}</Opened>;
 });
-const Corner: View<Shape> = (props) => (useLesson(props) ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
+const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
 const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h });
 
 const REWARDS = ["wrecks", "parts", "arm"];

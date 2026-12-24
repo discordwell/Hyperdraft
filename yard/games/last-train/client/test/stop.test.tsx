@@ -23,12 +23,17 @@ import type { Run } from "../../test/helpers/road-stops.ts";
 import { asks, between, changed, choose, standing } from "../../test/helpers/road-stops.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import { SELL_OPEN } from "../pages.tsx";
+import { SELL_OPEN } from "../shop.tsx";
 import { BILL } from "../road.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { STOP_LOW, askedMark, givenMarks, linesAt, shownOf, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
-import { PHONES, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
+import { oneOn } from "../chart.tsx";
+import { postLay } from "../milepost.tsx";
+import { CARRIAGES, LIP } from "../wreck.tsx";
+import { STOP_LOW, askedMark, givenLaid, givenMarks, leftAfter, linesAt, stopStaging, whichWords } from "../stop.tsx";
+import { wayKey, waysOf } from "../stopnow.ts";
+import { aspectDrawn, shownOf } from "../staged.tsx";
+import { PHONES, attr, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -122,13 +127,15 @@ describe("a stop on its page", () => {
   });
 
   it("the auction's sale says what each thing pays, and how many of a card she has, before one is picked", () => {
-    const s = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["salt_lick"] }), "sell").state;
+    const s = choose(standing("unknown", { act: 3, stands: "a3-auction", cards: ["cowhand", "cowhand", "rivet_gun"], fittings: ["salt_lick"] }), "sell").state;
     const { deck } = observe(game, s).run;
     for (const [form, size] of BOXES) {
-      const feet = [...at(s, form, size).markup.matchAll(/data-given-foot="([^"]*)"/g)].map((m) => m[1]!);
-      expect(feet.length, form).toBe(waysOf(asks(s)).choices.length);
-      for (const f of feet) expect(f, form).toMatch(/(^|  )\+\d+$/);
-      expect(feet.some((f) => f.startsWith(`×${deck.filter((c) => String(c.card) === "brace").length}  +`)), form).toBe(true);
+      const things = at(s, form, size).markup.split(/(?=<button[^>]*data-control="pick-out:)/).slice(1);
+      expect(things.length, form).toBe(waysOf(asks(s)).choices.length);
+      for (const t of things) expect(t, form).toMatch(/data-tag="can".*?\+\d+</s);
+      const hands = things.find((t) => t.includes('data-card="Cowhand"'))!;
+      expect(attr(hands, "data-copies"), form).toBe(String(deck.filter((c) => String(c.card) === "cowhand").length));
+      expect(attr(hands, "data-count"), form).toBe(attr(hands, "data-copies"));
     }
   });
 
@@ -151,7 +158,7 @@ describe("a stop on its page", () => {
       for (const [form, size] of BOXES) {
         const { markup } = at(s, form, size);
         const title = story.scenes.find((x) => x.key === name.replace(/^deal-(\d)$/, "a$1-deal"))?.title ?? (name.startsWith("pickup") ? "Pick-up" : "Wreck");
-        expect(/data-region="stop-name"[^>]*>([^<]*)</.exec(markup)?.[1], `${name} on ${form}`).toBe(esc(title));
+        expect(/data-region="stop-name"[^>]*><h2[^>]*>([^<]*)</.exec(markup)?.[1], `${name} on ${form}`).toBe(esc(title));
       }
   });
 
@@ -245,7 +252,7 @@ describe("what a choice opens", () => {
         kinds.add(after.screen.screen);
         for (const [form, size] of [BOXES[0]!, BOXES[2]!]) {
           const { markup, model } = at(after, form, size);
-          // The trough's card was made better under the heading of the engine shed at Water.
+          // The trough's card was made better under the heading of the engine shed at a station.
           expect(markup, `${name}, ${w.name}, on ${form}`).not.toContain("Engine shed");
           for (const l of model.legal) {
             const g = gestures(l, model.obs!);
@@ -346,18 +353,19 @@ describe("which one", () => {
   });
 
   it("asks with the word its choices are named by, and its button says the same", () => {
-    const said = new Map<string, { readonly ask: string; readonly take: string }>();
+    const VERBS = ["Give him", "Give up", "Leave", "Sell"];
+    const said = new Set<string>();
     for (const [name, s] of stops({ ...PLAY, money: 400 }))
       for (const w of waysOf(asks(s)).choices) {
         const after = choose(s, w.payload.slice("road:".length)).state;
         const stop = after.screen.screen === "board" ? stopNow(game, after.run) : null;
         if (stop === null || !stop.ways[0]!.payload.includes("it/")) continue;
-        const words = whichWords(stop);
-        const verb = words.take.replace(/ it( up| to him)?$/, "$1").replace(" to", "");
-        for (const x of waysOf(stop).choices) expect(x.name.startsWith(`${verb} `), `${name}: ${x.name}, ${words.take}`).toBe(true);
-        said.set(verb, words);
+        const verb = VERBS.find((v) => waysOf(stop).choices[0]!.name.startsWith(`${v} `))!;
+        expect(whichWords(stop).toLowerCase(), name).toContain(verb.toLowerCase());
+        for (const l of givenLaid(pageObs(modelOf(at(after, "desk", BOXES[0]![1]).store))!, waysOf(stop).choices.map((way) => ({ way, key: wayKey(way), it: way.payload.split("it/")[1]! })))) expect(l.take!.word.startsWith(verb), `${name}: ${l.take!.word}`).toBe(true);
+        said.add(verb);
       }
-    expect([...said.keys()].sort()).toEqual(["Give him", "Give up", "Leave", "Sell"]);
+    expect([...said].sort()).toEqual([...VERBS].sort());
   });
 
   // The fittings were numbered by their place in the list, so with one sold the next stood picked in its place, one press from sold.
@@ -390,6 +398,68 @@ describe("which one", () => {
         expect(tagsWith(open, { "data-control": TAKE_OUT.pick(Number(l.key.split("/")[1])) }).length, l.key).toBe(1);
         expect(controls(open, l.key)).toBe(0);
       }
+    }
+  });
+});
+
+describe("what lies ahead of a price in health", () => {
+  const takes = (s: GameState): boolean => asks(s).ways.some((w) => /^\d+ health/.test(w.asks));
+  // A price paid in health is weighed against the next stop (2026-12-23), which stood on no page that took one.
+  it("stands on every page that takes health, one board for each way on, and on no other", () => {
+    let seen = 0;
+    for (const [name, s] of stops(PLAY))
+      for (const [form, size] of BOXES) {
+        const { markup, model } = at(s, form, size);
+        const boards = tagsWith(markup, { "data-next": null });
+        const next = oneOn(pageObs(model)!.inner);
+        const where = `${name} on ${form} ${size.w}`;
+        expect(next.length, where).toBeGreaterThan(0);
+        expect(boards.length, where).toBe(takes(s) ? next.length : 0);
+        if (!takes(s)) continue;
+        seen++;
+        const post = markup.slice(markup.indexOf('data-region="milepost"'));
+        for (const n of next) expect(post, where).toContain(`${esc(n.name)}</span>`);
+        expect(tagsWith(markup, { "data-region": "milepost" })[0], where).not.toContain("data-action-key");
+      }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it("the price says what it leaves her", () => {
+    const s = standing("find", { ...PLAY, act: 1 });
+    const { hp } = observe(game, s).run;
+    for (const [form, size] of BOXES) expect(told(at(s, form, size).markup), form).toContain(`−8, ${hp - 8} left`);
+    expect(leftAfter("8 health", 17)).toBe(", 9 left");
+    for (const [asked, hp] of [["12 health for good", 40], ["30 money", 40], ["8 health", 8]] as const) expect(leftAfter(asked, hp), asked).toBe("");
+  });
+
+  it("lies in boards that are read, one over the next, clear of her train, down to the line", () => {
+    const next = ["fight", "hard", "water"].map((kind, i) => ({ id: String(i), kind, foes: null, name: "Water tower" }));
+    for (const [foot, phone, tall] of [[340, false, 40], [118, true, 20]] as const) for (const n of [1, 2, 3]) {
+      const p = postLay(next.slice(0, n), foot, phone);
+      expect(p.px).toBeGreaterThanOrEqual(phone ? 11 : 16);
+      expect(p.board, `${n}`).toBeGreaterThanOrEqual(tall);
+      expect(p.top + n * p.board).toBeLessThanOrEqual(foot);
+      expect(p.right).toBeLessThan(phone ? 200 : 300);
+    }
+  });
+});
+
+describe("a Wreck", () => {
+  // Regression (a player's look, 2026-12-23): three clean carriages hung at an angle over flat grass looked like a page that had failed to load.
+  it("lies in a torn bank by a broken line, a lantern burning, her own train whole beside it", () => {
+    for (const act of [1, 2, 3] as const) for (const [form, size] of BOXES) {
+      const { markup } = at(standing("find", { ...PLAY, act }), form, size);
+      expect(tagsWith(markup, { "data-region": "wreck" }), `${act} ${form}`).toHaveLength(1);
+      const wreck = markup.slice(markup.indexOf('data-region="wreck"'));
+      for (const c of CARRIAGES) expect(drawn(wreck, c.art), c.art).toBe(1);
+      for (const part of ["lamp", "flange"]) expect(tagsWith(wreck, { "data-wreck": part }).length, part).toBeGreaterThan(0);
+      expect(drawn(markup.slice(0, markup.indexOf('data-region="wreck"')), "engine")).toBe(1);
+    }
+    // Each goes into the ground: its lowest part is under the bank's edge.
+    for (const c of CARRIAGES) {
+      const turned = (c.lean * Math.PI) / 180;
+      const down = (Math.abs(Math.sin(turned)) * c.h * aspectDrawn(c.art) + Math.abs(Math.cos(turned)) * c.h) / 2;
+      expect(c.y + down, c.art).toBeGreaterThan(Math.max(...LIP.filter(([x]) => Math.abs(x - c.x) < 200).map(([, y]) => y)));
     }
   });
 });

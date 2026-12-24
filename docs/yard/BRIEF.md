@@ -5676,3 +5676,108 @@ deckbuilder I know":
 
 - The order stands in `frontend/src/shelf/order.ts`: large the best finished, small the
   newest, one that is in no list last.
+
+### 5.141 The wiki's frame, and "Why did I lose?" (2026-12-24)
+
+Of the first of two designs for one wiki in every game: "yeah, solid". It is the frame.
+
+- One presses the book, the fight steps back, the light goes down, and everything that has
+  an entry stays lit with its name. One points at a thing and its answer stands beside it,
+  or simply types. Deeper in, the fight is a small framed picture, and pressing it puts one
+  back. The frame is the same everywhere; a game brings its letters, colours, cards and
+  pictures.
+- After a lost run one can ask the game what went wrong, and it says it exactly: it replays
+  the last fight, lets the quick strong player play on from each turn with the cards still
+  to come shuffled anew, finds the one turn that decided it and the smallest change that
+  would have won, and says that in four lines with the two numbers. It runs in the player's
+  own browser and sends nothing anywhere. Last Train first.
+- What follows for every preview: a dearer way out shows when a cheaper one already does the
+  same, and a change of place that silences something of the player's shows before it comes.
+
+### 5.142 A fight must last until the deck is seen (2026-12-24)
+
+- Counted on Put It Down's rebuilt fight: starting deck, picks at random and a strong
+  player's picks climb 81, 86 and 91 times of 96. A fight was over in two turns, so no deck
+  was ever seen. Where the three rows of 5.136 lie together, look first at how many turns a
+  fight takes, then at whether anything asks for a card that the player's hand alone cannot
+  answer. More health is not the answer to either.
+
+### 5.143 A little + beside the title; every name can be looked up (2026-12-24)
+
+> also cards should show if they have an upgrade or not. Little + next to the card title!
+
+- Wherever an upgraded card or its name stands: hand, table, deck, offers, shop, log,
+  tooltip, wiki. Other marks may stay beside it, never instead of it.
+
+> it would be nice, if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!
+
+- Whatever says a name on the page can be looked up from there, the map included. Events are
+  a section of every wiki, each with all its choices. This takes back that an Unknown is met
+  only by meeting it, for the wiki; the map goes on hiding it from whoever has nothing that
+  reveals it.
+
+### 5.144 The arrow is a plain arrow; nobody meets an older drawing (2026-12-24)
+
+On the rope that ran from a held attack to the foe, minutes after it was built:
+
+> the leash look is a bit too annoying :-/
+
+- What it does stays (5.137): the card is in the hand and the aim runs from it. How it looks
+  is quiet: a slim curve, nothing at the card's end, a clean head exactly at the pointer.
+  Nothing in the theme of the game (rope, ring, chain), nothing that swings or lags. What one
+  does a hundred times an hour is the last place for a joke.
+- On a slow line a fight was played to its end with the old figures, because the new ones came
+  late. A figure that comes takes its place at once; until then its own dark outline stands
+  there; a drawing that was replaced leaves the build.
+
+### 5.145 Undo, far more generous (2026-12-24)
+
+> I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet
+
+- On Regular: back as far as one likes, over draws, enemy turns, whole fights and stops, also
+  from a lost run, to the moment after the last act boss one beat. The luck stays the same.
+- On both difficulties: whatever one chose at a stop (a purchase, a card, a relic, a rest, an
+  event's choice) goes back until one sets out for the next stop, also from the map. On Hard
+  only a choice that showed something nobody could know stands.
+- One press is one step; holding the button opens the way back, a line for each turn and stop,
+  and it leads forward again until something new is done.
+- This takes back, for Regular, that a reveal ends what can be undone.
+
+### 5.146 Chains of events (2026-12-24)
+
+Of HOLD FAST's events:
+
+> there are too many that have "this will affect something in the future options." These options aren't themselves bad but [...] the number of events is insufficent for the # of chains
+
+- Counted: sixteen events that stand by themselves, nine that only come back; five of the seven
+  of act 1 offered a chain, an act has two event stops, and a return took one of them. Of the
+  runs with two chains begun, one in four lost one, and in half of them the second act showed
+  nothing but returns.
+- For every game with chains: whoever comes back is seen on the map from the start of the act
+  he is due in and takes no event's place; at most one event in three of an act offers a chain,
+  and nobody is offered a second in the same act; the choice says who comes back and when. An
+  effect kept "for the next fight" twice counts twice.
+- Count it for a new game before its events are written: event stops a run, chains offered,
+  returns, and how many new events a run shows.
+
+### 5.147 Regular, Hard and Tutorial on every title; runs kept on demand; names anybody understands (2026-12-24)
+
+> general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on
+
+> we should store run histories locally but only on demand
+
+> I really don't understand how "sand the rails" reduces drag. [...] It's kinda confusing
+
+- A title starts a run in one press: **Regular**, **Hard**, **Tutorial**, and no page with a second
+  START behind them. With a saved run Continue stands first and largest, and only then do Regular
+  and Hard ask for a second press, in their own place, and say what is given up.
+- The tutorial has that name in every game, is always there, can be left at any moment and does
+  not open by itself. For a browser that has never played it is the button that is lit.
+- A real choice at the start (who one is, which deck) is the first page of the run.
+- A run is kept when the player presses **Keep this run** on its ending: the way it took, what was
+  offered and taken, each fight, deck and relics, in his browser only. Without the press only its
+  mark stays. What a browser already holds counts as kept.
+- The row of last runs goes from the oldest at the left to the newest at the right, and each mark
+  says its date.
+- Name and picture of a card, a relic and a status point at what it does, for somebody who does
+  not know the trade it comes from. Last Train's Sand the Rails is Release the Brakes.

@@ -1,4 +1,4 @@
-// A card in the hand reads what she deals with it now, whoever stands there and however many. A player with Lead Sinkers
+// A card in the hand reads what she deals with it now, whoever stands there and however many. A player with Lead Weights
 // read Cut at 10 against one foe and at 6 against two, and "Deal 0 damage" on every attack beside a Corpse-carrier
 // (2026-12-23). What a foe does to a hit is said over that foe while the card is held.
 
@@ -34,7 +34,7 @@ describe("a hand reads the same whoever stands there", () => {
   });
 });
 
-// Brace read 29 where the Wattle Hurdle had halved the blow to 14, and still 29 with the next two hits sure to miss (2026-12-23).
+// Brace read 29 where the Bit of Fence had halved the blow to 14, and still 29 with the next two hits sure to miss (2026-12-23).
 describe("Brace gives what the page says is coming", () => {
   it.each([["as it stands", {}], ["halved", { wedge: 1 }], ["the next hit misses", { slip: 1 }]] as const)("%s", (_name, on) => {
     for (const fight of ["a1_trapjaw", "a1_keds", "a1_sextons"]) {

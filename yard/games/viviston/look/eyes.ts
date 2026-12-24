@@ -67,6 +67,7 @@ function painted(): HTMLCanvasElement {
 const SMALL = 12;
 /** One pane, in dots of her picture; `dot`: how much of one a dot of the window is. */
 function pane(g: CanvasRenderingContext2D, e: Glazed, { x, y, open, light }: Look, iris: HTMLCanvasElement, dot: number): void {
+  /** A light far smaller than a dot of the window is fainter, and not a white dot: on the chart they stood in her great eye like dice (2026-12-24). */ const faint = (own: number, least: number): number => Math.min(1, (2 * own) / least);
   const { run, rise, r } = e, left = e.x - run, top = e.y - rise, glass = g.createLinearGradient(left, top, left + run, top + 2 * rise); glass.addColorStop(0, GLASS[0]); glass.addColorStop(1, GLASS[1]);
   g.save(); g.fillStyle = glass; g.fill(e.edge); g.clip(e.edge);
   if (open > 0) {
@@ -76,9 +77,9 @@ function pane(g: CanvasRenderingContext2D, e: Glazed, { x, y, open, light }: Loo
     // The wall is thick: near its upper edge there is shade on whatever is behind it.
     for (const [w, a] of [[0.5, 0.2], [0.3, 0.25], [0.14, 0.3]] as const) { g.strokeStyle = `rgba(6,3,9,${a})`; g.lineWidth = w * rise; g.stroke(e.edge); }
     // One light, that stands still in the room and so goes only a part of the way.
-    g.globalAlpha = seen; g.fillStyle = IRIS.glint; g.beginPath(); g.arc(e.x + ix * 0.9 - 0.34 * r, e.y + iy * 0.9 - 0.36 * r, Math.max(0.065 * r, 0.75 * dot), 0, 7); g.fill(); g.globalAlpha = 1;
+    g.globalAlpha = seen * faint(0.065 * r, 0.75 * dot); g.fillStyle = IRIS.glint; g.beginPath(); g.arc(e.x + ix * 0.9 - 0.34 * r, e.y + iy * 0.9 - 0.36 * r, Math.max(0.065 * r, 0.75 * dot), 0, 7); g.fill(); g.globalAlpha = 1;
   }
-  for (const s of e.stars) { g.fillStyle = `rgba(232,222,240,${s.a})`; g.beginPath(); g.arc(s.x, s.y, Math.max(s.r, 0.6 * dot), 0, 7); g.fill(); }
+  for (const s of e.stars) { g.fillStyle = `rgba(232,222,240,${s.a * faint(s.r, 0.6 * dot)})`; g.beginPath(); g.arc(s.x, s.y, Math.max(s.r, 0.6 * dot), 0, 7); g.fill(); }
   // The sky on the glass, from the upper left.
   const sky = g.createLinearGradient(left, top, left + 0.9 * run, top + 1.5 * rise); for (const [at, a] of [[0, 0.16], [0.34, 0.07], [0.36, 0.015], [0.5, 0.015], [0.52, 0.045], [0.7, 0]] as const) sky.addColorStop(at, `rgba(186,160,204,${a})`); g.fillStyle = sky; g.fillRect(left - 2, top - 2, 2 * run + 4, 2 * rise + 4);
   g.restore();

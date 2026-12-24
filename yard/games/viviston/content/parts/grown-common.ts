@@ -237,7 +237,7 @@ export const whip = part({
 const further = (let_: number): number => Math.max(0, let_ - 1);
 const riddance = (c: C, a: Hand, n: { readonly each: number }): number => n.each * (further(letGos(c)) - (a.memo["turn"] === c.s.turn ? further(Number(a.memo["took"])) : 0));
 export const goodRiddance = part({
-  id: "goodRiddance", name: "Release Muscle", family: "grown", rarity: "common", looks: "fan", grip: 1, places: 1, n: { each: 6 },
+  id: "goodRiddance", name: "Bulging Forearm", family: "grown", rarity: "common", looks: "fan", grip: 1, places: 1, n: { each: 6 },
   // Not for the first: one hand lets go on any ship in any turn (asked for so, 2026-12-24).
   text: "+{each} grip this turn for each hand that lets go, throws or slips after the first.",
   job: "emptying hands is how to fill one",
@@ -320,7 +320,7 @@ export const hug = part({
 });
 
 export const holdStill = part({
-  id: "holdStill", name: "Lasting Hold", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { turns: 1, still: 0 },
+  id: "holdStill", name: "Numbing Palm", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { turns: 1, still: 0 },
   text: "A caught ship it lets go of, even at once, stays caught this turn and the next.",
   job: "one hand keeps two foes quiet, turn about",
   on: {
@@ -385,7 +385,7 @@ const hung = (c: C, b: Hand): number => c.holders(b.id).reduce((n, h) => n + h.g
 export const mother = part({
   id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { x: 2, last: 1 },
   // The whole chain feeds it, where it was twice one hand's grip: it wants hands on hands. More than once their grip, for on the ship itself they would give it once (asked for so, 2026-12-24).
-  text: "Put it on a hand that holds something: that hand has {x:times} the grip of every hand in the chain as well, and does not tire.", gives: "hand",
+  text: "Put it on a hand that holds something: that hand has {x:times} the grip of every hand in the chain as well, and this one tires instead.", gives: "hand",
   job: "a chain of hands grips as one",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g + n.x * hung(c, b) : g) },
   own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, a, n, g, b) => (b.id !== a.id ? g + n.x * hung(c, b) : g) } },
@@ -435,7 +435,7 @@ export const greenThumb = part({
   job: "many hands make a big thing",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x * c.holders(id).length, a.id); } },
   own: {
-    name: "Muscle Factor", grip: 5, text: "Put it on a hand that holds something: that hand gains {gain} grip a turn, and does not tire.",
+    name: "Muscle Factor", grip: 5, text: "Put it on a hand that holds something: that hand gains {gain} grip a turn, and this one tires instead.",
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {

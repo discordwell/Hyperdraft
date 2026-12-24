@@ -4,14 +4,15 @@
 import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
+import { canCome } from "./returns.ts";
 import { lastTaken } from "./run-verbs.ts";
 import type { Arrives, CardInDeck, Choice, ComesBack, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Signal, Stop, StopKind, Thing, Use } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
-  act: s.act, acts: book.numbers.acts, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark,
+  act: s.act, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark,
   knowable: KNOWN.filter((what) => (what === "weak" ? !s.begins.includes(what) && ahead(s, "boss").length > 0 : !s.awaits.includes(what) && (s.act < book.numbers.acts || untold(s, what).length > 0))),
-  deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
+  comes: (id) => canCome(book, s, id), deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
 });
 
 const KNOWN: readonly Known[] = ["lifeboat", "ports", "graveyard", "weak"];
@@ -68,7 +69,7 @@ export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, th
   return {
     act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group), ...backIn(book, s, book.groups[group] as Group),
     deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
-    rules: rulesOf(book, s), begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: rulesOf(book, s), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 

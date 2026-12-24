@@ -88,8 +88,8 @@ export type Hulls = {
   bears?(id: string): readonly Spot[];
   /** How far its plates go from a place on it, that way on the page, as it hangs when it does not lean; `from`: from the middle of the ship. Null: it has not been drawn, or is not known so well. */
   plates?(id: string, from: Spot, way: number): number | null;
-  /** The middle of each of its panes in the last picture, row by row from the bow, and how far it goes to its nearer edges; empty: it has none, or has not been drawn. Which of them are whole, cracked or gone is said by `marks`: 1, 0.5, 0. */
-  panes?(id: string): readonly (Spot & { readonly r: number })[];
+  /** The middle of each of its panes in the last picture, row by row from the bow, how far it goes up and down from there, and to its sides; empty: it has none, or has not been drawn. Which of them are whole, cracked or gone is said by `marks`: 1, 0.5, 0. */
+  panes?(id: string): readonly (Spot & { readonly r: number; readonly wide: number })[];
   /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
   along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */
@@ -100,6 +100,8 @@ export type Hulls = {
   before?(id: string, over: CanvasRenderingContext2D): void;
   /** Whether a ship of this kind is no more than a spar there; `along`: from its middle to its bow, in radii of the ship. */
   slim?(kind: string, along: number): boolean;
+  /** Whether a ship of this kind is one high wall of glass: a hand on it reaches up before that, and its arm lies before it as well (asked for so, 2026-12-24). */
+  tall?(kind: string): boolean;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;
   /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */

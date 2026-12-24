@@ -576,6 +576,8 @@ export type FoeOf<N> = {
   readonly meek?: boolean;
   /** Its hull is a number of something and no plate: the difficulty doesn't change it. */
   readonly tally?: boolean;
+  /** Its number is a count of something and no hull: nothing of ours but what its own line names takes it down. So it is never "the ship with the least hull", nor the next one where something goes on to that (2026-12-24). */
+  readonly counted?: true;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
   /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
@@ -643,12 +645,16 @@ export interface C {
   bleeding(): number;
   /** Containers on her back; the top of a stack is after those under it. */
   back(): readonly SeenThing[];
-  /** The foe with the least hull; `not` is left out. */
+  /** Whether its number is a hull, and no count of something (`FoeKind.counted`). */
+  hulled(f: SeenFoe): boolean;
+  /** The foe with the least hull, and never one whose number is no hull (`FoeKind.counted`); `not` is left out. */
   weakest(not?: string): SeenFoe | undefined;
   /** The foe with the most hull. */
   strongest(not?: string): SeenFoe | undefined;
-  /** The foe that stands after this one, round to the first; undefined when it is alone. */
-  nextFoe(id: string): SeenFoe | undefined;
+  /** The foe that stands after this one, round to the first; undefined when it is alone. `among`: those that may be meant. */
+  nextFoe(id: string, among?: (f: SeenFoe) => boolean): SeenFoe | undefined;
+  /** Whether a hand gets hold of this at all: false for a ship that is out of reach, or that lets no hand near it. */
+  lets(id: string, a: Hand): boolean;
   emptyHands(): readonly Hand[];
   /** Places her hands take now. */
   taken(): number;
@@ -707,9 +713,9 @@ export interface C {
   hit(rib: number, x: number, by: string): void;
 
   // --- verbs: hands ---
-  /** It holds this as well, or now. No act is used. */
+  /** It holds this as well, or now. No act is used. Nothing happens where no hand gets to it (`lets`). */
   give(a: Hand, id: string): void;
-  /** It holds `to` in place of `from`, and has not let go. */
+  /** It holds `to` in place of `from`, and has not let go. Nothing happens where no hand gets to it (`lets`). */
   swap(a: Hand, from: string, to: string): void;
   /** It lets go of everything, or of `id` alone. A hand that cannot let go does not, for `made`. */
   letGo(a: Hand, why?: Why, id?: string): void;

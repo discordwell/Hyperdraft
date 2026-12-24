@@ -46,6 +46,10 @@ export const CARD_CSS = `
   font-size: var(--fs-xs);
 }
 .card-new { background: color-mix(in srgb, var(--focus) 55%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
+.card-was { opacity: 0.62; }
+.card-was[data-gone] { text-decoration: line-through; }
+.card-to { margin: 0 0.12em; }
+[data-change="number"] .card-new { font-size: 1.25em; line-height: 1; }
 .card-cost[data-new] { box-shadow: 0 0 0 3px var(--focus); }
 /* A rule's word stands as large as the sentence it is in, and bold (asked off the films, 2026-12-23: in small capitals the words that matter were the smallest on a card). A game's own mark for one stands over this. */
 .kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }

@@ -134,9 +134,11 @@ const small = (): boolean => typeof document !== "undefined" && (((navigator as 
 /** So many are drawn ahead at the most: every kind of stop there is, and mostly it is two or three. On a small machine two (asked for so, 2026-12-23). */
 const ahead = (): number => (small() ? 2 : 5);
 function nextOf(o: Observation): readonly Place[] {
-  const n = act3(o.act), p = o.page, at = "at" in p ? p.at : null, boss = liesAt(o) === "boss";
+  const n = act3(o.act), p = o.page, at = "at" in p ? p.at : null, lies = liesAt(o), boss = lies === "boss";
   if (at === "end") return [];
   const all: readonly Place[] = [
+    // Somebody who comes back is met where she lies, before what is there.
+    ...(at === "signal" && (lies === "port" || lies === "quiet") ? [lies] : []),
     ...(boss && n === 3 ? (["won"] as const) : [`chart.${n}` as const]),
     ...(boss && n < 3 ? [`chart.${act3(n + 1)}` as const] : []),
     // She may die in any; and a signal may be one of them.
