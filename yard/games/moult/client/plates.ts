@@ -58,7 +58,8 @@ export function linesAt(row: readonly Owner[], from: number, to: number, by: Let
   // Five on a narrow phone have a bar as short as that takes, and all of their signs.
   if (beside(mids, wide, from, to, set.between) === null) {
     const bare = row.map((o) => Math.max(o.health + about + 6, across(o.signs, by, set))), room = to - from - set.between * (row.length - 1), sum = bare.reduce((n, w) => n + w, 0);
-    wide = bare.map((w) => (sum > room ? (w * room) / sum : w + (room - sum) / row.length));
+    // Whole px: a row that filled the ground to the last hair did not fit on it by a rounding error, and the page fell (2026-12-24, five in a clutch on 740 px).
+    wide = bare.map((w) => Math.floor(sum > room ? (w * room) / sum : w + (room - sum) / row.length));
   }
   const at = beside(mids, wide, from, to, set.between)!;
   return row.map((_, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), named: row[i]!.name > 0 && wide[i]! >= names[i]!, sign: set.sign, apart: set.apart }));

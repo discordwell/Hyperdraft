@@ -39,7 +39,7 @@ describe("a sign", () => {
     expect(SIGNS["winds"]).not.toBe(SIGNS["hit"]);
   });
   // Over two Coursers: 27, the bite, and 27 again for the same run; and one that strikes 3 times for 26 next turn showed "78" (2026-12-23).
-  it("of next turn's blow stands once over a foe, each hit of it with how often it comes, as this turn's do, and that is what then comes", () => {
+  it("of next turn's blow stands once over a foe and has no number, and tells where it is pointed at each hit of it with how often it comes: that is what then comes", () => {
     const wrong: string[] = [], told = new Set<string>(), often = new Set<string>();
     for (const id of Object.keys(game.content.cases as object)) {
       let state = newRun(game, { seed: seed(1), difficulty: "regular" });
@@ -47,12 +47,17 @@ describe("a sign", () => {
       state.run.hp = state.run.maxHp = 9000;
       startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
       for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
-        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself. One more than a turn off has the turns before it.
-        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c, i, all) => c.glyph === glyph && c.n !== null && all[i - 1]?.glyph !== "inTurns").map((c) => `${c.n} x${c.times}`)]));
-        const next = blows("winds"), r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
+        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
+        const over = (glyph: string) => (encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => ({ e, chips: (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph) }));
+        const next = new Map(over("winds").map(({ e, chips: drawn }): [number, readonly string[]] => {
+          expect(drawn.length, `${id} turn ${turn}, ${e.name}`).toBeLessThan(2);
+          expect(drawn.filter((c) => c.n !== null), `${id} turn ${turn}, ${e.name}`).toEqual([]);
+          return [e.uid as unknown as number, drawn.flatMap((c) => [...c.tip.matchAll(/(\d+) damage(?:, (\d+) times)?/g)].map((m) => `${m[1]} x${m[2] ?? 1}`))];
+        }));
+        const r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
         if (!r.ok) break;
         state = r.state;
-        const now = blows("hit");
+        const now = new Map(over("hit").map(({ e, chips }): [number, readonly string[]] => [e.uid as unknown as number, chips.filter((c) => c.n !== null).map((c) => `${c.n} x${c.times}`)]));
         for (const [uid, says] of next) {
           const then = now.get(uid);
           if (says.length === 0 || then === undefined) continue;
@@ -127,7 +132,10 @@ describe("the note on whoever it is", () => {
       const enc = encounterOf(o)!;
       for (const p of [heroPlate(o, enc, null, o.run.hp), ...enc.enemies.map((e) => enemyPlate(e, null, false, [], enc))]) {
         expect(p.tip ?? "").not.toMatch(/\d+ of \d+/);
-        expect(toldOf(p).map((t) => t.glyph)).toEqual(signsOn(p).map((c) => c.glyph));
+        // And after them the rules that do not matter in this turn, which have no sign there.
+        const stands = signsOn(p).map((c) => c.glyph), all = toldOf(p).map((t) => t.glyph);
+        expect(all.slice(0, stands.length)).toEqual(stands);
+        expect(new Set(all).size).toBe(all.length);
         expect(toldOf(p).filter((t) => t.title === "" || t.tip === "")).toEqual([]);
       }
     }

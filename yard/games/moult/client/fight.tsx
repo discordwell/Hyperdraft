@@ -285,8 +285,8 @@ const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
 /** The frame about a foe's place is not drawn where the stage draws a line round the foe itself. */
 const AIM_CSS = ':root:has([data-stage="webgl"]) [data-control="aim-at"]:not(:focus-visible) { border-color: transparent !important; background: none !important; box-shadow: none !important; outline: none !important; }';
-/** The blow of the next turn is smaller than one that comes now: jaws wide open, with no colour in them. "Next turn" and "not yet" left four strangers asking: this End turn, or the one after? */
-const NEXT_CSS = `[data-region="fight"] [data-intent-joined] [data-chip-glyph="winds"] > span { opacity: .8; font-size: 21px; gap: 3px !important; }`;
+/** The blow of the next turn is paler than one that comes now: jaws wide open, with no colour in them. "Next turn" and "not yet" left four strangers asking: this End turn, or the one after? */
+const NEXT_CSS = `[data-region="fight"] [data-intent-joined] [data-chip-glyph="winds"] > span { opacity: .8; }`;
 
 /** A great foe's name as he comes, written large on a band let into the picture's upper border; it goes as the hand is dealt. */
 function Named(props: { readonly name: string; readonly frame: Rect; /** Where its middle is, if not the frame's: on a phone his sign would lie over it. */ readonly between: number | null; readonly field: FieldOf; readonly phone: boolean }) {

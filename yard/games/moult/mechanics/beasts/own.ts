@@ -106,6 +106,11 @@ export type RuleOf<R> = {
   readonly floor?: (a: At, r: R) => number | null;
   /** The rule holds no longer, and its words go. */
   readonly over?: (a: At, r: R) => boolean;
+  /**
+   * Nothing of it can come about in this turn, or a mark of its own says all that it does: its sign does not stand at the beast's feet then, and
+   * the note on the beast tells it still. A newcomer met five new signs in one fight, two or three to a foe (2026-12-24).
+   */
+  readonly rests?: (a: At, r: R) => boolean;
   /** What a hit of hers does there now in place of any harm, said on the card. */
   readonly instead?: (a: At, r: R) => string | null;
   /** Whether she can hit it at all; whether it keeps her from every other foe. */
@@ -210,6 +215,8 @@ export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; 
  * the great one of next turn came too, and its words said "while it is not attacking" (a player, 2026-12-24).
  */
 export const smellsSays = (name: string, n: string, times: number, past: boolean, now = false): string => `${now ? "If you moult this turn, it comes for you instead" : "Moult while it is not attacking, and it comes for you"}: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
+/** Something that is true of it and does not matter in this turn (`RuleOf.rests`). */
+export type Resting = FoeTrait & { readonly rests: true };
 /** One blow, and how often it comes. */
 export type Blow = { readonly n: number; readonly times: number };
 /**
