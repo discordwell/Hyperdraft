@@ -45,7 +45,7 @@ import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
 import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
-import { Chip, Course, HeldOver, rowFace, useDragged, workPressed } from "./course.tsx";
+import { Chip, Course, HeldMark, HeldOver, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { Gifts } from "./keeps.tsx";
 import { handChips, leftShown, orderIn, signChips } from "./left.tsx";
@@ -1452,12 +1452,14 @@ export function Fight(props: Props) {
   // What this Work makes of each foe, what each will do to another, and what one will take from the hand (signs.tsx).
   const signs = signsOn(signsOf(m));
   const signNames = namesOn(m);
+  // A card held over the row counts as laid there, so what a foe does to it stands on the card in the air (course.tsx `HeldMark`) and not over its empty place here. Regression (a test player, 2026-12-24).
+  const inAir = new Set((pageObs(m)?.row ?? []).map((x) => x.uid));
   const hand = v.hand.flatMap((h) => {
     const uid = h.uid as unknown as number;
     const c = deck.get(uid);
     if (onCourse.has(uid) || c === undefined) return [];
     const f = faceOf(c, uid, o.inner, widths[uid], undefined, (turn ?? o.turn)?.counted[uid]);
-    const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
+    const chips = [...(left === null ? [] : handChips(left, uid)), ...(inAir.has(uid) ? [] : signChips(signs.card.get(uid), signNames))];
     const line = [f.said.line, ...chips.map((x) => x.words.line)].join(" ");
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: f.face } }];
   });
@@ -1465,7 +1467,9 @@ export function Fight(props: Props) {
   // What is still to be dealt has its pictures at a hand's own size by the time it comes (card.tsx), each drawn for the first card in the hand as wide as it.
   const inDeck = [...new Set<string>((m.obs ?? o).inner.run.deck.map((c) => c.card))], ahead = (i: number) => (takes.indexOf(takes[i]!) === i ? inDeck.filter((id) => wideAs(id) === takes[i]).join(" ") : undefined);
   const dealt = v.turn > 0;
-  const piles = { draw: dealt ? v.unseen.length : null, discard: dealt ? v.discard.length : null, exhausted: dealt ? v.exhausted.length : null };
+  // What a foe holds waits in the third pile, but is not out of the fight: it comes back as he falls. Regression (a test player, 2026-12-24): two cards stuck in a Risen Stone were counted there "until the fight ends".
+  const inArms = new Set([course, courseOf(m.obs)].flatMap((c) => (c?.foes ?? []).flatMap((f) => f.holds ?? [])));
+  const piles = { draw: dealt ? v.unseen.length : null, discard: dealt ? v.discard.length : null, exhausted: dealt ? v.exhausted.filter((c) => !inArms.has(c as unknown as number)).length : null };
   const opens = { draw: () => send({ kind: "drawer", open: "draw" }), discard: () => send({ kind: "drawer", open: "discard" }) } as const;
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
@@ -1718,7 +1722,7 @@ export function Fight(props: Props) {
       <OreFlies l={l} />
       <LiftedFromHand />
       <ReadsLit o={o} picked={m.aim} />
-      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dropKey === null ? {} : { draw: (face, w, h) => <HeldOver o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <div style={{ position: "relative", width: w, height: h }}><SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} /></div> })} />
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dropKey === null ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <div style={{ position: "relative", width: w, height: h }}><SmallCard face={face} w={w} style={{ position: "absolute", left: 0, bottom: 0 }} /><HeldMark m={m} uid={face.uid} w={w} h={h} phone /></div> })} />
     </div>
     </SheetRoom.Provider>
   );

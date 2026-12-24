@@ -17,6 +17,7 @@ import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { KING } from "../content/act3/index.ts";
 import { signText } from "../mechanics/course/foes/words.ts";
+import { SPLITS } from "../mechanics/course/foes/stone.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
 import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, labelOf, pageObs, rosterOf } from "./table.tsx";
@@ -273,11 +274,20 @@ const counted = (signs: readonly Sign[]): readonly Sign[] =>
     return signs.findIndex(same) === i ? [{ ...s, n: signs.filter(same).reduce((sum, x) => sum + count(x), 0) }] : [];
   });
 
+/**
+ * The card that splits a Risen Stone wears that, in her green, and not that it sticks. Regression (a test player, 2026-12-24):
+ * "the third card is the best press of the fight: it must look like that". It read "Hit 0" under the rose sign of a lost card.
+ */
+const splitting = (signs: readonly Sign[]): readonly Sign[] => {
+  const split = new Set(signs.flatMap((s) => (s.kind === "splits" ? [s.foe] : [])));
+  return split.size === 0 ? signs : signs.map((s) => (s.kind === "sticks" && split.has(s.foe) ? { ...s, kind: "splits" } : s));
+};
+
 export function signsOn(signs: readonly Sign[]): SignsOn {
   const maps = { block: new Map<number, Sign[]>(), card: new Map<number, Sign[]>(), light: new Map<number, Sign[]>(), foe: new Map<number, Sign[]>() };
   const range: Sign[] = [];
   const put = (m: Map<number, Sign[]>, k: number, s: Sign) => m.set(k, [...(m.get(k) ?? []), s].sort(worstFirst));
-  for (const s of counted(signs)) {
+  for (const s of counted(splitting(signs))) {
     if (lookOf(s).as === "range") range.push(s);
     else if ("block" in s.on) {
       put(maps.block, s.on.block, s);
@@ -605,10 +615,10 @@ export type Bearer = { readonly uid: number; readonly at: number; readonly width
 const STRUCK: ReadonlySet<SignKind> = new Set<SignKind>(["sticks", "stops", "breaks"]);
 /** The one mark a thing wears, its own and those of the blocks it lies on, the worst of them; null for none. */
 export type Worn = { readonly sign: Sign; readonly n: string | undefined };
-export function wornBy(on: SignsOn, b: Bearer): Worn | null {
-  const signs = signsAt(on, b.at, b.uid, b.width).filter((s) => b.struck !== true || !STRUCK.has(s.kind));
+export function wornBy(on: SignsOn, b: Bearer, /** It is held in the air, where the stroke alone is not enough: it wears what stops it, but for the stone it breaks, which is hers to win. */ air = false): Worn | null {
+  const signs = signsAt(on, b.at, b.uid, b.width).filter((s) => b.struck !== true || !STRUCK.has(s.kind) || (air && s.kind !== "breaks"));
   const sign = tagOf(signs);
-  return sign === null ? null : { sign, n: blowsOf(sign, signs) };
+  return sign === null ? null : { sign, n: sign.kind === "splits" ? `${SPLITS}/${SPLITS}` : blowsOf(sign, signs) };
 }
 /** What comes up at her from under a wall, a mark for each (2026-12-23: the block said the Miner's 18 and not the 28 of the Hound that goes in after him). */
 export const wornUnder = (on: SignsOn, b: Bearer): readonly Sign[] => signsAt(on, b.at, b.uid, b.width).filter((s) => s.kind === "pick" || s.kind === "bite");
@@ -618,6 +628,9 @@ export function wornWidth(w: Worn): number {
   const t = TAG.phone;
   return Math.max(t.h, 2 * (1.5 + t.pad) + t.glyph + (n === null ? 0 : 3 + String(n).length * 0.62 * t.px));
 }
+
+/** How far down a laid card its mark stands, as a share of its height: under its name, over its numbers. */
+export const LAID_BAND = 0.26;
 
 /**
  * Where a thing's mark stands. On a laid card it takes the band of the card's own picture, between its name and its
@@ -629,7 +642,7 @@ export function tagBox(cell: Rect, on: "laid" | "stands" | "bare", phone: boolea
   const h = phone ? TAG.phone.h : TAG.desk.h * Math.min(1, cell.h / 152);
   const mid = (y: number): Rect => ({ x: cell.x, y: Math.round(y), w: cell.w, h });
   if (phone) return on === "laid" ? mid(cell.y + cell.h - h - 1) : on === "stands" ? mid(cell.y - h + 2) : mid(cell.y + (cell.h - h) / 2);
-  return on === "laid" ? mid(cell.y + cell.h * 0.26) : on === "stands" ? mid(cell.y + cell.h - h - 10) : mid(cell.y + cell.h - cell.w / 2 - h / 2);
+  return on === "laid" ? mid(cell.y + cell.h * LAID_BAND) : on === "stands" ? mid(cell.y + cell.h - h - 10) : mid(cell.y + cell.h - cell.w / 2 - h / 2);
 }
 
 /** Where the marks of a hole under a wall stand: at the foot of its cell, under the hole. A course that slides is cut there. */
@@ -646,7 +659,7 @@ const BESIDE_MAN = .56;
 const manAt = (on: SignsOn, b: Bearer): boolean => b.width === 1 && on.block.get(b.at)?.some((s) => s.kind === "trodden" || s.kind === "steps") === true;
 
 /** The marks over the course: one a thing, one a bare block, the frost round the blocks it takes, and the line under a stretch. */
-export function SignMarks(props: { readonly on: SignsOn; readonly names: Names; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number>; /** The blocks a foe comes up from under the wall of (foe-things.tsx `holesIn`). */ readonly holes?: ReadonlySet<number>; readonly picked?: Picked }): ReactNode {
+export function SignMarks(props: { readonly on: SignsOn; readonly names: Names; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The card held in the air, which wears its mark itself (course.tsx `HeldMark`). */ readonly air?: number | null; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number>; /** The blocks a foe comes up from under the wall of (foe-things.tsx `holesIn`). */ readonly holes?: ReadonlySet<number>; readonly picked?: Picked }): ReactNode {
   const { on, course, phone } = props;
   const slides = props.slides === true;
   const says: Says = (signs) => ((props.picked ?? null) === null ? signsListed(signs, props.names) : null);
@@ -659,7 +672,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly names: Names; 
   const tags: { readonly key: string; readonly sign: Sign; readonly n?: string | undefined; readonly r: Rect }[] = [];
   const holes = props.bearers.filter((b) => b.stands && props.holes?.has(b.at) === true);
   for (const b of props.bearers) {
-    if (holes.includes(b)) continue;
+    if (holes.includes(b) || b.uid === props.air) continue;
     const worn = props.inRow?.has(b.uid) === true ? null : wornBy(on, b);
     const whole = cellAt(course, b.at, b.width);
     // On a phone the 0 of a card spent on a step stands clear above what she is spared.

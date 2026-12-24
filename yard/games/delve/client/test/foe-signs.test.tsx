@@ -28,14 +28,19 @@ import { intentOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1280, h: 800 }, phone: { w: 750, h: 340 } } as const;
 
-function render(state: DelveState, box: keyof typeof BOXES, /** The card picked up. */ aim: number | null = null): string {
+function render(state: DelveState, box: keyof typeof BOXES, /** The card picked up. */ aim: number | null = null, /** The card dragged, and the block under it. */ held: { readonly uid: number; readonly at: number } | null = null): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
   if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
   const b = boxFor(BOXES[box], box);
   if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+  if (held !== null) drags.set({ uid: held.uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: DROP.block(held.at), on: null });
+  try {
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+  } finally {
+    drags.set(null);
+  }
 }
 
 /** A Hard fight with the foes `puts` and the row of the hand's cards laid. */
@@ -231,6 +236,50 @@ describe("a laid card that a foe stops", () => {
   it("strikes out the sentence that says its hit, where the card says another thing first", () => {
     const s = laid([{ key: "stone", move: "Settle" }], ["counterweight"], { meadow: true }), page = render(s, "desk");
     expect([rowFace(engine.observe(s), from(s, 0))!.face.stopped, /data-stopped="hit" data-stopped-line="(\d)"/.exec(page)?.[1]]).toEqual([undefined, "1"]);
+  });
+});
+
+// Regression (a test player, 2026-12-24): "with two cards stuck in him the third says Hit 0 in plain ink and wears the rose
+// sign of a lost card", the belt's pile counted the two as "out of the fight", and the mark of a card held over the row stood
+// over its empty place in the hand.
+describe("the cards a Risen Stone keeps", () => {
+  /** A Risen Stone with `n` of her cards stuck in him, and this hand. */
+  const stone = (n: number, hand: Row = ["drive", "pick"]): { readonly s: DelveState; readonly uids: readonly number[] } => {
+    const f = foeFight([{ key: "stone", move: "Settle", hp: 40 }], hand, { hard: true, lit: true, meadow: true, before: (es, c) => {
+      const got = es.enc.piles.unseen.splice(0, n);
+      es.enc.piles.exhausted.push(...got);
+      Object.assign(Object.values(c.foes!)[0]!, { n, holds: got.map(Number) });
+    } });
+    return { s: { inner: f.s, row: [] }, uids: f.uids.map(Number) };
+  };
+  const lay = (s: DelveState, uid: number): DelveState => {
+    const r = engine.step(s, KEY.lay(uid, 0));
+    if (!r.ok) throw new Error(r.reason);
+    return r.state;
+  };
+  const marks = (page: string, kind: string) => [...page.matchAll(new RegExp(`data-sign="${kind}"(?: data-sign-n="([^"]*)")?`, "g"))].map((m) => m[1]);
+
+  it("the third is the one that splits him: its hit whole, his 3/3 on it in her green, and nothing of it lost", () => {
+    const { s, uids } = stone(2), drive = uids[0]!, third = lay(s, drive), o = engine.observe(third);
+    const n = engine.observe(lay(stone(0).s, drive)).turn!.stopped[drive]![0]!.amount;
+    expect(n).toBeGreaterThan(0);
+    expect([stoppedOn(o, drive), rowFace(o, drive)!.face.first, rowFace(o, drive)!.face.stopped]).toEqual([null, `Hit ${n}`, undefined]);
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(third, box);
+      expect([marks(page, "sticks"), marks(page, "splits"), page.includes("data-stopped=")], box).toEqual([[], ["3/3", "3/3"], false]);
+    }
+  });
+
+  it("wears its mark on the card in the air, and not over its empty place in the hand", () => {
+    for (const box of ["desk", "phone"] as const) for (const [n, kind] of [[0, "sticks"], [2, "splits"]] as const) {
+      const { s, uids } = stone(n), page = render(s, box, null, { uid: uids[0]!, at: 0 });
+      // One on him, and the one on the card.
+      expect([marks(page, kind).length, page.split(`data-held-mark="${uids[0]!}"`).length - 1, new RegExp(`data-held-mark="${uids[0]!}"[^>]*><span data-sign="${kind}"`).test(page)], `${box} ${kind}`).toEqual([2, 1, true]);
+    }
+  });
+
+  it("are not counted among the cards out of the fight, since each comes back as he falls", () => {
+    for (const box of ["desk", "phone"] as const) expect(/Out of the fight (\d*)/.exec(render(stone(2).s, box))?.[1], box).toBe("0");
   });
 });
 
@@ -459,6 +508,10 @@ describe("the Mason's steps on the page before Work", () => {
       expect(shows(lay(pick)), `${box}, one that digs`).toEqual({ ...broken, spent: false });
     }
     expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([8, 8]);
+    // Regression (a test player, 2026-12-24): the card that breaks a step showed a rose stone with a 0 while it was held.
+    for (const box of ["desk", "phone"] as const) for (const uid of [brace, pick]) {
+      expect([...render(bare, box, null, { uid, at: 0 }).matchAll(/data-sign="breaks"(?: data-sign-n="(\d+)")?/g)].map((x) => x[1]), box).toEqual(["8"]);
+    }
     const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
     expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 8."]);
   });
