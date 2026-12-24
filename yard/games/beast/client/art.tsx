@@ -28,7 +28,6 @@ import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { GIVES_WAY } from "./unlocks.ts";
 import { chalk, inked } from "./ink.ts";
-import type { Drawn as DrawnOver, Him, Others } from "./lines.ts";
 import { box, ellipse, fine, flat, n, poly, stroke, svg } from "./lines.ts";
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
@@ -42,7 +41,6 @@ import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
 import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
-import { heldByTheBook, onEveryScreenLoose } from "./skin/leaving.ts";
 import type { Round } from "./skin/cast-drawn.ts";
 import { CAST_DRAWN } from "./skin/cast-drawn.ts";
 import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT, FIRST_REACH } from "./skin/reach.ts";
@@ -76,10 +74,11 @@ import { story } from "../bible/story.ts";
  * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
- * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), and the
- * painted figures, whose places the 3D cast has (2026-12-24: "a drawing that was replaced leaves the build").
+ * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), the painted
+ * figures, whose places the 3D cast has, and the opening's first paintings, whose places the whole ones have (whole.ts;
+ * 2026-12-24: "a drawing that was replaced leaves the build").
  */
-const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char}.*"], { eager: true, query: "?url", import: "default" });
+const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char,panel}.*"], { eager: true, query: "?url", import: "default" });
 
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(FILES)
@@ -108,39 +107,7 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
     }
   | undefined;
 
-/**
- * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each named
- * by its file: the shell writes them into the drawing as the page shows it (packages/shell/src/art/held.ts). Held in the
- * script, they and the plates below were 858 KB of the first page (2026-12-22).
- */
-export const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
-  // Only those a page the game shows still draws: test/look.test.tsx reads every page and says when this line holds another.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.player.camattack.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
-    ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
-  ),
-);
 export const PLATE = { w: 1672, h: 941 } as const;
-
-/**
- * The two pages of the story with no painting of their own yet (whole.ts): each drawn over a painting the style kept, by
- * the key the story shows it under, and laid in its frame so that what it names stays in it (framing.ts `PAGE_KEPT`).
- */
-const REDRAWN: Readonly<Record<string, { readonly painting: string; readonly on: DrawnOver } | undefined>> = {
-  "scene/a2-close-book": { painting: "panel.act1_close", on: heldByTheBook },
-  "scene/a3-end-loose": { painting: "bg.yard.gate", on: onEveryScreenLoose },
-};
-
-/** Him as he is painted, for those pictures: `tall` is his body's, his feet's middle at (`x`, `foot`). */
-const himIn: Him = (pose, x, foot, tall, left = false) => {
-  const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
-  return `<g data-who="player">${(hero > 0 ? painted(HERO_ART, pose, x, foot, tall / hero, left) : null) ?? ""}</g>`;
-};
-
-/** Everybody else painted, `tall` in the drawing's measure, and a painting of the story's by its name. */
-const othersIn: Others = {
-  as: (who, pose, x, foot, tall, left = false) => painted(who, pose, x, foot, tall / (MANIFEST?.characters?.[who]?.height ?? 1), left) ?? "",
-  painting: (name) => FINALS[name] ?? "",
-};
 
 /** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
 export const dayOneCell = (wholes: Wholes = WHOLES): string | null => wholeOf(DAY_ONE, wholes, PLATE);
@@ -487,25 +454,6 @@ function hall(place: string): Drawn {
  */
 const face: Drawn = (size) => svg(size, `<image href="${hisFace}" width="100" height="100"/>`, "0 0 100 100", "xMidYMid slice");
 
-/**
- * A painted figure stood in a story picture drawn in code: its picture named by its file, its feet at (`x`, `foot`), at `s`
- * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
- * the figure is not painted: the drawing in code stands for it.
- */
-function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
-  const href = PAINTED[`char.${id}.${pose}`];
-  const c = MANIFEST?.characters?.[id];
-  const perUnit = MANIFEST?.stage?.spritePxPerUnit;
-  if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
-  const k = s / perUnit;
-  const [cw, ch] = c.canvas;
-  const base = (c as { readonly baseline?: number }).baseline ?? ch;
-  const facesRight = (c as { readonly facing?: string }).facing !== "left";
-  const flip = left === facesRight;
-  const img = `<image href="${href}" x="${n(-c.anchor * k)}" y="${n(-base * k)}" width="${n(cw * k)}" height="${n(ch * k)}" preserveAspectRatio="none"/>`;
-  return `<g data-who-painted="${id}" transform="translate(${n(x)} ${n(foot)})${flip ? " scale(-1 1)" : ""}">${img}</g>`;
-}
-
 type Scene = (typeof story.scenes)[number];
 
 /** What a picture's key ends in once its scene's fight is over. */
@@ -551,10 +499,10 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
 const lensShare = (grown: number): number => 0.13 + 0.2 * grown;
 
 /**
- * Where it begins across a picture whose upper left corner has his raised hand with the camera, which it lay over. By the
- * picture, never by its scene: the next one of Act 2's close has Ruth's head there (2026-12-23).
+ * Where it begins across a picture that has somebody in its upper left corner on a phone, by the picture, never by its
+ * scene: at the end of Act 2 it is on the wall between him and the cage, and between Ruth and O-5.
  */
-const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.205, "scene/a2-close-1471": 0.205, "scene/a2-close-3199": 0.205 };
+const LENS_LEFT: Readonly<Record<string, number | undefined>> = { "scene/a2-close": 0.57, "scene/a2-close-1471": 0.57, "scene/a2-close-3199": 0.57, "scene/a2-close-book": 0.36 };
 
 /** SCP-3125 on his lens in a story picture's upper left corner, larger every day; nothing on a day it is not there. */
 function onHisLens(scene: Scene | undefined, view: View, left = 0.03): string {
@@ -597,17 +545,15 @@ const framed = (key: string, page: string, onIt: (drawn: string) => string = (dr
   return svg(size, carriedOn(page, PLATE, view, size) + onIt(onHisLens(sceneOf(key), view, LENS_LEFT[key])), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
 };
 
-/** A page of the story: painted whole (whole.ts), drawn over a painting (`REDRAWN`), or its dark ground alone where the style's pictures are not there. */
+/** A page of the story: painted whole (whole.ts), or its dark ground alone where the style's pictures are not there. */
 function panel(key: string, wholes: Wholes): Drawn {
   const page = wholeOf(key, wholes, PLATE);
   if (page !== null) return framed(key, page, withPainting);
-  const on = REDRAWN[key], under = on === undefined ? undefined : FINALS[on.painting];
-  if (under !== undefined) return framed(key, on!.on(under, PLATE, himIn, othersIn));
   return (size) => svg(size, flat(box(0, 0, size.w, size.h), PALETTE.wallDark), `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 }
 
 /** Where the shut cell of the lesson's last picture stands in a frame of it, in the painting's own measure first (`PLATE`). */
-const TOGETHER_CELL = { x: 844.6, y: 381.1, w: 685.1, h: 527 } as const;
+const TOGETHER_CELL = { x: 805, y: 348, w: 685, h: 520 } as const;
 export const togetherCell = (size: Size): Rect => {
   const view = viewOf(ART.together, size), k = size.w / view.w, at = TOGETHER_CELL;
   return { x: (at.x - view.x) * k, y: (at.y - view.y) * k, w: at.w * k, h: at.h * k };
@@ -963,7 +909,7 @@ const TITLE_GROUND: Readonly<Record<string, string | undefined>> = { [ART.titleG
 
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => TITLES[key] ?? (REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => TITLES[key] ?? (wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   // The 3D cast draws the figures, and where a page has none of it their outlines stand (`standIn`).
   figure: () => null,
   hero: HERO_ART,

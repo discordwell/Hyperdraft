@@ -13,6 +13,7 @@ import { INTRO } from "../intro.ts";
 import { PHONE_BLOCK, PHONE_CONTRACT } from "../phone/views.tsx";
 import { ART } from "../shape.tsx";
 import { HIS, seats } from "../skin/back_in.ts";
+import { DAY_ONE } from "../whole.ts";
 
 /** The picture's own place on each page, as the page lays it out (measured in the browser, 2026-12-23): on a desk of 1728 by 934, on one of 1440 by 900, and on a phone of 844 by 390 lying down. */
 const STORY: readonly Size[] = [{ w: 1705, h: 677 }, { w: 1418, h: 652 }, { w: 488, h: 340 }, { w: 421, h: 340 }];
@@ -61,7 +62,7 @@ describe("what a story page names stays in its picture", () => {
         // As back_in.tsx lays it: his cell fills its place from its top, its middle in the middle.
         const k = Math.max(his.w / HIS.w, his.h / HIS.h);
         const x = HIS.x + (HIS.w - his.w / k) / 2;
-        for (const [what, [x0, y0, x1, y1]] of Object.entries({ ...PAGE_KEPT["scene/a3-end-morning"], "his first mark": [690, 150, 700, 268] as Box }))
+        for (const [what, [x0, y0, x1, y1]] of Object.entries(PAGE_KEPT[DAY_ONE]!))
           expect(x0 >= x && x1 <= x + his.w / k && y0 >= HIS.y && y1 <= HIS.y + his.h / k, `${what}, ${count} cells at ${size.w} by ${size.h}`).toBe(true);
       }
   });
@@ -101,14 +102,14 @@ describe("what a story page names stays in its picture", () => {
   });
 
   it("carries a painting on past its edge where what must stay stands too near it", () => {
-    // From Ruth to the lens on his wall is wider than a phone's frame has it: the ceiling goes on over it and the floor under it.
-    const page = art.standIn(ART.intro(1))(STORY[3]!);
+    // From the Grey Man to the giant on the stairs is wider than a phone's frame has it: the ceiling goes on over it and the floor under it.
+    const page = art.standIn(ART.close(1))(STORY[3]!);
     for (const side of ["over", "under"]) expect(page).toContain(`data-carried-on="${side}"`);
     for (const side of ["left", "right"]) expect(page).not.toContain(`data-carried-on="${side}"`);
     // Each strip ends on a whole pixel of the frame, past the one the painting's edge falls in. Regression (2026-12-23):
     // ended inside a pixel, it showed a thin line down each side of the lost run's ending.
     let carried = 0;
-    for (const size of ENDING) {
+    for (const size of [...ENDING, { w: 1705, h: 440 }, { w: 1418, h: 361 }]) {
       const lost = art.standIn(ART.lost)(size);
       const [, x0, , wide] = /viewBox="(\S+) (\S+) (\S+) \S+"/.exec(lost)!.map(Number);
       const [, x, w] = (/data-carried-on="left" x="(\S+)" y="\S+" width="(\S+)"/.exec(lost) ?? []).map(Number);

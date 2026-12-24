@@ -5,13 +5,6 @@ import type { Size } from "../../../packages/shell/src/game.ts";
 
 export type Pt = readonly [number, number];
 
-/** Him as he is painted, by his pose: his feet's middle, how tall he stands, and whether he looks to screen-left. */
-export type Him = (pose: string, x: number, foot: number, tall: number, left?: boolean) => string;
-/** Everybody else who is painted, and a painting of the story's by its name in the art run. */
-export type Others = { readonly as: (who: string, pose: string, x: number, foot: number, tall: number, left?: boolean) => string; readonly painting: (name: string) => string };
-/** A story's picture drawn over a painting, or a plate, in its own measure. */
-export type Drawn = (painting: string, size: { readonly w: number; readonly h: number }, him: Him, others: Others) => string;
-
 export const n = (v: number): string => String(Math.round(v * 10) / 10);
 /** The same to a thousandth, where a line has to end on a whole pixel. */
 export const fine = (v: number): string => String(Math.round(v * 1000) / 1000);
