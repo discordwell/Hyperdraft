@@ -4,7 +4,7 @@
 
 import type { EndingPanel, Observation } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { EndLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -65,7 +65,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
         </section>
         <nav>
           <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
-          <ChooseButton send={props.send} className="m-way" />
+          <OtherButton difficulty={difficulty} className="m-way" />
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
         </nav>
       </div>

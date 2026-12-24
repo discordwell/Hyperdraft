@@ -51,7 +51,7 @@ describe("the Ash cards", () => {
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn all you have, each for # damage to every foe. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
-    till_the_cows_come_home: { says: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs make one more pass.", plus: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs make two more passes.", grows: [SCALE_COUNTS.energy] },
+    till_the_cows_come_home: { says: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs activate your train twice, not once.", plus: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs activate your train three times, not once.", grows: [SCALE_COUNTS.energy] },
   });
 
   const BUTTS = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] as const;
@@ -74,7 +74,7 @@ describe("the Ash cards", () => {
     expect([after("hot_hooves"), after("hot_hooves+")]).toEqual([3 + 6, 3 + 9]);
   });
 
-  it("Shake the Grate: two Cinders in hand and Heat; coupled, a card for each Cinder drawn, or two", () => {
+  it("Hot Potato: two Cinders in hand and Heat; coupled, a card for each Cinder drawn, or two", () => {
     expect(playCard(ride({ hand: ["shake_the_grate"] }), 0)).toMatchObject({ cinders: 2, heat: 6 });
     expect(playCard(ride({ hand: ["shake_the_grate+"] }), 0)).toMatchObject({ cinders: 2, heat: 9 });
     expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 2, cinders: 2 });

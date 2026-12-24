@@ -11,7 +11,7 @@ import type { Change, Said } from "./changes.ts";
 import type { Rules } from "./fight.ts";
 import { fightOn, packOf } from "./fight.ts";
 
-/** A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you). */
+/** A step in the three forms it is told in, small and with no stop: "take X back", "took X back" (you did), "taken X back" (had you). */
 export type Did = { readonly do: string; readonly did: string; readonly done: string };
 
 /** A game's own words for a step its engine's names do not turn into, by its key; null for any other. */
@@ -22,6 +22,7 @@ const VERBS: Readonly<Record<string, readonly [did: string, done: string]>> = {
   aim: ["aimed", "aimed"],
   burn: ["burned", "burned"],
   choose: ["chose", "chosen"],
+  couple: ["coupled", "coupled"],
   discard: ["discarded", "discarded"],
   drink: ["drank", "drunk"],
   end: ["ended", "ended"],

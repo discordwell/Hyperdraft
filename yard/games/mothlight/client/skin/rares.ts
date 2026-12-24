@@ -349,7 +349,7 @@ export const OWNS: Readonly<Record<string, Own>> = {
       shine(c, [x - 0.7, g + 0.6], 3.4, 1.3 * on, C.ember);
     },
   },
-  // Now and Later: the whole sea lifts.
+  // Spring Tide: the whole sea lifts.
   moth_spring: {
     gift(c, ms) {
       const p = ms / 900, on = sin(clamp(p) * Math.PI), x = c.pip.x;
@@ -358,7 +358,7 @@ export const OWNS: Readonly<Record<string, Own>> = {
       shine(c, [x + 0.6, c.spots.ground + 0.4], 3, 1.1 * on, C.moon);
     },
   },
-  // Twice Tomorrow: it stops where it stands, one ring over another.
+  // High Water: it stops where it stands, one ring over another.
   moth_highwater: {
     gift(c, ms) {
       const p = ms / 900, on = sin(clamp(p) * Math.PI) ** 0.5, g = c.spots.ground, x = c.pip.x + 0.4;

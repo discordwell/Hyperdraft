@@ -10,11 +10,12 @@ import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } 
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
+import { drawnIn } from "../at-work.ts";
 import type { Night } from "../front.ts";
 import type { Running } from "../scene.tsx";
 import type { FieldSeen } from "../last-field.ts";
 import { ROLLS, stageDrew } from "../last-field.ts";
-import { ART, FIG, flatcarOfFigure } from "../shape.tsx";
+import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
 import { DRIVES_MS, HOOKED_MS, LAYS_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
@@ -24,6 +25,7 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import type { Comer } from "../arrival.ts";
 import { Arrival } from "./arrival.ts";
+import { goesOff } from "./blast.ts";
 import { Bearing } from "./bearing.ts";
 import { Cows } from "./cows.ts";
 import { Drives } from "./drives.ts";
@@ -189,8 +191,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const carryOf = (f: StageFigure): Carry | null => {
     if (f.kind === "down") return lying(f);
     const n = place(f.id);
-    // The menu is lettered on its car and the railway's mark on the tender (../title.tsx): nothing that is read sways.
-    if (f.id === FIG.menu || (running.page === "title" && n !== null)) return STILL;
+    // The title is lettered on its cars and the railway's mark on the tender (../title.tsx): nothing that is read sways.
+    if (isBoard(f.id) || (running.page === "title" && n !== null)) return STILL;
     if (n !== null) {
       const c = ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE);
       return { ...travel.brings(c, scaleNow()), value: pass.value(f.id, stage, f.value ?? 1) };
@@ -217,6 +219,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   };
   const scaleNow = (): number => running.engine / FULL_ENGINE;
   const railNow = (): number => (moving ? trip.value(engineAt).rail : running.rail);
+  /** The middle of a furnace's pot, by Old Bessemer's picture. */
+  const belly = (id: FigureId): Point => {
+    const s = figure(id) ?? inPlace(id);
+    return s === null ? { x: 0, y: 0 } : { x: s.x - 0.16 * s.w, y: s.y - 0.69 * s.h };
+  };
   /** Where a shot leaves the train, and where a blow from there meets a foe: on his body, where the shell's star bursts. */
   const muzzle = (id: FigureId): Point => {
     const s = figure(id);
@@ -336,6 +343,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         lost.couples(at, () => inPlace(who), high, t, k);
         return true;
       }
+      case "bursts":
+        if (at === null) return true;
+        goesOff(marks, () => belly(who), 0.3 * at.h, t, k);
+        ride.jolt(9);
+        return true;
       case "hollow":
         ride.kick(who, place(who) ?? 0, 9);
         thud(marks, t, () => inPlace(who), 2, k);
@@ -385,8 +397,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (!travel.arriving) travel.arrives(0, 0);
       } else if (travel.arriving) travel.lives();
       land.back.visible = land.front.visible = light.root.visible = seen === null;
-      if (running.over !== undefined) travel.dies(now);
-      else if (seen === null && was.page !== running.page || was.fight !== running.fight) travel.lives();
+      travel.fire(running.over === undefined, (seen === null && was.page !== running.page) || was.fight !== running.fight, now);
       travel.stand(running.stands === 1, now);
       // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss.
       if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls(falls.behind({ rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right }));
@@ -607,7 +618,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       wayWas = going.way;
       land.draw(drawn === going.scale && landWay === going.way ? going : { ...going, scale: drawn, way: landWay, speed: (going.speed * going.scale) / drawn });
       heaven.draw(going);
-      under.draw(going, (id) => place(id) !== null || id === FIG.menu);
+      under.draw(going, (id) => place(id) !== null || isBoard(id));
       gear.draw(going);
       pass.draw(going, stage);
       night = Math.max(fires.draw(going, light), wide.draw(going, light));
@@ -636,6 +647,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
+      drawnIn(who, at.pose);
       if (going === null) return false;
       let on = layers.get(layer);
       if (on === undefined) {

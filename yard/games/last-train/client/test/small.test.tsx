@@ -13,7 +13,7 @@ import { ART } from "../shape.tsx";
 import list from "../small.ts";
 
 /** The addresses of the paintings on the first sheet. */
-const early = new Set([...FINAL_NAMES.filter((n) => list.first.test(n)).map(finalUrl), ...["page/shed", "page/moon", "page/menu_car", "land/1-sky", "land/1-floor"].filter((n) => list.first.test(n) && list.also.includes(`${n}.webp`)).map((n) => art.picture(n))]);
+const early = new Set([...FINAL_NAMES.filter((n) => list.first.test(n)).map(finalUrl), ...["page/shed", "page/moon", "page/menu_car", "page/menu_car_hard", "page/menu_car_small", "land/1-sky", "land/1-floor"].filter((n) => list.first.test(n) && list.also.includes(`${n}.webp`)).map((n) => art.picture(n))]);
 
 describe("the small copies that come with the page", () => {
   it("are of all that the first minutes show: the title's night, Buck's cab with everyone in it, his cards, the deck and its cars, the first act's foes and stops", () => {
@@ -25,7 +25,7 @@ describe("the small copies that come with the page", () => {
       ...["stoker", "ox", "trader", ART.hero, ART.engine, ART.empty, ART.caboose].map((k) => [k, figureUrl(k, "idle")] as const),
       ...cards.flatMap((k) => [[`card ${k}`, art.picture(`card/${k}`)], [`car ${k}`, figureUrl(ART.car(k), "idle")]] as const),
       ...foes.map((k) => [k, figureUrl(k, "idle")] as const),
-      ...["page/moon", "page/menu_car", "land/1-sky", "land/1-floor", "char/devil/idle"].map((k) => [k, art.picture(k)] as const),
+      ...["page/moon", "page/menu_car", "page/menu_car_hard", "page/menu_car_small", "land/1-sky", "land/1-floor", "char/devil/idle"].map((k) => [k, art.picture(k)] as const),
       ...stops.map((u) => [String(u), u] as const),
     ];
     expect(shown.filter(([, url]) => url !== null && !early.has(url)).map(([name]) => name)).toEqual([]);

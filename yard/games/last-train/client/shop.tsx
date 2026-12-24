@@ -19,6 +19,7 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { TrainSaid } from "./train-said.tsx";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar } from "./chart.tsx";
@@ -115,6 +116,7 @@ export function Shop(props: Props) {
           </div>
           {/* What she sells goes off to the right while the car is her deck's, and comes back as it was. */}
           <div inert={open !== null} data-goods="" style={{ position: "absolute", inset: 0, ...off(open !== null) }}>
+            <TrainSaid count={pageObs(m)?.count} />
             <div {...his}>
               {L.rolls === null ? (
                 <div data-zone={ZONE.shop}>{cards}</div>

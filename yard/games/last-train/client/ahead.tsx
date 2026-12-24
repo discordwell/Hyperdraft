@@ -133,12 +133,15 @@ export function daisyAfter(a: TurnAhead | null): PlateModel["after"] {
   return up === null ? { hp: a.daisy.n } : { hp: a.daisy.n, mark: up.n === a.daisy.n ? "0, " : `0, ${up.n}, ` };
 }
 
+/** Whether a foe bursts in place of its move this turn: what fells it then may be that, and not the train. */
+const burstsIn = (a: TurnAhead | null, uid: number): boolean => a?.acts.some((x) => x.foe === uid && x.bursts !== undefined) === true;
+
 /** A foe's plate's words for it, after its health. */
 export function foeAfterLine(a: TurnAhead | null, uid: number): string {
   const f = a?.foes[String(uid)];
   if (f === undefined) return ".";
   if (f.falls === "before") return ", and it falls this turn before it can act.";
-  if (f.falls === "after") return ", and your train fells it this turn, after it acts.";
+  if (f.falls === "after") return burstsIn(a, uid) ? ", and it falls this turn, once it has burst." : ", and your train fells it this turn, after it acts.";
   return `, and ${f.n}${f.sure ? "" : " or less"} after this turn.`;
 }
 
@@ -162,7 +165,7 @@ export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[
  * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
  */
 export const strikesFirst = <C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] =>
-  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: "then-falls", n: null, times: 1, tip: "It does this first, and then your train fells it." }] : chips;
+  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: "then-falls", n: null, times: 1, tip: burstsIn(a, uid) ? "It bursts, and then it falls." : "It does this first, and then your train fells it." }] : chips;
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {
@@ -235,7 +238,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the extra pass", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "As your next turn starts" };
 
 /**
  * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
@@ -509,7 +512,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} in each pass.` });
+export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} each time.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
@@ -669,12 +672,14 @@ const OVER_INTENT = 31;
 const OVER_WORD = 14;
 /** What each sign after the first adds to a badge's width. */
 const NEXT_SIGN = 21;
-/** How wide the badge of a foe with `n` things of its own is; 0 for one with none, which has no badge. */
-export const badgeWide = (n: number): number => (n === 0 ? 0 : SIGHT + NEXT_SIGN * (n - 1));
+/** What a number beside a sign adds. */
+const NUMBERED = 20;
+/** How wide the badge of a foe with these signs of its own is; 0 for one with none, which has no badge. */
+export const badgeWide = (signs: Badge["signs"]): number => (signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + NUMBERED * signs.filter((s) => s.n !== null).length);
 /** What the sight may stand on of a badge, on each side: its frame. */
 const FRAME = 2;
-/** The badge of `n` signs on its plate's edge on a desk, within its frame; null for none. */
-export const badgeRect = (plate: Rect, n: number): Rect | null => (n === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(n) - 2 * FRAME, h: SIGHT - 2 * FRAME });
+/** The badge of these signs on its plate's edge on a desk, within its frame; null for none. */
+export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (signs.length === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(signs) - 2 * FRAME, h: SIGHT - 2 * FRAME });
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -685,15 +690,20 @@ export const badgeRect = (plate: Rect, n: number): Rect | null => (n === 0 ? nul
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => s.title).join(", ");
+  const said = signs.map((s) => `${s.title}${s.n === null ? "" : ` at ${s.n} Cinders`}`).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
-  const w = badgeWide(signs.length);
+  const w = badgeWide(signs);
   const room = Math.max(press, w);
   const left = over === undefined || props.tail === "left" ? plate.x + EDGE_IN - (SIGHT + room - w) / 2 : plate.x + plate.w - EDGE_IN + (SIGHT - room - w) / 2;
   return (
     <span {...tip} data-foe-badge={signs.map((s) => s.glyph).join(" ")} role="img" aria-label={said} style={{ ...(over === undefined ? onEdge(plate, 0, press) : { ...onEdge(plate, 0, press), top: over.y - OVER_INTENT - (props.worded === true && props.tail !== "left" ? OVER_WORD : 0) - press, placeItems: "end center" }), left, width: room }}>
       <span style={{ width: w, height: SIGHT, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-evenly", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--on-plate)" }}>
-        {signs.map((s) => <Glyph key={s.glyph} name={s.glyph} size={18} />)}
+        {signs.map((s) => (
+          <Fragment key={s.glyph}>
+            <Glyph name={s.glyph} size={18} />
+            {s.n !== null && <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
+          </Fragment>
+        ))}
       </span>
     </span>
   );

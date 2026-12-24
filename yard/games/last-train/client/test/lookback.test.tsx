@@ -99,7 +99,7 @@ describe("a lost fight looked back at", () => {
     const p = planted(), t = await told(p.fight);
     expect(t.end).toBe("found");
     expect(t.lines[0]).toBe(`Turn ${p.turn.n}. You kept ${p.card} in your hand.`);
-    expect(t.lines[1]).toMatch(/^(Had you|It would have been better to) (played?|laid|lay) it\b/);
+    expect(t.lines[1]).toMatch(/^(Had you|It would have been better to) (played?|coupled?) it\b/);
     const [, was, other] = /Your way it won (none|\d+), the other way (\d+)\.$/.exec(t.lines[2]!)!;
     expect(Number(other) - (was === "none" ? 0 : Number(was))).toBeGreaterThanOrEqual(4);
     // "Show me": his own turn, and the other, each to the turn's end from the state it began in.

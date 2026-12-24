@@ -145,7 +145,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "cover-dark": {
-    says: "no", shows: "wins with 2 energy after Keep It Lit, dark and lit, and upgraded",
+    says: "no", shows: "wins with 2 energy after Shelter the Lamp, dark and lit, and upgraded",
     run: () => {
       const after = (first: string, lit: number) => won(2, { first, lit }).lit;
       expect([after("cover", 0), after("cover", 2), after("cover+", 0), after("cover+", 2)]).toEqual([0, 2, 1, 3]);
@@ -235,7 +235,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "block-kept": {
-    says: "no", shows: "Block after Shell Bash, after Sea Wall at the end of a turn, and after Break the Dam",
+    says: "no", shows: "Block after Shellback, after Sea Wall at the end of a turn, and after Breakers",
     run: () => {
       const s = fight(["fold", "shellback", "wall", "breakers", "still", ...FILL]);
       enc(s).player.energy = 9;
@@ -286,7 +286,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "end-anchor": {
-    says: "yes", shows: "a foe's attack on the turn the wick lights, with Wall of Light and without",
+    says: "yes", shows: "a foe's attack on the turn the wick lights, with Anchor Light and without",
     run: () => {
       const hurt = (first: string) => {
         const s = withEnergy(play(fight([first, ...FILL, ...FILL], { room: "1_shore" }), "play:1"), 1);
@@ -343,7 +343,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   // ---- marks --------------------------------------------------------------------------------------------------------------
   "mark-twice": {
-    says: "no", shows: "Salt the Wound with 1 energy left under Feeding Frenzy, and Easy Target with its two kinds",
+    says: "no", shows: "Salt Spray with 1 energy left under Feeding Frenzy, and Red Buoy with its two kinds",
     run: () => {
       const s = play(fight(["shoal", "salt", "buoy", ...FILL]), "play:1", "play:2:e1");
       expect(marks(s)["bleeding"]).toBe(n("shoal") + n("salt") + n("salt", 2));
@@ -352,7 +352,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "mark-own": {
-    says: "yes", shows: "Easy Target on a foe with no marks, and on one that is Shaken",
+    says: "yes", shows: "Red Buoy on a foe with no marks, and on one that is Shaken",
     run: () => {
       const draws = (shaken: number) => {
         const s = fight(["buoy", ...FILL, ...FILL, ...FILL]);
@@ -429,7 +429,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     run: () => expect(lost(play(withEnergy(fight(["dance", "cupped", ...FILL]), 5), "play:1", "play:2"))).toEqual([n("dance", 1)]),
   },
   "later-block": {
-    says: "no", shows: "Hold On Tight's two lots of Block over a turn",
+    says: "no", shows: "Mooring Line's two lots of Block over a turn",
     run: () => {
       const s = play(quiet(fight(["mooring", ...FILL, ...FILL])), "play:1");
       expect([page(s).block, page(play(s, "endTurn:")).block]).toEqual([n("mooring"), n("mooring", 1)]);

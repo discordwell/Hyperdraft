@@ -1,12 +1,14 @@
-// A fight the game opens by itself (content/starts.ts; the Slag Run is the one there is), from the title's quiet line or
-// its own address (`?start=slag`): the page it waits on, what the crew say as fire and cows are first met, and the one
-// page after it, won or lost, whose main way on is a run. On both the start's own train goes by on its act's line: under
-// it the door is lettered as the new-run page is, and what came of the fight stands on a board. Nothing of a start is a run of his (the shell's
-// `Engine.starts`), so the run he has waits, and the last page leads back to it.
+// A fight the game opens by itself (content/starts.ts), from the title or its own address (`?start=slag`). The Slag Run
+// has the page it waits on, what the crew say as fire and cows are first met, and the one page after it, won or lost,
+// whose main way on is a run. On both the start's own train goes by on its act's line: under it the door is lettered, and
+// what came of the fight stands on a board. Nothing of a start is a run of his (the shell's `Engine.starts`), so the run
+// he has waits, and the last page leads back to it. The tutorial's fight is made as a start too, and the shell opens it
+// (tutorial.tsx).
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
+import { useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -17,11 +19,11 @@ import type { StartId } from "../content/starts.ts";
 import { STARTS } from "../content/starts.ts";
 import { useEscape } from "./back.ts";
 import { bible } from "./chart.tsx";
-import { newRunLayout } from "./front.ts";
+import { drawnAt } from "./front.ts";
 import { CutTitle, OVER } from "./kit.tsx";
 import { castName } from "./said.ts";
 import type { LtObs, Model, Shape, Started } from "./shape.tsx";
-import { ART, CONTROL, cardKind, openKey, pageObs } from "./shape.tsx";
+import { ART, cardKind, openKey, pageObs } from "./shape.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -87,18 +89,22 @@ function Say(props: { readonly by: string; readonly path: string }) {
 
 const PRESS: CSSProperties = { minHeight: 44, flex: "1 1 0" };
 
-/** Where everything of the door stands: BACK and START as on the new-run page, the start's name and its line on the ground under its train. */
+/** Where everything of the door stands: BACK and START in the two corners a page goes back and on by, the start's name and its line on the ground under its train. */
 export function doorLayout(box: Size, form: Form) {
-  const { back, start, px, d } = newRunLayout(box, form, false);
+  const d = drawnAt(form, box);
   const desk = form === "desk";
+  const { w: W, h: H } = box;
+  const across = W / 844;
+  const back: Rect = desk ? { x: 44 * d, y: H - 76 * d, w: 132 * d, h: 52 * d } : { x: 14 * across, y: H - 58, w: 72 * across, h: 44 };
+  const start: Rect = desk ? { x: W - 432 * d, y: H - 182 * d, w: 384 * d, h: 144 * d } : { x: W - 204 * across, y: H - 86, w: 184 * across, h: 72 };
   const rail = startRail(box.w, box.h);
   const low = desk ? 1 : box.h / 390;
   const name = desk ? { x: 44 * d, y: rail + 104 * d, px: 96 * d } : { x: 16, y: rail + 34 * low, px: 40 * low };
   const line = { x: name.x + 4 * d, y: name.y + name.px * 1.26, w: desk ? 860 * d : Math.min(560, box.w - 32), px: desk ? Math.max(18, 27 * d) : 14 };
-  return { name, line, back, start, px: { back: px.back, start: px.start } };
+  return { name, line, back, start, px: desk ? { back: 27 * d, start: 104 * d } : { back: 17, start: 48 } };
 }
 
-/** The page a start waits at, as the new-run page is drawn: lettered over its train's own land (a look at it, 2026-12-23: it was a board of another make). */
+/** The page a start waits at, lettered over its train's own land (a look at it, 2026-12-23: it was a board of another make). */
 function Door(props: Props & { readonly start: Started }) {
   const { start, send } = props;
   const l = doorLayout(props.box.size, props.box.form ?? "desk");
@@ -125,10 +131,10 @@ function Door(props: Props & { readonly start: Started }) {
 
 /** The page after a start's fight. */
 function Past(props: Props & { readonly start: Started }) {
-  const { start, model, send } = props;
+  const { start, send } = props;
   const phone = props.box.form === "phone";
   const { w: W, h: H } = props.box.size;
-  const saved = model.shell.save.kind === "ok";
+  const { onward, regular, hard } = useStarts();
   const again = () => {
     send({ kind: "start", name: start.id });
     send({ kind: "act", key: openKey(start.id) });
@@ -155,14 +161,18 @@ function Past(props: Props & { readonly start: Started }) {
           <TipButton words={{ title: "Again", line: `${startName(start.id)}, from its first turn.` }} data-control="again" data-move-on="start" style={{ ...QUIET, ...PRESS, flex: "0 0 30%" }} onClick={again}>
             AGAIN
           </TipButton>
-          {saved ? (
+          {onward !== null ? (
             <TipButton words={{ title: "Your run", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" style={PRESS} onClick={() => send({ kind: "continue" })}>
               BACK TO YOUR RUN
             </TipButton>
           ) : (
-            <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control={CONTROL.newRun} data-move-on="new-run" style={PRESS} onClick={() => send({ kind: "newRunPage" })}>
-              START A RUN
-            </TipButton>
+            <>
+              {[regular, hard].map((way) => (
+                <button key={way.id} {...way.button} style={PRESS}>
+                  {way.word.toUpperCase()}
+                </button>
+              ))}
+            </>
           )}
         </div>
       </div>
@@ -170,7 +180,7 @@ function Past(props: Props & { readonly start: Started }) {
   );
 }
 
-/** The page a start waits on, and the one after its fight. */
+/** The page the Slag Run waits on, and the one after its fight. */
 export const StartPage = (props: Props & { readonly start: Started }): ReactNode => (props.start.at === "door" ? <Door {...props} /> : <Past {...props} />);
 
 /** The most a start's board is tall on a phone, with the room round it. */
@@ -183,11 +193,11 @@ export const startRail = (_W: number, H: number): number => Math.round(Math.min(
 /**
  * What the crew say as something new is there to see, a line a turn: a carriage alight on the first; on the next, with the
  * whole train still aboard, what the lever's last pull does, while she can pull it; then what the cows aboard do. Null in
- * a run, and where there is nothing new. Regression (played, 2026-12-22): "Pull that lever all the way" was said on turn
+ * any other fight, and where there is nothing new. Regression (played, 2026-12-22): "Pull that lever all the way" was said on turn
  * 3, to a player who had just pulled it and could not again.
  */
 export function crewSays(o: LtObs | null): { readonly by: string; readonly text: string } | null {
-  if (o?.start?.at !== "fight" || o.inner.screen.view !== "encounter") return null;
+  if (o?.start?.id !== "slag" || o.start.at !== "fight" || o.inner.screen.view !== "encounter") return null;
   const { turn } = o.inner.screen;
   const wide = o.inner.legal.some((l) => l.action.t === "endTurn" && l.action.payload.endsWith(":wo"));
   const cows = o.fight?.train.flatcars.some((f) => (f.cows ?? 0) > 0) === true;

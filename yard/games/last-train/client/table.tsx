@@ -23,7 +23,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { hasOwnCar } from "./art.tsx";
-import { TRAIT_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
+import { TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import { markOf } from "./held.ts";
@@ -231,7 +231,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     if (car !== undefined) {
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
-      const line = over ? `Lay ${held.name} here. It couples at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples when you end the turn.`;
+      const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
       return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, near: isPhoneLayout(l) ? SLIP.phone : SLIP.desk, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
@@ -292,7 +292,8 @@ function roleName(role: FoeRole, otherwise: string): string {
 }
 
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
-export type Badge = { readonly signs: readonly (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS][]; readonly rules: readonly string[] };
+export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | null };
+export type Badge = { readonly signs: readonly BadgeSign[]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 /**
  * A foe's badge from what it has of its own in this fight (`FightObs.foes`), or null for one with nothing. Regression (a
@@ -301,7 +302,7 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  */
 export function badgeOf(data: FoeData | null | undefined): Badge | null {
   const traits = data == null ? [] : traitsOf(data);
-  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...TRAIT_SIGNS[t], n: traitNumber(t, data!) })), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
 }
 
 /** A sentence's first word with its capital. */
@@ -369,7 +370,7 @@ export function carAimed(flags: readonly string[] | undefined): string | null {
 }
 
 /** What a Drag does, where the turn does not say which carriages it will hold. */
-const DRAG_RULE = "That many of your back carriages sit out every pass until you Highball.";
+const DRAG_RULE = "That many of your back carriages sit out until you Highball.";
 
 /**
  * What a hit on a carriage does, in the order it is met: Block, the carriage, she; the rule whole is the wiki's
@@ -511,6 +512,24 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 }
 
 /**
+ * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
+ * Highball drops is 1 Strength more for Old Bessemer. A move that lands fewer hits than it has, or more, keeps its own.
+ */
+export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
+  const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
+  if (act === null || act.hits.length !== hits) return parts;
+  let i = 0;
+  return parts.map((p) => {
+    if (p.part !== "hit" || p.text !== undefined) return p;
+    i += p.hits;
+    return { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+  });
+}
+
+/** What stands over a foe that bursts this turn: the health it loses, in place of its move. */
+const burstChip = (n: number): IntentChip => ({ glyph: "bursts", n, times: 1, tip: `It bursts instead of attacking, and loses ${n} health.` });
+
+/**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. A
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
@@ -518,7 +537,8 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town?: number | null, takes: Taking = AS_SAID, act: FoeWork | null = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
+  if (act?.bursts !== undefined) return { chips: [burstChip(act.bursts)], unread: false };
+  const chips = asItLands(i.parts, act).flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -565,7 +585,7 @@ function dragLine(turn: TurnAhead | null, uid: number): string | null {
   if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
   const cs = turn.sitsOut;
   if (cs.length === 0) return "You have no carriage it can hold now.";
-  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you Highball.`;
+  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out until you Highball.`;
 }
 
 type Presented = NonNullable<View["encounter"]>;
@@ -618,7 +638,7 @@ export function carsNumbered(p: PlateModel, { decoy, third, blocker }: { readonl
     if (decoy !== undefined) return names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t);
     return third === undefined ? t : t.replaceAll(FOE_CAR.third, `${FOE_CAR.third} (no. ${third})`);
   };
-  const taken = blocker === undefined ? "" : blocker.gained ? `carriage ${blocker.flatcar}, which gained the most Block last pass,` : `${FOE_CAR.rear} (none gained Block last pass)`;
+  const taken = blocker === undefined ? "" : blocker.gained ? `carriage ${blocker.flatcar}, which just gained the most Block,` : `${FOE_CAR.rear} (none just gained Block)`;
   const signed = (t: string): string => (blocker === undefined || decoy !== undefined ? said(t) : said(t).replaceAll(FOE_CAR.blocker, taken));
   return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: signed(c.tip) })) } };
 }

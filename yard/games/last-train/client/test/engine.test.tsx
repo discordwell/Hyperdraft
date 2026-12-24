@@ -395,6 +395,18 @@ describe("the boxcars a fight opens with", () => {
 // Regression (the whole run above, 2026-12-22): a foe the Turnstile threw off its carriage was told of by an event the page's
 // fold did not know, so the page kept it aboard and the replay ended on a mismatch. A train turned end for end was the same.
 describe("what a foe's turn does to the places of a train, on the page", () => {
+  it("a boxcar destroyed takes its place with it", () => {
+    let page = engine.pack!.enter!(inFight(between({ fittings: ["long_siding"] }), "a1_heelers"));
+    const places = (): number => engine.observe(page).fight!.train.flatcars.length;
+    const from = places();
+    for (let turn = 1; turn <= 3; turn++) {
+      const a = act(page, "endTurn:" as ActionKey);
+      expect(engine.differ(a.folded, engine.present(a.state)), `turn ${turn}`).toBeNull();
+      page = a.state;
+    }
+    expect(places()).toBe(from - 2);
+  });
+
   const rustlers = (): LtState => engine.pack!.enter!(inFight(between({ fittings: ["turnstile"] }), "a1_rustlers"));
 
   it("a foe the Turnstile throws off is off the page's train too", () => {
@@ -481,7 +493,7 @@ describe("the plan's worked encounter by the page's keys", () => {
     expect(laid.fight!.end!.cars.slice(0, 2).map((w) => [w.flatcar, w.card, w.when])).toEqual([[1, SHOVEL, "laid"], [2, HAMMER, "laid"]]);
     expect(laid.legal.map((l) => l.key as string)).toContain(liftKey(SHOVEL));
     expect(engine.name(laid, END as ActionKey)).toBe("End turn");
-    expect(engine.name(laid, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on carriage 1");
+    expect(engine.name(laid, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Couple Coal Shovel on carriage 1");
     expect(engine.name(laid, liftKey(SHOVEL))).toBe("Take Coal Shovel back");
     take(`play:${BR[0]}`);
     // With the Brace paid, a third lay would cost past the energy left: none is offered, and the page shows none left.

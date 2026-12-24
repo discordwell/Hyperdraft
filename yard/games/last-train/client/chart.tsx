@@ -38,12 +38,15 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { CARRIAGE_SHORT, foePage, riderTip, standingPage } from "./wiki.tsx";
+import { foePage, riderTip, standingPage } from "./wiki.tsx";
+import { TrainSaid, withCount } from "./train-said.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
 import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
+import { fullWords } from "../mechanics/train/carriages.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
@@ -342,7 +345,7 @@ export const FITTING = 30;
 export const mapIsPage = (m: Model): boolean => kindOf(m) === "chart" && giftOver(m) === null;
 
 /** What the deck's sign says, by how many cards the run keeps. */
-const deckTip = (n: number): TipWords => ({ title: `Your deck, ${n} cards`, line: "Every card you own. Each one can be played or laid on a carriage." });
+const deckTip = (n: number): TipWords => ({ title: `Your deck, ${n} cards`, line: "Every card you own. Each can be played or coupled." });
 
 /** The corner of every page of a run (packages/shell/src/ui/Corner.tsx): the deck, and the act's chart, which a start's one fight is not on (start.tsx). A start's own pages have no bar and none of it. */
 export function RunCorner(props: Props) {
@@ -447,7 +450,7 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
   const room = day ? all - DAY_W : all;
   return (
     <RunBar
-      {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
+      {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} count={pageObs(props.model)?.count} w={Math.min(room, 460)} h={TAP} /> } : {})}
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, ...(props.under === true ? {} : { zIndex: BAR_LAYER }) }}
       left={
         <>
@@ -537,11 +540,12 @@ const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, pad
 export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: number | null = null): SheetProps["board"] {
   const rows: { readonly h: number; readonly node: ReactNode }[] = [];
   const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
-  const { healed = null, lost = false, train } = pageObs(m)?.road ?? {};
+  const { healed = null, lost = false } = pageObs(m)?.road ?? {};
+  const count = pageObs(m)?.count;
   if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
   if (healed !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
-  if (lost && train !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(train.cars.length)} phone={phone} /> });
-  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked)} phone={phone} /> });
+  if (lost && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
+  if (m.picked !== undefined && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
@@ -579,12 +583,12 @@ function PlainActs(props: { readonly keys: readonly ActionKey[]; readonly style:
 }
 
 /** A Pick-up the last step made, said on the board beside her until the next step (shape.tsx `Local.picked`). */
-export function pickedWords(flatcars: number): TipWords {
-  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so you got money instead." };
+export function pickedWords(flatcars: number, count: TrainCount): TipWords {
+  return flatcars > 0 ? withCount({ title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." }, count) : { title: "No room for a carriage", line: fullWords(game, count, "you got") };
 }
 
-/** The back carriage the last step lost her to the Hangman, said there too: the rule's own words (mechanics/train/rulebook.ts `train.back-car`). */
-export const lostWords = (flatcars: number): TipWords => ({ title: `A carriage taken: ${flatcars} now`, line: CARRIAGE_SHORT });
+/** The back carriage the last step lost her to the Hangman, said there too. */
+export const lostWords = (count: TrainCount): TipWords => withCount({ title: `A carriage taken: ${count.has} now`, line: "" }, count);
 
 function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly phone: boolean }) {
   const w = props.says;
@@ -942,6 +946,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   return (
     <div ref={chart} data-part="chart" style={{ position: "absolute", inset: 0 }}>
+      <TrainSaid count={pageObs(m)?.count} />
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, ...framed(w) }}>

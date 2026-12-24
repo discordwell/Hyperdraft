@@ -1,4 +1,4 @@
-// The title and the new-run page as the page itself paints them: the land, the moon, the Devil and her train, each in
+// The title as the page itself paints it: the land, the moon, the Devil and her train, each in
 // the place the stage draws it in (front.ts, rail/lies.ts). It is what stands before the script has come, in small
 // copies of the paintings, and where nothing draws a stage.
 
@@ -8,8 +8,9 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useParts } from "../../../packages/shell/src/app/context.tsx";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { TITLE_PLACE, art } from "./art.tsx";
-import type { Night, newRunLayout, titleLayout } from "./front.ts";
+import { MENU_CARS, TITLE_PLACE, art } from "./art.tsx";
+import type { titleLayout } from "./front.ts";
+import { BOARD_ART } from "./front.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./rail/lies.ts";
 import { SHADOW } from "./rail/shadow.ts";
 import { mayLeave } from "./rail/stands.ts";
@@ -19,7 +20,7 @@ export function useStaged(): boolean {
   return useParts().Stage !== null;
 }
 
-/** Whether the stage has once stood with all its paintings since the page was opened: from then on the two pages are the stage's from their first frame. */
+/** Whether the stage has once stood with all its paintings since the page was opened: from then on the title is the stage's from its first frame. */
 let stood = false;
 /** How long the page's own painting takes to go off the stage's, ms. */
 const GOES_MS = 260;
@@ -97,10 +98,8 @@ function Shadow(props: { readonly at: Rect }) {
   );
 }
 
-type Pictures = ReturnType<typeof titleLayout>["pictures"];
-
-/** The night, with her train on it. `devil`: he rides after it himself, on the new-run page. */
-export function Painted(props: { readonly W: number; readonly H: number; readonly l: { readonly rail: number; readonly land: number; readonly night: Night; readonly pictures: Pictures; readonly devil?: ReturnType<typeof newRunLayout>["devil"] } }) {
+/** The night, with her train on it. `rides`: HARD is pointed at, and the Devil gallops beside its car in place of his shadow. */
+export function Painted(props: { readonly W: number; readonly H: number; readonly l: ReturnType<typeof titleLayout>; readonly rides?: boolean }) {
   const { W, H, l } = props;
   const { rail, land, night, pictures } = l;
   // A build whose land is not all there (rail/land.ts `landFiles`) stands on the act's painted place.
@@ -118,16 +117,18 @@ export function Painted(props: { readonly W: number; readonly H: number; readonl
     <>
       <Pic of="land/1-sky" at={{ x: middle - (FROM + IN) * air, y: rail - SKY.h * air, w: SKY.w * air, h: SKY.h * air }} />
       <Pic of="page/moon" at={{ x: night.moon.x - night.moon.r, y: night.moon.y - night.moon.r, w: 2 * night.moon.r, h: 2 * night.moon.r }} />
-      {night.rider !== null && <Shadow at={night.rider} />}
+      {props.rides !== true && night.rider !== null && <Shadow at={night.rider} />}
       {strip("far", far, rail - STRIP.far.h * far, STRIP.far.h * far)}
       {strip("near", near, rail - STRIP.near.h * near, STRIP.near.h * near)}
       {strip("floor", land, rail, H - rail)}
       {strip("track", land, rail, STRIP.track.h * land, 0)}
+      {props.rides === true && <Pic of="char/devil/idle" at={l.devil} />}
       <Pic of="char/player/idle" at={pictures.daisy} />
       <Pic of="char/engine/idle" at={pictures.engine} />
-      <Pic of="page/menu_car" at={pictures.car} />
+      {l.boards.map((b) => (
+        <Pic key={b.id} of={MENU_CARS[BOARD_ART[b.id]]!} at={b.car} />
+      ))}
       <Pic of="char/car_caboose/idle" at={pictures.caboose} />
-      {l.devil !== undefined && <Pic of="char/devil/idle" at={l.devil} />}
     </>
   );
 }

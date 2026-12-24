@@ -19,7 +19,8 @@ import { at, countsOf } from "../types.ts";
 import { stand } from "./couple.ts";
 import { settleFoes } from "./foes.ts";
 import { giveBack, holdsNow, stays, useUp, usesLeft } from "./holds.ts";
-import { dataOfCard } from "./side.ts";
+import { isEmpty } from "./places.ts";
+import { dataOfCard, isBoxcar } from "./side.ts";
 import { doneAsPlayed } from "./cards.ts";
 
 /** A card's name in a line a player reads ("Coal Shovel"); a search, which shows none, names nothing. */
@@ -91,11 +92,15 @@ export function payLay(ctx: TrainCtx, card: number): Pick<Laid, "paid" | "free">
 /** The card laid on a flatcar in the turn, still to couple. */
 const laidOn = (ctx: TrainCtx, flatcar: number): number | undefined => ctx.s.laid.find((l) => l.flatcar === flatcar)?.card;
 
-/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones whose car can be destroyed. */
+/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones whose car can be destroyed and is no boxcar, whose place goes with it. */
 export function openFlatcars(ctx: TrainCtx): number[] {
   const swing = holdsNow(ctx, "swingLay");
+  const gives = (f: number): boolean => {
+    const on = ctx.s.cars[at(f)];
+    return swing && on !== undefined && !isBoxcar(ctx, on) && !stays(ctx, f);
+  };
   const out: number[] = [];
-  for (let f = 1; f <= ctx.s.flatcars; f++) if ((ctx.s.cars[at(f)] === undefined || (swing && !stays(ctx, f))) && laidOn(ctx, f) === undefined) out.push(f);
+  for (let f = 1; f <= ctx.s.flatcars; f++) if ((isEmpty(ctx.s, f) || gives(f)) && laidOn(ctx, f) === undefined) out.push(f);
   return out;
 }
 
@@ -106,10 +111,11 @@ export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer, moved = false):
   if (!moved && !ctx.port.hand().some((h) => h.uid === l.card)) return `${name(l.card)} is not in your hand`;
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
-  if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
-  if (on !== undefined && stays(ctx, l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: lay ${name(l.card)} on another carriage`;
+  if (on !== undefined && isBoxcar(ctx, on)) return `a boxcar is on carriage ${l.flatcar}, and holds no card: couple ${name(l.card)} on an empty carriage`;
+  if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: couple ${name(l.card)} on an empty carriage`;
+  if (on !== undefined && stays(ctx, l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: couple ${name(l.card)} on another carriage`;
   const under = laidOn(ctx, l.flatcar);
-  return under === undefined ? null : `${name(under)} is laid on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
+  return under === undefined ? null : `${name(under)} is on carriage ${l.flatcar}: couple ${name(l.card)} on an empty carriage`;
 }
 
 // ---- the acts ------------------------------------------------------------------------------------------------------
@@ -125,7 +131,7 @@ export function layProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null {
   if (place !== null) return place;
   const cost = layCost(ctx, l.card);
   const energy = ctx.port.energy();
-  return cost <= energy ? null : `laying ${name(l.card)} costs ${cost} energy: you have ${energy}`;
+  return cost <= energy ? null : `coupling ${name(l.card)} costs ${cost} energy: you have ${energy}`;
 }
 
 /** Lays a card, or moves one laid, which is paid for already and never passes through the hand: that may be full. */
@@ -155,7 +161,7 @@ const countedProblem = (l: Laid, name: Namer): string | null => (l.read === true
 /** Why this card cannot be taken back now, or null. */
 export function liftProblem(ctx: TrainCtx, card: number, name: Namer): string | null {
   const l = laidNow(ctx, card);
-  if (l === undefined) return `${name(card)} is not laid on a carriage`;
+  if (l === undefined) return `you have not coupled ${name(card)} this turn`;
   return countedProblem(l, name) ?? (ctx.port.room() > 0 ? null : `your hand is full, so ${name(card)} has no place in it`);
 }
 
@@ -174,11 +180,11 @@ export function lift(ctx: TrainCtx, card: number): void {
 
 // ---- words ---------------------------------------------------------------------------------------------------------
 
-export const layName = (l: Lay, name: Namer): string => `Lay ${name(l.card)} on carriage ${l.flatcar}`;
+export const layName = (l: Lay, name: Namer): string => `Couple ${name(l.card)} on carriage ${l.flatcar}`;
 /** `flatcar`: where it is laid, or null for a card that is not. */
 export const liftName = (card: number, flatcar: number | null, name: Namer): string => `Take ${name(card)} back${flatcar === null ? "" : ` from carriage ${flatcar}`}`;
 
-const LAY_TYPED = /^lay\s+(.+?)\s+on\s+(?:carriage|flatcar)\s+([1-9][0-9]{0,2})$/i;
+const LAY_TYPED = /^(?:couple|lay)\s+(.+?)\s+on\s+(?:carriage|flatcar)\s+([1-9][0-9]{0,2})$/i;
 const LIFT_TYPED = /^take\s+(.+?)\s+back(?:\s+from\s+(?:carriage|flatcar)\s+([1-9][0-9]{0,2}))?$/i;
 
 /**
@@ -195,7 +201,7 @@ export function laysRead(typed: string, hand: (named: string) => number | null, 
   if (lifts === null) return null;
   const [, named, from] = lifts;
   const found = laid.find((l) => l.name.toLowerCase() === named!.toLowerCase() && (from === undefined || l.flatcar === Number(from)));
-  return found === undefined ? { refused: `${named!} is not laid on ${from === undefined ? "a carriage" : `carriage ${from}`}` } : liftPayload(found.uid);
+  return found === undefined ? { refused: `you have not coupled ${named!} on ${from === undefined ? "a carriage" : `carriage ${from}`} this turn` } : liftPayload(found.uid);
 }
 
 // ---- who counts them -----------------------------------------------------------------------------------------------

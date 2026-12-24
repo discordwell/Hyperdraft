@@ -187,6 +187,18 @@ export const NUMBER = { over: 6, share: 0.42, least: 14, most: 20 } as const;
 export function chipBox(chip: Rect): Rect {
   return { x: chip.x - NUMBER.over, y: chip.y, w: chip.w + NUMBER.over, h: chip.h + NUMBER.over };
 }
+/** How high a car hops as it goes to work, px (packages/shell/src/stage/director.ts `showPose`). */
+const HOPS = 8;
+/**
+ * How far a chip goes up while its car is seen at work, clear of a picture that stands `rises` of the car's height taller
+ * than the one at rest, at the top of its hop; no higher than the bar. None for one that is out of its way, as under the rail.
+ * Regression (a look at films, 2026-12-24): the bowl of Handful of Coal tipped, and its fire was behind its own card.
+ */
+export function chipClears(chip: Rect, car: Rect, rises: number, barH: number): number {
+  if (rises === 0 || chip.y >= car.y) return 0;
+  return Math.max(0, chip.y - Math.max(barH + 2, car.y - rises * car.h - HOPS - CHIP.gap - chip.h));
+}
+
 /**
  * A card's crate on a bare flatcar's deck (fight.tsx `CarLoad`), while its car has no picture: its width a share of the
  * car's length, its height a share of its width, its foot this share of the car's height down from the car's top.
@@ -214,14 +226,14 @@ export const HAND_X = 150;
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
 /**
- * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, their
- * sentences whole while they stand side by side at `whole` or wider, where every card's are read at 14 px on a window 1728
- * wide or more (faces.test.tsx): eight there, six at 1440 and at 1280, five at 1024.
+ * The hand's row, as the shell lays it (ui/hand/lay.ts): tickets (ticket.tsx) as wide as the row lets them, side by side
+ * while each is `whole` wide or more, with room for a name on one line and both its signs: eight on a window 1728 wide, six
+ * at 1440 and at 1280, five at 1024.
  */
 export const HAND_LAY: HandLay = { h: 216, w: 228, whole: 148, covered: 148, gap: 12 };
-/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face: smaller words are read, none are not. */
+/** The five a turn deals stand side by side on the narrowest window too, closer and at the least face. */
 const DEALT = { n: 5, lay: { ...HAND_LAY, whole: FACE_LEAST.w, gap: 6 } } as const;
-/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as one with its sentence, so that more of each is in sight. */
+/** The places of `n` tickets in a row `room` wide. Those that lie over one another are as narrow as the narrowest that stand side by side, so that more of each is in sight. */
 export function handSpots(n: number, room: number): readonly HandSpot[] {
   const wide = layHand(n, room, HAND_LAY);
   return n <= DEALT.n && wide.some((s) => s.narrow) ? layHand(n, room, DEALT.lay) : wide;
