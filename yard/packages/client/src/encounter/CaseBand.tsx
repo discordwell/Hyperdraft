@@ -328,7 +328,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           )}
         </>
       )}
-      {wakes && <CostsTomorrow u={u} />}
+      {wakes && <CostsTomorrow u={u} step />}
       {t.asks && <span className="enc-tile-asks" data-asks="true" aria-hidden="true" />}
       {/* Rule 193: the step wears the kit's piece it is worked with, in its corner, filled or not (K4). */}
       {t.piece !== null && (
@@ -412,7 +412,7 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
       style={pad.style}
     >
       <TileView t={t} m={m} reduced={props.reduced} stamp={1} takes={fxOf(store).takes(t.key)} tears={torn} rewritten={false} optional named={props.named} onInspect={null} />
-      {wakes && <CostsTomorrow u={u} />}
+      {wakes && <CostsTomorrow u={u} step />}
       {t.reward.length > 0 && (
         <span className="enc-pay" data-optional-pay="true">
           {t.reward.map((r, i) => (

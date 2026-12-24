@@ -184,6 +184,7 @@ export function nodeKey(es: EncSim): string {
     f.whole(e.uid).whole(e.hp).whole(e.block);
     putStatuses(f, es.game, e.statuses);
     putIntent(f, e);
+    f.whole(enc.bribed?.[e.uid] ?? 0);
   }
   for (const st of progressSteps(progress)) f.whole(st.placed).whole(st.filled ? 1 : 0).text(st.def.name);
   putExtras(f, progress);

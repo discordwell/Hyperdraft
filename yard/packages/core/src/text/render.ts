@@ -645,6 +645,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
     case "drunkSweep":
       return `Whenever an Attack card misses, it hits all enemies${mod.times === 1 ? "" : ` ${times(mod.times)}`} instead.`;
+    case "bribe":
+      return `${capitalize(times(mod.times))} for each enemy, you may spend any card on it to make it Hesitate.`;
     case "roomCarry":
       return "Your unused spend limit carries over to your next turn.";
     case "energyCarry":
