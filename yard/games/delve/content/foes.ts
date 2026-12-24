@@ -71,7 +71,11 @@ const FOES = {
   // loses it.
   // 2026-12-23, as asked: "his Hail falls past walls, with the arc the page has for it ... It is his answer to a row that
   // stands, so nothing else of his gets stronger." Its rocks come down on her and on the whole course.
-  tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", past(7, 2))] },
+  // 2026-12-24: 8 twice, where it was 11, and as asked no lower. Measured on the same 30 starts of Act 1 on Hard, the
+  // player with habits (packages/sim habits.ts): with the Hail on her walls, then past them at 11, 8 and 6 a rock, 28, 27,
+  // 27 and 27 got through; they went on with 53.0, 44.9, 48.1 and 50.2 health; he took 3.6, 11.5, 8.5 and 6.5. On
+  // Regular, on her walls and then past them at 8: 29 and 29 through, with 66.0 and 64.9. A boss is meant to be hard.
+  tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", past(5, 2))] },
 } as const satisfies Record<string, Foe>;
 
 /** The meadow's six kept kinds, as this file builds them. */

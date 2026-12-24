@@ -2489,7 +2489,7 @@
    "tier": "boss",
    "act": 1,
    "beats": "Damage a Work enough to cut through Gather's block (its turns spend Block more than anything else); guard Slam with a Brace, since Batter strikes walls twice as hard.",
-   "foes": "The Great Tor (123 HP): Slam 22, Gather (10 block, Rise 2), Batter 14 that batters walls, Hail 11 x2",
+   "foes": "The Great Tor (123 HP): Slam 22, Gather (10 block, Rise 2), Batter 14 that batters walls, Hail 8 x2 that passes walls",
    "itsTurns": "Block spent 162, set-up that came due 75, health taken 72, a card lost 48, answered (bare it took health, a card or money) 38, set-up that never came due 19, nothing 2",
    "reference": {
     "met": 258,
