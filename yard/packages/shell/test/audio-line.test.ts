@@ -138,6 +138,24 @@ describe("a track whose page is left", () => {
     expect(p.heard()).toEqual(["title"]);
     expect(p.world.asked).toEqual(["title.webm", "map.webm"]);
   });
+
+  // Regression (2026-12-24, over 130 KB a second): what was left of the title's 2 MB went on coming beside the first page's own.
+  it("stops coming once it has died away, and goes on coming as its page is back", async () => {
+    const p = await page("title");
+    await after(150);
+    await p.world.here("title.webm", "enough");
+    p.at("map");
+    await after(150);
+    await p.world.here("map.webm", "enough");
+    await after(5000);
+    expect(p.world.comes()).toEqual(["map.webm"]);
+    p.at("title");
+    await after(150);
+    expect(p.world.comes()).toContain("title.webm");
+    await p.world.here("title.webm");
+    expect(p.heard()).toEqual(["title"]);
+    expect(p.player.probe().errors).toEqual([]);
+  });
 });
 
 describe("the track one stands in", () => {

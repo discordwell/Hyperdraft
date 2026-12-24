@@ -25,6 +25,7 @@ import { LIP } from "./frame/room.ts";
 import { Lip, type Feet } from "./frame/frame.tsx";
 import type { LeftChip } from "./left.tsx";
 import { LIT_RISE, LeftChips, LitRing, litDelay } from "./left.tsx";
+import { MossTag } from "./lifts.tsx";
 import { Peekable } from "./peek.tsx";
 import { isPhone } from "./phone/fight.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -163,6 +164,8 @@ export type HandItem = {
   readonly card: CardFaceView;
   readonly faced: Faced;
   readonly chips: readonly LeftChip[];
+  /** How many levels more a free place would have it at, which its face says then (hand-lifts.tsx). */
+  readonly raised?: number | undefined;
   /** How many blocks it takes. */
   readonly takes: number;
   /** Whether it is a card more than the last fight dealt, just come. */
@@ -283,9 +286,10 @@ function HandCard(props: { readonly item: HandItem; readonly ground: Ground; rea
       style={{ ...handCardBox(stand, { z: props.z, raised, rise: selected ? LIFT : item.order === null ? 0 : LIT_RISE, order: item.order }), ...(item.more && moves ? { animation: MORE_COMES } : {}) }}
     >
       {item.order !== null && <LitRing order={item.order} radius={9} />}
-      {item.chips.length > 0 && (
+      {(item.chips.length > 0 || item.raised !== undefined) && (
         // On its top edge, over its name: any higher a card laid on the course above it lies over them.
         <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 12px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
+          {item.raised !== undefined && <MossTag says={`+${item.raised}`} phone={false} attrs={{ "data-would-gain": item.raised }} />}
           <LeftChips chips={item.chips} u={0.8} />
         </span>
       )}

@@ -34,16 +34,30 @@ const foot = (s: Synth, at: number, f: number, peak: number): void => {
   s.burst({ at, dur: 0.025, type: "bandpass", freq: f * 7, q: 1, attack: 0.001, peak: peak * 0.5 });
 };
 
+/**
+ * Flesh, wet, pressed out and let go (2026-12-24, as asked: SCP-610 is one wet sound of flesh, whatever it does): it gives
+ * with a slap, squelches up and down again, and sticks and comes loose in small clicks and pops.
+ */
+export const squelch = (s: Synth, at: number, dur: number, f: number, peak: number): void => {
+  s.burst({ at, dur: Math.min(0.05, dur * 0.4), type: "lowpass", freq: f * 1.5, q: 0.8, attack: 0.003, peak: peak * 0.9 });
+  s.burst({ at, dur: dur * 0.55, type: "bandpass", freq: s.vary(f * 0.6, 0.06), to: f * 2.1, q: 5, attack: dur * 0.2, peak });
+  s.burst({ at: at + dur * 0.4, dur: dur * 0.6, type: "bandpass", freq: s.vary(f * 1.9, 0.06), to: f * 0.7, q: 6, attack: dur * 0.12, peak: peak * 0.8 });
+  s.grains({ at: at + dur * 0.12, span: dur * 0.8, count: 12, dur: [0.003, 0.008], freq: [1700, 4200], q: 4, db: [-17, -7] });
+  for (let i = 0; i < 4; i++) {
+    const pop = s.vary(f * (0.7 + 0.16 * i), 0.08);
+    s.tone({ type: "sine", freq: pop, to: pop * 2.1, at: at + dur * (0.3 + 0.17 * i) + s.between(0, 0.01), dur: 0.022, attack: 0.003, peak: peak * (0.5 - 0.07 * i) });
+  }
+};
+
 export const ENTERS_PATCHES: { readonly [K in EntersSound]: Patch } = {
   // Claws on tiles: a patter, two and two, and the last pair set down.
   "enters.paws": on(660, -3.5, (s) => {
     for (let i = 0; i < 10; i++) s.burst({ at: Math.floor(i / 2) * 0.13 + (i % 2) * 0.05, dur: 0.012, type: "highpass", freq: s.vary(2900, 0.12), attack: 0.0004, peak: 0.7 - 0.03 * i });
     s.burst({ at: 0.57, dur: 0.06, type: "bandpass", freq: 3600, to: 2600, q: 3, attack: 0.004, peak: 0.4 });
   }),
-  // Many small feet, fewer and fewer, and one squeak once they are all there.
+  // It heaves itself in: three times, each softer, and it settles.
   "enters.heap": on(700, -10.5, (s) => {
-    for (let i = 0; i < 20; i++) s.burst({ at: 0.56 * (i / 20) ** 1.25 + s.between(0, 0.012), dur: 0.018, type: "bandpass", freq: s.vary(3000, 0.25), q: 1.6, attack: 0.0008, peak: 0.6 - 0.012 * i });
-    s.tone({ type: "triangle", freq: s.vary(3500, 0.05), to: 4300, at: 0.6, dur: 0.06, attack: 0.006, peak: 0.4 });
+    for (const [i, at] of [0, 0.22, 0.44].entries()) squelch(s, at, 0.24, 430 - 50 * i, 0.9 - 0.18 * i);
   }),
   // Stone over stone, and it stands.
   "enters.stone": on(740, -7, (s) => {
@@ -63,11 +77,8 @@ export const LANDS_PATCHES: { readonly [K in LandsSound]: Patch } = {
   "lands.paws": on(240, -13, (s) => {
     for (let i = 0; i < 4; i++) s.burst({ at: i * 0.028, dur: 0.12, type: "bandpass", freq: s.vary(3400 + i * 350, 0.05), to: 1900, q: 3.5, attack: 0.002, peak: 0.9 - i * 0.12 });
   }),
-  // A crowd of small ones: nips all over him, and one squeak.
-  "lands.heap": on(300, -11, (s) => {
-    for (let i = 0; i < 9; i++) s.burst({ at: i * 0.026 + s.between(0, 0.012), dur: 0.01, type: "bandpass", freq: s.vary(4300, 0.2), q: 2.5, attack: 0.0005, peak: 0.9 - i * 0.06 });
-    s.tone({ type: "triangle", freq: s.vary(3300, 0.05), to: 4300, at: 0.15, dur: 0.07, attack: 0.004, peak: 0.45 });
-  }),
+  // It slaps onto him, and comes loose again.
+  "lands.heap": on(300, -9.5, (s) => squelch(s, 0.01, 0.28, 760, 0.9)),
   // Stone: a crack, and the crumbs of it run down.
   "lands.stone": on(460, -8, (s) => {
     s.modal(0, [{ f: s.vary(300, 0.04), decay: 0.09, amp: 1 }, { f: 710, decay: 0.05, amp: 0.4 }]);

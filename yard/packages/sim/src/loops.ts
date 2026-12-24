@@ -14,7 +14,7 @@
 // Cards that stay in play lie there from the start, as if played on an earlier turn, and the foes have health without end.
 
 import type { Action, CardDef, CardUid, CaseId, EncSim, Game, GameState, RelicDef, RunState } from "@yard/core";
-import { blockWord, cardId, cloneState, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
+import { answersToTry, blockWord, cardId, cloneState, endTurn, endTurnThroughEnemyTurn, faceNow, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
 import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
 import { cardNamed } from "./kit-record.ts";
@@ -86,7 +86,7 @@ export function within(few: readonly Piece[], deck: readonly Piece[]): boolean {
 
 /** Everything that can be done in a turn, or the answers to a choice where one is open. */
 function movesOf(es: EncSim): readonly Action[] {
-  if (es.enc.pending !== null) return es.enc.pending.choice.choice === "scryPlace" ? scryMenu(es.enc).map((window) => ({ t: "scryPlace", window })) : handChoiceOptions(es.enc);
+  if (es.enc.pending !== null) return es.enc.pending.choice.choice === "scryPlace" ? scryMenu(es.enc).map((window) => ({ t: "scryPlace", window })) : answersToTry(es);
   const { menu, goesOn } = payloadsOf(es.game);
   return [...playActionsOf(es), ...mechActs(es, "rest"), ...(goesOn === undefined ? [] : menu(es).flatMap((payload): Action[] => (goesOn(es, payload) === null ? [] : [{ t: "endTurn", payload }])))];
 }
@@ -366,7 +366,8 @@ export class LoopFinder {
       const all = movesOf(es).filter((a) => a.t !== "play" || !held.has(a.card));
       let best: { readonly a: Action; readonly kind: string; readonly v: number } | null = null;
       if (es.enc.pending !== null) {
-        const a = all.find((x) => x.t === "chooseCard" && held.has(x.card)) ?? all.find((x) => x.t === "doneChoosing") ?? all[way < 2 ? 0 : r.below(all.length)];
+        // A choice from the hand gives a card up, so it is left as soon as it may be; off a list a card is taken, and another.
+        const a = all.find((x) => x.t === "chooseCard" && held.has(x.card)) ?? (es.enc.pending.choice.choice === "fromList" ? undefined : all.find((x) => x.t === "doneChoosing")) ?? all[way < 2 ? 0 : r.below(all.length)];
         if (a !== undefined) best = { a, kind: "", v: 0 };
       } else {
         const wild = way > 1 && r.chance(0.25);

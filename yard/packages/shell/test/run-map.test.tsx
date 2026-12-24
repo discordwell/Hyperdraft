@@ -5,17 +5,16 @@
 // last.
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { noEntries, type Entries } from "../../wiki/src/entries.ts";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
-import { ENTRIES } from "../src/wiki/entries.ts";
-import { entryPages, forgetPages, setFramed, stopPage, thingPageNamed } from "../src/wiki/pages.ts";
+import { entryPages, forgetPages, stopPage, thingPageNamed } from "../src/wiki/pages.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { entriesRead, render, tagsWith, testStore } from "./helpers.ts";
 
 const MAP: MapFacts = {
   stops: [
@@ -334,10 +333,7 @@ describe("the way from the map to the wiki", () => {
   } as unknown as Entries;
   const pages = entryPages(E, { act: 1, met: new Set() });
   const to = (stop: object, word = "") => stopPage({ kind: "", ...stop }, word, pages);
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    forgetPages();
-  });
+  afterEach(forgetPages);
 
   it("leads from a stop to what the map says stands there, else to its kind", () => {
     expect(to({ kind: "fight" }, "Fight")).toBe("s:fight");
@@ -358,10 +354,7 @@ describe("the way from the map to the wiki", () => {
   });
 
   it("has the way on the map's stops and on whatever else says such a name", async () => {
-    vi.stubGlobal("document", { baseURI: "http://localhost/play/" });
-    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(E)));
-    setFramed(true);
-    await ENTRIES.want();
+    await entriesRead(E);
     const map: MapFacts = { ...MAP, stops: [...MAP.stops.slice(0, 2), { id: "c", kind: "elite", been: "passed", name: "The Dry Well" }, { id: "d", kind: "unknown", lifted: { says: "Gone." } }, { id: "boss", kind: "boss", name: "Town Hall", case: "a1_mayor" }], kinds: { ...MAP.kinds, unknown: "Unknown" } };
     const { store, keys } = opened();
     const html = render(store, createElement(RunMap, { map, open: { a: keys[0]! }, w: 800, h: 600 }));

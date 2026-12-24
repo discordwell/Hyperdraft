@@ -20,8 +20,8 @@ type Drawn = { readonly kept: Folded | AudioBuffer; readonly loud: number } | nu
  * and 39 MB in another.
  */
 const LAID_OUT = 20;
-/** One sound: its takes so far in the order they are drawn, how many it has in all, the one played last, the one being drawn, and whether it was asked for. */
-type Sound = { readonly id: string; readonly s: AudioSound; readonly takes: Drawn[]; readonly all: number; last: number; drawing: Promise<void> | null; asked: boolean };
+/** One sound: its takes so far in the order they are drawn, how many it has in all, the one played last, the one being drawn, whether it was asked for, and the first of its takes that could not be drawn. */
+type Sound = { readonly id: string; readonly s: AudioSound; readonly takes: Drawn[]; readonly all: number; last: number; drawing: Promise<void> | null; asked: boolean; broke: number | null };
 
 export class Takes {
   private readonly sounds: ReadonlyMap<string, Sound>;
@@ -34,7 +34,7 @@ export class Takes {
   private rest: Promise<void> | null = null;
 
   constructor(sounds: Readonly<Record<string, AudioSound>>, world: AudioWorld, mix: Mix, fault: (why: string) => void) {
-    this.sounds = new Map(Object.entries(sounds).map(([id, s]) => [id, { id, s, takes: [], all: Math.max(1, s.variants), last: -1, drawing: null, asked: false }]));
+    this.sounds = new Map(Object.entries(sounds).map(([id, s]) => [id, { id, s, takes: [], all: Math.max(1, s.variants), last: -1, drawing: null, asked: false, broke: null }]));
     this.world = world;
     this.mix = mix;
     this.fault = fault;
@@ -95,10 +95,23 @@ export class Takes {
       for (;;) {
         await this.world.spare?.();
         const x = this.due();
-        if (x === null) return;
+        if (x === null) return void (this.rest = null);
         await this.draw(x);
       }
     })());
+  }
+
+  /**
+   * What could not be drawn is to be drawn again, once each time this is called: on the player's press (player.ts `unlock`),
+   * never by itself. Until 2026-12-24 such a sound was silent for the rest of the visit.
+   */
+  again(): void {
+    const broken = [...this.sounds.values()].filter((x) => x.broke !== null && x.drawing === null);
+    for (const x of broken) {
+      x.takes.length = x.broke!;
+      x.broke = null;
+    }
+    if (broken.length > 0) void this.drawn();
   }
 
   /** Whose take is drawn next: of a sound that was asked for, or else of one with the fewest, so that each soon has one to be heard by. */
@@ -132,6 +145,7 @@ export class Takes {
       else unfolded(kept, buffer);
       return { kept, loud };
     } catch (e) {
+      x.broke ??= variant;
       this.fault(`${id}.${variant}: ${String(e)}`);
       return null;
     }

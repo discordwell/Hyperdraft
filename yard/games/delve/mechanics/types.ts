@@ -735,6 +735,8 @@ export type FoeSign = {
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** Of a blow at Wren, what it takes from her past her Guard and her walls, where that is less than `n`. Only a forecast knows it (forecast.ts), so the log's own sign has none. */
+  readonly takes?: number;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
   /** What came off the King's number (`chips`) or The Geode's health (`knocks`), and what his is with nothing off it (`chips`, `patched`, `gilds`). */

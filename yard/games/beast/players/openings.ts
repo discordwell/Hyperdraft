@@ -18,7 +18,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Action, CardId, Difficulty, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RelicId } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnThroughEnemyTurn, handChoiceOptions, newRun, payloadsOf, playActionsOf, seed } from "../../../packages/core/src/index.ts";
+import { answersToTry, cloneState, createLog, encSim, endTurnThroughEnemyTurn, newRun, payloadsOf, playActionsOf, seed } from "../../../packages/core/src/index.ts";
 import { applyInPlace, encounterState, nodeKey, pendingChoice, simIn } from "../../../packages/sim/src/index.ts";
 import type { Piece } from "../content/fights.ts";
 import { OWN_ROWS, PIECES, pieceCaseId } from "../content/fights.ts";
@@ -61,7 +61,7 @@ function endedHere(game: Game, state: GameState, hp: number, door: DoorPrice): {
 function choices(es: EncSim): readonly Action[] {
   const pending = es.enc.pending;
   if (pending === null) return playActionsOf(es);
-  return pending.choice.choice === "scryPlace" ? [pendingChoice(es)] : handChoiceOptions(es.enc);
+  return pending.choice.choice === "scryPlace" ? [pendingChoice(es)] : answersToTry(es);
 }
 
 /**

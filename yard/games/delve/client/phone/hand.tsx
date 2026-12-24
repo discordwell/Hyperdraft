@@ -26,10 +26,11 @@ import { MORE_COMES } from "../found.tsx";
 import { Pluses, useStillsAhead } from "../card.tsx";
 import { useDragged } from "../course.tsx";
 import { useMoves } from "../refused.tsx";
-import { cardFrame } from "../skin.tsx";
+import { INK, cardFrame } from "../skin.tsx";
 import { HANGS, firstEms } from "../type.ts";
 import type { LeftChip } from "../left.tsx";
 import { LeftChips, LitRing, litDelay } from "../left.tsx";
+import { MossTag } from "../lifts.tsx";
 import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, readFace } from "./fight.tsx";
@@ -38,12 +39,14 @@ import { PICKED_TOP, SMALL, SmallCard, pickedAt } from "./small.tsx";
 import { useSaid } from "./words.tsx";
 
 /** A hand card as the fight draws it. */
-export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly order: number | null; readonly firing: boolean; readonly more?: boolean; /** Whether it is of use as the row stands (table.tsx `playsNow`); else it lies pale. */ readonly can: boolean };
+export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; /** How many levels more a free place would have it at (hand-lifts.tsx). */ readonly raised?: number | undefined; readonly order: number | null; readonly firing: boolean; readonly more?: boolean; /** Whether it is of use as the row stands (table.tsx `playsNow`); else it lies pale. */ readonly can: boolean };
 
 /** What a tab's drag carries: the small card, standing over the finger so the finger hides none of it. */
 const TAB_GHOST = { w: SMALL.held, h: 80 } as const;
 
 const FIRST_NUMBER = 1.3;
+/** The green under a number the row would raise, as on a card's own face. */
+const RAISED_FIRST: CSSProperties = { background: INK.moss, borderRadius: 3, boxShadow: `0 0 0 1px ${INK.moss}` };
 /** How far over the inside of a tab's edge its lowest letter ends: the stone it stands in (hand.tsx `HandFeet`) covers 2.5 px of that on most phones. */
 const OVER_STONE = 4;
 /**
@@ -134,12 +137,13 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
       </span>
       {first !== "" && (
         <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: stands.foot, fontFamily: "var(--font-display)", letterSpacing: "-0.01em", fontSize: stands.px, lineHeight: 1, whiteSpace: "nowrap" }}>
-          {first.split(/([+×]?\d+)/).map((part, i) => (i % 2 === 0 ? part : <span key={i} style={{ fontSize: `${FIRST_NUMBER}em`, letterSpacing: "-0.03em" }}>{part}</span>))}
+          {first.split(/([+×]?\d+)/).map((part, i) => (i % 2 === 0 ? part : <span key={i} style={{ fontSize: `${FIRST_NUMBER}em`, letterSpacing: "-0.03em", ...(item.raised === undefined || item.faced.face.was?.first === first ? {} : RAISED_FIRST) }}>{part}</span>))}
         </span>
       )}
-      {item.chips.length > 0 && (
+      {(item.chips.length > 0 || item.raised !== undefined) && (
         // Over its top edge at the right, clear of its name and its words.
         <span style={{ position: "absolute", right: 0, bottom: `calc(100% - ${CHIPS_OVER - 11}px)`, display: "flex", gap: 2, pointerEvents: "none" }}>
+          {item.raised !== undefined && <MossTag says={`+${item.raised}`} phone attrs={{ "data-would-gain": item.raised }} />}
           <LeftChips chips={item.chips} u={0.6} />
         </span>
       )}

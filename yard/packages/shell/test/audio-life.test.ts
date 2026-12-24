@@ -288,6 +288,84 @@ describe("the last page's music while the next is on its way", () => {
   });
 });
 
+// Regression (2026-12-24, one who played a hosted game): two tracks whose files did not come once, the line having broken for a
+// moment, were silent for the rest of the visit, and named as of a kind the browser does not play.
+describe("a track whose file does not come", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** The first `misses` times it is asked for, a file does not come; as in a browser, an element whose file did not come answers a play the same at once, until it is given its file anew. */
+  class Breaks extends RecordingWorld {
+    misses = 0;
+    readonly asked: string[] = [];
+    override element(files: readonly string[]): HTMLMediaElement | null {
+      const el = super.element(files)!, play = el.play.bind(el), world = this;
+      let src = el.src, error: { readonly code: number } | null = null, came = false;
+      const load = () => {
+        if (src === "" || came || error !== null) return;
+        world.asked.push(src);
+        came = --world.misses < 0;
+        error = came ? null : { code: 4 };
+      };
+      return Object.defineProperties(el, {
+        src: { get: () => src, set: (to: string) => void ([src, error, came] = [to, null, false]) },
+        error: { get: () => error },
+        play: { value: () => (load(), came ? play() : Promise.reject(new Error("NotSupportedError: Failed to load because no supported source was found."))) },
+      });
+    }
+  }
+  const started = async (misses: number) => {
+    vi.useFakeTimers();
+    const world = new Breaks(), p = page(world);
+    world.misses = misses;
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    return { ...p, world };
+  };
+  const wait = async (s: number) => {
+    vi.advanceTimersByTime(s * 1000);
+    await flush();
+  };
+
+  it("is asked for again in a while, over the last page's music, and nothing is said of it", async () => {
+    const p = await started(2);
+    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
+    await wait(1);
+    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
+    await wait(4);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    expect(p.world.asked).toEqual(["fight.webm", "fight.webm", "fight.webm"]);
+    expect(p.player.probe().errors).toEqual([]);
+  });
+
+  it("is named once where it never comes, and asked for once more by each press", async () => {
+    const p = await started(6);
+    for (let i = 0; i < 100; i++) await wait(1);
+    expect(p.world.asked).toHaveLength(5);
+    expect(p.world.bedsHeard()).toEqual([]);
+    p.press();
+    await flush();
+    expect(p.world.asked).toHaveLength(6);
+    expect(p.player.probe().errors).toEqual(["bed fight: its file did not come, asked for 5 times (fight.webm)"]);
+    p.press();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+  });
+
+  it("comes back where it broke off as it played", async () => {
+    const p = await started(0), el = p.el("fight.webm")!;
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    p.world.misses = 1;
+    el.src = "fight.webm";
+    await el.play().catch(() => undefined);
+    el.onerror!("");
+    await wait(1);
+    expect(p.world.asked).toHaveLength(3);
+    expect(p.player.probe().beds).toEqual([{ id: "fight", playing: true, error: null }]);
+  });
+});
+
 describe("a track and the page's pictures", () => {
   // Regression (the kit, 2026-12-22): on the owner's line, 80 KB a second, the press that opened a page of paintings also
   // started a track of 2.5 MB beside them, and the paintings came at half the speed.
@@ -369,5 +447,63 @@ describe("a game's far sounds", () => {
     p.press();
     p.store.toTitle();
     expect(await p.owls(60_000)).toBe(0);
+  });
+});
+
+// Regression (2026-12-24): a sound or a loop the browser could not draw once was silent for the rest of the visit, as a track was
+// whose file did not come.
+describe("a sound that could not be drawn", () => {
+  /** The browser refuses to draw the first `refuses` times it is asked to. */
+  class Refuses extends RecordingWorld {
+    asked = 0;
+    refuses = 0;
+    private refused(): boolean {
+      return ++this.asked <= this.refuses;
+    }
+    override take(...a: Parameters<RecordingWorld["take"]>): ReturnType<RecordingWorld["take"]> {
+      return this.refused() ? Promise.reject(new Error("no memory")) : super.take(...a);
+    }
+    override loop(...a: Parameters<RecordingWorld["loop"]>): ReturnType<RecordingWorld["loop"]> {
+      return this.refused() ? Promise.reject(new Error("no memory")) : super.loop(...a);
+    }
+  }
+  it("is drawn again on the next press, once a press, and named once", async () => {
+    const world = new Refuses();
+    world.refuses = 3;
+    const p = page(world, { ...TABLE, beds: {}, bed: () => null });
+    let rate = 1;
+    // Each at a pitch of its own: two at one moment are one.
+    const strikes = async () => {
+      p.player.onPage({ sound: "strike", rate: (rate += 0.1) });
+      await flush();
+      return p.player.probe().log.at(-1)!.outcome;
+    };
+    p.press();
+    await flush();
+    expect([await strikes(), await strikes(), world.asked]).toEqual(["missing", "missing", 1]);
+    p.press();
+    await flush();
+    expect([await strikes(), world.asked]).toEqual(["missing", 2]);
+    p.press();
+    await flush();
+    p.press();
+    await flush();
+    expect([await strikes(), world.asked]).toEqual(["played", 4]);
+    expect(p.player.probe().errors).toEqual(["strike.0: Error: no memory"]);
+  });
+
+  it("nor is a page's loop silent for good", async () => {
+    const world = new Refuses(), p = page(world, { ...TABLE, sounds: {} });
+    world.refuses = 2;
+    p.press();
+    await flush();
+    expect([world.asked, p.world.bedsHeard()]).toEqual([1, []]);
+    p.press();
+    await flush();
+    expect([world.asked, p.world.bedsHeard()]).toEqual([2, []]);
+    p.press();
+    await flush();
+    expect([world.asked, p.world.bedsHeard()]).toEqual([3, [BEDS.home]]);
+    expect(p.player.probe().errors).toEqual(["bed home: Error: no memory"]);
   });
 });

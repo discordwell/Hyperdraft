@@ -151,6 +151,8 @@ describe("dig on's control", () => {
     const noise = dug.inner.run.mech!["noise"]!;
     const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise } } } };
     expect(/data-boss-wait="".*?data-wait-hp="(\d+)"/s.exec(page(s, form, size))![1]).toBe(String(A + B));
+    // He is looked up from there: the words of his mark are a sentence, which names no page.
+    expect(/<[^>]*data-boss-wait=""[^>]*>/.exec(page(s, form, size))![0]).toContain(`data-thing="e:${engine.observe(s).atBoss!.who.kind}"`);
   });
 
   it("says the same in words, and names itself to a reader of the page", () => {
