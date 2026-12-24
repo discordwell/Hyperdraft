@@ -1,0 +1,10 @@
+import { chromium } from '~/tools/node_modules/playwright/index.mjs';
+const [port, game] = process.argv.slice(2);
+const browser = await chromium.launch({ args: ['--disable-gpu'] });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+const page = await context.newPage(), cdp = await context.newCDPSession(page);
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable');
+await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 10 * 125000, uploadThroughput: 125000 * 5 });
+await page.goto(`http://127.0.0.1:${port}/draft/${game}/wiki`); await page.waitForTimeout(4000);
+for (const r of await page.evaluate(() => performance.getEntriesByType('resource').map((r) => [Math.round(r.startTime), Math.round(r.responseEnd), Math.round(r.transferSize / 1000), r.name.replace(location.origin, '').slice(0, 110)]))) console.log(r.join('\t'));
+await browser.close();

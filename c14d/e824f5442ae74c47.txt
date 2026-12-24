@@ -1,0 +1,66 @@
+#1 foe play: Play Reinforcement of the Army
+#2 foe pick: Take Elemental HERO Stratos
+#3 foe summon: Summon Warrior Lady of the Wasteland
+#4 foe play: Play The A. Forces
+#5 foe set: Set a card face-down
+#6 foe end: End turn
+#7 you set: Set Dekoichi the Battlechanted Locomotive face-down
+#8 you set: Set Mystical Space Typhoon face-down
+#9 you end: End turn
+#10 foe pass: Let it happen
+#11 foe play: Play Mystical Space Typhoon on the face-down card
+#12 you answer: Answer with Mystical Space Typhoon on the face-down card
+#13 foe pass: Let it happen
+#14 foe summon: Summon Elemental HERO Stratos
+#15 foe pick: Take Elemental HERO Wildheart
+#16 foe attack: Warrior Lady of the Wasteland 1500 attacks the face-down monster
+#17 foe attack: Elemental HERO Stratos 2200 attacks directly
+#18 foe end: End turn
+#19 you play: Play Dark Hole
+#20 you summon: Summon Mystic Tomato
+#21 you set: Set Mirror Force face-down
+#22 you attack: Mystic Tomato 1400 attacks directly
+#23 you set: Set Enemy Controller face-down
+#24 you end: End turn
+#25 foe summon: Summon Elemental HERO Wildheart
+#26 foe guess: Guess the 1st face-down card: it answers an attack
+#27 foe play: Play Reinforcement of the Army
+#28 foe pick: Take Command Knight
+#29 foe play: Play Smashing Ground on Mystic Tomato
+#30 foe attack: Elemental HERO Wildheart 1700 attacks directly
+#31 you pass: Let it happen
+#32 foe end: End turn
+#33 you play: Play Monster Reborn on Elemental HERO Stratos, in attack
+#34 you summon: Summon Caius the Shadow Monarch for Elemental HERO Stratos
+#35 you pick: Banish Elemental HERO Wildheart
+#36 you attack: Caius the Shadow Monarch 2400 attacks directly
+#37 you end: End turn
+#38 foe set: Set a card face-down
+#39 foe guess: Guess the face-down card: it answers an attack
+#40 foe summon: Summon Command Knight
+#41 foe end: End turn
+Your turn 4, before the battle
+You: 4100 life points, 2 in hand, 30 in deck
+ hand:
+  [4b] Thestalos the Firestorm Monarch, level 6 FIRE Pyro, 2400/1000, needs 1 tribute
+  [4d] Sangan, level 3 DARK Fiend, 1000/600
+ monsters:
+  [50] Caius the Shadow Monarch, level 6 DARK Fiend, 2400/1000, in attack, can attack
+ graveyard: Mystical Space Typhoon, Dekoichi the Battlechanted Locomotive, Dark Hole, Mirror Force, Mystic Tomato, Monster Reborn, Enemy Controller
+They: 4200 life points, 0 in hand, 29 in deck, can lose 600 in battle this turn to what stands there now
+ monsters:
+  [a] Command Knight, level 4 FIRE Warrior, 1800/1900, in attack
+ spells and traps:
+  [c] The A. Forces, continuous spell
+  [9] a face-down card, face-down
+ graveyard: Reinforcement of the Army, Bottomless Trap Hole, Mystical Space Typhoon, Warrior Lady of the Wasteland, Reinforcement of the Army, Smashing Ground, Elemental HERO Stratos
+ banished: Elemental HERO Wildheart
+Attack [50] -> [a]: 2400 against 1800: the target falls, the other side take 600
+TURN you ASK main last 41 undo {'can': False, 'why': 'The other side has moved'} OVER None
+  0. Summon Thestalos the Firestorm Monarch for Caius the Shadow Monarch  [summon] @atk
+  1. Set Thestalos the Firestorm Monarch face-down for Caius the Shadow Monarch  [set] @set
+  2. Summon Sangan  [summon] @atk
+  3. Set Sangan face-down  [set] @set
+  4. Caius the Shadow Monarch to defence  [turn] @turn
+  5. Caius the Shadow Monarch 2400 attacks Command Knight 1800  [attack]
+  6. End turn  [end]

@@ -1,0 +1,91 @@
+#1 foe set: Set a monster face-down
+#2 foe set: Set a card face-down
+#3 foe set: Set a card face-down
+#4 foe end: End turn
+#5 you set: Set Gravekeeper's Spy face-down
+#6 you set: Set Ring of Destruction face-down
+#7 you set: Set Mystical Space Typhoon face-down
+#8 you end: End turn
+#9 foe pass: Let it happen
+#10 foe flip: Flip Stealth Bird
+#11 you pass: Let it happen
+#12 foe use: Use Stealth Bird
+#13 foe set: Set a monster face-down
+#14 foe guess: Guess the 2nd face-down card: it answers an attack
+#15 foe end: End turn
+#16 you answer: Answer with Mystical Space Typhoon on the 1st face-down card
+#17 foe pass: Let it happen
+#18 you flip: Flip Gravekeeper's Spy
+#19 foe pass: Let it happen
+#20 you pick: Summon Gravekeeper's Guard
+#21 foe pass: Let it happen
+#22 you set: Set Enemy Controller face-down
+#23 you end: End turn
+#24 foe pass: Let it happen
+#25 foe flip: Flip Stealth Bird
+#26 you answer: Answer with Ring of Destruction on Stealth Bird
+#27 foe pass: Let it happen
+#28 foe set: Set a card face-down
+#29 foe end: End turn
+#30 you turn: Gravekeeper's Spy to defence
+#31 you set: Set Torrential Tribute face-down
+#32 you end: End turn
+#33 foe answer: Answer with Mystical Space Typhoon on the 1st face-down card
+#34 foe pass: Let it happen
+#35 foe pass: Let it happen
+#36 foe summon: Summon Cannon Soldier
+#37 foe guess: Guess the face-down card: it answers an attack
+#38 foe end: End turn
+#39 you play: Play Enemy Controller: give up Gravekeeper's Guard, take Cannon Soldier
+#40 foe pass: Let it happen
+#41 you attack: Cannon Soldier 1400 attacks the face-down monster
+#42 foe pass: Let it happen
+#43 foe pick: Summon Giant Germ
+#44 you pass: Let it happen
+#45 foe pick: Summon Giant Germ
+#46 you pass: Let it happen
+#47 you use: Use Cannon Soldier on Cannon Soldier
+#48 foe pass: Let it happen
+#49 you set: Set Book of Moon face-down
+#50 you end: End turn
+#51 foe pass: Let it happen
+#52 foe set: Set a card face-down
+#53 foe turn: the 1st Giant Germ to defence
+#54 foe turn: the 2nd Giant Germ to defence
+#55 foe end: End turn
+Your turn 5, before the battle
+You: 4800 life points, 3 in hand, 29 in deck
+ hand:
+  [46] Kuriboh, level 1 DARK Fiend, 300/200, answers attack
+  [2a] Soul Exchange, normal spell
+  [4b] Mystic Tomato, level 4 DARK Plant, 1400/1100
+ monsters:
+  [3f] Gravekeeper's Spy, level 4 DARK Spellcaster, 1200/2000, in defence, It stands in defence
+ spells and traps:
+  [4d] Book of Moon, quick spell, face-down, let pass: the end of a turn, answers attack/hit/summon
+ graveyard: Mystical Space Typhoon, Ring of Destruction, Torrential Tribute, Enemy Controller, Gravekeeper's Guard, Enemy Controller
+They: 5300 life points, 2 in hand, 29 in deck
+ monsters:
+  [1a] Giant Germ, level 2 DARK Fiend, 1000/100, in defence
+  [1c] Giant Germ, level 2 DARK Fiend, 1000/100, in defence
+ spells and traps:
+  [1b] a face-down card, face-down
+  [f] a face-down card, face-down, let pass: the end of a turn, another card being played, a summon of 1000, 1200, an attack of 1400
+ graveyard: Nightmare Wheel, Stealth Bird, Mystical Space Typhoon, Giant Germ, Cannon Soldier
+You may guess at [f]: wrong costs 1500
+TURN you ASK main last 55 undo {'can': False, 'why': 'The other side has moved'} OVER None
+  0. Summon Kuriboh  [summon] @atk
+  1. Set Kuriboh face-down  [set] @set
+  2. Play Soul Exchange on the 1st Giant Germ  [play]
+  3. Play Soul Exchange on the 2nd Giant Germ  [play]
+  4. Set Soul Exchange face-down  [set] @set
+  5. Summon Mystic Tomato  [summon] @atk
+  6. Set Mystic Tomato face-down  [set] @set
+  7. Play Book of Moon on the 1st Giant Germ  [play]
+  8. Play Book of Moon on the 2nd Giant Germ  [play]
+  9. Play Book of Moon on Gravekeeper's Spy  [play]
+  10. Gravekeeper's Spy to attack  [turn] @turn
+  11. Guess the 2nd face-down card: it answers an attack  [guess ?]
+  12. Guess the 2nd face-down card: it answers a summon  [guess ?]
+  13. Guess the 2nd face-down card: it answers neither attack nor summon  [guess ?]
+  14. End turn  [end]

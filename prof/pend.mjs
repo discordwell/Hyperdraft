@@ -1,0 +1,11 @@
+import { chromium } from '~/tools/node_modules/playwright/index.mjs';
+const [port, game] = process.argv.slice(2);
+const browser = await chromium.launch({ args: ['--disable-gpu'] });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+const page = await context.newPage();
+await page.goto(`http://127.0.0.1:${port}/draft/${game}`); await page.waitForSelector('a[href$="/wiki"]'); await page.waitForTimeout(2500);
+await page.evaluate(() => { window.__d = []; const was = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function () { const t = performance.now(), one = { src: this.currentSrc || this.src, lazy: this.loading, at: t, took: null, cls: this.className, par: this.parentElement?.className }; window.__d.push(one); const p = was.call(this); p.then(() => (one.took = performance.now() - t), (e) => (one.took = String(e).slice(0, 80))); return p; };
+ const f = document.fonts.ready; });
+await page.locator('a[href$="/wiki"]').first().tap(); await page.waitForTimeout(2500);
+for (const d of await page.evaluate(() => window.__d)) console.log(Math.round(d.at), typeof d.took === 'number' ? Math.round(d.took) : d.took, d.lazy, d.cls, '|', d.par, d.src.slice(-60));
+await browser.close();

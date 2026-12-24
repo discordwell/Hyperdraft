@@ -1,0 +1,88 @@
+#1 foe play: Play Ancient Rules on Blue-Eyes White Dragon
+#2 foe end: End turn
+#3 you set: Set Stealth Bird face-down
+#4 you set: Set Mirror Force face-down
+#5 you set: Set Compulsory Evacuation Device face-down
+#6 you end: End turn
+#7 foe end: End turn
+#8 you flip: Flip Stealth Bird
+#9 you play: Play Compulsory Evacuation Device on Blue-Eyes White Dragon
+#10 you summon: Summon Solar Flare Dragon
+#11 you attack: Solar Flare Dragon 1500 attacks directly
+#12 you attack: Stealth Bird 700 attacks directly
+#13 you use: Use Stealth Bird
+#14 you end: End turn
+#15 foe play: Play Heavy Storm
+#16 foe play: Play Ancient Rules on Blue-Eyes White Dragon
+#17 foe summon: Summon Blizzard Dragon
+#18 foe attack: Blue-Eyes White Dragon 3000 attacks Solar Flare Dragon 1500
+#19 foe attack: Blizzard Dragon 1800 attacks Stealth Bird 1700
+#20 foe end: End turn
+#21 you play: Play Swords of Revealing Light
+#22 you set: Set Giant Germ face-down
+#23 you end: End turn
+#24 foe summon: Summon Luster Dragon
+#25 foe use: Use Blizzard Dragon on the face-down monster
+#26 foe set: Set a card face-down
+#27 foe end: End turn
+#28 you summon: Summon Cannon Soldier
+#29 foe pass: Let it happen
+#30 you end: End turn
+#31 foe pass: Let it happen
+#32 foe use: Use Blizzard Dragon on the face-down monster
+#33 foe turn: Blizzard Dragon to defence
+#34 foe end: End turn
+#35 you use: Use Cannon Soldier on Giant Germ
+#36 you undo: Taken back
+#37 you set: Set Poison of the Old Man face-down
+#38 you set: Set Mystical Space Typhoon face-down
+#39 you set: Set Chain Strike face-down
+#40 you end: End turn
+#41 foe pass: Let it happen
+#42 foe play: Play Monster Reborn on Stealth Bird, in defence
+#43 you pass: Let it happen
+#44 foe guess: Guess the 2nd face-down card: it answers an attack
+#45 foe use: Use Blizzard Dragon on the face-down monster
+#46 you pass: Let it happen
+#47 foe use: Use Stealth Bird
+#48 foe end: End turn
+#49 you answer: Answer with Mystical Space Typhoon on the face-down card
+#50 foe pass: Let it happen
+#51 you answer: Answer with Chain Strike
+#52 foe pass: Let it happen
+#53 you attack: Cannon Soldier 1400 attacks Blizzard Dragon 1000
+#54 you use: Use Cannon Soldier on Cannon Soldier
+#55 you set: Set Spirit Reaper face-down
+#56 you end: End turn
+#57 foe flip: Flip Stealth Bird
+#58 foe use: Use Stealth Bird
+#59 foe set: Set a card face-down
+#60 foe attack: Blue-Eyes White Dragon 3000 attacks the 2nd face-down monster
+#61 foe end: End turn
+#62 you flip: Flip Giant Germ
+#63 foe pass: Let it happen
+#64 you attack: Giant Germ 1000 attacks Luster Dragon 1900
+#65 foe answer: Answer with Call of the Haunted on Blizzard Dragon
+#66 you pick: Summon Giant Germ
+#67 you pick: Summon Giant Germ
+#68 you attack: the 1st Giant Germ 1000 attacks Luster Dragon 1900
+#69 you attack: Giant Germ 1000 attacks Luster Dragon 1900
+#70 you summon: Summon Solar Flare Dragon
+#71 you end: End turn
+#72 None over: no life points left
+Your turn 7, after the battle
+You: 2800 life points, 0 in hand, 26 in deck, has summoned this turn
+ monsters:
+  [34] Solar Flare Dragon, level 4 FIRE Pyro, 1500/1000, in attack, The battle is over for this turn
+  [4a] Spirit Reaper, level 3 DARK Zombie, 300/200, in defence, The battle is over for this turn
+ graveyard: Compulsory Evacuation Device, Mirror Force, Solar Flare Dragon, Poison of the Old Man, Mystical Space Typhoon, Chain Strike, Swords of Revealing Light, Cannon Soldier, Giant Germ, Giant Germ, Giant Germ
+They: 0 life points, 2 in hand, 29 in deck
+ monsters:
+  [2] Blue-Eyes White Dragon, level 8 LIGHT Dragon, 3000/2500, in attack
+  [25] Blizzard Dragon, level 4 WATER Dragon, 1800/1000, in attack, held by [6]
+  [a] Luster Dragon, level 4 WIND Dragon, 1900/1600, in attack
+  [32] Stealth Bird, level 3 DARK Winged Beast, 700/1700, face-down in defence
+ spells and traps:
+  [6] Call of the Haunted, continuous trap
+ graveyard: Ancient Rules, Heavy Storm, Ancient Rules, Monster Reborn, Mirror Force
+TURN None ASK None last 72 undo {'can': False, 'why': 'The match is over'} OVER {'won': True, 'cause': 'no life points left', 'turns': 14, 'broke': False}

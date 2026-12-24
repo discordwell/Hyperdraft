@@ -1,0 +1,18 @@
+import { chromium } from '~/tools/node_modules/playwright/index.mjs';
+const [port, game] = process.argv.slice(2);
+const browser = await chromium.launch({ args: ['--disable-gpu'] });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+const page = await context.newPage(), cdp = await context.newCDPSession(page);
+await page.goto(`http://127.0.0.1:${port}/draft/${game}/wiki`); await page.waitForTimeout(2500);
+await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+await page.evaluate(() => 0);
+await cdp.send('Profiler.start'); await page.reload(); await page.waitForTimeout(2500);
+const { profile } = await cdp.send('Profiler.stop'); await browser.close();
+const byId = new Map(profile.nodes.map((n) => [n.id, n])), self = new Map(), total = new Map();
+const parent = new Map(); for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+profile.samples.forEach((id, i) => { const dt = profile.timeDeltas[i] / 1000; const seen = new Set();
+  const name = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}:${n.callFrame.columnNumber}`;
+  self.set(name(byId.get(id)), (self.get(name(byId.get(id))) ?? 0) + dt);
+  for (let p = id; p; p = parent.get(p)) { const k = name(byId.get(p)); if (!seen.has(k)) { seen.add(k); total.set(k, (total.get(k) ?? 0) + dt); } } });
+const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${v.toFixed(0).padStart(5)} ${k}`).join('\n');
+console.log('SELF\n' + top(self, 25)); console.log('TOTAL\n' + top(total, 45));

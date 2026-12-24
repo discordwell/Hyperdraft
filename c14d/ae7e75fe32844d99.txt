@@ -1,0 +1,144 @@
+#1 you summon: Summon Warrior Lady of the Wasteland
+#2 you set: Set Mirror Force face-down
+#3 you set: Set Sakuretsu Armor face-down
+#4 you end: End turn
+#5 foe play: Play Mystical Space Typhoon on the 1st face-down card
+#6 foe set: Set a card face-down
+#7 foe set: Set a card face-down
+#8 foe end: End turn
+#9 you summon: Summon Don Zaloog
+#10 foe pass: Let it happen
+#11 you attack: Warrior Lady of the Wasteland 1100 attacks directly
+#12 foe pass: Let it happen
+#13 you attack: Don Zaloog 1400 attacks directly
+#14 foe pass: Let it happen
+#15 you pick: A random card of their hand
+#16 you set: Set Sakuretsu Armor face-down
+#17 you end: End turn
+#18 foe pass: Let it happen
+#19 foe set: Set a monster face-down
+#20 foe play: Play Metamorphosis: the face-down monster becomes Thousand-Eyes Restrict
+#21 foe use: Use Thousand-Eyes Restrict on Don Zaloog
+#22 foe attack: Thousand-Eyes Restrict 1400 attacks Warrior Lady of the Wasteland 1100
+#23 you answer: Answer with Sakuretsu Armor
+#24 foe play: Play Call of the Haunted on Thousand-Eyes Restrict
+#25 foe use: Use Thousand-Eyes Restrict on Warrior Lady of the Wasteland
+#26 foe guess: Guess the face-down card: it answers a summon
+#27 foe set: Set a card face-down
+#28 foe end: End turn
+#29 you end: End turn
+#30 foe pass: Let it happen
+#31 foe play: Play Scapegoat
+#32 foe guess: Guess the face-down card: it answers an attack
+#33 foe attack: Thousand-Eyes Restrict 1100 attacks directly
+#34 foe end: End turn
+#35 you summon: Summon Elemental HERO Stratos
+#36 foe answer: Answer with Bottomless Trap Hole
+#37 you pick: Take Elemental HERO Stratos
+#38 you end: End turn
+#39 foe pass: Let it happen
+#40 foe attack: Thousand-Eyes Restrict 1100 attacks directly
+#41 foe end: End turn
+#42 you summon: Summon Exiled Force
+#43 foe pass: Let it happen
+#44 you use: Use Exiled Force on Thousand-Eyes Restrict
+#45 you play: Play The A. Forces
+#46 foe pass: Let it happen
+#47 you end: End turn
+#48 foe pass: Let it happen
+#49 foe set: Set a monster face-down
+#50 foe set: Set a card face-down
+#51 foe end: End turn
+#52 you summon: Summon Elemental HERO Wildheart
+#53 foe pass: Let it happen
+#54 you attack: Elemental HERO Wildheart 1700 attacks the face-down monster
+#55 foe pass: Let it happen
+#56 you end: End turn
+#57 foe pass: Let it happen
+#58 foe summon: Summon Breaker the Magical Warrior
+#59 foe attack: Breaker the Magical Warrior 1900 attacks Elemental HERO Wildheart 1700
+#60 foe use: Use Breaker the Magical Warrior on The A. Forces
+#61 foe set: Set a card face-down
+#62 foe end: End turn
+#63 you summon: Summon Elemental HERO Stratos
+#64 foe pass: Let it happen
+#65 you pick: Take Elemental HERO Wildheart
+#66 you attack: Elemental HERO Stratos 1800 attacks Breaker the Magical Warrior 1600
+#67 foe answer: Answer with Sakuretsu Armor
+#68 you set: Set Book of Moon face-down
+#69 you end: End turn
+#70 foe pass: Let it happen
+#71 foe attack: Breaker the Magical Warrior 1600 attacks directly
+#72 you answer: Answer with Book of Moon on Breaker the Magical Warrior
+#73 foe set: Set a monster face-down for Breaker the Magical Warrior
+#74 foe end: End turn
+#75 you summon: Summon Elemental HERO Wildheart
+#76 foe pass: Let it happen
+#77 you attack: Elemental HERO Wildheart 1500 attacks the face-down monster
+#78 foe pass: Let it happen
+#79 you end: End turn
+#80 foe pass: Let it happen
+#81 foe set: Set a monster face-down
+#82 foe end: End turn
+#83 you summon: Summon D.D. Warrior Lady
+#84 foe pass: Let it happen
+#85 you attack: Elemental HERO Wildheart 1500 attacks the face-down monster
+#86 foe pass: Let it happen
+#87 you attack: D.D. Warrior Lady 1500 attacks the 1st Sheep Token 0
+#88 foe pass: Let it happen
+#89 you end: End turn
+#90 foe pass: Let it happen
+#91 foe pick: Take Sinister Serpent back to hand
+#92 foe set: Set a monster face-down
+#93 foe end: End turn
+#94 you play: Play Reinforcement of the Army
+#95 you pick: Take Marauding Captain
+#96 you summon: Summon Marauding Captain
+#97 foe pass: Let it happen
+#98 you pick: Summon Amazoness Swords Woman
+#99 foe pass: Let it happen
+#100 you attack: Marauding Captain 1200 attacks the 1st Sheep Token 0
+#101 foe pass: Let it happen
+#102 you attack: Amazoness Swords Woman 1500 attacks the 1st Sheep Token 0
+#103 foe pass: Let it happen
+#104 you attack: Elemental HERO Wildheart 1500 attacks Sinister Serpent 250
+#105 foe pass: Let it happen
+#106 you attack: D.D. Warrior Lady 1500 attacks Sheep Token 0
+#107 foe pass: Let it happen
+#108 you end: End turn
+#109 foe pass: Let it happen
+#110 foe pick: Take Sinister Serpent back to hand
+#111 foe set: Set a monster face-down
+#112 foe end: End turn
+#113 you summon: Summon D.D. Warrior Lady
+#114 foe pass: Let it happen
+#115 you attack: Elemental HERO Wildheart 1500 attacks the face-down monster
+#116 foe pass: Let it happen
+#117 foe pick: Destroy Elemental HERO Wildheart
+#118 you attack: Marauding Captain 1200 attacks directly
+#119 foe pass: Let it happen
+#120 you attack: the 1st D.D. Warrior Lady 1500 attacks directly
+#121 foe pass: Let it happen
+#122 you attack: Amazoness Swords Woman 1500 attacks directly
+#123 foe pass: Let it happen
+#124 None over: no life points left
+Your turn 11, in battle
+You: 5600 life points, 1 in hand, 22 in deck, has summoned this turn
+ hand:
+  [4] Call of the Haunted, continuous trap, answers attack/end
+ monsters:
+  [7] D.D. Warrior Lady, level 4 LIGHT Warrior, 1500/1600, in attack, It has attacked
+  [e] Marauding Captain, level 3 EARTH Warrior, 1200/400, in attack, It has attacked
+  [8] Amazoness Swords Woman, level 4 EARTH Warrior, 1500/1600, in attack, It has attacked
+  [25] D.D. Warrior Lady, level 4 LIGHT Warrior, 1500/1600, in attack, can attack
+ graveyard: Mirror Force, Don Zaloog, Sakuretsu Armor, Sakuretsu Armor, Exiled Force, Warrior Lady of the Wasteland, Elemental HERO Wildheart, The A. Forces, Elemental HERO Stratos, Book of Moon, Reinforcement of the Army, Elemental HERO Wildheart
+ banished: Elemental HERO Stratos
+They: 0 life points, 2 in hand, 24 in deck
+ hand:
+  [4d] Sinister Serpent, level 1 WATER Reptile, 300/250
+ spells and traps:
+  [3f] Nobleman of Crossout, normal spell, face-down, let pass: the end of a turn, a summon of 1000, 1500, 1700, 1800, another card being played, an attack of 1500, 1700
+  [2e] Nobleman of Crossout, normal spell, face-down, let pass: a summon of 1200, 1500, 1800, the end of a turn, an attack of 1200, 1500
+ graveyard: Mystical Space Typhoon, Chaos Sorcerer, Magician of Faith, Metamorphosis, Scapegoat, Bottomless Trap Hole, Call of the Haunted, Thousand-Eyes Restrict, Dekoichi the Battlechanted Locomotive, Sakuretsu Armor, Breaker the Magical Warrior, Airknight Parshath, Man-Eater Bug
+You may guess at [3f], [2e]: wrong costs 1500
+TURN None ASK None last 124 undo {'can': False, 'why': 'The match is over'} OVER {'won': True, 'cause': 'no life points left', 'turns': 21, 'broke': False}

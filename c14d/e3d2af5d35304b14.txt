@@ -1,0 +1,56 @@
+#1 foe summon: Summon Spear Dragon
+#2 foe set: Set a card face-down
+#3 foe set: Set a card face-down
+#4 foe end: End turn
+#5 you play: Play Reinforcement of the Army
+#6 you pick: Take Don Zaloog
+#7 you play: Play Smashing Ground on Spear Dragon
+#8 you summon: Summon Don Zaloog
+#9 foe pass: Let it happen
+#10 you attack: Don Zaloog 1400 attacks directly
+#11 foe answer: Answer with Call of the Haunted on Spear Dragon
+#12 foe answer: Answer with Mirror Force
+#13 you play: Play Smashing Ground on Spear Dragon
+#14 you set: Set Bottomless Trap Hole face-down
+#15 you set: Set Ring of Destruction face-down
+#16 you end: End turn
+#17 foe summon: Summon Spear Dragon
+#18 you answer: Answer with Bottomless Trap Hole
+#19 foe end: End turn
+#20 you play: Play Premature Burial on Don Zaloog
+#21 you set: Set Warrior Lady of the Wasteland face-down
+#22 you attack: Don Zaloog 1400 attacks directly
+#23 you pick: A random card of their hand
+#24 you end: End turn
+#25 foe play: Play Heavy Storm
+#26 you answer: Answer with Ring of Destruction on Don Zaloog
+#27 foe end: End turn
+#28 you play: Play The A. Forces
+#29 you flip: Flip Warrior Lady of the Wasteland
+#30 you attack: Warrior Lady of the Wasteland 1300 attacks directly
+#31 you end: End turn
+#32 foe end: End turn
+#33 you summon: Summon Amazoness Swords Woman
+#34 you attack: Amazoness Swords Woman 1900 attacks directly
+#35 you attack: Warrior Lady of the Wasteland 1500 attacks directly
+#36 you end: End turn
+#37 foe summon: Summon Blizzard Dragon
+#38 foe use: Use Blizzard Dragon on Amazoness Swords Woman
+#39 foe play: Play Stamping Destruction on The A. Forces
+#40 foe attack: Blizzard Dragon 1800 attacks Amazoness Swords Woman 1500
+#41 foe end: End turn
+#42 you summon: Summon D.D. Warrior Lady
+#43 you attack: D.D. Warrior Lady 1500 attacks Blizzard Dragon 1800
+#44 you pick: Banish both, D.D. Warrior Lady and Blizzard Dragon
+#45 you attack: Warrior Lady of the Wasteland 1100 attacks directly
+#46 None over: no life points left
+Your turn 5, in battle
+You: 5000 life points, 0 in hand, 29 in deck, has summoned this turn
+ monsters:
+  [41] Warrior Lady of the Wasteland, level 4 EARTH Warrior, 1100/1200, in attack, It has attacked
+ graveyard: Reinforcement of the Army, Smashing Ground, Smashing Ground, Bottomless Trap Hole, Premature Burial, Don Zaloog, Ring of Destruction, The A. Forces, Amazoness Swords Woman
+ banished: D.D. Warrior Lady
+They: 0 life points, 1 in hand, 31 in deck
+ graveyard: Mirror Force, Call of the Haunted, Spear Dragon, Blue-Eyes White Dragon, Heavy Storm, Stamping Destruction
+ banished: Spear Dragon, Blizzard Dragon
+TURN None ASK None last 46 undo {'can': False, 'why': 'The match is over'} OVER {'won': True, 'cause': 'no life points left', 'turns': 10, 'broke': False}
