@@ -40,7 +40,8 @@ import { chipNamePx, encounterOf, foeSaid, movesLine, movesOfKind, playedGame, w
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, marksHere, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, softWords } from "../course.tsx";
+import { IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, softWords } from "../course.tsx";
+import { frozenLine } from "../on-block.tsx";
 import { foeTouched } from "../answers.ts";
 import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
@@ -706,7 +707,7 @@ describe("a frozen block", () => {
     const frozen = course.blocks.filter((b) => b.rime).map((b) => b.at);
     expect(frozen.length).toBeGreaterThan(0);
     const page = render(s);
-    expect(page).toContain(html(FROZEN_LINE));
+    expect(page).toContain(html(frozenLine()));
     expect(page).not.toContain("until after your next turn");
     for (const at of frozen) expect(blockWords(course.blocks[at]!, course, null).line).toContain("this turn");
     const w = engine.step(s, KEY.work);

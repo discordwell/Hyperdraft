@@ -7,6 +7,7 @@ import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts"
 import { emitMech, removeFromHand, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseState, FoeState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
+import { closeOver } from "../lies.ts";
 import { letGo, rowPort } from "../ops/row.ts";
 import type { FoeCtx } from "./foe.ts";
 import { stepAside } from "./steps.ts";
@@ -58,13 +59,11 @@ export function takeCard(x: FoeCtx, uid: number, at: number): Pick<FoeState, "ho
   return { holds: used ? [] : [uid], n: block ? 1 : 0 };
 }
 
-/** The course is a block shorter: everything right of `at` moves one to the left, with what lies on the blocks. */
+/** The course is a block shorter: everything right of `at` moves one to the left, with what lies on the blocks (lies.ts). */
 function closeUp(c: CourseState, at: number): void {
-  const shut = <T>(on: { [block: string]: T }): { [block: string]: T } => Object.fromEntries(Object.entries(on).flatMap(([b, v]) => (Number(b) === at ? [] : [[Number(b) > at ? Number(b) - 1 : b, v]])));
   c.len -= 1;
   for (const b of c.built) if (b.at > at) b.at -= 1;
-  if (c.sand !== undefined) c.sand = shut(c.sand);
-  if (c.stones !== undefined) c.stones = shut(c.stones);
+  closeOver(c, at);
   stepAside(c, at);
 }
 

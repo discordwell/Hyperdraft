@@ -344,6 +344,8 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 
 // ---- the words ----
 
+/** What a stone on a block does. */
+export const STONE_LINE = "Any card can be laid here to break it. One that digs still activates. Any other does nothing.";
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has activated.`,
@@ -360,7 +362,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   shaded: (foe) => `A foot of ${foe}'s house is over this block. It won't come down this turn.`,
   "foot-next": (foe) => `${foe}'s house lies on the ground this turn. Once it is up, a foot of it comes down on this block.`,
   gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it, and no wall stops that.`,
-  lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
+  lies: () => STONE_LINE,
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
 const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {

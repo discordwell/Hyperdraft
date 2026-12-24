@@ -633,6 +633,12 @@ export type CourseState = {
    * Work it is read in spends all of it, laid on or not. Absent: no block is sanded.
    */
   sand?: { [block: string]: number };
+  /** 2026-12-24 (Keld's Mark): the marks her tools have left on each block this fight, by the block (from 0). Absent: none. */
+  marks?: { [block: string]: number };
+  /** 2026-12-24 (Drill the Line): the Cracks each hit from a block gives beside its own, by the block. Absent: no block is drilled. */
+  holes?: { [block: string]: number };
+  /** 2026-12-24 (Look for Flaws): the blocks the light falls on this turn. Absent: none. */
+  shines?: readonly number[];
   /** 2026-12-22 (Crust of Bread): the health Wren lost from the start of her last turn to the start of this one, and what the foes' turn took from her walls. Absent: none. */
   lost?: number;
   wallsLost?: number;

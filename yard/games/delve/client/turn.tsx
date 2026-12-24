@@ -249,12 +249,11 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
-  const sand = Object.fromEntries((won ? [] : (course?.blocks ?? [])).flatMap((b) => (b.sand === undefined ? [] : [[b.at, b.sand] as const])));
   // Her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446): her health now, less core's number for
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, sand, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, edgesUp, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /**

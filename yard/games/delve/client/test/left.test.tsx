@@ -167,7 +167,7 @@ describe("the blocks left empty", () => {
 
   it("Salt the Ice: the blocks it will sand are marked now, and next turn each sanded block says what a card laid there gains", () => {
     const { s } = dealt(["salt", "brace", "brace"], [[0, 0], [1, 1]]);
-    const after = turnOf(s).after.sand;
+    const after = Object.fromEntries(turnOf(s).after.blocks.flatMap((b, at) => (b.sand === undefined ? [] : [[at, b.sand] as const])));
     expect(Object.keys(after)).toEqual(["0", "2", "3"]);
     expect(render(s)).toContain(`This block is sanded: the card laid here next turn gains ${after[2]} levels.`);
     const r = engine.step(s, KEY.work);

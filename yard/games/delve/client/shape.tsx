@@ -25,7 +25,7 @@ import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, Hub
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
-import type { CourseView } from "../mechanics/course/words.ts";
+import type { CourseView, OnBlock } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
 import type { KingComes } from "../content/act3/ways.ts";
@@ -276,8 +276,8 @@ export type Outcome = {
    * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
    */
   readonly onFace: number | null;
-  /** The blocks the Work leaves sanded, each with the tiers the card laid there next turn gains (Salt the Ice; 2026-12-22). */
-  readonly sand: Readonly<Record<number, number>>;
+  /** The course's blocks as the Work leaves them, with what lies on each; none once the fight is won (on-block.tsx; 2026-12-24, before that the sanded ones alone). */
+  readonly blocks: readonly OnBlock[];
   /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
    * the noise toward the next mark, the marks passed, and who the row wakes if it passes the one that does. Null when the fight has no noise.
@@ -834,6 +834,8 @@ export const GLYPHS = [
   "spear", "bitten", "claim", "carried", "boulder", "stopped", "coil", "over", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on", "gas", "stone-open", "ore-out",
   // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
   "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
+  // what lies on a block (on-block.tsx, 2026-12-24), beside a foe's stone, which is `boulder`
+  "ice", "sand", "marked", "drilled", "shines",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
   "reach-later",
   // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
@@ -1009,8 +1011,8 @@ export type TierName = (typeof TIER_NAMES)[number];
  */
 export type Material = TierName | "lampstone";
 
-/** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. */
-export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
+/** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. `on`: what else lies on it (on-block.tsx). */
+export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean; readonly on?: { readonly sand?: true; readonly marks?: number; readonly hole?: true; readonly light?: true } };
 
 /**
  * What stands on a block or beside the course: a drystone wall (standing or flat; Ring Wall is one), a Turf Wall

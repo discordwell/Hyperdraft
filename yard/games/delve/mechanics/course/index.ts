@@ -404,6 +404,9 @@ function observe(es: EncSim, s: Json): Json {
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
     ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
+    ...(c.marks?.[i] === undefined ? {} : { marks: c.marks[i]! }),
+    ...(c.holes?.[i] === undefined ? {} : { hole: c.holes[i]! }),
+    ...(c.shines?.includes(i) === true ? { shines: true as const } : {}),
   }));
   const view: CourseView = {
     place: c.place,

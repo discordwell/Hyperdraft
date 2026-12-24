@@ -961,7 +961,15 @@ export type BlockView = {
   readonly sand?: number;
   /** 2026-12-22: a stone a foe left on it (course/foes/stones.ts). It may still be laid on. */
   readonly stone?: true;
+  /** 2026-12-24: the marks her tools have left on it, the Cracks each hit from it gives beside its own, this turn's light, and the Cracks its ice gives every foe as it thaws (lies.ts). */
+  readonly marks?: number;
+  readonly hole?: number;
+  readonly shines?: true;
+  readonly thaws?: number;
 };
+
+/** What of a block's view lies on it (lies.ts). */
+export type OnBlock = Pick<BlockView, "rime" | "thaws" | "sand" | "stone" | "marks" | "hole" | "shines">;
 
 /** The course's view (index.ts `observe`): what the module shows of its state, and what the text game prints. */
 export type CourseView = {
@@ -1129,16 +1137,26 @@ const firedLine = (n: number, grows: number): string | null => (grows > 0 && n >
 /** What a Keld's Mark has given the edges, or null while it has given none. */
 const edgesUpLine = (n: number | undefined): string | null => (n !== undefined && n > 0 ? `your tools are ${levels(n)} higher by it` : null);
 
+/** What lies on a block that the block's own word does not say: ice and a stone are said in its place (`blockLine`). */
+const liesLine = (b: BlockView): string =>
+  [
+    ...(b.thaws === undefined ? [] : [`gives every foe ${b.thaws} Cracks as it thaws`]),
+    ...(b.sand === undefined ? [] : [`sanded (a card laid here gains ${levels(b.sand)})`]),
+    ...(b.marks === undefined ? [] : [`marked (a tool laid here gains ${levels(b.marks)})`]),
+    ...(b.hole === undefined ? [] : [`drilled (each hit from here gives ${b.hole} Cracks too)`]),
+    ...(b.shines === true ? ["in the light (each hit from here gives as many Cracks)"] : []),
+  ].map((l) => `, ${l}`).join("");
+
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the last block, where ore is dug)" : "";
-  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.shut !== undefined ? `held by ${b.shut} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and activates, any other is spent on it)" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${levels(b.sand)})`}${face}`;
+  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.shut !== undefined ? `held by ${b.shut} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and activates, any other is spent on it)" : "free"}${liesLine(b)}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, fallen` : `${s.name}, health ${s.health}`) : s.name;
   const fired =
     s.of !== undefined ? `${s.n} of ${s.of} cards counted` : (edgesUpLine(s.edgesUp) ?? firedLine(s.n, s.grows));
   // On a full course a card may be laid over it (rule course.full).
-  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}`;
+  return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}${liesLine(b)}`;
 }
 
 /**

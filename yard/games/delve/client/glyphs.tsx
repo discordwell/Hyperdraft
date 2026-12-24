@@ -217,6 +217,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   "light-room": { svg: miniature(construction("light-room")), title: "Growing light" },
   // A spike: a shard of ore rising off its block, with no top.
   spike: { svg: miniature(construction("spike")), title: "Spike" },
+  // What lies on a block (on-block.tsx), each flat in the one ink of its sign: a flake; a heap with grains over it; three cuts of a chisel; a block with a hole in it; a glint.
+  ice: { svg: line("M12 1.6V22.4M21 6.8L3 17.2M21 17.2L3 6.8M8.6 3.4L12 6.6L15.4 3.4M8.6 20.6L12 17.4L15.4 20.6", 2.4), title: "Ice" },
+  sand: { svg: solid("M1 22V18.6H4.4V15.2H7.8V11.8H14.6V15.2H18V18.6H23V22ZM9.6 2H13V5.4H9.6ZM3.6 7.4H7V10.8H3.6ZM16.4 7H19.8V10.4H16.4Z"), title: "Sand" },
+  marked: { svg: solid("M2.6 2.4H7.6L5.8 21.6H3.4ZM9.6 2.4H14.6L12.8 21.6H10.4ZM16.6 2.4H21.6L19.8 21.6H17.4Z"), title: "Marks" },
+  drilled: { svg: `<path d="M1.6 1.6H22.4V22.4H1.6ZM9 6.4V8.4H7V15H9V17H15V15H17V8.4H15V6.4Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Drilled" },
+  shines: { svg: solid("M12 0.6L14.8 9.2L23.4 12L14.8 14.8L12 23.4L9.2 14.8L0.6 12L9.2 9.2Z"), title: "Light falls here" },
   frozen: { svg: block(2.4, 2.4, 19.2, 19.2, INK.rime) + keyed("M12 6V18M17.2 9L6.8 15M17.2 15L6.8 9", INK.guard, 1.6), title: "Frozen" },
   work: { svg: block(1.8, 13.2, 6, 7.2, INK.slateLight) + block(9, 13.2, 6, 7.2, INK.slateLight) + block(16.2, 13.2, 6, 7.2, INK.slateLight) + keyed("M3 6.6H19.2M16.2 3.6L19.2 6.6L16.2 9.6", INK.work, 2), title: "Work" },
   lift: { svg: block(4.8, 14.4, 14.4, 7.2, INK.stone) + line("M12 11.4V2.4M8.4 6L12 2.4L15.6 6", 2.2), title: "Lift" },

@@ -1,7 +1,7 @@
 // What the row as laid does with the cards left in the hand and the blocks left empty (the cards round, 2026-12-22: "the
-// hand shows it"): which cards stay for next turn, which fire from the hand and in what order, which empty blocks a laid
-// Leave a Gap counts, and which blocks are sanded. Each is a chip in glyphs the page has, on the card or the block it is
-// about; the numbers are the forecast's own Work's (turn.tsx `leftOf`, `gapsOf`; shape.tsx `Outcome.sand`).
+// hand shows it"): which cards stay for next turn, which fire from the hand and in what order, and which empty blocks a laid
+// Leave a Gap counts. Each is a chip in glyphs the page has, on the card or the block it is
+// about; the numbers are the forecast's own Work's (turn.tsx `leftOf`, `gapsOf`).
 
 import type { ReactNode } from "react";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -80,19 +80,11 @@ export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly
   ));
 }
 
-/** A sanded block, now: the card laid there this turn gains. */
-export const sandWords = (n: number): TipWords => ({ title: "Sanded", line: `The card laid here this turn gains ${levels(n)}. A wide card over two sanded blocks gains once.` });
-/** A block the Work as laid leaves sanded. */
-export const sandedWords = (n: number): TipWords => ({ title: "Once the cards activate", line: `This block is sanded: the card laid here next turn gains ${levels(n)}.` });
 /** An empty block a laid card counts. */
 export const gapWords = (name: string): TipWords => ({ title: "An empty block that counts", line: `${name} counts it: the first card past the gap activates once more for it.` });
 
-/** The marks over an empty block of the row as laid: counted by Leave a Gap, and sanded once the Work is done. */
+/** The marks over an empty block of the row as laid: counted by Leave a Gap. */
 export function emptyChips(turn: CourseTurn | null, at: number, nameOf: (uid: number) => string): readonly LeftChip[] {
   const gap = turn?.gaps[at];
-  const sand = turn?.after.sand[at];
-  return [
-    ...(gap === undefined ? [] : [{ glyph: "twice" as const, mark: "+1", words: gapWords(nameOf(gap)) }]),
-    ...(sand === undefined ? [] : [{ glyph: "tier" as const, mark: `→+${sand}`, words: sandedWords(sand) }]),
-  ];
+  return gap === undefined ? [] : [{ glyph: "twice", mark: "+1", words: gapWords(nameOf(gap)) }];
 }
