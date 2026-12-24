@@ -57,7 +57,7 @@ describe("Act 3's foes", () => {
       ["Warming Pan", "Warming Pan", "Stand in the Road"],
       ["Circle", "Knife and Fork", "Starter"],
       ["First Class", "Express Post", "Dead Letter"],
-      ["Charge the Sawhorse", "Timber", "Timber"],
+      ["Rough Cut", "Timber", "Timber"],
       ["In Full Mourning", "Chain One", "Slip Stitch"],
     ]);
   });
