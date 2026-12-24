@@ -187,8 +187,8 @@ export function makeStage(style:Cinema) {
         if (since !== null) stands.set(rig.who,Math.max(stands.get(rig.who) ?? since,director.playedOut(rig,stamp)+SETTLES));
         const now = quiet?.end?.includes(rig.who) ? stamp : quiet?.alive.includes(rig.who) ? slow : Math.min(stamp,stands.get(rig.who) ?? stamp);
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
-        // One who has rolled to a stop after the last blow stands still on the ground.
-        const rise = rig.rolls === null ? (pose.body?.rise ?? 0) * rig.height : 0;
+        // One who has rolled to a stop after the last blow stands still on the ground; and one that breathes by itself does so with its feet on it.
+        const rise = rig.rolls === null && !scene.planted(rig.who) ? (pose.body?.rise ?? 0) * rig.height : 0;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it. One that
         // comes in by such a move (game.ts `OwnMove`) is built as it is first placed, already in it.
         const move = director.actAt(rig,stamp);
@@ -211,7 +211,8 @@ export function makeStage(style:Cinema) {
         }
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
+        // It is drawn about its middle, and stretches and is squashed from its feet. Regression (filmed, 2026-12-24): one that settled its weight or landed left the floor with its feet.
+        const up = (height/2-pose.y+rig.height*MIDDLE*pose.sy+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
         // One who goes down lies further up the ground he stood on, all of him over it.
         const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow || scene.deep(rig.who) ? LIES.narrow : LIES.up)*lies.down;

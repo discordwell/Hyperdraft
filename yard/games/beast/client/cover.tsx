@@ -1,27 +1,25 @@
-// The title page as his video's cover (packet section 2, "The cover"; story 9, the title's mark; LN17, LN18, LN26): his
-// block's hall with his wall of tallies whole and the camera on its bracket, the Beast waving, the title, "Like & shut
-// the door" in his chalk, the play disc and his arrow at New Run. The shell's own title page (a dark page, the title,
-// NEW RUN, SETTINGS) read as no video at all (the verifier, 2026-12-11). Over the picture, the code-built 3D Site and
-// the Beast (skin/theatre.tsx `Broadcast`, LN367), where the browser draws it; the painted hall and the Beast stand
-// under it for a browser that cannot, and until it comes (skin/site.tsx).
+// The title page as his video's cover (packet section 2, "The cover"; LN17, LN18, LN26): the before-and-after picture of a
+// video about a hundred days in a cell, alive (title-line.tsx; as the owner took it, 2026-12-24), the title, "Like & shut
+// the door" in his chalk, the play disc and his arrow at the ways to begin. The shell's own title page (a dark page, the
+// title, NEW RUN, SETTINGS) read as no video at all (the verifier, 2026-12-11).
 //
 // Round 1's cover (the tag beast-v0.5, d6710594b), kept on the cage (T7 r10): it read nothing of the pen. It keeps the
 // shell's controls as the shell's title page has them (packages/shell/src/app/Title.tsx): CONTINUE when the slot holds a
 // run this build loads, SETTINGS, CREDITS for a game with credits, and the line that says a save was not loaded.
 //
 // Three videos begin a run or teach the game, one press each, with no page behind them (title-ways.tsx; as asked,
-// 2026-12-24). They lie along the page's foot over his feet, his face and both hands free above them; the words stand
-// over them at the left, and what is no way to play in one quiet row at the page's head.
+// 2026-12-24). They lie along the page's foot left of him, his face and both hands free; the words stand over them at the
+// left, and what is no way to play in one quiet row at the page's head.
 //
 // G2 (the history unit, 2026-12-17; screens.json "Run history and compendium"): PAST VIDEOS and THE BOOK open this
 // device's past videos and the Site's book (history.tsx), each drawn only once the device holds something for it, so
 // neither opens a page with nothing on it.
 //
-// 2026-12-23: the name stands on the wall itself in the letters of its ON AIR sign, as large as the wall takes, over the
-// dark the lamps leave at the hall's near end. It stood on a sheet of white paper laid over the 3D Site.
+// 2026-12-23: the name stands on the hall itself, as large as the room left of his hand takes, over the dark the lamps
+// leave at the hall's near end. It stood on a sheet of white paper.
 
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -30,7 +28,6 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
@@ -45,13 +42,13 @@ import { gateAsked, leaveGate } from "./gate.ts";
 import { NO_HISTORY } from "./history.tsx";
 import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
-import { ART, CONTROL, DRAWER } from "./shape.tsx";
+import { CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK, useLarger } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
-import { Broadcast } from "./skin/site.tsx";
-import { Breathes } from "./title-breath.tsx";
+import { reachOn } from "./title-lies.ts";
+import { LineHold, TitlePicture, UprightPicture } from "./title-line.tsx";
 import { Ways } from "./title-ways.tsx";
-import { HIM, TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
+import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
 import { FOOT, SIDE, TAP, wrap } from "./phone/rect.tsx";
 import { ON_HARD } from "./hard.ts";
 import { DESK } from "./title-ways-css.ts";
@@ -71,7 +68,7 @@ export const COVER_TIPS = {
 export const COVER_LINE = "Like & shut the door";
 
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
-const COLUMN = { share: 0.44, most: 760 } as const;
+const COLUMN = { share: 0.38, most: 760 } as const;
 
 /** The sponsors' contracts across the page's foot on the desk: how high they lie, higher where larger words ask for it, and how far under the card. */
 const CONTRACTS = { h: 280, gap: 20 } as const;
@@ -80,32 +77,20 @@ const VEIL = "color-mix(in srgb, var(--ground) 86%, transparent)";
 /** The lines the shell centres, set as the page's own are. */
 const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
 
-/** The letters of the wall's ON AIR sign (skin/world.ts `paintedWall`). */
+/** The letters of the hall's signs (skin/world.ts `paintedWall`). */
 export const LETTERS = "#fff5d8";
 const { deep: DARK, light: LAMP } = DEEP_CELLS;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
 export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
 /** The most words of the name take across, of its size. */
 const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
-/**
- * How far the hall and him in it lie left of the middle, in heights of the window: it keeps its size by that height, so in
- * a window little wider than tall his open hand was cut off by the right edge. Regression (seen at 1024 by 768, 2026-12-23).
- * `needs`: how far that hand reaches from the hall's middle; `most`: further than this his raised one would lie on the words.
- */
-const ASIDE = { needs: 0.8, most: 0.15 } as const;
-export const asideAt = (w: number, h: number): number => Math.max(0, Math.min(ASIDE.most * h, ASIDE.needs * h - w / 2));
-/** The same as the left edge of the picture, which goes as far past the window as its middle lies left, twice; in CSS, for its bends (`columnW`). On a phone he lies right of the middle, off the ways to begin (phone/pages.tsx `HIM`). */
-const aside = (h: number, phone: boolean): CSSProperties =>
-  phone
-    ? { right: `calc(-2 * clamp(0px, 50% - ${Math.round(HIM.hand * h)}px, ${Math.round(HIM.aside * h)}px))` }
-    : { left: `calc(-2 * clamp(0px, ${Math.round(ASIDE.needs * h)}px - 50%, ${Math.round(ASIDE.most * h)}px))` };
 /** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
-const WAYS_FOOT = 108;
+const WAYS_FOOT = 118;
 /** How much more of it larger words take, a third row of what Hard does among them, as a share of `--text-more`. */
 const WAYS_MORE = 130;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
-const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
+const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
 /** His line across the wall under it, as his hand slopes. */
 const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 
@@ -155,16 +140,11 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
 
 /**
  * The picture of a phone held upright (the shell's app/Upright.tsx, over which it writes the name and the ask to turn):
- * the title's hall and him in it, waving, one still frame.
+ * the title's hall and both of him in it, one still frame.
  */
 export function UprightCover() {
   const { w, h } = useViewport();
-  return (
-    <>
-      <Art artKey={ART.title} w={w} h={h} fit="cover" />
-      <Broadcast still />
-    </>
-  );
+  return <UprightPicture w={w} h={h} />;
 }
 
 /** Where the keys at the desk's head end, and the least the name shrinks to under them. */
@@ -172,13 +152,14 @@ const KEYS_END = 60, NAME_LEAST = 40;
 
 /**
  * A desk's title with larger words: his name gives of its size (`px`) what the lines under it take, and stands clear of the
- * keys over it, in rows no wider than `around`, the wall left of him; `foot`: how high the ways to begin stand, over all
+ * keys over it, in rows no wider than `around`, the wall left of the hand with the money; `foot`: how high the ways to begin stand, over all
  * that is said under them. Regression (1024 by 768, 2026-12-24): EVERYBODY stood under SETTINGS.
  */
 export function largerTitle({ w, h }: Size, need: { readonly title: string; readonly hook: string; readonly px: number; readonly around: number; readonly edge: number; readonly ran: boolean; readonly saved: boolean; readonly said: string | null; readonly notice: string | null }, textPx: (px: number) => number): { readonly px: number; readonly foot: number } {
   const [says, hook, small] = [textPx(DESK.says), textPx(20), textPx(14)] as [number, number, number], inner = w - 2 * need.edge, col = Math.min(COLUMN.most, w * COLUMN.share);
   const rows = (text: string, px: number, room: number, leading: number): number => wrap(text, px, room).lines * px * leading;
-  const wide = need.saved ? DESK.wider : 1, one = (Math.min(DESK.row, inner) - (need.saved ? 3 : 2) * DESK.gap) / (need.saved ? DESK.wider + 3 : 3);
+  const ways = Math.min(inner, Math.max(inner / 2, need.saved ? DESK.saved : DESK.least));
+  const wide = need.saved ? DESK.wider : 1, one = (ways - (need.saved ? 3 : 2) * DESK.gap) / (need.saved ? DESK.wider + 3 : 3);
   const foot = Math.max(WAYS_FOOT + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
   const under = foot + (one * wide) / 2 + DESK.word + 4 + OVER_WAYS + rows(need.hook, hook, Math.min(col, 32 * hook), 1.3) + 12 + (need.ran ? 52 : 0) + (need.said === null ? 0 : rows(need.said, textPx(16), col, 1.35) + 12);
   const tall = (px: number): number => wrap(need.title, px, Math.min(col, need.around), "display").lines * px * 0.94 + 12 + CHALKED.marginTop + Math.min(CHALKED.fontSize, px * 0.52);
@@ -187,14 +168,15 @@ export function largerTitle({ w, h }: Size, need: { readonly title: string; read
   return { px, foot };
 }
 
-/** A key at the page's head, quieter than the ways to begin. */
-const keyStyle = (word: string, desk: boolean): CSSProperties => (desk ? { minHeight: 40, padding: "0 12px", fontSize: "var(--fs-md)" } : { width: titleKeyW(word), minHeight: TAP, padding: 0, fontSize: 16, whiteSpace: "nowrap" });
+/** A key at the page's head, quieter than the ways to begin; `px`: its word's size on a phone. */
+const keyStyle = (word: string, px: number | null): CSSProperties => ({ pointerEvents: "auto", ...(px === null ? { minHeight: 40, padding: "0 12px", fontSize: "var(--fs-md)" } : { width: titleKeyW(word, px), minHeight: TAP, padding: 0, fontSize: px, whiteSpace: "nowrap" }) });
 
 /** The title: his ways to begin, or the first page of a run on Hard with his sponsors' contracts; one component for both, so the hall and him in it go on from the one to the other. */
 export function Cover(props: ViewProps<Shape>) {
   const store = useStore(), textPx = useTextPx(), larger = useLarger();
   const snap = useSnap();
-  const moves = levelOf(snap.shell.settings.motion) !== "off";
+  const calm = levelOf(snap.shell.settings.motion) === "off";
+  const line = useRef<HTMLDivElement>(null);
   // The page opened at the last fight's own address lays out three decks for it in the title's place (gate.ts).
   const [atGate, setAtGate] = useState(gateAsked);
   const words = store.game.words;
@@ -227,38 +209,32 @@ export function Cover(props: ViewProps<Shape>) {
   // the widths it was drawn at, and a bend between two of them stood elsewhere there. Regression (2026-12-23): at 1920 by
   // 970 the column and his picture stood 4 and 5.5 px off, and moved as the script came.
   const columnW = desk ? `min(${COLUMN.most}px, ${COLUMN.share * 100}%)` : phone!.wordsW;
-  // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
+  // A desk's name goes over as many lines as it has long words, each whole left of the hand with the money.
   const longest = Math.max(...words.title.split(" ").map(across));
-  const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
-  // A low window's gives some of its size to what stands under it, a narrow one's leaves the sign over his door free.
-  const usual = Math.floor(Math.min(H * 0.24 - 76, (aroundHim - H * 0.035) / longest));
+  const aroundHim = reachOn(props.box.size, !desk).money - H * 0.02 - edge;
+  // A low window's gives some of its size to what stands under it.
+  const usual = Math.floor(Math.min(H * 0.24 - 76, aroundHim / longest));
   const roomy = desk && larger ? largerTitle(props.box.size, { title: words.title, hook: words.hook ?? "", px: usual, around: aroundHim, edge, ran: finished, saved: starts.onward !== null, said: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null }, textPx) : null;
   const titleSize = phone?.titlePx ?? roomy?.px ?? usual;
-  // The gate's heading on its one line keeps left of his raised hand as the name does.
+  // The gate's heading on its one line keeps left of that hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
   return (
     <div data-region={signs ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        {/* What the 3D title draws, as a picture, until it does, where it can't, and in the page before the script. As one
-            saw it (2026-12-23): a drawing of him, another of him in another hall, and then the one that moves. */}
-        <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, ...aside(H, !desk) }}>
-          <Art artKey={ART.title} w={W} h={H} fit="cover" />
-          <Breathes w={W} h={H} moves={moves} />
-          {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
-              open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
-              differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
-          <Broadcast still={store.clock.frozen() || !moves} onHeard={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "blow" ? "horn" : "knocks" } })} />
-        </div>
+        <TitlePicture w={W} h={H} phone={!desk} calm={calm} line={line} />
         <div style={dusk(!desk)} />
       </div>
+      {/* Under everything that takes a press of its own, on each of the title's pages. */}
+      <LineHold h={H} phone={!desk} still={calm || store.clock.frozen()} line={line} onPress={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "cage" ? "lands" : "horn" } })} />
       {signs ? (
         <Contracts {...props} left={edge} width={Math.min(COLUMN.most, Math.round(W * COLUMN.share))} foot={foot} />
       ) : atGate !== null ? (
         <GateCard at={atGate} paper={gatePaper} name={{ ...NAME, fontSize: gateSize }} phone={!desk} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
         <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS, ...(phone !== null && phone.more < textPx(1) - 1 ? { "--text-more": phone.more } : {}) }}>
-          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, ...(desk ? { bottom: roomy?.foot ?? `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))` } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
+          {/* What lies over him takes a press only where there is something to press. */}
+          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, pointerEvents: "none", ...(desk ? { bottom: roomy?.foot ?? `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))` } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
             <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? 12 : 4, ...(desk ? { marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
               <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance", ...(roomy === null ? {} : { maxWidth: aroundHim }) } : { whiteSpace: "nowrap" }) }}>
                 {words.title}
@@ -274,27 +250,31 @@ export function Cover(props: ViewProps<Shape>) {
               {/* His wins in a row and his last runs, by the ways to begin (the owner, 2026-12-22: "I want to try streaking on
                   these runs."): one line, on a phone a finger tall for the marks. Nothing for a browser that never finished a run. */}
               {(phone?.ran ?? finished) && (
-                <div data-region="past" className="row" style={{ gap: desk ? 14 : 8, alignItems: "center", flexWrap: "nowrap", ...(desk ? {} : { minHeight: TAP, margin: "-4px 0" }) }}>
+                <div data-region="past" className="row" style={{ pointerEvents: "auto", gap: desk ? 14 : 8, alignItems: "center", flexWrap: "nowrap", ...(desk ? {} : { minHeight: TAP, margin: "-4px 0" }) }}>
                   <StreakLine style={{ fontSize: desk ? "var(--fs-md)" : asText(TITLE_LINES.hook) }} />
                   <LastRuns {...(desk ? {} : { most: 4 })} />
                 </div>
               )}
-              {save.kind === "stale" && <SaveRefused save={save} />}
+              {save.kind === "stale" && (
+                <div style={{ pointerEvents: "auto" }}>
+                  <SaveRefused save={save} />
+                </div>
+              )}
             </div>
             <div style={desk ? undefined : { width: `min(${phone!.most}px, ${phone!.rowW}px)` }}>
               <Ways starts={starts} {...(phone === null ? {} : { joke: phone.joke })} />
             </div>
           </div>
-          <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
-          <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
+          <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
+          <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", pointerEvents: "none", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
             {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
             {starts.ending !== null && (
-              <StartButton way={starts.ending} style={keyStyle(starts.ending.word, desk)}>
+              <StartButton way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>
                 {starts.ending.word}
               </StartButton>
             )}
             {keys.map((k) => (
-              <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, desk)}>
+              <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, phone?.keyPx ?? null)}>
                 {k.word}
               </TipButton>
             ))}

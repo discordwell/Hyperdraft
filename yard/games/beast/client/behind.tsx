@@ -126,7 +126,7 @@ const Goes = (props: { readonly name: string; readonly px: number; readonly icon
 export function SinksUnder(props: { readonly name: string; readonly w: number; readonly narrow: boolean }) {
   const tip = useTip({ title: `He takes ${props.name}`, line: `${sinksSaid(props.name)} Play it, or play another card so that he moves on.` });
   return (
-    <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={goes(READ)}>
+    <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={props.narrow ? { ...goes(READ), padding: "2px 3px" } : goes(READ)}>
       <Going size={16} />
       {!props.narrow && <Goes name={props.name} px={READ} icon={16} w={props.w} />}
     </span>

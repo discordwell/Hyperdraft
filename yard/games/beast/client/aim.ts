@@ -7,6 +7,7 @@ import type { Game } from "../../../packages/core/src/index.ts";
 import type { FigureId, Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import { figureDrawn } from "./art.tsx";
 import { HEAD } from "./corners.ts";
+import { hasBody } from "./skin/body/man.ts";
 import { figureBox, ringAround } from "./fight.tsx";
 import { BAR_H } from "./phone/rect.tsx";
 import { DROP, HERO } from "./shape.tsx";
@@ -36,12 +37,15 @@ export function bodies(l: Pick<FightLayout, "stage" | "stands" | "things">, scen
   const box = (id: FigureId, enemy: string, loose: boolean): readonly [FigureId, Rect][] => {
     const s = l.stands.get(id), f = loose ? scene?.figures.find((x) => x.id === id) : undefined, round = f === undefined ? null : figureDrawn(f.art);
     if (s === undefined) return [];
+    if (id === HERO && hasBody()) return [[id, { x: s.feet.x + HIS.left * s.height, y: s.feet.y - HIS.high * s.height, w: HIS.wide * s.height, h: HIS.high * s.height }]];
     if (f === undefined || round === null) return [[id, figureBox(s, enemy, g)]];
     const [left, right, up] = round, more = Math.max(0, STANDS - left - right) / 2;
     return [[id, { x: l.stage.x + f.feet.x - (left + more) * f.height, y: l.stage.y + f.feet.y - up * f.height, w: (left + right + 2 * more) * f.height, h: up * f.height }]];
   };
   return new Map([...box(HERO, "", false), ...l.things.flatMap((t) => box(t.figure, enemyOf(t.uid), t.stand === "loose"))]);
 }
+/** Where his body out of the file is on the page, from where he stands, in his heights: from one paw to the other, and to the tips of his horns (skin/theatre.tsx `IN_A_FIGHT`). */
+const HIS = { left: -0.465, wide: 0.805, high: 1.05 } as const;
 /** How wide a standing figure is at the least, in its own heights. */
 const STANDS = 0.6;
 

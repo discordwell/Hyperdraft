@@ -68,6 +68,8 @@ import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
 import { bigFire, throwsFire } from "./skin/fire-now.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
+import type { MotionName } from "./skin/motions.ts";
+import { LANDS_HARD } from "./skin/thud.ts";
 import { DESK } from "./hang.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -1342,8 +1344,15 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
     ...(scare === null ? (goes === null ? [] : [{ beat: "sound", sound: "beast.leaps" } as const]) : [scare.blow, rush("beast.leaps", scare.force)]),
     ...(own === undefined ? [] : [{ beat: "sound", ...own, ...(act === null ? {} : { after: ACT_LEAD }) } as const]),
+    ...(act === null || act.stand === "door" ? [] : thudOf(act.motion)),
     ...(act === null ? [] : [hold(ACT_LEAD, at)]),
   ];
+}
+
+/** The floor under him where he lands or slams (skin/thud.ts), heard as it is seen; a door he slams has a sound of its own, and his light jump at a thing has its horn. */
+function thudOf(motion: MotionName): readonly Beat[] {
+  const hard = LANDS_HARD[motion];
+  return hard === undefined || hard.much < 0.5 ? [] : [{ beat: "sound", sound: "floor.thud", gain: 6 * (hard.much - 1), after: ACT_LEAD + (hard.after ?? 0) }];
 }
 
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */

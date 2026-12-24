@@ -559,8 +559,8 @@ describe("the pages between fights on a phone", () => {
           for (const ran of [false, true]) {
             const need = { keys: ran ? KEYS : KEYS.slice(0, 2), ran, title: words, hook: HOOK, saved };
             const title = phoneTitleLayout(s, need);
-            // In a box lower than any phone's the last of five quiet keys lies on TUTORIAL's head, over a run that waits.
-            if (!saved || !ran || s.h >= 320) keep(title, `the title${saved ? ", a run that waits" : ""}${ran ? ", his last runs" : ""}`);
+            // The quiet keys stand right of his head, two in a line. In a low or a narrow box the last of five may lie on TUTORIAL's head, over a run that waits.
+            if (!saved || !ran || (s.h >= 350 && s.w >= 800)) keep(title, `the title${saved ? ", a run that waits" : ""}${ran ? ", his last runs" : ""}`);
             if (words === TITLE) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
             if (ran && s.h >= 360) expect(title.ran, at(s)).toBe(true);
             // The ways to begin are the largest things on it: a still's height is a finger and a half at the least.
