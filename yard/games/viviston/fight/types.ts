@@ -455,6 +455,8 @@ export type FoeHooks<N = Numbers> = {
   squeezed?(c: C, f: SeenFoe, n: N, x: number, a: Hand): number;
   /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. */
   hurts?(c: C, f: SeenFoe, n: N, x: number, by: string): number;
+  /** So much came at it, before `hurts` says what it loses by that: for one that hands it on. */
+  felt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
   /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. "back": it comes back at her as a shot. */
   thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | "back" | undefined;
   /** true: this act of hers is put off until the next turn begins. Asked before every grab, pass and throw. */
@@ -563,6 +565,8 @@ export type FoeOf<N> = {
   readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
+  /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
+  readonly rooted?: boolean;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */

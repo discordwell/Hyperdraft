@@ -50,6 +50,7 @@ import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
+import { bayOf, linked, pairOf, ROPES } from "./chains.ts";
 import { behind, DRAWN, grazes, hooked, longship, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
@@ -348,7 +349,7 @@ export class Stage {
     if (this.o.calm || quick() === 0 || leads()) this.hurry();
   }
   hurry(): void { const { entry } = this; if (entry === null) return; this.speaks(entry, true); this.entry = null; this.formed.clear(); this.massed = false; this.hurried = this.now; }
-  private speaks(entry: Entry, cut = false): void { for (const e of entry.tells(this.now, cut)) { this.voice(e); if (e.t === "snaps") this.jolt(1); else if (e.t === "pushes" && this.formed.size > 0) this.jolt(0.6); } }
+  private speaks(entry: Entry, cut = false): void { for (const e of entry.tells(this.now, cut)) { this.voice(e); if (e.t === "snaps" || e.t === "hooked") this.jolt(1); else if (e.t === "pushes" && this.formed.size > 0) this.jolt(0.6); } }
   /** So long her hands have stood still, before a boss that brings the cold. s */
   private lag = 0;
   /** Whose words are gone, 0 to 1: of one that comes out of the dark there is nothing to be read until it has struck and hangs there again; then they come up softly (asked for so, 2026-12-23). */
@@ -426,7 +427,7 @@ export class Stage {
     const out = entry.letsOut(); if (out !== null) for (const f of v.foes) if (f.memo?.["blood"] !== undefined && !this.landing.has(f.id) && this.now < out) { const as = lateAs(f.slot), from = berth({ ...f, id: as }, this.page); if (from !== null) { this.landing.set(f.id, { t: out, as, size: this.inNiche(f.kind, f.slot), from }); this.pos.set(f.id, { ...from, vx: 0, vy: 0, shake: 0, seen: this.now }); } }
     const long = v.foes.find((f) => f.id === entry.id)?.kind === "everythingInItsPlace", high = great.y + 1.95 * this.radius(entry.id);
     for (const f of v.foes) {
-      const p = at.get(f.id) as Spot, off = entry.off(f.id, long || f.kind === "cable", this.now), far = long ? high : Math.max(high, p.y + 2 * this.radius(f.id)); if (off === null) continue;
+      const p = at.get(f.id) as Spot, off = entry.off(f.id, long || ROPES[f.kind] !== undefined, this.now), far = long ? high : Math.max(high, p.y + 2 * this.radius(f.id)); if (off === null) continue;
       // It comes along its keel: the bows point down to the left. The long one lies level, and sinks.
       const q = { x: p.x + (long ? 0 : (this.hulls?.way?.(f.kind)?.slant ?? 0.42) * far * off), y: p.y - far * off + (f.id === entry.id ? /* over her, before it hangs in its place */ (entry.rears(this.now)?.near ?? 0) * LEANS * this.k : 0) }; at.set(f.id, q); this.pos.set(f.id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now });
     }
@@ -598,8 +599,12 @@ export class Stage {
   private uncatchable(f: Foe): boolean { const { rules } = this.o, v = this.felt(this.view as Fight); return this.trial && this.inRow(f) && rules.pull(v, f) === null && !rules.caught(v, f); }
   /** What is said of it stands together at its bow: its number, under that its name, and under that whether it can be caught; and it hangs lower than the others (asked for so, 2026-12-23). */
   private great(f: Foe): boolean { return !this.phone && this.hulls?.great?.(f.kind) === true; }
+  /** The chain of the Capstan: where its ship and its middle are, and how long a length of it is. */
+  private links({ chain, ship }: NonNullable<ReturnType<typeof pairOf>>): ReturnType<typeof linked> { return linked(this.bite(chain), { x: this.w * 0.83, y: this.bar + 108 * this.z }, this.bulk(ship), chain.hull, chain.max, this.painted(ship.kind)); }
+  /** Where that has its hook in her: on her back, over its bay. */
+  private bite(chain: Foe): Spot { const rib = bayOf(chain); return { x: this.frontOf(rib).x, y: this.rib(rib).y - 130 * this.z }; }
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */
-  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ 56 : 66) : this.o.her.rests === true ? 90 : 74) * (f.kind === "cable" ? 1.15 : Math.min(1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
+  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ 56 : 66) : this.o.her.rests === true ? 90 : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
   /** The wall that Appeal is the head of, and where on it who has its place (`niches.ts`). */
   private wall: Niches | null = null;
   private get page(): Page { return { w: this.w, bar: this.bar, k: this.phone ? this.w / 1728 : this.k }; }
@@ -895,6 +900,8 @@ export class Stage {
       const to = (b.x >= a.x ? 1 : -1) * short * 0.55, inside = (p: Spot, q: Foe, by: number): Spot => ({ x: Math.max(this.bulk(q) + 8, Math.min(this.w - this.bulk(q) - 8, p.x + by)), y: p.y });
       at.set(f.id, inside(a, f, -to)); at.set(g.id, inside(b, g, to));
     }
+    // The Capstan hangs on its chain, a length nearer for each that is in, and our hands take that in its middle (asked for so, 2026-12-23).
+    const pair = pairOf(v); if (pair !== null) { const l = this.links(pair); at.set(pair.chain.id, l.chain); at.set(pair.ship.id, { x: l.ship.x, y: l.ship.y + (this.o.calm || this.grab !== null ? 0 : 3 * this.k * Math.sin(this.now * 0.7)) }); }
     this.inWall(v, at, (f) => f.kind === HAS_WALL || lateSlot(f.id) !== null);
     // What drifts keeps its place when another is taken away beside it: a second hand is already on its way there (2026-12-22).
     const drifts = v.things.filter((q) => (q.land === undefined || q.land === null) && q.home === null && q.rib === null && handsOn(v, q.id).length === 0);
@@ -2154,7 +2161,7 @@ export class Stage {
           // A gun that loads says always what it will fire and when: a turn is planned on it (asked for so by the lead, 2026-12-22).
           if (a.t === "load" && ((this.iconic && this.drags(f.id)) || idles(f, a))) return;
           if (a.t === "load" && a.n !== undefined && now !== undefined && end !== null && foeOf(end.state, f.id) !== undefined) {
-            const at = this.loads(f, this.iconic && this.blowsOf(f).length > 0 ? 1 : 0);
+            const at = this.loads(f, this.iconic ? /* each in a line of its own: the Capstan loads two at once (asked for so, 2026-12-23) */ this.blowsOf(f).length + f.acts.slice(0, i).filter((q) => q.t === "load" && q.n !== undefined).length : 0);
             if (at !== null) { this.afar.add(id); numbers.push({ id, text: `${a.n}`, ...this.later(f, a), at, to: at, color: C.bone, alpha: dimmed(f.id) ? 0.35 : this.phone ? 1 : 0.85, px: 25, stands: true }); return; }
             const gun = this.hulls?.gun(f.id) ?? { x: from.x - r * 0.7, y: from.y + r * 0.7 }, far = Math.hypot(gun.x - from.x, gun.y - from.y) || 1, off = { x: gun.x + ((gun.x - from.x) / far) * 30 * z, y: gun.y + ((gun.y - from.y) / far) * 14 * z };
             this.afar.add(id); numbers.push({ id, text: `${a.n}`, ...this.later(f, a), at: off, to: { x: off.x, y: off.y + 9 }, color: C.bone, alpha: dimmed(f.id) ? 0.35 : 0.85, px: 25, by: f.id });
@@ -2215,7 +2222,7 @@ export class Stage {
       }
       for (const q of v.things) if (typeof q.land === "number" && lands.has(q.id)) { const to = lands.get(q.id) as Spot, p = this.p(q.id); this.way(g, { x: p.x, y: p.y + 40 * z }, to, false, about !== null && !about.has(q.id) ? 0.22 : 1, about?.has(q.id) === true, true); }
     }
-    const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), burns: (f) => this.burns(f), top: (f) => this.catchAt(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n), ...(this.trial ? { under: this.lowName() } : {}) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
+    const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), burns: (f) => this.burns(f), hook: (f) => this.hook(f.id), top: (f) => this.catchAt(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n), ...(this.trial ? { under: this.lowName() } : {}) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
     behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null, this.hulls?.there?.("station") !== false);
     this.count(t);
     // Chalk hangs over the hands and under every number.
@@ -2498,7 +2505,7 @@ export class Stage {
     // One that would go away unbroken loses nothing by it.
     const gone = (q: Fight, by: readonly Ev[]): number => foeOf(q, f.id)?.hull ?? (by.some((e) => e.t === "break" && e.id === f.id) ? 0 : f.hull), was = this.rest === null || end === null ? left : gone(this.rest.state, this.rest.events), is = left > 0 || breaks ? left : f.hull;
     // A number that stays what it is is no change: "30 →30" stood at a ship that goes off unbroken (2026-12-23).
-    if (is !== f.hull) this.then(t, is > 0 ? `→${is}` : "✕", was, is, false, x + this.after(f), y, (is > 0 ? 30 : 36) * k, is <= f.hull ? C.good : WARN, "left", is > 0 ? "serif" : "sans");
+    if (is !== f.hull) this.then(t, is > 0 ? `→${is}` : "✕", was, is, false, x + this.after(f), y, (is > 0 ? 30 : 36) * k, /* a length of the chain that goes in is none of ours */ is <= f.hull && f.kind !== "chain" ? C.good : WARN, "left", is > 0 ? "serif" : "sans");
     // A drop at a ship is what the ship itself bleeds, and nothing else (asked for so by the lead, 2026-12-22).
     const bleeds = left > 0 ? (this.fate?.end.events.reduce((n, e) => n + (e.t === "hurt" && e.id === f.id && e.by === "bleeding" ? (e.n ?? 0) : 0), 0) ?? 0) : 0;
     this.bled.delete(f.id);
@@ -2544,7 +2551,9 @@ export class Stage {
   /** What the pointer is over, or what is dragged over it would go to. */
   private pointed(): string | null { return this.busy ? null : this.grab === null ? this.hot : (this.over()?.to ?? this.beneath()); }
   /** Where the rope of a boss ends: in her. As the boss comes it reaches down to her, and before that there is none of it in the sky (asked for so, 2026-12-23). */
-  private hook(id: string): Spot { const p = this.p(id), to = hooked({ z: this.z, rib: (n) => this.rib(n) }), k = 1 - Math.max(0, this.entry?.off(id, true, this.now) ?? 0); return { x: p.x + (to.x - p.x) * k, y: p.y + (to.y - p.y) * k }; }
+  private hook(id: string): Spot { const p = this.p(id), f = foeOf(this.view as Fight, id); if (f?.kind === "chain") { const to = this.bite(f), k = this.entry?.casts(this.now) ?? 1; return { x: this.w + (to.x - this.w) * k, y: -0.3 * this.h + (to.y + 0.3 * this.h) * k }; } const to = hooked({ z: this.z, rib: (n) => this.rib(n) }), k = 1 - Math.max(0, this.entry?.off(id, true, this.now) ?? 0); return { x: p.x + (to.x - p.x) * k, y: p.y + (to.y - p.y) * k }; }
+  /** How long a length of the Capstan's chain is, whether our hands hold it, and whether one more goes in as this turn ends. */
+  private runs_(v: Fight, f: Foe): { readonly one?: number; readonly held?: boolean; readonly goes?: boolean } { const pair = f.kind === "chain" ? pairOf(v) : null; return pair === null ? {} : { one: this.links(pair).one, held: this.o.rules.caught(v, f), goes: !this.o.rules.caught(v, f) }; }
   /** The painted ships and the pieces of them. */
   private ships(v: Fight, foes: readonly Foe[], lands: ReadonlyMap<string, Spot>, about: ReadonlySet<string> | null): void {
     if (this.hulls === null) return;
@@ -2553,7 +2562,7 @@ export class Stage {
     /* the last of a gang that is brave in numbers shakes (asked for so, 2026-12-23) */ const alone = foes.length === 1 && foes[0]!.kind === "muster" && (v.comes ?? []).length === 0 && !calm;
     for (const f of foes) {
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(felt, f), pressed = this.clasps.pull(f.id, this.now), comes = this.landed(f.id);
-      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max } } : {}), ...shows(f, v), blow: this.strikes.doing(f.id, this.now), takes: this.hauls.doing(f.id, this.now, (id) => this.p(id), this.astray, z), has: (f.has?.length ?? 0) > 0 || v.arms.some((a) => a.stuck === f.id), load: this.carries(f), knocks: this.quills.of(f.id, this.now), ...(this.entry?.id === f.id ? { far: Math.max(0, this.entry.off(f.id, true, this.now) ?? 0), rears: this.entry.rears(this.now) } : {}), gapes: Math.max(this.gapes(f), /* it works its rake against the hands that have it */ 0.3 * Math.max(0, this.tugs(f) - 0.35)), ...(this.great(f) && f.rib !== null && moved(f) ? { spans: this.w * 0.53 } : {}), ...(this.rowed(f) ? { rowed: true } : {}), id: f.id, kind: f.kind, wreck: false, r: r * (comes?.size ?? 1), ...(this.formed.has(f.id) ? { late: { dark: 1, as: f.id } } : comes === null ? {} : { late: { dark: comes.dark, as: this.landing.get(f.id)!.as } }), squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed, comes?.flash ?? 0, alone ? 0.16 : 0), number: this.mark(f), free: this.free(f, foes), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: (about !== null && !about.has(f.id) ? 0.45 : 1) * this.seenAs(f), ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
+      list.push({ ...c, ...(ROPES[f.kind] !== undefined ? { rope: { from: v.foes.find((q) => q.kind === ROPES[f.kind])?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max, ...this.runs_(v, f) } } : {}), ...shows(f, v), blow: this.strikes.doing(f.id, this.now), takes: this.hauls.doing(f.id, this.now, (id) => this.p(id), this.astray, z), has: (f.has?.length ?? 0) > 0 || v.arms.some((a) => a.stuck === f.id), load: this.carries(f), knocks: this.quills.of(f.id, this.now), ...(this.entry?.id === f.id ? { far: Math.max(0, this.entry.off(f.id, true, this.now) ?? 0), rears: this.entry.rears(this.now) } : {}), gapes: Math.max(this.gapes(f), /* it works its rake against the hands that have it */ 0.3 * Math.max(0, this.tugs(f) - 0.35)), ...(this.great(f) && f.rib !== null && moved(f) ? { spans: this.w * 0.53 } : {}), ...(this.rowed(f) ? { rowed: true } : {}), id: f.id, kind: f.kind, wreck: false, r: r * (comes?.size ?? 1), ...(this.formed.has(f.id) ? { late: { dark: 1, as: f.id } } : comes === null ? {} : { late: { dark: comes.dark, as: this.landing.get(f.id)!.as } }), squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed, comes?.flash ?? 0, alone ? 0.16 : 0), number: this.mark(f), free: this.free(f, foes), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: (about !== null && !about.has(f.id) ? 0.45 : 1) * this.seenAs(f), ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
     }
     for (const f of lateFoes(v)) { const c = common(f.id); list.push({ ...c, id: f.id, kind: f.kind, wreck: false, r: this.radius(f.id), number: { x: -1e4, y: 0 }, hurt: 0, gripped: 0, hands: [], aims: null, lit: 0, late: { dark: 1, as: f.id }, ...(this.trial ? {} : { ghost: true }), alpha: 0.92 * (about !== null && !about.has(f.id) ? 0.5 : 1) * this.seenAs(f) }); }
     /* one that stands in a cubicle is drawn there (asked for so, 2026-12-23) */ for (const q of v.things) if (q.kind === "wreck" && !(this.trial && q.id !== this.gripped && this.isStowed(q.id))) {

@@ -46,6 +46,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   handsToYourself: hard(1, "handsToYourself"),
 
   usualChannels: boss(1, "usualChannels"),
+  // The hands that hold it off are the ones that close wounds.
+  capstan: boss(1, "capstan", "chain"),
   // Twelve small ones by fours, on turns 1 to 3 (asked for so, 2026-12-24).
   muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 8 }, (_, i) => ({ foe: 4 + i, turn: 2 + Math.floor(i / 4) })) },
 

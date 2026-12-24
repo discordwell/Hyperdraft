@@ -16,24 +16,32 @@ function link(b: Bench, at: number, freq: number, loud: number, out: AudioNode):
     thud(b, at + after, freq * 1.15 * f, freq * 0.5, 0.17, 0.8 * loud * l, out);
   }
 }
-/** When each of the five lengths goes tight as it comes: every one takes longer than the last. s */
-const TIGHT = [0.62, 0.9, 1.24, 1.66, 2.2] as const;
+/** When each of the five lengths goes tight as it comes: every one takes longer than the last, and with the fifth the ship is where it stays (client/fight/entry.ts). s */
+const TIGHT = [0.06, 0.2, 0.41, 0.69, 1.05] as const;
 
 export const CAPSTAN = {
-  /** It is there: a hook goes into her flank and turns in it; then the chain rises out of the dark, length after length, each lower and heavier than the one before it; and with the fifth she is drawn a hand's breadth out of her place, and it stands. */
-  "capstan.comes": {
-    bus: "effects", takes: 1, ms: 3900, level: -1.5,
+  /** The first there is of it: a hook, thrown from somewhere in the dark, goes into her flank and turns in it. */
+  "capstan.hooked": {
+    bus: "effects", takes: 1, ms: 1000, level: -2,
     draw: (b, _take, out) => {
       const g = near(b, 0.4, out), hard = b.strain(1.8, g);
       thud(b, 0, 138, 44, 0.24, 1, hard);
       slab(b, 0.002, 152, 0.7, hard, 0.1);
       wet(b, 0.03, 0.4, 260, 900, 0.7, g);
       stretch(b, 0.06, 0.32, [[0, 190], [0.32, 330]], [[0, 40], [0.32, 150]], 0.5, g);
+      trembles(b, [[0.05, 0], [0.16, 0.6], [0.7, 0]], 52, g);
+    },
+  },
+  /** Then the chain rises out of the dark behind the hook, length after length, each lower and heavier than the one before it, and draws the ship after it; and with the fifth she is drawn a hand's breadth out of her place, and it stands. */
+  "capstan.comes": {
+    bus: "effects", takes: 1, ms: 2900, level: -2,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.4, out), hard = b.strain(1.8, g), last = TIGHT[4];
       for (const [i, at] of TIGHT.entries()) link(b, at, 132 * 0.86 ** i, 0.56 + i * 0.11, i > 2 ? hard : g);
-      yields(b, TIGHT[4], TIGHT[4] + 0.7, [[0, 96], [0.45, 148], [0.7, 122]], 1, g);
-      thud(b, TIGHT[4] + 0.02, 74, 32, 0.6, 1.1, hard);
-      trembles(b, [[TIGHT[4], 0], [2.5, 0.8], [3, 0.5], [3.7, 0]], 46, g);
-      grind(b, [[TIGHT[4], 43], [2.9, 38]], [[TIGHT[4], 0], [2.35, 0.5], [2.9, 0]], g);
+      yields(b, last, last + 0.7, [[0, 96], [0.45, 148], [0.7, 122]], 1, g);
+      thud(b, last + 0.02, 74, 32, 0.6, 1.1, hard);
+      trembles(b, [[last, 0], [last + 0.3, 0.8], [last + 0.8, 0.5], [last + 1.5, 0]], 46, g);
+      grind(b, [[last, 43], [last + 0.7, 38]], [[last, 0], [last + 0.15, 0.5], [last + 0.7, 0]], g);
     },
   },
   /** Nobody holds it, and it winds: four teeth of the drum, one length over it, and all of her is dragged along. It stops as it began, all at once. */
