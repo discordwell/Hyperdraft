@@ -24,7 +24,7 @@ export type Printed = { readonly title: string; /** Behind it, as large as the n
 /**
  * The size a title stands at on a face, on one line and with its pluses behind it: the largest of its steps that holds it,
  * and the smallest where none does, as the shell's own card sets it. Regression (2026-12-24): it threw there, and a hand of
- * sixteen with "Read the Stones+++" in it took The King's fight down, and the saved run with it at every reload.
+ * fifteen with "Read the Stones+++" in it took The King's fight down, and the saved run with it at every reload.
  */
 export function titleOn({ title, plus = "", rarity }: Pick<Printed, "title" | "plus" | "rarity">, { w, h }: Size, reads: Pick<Reads, "name"> = readsAt(w, h)): NameStep {
   const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w) - ems(plus, "names", TRACK) * reads.name;
