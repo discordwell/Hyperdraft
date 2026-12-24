@@ -72,6 +72,8 @@ export type EndOffer = {
   readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
+  /** The Hype holding takes before any health (Crowd Barrier), and the Hype the hits after this end give him (Reaction Shot), a move hidden from him left out. */
+  readonly hype: { readonly pays: number; readonly gets: number };
   /**
    * What this end takes from his health, as the one number its control says (main's fresh player, 2026-12-22): a held
    * door's price (`takes`), what gets past the bars and his Block (`hits.afterBlock`) and the forfeit of a dare it loses.
@@ -219,7 +221,7 @@ export type PlayPreview = {
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
   readonly kept: readonly number[];
-  /** Of a card that takes a dare: the ends that would then lose it, as each would be once it lies there. Absent where none does. */
+  /** Of a card that takes a dare, the ends that would then lose it; of one that has the end pay or give Hype, those that would: each as it would be once the card lies there. Absent where none does. */
   readonly ends?: readonly EndOffer[];
   /** `CageTurn.doors` after the play. */
   readonly doors: DoorsDo | null;
@@ -670,7 +672,7 @@ export const ZONE = {
 export const WHERE = { card: (uid: number) => `card:${uid}`, thing: (uid: number) => `thing:${uid}` } as const;
 export type ThingWhere = "loose" | "cage" | "shut";
 
-/** Drop targets (`data-drop`): each loose thing a play may aim at, by its figure id. A thing in the cage is no target (2.4). */
+/** Drop targets (`data-drop`): each thing a play may aim at, by its figure id (fight.tsx `takesDrop`). */
 export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" } as const;
 
 /**
@@ -1087,7 +1089,7 @@ export type ThingLineProps = {
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those that lose the dare the card in the air takes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; /** Those the card in the air changes, as they would then be (`PlayPreview.ends`). */ readonly then?: readonly EndOffer[]; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit?: boolean; /** Whom what the end costs waits for (quiet.ts). */ readonly waits?: Awaited; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the turn's Loud on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };

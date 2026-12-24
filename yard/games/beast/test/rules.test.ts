@@ -55,7 +55,6 @@ const F = {
   bigReveal: { ops: [["reveal", 3]], loud: 0 },
   coolDown: { ops: [["cooldown", 3]], loud: 0 },
   unboxing: { aimed: true, ops: [["scare", 6], ["scareByHype", 3]], loud: 1 },
-  crowdBarrier: { ops: [["bars", 6], ["barsByHype", 2]], loud: 1 },
   airHorn: { ops: [["scareLoose", 3], ["scareByNoise", 4]], loud: 0 },
 } as const satisfies Readonly<Record<string, TestFace>>;
 
@@ -236,13 +235,10 @@ function promise17(apply: ApplyFn): void {
   const cool = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(cool, F.coolDown, null, apply);
   expect([cool.s.hype, cool.hero.block]).toEqual([0, 18]);
-  // At Hype 0 Worth the Hype frightens 6 (and its Loud 1), and Crowd Barrier puts up 6 bars.
+  // At Hype 0 Worth the Hype frightens 6 (and its Loud 1).
   const unbox = fakeRoom([BIG, BIG]);
   playFace(unbox, F.unboxing, 1, apply);
   expect([unbox.fright(1), unbox.fright(2)]).toEqual([6 + 1, 1]);
-  const barrier = fakeRoom([BIG]);
-  playFace(barrier, F.crowdBarrier, null, apply);
-  expect(barrier.s.bars).toBe(6);
   // Echo after four Surprise! and the kept Hello, Everybody! counts all five: Loud 6 (2026-12-24). After Scream in the Dark, 5.
   const horn = fakeRoom([BIG, BIG]);
   for (let i = 0; i < 4; i++) playFace(horn, F.surprise, 1, apply);
@@ -762,11 +758,11 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     applyCardEv(r.s, r.port, "hypeByPanic", 100, null, r.ctx);
     expect([r.s.hype, r.s.panic]).toEqual([8 + 3 + 2, {}]);
     applyCardEv(r.s, r.port, "dared", 0, null, r.ctx);
-    expect([r.s.dares, r.s.hype]).toEqual([1, 13 + T.pleaser]);
+    expect([r.s.dares, r.s.hype]).toEqual([1, 8 + T.pleaser]);
     const h = r.s.hype;
     applyCardEv(r.s, r.port, "reveal", 3, null, r.ctx);
     expect(r.s.hype).toBe(h - Math.floor(h / 2));
-    expect(r.fright(3)).toBe(3 * Math.floor(h / 2));
+    expect(r.fright(1)).toBe(3 * Math.floor(h / 2));
   });
 
   it("promise 15, the rules' half: an aimed card finds a hider and its Loud alone does not", () => {

@@ -390,8 +390,8 @@ export const PROOFS: Proofs = {
   // ---- the words ----------------------------------------------------------------------------------------------------------
   "hype-spent": {
     says: "fact",
-    shows: "With 4 Hype, Worth the Hype and Crowd Barrier leave the 4, and The Big Reveal, Cool Down and Premiere Night each leave none. With Confetti Cannon each of the three leaves 2. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
-    plays: (
+    shows: "With 4 Hype, Worth the Hype leaves the 4, and so does Crowd Barrier as it is played: with the door held 3 bars short at 6 Hype it leaves 3. The Big Reveal, Cool Down and Premiere Night each leave none. With Confetti Cannon each of the three leaves 2. No other card says it spends Hype, and each of them, played at 4 Hype, leaves 4 or more.",
+    plays: [...(
       [
         ["unboxing", "Big", 4],
         ["crowd_barrier", null, 4],
@@ -402,7 +402,9 @@ export const PROOFS: Proofs = {
         ["cool_down", null, 2, ["confetti"]],
         ["premiere", "Big", 2, ["confetti"]],
       ] as readonly (readonly [KindKey, string | null, number, (readonly TrophyKey[])?])[]
-    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(2)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
+    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Man", "hype_man"), c("Card", card), DUCK, ...S(2)], { relics }), script: [play("Man"), now(hype(4)), play("Card", on), now(hype(left))] })),
+      { setup: CHAIRS([c("Man", "hype_man"), c("Barrier", "crowd_barrier"), DUCK, ...S(2)]), script: [play("Man"), play("Surprise1", "C1"), play("Barrier"), now(hype(6), push(3), bars(0)), end("hold"), now(cells(1), hype(3))] },
+    ],
     run: () => {
       const spend = Object.values(game.content.cards).filter((x) => /spend/i.test(cardTextAt({ game, combat: null }, x, 0)));
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS)].sort());

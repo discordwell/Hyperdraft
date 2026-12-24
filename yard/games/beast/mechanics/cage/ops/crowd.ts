@@ -402,7 +402,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
  * of half its nerve comes in on the next hand. Every one is the probe's fight's, none a win rate's. `answers`: the share of
  * decks with a card down that answers a run-in.
  */
-const FIGHT = { loose: 1.5, hit: 5, perHype: 3, drawn: 0.5, reader: 0.5, doors: 2, doorsOfTwo: 0.35, holds: 0.5, short: 3, later: 0.5 } as const;
+const FIGHT = { loose: 1.5, hit: 5, perHype: 3, drawn: 0.5, reader: 0.5, doors: 2, doorsOfTwo: 0.35, holds: 0.5, short: 3, later: 0.5, answers: 0.3 } as const;
 /** A cell's mean heads, and the things a fight runs in (doors times heads). */
 const CELL = 1 + FIGHT.doorsOfTwo;
 const RUNNERS = FIGHT.doors * CELL;

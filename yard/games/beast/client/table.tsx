@@ -1627,7 +1627,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   reveal: { glyph: "scare", per: "hype" },
   rattle: { glyph: "scare", bare: true },
   bars: { glyph: "bars" },
-  barsByHype: { glyph: "bars", per: "hype" },
   barsByNoise: { glyph: "bars", per: "noise" },
   barsByPush: { glyph: "bars", bare: true },
   barsByClasses: { glyph: "bars" },

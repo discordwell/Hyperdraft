@@ -165,7 +165,6 @@ describe("a card's words, read from its operations", () => {
 
   it("a reader with a floor reads as one clause: the floor, and so much more for each point of what it reads", () => {
     expect(textAt("unboxing", 0)).toBe(`Frighten a thing ${num("unboxing", 0, "scare") + faceOf("unboxing", 0).loud}, +${num("unboxing", 0, "scareByHype")} for each Hype. ${loudSaid(faceOf("unboxing", 0).loud)}`);
-    expect(textAt("crowd_barrier", 1)).toBe(`Put up ${num("crowd_barrier", 1, "bars")} bars, +${num("crowd_barrier", 1, "barsByHype")} for each Hype. ${loudSaid(faceOf("crowd_barrier", 1).loud)}`);
     // A3 r1 (synthesis 9.6): Echo and Wall of Sound stay in hand, and say so before their Loud.
     expect(textAt("air_horn", 0)).toBe(`Frighten every loose thing ${num("air_horn", 0, "scareLoose")}, +${num("air_horn", 0, "scareByNoise")} for each Loud this turn. Stays until played. Quiet.`);
     expect(textAt("wall_of_sound", 0)).toBe(`Put up ${num("wall_of_sound", 0, "bars")} bars, +${num("wall_of_sound", 0, "barsByNoise")} for each Loud this turn. Stays until played. Quiet.`);

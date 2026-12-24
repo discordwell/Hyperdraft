@@ -113,6 +113,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     name: spokenName(o, key),
     does,
     takes,
+    hype: hypeAt(game, state, payload),
     costs: Math.max(0, p.lost),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
@@ -170,15 +171,19 @@ function faceIn(game: Game, state: GameState, card: number): CardFace | null {
   return def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
 }
 
+/** The words that have an end of the turn pay or give Hype (mechanics/cage/ops/show.ts). */
+const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]);
+
 /**
- * The ends that lose the dare a card takes, once it lies there (`PlayPreview.ends`): what they cost stood under END TURN
- * only when the card was down and could not be taken back (a first-time player lost 7 health so, 2026-12-24).
+ * The ends a card changes once it lies there (`PlayPreview.ends`): those that lose the dare it takes, for what they cost
+ * stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
+ * 2026-12-24); and those that pay or give Hype by it.
  */
 function losesDare(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
   if (faceIn(game, state, card)?.effect.some((op) => op.op === "mech" && op.id === DARE) !== true) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
-  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => e.dare.lost.length > 0);
+  const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => e.dare.lost.length > 0 || e.hype.pays + e.hype.gets > 0);
   return ends.length === 0 ? {} : { ends };
 }
 
@@ -379,7 +384,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     out[l.key as string] = {
       ...numbersOf(r.state, cage, next),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
-      ...losesDare(game, state, l.action.card, r),
+      ...endsChanged(game, state, l.action.card, r),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),

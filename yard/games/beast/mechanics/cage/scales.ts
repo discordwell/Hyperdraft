@@ -3,7 +3,7 @@
 // game's scalers and `mechanic.scales-said` holds each against the card's words by `plan.scalesSaid`. Owned by the T4
 // unit "words": the signature is the architect's.
 //
-// By card word: `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
+// By card word: `scareByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
 // `scareByNoise`, `barsByNoise`: "this turn's Loud". `amp`: "loud cards of 3 or more". `double`, `rattle`,
 // `blockByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
 // the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
@@ -19,7 +19,6 @@ import { poolGrows } from "./ops/index.ts";
 /** What each cage word that grows reads, by word; a word not here grows with nothing. */
 export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   scareByHype: "your Hype",
-  barsByHype: "your Hype",
   reveal: "your Hype",
   cooldown: "your Hype",
   megaphone: "your Hype",

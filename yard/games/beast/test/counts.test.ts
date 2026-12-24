@@ -279,6 +279,9 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("hype", "turn", held, endTurn(held, "press").state);
     const bursting = edit(hype, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     step1("hype", "turn", bursting, endTurn(endTurn(bursting, "press").state, "press").state);
+    // Crowd Barrier's, over a door held short.
+    const barred = playOf(edit(handOf(fightOf("moths", [...deck, "crowd_barrier"]), ["crowd_barrier"]), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.hype = 4))), "crowd_barrier");
+    step1("hype", "turn", barred, endTurn(barred, "hold").state);
     // Cornered: a burst raises it on the thing that got out; a later turn's end leaves it.
     const corner = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     const out = endTurn(corner, "press").state;

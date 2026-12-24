@@ -57,7 +57,10 @@ describe("Hype's words", () => {
     const kinds = new Set(words.flatMap((w) => [...(w.makes ?? []), ...(w.later ?? [])].filter((t) => t !== T.panic && t !== T.hype)));
     expect([...kinds].sort()).toEqual([T.block, T.fright].sort());
     const row = terms.terms.find((t) => t.id === T.hype)!;
-    for (const k of [...kinds, "draw"]) expect(row.short, k).toMatch(said[k]!);
+    for (const k of kinds) expect(row.short, k).toMatch(said[k]!);
+    // Crowd Barrier's, which makes nothing of it: the door is held with it.
+    expect(words.some((w) => w.makes === undefined && w.later === undefined)).toBe(true);
+    expect(row.short).toMatch(/holds the door/);
   });
 });
 

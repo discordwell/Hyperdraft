@@ -167,7 +167,7 @@ export const spendWords = (said: Said): string => (said.held.has("confetti") ? "
 
 /** What a card that reads a count reads it times under the run's trophies: Second Camera's Hype, Everything Must Go's cards used up. */
 function readTimes(ev: string, said: Said): number {
-  if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "barsByHype" || ev === "reveal" || ev === "cooldown" || ev === "premiere")) return TROPHY_NUMBERS.second_camera.times;
+  if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "reveal" || ev === "cooldown" || ev === "premiere")) return TROPHY_NUMBERS.second_camera.times;
   if (said.held.has("must_go") && (ev === "barsByUsed" || ev === "scareByUsed" || ev === "blockByUsed")) return GIVEAWAY_TROPHIES.must_go.times;
   return 1;
 }
@@ -253,8 +253,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       // TT-0.1 (A3 r1): "this turn" read as though it doubled what landed before it; it counts from the card on. B3, and
       // the cards round (2026-12-22): copies of it and of Make Some Noise! add, so both say "once more".
       return `for the rest of this turn, every Loud lands ${moreTimes(k)}`;
-    case "barsByHype":
-      return `put up ${q(barsNoun)} for each Hype`;
     case "reveal":
       return `${spendWords(said)}: frighten every loose thing ${num} for each`;
     case "cooldown":
@@ -305,7 +303,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
  */
 const MORE: Readonly<Record<string, { readonly floor: string; readonly each: string }>> = {
   scareByHype: { floor: "scare", each: "for each Hype" },
-  barsByHype: { floor: "bars", each: "for each Hype" },
   scareByNoise: { floor: "scareLoose", each: "for each Loud this turn" },
   barsByNoise: { floor: "bars", each: "for each Loud this turn" },
   // A3 r1 (the fixer's F2): the probe's readers' floors, said with their readers.
@@ -911,7 +908,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // 2026-12-22: the rule named O-5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
   // names nothing met after Act 1.
   { id: "cage.count", text: "Some things hit harder with each move they make, even one a prize takes. Others count only what their own words say." },
-  { id: "cage.hype", text: "Hype stays from turn to turn, and falls only when a card spends it. Only the cards and trophies that name it use it." },
+  { id: "cage.hype", text: "Hype stays from turn to turn, and falls only when a card spends it or you hold the door with it. Only the cards and trophies that name it use it." },
   { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it will hit for, and its words say when: next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
@@ -1200,7 +1197,7 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 
 /** What ending the turn does now, as the screen and the control say it (2.5, 2.6; promise 10). */
 export type DoorForecast = {
-  /** Things in the cage as the turn ends: nothing runs in at the turn's end (promise 9). */
+  /** Things in the cage as the door judges it: what runs in as his turn ends is among them (foes/forecast.ts). */
   readonly heads: number;
   /** Bars short of the push (0: they hold). */
   readonly short: number;
@@ -1210,6 +1207,8 @@ export type DoorForecast = {
   readonly stays?: { readonly uid: number; readonly hits: number };
   /** `hold`: the health it costs, or null where it is not offered. */
   readonly hold: number | null;
+  /** The Hype it takes first, before any of that health (Crowd Barrier; 2026-12-24); absent where it takes none. */
+  readonly hype?: number;
   /** A short cage's hold that is not offered because its price would end the run: that price, else null (T5 r7, F5). */
   readonly holdOff: number | null;
   /** A short cage's hold is not offered because everything in it would get out as the door shuts (cage/foes; 2026-12-22); absent otherwise. */
@@ -1235,6 +1234,7 @@ export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorFo
   const heads = press === "shut" ? inside - slips.length : inside;
   const off = holdRefused(s, port, ctx);
   const hold = off === null ? holdPrice(s, port, ctx) : null;
+  const hype = hold === null ? 0 : hypeHeld(s, port, ctx).hype;
   const holdOff = off === "would-end-run" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const pull = pullOf(s, port, ctx);
@@ -1286,9 +1286,12 @@ export function panicNow(es: EncSim): number {
   return stateOf(es) === null ? 0 : panicIn(stateOf(atTheDoor(es))!);
 }
 
+/** What holding the door takes, his Hype first (`DoorForecast.hype`): "take 4", "pay 3 Hype", "pay 3 Hype, take 4". */
+const holdTakes = (f: Pick<DoorForecast, "hold" | "hype">): string => (f.hype === undefined ? `take ${f.hold}` : `pay ${f.hype} Hype${f.hold === 0 ? "" : `, take ${f.hold}`}`);
+
 /** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */
 export function doorName(payload: DoorPayload | string, f: DoorForecast | null): string {
-  if (payload === "hold") return f === null || f.hold === null ? "End turn: hold the door" : `End turn: hold the door (take ${f.hold})`;
+  if (payload === "hold") return f === null || f.hold === null ? "End turn: hold the door" : `End turn: hold the door (${holdTakes(f)})`;
   if (f === null || f.press === "none") return "End turn";
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
   if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
@@ -1548,7 +1551,7 @@ export type CageView = {
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the turn's Loud, shown while one is in his hand (2.9). */
 // A3 r1's integrator: Premiere Night reads it too, and Bodyguards hears it come.
-const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype", "premiere", "hypeBlock"]);
+const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "reveal", "cooldown", "megaphone", "premiere", "hypeBlock", "hypeHolds"]);
 /** Whether Hype is on the screen: a card in the deck reads it, or Teleprompter does (2026-12-23: it drew by a Hype no screen showed). */
 const hypeShown = (deck: ReadonlySet<string>, held: Trophies): boolean => held.teleprompter || [...HYPE_EVS].some((e) => deck.has(e));
 
@@ -1864,7 +1867,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Doorstop`;
     // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`) but those a card keeps.
     const slips = nameList(v.things.filter((x) => v.door.slips?.includes(x.uid) === true).map((x) => x.name));
-    const held = `hold the door (take ${v.door.hold}${key})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
+    const held = `hold the door (${holdTakes(v.door)}${v.door.hold === 0 ? "" : key})${v.door.heads === 0 && stays !== undefined ? ", and every bar breaks" : takes(up - (v.door.leaves ?? 0))}${slips === "" ? "" : `, but ${slips} ${v.door.slips!.length === 1 ? "slips" : "slip"} out of it`}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.better !== undefined) lines.push("  The next Surprise!, Put Up Bars, Duck or Hello, Everybody! you play is made better.");

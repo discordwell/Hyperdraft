@@ -133,7 +133,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   amp: NONE,
   megaphone: { later: [T.fright], reads: [T.hype] },
   louder: NONE,
-  barsByHype: { makes: [T.bars], reads: [T.hype] },
   reveal: scare(T.hype),
   cooldown: { makes: [T.block], reads: [T.hype] },
   doubleHype: { makes: [T.hype], reads: [T.hype] },
@@ -799,8 +798,8 @@ export const terms: GameTerms = {
       forms: ["Hype"],
       // Regression (a fresh player on Hard, 2026-12-22, shot 0042): it said only that the cards that say Hype use it, and not
       // for what. What it buys is every kind of card that reads it (test/wiki-parts.test.ts holds the four to the pack).
-      short: "The more you have, the more Fright, bars, Block or cards some cards give you. It stays from turn to turn.",
-      page: ["It falls only when a card spends it."],
+      short: "The more you have, the more Fright or Block some cards give you, and with one card it holds the door for you. It stays from turn to turn.",
+      page: ["It falls only when a card spends it, or when you hold the door with it."],
       rules: ["cage.hype"],
     }),
     row({

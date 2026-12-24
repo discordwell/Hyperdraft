@@ -112,7 +112,6 @@ const ROWS: readonly Row[] = [
   // The Show.
   { card: "thumbnail", from: { hype: 5 }, plain: { him: 6 + 1, camera: 1, hype: 5 + 1 }, better: { him: 6 + 1, camera: 2, hype: 5 + 2 } },
   { card: "unboxing", from: { hype: 5 }, plain: { him: 6 + 3 * 5 + 1 }, better: { him: 6 + 4 * 5 + 1 } },
-  { card: "crowd_barrier", from: { hype: 5 }, plain: { bars: 6 + 2 * 5, him: 1 }, better: { bars: 6 + 3 * 5, him: 1 } },
   { card: "cool_down", from: { hype: 5 }, plain: { block: 5 + 3 * 5, hype: 0 }, better: { block: 5 + 4 * 5, hype: 0 } },
   // Half again of 4 + 3, rounded down.
   { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 0, hype: 4 + 7, panic: 0 }, better: { block: 0, hype: 4 + 10, panic: 0 } },

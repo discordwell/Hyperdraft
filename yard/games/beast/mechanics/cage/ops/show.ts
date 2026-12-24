@@ -312,9 +312,10 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
  * Hype at the best reader's Fright (Worth the Hype's 3) in the half of hands that draw it and the half of decks that hold
  * one; the cards of a hand after this one that carry a Loud (the starter's six of ten, four cards after it); the loose
  * things a card meets and the things in the cage; a fight's turns and those left after a power goes down; the hits a turn
- * brings; a card drawn (the starter's Surprise!); the Hype a Show card gives, and the cards a turn that give it.
+ * brings; a card drawn (the starter's Surprise!); the Hype a Show card gives, and the cards a turn that give it; how many hits
+ * reach him in a turn; the bars a door is short, and the share of turns he holds one.
  */
-const F = { perHype: 3, drawn: 0.5, reader: 0.5, reach: 2.4, loose: 1.5, caged: 0.5, turns: 3, turnsAfter: 2, hits: 7.5, card: 5, given: 3, givers: 1.5 } as const;
+const F = { perHype: 3, drawn: 0.5, reader: 0.5, reach: 2.4, loose: 1.5, caged: 0.5, turns: 3, turnsAfter: 2, hits: 7.5, card: 5, given: 3, givers: 1.5, hitsOn: 2, short: 3, holds: 0.5 } as const;
 
 /** n Hype, in health. */
 const hype = (n: number): number => n * F.perHype * FOE_HP * F.drawn * F.reader;
@@ -497,6 +498,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeLoud: "Hype a card gives",
   trend: "each Trending before it",
   premiere: "your Hype",
+  hypeHolds: "your Hype",
 };
 
 export const show: Family = {
@@ -520,7 +522,7 @@ export const show: Family = {
     const down = (ev: PoolCardEv, n = 0): string[] => (n > 0 ? [say(ev, n)] : []);
     // Each Bodyguards down is its own line: as much Block, and the more of its better faces.
     const front = Array.from({ length: st.front }, (_, i) => say("hypeBlock", i === 0 ? (st.frontMore ?? 0) : 0));
-    return { fight: [...down("hypeTurn", st.turn), ...down("stream", st.stream), ...front, ...down("hypeMore", st.more), ...down("hypeLoud", st.fan)], turn: [] };
+    return { fight: [...down("hypeTurn", st.turn), ...down("stream", st.stream), ...front, ...down("hypeMore", st.more), ...down("hypeLoud", st.fan)], turn: [...down("hypeByHits", st.shots), ...down("hypeHolds", st.holds)] };
   },
   // What a point of Hype is worth to a word that reads it (value.ts `hypeRate`): Premiere Night's Fright on one thing.
   hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : 0),

@@ -28,7 +28,8 @@ export const SHOW_KINDS = {
   // 2026-12-24: its Block for each Hype went, a third thing on a common card.
   thumbnail: { name: "Thumbnail Face", group: "show", route: "show", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 6), c("onCamera", 1)), upgraded: face(1, c("scare", 6), c("onCamera", 2)) },
   unboxing: { name: "Worth the Hype", group: "show", route: "show", role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("scare", 6), c("scareByHype", 3)), upgraded: face(1, c("scare", 6), c("scareByHype", 4)) },
-  crowd_barrier: { name: "Crowd Barrier", group: "show", route: "show", role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("bars", 6), c("barsByHype", 2)), upgraded: face(1, c("bars", 6), c("barsByHype", 3)) },
+  // 2026-12-24: it put up 6 bars and 2 [3] more for each Hype. It spends only what is missing at the door.
+  crowd_barrier: { name: "Crowd Barrier", group: "show", route: "show", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("hypeHolds", 1)), upgraded: face(0, c("hypeHolds", 2)) },
   // A3 r1 (synthesis 5.4, d2 193; the fixer's F2): a converter with a floor of Block, so drawn with no Hype it still guards.
   cool_down: { name: "Cool Down", group: "show", route: "show", role: "converter", aimed: false, rarity: "uncommon", base: face(0, block(5), c("cooldown", 3)), upgraded: face(0, block(5), c("cooldown", 4)) },
   // A3 r1 (synthesis 5.4, d1 121): a floor of Hype, then the cage's panic as Hype.

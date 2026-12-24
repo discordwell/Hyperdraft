@@ -201,10 +201,10 @@ export function cageCounts(): readonly CountDef[] {
       // As the plate shows it (words.ts `cageView`): 0 while it is not drawn.
       read: (es, s) => shown(es, stateOf(s)).hype ?? 0,
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
-      // A3 r2 (TT-9): Trending draws with it, and Teleprompter, a trophy, reads it.
-      says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
-      // Spent only by The Big Reveal and Cool Down. Taken away, Worth the Hype, The Big Reveal and Star Power frighten less.
-      claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
+      // A3 r2 (TT-9): Teleprompter, a trophy, draws with it. 2026-12-24: Crowd Barrier holds the door with it.
+      says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, Block or cards, or hold the door with it.",
+      // Spent by The Big Reveal, Cool Down and Premiere Night, and at a held door under Crowd Barrier. Taken away, Worth the Hype, The Big Reveal and Star Power frighten less.
+      claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },
     {

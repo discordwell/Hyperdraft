@@ -202,9 +202,16 @@ export function short(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return Math.max(0, cagePush(s, port, ctx) - barsCounting(s, port, ctx));
 }
 
-/** The health holding the door costs now (2.6): the door's price a bar short, Doorstop's where he holds it. */
+/** The Hype that holding the door takes now before his health pays for any of it (Crowd Barrier; 2026-12-24), and the bars it holds. */
+export function hypeHeld(s: CageState, port: CagePort, ctx: RuleCtx): { readonly hype: number; readonly bars: number } {
+  const [bars, each] = [short(s, port, ctx), s.fam?.show?.holds ?? 0];
+  const hype = each === 0 ? 0 : Math.min(s.hype, Math.ceil(bars / each));
+  return { hype, bars: Math.min(bars, hype * each) };
+}
+
+/** The health holding the door costs now (2.6): the door's price a bar short that no Hype holds, Doorstop's where he holds it. */
 export function holdPrice(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  const bars = short(s, port, ctx);
+  const bars = short(s, port, ctx) - hypeHeld(s, port, ctx).bars;
   const price = bars * (ctx.r.spare_key ? ctx.t.spareKey : ctx.t.doorPrice);
   return acts("holdPrice") ? at.holdPrice({ s, ctx, short: bars }, price) : price;
 }
@@ -851,7 +858,7 @@ function draw(s: CageState, port: CagePort, ctx: RuleCtx, n: number, deal = fals
 /**
  * Spend his Hype (The Big Reveal, Cool Down): returns the Hype spent, which is what the card reads ("for each Hype
  * spent"; promise 17, a converter spends what it reads). Confetti Cannon spends half, rounded down, and keeps the rest
- * for the readers that do not spend it (Worth the Hype, Crowd Barrier, Star Power) and for Go Viral. T5 r5 triage F7: the
+ * for the readers that do not spend it (Worth the Hype, Star Power) and for Go Viral. T5 r5 triage F7: the
  * card read all of it while spending half, so Cool Down under Confetti gave 33 Block for 5 Hype spent, a cash-in that
  * kept half its fuel (LN139, LN141).
  */
@@ -1132,9 +1139,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // B3: the times more each Loud number counts this turn, every copy's added.
       s.louder += n;
       port.emit("louder", n);
-      return;
-    case "barsByHype":
-      addBars(s, port, ctx, n * hypeRead(s, ctx));
       return;
     case "reveal":
       frightenLoose(s, port, ctx, n * spendHype(s, port, ctx));

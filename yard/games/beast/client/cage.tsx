@@ -256,6 +256,9 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
   );
 }
 
+/** A held door's price in words, his Hype before his health: "3 Hype", "3 Hype and 4 health". */
+const priceSaid = (hype: number, health: number): string => [...(hype > 0 ? [`${hype} Hype`] : []), ...(health > 0 || hype === 0 ? [`${health} health`] : [])].join(" and ");
+
 const ghostOf = (now: number, then: number | null | undefined): number | null => (then === undefined || then === null || then === now ? null : then);
 
 // ---- the cage's plate (T3-cage-screen (1)) ------------------------------------------------------------------------------------
@@ -273,7 +276,7 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
   const freed = burstClause(d.heads, wanedSaid(cage));
   const burst = comes === null ? freed : d.heads === 0 ? comes : `${freed}, and ${comes}`;
   if (d.hold === null) return `As your turn ends, ${burst}. Holding the door would cost the last of your health.`;
-  return `As your turn ends, hold the door for ${d.hold} health, or ${burst}.`;
+  return `As your turn ends, hold the door for ${priceSaid(d.hype ?? 0, d.hold)}, or ${burst}.`;
 }
 
 /** How many bars the card held would put up, in its own play. */
@@ -1048,11 +1051,11 @@ const thenWho = (o: Pick<EndOffer, "does" | "caught">): string => (o.does === "s
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHold: string | null = null): string {
   const out: string[] = [];
   if (o.does === "none") out.push(...(o.barsLeft > 0 ? ["Nothing is in your cage, so its bars stay up."] : []));
-  else if (o.does === "holds") out.push(o.payload === "hold" ? `You lose ${o.takes} health, and ${heldIn(o)}` : heldIn(o));
+  else if (o.does === "holds") out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${heldIn(o)}` : heldIn(o));
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
     const shuts = o.clears ? line : `${title}.${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
-    out.push(o.payload === "hold" ? `You lose ${o.takes} health, and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
+    out.push(o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
   } else {
     out.push(...burstSaid(andHits(o), held.waned));
   }
@@ -1102,10 +1105,10 @@ export const mayBeMore = (o: Pick<EndOffer, "clears" | "hits">): boolean => o.hi
 /** What stops an end's hits whole, by its sign, where the end then takes nothing: the bars, or his Block. */
 export const stoppedBy = (o: EndOffer): "bars" | "block" | null => (o.clears || o.costs > 0 || o.hits.total === 0 || mayBeMore(o) ? null : o.hits.bars === o.hits.total ? "bars" : "block");
 
-/** The ends that lose the dare a card in the air takes (`PlayPreview.ends`), where every play of it says the same. */
-export function daresLost(plays: readonly (PlayPreview | null)[]): readonly EndOffer[] {
+/** The ends a card in the air changes (`PlayPreview.ends`), where every play of it says the same. */
+export function endsAir(plays: readonly (PlayPreview | null)[]): readonly EndOffer[] {
   const [first, ...rest] = plays.map((p) => p?.ends ?? []);
-  return (first ?? []).filter((o) => rest.every((ends) => ends.some((x) => x.payload === o.payload && x.costs === o.costs)));
+  return (first ?? []).filter((o) => rest.every((ends) => ends.some((x) => x.payload === o.payload && x.costs === o.costs && x.hype.pays === o.hype.pays && x.hype.gets === o.hype.gets)));
 }
 
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
@@ -1121,6 +1124,9 @@ function doorSaid(o: EndOffer): string {
   return `The door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}${slips}.`;
 }
 
+/** What a held door takes, for its price's own words. */
+const doorTakes = (o: Pick<EndOffer, "takes" | "hype">): string => (o.hype.pays === 0 ? `${o.takes}, past your Block` : o.takes === 0 ? `${o.hype.pays} Hype` : `${priceSaid(o.hype.pays, o.takes)}, past your Block`);
+
 /**
  * The words behind an end's price: the number, then what it is made of, and what the sign beside it stands for.
  * Regression (a fresh player on Hard, 2026-12-23): under END TURN stood a burst door with a 1 beside the health lost, and
@@ -1131,7 +1137,7 @@ export function costTip(o: EndOffer): TipWords {
   const stop = stoppedBy(o);
   const title = stop !== null ? (stop === "bars" ? "The bars stop every hit" : "Your Block stops every hit") : o.costs === 0 ? `${what} may take health` : `${what} takes ${o.costs} health${mayBeMore(o) ? " or more" : ""}`;
   const does = doorSaid(o);
-  const door = o.payload !== "hold" ? [does].filter((x) => x !== "") : [does.startsWith("The door ") ? `The door takes ${o.takes}, past your Block, and ${does.slice("The door ".length)}` : `The door takes ${o.takes}, past your Block.`];
+  const door = o.payload !== "hold" ? [does].filter((x) => x !== "") : [does.startsWith("The door ") ? `The door takes ${doorTakes(o)}, and ${does.slice("The door ".length)}` : `The door takes ${doorTakes(o)}.`];
   const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsSaid(o, door.length === 0 ? "When the turn ends, they" : thenWho(o))];
   return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] })].join("\n") };
 }
@@ -1174,11 +1180,11 @@ function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readon
  * can be weighed. Nothing where it costs nothing; the sign of what stops the hits where they are stopped whole; a mark of
  * its own where it takes the last of his health. Regression (a fresh player, three times, 2026-12-22): under END TURN
  * "12" and "✚−8" stood side by side, and whether the turn cost 12, 8 or 20 was not plain, beside HOLD DOOR's "✚−10".
- * `then`: the same end once the card in the air has taken a dare it loses, whose cost stands in its place.
+ * `then`: the same end as the card in the air leaves it (`endsAir`), whose cost stands in its place.
  */
 function CostUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
-  if (props.then !== undefined) return <EndCosts o={props.then} said={costTip(props.then)} then />;
-  const o = props.o;
+  const o = props.then ?? props.o;
+  if (props.then !== undefined && pricedEnd(o)) return <EndCosts o={o} said={costTip(o)} then />;
   const stop = stoppedBy(o);
   const tip = costTip(o);
   if (stop !== null) return <Count glyph={stop} size={15} n={null} attrs={{ "data-stops-hits": o.payload }} tip={tip} />;
@@ -1189,6 +1195,20 @@ function CostUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
       <EndCosts o={o} said={tip} />
     </Claimed>
   );
+}
+
+/** What an end does to his Hype, by its sign (`EndOffer.hype`): what the held door takes of it, and what the hits give. As it would be with the card in the air, where that changes it. */
+function HypeUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
+  const o = props.then ?? props.o;
+  const air = props.then === undefined ? {} : { "data-preview": "" };
+  const { pays, gets } = o.hype;
+  const count = (
+    <>
+      {pays > 0 && <Count glyph="hype" size={15} prefix="−" n={pays} attrs={{ "data-end-pays": o.payload, ...air }} tip={{ title: `Holding the door takes ${pays} Hype`, line: "Crowd Barrier: your Hype pays first, and your health only for the rest." }} />}
+      {gets > 0 && <Count glyph="hype" size={15} prefix="+" n={gets} attrs={{ "data-end-gets": o.payload, ...air }} tip={{ title: `The hits give you ${gets} Hype`, line: "Reaction Shot: each hit on you gives Hype, blocked or not." }} />}
+    </>
+  );
+  return props.then === undefined || pays + gets === 0 ? count : <span style={IN_THE_AIR}>{count}</span>;
 }
 
 /** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). */
@@ -1237,7 +1257,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or what it costs. */
-export const underShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0) || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
+export const underShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.breaks > 0 : o.does !== "none" || o.hits.bars > 0) || pricedEnd(o) || stoppedBy(o) !== null || o.hype.pays + o.hype.gets > 0 || o.sinks !== undefined;
 
 /**
  * What an end does, under its own key and in that key's column, with no frame, for it is read.
@@ -1492,6 +1512,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | un
         <DoorUnder o={o} held={props.held} />
         <DoorsUnder o={o} />
         <CostUnder o={o} then={props.then} />
+        <HypeUnder o={o} then={props.then} />
         {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
       </EndUnder>
     </div>
@@ -1514,6 +1535,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
       <EndUnder o={o} waits={waits}>
         <Claimed claims={endClaims(o)}>
           <CostUnder o={o} then={props.then} />
+          <HypeUnder o={o} then={props.then} />
         </Claimed>
       </EndUnder>
     </div>
@@ -1555,15 +1577,8 @@ export function CageCounts(props: CageCountsProps) {
   );
 }
 
-/** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
-/**
- * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Worth the Hype, The Big Reveal), bars,
- * Block (Cool Down) and cards drawn (Trending). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
- * left out the cards Trending draws for it.
- */
-export const HYPE_INTO = "Fright, bars, Block or cards drawn";
-
-export const HYPE_UNREAD = `Some cards turn it into ${HYPE_INTO}. You have none yet, and it never falls by itself.`;
+/** What Hype says while no card in the deck reads it: what the cards that read it do with it (Worth the Hype, Cool Down, Crowd Barrier), and that none is held yet. */
+export const HYPE_UNREAD = "Some cards turn it into Fright or Block, or hold the door with it. You have none yet, and it never falls by itself.";
 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage

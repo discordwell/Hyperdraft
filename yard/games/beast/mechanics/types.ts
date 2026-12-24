@@ -284,9 +284,8 @@ export type CardData = {
  *   n or more where n is above 0, counts once more for each copy; Make Some Noise!, B2).
  * - For this turn: `megaphone` (n 0; promise 16), `louder` (every Loud number counts n times more; copies add, with
  *   `amp` too; B3).
- * - Readers of Hype: `barsByHype` (n bars a Hype; Crowd Barrier's reader, its floor a `bars` before it), `reveal`
- *   (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
- *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (Hype + n percent of the panic in the cage, then calm it; Reaction Shot).
+ * - Readers of Hype: `reveal` (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
+ *   `doubleHype` (n 0; Go Viral).
  * - Readers of this turn's Loud (8.2): `scareByNoise` (every loose thing n for each point; Echo),
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
@@ -309,7 +308,7 @@ export type BuiltCardEv =
   | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
   | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm" | "prizeAll"
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
-  | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
+  | "reveal" | "cooldown" | "doubleHype"
   | "scareByNoise" | "barsByNoise"
   | "double" | "rattle" | "blockByBars"
   | "barsByPush" | "drawByHeads" | "barsByClasses"
@@ -319,7 +318,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm", "prizeAll",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
-  "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
+  "reveal", "cooldown", "doubleHype",
   "scareByNoise", "barsByNoise",
   "double", "rattle", "blockByBars",
   "barsByPush", "drawByHeads", "barsByClasses",

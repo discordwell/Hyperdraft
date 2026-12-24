@@ -363,6 +363,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     }), "press").state;
     expect(cageIn(shut).hype).toBe(gain + num("crowd_wild", t, "wild"));
   },
+  // What they do as the turn ends is test/pool/new-cards-3.test.ts's.
   reaction_shot: (t) => {
     const { s, uid } = one("eyes", "reaction_shot", t, inCage([1, 3]));
     const after = play(s, uid).state;
@@ -377,7 +378,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   crowd_barrier: (t) => {
     const { s, uid } = one("eyes", "crowd_barrier", t, (_es, c) => void (c.hype = 3));
     const after = play(s, uid).state;
-    expect([cageIn(after).bars, cageIn(after).hype]).toEqual([num("crowd_barrier", t, "bars") + 3 * num("crowd_barrier", t, "barsByHype"), 3]);
+    expect([cageIn(after).bars, cageIn(after).hype]).toEqual([0, 3]);
   },
   big_reveal: (t) => {
     const { s, uid } = one("eyes", "big_reveal", t, (es, c) => {

@@ -162,7 +162,7 @@
     {
       "id": "cage.hype",
       "by": "cage",
-      "text": "Hype stays from turn to turn, and falls only when a card spends it. Only the cards and trophies that name it use it.",
+      "text": "Hype stays from turn to turn, and falls only when a card spends it or you hold the door with it. Only the cards and trophies that name it use it.",
       "kind": "behaviour",
       "examples": [
         "hype-holds",
