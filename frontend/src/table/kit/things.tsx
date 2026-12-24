@@ -56,7 +56,7 @@ export function Thing({ id, children, ghost = false, label, exact, className = '
       {chosen && <span className="t-chosen"><Tick /></span>}
       {fate?.kind === 'dies' && <span className="t-fate" data-kind="dies"><Skull /></span>}
       {fate?.kind === 'perhaps' && <span className="t-fate" data-kind="perhaps"><Question /></span>}
-      {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && hold?.source !== id && preview?.move.source !== id
+      {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && !fate.from?.endsWith('.hand') && hold?.source !== id && preview?.move.source !== id
         && <span className="t-fate" data-kind="moves"><Back /></span>}
     </div>
   );

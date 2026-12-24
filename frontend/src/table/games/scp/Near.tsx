@@ -92,6 +92,14 @@ function PlayIt({ id }: { id: string }) {
   return move ? <span className="scp-playit"><MoveButton move={move} className="scp-tape">Play it</MoveButton></span> : null;
 }
 
+/** On a card of the hand that the move you mean takes out of it: what for. It is sold, burnt or thrown away (2026-12-24: an arrow that says "back" stood on it). */
+function Fated({ id }: { id: string }) {
+  const { preview, board } = usePlay<Scp>(), move = preview?.move;
+  if (!preview || !move || move.source === id || !preview.fate(id)?.to?.endsWith('.graveyard')) return null;
+  const is = move.kind === 'use' ? 'coin' : move.kind === 'drop' ? 'gone' : 'burn', to = preview.change('you.money')?.to;
+  return <span className="scp-fated" data-is={is}><Sign is={is} />{is === 'coin' && typeof to === 'number' && `+${to - board.you.money}`}</span>;
+}
+
 /** The nights there still are, once they are few: then the match is over. */
 function Late() {
   const { board, table } = usePlay<Scp>(), rounds = board.last_turn - board.turn;
@@ -117,7 +125,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
           </div>
         )}
       </div>
-      <div className="scp-hand" data-low={asked ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /></>}</Hand></div>
+      <div className="scp-hand" data-low={asked ? '' : undefined} style={{ position: 'absolute', left: x, top: y, width, ...own } as CSSProperties}><Hand fan={s.phone ? 4 : 7}>{(c) => <><Face id={c.id} card={board.cards[c.id]} size="hand" short={!board.cards[c.id]?.door && (board.cards[c.id]?.cost ?? 0) > board.you.money} /><PlayIt id={c.id} /><Fated id={c.id} /></>}</Hand></div>
       <Offers s={s} row={row} />
     </div>
   );
