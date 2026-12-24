@@ -25,7 +25,7 @@ vi.mock("../fights.tsx", () => ({}));
 const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
+const { needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, nearest, needsAt } = await import("../../look/needs-behind.ts"), { isSoft, seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -68,6 +68,11 @@ describe("the list of a page", () => {
 });
 
 describe("what is fetched while a chart is read", () => {
+  // Regression (2026-12-24): the wiki waits for these, and as the file that knows them landed nobody had asked it yet: it knew none, and all of the wiki had the line before the ships of the next fight. This one stands first here: nobody has asked it yet.
+  it("is known as soon as the file is here that knows it, for whoever waits behind it", () => {
+    const obs = begun(4), near = names(nearest(obs)), open = obs.chart.stops.filter((s) => s.open).flatMap((s) => s.foes.flatMap((f) => ofKind(f.id)));
+    expect(open.length).toBeGreaterThan(0); expect(near).toEqual(expect.arrayContaining(open));
+  });
   // Regression (2026-12-24): of five of the nine that end an act a picture came behind all others there are, 25 MB later: a stone wall of the last ones, and a ship of other people than the first on that chart.
   it("is who ends the act with the first stops of that act, whole and with the wall it has, before whatever only another act shows", () => {
     const bosses = Object.keys(GROUPS).filter((g) => GROUPS[g]!.rank === "boss"); expect(bosses.length).toBeGreaterThan(8);
@@ -96,6 +101,14 @@ describe("a page whose pictures are on their way", () => {
     for (const src of all) if (!late.includes(src)) comes(src);
     await goes(4900); expect(up).toBe(false); expect(late.map(seen)).toEqual(late.map(() => null));
     await goes(200); expect(up).toBe(true); expect(all.filter((src) => seen(src) === null)).toEqual([]);
+  });
+  // Regression (2026-12-24): the pictures of a chart grew sharp while she was still coming to it, and the chart stood there twice.
+  it("grows sharp once nothing on it moves any more", async () => {
+    await goes(240_000); const obs = begun(9), all = pictures("run", obs).filter((src) => !isSoft(src));
+    void needs("run", obs); await goes(5100); expect(all.filter(isSoft)).toEqual(all);
+    document.body.dataset["travels"] = "near"; for (const src of all) comes(src);
+    await goes(1000); expect(all.filter(isSoft)).toEqual(all);
+    delete document.body.dataset["travels"]; await goes(100); expect(all.filter(isSoft)).toEqual([]);
   });
   it("is there at once where nothing is wanting", async () => {
     await goes(180_000); const obs = begun(7); for (const src of pictures("run", obs)) comes(src);

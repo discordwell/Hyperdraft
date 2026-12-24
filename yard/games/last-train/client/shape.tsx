@@ -18,7 +18,7 @@
 // stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, MovesToCome, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -26,14 +26,14 @@ import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { Bet } from "../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
-import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
+import { layOf, layPayload, liftOf, liftPayload, moveOf as moveRead } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Lesson, Miss, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
-import { drawnAs } from "../content/keys.ts";
+import { MADE_IN_A_FIGHT, drawnAs } from "../content/keys.ts";
 import type { RiderKey } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 
@@ -45,6 +45,9 @@ export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
 export const layKey = (l: Lay): ActionKey => layPayload(l) as ActionKey;
 /** A laid card taken back to the hand: `lift:12`. */
 export const liftKey = (card: number): ActionKey => liftPayload(card) as ActionKey;
+
+/** The coupled carriage an act of the train's moves to another place (`move:12@3`), by its card, and where to; null for any other. What lets it be moved is the train's to say (`legal`). */
+export const moveOf = (a: LtAction): Lay | null => (a.t === "inner" && a.action.t === "mech" && a.action.id === TRAIN ? moveRead(a.action.payload) : null);
 
 /** The fight a start waits at, opened (content/starts.ts): `open:slag`. */
 export const openKey = (id: StartId): ActionKey => `open:${id}` as ActionKey;
@@ -78,8 +81,8 @@ export type LtState = {
 /** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
 export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
-/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
-export type Coupled = { readonly kind: string | null; readonly billed: boolean };
+/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. `stays`: it starts the next fight coupled (Carry On). */
+export type Coupled = { readonly kind: string | null; readonly billed: boolean; readonly stays?: true };
 /** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. */
 export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true };
 /** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
@@ -110,7 +113,9 @@ export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
 export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
 /** A card on its way back to the hand from the carriage it burned up on as the turn ended, in the same step (engine.tsx `withBurntBack`). */
 export type BurntBackEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly burntOn: number };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent;
+/** A bottle left in the hand, on its way to the foe who drinks it, by his uid (engine.tsx `withBottlesTaken`). */
+export type TakenEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly takenBy: number };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent | TakenEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -159,6 +164,8 @@ export type FightObs = {
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
+  /** The cards that start the next fight coupled if this one is won, the cards laid coupled first, each on its carriage; `stands` false: there is no place for it there, and it goes into the draw pile. Absent: none (carry.ts `ridesNext`). */
+  readonly stays?: readonly { readonly card: number; readonly flatcar: number; readonly stands: boolean }[];
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
@@ -167,10 +174,16 @@ export type FightObs = {
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
   readonly third?: number;
+  /** The loaded carriages that have taken a card this turn and take no other, while something lets a card go onto a loaded one; absent where none has. */
+  readonly took?: readonly number[];
   /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
+  /** Each foe's moves after the one it shows, in their order; a foe whose order only words can tell has none. */
+  readonly coming: Readonly<Record<string, MovesToCome>>;
+  /** The move of each foe that falls before it can act if the turn is only ended, as it would land: the pack's own view of it has no number left. Absent with none. */
+  readonly struck?: Readonly<Record<string, IntentView>>;
 };
 
 export type LtObs = {
@@ -201,6 +214,8 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
+  /** Between fights, the cards that start the next one coupled, front first; `stands` false: there is no carriage for it as the train is now, and it goes into the draw pile (carry.ts `ridesWith`). Absent: none, and in a fight, which has its own (`FightObs.stays`). */
+  readonly labelled?: readonly { readonly card: number; readonly stands: boolean }[];
   /** The stops she took in each act behind her (`LtState.went`). */
   readonly went?: readonly (readonly StopSeen[])[];
   /** Who waits at the end of each act this run, by the case of the fight, Act 1's first (core run/deal.ts). Absent: each act's own. */
@@ -235,6 +250,12 @@ export type LtView = {
   readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
   /** The bets that stand (`TrainView.bets`), as each is settled or called off: what lies on her rake (rail/pot.ts). */
   readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
+  /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
+  readonly beside: number | null;
+  /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
+  readonly drops?: true;
+  /** The foe with the moon behind it, and what a hit on it counts now (moonlight.ts); null while it shows no move. */
+  readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -330,13 +351,14 @@ export type BerthSet = { readonly flatcar: number; readonly name: string };
 
 /**
  * The deck a run keeps: every card of the run's deck but those that leave it when the fight ends (a card whose
- * definition `leaves` at the encounter: the Cinders a highball throws). Regression (early slice, verifier r3 finding
- * 7): the fight's deck count said 15 for a deck of 12 and three Cinders.
+ * definition `leaves` at the encounter: the Cinders a highball throws; and one made for the fight, `MADE_IN_A_FIGHT`).
+ * Regression (early slice, verifier r3 finding 7): the fight's deck count said 15 for a deck of 12 and three Cinders. Again
+ * (a stranger's look, 2026-12-24): it said 27 for a deck of 18, with every bottle Doctor Sulfur had handed out.
  */
 export function keptDeck<C extends { readonly card: CardFaceView["card"] }>(deck: readonly C[]): readonly C[] {
   return deck.filter((c) => {
     const def = cardDef(game.content, c.card);
-    return def.type !== "junk" || def.leaves !== "encounter";
+    return (def.type !== "junk" || def.leaves !== "encounter") && !MADE_IN_A_FIGHT.has(c.card);
   });
 }
 
@@ -518,6 +540,8 @@ export const ZONE = {
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
   lay: (flatcar: number): string => `lay:${flatcar}`,
+  /** What a foe who puts cards in your hand holds out (Doctor Sulfur's bottle): they come from there. */
+  foe: (uid: number): string => `foe:${uid}`,
 } as const;
 
 /** Drop targets (`data-drop`): a play with no target, a foe, a flatcar. */
@@ -541,6 +565,8 @@ export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "w
 export const SEL = {
   handCard: (uid: number): string => `[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"]`,
   drop: (name: string): string => `[data-drop="${name}"]`,
+  /** A coupled carriage an act may move, by its card: what a player takes hold of (fight.tsx `CoupledChip`). */
+  moves: (card: number): string => `[data-moves="${card}"]`,
   /** The stage's aim: where a drag plays a card with no target (table.tsx `stageAim`). */
   stageAim: '[data-aim="stage"]',
   action: (key: string): string => `[data-action-key="${key}"]`,
@@ -572,11 +598,11 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bet-block",
+  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bottle", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
+  "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way",
+  "falls", "later", "ever", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart
@@ -660,6 +686,8 @@ export type TrainLayout = {
   /** Daisy on the engine's open footplate, and her plate. */
   readonly hero: Spot & { readonly plate: Rect };
   readonly foes: readonly FoeSpot[];
+  /** The moon over the train, in a fight whose foe stands in it (layout.tsx `MOON`): its middle and its radius. */
+  readonly moon?: Point & { readonly r: number };
   /** The engine's Heat and the caboose's Drag, each a glyph and its number on its vehicle. */
   readonly heat: Rect;
   readonly drag: Rect;
@@ -682,6 +710,8 @@ export type LayoutInput = {
   readonly held?: readonly number[];
   /** How high the riders on the caboose stand over its roof, in engine heights: the Drag's count stands over their heads. */
   readonly roof?: number;
+  /** How many of her places are beside a foe whose own train runs beside hers (types.ts `FoeData.beside`); absent where none does. */
+  readonly beside?: number;
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */

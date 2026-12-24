@@ -165,7 +165,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:double_shift": [
     { id: "shift-drunk", q: "If Double Shift doubles a drink, do I get drunk twice?", a: `Yes. Everything on the card happens twice, so a ${card("bourbon")} gives you ${2 * DRINK.energy} energy and ${2 * DRINK.drunk} Drunk.`, also: ["does double shift double the drunk", "double shift on bourbon", "does playing a drink twice make me more drunk"] },
     { id: "shift-shift", q: "If I play two Double Shifts, does the next card happen three times?", a: "No. It happens twice, as it does with one Double Shift.", also: ["do double shifts stack", "two double shifts in a row", "can I make a card happen 4 times"] },
-    { id: "shift-habit", q: "What does Double Shift do with a Habit?", a: "What the Habit does as you play it happens twice. What it does for the rest of the case still happens once each time.", also: ["does double shift give me the habit twice", "can I double a power card", "double shift on bad temper"] },
+    { id: "shift-habit", q: "What does Double Shift do with a Habit?", a: "You have it twice for the rest of the case, as if you had played two of them.", also: ["does double shift give me the habit twice", "can I double a power card", "double shift on bad temper"] },
   ],
   "c:mean_drunk": [{ id: "shift-one-drink", q: "Does a drink doubled by Double Shift set off Mean Drunk twice?", a: `No. It is still one Drink card you played, so you gain ${MEAN} Grit, not ${2 * MEAN}.`, also: ["does mean drunk trigger twice with double shift", "does a doubled card count as two cards", "does bar tab draw 2 with double shift"] }],
   "c:second_look": [{ id: "look-scries", q: "Does Second Look count as two scries?", a: `Yes. Whatever goes off when you scry goes off for each of them, so ${card("long_way_round")} draws ${2 * says("long_way_round", "draw").base} cards.`, also: ["does second look draw 2 with long way round", "does pocket loupe count twice on second look", "scry 2 scry 2 is that one scry or two"] }],
@@ -271,7 +271,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "intent-more", q: "Why did an enemy hit me for more than it showed?", a: "The number is what each hit takes, so 2×8 is 16. Other enemies, the Scene and Bleeding take HP too. The number by the broken heart adds all of it up, after your Block.", also: ["why did he hit me for more than it said", "why did I take more damage than the number", "the attack did more than it showed"] },
   ],
   "t:just-in": [
-    { id: "justin-arrow", q: "Why is an enemy's number gray, with an arrow in front?", a: "That is what he does next turn. If it is all he shows, he has only just come in, and he does nothing as this turn ends.", also: ["why is his number gray", "what is the arrow beside the number", "why didn't he do what it said"] },
+    { id: "justin-arrow", q: "Why is an enemy's number gray, with an arrow in front?", a: "That is what he does next turn. The large sign before it is what he does as this turn ends: the pause, if he has only just come in.", also: ["why is his number gray", "what is the arrow beside the number", "why didn't he do what it said"] },
     { id: "justin-acts", q: "Does an enemy that comes in on my turn attack right away?", a: "No. It sits out the enemy turn that follows and acts on the one after.", also: ["do new enemies attack straight away", "just in enemy attack"] },
   ],
   "t:hesitate": [

@@ -88,6 +88,28 @@ export function keep(board: string, run: Kept): void {
   }
 }
 
+const LAID_KEY = "yard.only-skating.laid";
+/**
+ * The board she laid down first after his last run (`wheelsSays`), which lies there on every page that lays her boards out
+ * until she lays another. Regression (a player's evening on Hard, 2026-12-24): she meant one whose turn had not come, he took
+ * it, gave the run up, and it lay nowhere any more: on the title as a board he had never met.
+ */
+export function laidFirst(): string | null {
+  try {
+    return localStorage.getItem(LAID_KEY);
+  } catch {
+    return null;
+  }
+}
+export function layFirst(board: string | null): void {
+  try {
+    if (board === null) localStorage.removeItem(LAID_KEY);
+    else localStorage.setItem(LAID_KEY, board);
+  } catch {
+    // No storage: they lie as their turns have them.
+  }
+}
+
 /** "Won once: 1,023,000 on the Receiver, with 24 cards, mostly grinds."; null for a board not won on. */
 export function wonWords(won: number, k: Kept | undefined): string | null {
   if (won === 0) return null;

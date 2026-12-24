@@ -57,7 +57,7 @@ function Page(props: Props & { readonly region: string; readonly children: React
       <Body region={props.region} {...(props.style === undefined ? {} : { style: props.style })}>
         {props.children}
       </Body>
-      <TrainBar model={props.model} send={props.send} />
+      <TrainBar model={props.model} />
     </>
   );
 }
@@ -107,7 +107,7 @@ export function Rest(props: Props) {
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
       <RunBody model={props.model} box={props.box} drink={props.model.rest?.heal ?? 0} />
-      <TrainBar model={props.model} send={props.send} />
+      <TrainBar model={props.model} />
     </div>
   );
 }

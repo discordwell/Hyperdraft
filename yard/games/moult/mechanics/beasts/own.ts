@@ -32,6 +32,8 @@ export type Own = {
   found?: boolean;
   /** What no hit takes it below this turn, for one whose health goes by steps. */
   stop?: number;
+  /** The orders it has given, the next turn's last: the page shows that one too. */
+  gave?: readonly number[];
 };
 export type Beasts = {
   foes: Record<string, Own>;

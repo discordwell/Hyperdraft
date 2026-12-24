@@ -29,4 +29,8 @@ export const ACT3_FIGHTS = {
   a3_veil: { kind: "hard", trouble: "alongside", scene: "a3-veil", room: ["hangmans_widow", "her_hook", "her_hook"] },
   // He takes your best carriage, then climbs on and kicks them off one by one till he has the brake. Is there a train left for him to walk?
   a3_devil: { kind: "boss", trouble: "alongside", scene: "a3-boss", room: ["devil"] },
+  // Only the carriages beside his table hit him, and his dinner hits for each of them. How near do you want to be this turn, and what stands at the front?
+  a3_devil_table: { kind: "boss", trouble: "alongside", scene: "a3-table", room: ["devil_table"] },
+  // Nothing hurts him in the dark, and at full moon everything does twice, him and you. What do you save, and for which turn?
+  a3_devil_moon: { kind: "boss", trouble: "alongside", scene: "a3-night", room: ["devil_moon"] },
 } as const satisfies FightRows;

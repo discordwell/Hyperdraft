@@ -344,7 +344,7 @@ export const SYMBOLS = {
     svg: `<circle cx="10.8" cy="3.9" r="3.3"/><path d="M7.6 8.4h4.8c1.6 0 2.4.8 2.4 2.4v3h3.4c1.5 0 2.4.9 2.4 2.4v6.2h-3.4v-5H10.2c-2.2 0-3.4-1.2-3.4-3.4V9.2c0-.5.3-.8.8-.8Z"/><path d="M1.6 7.8H4v11.2h9.6v3.4h-2.4v-1H4v1H1.6Z"/>`,
     name: "Just in",
     title: "Just in",
-    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
+    line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. What it does next turn stands behind this, small.",
   },
   // --- the case
   advance: {
@@ -554,7 +554,7 @@ export const SYMBOLS = {
     family: "table",
     svg: `<rect x="7.6" y="2.6" width="12.4" height="16" rx="1.6"/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6" ${CUT(1.6)}/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6"/><path d="M10.2 10.2l2.4 3.4-2.4 3.4-2.4-3.4Z" ${CUT(1.4)}/>`,
     name: "Draw pile",
-    title: "Draw pile, {n} unseen",
+    title: "Draw pile, {n}",
     line: "You don't know their order, except the cards you've seen on top.",
     key: "D",
   },
@@ -709,7 +709,7 @@ export const SYMBOLS = {
     svg: `<path d="M3.2 3.6h17.6v17H3.2Z" ${S} stroke-width="2"/><path d="M2.2 2.2h19.6v5H2.2Z"/><path d="M6.6 10.4v7.8M6.6 15.6h10.8v2.6" ${S} stroke-width="1.8"/><path d="M9.6 11.6h5.2a2.6 2.6 0 0 1 2.6 2.6v.6H9.6Z"/>`,
     name: "Days off left",
     title: "{n} days off left",
-    line: "Resting, studying and shopping take a whole day each.",
+    line: "Resting, studying and shopping take a whole day each. You can't take a day off two days running.",
   },
   casebook: {
     family: "run",

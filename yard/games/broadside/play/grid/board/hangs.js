@@ -3,6 +3,7 @@
 import { brief } from './card.js'
 import { dots } from './dots.js'
 import { foot as footOf } from './foot.js'
+import { larger } from './letters.js'
 import { named } from './named.js'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -11,7 +12,7 @@ const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, sl
 
 /** lots: [[slim or not, ...], ...]. k: how much smaller the page is than it was made for. at: the only lot that is on the page, on a phone; the others hang beside it, further along the beam. low: the eye has gone down to her, and all that hangs is higher on the page. less: so much of the thing gives way to the words. prizes: how many ships were taken: as many claws at the left end of the beam as have room there beside all else, or one for all of them, or none; the others lie behind her (aft). */
 export function hung(lots, { W, H, k, phone, at = null, low = false, less = 0, prizes = 0 }) {
-  const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, n === 'aft' ? { x: q.x * k, y: q.y * k, w: q.w * k, step: q.step * k } : q * k])), cols = [], spans = [], size = 1 - less / m.thing; m.thing -= less; if (low) { m.beam -= m.low; m.top -= m.low }
+  const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, n === 'aft' ? { x: q.x * k, y: q.y * k, w: q.w * k, step: q.step * k } : n === 'slim' ? q * k * (1 + larger()) : q * k])), cols = [], spans = [], size = 1 - less / m.thing; m.thing -= less; if (low) { m.beam -= m.low; m.top -= m.low }
   const row = (which) => {
     const all = which.flatMap((l) => lots[l]), thin = all.filter(Boolean).length, free = W - 2 * m.edge - (all.length - which.length) * m.gap - (which.length - 1) * m.apart, wide = Math.min(m.wide, (free - thin * m.slim) / Math.max(1, all.length - thin)), long = (all.length - thin) * wide + thin * m.slim + W - 2 * m.edge - free; let x = (W - long) / 2
     for (const l of which) { const from = x; cols[l] = lots[l].map((slim) => { const q = { x, w: slim ? m.slim : wide }; x += q.w + m.gap; return q }); spans[l] = lots[l].length ? [from, x - m.gap] : [3 * m.edge, W - 3 * m.edge] /* nothing hangs there now */; x += m.apart - m.gap }
@@ -35,7 +36,7 @@ export function plates(box, what, press) {
 const STANDS = { desk: { how: 66, top: 482, wide: 356, slim: 220, gap: 18, u: 4.1, eye: 404, room: [0.12, 108, 0.88, 458], list: { top: 292, eye: 250, room: [0.2, 104, 0.8, 278] } }, phone: { how: 40, top: 200, wide: 268, slim: 170, gap: 8, u: 1.8, eye: 190, room: [0.04, 58, 0.96, 188], list: { top: 62, eye: 100, room: [0.1, 40, 0.9, 120] }, under: { room: [0.2, 72, 0.8, 142] } } }
 /** all: [slim or not, or how wide at most, ...], from the left to the right. */
 export function stand(all, { W: page, H, k, phone, list = false, under = false, side = 0 }) {
-  const o = STANDS[phone ? 'phone' : 'desk'], m = { ...o, ...(list && { ...o.list, ...(under && o.under) }), ...(side && { gap: phone ? 6 : 12 }) }, W = page - side, free = W - 24 * k - (all.length - 1) * m.gap * k, thin = all.filter((q) => q === true).length, each = (free - thin * m.slim * k) / Math.max(1, all.length - thin), wide = all.map((q) => (q === true ? m.slim * k : Math.min((q || m.wide) * k, each))), long = wide.reduce((a, b) => a + b, (all.length - 1) * m.gap * k); let x = side ? (phone ? 12 : 33 * k) /* over the first of the cards */ : (W - long) / 2
+  const o = STANDS[phone ? 'phone' : 'desk'], m = { ...o, ...(list && { ...o.list, ...(under && o.under) }), ...(side && { gap: phone ? 6 : 12 }) }, W = page - side, free = W - 24 * k - (all.length - 1) * m.gap * k, big = k * (1 + larger()), thin = all.filter((q) => q === true).length, each = (free - thin * m.slim * big) / Math.max(1, all.length - thin), wide = all.map((q) => (q === true ? m.slim * big : Math.min((q || m.wide) * big, each))), long = wide.reduce((a, b) => a + b, (all.length - 1) * m.gap * k); let x = side ? (phone ? 12 : 33 * k) /* over the first of the cards */ : (W - long) / 2
   const cols = wide.map((w) => { const q = { x, w }; x += q.w + m.gap * k; return q }), [l, a, r, b] = m.room
   return { W: page, H, u: m.u * k, how: m.how * k, top: m.top * k, gap: m.gap * k, eye: phone && side ? 262 : m.eye * k, room: phone && side ? [W + 4, 250, page - 10, 334] /* a phone has room for it under the card that is shown large */ : [l * W, a * k, r * W, b * k], cols }
 }

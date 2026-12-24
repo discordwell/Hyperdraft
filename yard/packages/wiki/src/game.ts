@@ -10,7 +10,7 @@ import type { Game, WikiData } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
 import type { EnemyId } from "@yard/core";
 import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS, WEARS } from "../../client/src/assets/cast.ts";
-import { DERIVED_ENEMY, hasOwnFace, ownPainting } from "../../client/src/shared/assets/catalog.ts";
+import { DERIVED_ENEMY, artIdOf, hasOwnFace, ownPainting, peopleOf } from "../../client/src/shared/assets/catalog.ts";
 import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
 import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
 import { SHADE } from "../../client/src/stage/figure-shade.ts";
@@ -93,7 +93,9 @@ function enemyLook(id: EnemyId): EnemyLook {
   // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55) painted the Runner and the Debtor their own figures, so
   // no enemy is drawn with another's now; the client's DERIVED_ENEMY is only its fallback for an art set without them.
   void DERIVED_ENEMY;
-  return { art: `char/${id}/idle`, figures: [], sharesWith: null, shade };
+  // A trade painted as several people: each of them is met under its name.
+  const people = peopleOf(id).map((who) => (who === artIdOf(id) ? id : who));
+  return { art: `char/${id}/idle`, figures: people.length < 2 ? [] : people.map((who) => ({ art: `char/${who}/idle`, label: noirIndex.noir.content.enemies[id]!.name })), sharesWith: null, shade };
 }
 
 /**
