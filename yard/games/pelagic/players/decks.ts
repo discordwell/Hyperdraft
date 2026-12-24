@@ -58,6 +58,8 @@ const KIT_OF_MOST: readonly KitPiece[] = ["kit-first", "kit-deserter-late", "kit
 const TWELVE = {
   pays: "grouper wreckfish chum chum stargazer stargazer remora tongue-louse sea-cucumber feather-star punch it-grows-back what-falls ocean-sunfish",
   "pays-old": "grouper wreckfish marine-snow marine-snow elephant-seal elephant-seal remora tongue-louse sea-cucumber feather-star punch sixgill-shark what-falls ocean-sunfish",
+  few: "goatfish loneliest-whale loneliest-whale pilotfish cloak-anemone deep-mantis-shrimp grab punch cannonball trade-teeth says-who no-vacancy feel-around nine-brains",
+  "few-old": "goatfish coelacanth coelacanth pilotfish cloak-anemone deep-mantis-shrimp grab punch cannonball numb little-fry jet-away feel-around nine-brains",
 } as const;
 
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
