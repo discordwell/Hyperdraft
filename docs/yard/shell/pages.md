@@ -168,8 +168,10 @@ where the row, the open table and the places stand, and keeps which card is up i
   card by card. `look` is how large a raised card is, or the game's own drawing of it; `lifted` on a spot is how large that one
   card is, for a game whose cards are raised each in its own size. `tight` is what is left between two cards that go aside, and
   `until` how far across the row they may spread, where something else stands in it past the last one.
-- While cards are drawn and played, the card under the pointer stays there. The row is laid anew half a second after the pointer
-  has left it. `[data-hand-card]` stands where each card is now: read it there and not off the spots.
+- While cards are drawn and played, the card under the pointer stays there. Whole cards keep their words meanwhile: where others
+  come, those beside that one are drawn narrower, down to `whole` of your lay, and are covered only where there is no room for
+  that. The row is laid anew half a second after the pointer has left it. `[data-hand-card]` stands where each card is now:
+  read it there and not off the spots.
 - On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside. A finger that rests on a card
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
@@ -209,6 +211,7 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
 `data-card-uid` and `data-card-zone="hand"` (or `data-hand-card`), and `data-peek` on a card shown large.
 
 - The cards that stay glide to their new places (180 ms at Normal).
+- Where one of them loses its words, or has them again, its new face comes down over the old one (120 ms, `turns`).
 - A card shown large grows out of its place (100 ms) and goes back into it (80 ms). The ones it would cover go aside meanwhile,
   as far as they must (`way: 1`; 0 for none of it). `data-peek-of`, a card's uid, says whose it is; without it the shell takes the
   card pointed at. Give your large card a `key` of the uid, or the last one cannot go back while the next one grows.
