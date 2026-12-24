@@ -1,10 +1,11 @@
 // How a card couples, whatever couples it: a lay as the turn ends (whistle.ts), a card laid over a loaded carriage
-// (lays.ts), a Berth and a carriage that comes back as a turn starts (turn.ts).
+// (lays.ts), a Berth and a carriage that comes back as a turn starts (turn.ts), a hand that changes places with the train
+// (family/hand.ts).
 
 import type { Laid, Lay, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { happens } from "./hear.ts";
-import { holding } from "./holds.ts";
+import { held, holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { climb, fireCar, flatcarOf, leave } from "./run.ts";
 
@@ -23,9 +24,13 @@ export function couple(ctx: TrainCtx, lay: Lay): void {
  */
 export function stand(ctx: TrainCtx, lay: Lay & Pick<Laid, "lines">): void {
   const { s, port, t } = ctx;
-  const stays = s.cars[at(lay.flatcar)] !== undefined && leave(ctx, lay.flatcar, "hand") === null;
+  const old = s.cars[at(lay.flatcar)];
+  // Read before the old one goes: it may be the one that says so.
+  const less = old === undefined ? 0 : Math.max(0, ...held(ctx, "swingLay").map(({ rule }) => (rule.less === "all" ? port.cost(old) : (rule.less ?? 0))));
+  const stays = old !== undefined && leave(ctx, lay.flatcar, "hand") === null;
   s.laid = s.laid.filter((l) => l.card !== lay.card);
   if (stays) return port.toDiscard(lay.card);
+  if (old !== undefined) costsLessNow(ctx, old, less);
   const late = holding(ctx, "burnLate", 0);
   s.cars[at(lay.flatcar)] = lay.card;
   s.order.push(lay.card);
@@ -53,4 +58,9 @@ export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chai
     fireCar(ctx, f, { activated: false, by: null, how: chain.how }, i === 0 ? chain : { ...chain, pairs: new Set() });
   }
   if (!ctx.port.over()) happens(ctx, "coupled", { card, flatcar: flatcarOf(ctx, card) }, chain);
+}
+
+/** A card in the hand costs so much less to play this turn. */
+export function costsLessNow({ s }: TrainCtx, card: number, n: number): void {
+  if (n > 0) s.turn.less[String(card)] = (s.turn.less[String(card)] ?? 0) + n;
 }

@@ -97,6 +97,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   bet: { svg: `${ring(12, 12, 9, 3)}${line("M12 1.8v4.4M12 17.8v4.4M1.8 12h4.4M17.8 12h4.4M4.8 4.8l3.1 3.1M16.1 16.1l3.1 3.1M4.8 19.2l3.1-3.1M16.1 7.9l3.1-3.1", 2.6)}${dot(12, 12, 2.6)}`, title: SIGN_SAYS.bet.title },
   // Bets on your Block: the same chip, a shield in it.
   "bet-block": { svg: `${ring(12, 12, 10.2, 2)}${line("M12 1.2v2.2M12 20.6v2.2M1.2 12h2.2M20.6 12h2.2M4.4 4.4L6 6M18 18l1.6 1.6M4.4 19.6L6 18M18 6l1.6-1.6", 2.6)}${fill("M12 5.4L17.6 7.6V11.8c0 3.2-2.5 5.6-5.6 6.4-3.1-.8-5.6-3.2-5.6-6.4V7.6Z")}`, title: SIGN_SAYS["bet-block"].title },
+  // Drinks what you leave: a corked medicine bottle, its label on it.
+  bottle: { svg: `${fill("M9.9 1.2h4.2v3.2H9.9ZM9.4 5.6h5.2v3c0 1.5 3.8 2.7 3.8 5.4v6.6a2.2 2.2 0 0 1-2.2 2.2H7.8a2.2 2.2 0 0 1-2.2-2.2V14c0-2.7 3.8-3.9 3.8-5.4Z")}<path d="M8 14.4h8v5H8Z" fill="var(--plate)"/>${line("M12 15.2v3.4M10.3 16.9h3.4", 1.5)}`, title: SIGN_SAYS.bottle.title },
   // Makes a carriage sit out: a snowflake.
   freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: SIGN_SAYS.freeze.title },
   // Turns the train round: two arrows, each after the other.
@@ -124,9 +126,17 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // An hourglass: what is for next turn (a clock's face is the energy's gauge).
   later: { svg: `${line("M6 2.8h12M6 21.2h12", 2.6)}${line("M7.5 3c0 5 4.5 5.4 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 5.4-4.5 9s4.5 4 4.5 9", 1.8)}${fill("M8.6 20.5c.6-2.6 2-3.4 3.4-4.6 1.4 1.2 2.8 2 3.4 4.6Z")}`, title: "Next turn" },
   // A carriage does its card's Play line: the upper half of a ticket, over the half it is torn from (ticket.tsx).
+  // The cap a foe has on once it works for the train.
+  hire: { svg: fill("M5 11.5L6.200 5.500C9.500 3 14.500 3 17.800 5.500L19 11.500ZM4.200 13h15.600v3.200H4.200ZM4.200 17.700h11.300L3.200 21.400C1.400 21 1.600 18.600 4.200 17.700Z"), title: "Joins your train" },
+  passes: { svg: `${line("M2.500 11.500A9.500 7.500 0 0 1 20.500 8.500M21.500 3.500v5.500h-5.500", 2.4)}<g transform="translate(0 2)">${FLATCAR}</g>`, title: "Passes" },
+  "no-hand": { svg: `<path d="M.7 8L5.2 5.6L6.6 19.8ZM7.3 4.6L12.8 4L8.8 18ZM15 4L23 6.4L19.3 19.4L11.2 17Z" fill="currentColor" opacity=".55"/>${line("M3 21.500L21 2.500", 3)}`, title: "No hand" },
   "play-line": { svg: `${fill("M4.500 2h15v9.500H4.500Z")}${line("M5.600 15v6h12.800v-6", 2.2)}${line("M4.800 13.200h.1M9.600 13.200h.1M14.400 13.200h.1M19.200 13.200h.1", 1.8)}`, title: "Play line" },
   // A carriage moved to another place.
   move: { svg: `${FLATCAR}${line("M5 7.5h14M8 4L4.500 7.500 8 11M16 4l3.500 3.500L16 11", 2.2)}`, title: "Move a carriage" },
+  // Up into the hand and down onto the train.
+  change: { svg: `${FLATCAR}${line("M8 12V2.500M4.500 6L8 2.500L11.500 6M16 2.500V12M12.500 8.500L16 12L19.500 8.500", 2.2)}`, title: "Hand and train change places" },
+  // A luggage label on its string: a carriage that stays coupled for the next fight.
+  label: { svg: `<path d="M8 6.500h13.500v11H8l-4.700-5.500Z" fill="currentColor"/><circle cx="7.800" cy="12" r="1.500" fill="var(--plate)"/>${line("M7.800 12C5 9 3.500 6 2 2.500", 1.6)}`, title: "Stays for the next fight" },
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
 
   // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).

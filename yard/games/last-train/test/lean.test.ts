@@ -57,7 +57,7 @@ describe("the lean of the offers", () => {
     // Condenser gives back what was spent: with nothing that makes any there is none to give.
     expect(wantsHeat(found(["steam_hammer", "condenser"]))).toBe(true);
     // Whatever build the maker is of, and nothing else moves.
-    for (const maker of ["coal_shovel", "hot_lunch", "cow_chips", "kindling", "shake_the_grate"] as const) expect(weighs(["steam_hammer"], maker), maker).toBe(LEAN.maker * weighs([], maker));
+    for (const maker of ["coal_shovel", "hot_lunch", "cow_chips", "shake_the_grate"] as const) expect(weighs(["steam_hammer"], maker), maker).toBe(LEAN.maker * weighs([], maker));
     for (const other of ["steam_hammer", "condenser", "mail_car"] as const) expect(weighs(["steam_hammer"], other), other).toBe(weighs([], other));
     expect(weighs(["steam_hammer", "coal_shovel"], "hot_lunch")).toBe(weighs([], "hot_lunch"));
   });

@@ -276,7 +276,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   port.emit(told ?? (to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook"), 0, { card: uid, flatcar });
   copyGoes(ctx, uid, flatcar);
   const own = chain ?? newChain("hand");
-  const about = { card: uid, flatcar, tier };
+  const about = { card: uid, flatcar, tier, ...(told === "burnUp" ? { by: "fire" as const } : {}) };
   if (side !== null) {
     const dealt = answer(ctx, side, { face: "coupled", card: uid, flatcar, activated: false, by: null, root: uid, heard: true }, card, "lost", about, nth, own);
     if (dealt > 0) happens(ctx, "dealt", { card: uid, flatcar: null, n: dealt }, own);

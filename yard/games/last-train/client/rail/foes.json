@@ -35,6 +35,7 @@
   "hound": { "gait": "paws", "stretch": -1.2 },
   "mail_engine": { "gait": "wheels", "burst": true, "star": true, "throws": "steam", "rails": true },
   "mail_van": { "gait": "wheels", "burst": true, "star": true, "rails": true },
+  "medicine_show": { "gait": "wheels", "burst": true, "star": true, "throws": "bottle" },
   "milk_train": { "gait": "wheels", "burst": true, "throws": "steam", "rails": true, "round": true, "level": { "hit": 14 } },
   "model_one": { "gait": "wheels", "burst": true, "foot": 0.708, "rig": "model" },
   "model_two": { "gait": "wheels", "burst": true, "star": true, "drawn": { "hit": 0.9 }, "level": { "hit": 15 }, "wheels": { "idle": [[0.306, 0.881, 0.09, 0.75], [0.702, 0.899, 0.087, 0.75], [0.839, 0.877, 0.087, 0.73]], "attack": [[0.714, 0.684, 0.068, 0.88], [0.819, 0.627, 0.069, 0.83]], "hit": [[0.321, 0.858, 0.075, 0.88], [0.687, 0.873, 0.089, 0.76], [0.832, 0.859, 0.076, 0.84]] } },

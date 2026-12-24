@@ -86,7 +86,9 @@ export const LAYS_MS = 110;
 /** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
 export const DROPS_MS = 190;
 
-/** The Riverboat Queen calls her bet off at half her health (rail/pot.ts), at Normal: how long her chips take back over onto her own deck, when she has done laughing and sets the next one down, and when that is over. */
+/** When each of Doctor Sulfur's six bottles goes off, ms from his fall on (rail/falls.ts). */
+export const POPS_MS = [260, 380, 500, 620, 740, 860] as const;
+/** The Riverboat Queen calls her bet off at two thirds of her health (rail/pot.ts), at Normal: how long her chips take back over onto her own deck, when she has done laughing and sets the next one down, and when that is over. */
 export const NEW_GAME_MS = { rakes: 480, sets: 1000, all: 1450 } as const;
 /** When the train is into the house, from the cue that sets it going (beats.tsx), ms. */
 export const RAMS_MS = 150;

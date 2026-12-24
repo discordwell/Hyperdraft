@@ -56,7 +56,7 @@ type Fields = Readonly<Record<string, unknown>>;
 const TALLIES = Object.keys({
   heatRun: 1, heatCars: 1, otherHeatCars: 1, aheadHeat: 1, hitCars: 1, blockCars: 1, repeatsTurn: 1, repeatsSince: 1, cardsPlayed: 1, laid: 1, drawn: 1, drawnPast: 1, heatTurn: 1, spentTurn: 1,
   lostFight: 1, lostSelf: 1, lostLately: 1, burnedFight: 1, foeHits: 1, cinders: 1, hand: 1, cars: 1, full: 1, atBack: 1, wallCars: 1, colours: 1, cows: 1, cowCars: 1, ownCows: 1, cowsThere: 1,
-  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, energy: 1, health: 1, scrip: 1, worked: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, heard: 1,
+  named: 1, flagged: 1, goesForTrain: 1, heat: 1, block: 1, blockLeft: 1, blow: 1, energy: 1, health: 1, scrip: 1, worked: 1, ownRepeats: 1, frontRepeats: 1, itsFires: 1, took: 1, heard: 1,
 } satisfies Record<Tally, 1>) as Tally[];
 const NAMES = Object.keys({ ahead: 1, behind: 1, rear: 1, front: 1, self: 1, heard: 1, sides: 1, all: 1, others: 1, allAhead: 1, heaters: 1, cowed: 1 } satisfies Record<WhoName, 1>) as WhoName[];
 const HEARS = Object.keys({
@@ -102,7 +102,9 @@ const ACTS: Readonly<Record<ActKind, (y: By) => Fields>> = {
   activate: (y) => ({ who: who(y), ...may(y.roll, 4, () => ({ times: some(y.roll, 3) })) }),
   swap: ({ roll }) => ({ which: one(roll, ["ends", "sides"]), ...may(roll, 2, () => ({ activate: true })), ...may(roll, 4, () => ({ again: true })) }),
   destroy: (y) => ({ who: who(y), ...may(y.roll, 3, () => ({ to: "hand" })), ...may(y.roll, 2, () => ({ then: inside(y) })) }),
-  playLine: ({ roll }) => ({ who: one(roll, ["heard", "gone"]), ...may(roll, 3, () => ({ times: some(roll, 3) })) }),
+  playLine: ({ roll }) => ({ ...one(roll, [{ who: "heard" }, { who: "gone" }, { who: "played", n: some(roll, 2) }]), ...may(roll, 3, () => ({ times: some(roll, 3) })) }),
+  again: ({ roll }) => ({ n: some(roll, 2) }),
+  hire: () => ({}),
   sitOut: (y) => ({ who: who(y) }),
   highball: (y) => ({ ...may(y.roll, 3, () => ({ per: tally(y) })), ...may(y.roll, 2, () => ({ clean: true })) }),
   cows: (y) => ({ ...count(y, 3), who: y.roll(5) === 0 ? "cab" : who(y) }),
@@ -110,17 +112,19 @@ const ACTS: Readonly<Record<ActKind, (y: By) => Fields>> = {
   light: (y) => ({ who: who(y) }),
   putOut: () => ({}),
   tune: (y) => ({ who: who(y) }),
+  carry: (y) => ({ who: who(y) }),
+  change: (y) => may(y.roll, 2, () => ({ less: some(y.roll, 2) })),
   copy: (y) => ({ who: who(y), n: some(y.roll, 2) }),
   throw: (y) => ({ n: some(y.roll, 2), ...may(y.roll, 2, () => ({ to: "hand" })) }),
   drawTo: (y) => ({ n: some(y.roll, 7) }),
   shuffle: () => ({}),
   couple: (y) => ({ from: one(y.roll, ["draw", "discard", "lost", "hand"]), n: one(y.roll, ["all", 1, 2]), ...may(y.roll, 4, () => ({ times: some(y.roll, 2) })) }),
-  return: ({ roll }) => ({ who: one(roll, ["self", "heard"]), to: one(roll, ["hand", "train"]) }),
-  next: (y) => (y.roll(6) === 0 ? { what: "noPass" } : { ...count(y, 3), what: one(y.roll, ["draw", "energy", "block"]) }),
+  return: ({ roll }) => ({ who: one(roll, ["self", "heard"]), to: one(roll, ["hand", "train"]), ...may(roll, 4, () => ({ free: one(roll, ["couple", "both"]) })) }),
+  next: (y) => (y.roll(5) === 0 ? { what: one(y.roll, ["noPass", "noHand"]) } : { ...count(y, 3), what: one(y.roll, ["draw", "energy", "block", "passes"]) }),
   drag: (y) => ({ n: y.roll(4) === 0 ? "none" : signed(y) }),
   if: (y) => ({ when: cond(y), then: inside(y), ...may(y.roll, 3, () => ({ else: inside(y) })) }),
   on: (y) => ({
-    hears: y.roll(6) === 0 ? [one(y.roll, HEARS), one(y.roll, HEARS)] : one(y.roll, HEARS), then: inside(y), ...may(y.roll, 4, () => ({ who: one(y.roll, ["self", "others", "ahead"]) })), ...may(y.roll, 10, () => ({ atLeast: some(y.roll, 3) })),
+    hears: y.roll(6) === 0 ? [one(y.roll, HEARS), one(y.roll, HEARS)] : one(y.roll, HEARS), then: inside(y), ...may(y.roll, 4, () => ({ who: one(y.roll, ["self", "others", "ahead"]) })), ...may(y.roll, 8, () => ({ by: "fire" })), ...may(y.roll, 10, () => ({ atLeast: some(y.roll, 3) })),
     ...may(y.roll, 6, () => ({ when: cond(y) })), ...may(y.roll, 5, () => ({ first: some(y.roll, 3) })), ...may(y.roll, 10, () => ({ nth: [some(y.roll, 3), 4] })), ...may(y.roll, 10, () => ({ every: 2 + y.roll(2) })), ...may(y.roll, 5, () => ({ inFight: true })), ...lasts(y),
   }),
   while: (y) => {
@@ -135,7 +139,7 @@ const whom = (y: By): Fields => ({ who: who(y) });
 const HOLDS: Readonly<Record<StandingName, (y: By) => Fields>> = {
   moreHeat: n(3), firstHeat: n(3), cinderHeat: n(2), boilerEvery: n(8), moreBlock: n(3), blockToHeat: n(2), keepBlock: (y) => may(y.roll, 2, () => ({ n: some(y.roll, 9) })),
   noHits: bare, decoy: bare, worksBoarded: bare, softer: n(4), holds: n(12), carHolds: n(12), takesAll: (y) => may(y.roll, 2, () => ({ to: "hand" })), saves: (y) => may(y.roll, 2, () => ({ rest: true })),
-  safe: whom, tuned: whom, twice: whom, fireproof: whom, keepHand: bare, sharedHerd: bare, swingLay: bare, noWideOpen: bare, seeTwo: bare, noSmoke: bare, freeLays: bare, freeBack: bare,
+  safe: whom, tuned: whom, twice: whom, fireproof: whom, keepHand: bare, sharedHerd: bare, swingLay: (y) => may(y.roll, 2, () => ({ less: one(y.roll, [1, 2, "all"]) })), carriesOn: ({ roll }) => ({ who: one(roll, ["ahead", "allAhead"]) }), noWideOpen: bare, seeTwo: bare, noSmoke: bare, freeLays: bare, freeBack: bare, noHand: bare, startPasses: ({ roll }) => ({ n: 2 + roll(3) }),
   handBack: n(2), oweHealth: n(3), playCinders: n(4), cheaper: n(1), comesBack: ({ roll }) => ({ n: roll(2) }), laidTimes: n(3), bothLines: n(2), moves: (y) => may(y.roll, 2, () => ({ activate: true })), alightTimes: n(4), burnLate: n(2), spareFires: n(2), morePasses: n(1), mirror: n(2), hitsMore: n(3), cowsCount: n(3), dragSlips: n(2),
   moreCars: (y) => ({ n: signed(y) }), boxcars: n(2), highballCost: ({ roll }) => ({ n: roll(3) }), fewerCinders: n(2), softCinders: ({ roll }) => ({ n: roll(3) }),
   moreDraw: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }), moreEnergy: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }),

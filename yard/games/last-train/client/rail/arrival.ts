@@ -2,7 +2,8 @@
 // the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
 // steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
 // one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat,
-// showing off; and one that casts her train goes along under all of it, and slower the further on, and stands level as it
+// showing off; a wagon on the road bounces past on its springs in a cloud of its own light, well ahead of its place, and lets
+// itself fall back; and one that casts her train goes along under all of it, and slower the further on, and stands level as it
 // says its line, its arm still to fold in (copies.ts). It is all how he rides about his place (`Carry`), so a press has him
 // there without a jump.
 //
@@ -24,7 +25,7 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a press takes to have him there, ms. */
 const THERE_MS = 170;
 /** Until this share of his way he is behind the page's edge. */
-const SEEN = { train: 0.5, casts: CASTS_FROM, rides: 0.62, overtakes: 0.16, boat: 0.5 } as const;
+const SEEN = { train: 0.5, casts: CASTS_FROM, rides: 0.62, overtakes: 0.16, boat: 0.5, wagon: 0.5 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
 /** Until this share of the time he is still far enough off that his place may move. */
@@ -57,6 +58,10 @@ function left(how: Comer, v: number): number {
       const u = clamp((v - SEEN.rides) / (1 - SEEN.rides));
       return u < 0.58 ? 1 - 1.16 * (1 - (1 - u / 0.58) ** 2.4) : -0.16 * (1 - smooth((u - 0.58) / 0.42));
     }
+    case "wagon": {
+      const u = clamp((v - SEEN.wagon) / (1 - SEEN.wagon));
+      return u < 0.6 ? 1 - 1.3 * (1 - (1 - u / 0.6) ** 2) : -0.3 * (1 - smooth((u - 0.6) / 0.4));
+    }
     // The whole of his train goes by before him: fast, and then it is braked to her pace.
     case "overtakes": {
       const u = clamp((v - SEEN.overtakes) / (1 - SEEN.overtakes));
@@ -76,10 +81,10 @@ function left(how: Comer, v: number): number {
 /** A bank of smoke rolling in from behind over the caboose: so many billows, each this long out and back. */
 const BANK = { billows: 11, every: 0.034, lasts: 0.4, from: 0.1 } as const;
 /**
- * How far along a rider's dust is at `v` of his way, shares of the page's height and of his own way in: it comes on ahead
+ * How far along the dust of a rider or a wagon is at `v` of his way, shares of the page's height and of his own way in: it comes on ahead
  * of him, and in with him behind his horse. Regression (films, 2026-12-24): it stood in one place for two seconds.
  */
-const dustAt = (v: number, height: number, far: number): number => (0.18 - 0.5 * clamp((v - BANK.from) / (SEEN.rides - BANK.from))) * height - 0.8 * (1 - left("rides", v)) * far;
+const dustAt = (how: "rides" | "wagon", v: number, height: number, far: number): number => (0.18 - 0.5 * clamp((v - BANK.from) / (SEEN[how] - BANK.from))) * height - 0.8 * (1 - left(how, v)) * far;
 /** From this share of its time on a billow is left behind with the land. */
 const LEFT = 0.6;
 
@@ -163,7 +168,11 @@ export class Arrival {
   }
 
   carry(base: Carry, clock: number): Carry {
-    return this.on === null ? base : { ...base, dx: base.dx + this.leftAt(clock) * this.on.far, past: true };
+    if (this.on === null) return base;
+    const way = this.leftAt(clock);
+    // A wagon rocks from one side to the other of the road, less and less as it draws up.
+    const rocks = this.on.how === "wagon" && this.on.ended === null ? Math.min(1, 3 * Math.abs(way)) * Math.sin(clock / 95) : 0;
+    return { ...base, dx: base.dx + way * this.on.far, dy: base.dy - 5 * Math.abs(rocks), turn: base.turn + 0.035 * rocks, past: true };
   }
 
   /** The heaves of a town's wheels since the last frame: the ground gives under each. */
@@ -179,25 +188,25 @@ export class Arrival {
     const { on, smoke } = this;
     if (on !== null && g.moving && on.ms >= SHORT_MS) {
       const over = on.ended === null ? 1 : 1 - clamp((clock - on.ended.at) / (2 * THERE_MS));
-      const rides = on.how === "rides";
-      const rolls = this.atlas.smoke[g.act];
-      // Dust is of the ground it comes from.
-      smoke.layer.tint = rides ? DRAW.wash : DRAW.white;
+      const rides = on.how === "rides" || on.how === "wagon" ? on.how : null;
+      // Dust is of the ground it comes from; a wagon's is the steam of its organ, in the light of its great bottle.
+      const rolls = rides === "wagon" ? this.atlas.steam : this.atlas.smoke[g.act];
+      smoke.layer.tint = rides === "wagon" ? DRAW.lamp : rides === "rides" ? DRAW.wash : DRAW.white;
       for (let i = 0; i < BANK.billows; i++) {
         const v = (clock - on.at) / on.ms, born = BANK.from + i * BANK.every;
         const u = (v - born) / BANK.lasts;
         if (u <= 0 || u >= 1) continue;
         // It rolls in with the wind of him behind it, stands, and is left behind with the land.
         const [a, b] = [seed(i + 71), seed(i + 311)];
-        const reach = (0.12 + 0.14 * a) * height * (rides ? 1.5 : 1.7);
-        const x = g.view.right + 0.09 * height - reach * Math.sin(Math.PI * Math.min(1, 1.12 * u)) + (rides ? dustAt(Math.min(v, born + LEFT * BANK.lasts), height, on.far) : 0) + 0.42 * height * Math.max(0, u - LEFT);
+        const reach = (0.12 + 0.14 * a) * height * (rides !== null ? 1.5 : 1.7);
+        const x = g.view.right + 0.09 * height - reach * Math.sin(Math.PI * Math.min(1, 1.12 * u)) + (rides !== null ? dustAt(rides, Math.min(v, born + LEFT * BANK.lasts), height, on.far) : 0) + 0.42 * height * Math.max(0, u - LEFT);
         // A rider's is the dust of the ground, under the rail; a train's stands over the caboose.
-        const y = rides ? g.rail + (0.2 + 0.12 * b) * height - 0.03 * height * u : g.rail - (0.05 + 0.17 * b) * height - 0.08 * height * u;
-        const w = height * (0.14 + 0.13 * u + 0.05 * a) * (rides ? 0.85 : 1);
+        const y = rides !== null ? g.rail + (0.2 + 0.12 * b) * height - 0.03 * height * u : g.rail - (0.05 + 0.17 * b) * height - 0.08 * height * u;
+        const w = height * (0.14 + 0.13 * u + 0.05 * a) * (rides !== null ? 0.85 : 1);
         const alpha = Math.min(1, 6 * u) * Math.min(1, 3 * (1 - u)) * over;
         const roll = rolls[i % 3]!;
-        if (!rides) smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.06 * w, w * 1.08, w * 0.76, alpha, -0.2);
-        smoke.put(roll, x, y, w, w * 0.68, alpha * (rides ? 0.75 : 0.5), 0.3 * (a - 0.5));
+        if (rides === null) smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.06 * w, w * 1.08, w * 0.76, alpha, -0.2);
+        smoke.put(roll, x, y, w, w * 0.68, alpha * (rides !== null ? 0.75 : 0.5), 0.3 * (a - 0.5));
       }
     }
     smoke.end();

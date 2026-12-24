@@ -12,12 +12,12 @@ export type Face = "played" | "coupled";
 /**
  * Where a coupled carriage stands as its words are read: its number, and every loaded carriage's, its own among them;
  * the cows that count on it; and, alight, how many of your turns' ends it has left, how often it activates each pass where
- * that is not twice, and whether its fire then goes out and leaves it (`goesOut`). A Couple side read at a place names by number the
+ * that is not twice, and whether its fire then goes out and leaves it (`goesOut`); and what a foe who joined deals (`blow`). A Couple side read at a place names by number the
  * carriages its acts reach, and says where there is none, by the rules the acts read (types.ts `carNamed`, who.ts
  * `swapPair`). Regression (ask T7-car-words): Coupling Rod on carriage 1 with Brace on 2 said "Swap two carriages.
  * Activate both.", and swapped nothing and activated carriage 2 alone.
  */
-export type Place = { readonly flatcar: number; readonly coupled: readonly number[]; readonly cows?: number; readonly alight?: number; readonly alightTimes?: number; readonly goesOut?: boolean };
+export type Place = { readonly flatcar: number; readonly coupled: readonly number[]; readonly cows?: number; readonly alight?: number; readonly alightTimes?: number; readonly goesOut?: boolean; readonly blow?: number };
 
 /** What a face is said with: the numbers of the train's rules and the ash's, where it stands (null for a card's own face), what each cow aboard adds to its damage and Block numbers (a Play side reads none), and for a Play side in the hand the Cinders she has now, in it and in the ash pan. */
 export type Saying = { readonly face: Face; readonly t: TrainTuning; readonly ash: AshTuning; readonly place: Place | null; readonly cows: number; readonly cinders?: number | undefined };

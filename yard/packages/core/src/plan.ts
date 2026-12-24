@@ -217,11 +217,12 @@ export type MovesToCome = { readonly once: readonly IntentView[]; readonly round
 
 /**
  * An enemy's moves to come in their order, each with its numbers read off the encounter as it stands (`intentNow`).
- * `skip`: how many of them it makes in the same turn as the one it shows. For one whose move is hidden the whole order from its
- * top, so that its place in it stays hidden. Null where the order isn't told by a row of moves: a pick at random, a room's
- * rule, a step or a module that changes one (packages/wiki `foeOrder` says those).
+ * `skip`: how many of them it makes in the same turn as the one it shows. `again`: on how many of its next turns it will be
+ * had to do this turn's over (ops/changeIntent.ts `showsNext`). For one whose move is hidden the whole order from its top, so
+ * that its place in it stays hidden. Null where the order isn't told by a row of moves: a pick at random, a room's rule, a
+ * step or a module that changes one (packages/wiki `foeOrder` says those).
  */
-export function movesToCome(es: EncSim, uid: EnemyUid, skip = 0): MovesToCome | null {
+export function movesToCome(es: EncSim, uid: EnemyUid, skip = 0, again = 0): MovesToCome | null {
   const e = enemyByUid(es, uid);
   if (e === null) return null;
   const { pattern } = enemyDef(es.game.content, e.enemy);
@@ -234,7 +235,17 @@ export function movesToCome(es: EncSim, uid: EnemyUid, skip = 0): MovesToCome | 
   const first = e.cursor.first ?? [];
   const taken = e.cursor.taken + Math.max(0, skip - first.length);
   const from = Math.max(0, taken - pattern.opener.length) % then.order.length;
-  return { once: views([...first.slice(skip), ...pattern.opener.slice(taken)]), round: views([...then.order.slice(from), ...then.order.slice(0, from)]) };
+  const round = [...then.order.slice(from), ...then.order.slice(0, from)];
+  const held = first.slice(skip);
+  if (again > 0 && e.intent !== null) {
+    const order = [...first, ...pattern.opener.slice(e.cursor.taken), ...round];
+    // Turns it was to do them in already count, as `showsNext` has it.
+    const turn = [e.intent.action, ...Array.from({ length: skip }, (_, i) => order[i % order.length]!)];
+    let there = 0;
+    while (there < again && turn.every((m, i) => held[there * turn.length + i] === m)) there += 1;
+    held.unshift(...Array.from({ length: again - there }, () => turn).flat());
+  }
+  return { once: views([...held, ...pattern.opener.slice(taken)]), round: views(round) };
 }
 
 const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });

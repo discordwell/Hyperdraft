@@ -63,7 +63,7 @@ import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
+import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, movesAgain, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding, holdsNow } from "../mechanics/train/holds.ts";
 import { idleNow } from "../mechanics/train/idle.ts";
 import { layPayload, layProblem, liftPayload, liftProblem, movePayload } from "../mechanics/train/lays.ts";
@@ -71,11 +71,12 @@ import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from ".
 import { BESIDE } from "../mechanics/train/foe-words/beside.ts";
 import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
-import { boltedOf } from "../mechanics/train/bolted.ts";
+import { boltedHolds, boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { ridesNext } from "../mechanics/train/carry.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
-import { marksAt } from "../mechanics/train/marks.ts";
+import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
 import { playsNow } from "../mechanics/train/plays-now.ts";
 import { berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -312,12 +313,14 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const took = holdsNow(ctx, "swingLay") ? Object.keys(ts.cars).map(Number).filter((f) => ts.turn.swung.includes(ts.cars[at(f)]!)) : [];
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
+  const rides = trainRunOf(s.inner.run);
+  const stays = rides === null ? [] : ridesNext(es, then.s, rides);
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
   const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
   // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
   const coming = o.screen.enemies.flatMap((e) => {
-    const moves = movesToCome(es, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0);
+    const moves = movesToCome(es, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0, ts.again?.[String(e.uid)] ?? 0);
     return moves === null ? [] : [[String(e.uid), moves] as const];
   });
   const fight: FightObs = {
@@ -331,6 +334,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     wide,
     pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
+    ...(stays.length === 0 ? {} : { stays }),
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
@@ -341,15 +345,23 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
     ...(struck.length === 0 ? {} : { struck: Object.fromEntries(struck) }),
   };
+  // A turn played out keeps the page on this fight till it has, while the next turn's cards are dealt and can be picked up:
+  // one of those is not in this hand, and nothing is said of it played here. Regression (played on a phone, 2026-12-24):
+  // every END TURN stopped the page.
+  const { hand } = s.inner.screen.enc.piles;
+  const inHand = (card: number): boolean => hand.some((h) => (h.uid as number) === card);
   // Any other end of the turn (a card held over a carriage, a foe or the ground), and what a card held is about there, is
   // read when the page asks for it, from this state.
+  // Regression (Doctor Sulfur's second turn, 2026-12-24): the hand is the turn's to come while the fight behind it is still
+  // the one that ends, and a bottle made in between stopped the page. A card this state doesn't know has nothing to say yet.
   keepAhead(fight, {
     plays: () => playsOf(g, s.inner),
     read: (w) => readEnd(g, s.inner, w),
     lever: (held) => leverAfter(g, s.inner, held),
     shuts: (key) => shutAfter(g, s.inner, key),
-    marks: ({ card, on, foe }) => marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null),
-    idle: (card) => idleNow(g, s.inner, card as CardUid),
+    marks: ({ card, on, foe }) => (on === null && !inHand(card) ? NO_MARKS : marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null)),
+    idle: (card) => (inHand(card) ? idleNow(g, s.inner, card as CardUid) : null),
+    again: (act) => movesAgain(g, s.inner, act),
     lines: (held) => linesAfter(g, s.inner, held),
   });
   return fight;
@@ -855,7 +867,7 @@ function trainOf(g: Game, run: RunState): RunTrain {
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   return {
-    cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
+    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
   };
