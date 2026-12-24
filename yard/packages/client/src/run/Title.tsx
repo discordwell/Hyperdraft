@@ -21,7 +21,7 @@ import { TitleBackdrop, TitleMenu, TitleStill, frontChoice, usePhoneTitleSize } 
 import { Tellers, tellersOf } from "./Tellers.tsx";
 import { hardDoes } from "./hard-does.ts";
 import type { TitleRun } from "./starts.ts";
-import { firstTime, givesUpOf } from "./starts.ts";
+import { firstTime, givesUpOf, tellerIn } from "./starts.ts";
 import { titleComes } from "./title-key.ts";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { useForm } from "../shared/layout/phone.ts";
@@ -128,7 +128,7 @@ export function Front() {
   const [turned, setTurned] = useState(false);
   if (at.was !== null && !turned) setTurned(true);
   const state = save.kind === "ok" ? save.envelope.state : null;
-  const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", over: state.screen.screen === "over" ? state.screen.result : null };
+  const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", teller: tellerIn(state.run.tuning), over: state.screen.screen === "over" ? state.screen.result : null };
   const note = save.kind === "stale" ? { rows: 1, node: <div className="serif small">This save was made by a different version of the game.</div> } : save.kind === "otherVariant" ? { rows: 2, node: <OtherVariant saved={save.saved} /> } : null;
   const slot = slotEnvelope(save), open = slot !== null && slot.state.screen.screen !== "over" ? slot.state.run : null;
   const givesUp = open !== null ? givesUpOf(open, store.givesUp()?.ends ?? 0) : save.kind === "stale" ? givesUpOf(null, 0) : null;

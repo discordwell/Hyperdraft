@@ -7,7 +7,7 @@ import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY } from "../shared/session/keys.ts";
 import { recordsRuns, runlogAt } from "../shared/session/records.ts";
 import { firstPast } from "../shared/session/past.ts";
 import type { TitleRun } from "./starts.ts";
-import { givesUpOf, neverPlayed } from "./starts.ts";
+import { givesUpOf, neverPlayed, tellerIn } from "./starts.ts";
 import type { Press, TitleFacts } from "./TitlePage.tsx";
 import { TitleStill, TitlePage } from "./TitlePage.tsx";
 
@@ -15,9 +15,9 @@ import { TitleStill, TitlePage } from "./TitlePage.tsx";
 export function savedRun(raw: string | null): TitleRun | null {
   try {
     const s = (JSON.parse(raw ?? "null") as { state?: { run?: Record<string, unknown>; screen?: { screen?: unknown; result?: unknown } } } | null)?.state;
-    const { act, day, hp, maxHp, difficulty } = s?.run ?? {};
+    const { act, day, hp, maxHp, difficulty, tuning } = s?.run ?? {};
     if (typeof act !== "number" || typeof day !== "number" || typeof hp !== "number" || typeof maxHp !== "number") return null;
-    return { act, day, hp, maxHp, hard: difficulty === "hard", over: s?.screen?.screen !== "over" ? null : s.screen.result === "won" ? "won" : "lost" };
+    return { act, day, hp, maxHp, hard: difficulty === "hard", teller: tellerIn(tuning), over: s?.screen?.screen !== "over" ? null : s.screen.result === "won" ? "won" : "lost" };
   } catch {
     return null;
   }

@@ -11,6 +11,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { EnergyBurst } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
+import { bottom } from "../shared/layout/screens.ts";
 import { at } from "./place.ts";
 import { Piles, pilePlaces, useRises } from "./Piles.tsx";
 import type { PlayAfter } from "./targeting.ts";
@@ -32,6 +33,9 @@ function Aside(props: { readonly tip: TipWords; readonly u: number; readonly red
     </span>
   );
 }
+
+/** What one of those takes of a phone's column, with the gap over it. */
+const ASIDE_PHONE = 24;
 
 export function LeftColumn(props: { readonly m: EncounterModel; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const { enc, pv, layout } = props.m;
@@ -69,9 +73,13 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
       )}
     </>
   );
-  if (layout.phone === true)
+  if (layout.phone === true) {
     // The phone's column (encounter-phone.ts), under the left thumb: from its foot up the block, the energy, the cards done
-    // with, then what stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window.
+    // with, then what stands beside the energy on the desk (the energy after this card, what carries, the plays) and the window,
+    // which has what is left under the slip with his health.
+    const piles = pv.exhausted.length > 0 ? 200 : pv.discard.length > 0 ? 152 : 104;
+    const asides = [next !== null, enc.energyCarry !== null && !store, enc.plays !== null].filter(Boolean).length;
+    const room = bottom(layout.leftColumn) - piles - asides * ASIDE_PHONE - (layout.health === undefined ? 0 : bottom(layout.health)) - 8;
     return (
       <div data-region="left-column" style={at(layout.leftColumn, { zIndex: 2, pointerEvents: "none" })}>
         <Piles m={props.m} reduced={props.reduced} />
@@ -80,12 +88,13 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
             <EnergyBurst size={58} value={pv.energy} per={per} store={store} money={gold} />
           </span>
         )}
-        <div className="enc-beside" style={{ position: "absolute", left: 0, right: 0, bottom: pv.exhausted.length > 0 ? 200 : pv.discard.length > 0 ? 152 : 104, display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4 }}>
+        <div className="enc-beside" style={{ position: "absolute", left: 0, right: 0, bottom: piles, display: "flex", flexDirection: "column-reverse", alignItems: "stretch", gap: 4 }}>
           {beside}
-          <WindowList m={props.m} reduced={props.reduced} />
+          <WindowList m={props.m} reduced={props.reduced} room={room} />
         </div>
       </div>
     );
+  }
   // The energy lies over the block; what stands beside it on the desk, the window's cards under that, right of it.
   const block = pilePlaces(layout.leftColumn.w, false).draw;
   const room = layout.leftColumn.h - block.bottom - block.h;

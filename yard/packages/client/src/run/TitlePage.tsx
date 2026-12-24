@@ -1,6 +1,6 @@
 // The title as it is drawn, from a few plain facts (SPEC §7.9): the night over the whole page, darker to the left, and in
 // that dark HYPERDRAFT YARD in capitals over "Harrow, 1931" as large as a poster's, then what it starts, always in this
-// order: CONTINUE with a run in progress (its day and HP as symbols), REGULAR, HARD, TUTORIAL, and small under them THE
+// order: CONTINUE with a run in progress (its act, day and HP, how hard it is and who tells it), REGULAR, HARD, TUTORIAL, and small under them THE
 // LAST RUN, WIKI, SETTINGS and CREDITS. One of them is a yellow bar (starts.ts `litOf`), the others bare letters that a
 // yellow bar slides in behind. A phone has the words on a panel over the picture instead. The first script draws it
 // before the game has come (Door.tsx) and the game draws the same (Title.tsx), so nothing of the game is imported here.
@@ -264,13 +264,22 @@ export function TitleMenu(props: TitleFacts) {
       {run !== null && over === null && (
         <MenuButton
           {...button("continue")}
-          tip={{ title: "Continue", line: `Act ${run.act}, day ${run.day}, HP ${run.hp} of ${run.maxHp}${run.hard ? ", Hard" : ""}.` }}
+          tip={{ title: "Continue", line: `${DIFFICULTY_NAME[run.hard ? "hard" : "regular"]}${run.teller === null ? "" : `, as ${run.teller} tells it`}. Act ${run.act}, day ${run.day}, HP ${run.hp} of ${run.maxHp}.` }}
           after={
+            // Regression (a stranger's thumb, 2026-12-24): with no act in it the line said DAY 1, 70/70 after the first act's
+            // boss as it does of a new run, and he believed the act was lost.
             <span className="title-run" aria-hidden="true">
-              <span>DAY {run.day}</span>
-              <span className="title-hp">
-                <Sym name="heart" size={18} />
-                {run.hp}/{run.maxHp}
+              <span>
+                ACT {run.act}
+                <span>DAY {run.day}</span>
+                <span className="title-hp">
+                  <Sym name="heart" size={18} />
+                  {run.hp}/{run.maxHp}
+                </span>
+              </span>
+              <span>
+                {DIFFICULTY_NAME[run.hard ? "hard" : "regular"]}
+                {run.teller !== null && <span>{run.teller}</span>}
               </span>
             </span>
           }

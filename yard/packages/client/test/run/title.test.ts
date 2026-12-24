@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { WITNESSES, noir } from "@yard/content-noir";
 import { storedFacts } from "../../src/run/Door.tsx";
 import { pressTitle } from "../../src/run/Title.tsx";
 import { givesUpOf } from "../../src/run/starts.ts";
@@ -29,7 +29,7 @@ const row = (n: number) => ({ now: n, best: n, wins: n, runs: n });
 const won = (storage: Kept, regular: number, hard: number, last: "regular" | "hard") =>
   storage.setItem("yard.noir.past", JSON.stringify({ streaks: { regular: row(regular), hard: row(hard) }, last: [{ won: true, difficulty: last, at: null, where: null, by: null }] }));
 /** Edits the save as the browser keeps it. */
-const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen: unknown } }) => void) => {
+const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen: unknown; run: { act: number } } }) => void) => {
   const env = JSON.parse(storage.getItem(SAVE_KEY)!) as Parameters<typeof edit>[0];
   edit(env);
   storage.setItem(SAVE_KEY, JSON.stringify(env));
@@ -38,10 +38,12 @@ const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen
 /** The title's buttons in their order, the lit one marked, as the game draws them; and as the first script does, before it. */
 const buttons = (markup: string): string[] => [...markup.matchAll(/<button[^>]*data-control="([^"]+)"[^>]*>/g)].map((m) => (m[0].includes("data-first") ? `[${m[1]}]` : m[1]!)).filter((c) => !["wiki", "settings", "credits"].includes(c));
 const drawn = (storage: Kept): string[] => buttons(render(open(storage)));
-const early = (storage: Kept): string[] => {
+const early = (storage: Kept): string[] => buttons(first(storage));
+/** What the first script draws. */
+const first = (storage: Kept): string => {
   const facts = storedFacts(storage as unknown as Storage, new URLSearchParams());
   const frame = frameAt(1440, 900);
-  return buttons(renderToStaticMarkup(createElement(DesignBox, { frame, ask: null, past: facts.past, children: createElement(TitlePage, { ...facts, still: true, behind: null, press: () => {} }) })));
+  return renderToStaticMarkup(createElement(DesignBox, { frame, ask: null, past: facts.past, children: createElement(TitlePage, { ...facts, still: true, behind: null, press: () => {} }) }));
 };
 
 beforeAll(assets);
@@ -94,6 +96,30 @@ describe("the title", () => {
     pressTitle(store, "hard");
     store.startRun("hard");
     expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "as-told" } });
+  });
+});
+
+// Regression (a stranger's thumb, 2026-12-24): after the first act's boss CONTINUE said DAY 1, 70/70, as it does of a new
+// run, and he believed the act was lost.
+describe("the run to go on with", () => {
+  const row = (markup: string): string[] => [...(/data-control="continue".*?<\/button>/s.exec(markup)?.[0] ?? "").matchAll(/>([^<>]+)/g)].map((m) => m[1]!);
+  it("says its act, how hard it is and who tells it, before the game has come and after", () => {
+    const at = (tuning: `deal-${string}` | null, act: number): string[] => {
+      const storage = memoryStore();
+      const store = open(storage);
+      store.newRun(tuning === null ? "regular" : "hard", tuning === null ? {} : { tuning });
+      const { hp, maxHp } = store.getSnapshot().obs!.run;
+      saved(storage, (env) => { env.state.run.act = act; });
+      const says = row(render(open(storage)));
+      expect(row(first(storage)), "before the game has come").toEqual(says);
+      return says.filter((x) => x !== `${hp}` && x !== `${maxHp}` && x !== "/");
+    };
+    expect(at(null, 1)).toEqual(["CONTINUE", "ACT ", "1", "DAY ", "1", "Regular"]);
+    expect(at(null, 2)).toEqual(["CONTINUE", "ACT ", "2", "DAY ", "1", "Regular"]);
+    for (const [id, w] of Object.entries(WITNESSES)) {
+      const teller = at(`deal-${id}`, 1).at(-1)!;
+      expect(w.name.replaceAll(".", ""), id).toContain(teller);
+    }
   });
 });
 

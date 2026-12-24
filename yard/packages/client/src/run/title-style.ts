@@ -57,8 +57,10 @@ button.front-choice, a.front-choice {
 .front-asked { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 [data-form="phone"] .front-asks { gap: 1px; font-size: var(--fs-lg); }
 [data-form="phone"] .front-asks > span { font-size: 12.5px; }
-.title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
-.front .title-run { font-size: 0.72em; }
+/* Which run it is, in two short lines beside CONTINUE. */
+.title-run { display: grid; gap: calc(5px * var(--k, 1)); font-size: 0.56em; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+.title-run > span { display: flex; align-items: center; gap: calc(12px * var(--k, 1)); }
+[data-form="phone"] .title-run { gap: 3px; font-size: 15px; }
 .title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }
 /* What he leaves goes off at the left and what he came to comes in from there, a row after a row. */
 .front-side[data-goes] > * { animation: front-goes calc(100ms * var(--pace)) var(--ease-in) both; }
