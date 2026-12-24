@@ -104,6 +104,7 @@ function from(a: Amount, n: number, again = "", count = n): string {
 /** What it grows by, after what it starts from: ", 3 more for each energy left". */
 function more({ per, of }: Exclude<Amount, number>, again: string): string {
   if (of.count === "mech" && of.of === "doubled") return ", doubled for each turn it stayed";
+  if (of.count === "mech" && of.of === "sips") return `, ${per} more each time you drink this turn`;
   if (of.count === "mech" && of.of === "keeper") return ", 4 more for each light in your lantern and 1 for each Flame";
   return `, ${per} more${again} for each ${each(of)}`;
 }
@@ -214,7 +215,7 @@ function fill({ how, as }: Slot, op: Op, now: Now | null): string {
 function phrase(op: Op, now: Now | null, bare: boolean): string {
   if (op.op === "damage") return bare ? String(op.amount) : damage(op, now);
   const a: Amount = op.op === "block" ? op.amount : op.op === "applyStatus" ? op.stacks : "n" in op ? op.n : 0;
-  const noun = op.op === "applyStatus" ? plain(MARK[op.status as keyof typeof MARK]) : op.op === "mech" && op.ev === "firefly" ? fireflies : (NOUNS[op.op] ?? String);
+  const noun = op.op === "applyStatus" ? plain(MARK[op.status as keyof typeof MARK]) : op.op === "mech" && op.ev === "firefly" ? fireflies : op.op === "mech" && op.ev === "lose" ? plain("Flame") : (NOUNS[op.op] ?? String);
   const whom = op.op === "applyStatus" && op.target.sel === "allEnemies" ? " to every foe" : "";
   const n = typeof a === "number" ? a : now === null ? null : read(a, now);
   if (bare) return String(n ?? a);
@@ -237,6 +238,7 @@ const sourceName = ({ es, ctx: { source } }: Now): string => (source.src === "ca
 const VERB: Partial<Record<Op["op"], string>> = { damage: "deal", block: "gain", draw: "draw", gainEnergy: "gain", gainGrit: "gain", applyStatus: "apply" };
 function clause(op: Op, now: Now): string {
   if (op.op === "mech" && op.ev === "bleedAll") return "every foe bleeds at once";
+  if (op.op === "mech" && op.ev === "debt") return "you go down to 1 energy";
   if (op.op === "mech" && op.ev === "unburn") return `${sourceName(now)} comes back to your hand`;
   if (op.op !== "repeat") return `${VERB[op.op] ?? op.op} ${phrase(op, now, false)}`;
   const what = and(op.effect.map((x) => clause(x, now)));

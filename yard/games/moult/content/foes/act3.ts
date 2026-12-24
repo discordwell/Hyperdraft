@@ -214,7 +214,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs", left: 10 }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_dor", "Loy in the Dor", {
     acts, hp: 225, role: "boss",

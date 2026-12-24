@@ -130,7 +130,7 @@ export const hints: Hints = {
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
     stag: "Moult on the turn it Throws you and the fall takes nothing, but then it throws your old shell at you, and that hits for the Shell left in it. Stop it with new Shell, a little less than the old shell holds, or it throws you after all. Then put on all you can for the next turn, when it comes down on you.",
     wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
-    hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
+    hornet: `Have ${rule("hornet", "limbs").left} Shell more on than it hits you for, and you keep your limbs. A moult gives back every limb it has taken, so moult while you still have one to spare.`,
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
     forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",
 

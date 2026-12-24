@@ -1669,6 +1669,8 @@ export type IntentChip = {
   readonly page?: string;
   /** Nothing comes of it as the turn stands: it is drawn faint, and its tip says so. */
   readonly idle?: true;
+  /** It will miss: a line goes through it. */
+  readonly misses?: true;
 };
 
 export type Intent = {
@@ -2488,6 +2490,8 @@ export type GameClient<G extends GameShape> = {
    * `sort.observation`, without which the way back's list is one line, "Now".
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
+  /** How wide the way back's list is, how high a line of it at the least and how much of the page's top it leaves free, in design px (ui/WayBack.tsx); its look is the game's sheet's, at `[data-region="way-back"]`. Absent: the shell's. */
+  readonly wayBack?: Partial<Readonly<Record<"desk" | "phone", { readonly wide: number; readonly tall: number; readonly top?: number }>>>;
   /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
   readonly stopGlyphs?: () => Readonly<Record<string, string>>;
 };
