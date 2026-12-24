@@ -38,6 +38,12 @@ test("one that is left feeds the ship, caught or not; one that is picked does no
   expect(ship(end(hurt)).hull).toBe(ship(hurt).max);
 });
 
+test("it burns you though it is caught, and more for each fruit that hangs there; one that is picked burns no more", () => {
+  const s = at(1, { hand: ["palm", "palm:60"], foes: [{ kind: "orchard", hull: 900 }], on: { a1: "f1" } }), one = press(s, `grab:a0:${ripe(s).id}`), burnt = (x: State): number => x.blood - end(x).blood;
+  expect(fruit(s)).toHaveLength(3);
+  expect([burnt(s), burnt(one)]).toEqual([4 * (n["burns"] as number), 3 * (n["burns"] as number)]);
+});
+
 test("half gone, all of it is ripe the turn after; broken, what still hangs there is ours", () => {
   const s = at(1, { hand: ["palm:60"], foes: [{ kind: "orchard", hull: 100 }], on: { a0: "f1" } }), half = end(s);
   expect(ship(half).hull).toBeLessThanOrEqual(ship(half).max / (n["half"] as number));
