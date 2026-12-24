@@ -578,6 +578,19 @@ const liftedBy = (lift: Lift, first: (e: Press<HTMLElement>) => void): { readonl
 /** A card's small face goes up out of the way of its carriage at work in so long, ms at Normal, and comes down again. */
 const CLEARS_MS = 90;
 
+/**
+ * What stands on a carriage and over it: unseen until the train stands in its place. The train closes up as a card couples by
+ * itself, and that card, seen to come in from its pile, stays where it landed meanwhile.
+ */
+function OnCarriage(props: { readonly card: number | null; readonly children: ReactNode }) {
+  const arrived = useArrived(FIG.engine);
+  const flying = useFlying(props.card ?? -1);
+  const came = useRef(false);
+  if (arrived) came.current = false;
+  else if (flying) came.current = true;
+  return <div style={came.current && !flying ? {} : arrivedStyle(arrived)}>{props.children}</div>;
+}
+
 /** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. It is not seen while its copy flies in from its pile. `clears`: how far up it goes, px, while its carriage is seen at work. */
 function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly clears: number; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly lift: Lift; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
@@ -1433,7 +1446,7 @@ export function Fight(props: Props) {
           </>
         );
         return (
-          <div key={f.flatcar} style={trainIn}>
+          <OnCarriage key={f.flatcar} card={f.coupled?.uid ?? null}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} lost={lostSays(f.flatcar)} />}
             {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} leaps={l.moon !== undefined && v !== null && v.enemies.length === 0} />}
@@ -1457,7 +1470,7 @@ export function Fight(props: Props) {
             {alight && <PlainFire car={spot.box} />}
             <StruckSigns signs={signsHere} car={spot.box} card={hung} phone={phone !== null} tx={tx} beside={halves} />
             {work !== null && work.chips.length > 0 && <CarriageWork flatcar={f.flatcar} chips={work.chips} over={raised} gap={overHead ? 6 : workGap} under={phone !== null && !overHead} held={work.held} beside={halves} />}
-          </div>
+          </OnCarriage>
         );
       })}
       {starts !== null && <StartsWith starts={starts} l={l} />}
