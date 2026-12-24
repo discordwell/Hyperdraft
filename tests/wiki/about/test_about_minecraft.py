@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 import pytest
 
@@ -10,7 +11,7 @@ from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, BUILDING, CAVE, EVENT, FOLK, FOREST, HEALTH, HILLS, MONSTER
 from src.wiki import about
 from src.wiki.about.minecraft import AIMED, BEGINS, CALLED, DECK_CARDS, DIGS, ENDS, FLIES, KILLS, MOBS, ONCE, PLANS, REACH, RULES, SERVED, SPARED, SUM, trips
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("minecraft")}
 NAMES = {c.name for c in SERVED} | {"Bed"}
@@ -881,6 +882,50 @@ def test_two_of_a_kind():
 
     assert all(counted(name, 2) > counted(name, 1) for name in SUM)
     assert all(counted(name, 2) == counted(name, 1) for name in ONCE)
+
+
+@plays("minecraft", "Can I do something in their turn?", "How many cards do I draw each turn?", "Can I swap cards at the start?", "How many copies of a card are in a deck?", "Where do used cards go?")
+def test_what_a_turn_brings():
+    assert asked_out_of_turn("minecraft") == set()
+    w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
+    at = object.__new__(At)
+    at.w = w
+    assert [len(s.hand) for s in w.seats] == [5, 5] and {a[0] for a in C.legal(w)} <= {"play", "mine", "hit", "craft", "end"}, "the first turn is on at once"
+    at.end()
+    assert len(w.seats[1].hand) == 6, "the second player draws in the first turn"
+    at.end()
+    assert len(w.seats[0].hand) == 6
+    counts = [Counter(cards) for cards in DECKS.values()]
+    assert {sum(c.values()) for c in counts} == {30} and max(max(c.values()) for c in counts) == 3
+    at = At("Zombie lane1", theirs=("Warden lane1",), hand="Explore Map")
+    at.play("Explore Map", sorted(at.places("Explore Map"))[0])
+    at.strike(at.mine[0], at.theirs[0])
+    assert {at.w.names[c] for c in at.w.seats[ME].grave} == {"Explore Map", "Zombie"}
+
+
+@plays("minecraft", "Can a new mob strike at once?", "Do I have to strike?", "Can I play cards after I strike?")
+def test_new_mobs_and_the_order_of_a_turn():
+    quick = {m.name for m in MOBS if "quick" in m.keys}
+    assert quick == {"Wolf Pack", "Alex's Scout", "Cave Dweller"} == set(re.findall(r"\[([^\]]+)\]", SAID["#mobs", "Can a new mob strike at once?"]))
+    at = At("Iron Golem lane1", hand="Wolf Pack, Snow Golem", torches=(0, 1, 2))
+    assert ("end",) in C.legal(at.w)
+    at.strike(at.mine[0], next(iter(at.aims(at.mine[0]))))
+    new = [at.play(name, sorted(at.places(name))[0]) for name in ("Wolf Pack", "Snow Golem")]
+    assert [bool(at.aims(m)) for m in new] == [True, False]
+
+
+@plays("minecraft", "Can I end my turn without doing anything?", "How much health do I have?")
+def test_a_turn_of_nothing():
+    at = At("Iron Golem lane1", bare=True)
+    at.w.seats[ME].mats = [3, 1, 0, 0, 0]
+    at.end(2)
+    assert at.w.seats[ME].mats == [3, 1, 0, 0, 0] and at.w.seats[ME].hp == HEALTH == 20
+    at.w.seats[ME].hp = 0
+    C._settle(at.w)
+    assert at.w.over is None and at.w.seats[ME].hp == 20 and C.bed(at.w, ME) is None
+    at.w.seats[ME].hp = 0
+    C._settle(at.w)
+    assert at.w.over == FOE
 
 
 def test_every_rule_is_played():

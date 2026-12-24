@@ -129,26 +129,26 @@ const parade = (workshop: number, more: Record<string, unknown>[] = []) => {
 };
 it('what answers each of many that break comes with those it answers, faster and faster, and the last has the weight', () => {
   const { blows, left, ms } = parade(30);
-  expect(blows.map((b) => b.broken!.length)).toEqual([1, 1, 1, 3, 3]);
+  expect(blows.map((b) => b.broken!.length)).toEqual([1, 1, 3, 4]);
   expect(blows.flatMap((b) => b.broken)).toEqual(Array.from({ length: 9 }, (_, i) => `r${i}`));
-  expect(blows.map((b) => b.answers)).toEqual([[1, 0], [1, 1], [1, 2], [3, 3], [3, 6]].map(([amount, nth]) => [{ side: 'foe', amount, by: ['j'], nth, of: 9, kills: undefined }]));
-  expect(left).toEqual([29, 28, 27, 24, 21]);
+  expect(blows.map((b) => b.answers)).toEqual([[1, 0], [1, 1], [3, 2], [4, 5]].map(([amount, nth]) => [{ side: 'foe', amount, by: ['j'], nth, of: 9, kills: undefined }]));
+  expect(left).toEqual([29, 28, 25, 21]);
   expect(blows[0].says).toMatch(/breaks; Joyful Walker takes 1 off their workshop/);
-  for (let i = 1; i < 4; i++) expect(ms[i]).toBeLessThan(ms[i - 1]);
+  for (let i = 1; i < 3; i++) expect(ms[i]).toBeLessThan(ms[i - 1]);
   expect(Math.min(...ms)).toBeGreaterThan(180);
-  expect(ms[4]).toBeGreaterThan(ms[3] * 1.4);
+  expect(ms[3]).toBeGreaterThan(ms[2] * 1.4);
   expect(ms.reduce((sum, x) => sum + x)).toBeLessThan(2000);
-  const clock = timesOf(blows[3], { you: { robots: [] }, foe: { robots: [] } } as unknown as Clankers, ms[3]);
-  expect(lossOf(blows[3], 'foe', clock)).toEqual({ amount: 3, at: clock.arrives });
-  expect(clock.arrives).toBeLessThan(ms[3]);
+  const clock = timesOf(blows[2], { you: { robots: [] }, foe: { robots: [] } } as unknown as Clankers, ms[2]);
+  expect(lossOf(blows[2], 'foe', clock)).toEqual({ amount: 3, at: clock.arrives });
+  expect(clock.arrives).toBeLessThan(ms[2]);
 });
 it('of them the one that brings the workshop down is the last; and one that struck before it by the rules has its blow', () => {
   const some = parade(4).blows;
-  expect(some.map((b) => b.answers?.[0])).toMatchObject([[1, 0], [1, 1], [1, 2]].map(([amount, nth]) => ({ side: 'foe', amount, nth, of: 4 })).concat({ side: 'foe', amount: 1, nth: 3, of: 4, kills: true } as never, undefined as never));
+  expect(some.map((b) => b.answers?.[0])).toMatchObject([[1, 0], [1, 1]].map(([amount, nth]) => ({ side: 'foe', amount, nth, of: 4 })).concat({ side: 'foe', amount: 2, nth: 2, of: 4, kills: true } as never, undefined as never));
   const { blows, left } = parade(2, [{ what: 'workshop', side: 'foe', amount: 2, by: 'x', cause: 'Buzzer' }]); // it was down before anybody answered
   expect(blows.filter((b) => b.answers?.length)).toEqual([]);
-  expect(blows[5]).toMatchObject({ source: 'x', through: 2 });
-  expect(left[5]).toBe(0);
+  expect(blows[4]).toMatchObject({ source: 'x', through: 2 });
+  expect(left[4]).toBe(0);
 });
 
 // The end of Bulwark's turn told each repair and each 1 by itself, 4.7 s of them with a wall of ten, and won with a small one (the critic, 2026-12-24).
@@ -168,7 +168,7 @@ const guard = (hurt: number, whole: number, workshop: number, mortars = 0) => {
   const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
   return { was, blows: told.inside.map(({ beat: b }) => b as Beat & Blow), left: told.inside.map(({ board: b }) => b.foe.workshop), ms: told.beats.map((b) => b * 1300) };
 };
-it.each([[1, 1, 0], [4, 6, 2], [0, 10, 0], [0, 10, 3], [7, 6, 3], [2, 18, 3]])('as the turn ends %i are mended together, and then %i fire with %i mortars, faster and faster, in no more than two seconds', (hurt, whole, mortars) => {
+it.each([[1, 1, 0], [0, 2, 0], [2, 3, 0], [4, 6, 2], [0, 10, 0], [0, 10, 3], [7, 6, 3], [2, 18, 3]])('as the turn ends %i are mended together, and then %i fire with %i mortars, faster and faster, in no more than two seconds', (hurt, whole, mortars) => {
   const { blows, left, ms } = guard(hurt, whole, 60, mortars), shots = blows.filter((b) => b.kind === 'blow'), rows = ms.slice(hurt ? 1 : 0);
   expect(blows.map((b) => b.kind)).toEqual([...(hurt ? ['repair'] : []), ...shots.map(() => 'blow')]);
   if (hurt) expect(blows[0].targets).toHaveLength(hurt);
@@ -176,6 +176,7 @@ it.each([[1, 1, 0], [4, 6, 2], [0, 10, 0], [0, 10, 3], [7, 6, 3], [2, 18, 3]])('
   expect(left[left.length - 1]).toBe(60 - whole - 2 * mortars);
   for (let i = 1; i < shots.length; i++) expect(shots[i].through).toBeGreaterThanOrEqual(shots[i - 1].through!);
   for (let i = 1; i < shots.length - 1; i++) expect(rows[i]).toBeLessThan(rows[i - 1]);
+  expect(shots.map((b) => !!b.wave?.full)).toEqual(shots.map((b, i) => i > 0 && i === shots.length - 1 && b.through! >= 3 && b.through! > shots[i - 1].through!)); // two walls of 1 each shook the hall as an attack does (2026-12-24)
   expect(ms.reduce((sum, x) => sum + x)).toBeLessThan(2000);
 });
 it.each([[1, 4, 4], [4, 6, 6], [0, 10, 3], [0, 1, 1]])('the shot that brings the workshop down (%i mended, %i fire at %i) winds up, is held, and is the last', (hurt, whole, workshop) => {

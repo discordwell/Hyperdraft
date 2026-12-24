@@ -49,11 +49,11 @@ MANUAL = (
          "how do the guards win", "guards goal", "the six boxes with a lock"),
         ("Why did I lose?", "As the thieves: a card of yours had to burn and your hand was empty, or the guards had their {GUARDS_WIN} points. As the guards: the thieves had "
          "their {THIEVES_WIN}, or round {ROUNDS} was over.",
-         "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out"),
+         "why did i lose i still had money", "i have no cards left did i lose", "the match ended suddenly", "burned out", "lost with cards still in my deck", "i lost but i still had cards", "it says i lost why"),
         ("What happens after the last round?", "When round {ROUNDS} is over and the guards have not won, the thieves win.",
          "round 1 of 30 what happens at 30", "what happens if the rounds run out", "how many rounds are there", "when does the match end", "round limit", "who wins at round 30", "is there a time limit"),
         ("How does a turn go?", "Draw a card, and then spend your actions: {GUARDS_ACT} as the guards, {THIEVES_ACT} as the thieves. The guards lay cards in cells, put doors "
-         "before them, and heat a monster until they can lock it up. The thieves break in. Both can play a card, draw one, or gain {GAIN} money."),
+         "before them, and heat a monster until they can lock it up. The thieves break in. Both can play a card, draw one, or gain {GAIN} money.", "what can i do in one turn", "how many actions do i have", "what are actions", "how many actions per turn"),
     ), "test_how_a_match_is_won"),
     ("site", "The site", (
         "There are {CELLS} cells and an office. Before each of them is room for {DOORS} doors.",
@@ -62,7 +62,7 @@ MANUAL = (
     ), (
         ("Can the thieves tell a lie from a monster?", "Not by looking at the curtain. A lie can be heated just the same.",
          "how do i know if its a trap", "how do i know what is behind the curtain", "is it a trap"),
-        ("What is in the office?", "The guards' hand."),
+        ("What is in the office?", "The guards' hand.", "what is the office", "what does the office hold", "is the office their hand"),
         ("What are the boxes in the wall with numbers?", "The cells. The guards lay one card in each, monster or lie, and the thieves break into them.",
          "what is a cell", "the numbered rooms", "the four rooms", "what are the four windows"),
         ("What is behind the curtain?", "A monster that the thieves can steal, or a lie that burns their cards. Only the guards know which.",
@@ -76,9 +76,9 @@ MANUAL = (
         "A door goes up open and unseen, and costs nothing yet. You pay for it when the thieves stand before it.",
     ), (
         ("How hot can a card get?", "{HEAT} heat at most.",
-         "most heat"),
-        ("Why put heat on a lie?", "Every heat on it burns one card more."),
-        ("Can I take a card out of a cell again?", "Only with a card that says so."),
+         "most heat", "how much heat can a card have", "is there a limit to heat", "can i heat a card forever"),
+        ("Why put heat on a lie?", "Every heat on it burns one card more.", "should i heat a lie", "does heat on a lie do anything", "heat on a card that is no monster"),
+        ("Can I take a card out of a cell again?", "Only with a card that says so.", "take back a laid card", "remove a card from a cell", "can i pick up a card i laid", "swap a card in a cell"),
         ("How do I lock up a monster?", "Put as much heat on it as it needs. From your next turn on one action locks it up, and you have its points.",
          "lock up my monster", "score a monster", "how do i use the lock", "get points as the guards", "guards got points and i never even saw the monster"),
         ("Why can't I lock it up?", "It needs its heat first, and it cannot be locked up in the turn it was laid.",
@@ -100,7 +100,7 @@ MANUAL = (
         "Crew stay with you and break doors. Gear stays with you too. A job happens once and is thrown away.",
         "You can break into a cell when there is a card in it, and into the office once a turn.",
     ), (
-        ("Can I break into the same cell twice in a turn?", "Yes, as long as there is a card in it and you have actions."),
+        ("Can I break into the same cell twice in a turn?", "Yes, as long as there is a card in it and you have actions.", "same cell again this turn", "go into the same cell again"),
         ("How many things can I do in a turn?", "The guards have {GUARDS_ACT} actions, the thieves {THIEVES_ACT}. Playing a card, drawing one, gaining money and breaking in each cost one.",
          "why do i only get 3 moves", "how many actions do i have", "no more actions", "more actions", "how do i break in more than 3 times a turn"),
         ("How do I get money?", "One action gives you {GAIN}. Some cards give more.",
@@ -124,10 +124,10 @@ MANUAL = (
         ("Is a broken door gone?", "No. It is closed again the next time, unless a card wrecks it.",
          "do i have to break the same door every time", "what happens when a door is broken", "the door is closed again",
          "i already broke that door last round", "have to pay for the same door again", "the door i broke is back"),
-        ("What if the guards cannot pay?", "Then the door stays open and you walk through."),
-        ("Can I turn back before an open door?", "No. The guards decide there, and you go on."),
+        ("What if the guards cannot pay?", "Then the door stays open and you walk through.", "guards have no money for the door", "door when they are out of money", "do doors work without money"),
+        ("Can I turn back before an open door?", "No. The guards decide there, and you go on.", "leave before the door closes", "run away from an open door", "can i stop the break-in early"),
         ("What does turning back cost?", "Only the action you spent, and what the doors have done to you already.",
-         "can i turn back", "can i leave a break-in", "stop a break-in", "go home"),
+         "can i turn back", "can i leave a break-in", "stop a break-in", "go home", "what happens when i turn back", "do i lose something if i turn back"),
         ("How do I get through a door?", "An open one lets you through, unless the guards pay to close it. A closed one is broken by somebody of your crew who breaks that kind. Or you walk"
          " on and take what it does, but not through a wall.",
          "how do i open a door", "how do i get past a door", "get past a wall", "how do i break a door", "get through a wall"),
@@ -157,9 +157,9 @@ MANUAL = (
         "the lie is thrown away.",
         "In the office the thieves see one card of the guards' hand, at random. A monster is stolen. Anything else stays.",
     ), (
-        ("How many cards does a lie with {TWO_HEAT} heat burn?", "It burns {LIE_TWO}."),
-        ("What if it burns more cards than I have?", "Then you have lost."),
-        ("What guards the office?", "{FRONT}, a wall with strength {FRONT_STRENGTH}. It is always closed. The guards can put more doors before it."),
+        ("How many cards does a lie with {TWO_HEAT} heat burn?", "It burns {LIE_TWO}.", "how many cards does a lie burn", "what does a hot lie cost me", "how much does a lie hurt"),
+        ("What if it burns more cards than I have?", "Then you have lost.", "burn with too few cards in hand", "not enough cards to burn", "what if my hand is empty and i open a lie"),
+        ("What guards the office?", "{FRONT}, a wall with strength {FRONT_STRENGTH}. It is always closed. The guards can put more doors before it.", "which door is before the office", "why is there a wall before the office", "can the office have doors"),
         ("Why did I lose cards?", "You opened a lie, or walked on through a shot. Those cards are burned: taken from your hand at random.",
          "why did my cards burn", "opened the curtain and lost my cards", "my cards are gone", "i lost two cards", "where did my cards go",
          "i broke in and it was a lie and my cards are gone", "why did i burn cards"),
@@ -174,7 +174,7 @@ MANUAL = (
     ("end", "The end of a turn", (
         "You may keep {HAND} cards. If you have more, you throw some away. Money stays with you, and actions do not.",
     ), (
-        ("Can I keep a break-in for later?", "No. Unused actions are gone."),
+        ("Can I keep a break-in for later?", "No. Unused actions are gone.", "save my actions for next turn", "do unused actions carry over", "keep an action"),
         ("Why must I throw cards away?", "You may keep {HAND} at the end of your turn.",
          "it wants me to throw cards away", "too many cards", "discard", "hand limit", "how many cards can i hold"),
     ), "test_the_end_of_a_turn"),
@@ -194,8 +194,8 @@ MANUAL = (
         "On a card a small sign says when, and the sign after it what happens. {{ladder}}When they break in, {{crowbar}}when a door is broken, {{opened}}when a monster is stolen, "
         "{{mask}}when a lie is opened. {{hands}}Back to the hand, {{swap}}they change places, {{crack}}a door is wrecked, {{site}}the guards themselves. {{crossed}}Crossed out, it does not happen.",
     ), (
-        ("What is the small number that comes over another?", "What that one will be after the move you are about to make."),
-        ("Why is the coin on a card red?", "You do not have the money for it now."),
+        ("What is the small number that comes over another?", "What that one will be after the move you are about to make.", "little number above the number", "what is the second number", "number that pops up when i drag"),
+        ("Why is the coin on a card red?", "You do not have the money for it now.", "red coin", "the cost of my card is red", "cost is shown in red"),
     ), "test_the_signs_as_the_wiki_tells_them"),
 )
 

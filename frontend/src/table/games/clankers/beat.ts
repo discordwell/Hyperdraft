@@ -50,7 +50,7 @@ export interface Answer {
 export interface Wave {
   nth: number;
   of: number;
-  /** The last one, or the one that brings the workshop down: it has the weight of an attack. */
+  /** The last one, where it is the largest, or the one that brings the workshop down: it has the weight of an attack. */
   full: boolean;
 }
 
@@ -147,8 +147,9 @@ const firedClock = (ms: number, full: boolean): Clock => (full
 
 /** What of the rules' log is told in one beat, all of the same kind. */
 const sum = (of: readonly Told[]): number => of.reduce((n, e) => n + (e.amount ?? 0), 0);
-interface Group extends Omit<Wave, 'full'> { all: Told[]; /** So many of its kind are told right before it. */ run: number }
+interface Group extends Wave { all: Told[]; /** So many of its kind are told right before it. */ run: number }
 const LEAST = 4; // so many robots that are hit are the first that are no longer told one by one
+const HEAVY = 3; // so much all together is the first that has the weight of an attack: two walls that take 1 each shook the hall (2026-12-24)
 const groups = new WeakMap<object, Map<Told, Group | null>>();
 /** Which events of a move are told together, each group at the place of one of them, and `null` for the others. What is in no group is told as it comes.
  * As the turn ends all repairs come first, wherever they stand in the log, and then the shots, the small ones first. */
@@ -158,9 +159,12 @@ function groupsOf(step: Pick<Step, 'beats'>): Map<Told, Group | null> {
   const out = new Map<Told, Group | null>();
   groups.set(log, out);
   const tell = (places: readonly Told[], rows: readonly Group[]) => places.forEach((e, i) => out.set(e, rows[i] ?? null));
-  const waves = (all: Told[], most: number, run = 0): Group[] => wavesOf(all.length, most).map((end, nth, ends) => ({ all: all.slice(ends[nth - 1] ?? 0, end), nth, of: ends.length, run: run + nth }));
+  const waves = (all: Told[], most: number, run = 0): Group[] => {
+    const rows = wavesOf(all.length, Math.min(most, Math.round(Math.sqrt(2 * all.length)))).map((end, i, ends) => all.slice(ends[i - 1] ?? 0, end)), size = rows.map((all) => all.reduce((n, e) => n + (e.amount ?? 1), 0)), last = size.pop()!;
+    return rows.map((all, nth) => ({ all, nth, of: rows.length, run: run + nth, full: nth === rows.length - 1 && last >= HEAVY && last > Math.max(0, ...size) }));
+  };
 
-  const repairs = log.filter((e) => e.what === 'repair'), mended: Group[] = repairs.length ? [{ all: repairs, nth: 0, of: 1, run: 0 }] : [];
+  const repairs = log.filter((e) => e.what === 'repair'), mended: Group[] = repairs.length ? [{ all: repairs, nth: 0, of: 1, run: 0, full: false }] : [];
   const shots = (['you', 'foe'] as const).map((side) => log.filter((e) => e.what === 'workshop' && e.side === side && !!e.amount && !e.by && !e.answers && e.cause !== 'overtime').sort((a, b) => a.amount! - b.amount!)).filter((row) => row.length);
   tell(log.filter((e) => repairs.includes(e) || shots.some((row) => row.includes(e))), [...mended, ...shots.flatMap((row) => waves(row, mended.length ? 4 : 5))]);
 
@@ -245,7 +249,7 @@ const isGone = (board: Clankers, id: string): boolean => id in board.cards && !(
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
   const group = groupsOf(step).get(raw as unknown as Told), e = group?.all[0] ?? (raw as unknown as Told), then = step.board;
   if (group === null) return null; // it is told with others
-  const wave: Wave | undefined = group && { nth: group.nth, of: group.of, full: group.nth === group.of - 1 };
+  const wave: Wave | undefined = group && { nth: group.nth, of: group.of, full: group.full };
   const set: Record<string, unknown> = {};
 
   /** What stands no longer after this beat: robots, and parts that came off. */
