@@ -113,7 +113,7 @@ function press(p: Play): Board {
 }
 
 /** The words of a card at a tier, without its width. */
-const text = (key: KindKey, tier = 1): string => cardText(game, game.content.cards[kindId(key)]!, tier)!.replace(/ Width \d\.$/, "");
+const text = (key: KindKey, tier = 1): string => cardText(game, game.content.cards[kindId(key)]!, tier)!.replace(/ Takes \d blocks\.$/, "");
 const BRACES = ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"] as const;
 
 describe("Read the Grain", () => {
@@ -138,8 +138,8 @@ describe("Read the Grain", () => {
   });
 
   it("says it", () => {
-    expect(text("grain")).toBe("The second card to the right gains a tier, the third 2, and so on.");
-    expect(text("grain", 3)).toBe("The second card to the right gains a tier, the third 2, and so on. The last gains 2 tiers more.");
+    expect(text("grain")).toBe("The second card after it gains a level, the third 2, and so on.");
+    expect(text("grain", 3)).toBe("The second card after it gains a level, the third 2, and so on. The last gains 2 more.");
   });
 });
 
@@ -161,8 +161,8 @@ describe("Leave a Gap", () => {
   });
 
   it("says it, on one block", () => {
-    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right fires once more per block.", 1]);
-    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right fires once more per block, and gains a tier.");
+    expect([text("gap"), KINDS.gap.width]).toEqual(["The card past the empty blocks activates once more per block.", 1]);
+    expect(text("gap", 2)).toBe("The card past the empty blocks activates once more per block, and gains a level.");
   });
 });
 
@@ -184,7 +184,7 @@ describe("Clear the Rubble", () => {
   });
 
   it("says it", () => {
-    expect(text("clear")).toBe(`Hit every foe for ${D(1)} per card left in your hand. Every Rubble among them leaves the fight.`);
+    expect(text("clear")).toBe(`Hit every foe for ${D(1)} per card left in hand. Throw out the Rubble.`);
   });
 });
 
@@ -218,8 +218,8 @@ describe("Set Aside", () => {
   });
 
   it("says it", () => {
-    expect(text("aside")).toBe("The first 2 cards left in your hand stay for next turn, a tier higher all fight.");
-    expect(text("aside", 0)).toBe("The first card left in your hand stays for next turn, a tier higher all fight.");
+    expect(text("aside")).toBe("Keep 2 cards left in hand for next turn, a level higher.");
+    expect(text("aside", 0)).toBe("Keep 1 card left in hand for next turn, a level higher.");
   });
 });
 
@@ -263,7 +263,7 @@ describe("Sand the Blocks", () => {
   });
 
   it("says it", () => {
-    expect(text("salt")).toBe("Next turn no block is frozen, and a card laid here or on a block left empty gains 2 tiers.");
+    expect(text("salt")).toBe("Next turn nothing freezes, and this block and empty ones give 2 levels.");
   });
 });
 
@@ -328,7 +328,7 @@ describe("Crust of Bread", () => {
   });
 
   it("says it", () => {
-    expect(text("crust")).toBe(`Once a fight. Mend up to ${2 * M(1)} health lost last turn. Hit the front foe for all you and your walls lost.`);
+    expect(text("crust")).toBe(`Heal last turn's losses, up to ${2 * M(1)}. Hit for them. Once a fight.`);
   });
 });
 
@@ -381,8 +381,8 @@ describe("Bright as Day", () => {
   });
 
   it("says it", () => {
-    expect(text("noon")).toBe("Attacks left in your hand fire too, one per light.");
-    expect(text("noon", 3)).toBe("Attacks left in your hand fire too, one per light, each 2 tiers higher.");
+    expect(text("noon")).toBe("Cards that hit, left in hand, activate too, one per light.");
+    expect(text("noon", 3)).toBe("Cards that hit, left in hand, activate too, one per light, 2 levels higher.");
   });
 });
 

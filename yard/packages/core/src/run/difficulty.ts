@@ -3,6 +3,7 @@
 
 import type { CaseId } from "../ids.ts";
 import type { ActDef, CaseDef, CaseStepDef, Difficulty, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
+import type { Effect } from "../ops.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
@@ -36,8 +37,9 @@ export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   return best;
 }
 
-/** A step as this setting asks it (SymbolsGoal `hardCount`), and as the run's deal does (content `DealRules` stepsAsk). */
-export function asked<S extends { readonly goals: StepGoals }>(game: Game, step: S, difficulty: RunState["difficulty"]): S {
+/** A step as this setting asks it (SymbolsGoal `hardCount`) and fills it (StepDef `hardOnFill`), and as the run's deal does (content `DealRules` stepsAsk). */
+export function asked<S extends { readonly goals: StepGoals; readonly onFill?: Effect; readonly hardOnFill?: Effect }>(game: Game, given: S, difficulty: RunState["difficulty"]): S {
+  const step = difficulty === "hard" && given.hardOnFill !== undefined && given.onFill !== given.hardOnFill ? { ...given, onFill: given.hardOnFill } : given;
   const part = dealRule(game, "stepsAsk");
   if (!step.goals.some((g) => g.goal === "symbols" && (g.hardCount !== undefined || part !== undefined))) return step;
   const count = (g: SymbolsGoal): number => {

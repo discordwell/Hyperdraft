@@ -15,7 +15,7 @@ export const foreman: Foe = {
   more: [
     `He calls ${CALLS["Drive"]}, then ${CALLS["Sweep"]}, then ${CALLS["Bellow"]}, over and over. He strikes once, and once more for each card laid over or under his number, ${MOST_BLOWS} times at most.`,
     "A card that digs ore is counted last. It can make up his number and never go over it.",
-    "A wide card is one card. A card laid over a thing that stands counts, and a card fired from the hand does not.",
+    "A wide card is one card. A card laid over a thing that stands counts, and a card activated from the hand does not.",
     "He never calls more than the blocks that were free as the turn began, and never less than one.",
   ],
   readies: (x) => {

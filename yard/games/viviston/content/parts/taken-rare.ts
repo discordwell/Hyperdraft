@@ -220,21 +220,21 @@ export const paperweight = part({
 /** Her hands that hold a ship, whichever ship it is. */
 const onShips = (c: C): number => c.s.arms.filter((b) => c.held(b).some((id) => c.foe(id) !== undefined)).length;
 /** How often a Triple Edge squeezes the ship it holds as this turn ends. */
-const spurs = (c: C, a: Hand, id: string): number => onShips(c) + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
+const spurs = (c: C, a: Hand, n: { readonly each: number }, id: string): number => n.each * (onShips(c) - 1) + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
 export const politeCough = part({
-  // One squeeze for each hand on a ship, where it was three whatever the others did: what it is worth hangs on the hands beside it (asked for so, 2026-12-24).
-  id: "politeCough", name: "Triple Edge", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
+  // Three squeezes for each other hand on a ship, where it was three whatever the others did: what it is worth hangs on the hands beside it, and by itself it only holds (asked for so, 2026-12-24).
+  id: "politeCough", name: "Triple Edge", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { each: 3 },
   // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
-  text: "Squeezes its ship once for each hand that holds a ship, this one too. For catching, its grip stays as it is.",
+  text: "Squeezes its ship {each:times} for each other hand that holds a ship. For catching, its grip stays as it is.",
   job: "the more hands hold ships, the more often it squeezes",
-  now: { text: "{sum|squeeze|squeezes} this turn.", n: (c, a) => { const f = c.held(a).find((id) => c.foe(id) !== undefined); return f === undefined ? null : { sum: spurs(c, a, f) }; } },
+  now: { text: "{sum|squeeze|squeezes} this turn.", n: (c, a, n) => { const f = c.held(a).find((id) => c.foe(id) !== undefined); return f === undefined ? null : { sum: spurs(c, a, n, f) }; } },
   on: {
-    work: (c, a, _n, id, g) => {
+    work: (c, a, n, id, g) => {
       const f = c.foe(id);
       if (!f) return;
       const rest = c.s.foes.filter((h) => h.id !== id).sort((p, q) => p.slot - q.slot);
       const round = has(a, "politeCough", "metal") ? [f, ...rest.filter((h) => h.slot > f.slot), ...rest.filter((h) => h.slot < f.slot)] : [f];
-      let left = spurs(c, a, id);
+      let left = spurs(c, a, n, id);
       // Each by itself, round and round; whoever is broken is passed over.
       while (left > 0 && round.some((h) => c.foe(h.id))) for (const h of round) {
         const at = left > 0 ? c.foe(h.id) : undefined;
@@ -245,8 +245,8 @@ export const politeCough = part({
       return 0;
     },
   },
-  own: { name: "In Step", grip: 4, text: "And once more for each other hand on that ship." },
-  metal: { name: "Passing Cuts", grip: 4, text: "Each of those squeezes goes to a different ship, held or not." },
+  own: { name: "In Step", grip: 3, text: "And once more for each other hand on that ship." },
+  metal: { name: "Passing Cuts", grip: 3, text: "Each of those squeezes goes to a different ship, held or not." },
 });
 
 /** The first `times` blows of the turn at this go back where they came from. */

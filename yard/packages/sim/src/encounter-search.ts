@@ -9,7 +9,7 @@
 // rollout policy's own `maxSteps` each of its turns.
 
 import type { Action, ActionKey, Game, Observation } from "@yard/core";
-import { actionKey, endTurn, favorOf, payloadsOf } from "@yard/core";
+import { actionKey, endTurn, favorOf, payloadsOf, uncompared } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PlanStep } from "./bots.ts";
 import { defaultsFor, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
@@ -125,7 +125,12 @@ export class EncounterSearchBot implements Bot {
     this.rest = [];
   }
 
+  /** All it tries it tries on copies, so the comparison of L62 is left to the fight itself (bots.ts SearchBot). */
   decide(obs: Observation, model: PublicModel): Decision {
+    return uncompared(() => this.decided(obs, model));
+  }
+
+  private decided(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
       this.rest = [];
       return runDecision(this.game, obs, this.o, model.key);

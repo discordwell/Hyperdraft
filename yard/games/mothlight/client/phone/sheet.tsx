@@ -6,8 +6,11 @@ import { createContext, useContext, useRef, useState } from "react";
 import type { ActionKey, CardFace, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { createPortal } from "react-dom";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { pageTakenBy } from "../../../../packages/shell/src/app/keys.ts";
+import type { Model } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
+import { Corner } from "../string.tsx";
 import { upgradesOf } from "../table.tsx";
 import { takeAway } from "../taken.ts";
 import { TURNS, fadeAway, under } from "../turning.ts";
@@ -38,7 +41,9 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
   const h = Math.min(SIZE.h, box.size.h - 2 * SIZE.edge), w = Math.round(h * SIZE.w);
   const [first, second] = offer.now !== undefined ? [offer.now, offer.face] : [offer.face, upgradesOf(offer.face)?.[0] ?? null];
   const card = (face: CardFace) => <ReadCard face={face} w={w} h={h} zone="sheet" />;
-  const pace = paceOf(useStore().getSnapshot()), offered = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
+  const store = useStore(), pace = paceOf(useSnap()), offered = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
+  // The map or the deck laid over the page lies over the card too, which is there again after. The corner is drawn anew over the card: a press on the map's button only put the card down (seen 2026-12-24).
+  const layer = pageTakenBy(store), on = useRef(layer).current, { obs, shown } = store.getSnapshot().model as unknown as Model, o = shown ?? obs;
   /** The card read goes from here, sewn first where it is made better; what else lies here thins away, and the page behind sends nothing of its own. */
   const goes = () => {
     const page = document.querySelector<HTMLElement>(".shore:not([data-leaving])"), card = offered.current, layer = sheet.current, home = layer?.parentElement;
@@ -47,7 +52,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     for (const x of page.querySelectorAll("[data-chosen]")) x.removeAttribute("data-chosen");
     page.dataset["sent"] = "";
     const rest = fadeAway(layer, home, TURNS.falls * pace, sews ? TURNS.sews * pace : 0, SHEET_Z);
-    takeAway(card, page, pace, { home, sews });
+    takeAway(card, page, pace, { home, sews: sews ? layer.querySelector<HTMLElement>(".card") : null });
     const place = rest?.children[nth], was = rest?.firstElementChild;
     if (rest == null || !(place instanceof HTMLElement)) return;
     place.style.opacity = "0";
@@ -62,7 +67,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     close();
   };
   return createPortal(
-    <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && shuts()}>
+    <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" style={{ ...scaled(box), ...(layer === on ? {} : { visibility: "hidden" }) }} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && shuts()}>
       <div ref={first === offer.face ? offered : undefined}>{card(first)}</div>
       {second !== null && (
         <>
@@ -78,11 +83,14 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
           Back
         </button>
         {offer.deed !== undefined && (
-          <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
-            <span className="ph-deed">{offer.deed}</span>
-          </ActionButton>
+          <span data-sheet-act="" style={{ display: "contents" }}>
+            <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
+              <span className="ph-deed">{offer.deed}</span>
+            </ActionButton>
+          </span>
         )}
       </div>
+      {on === null && o !== null && <Corner box={box} o={o} />}
     </div>,
     document.querySelector('[data-region="app"]') ?? document.body,
   );

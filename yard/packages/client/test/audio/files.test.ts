@@ -13,9 +13,10 @@ import type { ScreenKind } from "../../src/shared/app/store.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { PATCHES, take } from "../../tools/audio/draw.ts";
 import type { SoundId } from "../../tools/audio/draw.ts";
+import { limit } from "../../tools/audio/limit.ts";
 import { measure } from "../../tools/audio/loudness.ts";
 import { sfxProblems } from "../../tools/audio/measure.ts";
-import { bakeLoop, limit, readFreesound, readOga, trimSilence } from "../../tools/audio/music.ts";
+import { bakeLoop, readFreesound, readOga, trimSilence } from "../../tools/audio/music.ts";
 
 const HEARD = Object.entries(PATCHES) as [SoundId, (typeof PATCHES)[SoundId]][];
 

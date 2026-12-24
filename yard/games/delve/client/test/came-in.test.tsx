@@ -32,6 +32,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { faceOf, waitingOf, waveFigure } from "../table.tsx";
+import { saidHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
@@ -79,7 +80,7 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
     // Hail of Stones's face says both strikes, on the foes that came in.
     const o = engine.observe(s).inner;
     const card = o.run.deck.find((c) => (c.uid as unknown as number) === hail)!;
-    expect(faceOf(card, hail, o, undefined, undefined, undefined, null, turn.dealt[hail] ?? []).face.text).toContain("×2");
+    expect(saidHit(faceOf(card, hail, o, undefined, undefined, undefined, null, turn.dealt[hail] ?? []).face)).toBe(hits(wave[0]!.uid as unknown as number).reduce((a, b) => a + b, 0));
   });
 
   // On Hard one more of them waits there too, for turn two (content/second.ts), and nothing of this Work strikes him.

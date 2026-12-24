@@ -15,9 +15,10 @@ import { lineSuits } from "./fit.ts";
 import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
+import { lineOfferWeight } from "./first-offer.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { getUp } from "./habits.ts";
-import { spotActed, spotAttack, spotCame, spotGone, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
+import { spotActed, spotArrivals, spotAttack, spotCame, spotGone, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
@@ -54,6 +55,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
     },
     shuffled: lineShuffled,
     turnEnd: lineTurnEnd,
+    foesDone: spotArrivals,
   },
   canPlay: lineCanPlay,
   costs: lineCosts,
@@ -65,6 +67,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   handChoice: lineHandChoice,
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
+  offerWeight: lineOfferWeight,
   offersRelic: lineOffersRelic,
   relicSuits: lineSuits,
   relicWorth: lineRelicWorth,

@@ -17,6 +17,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { counted } from "../engine.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { fightLayout } from "../table.tsx";
@@ -30,7 +31,7 @@ function states(id: (typeof ONE_HAND)[number][number], cards: number): readonly 
   let s = encounterState(game, { caseId: id, difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 3);
   const out = [s];
   for (let i = 0; i < cards && s.screen.screen === "encounter"; i++) {
-    const play = client.engine.observe(s as unknown as BeastState).legal.find((l) => l.action.t === "play");
+    const play = counted(s as unknown as BeastState).legal.find((l) => l.action.t === "play");
     if (play === undefined) break;
     const r = step(game, s, play.action);
     if (!r.ok) throw new Error(r.rejected.reason);
@@ -46,12 +47,12 @@ describe("a room one hand long", () => {
     let whole = 0;
     const stood = new Map<string, readonly [number, number]>();
     for (const id of ONE_HAND.flat())
-      for (const s of states(id, 2))
+      for (const s of states(id, 2)) {
+        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+        store.setSettings({ speed: "instant" });
+        store.loadFixture(s as unknown as BeastState);
+        store.settleNow();
         for (const [w, h, form] of SIZES) {
-          const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-          store.setSettings({ speed: "instant" });
-          store.loadFixture(s as unknown as BeastState);
-          store.settleNow();
           const b = boxFor({ w, h }, form);
           if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
           const html = renderToStaticMarkup(createElement(BoxContext.Provider, { value: b.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box }))));
@@ -87,6 +88,7 @@ describe("a room one hand long", () => {
             expect(foot - tall - 4, at).toBeGreaterThanOrEqual(thing.box.y + thing.box.h);
           }
         }
+      }
     expect(signs).toBeGreaterThan(300);
     expect(whole).toBeGreaterThan(0);
   });

@@ -30,6 +30,7 @@ import { atAct, packRun, gameAt, gameOf } from "../acts.ts";
 import { GATE_ACT, PlanAcross, bossOf, bossPage, layerOf, mapGlyphs, planOf, queueOf, sheetOf, sheetSvg, titleLines } from "../grid.tsx";
 import { PastPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
+import { READ } from "../skin.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 
 const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
@@ -286,13 +287,13 @@ describe("the plan on each of the three acts", () => {
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;
-      for (const [w, h] of [[1024, 768], [1280, 720]] as const) {
+      for (const [w, h, least] of [[1024, 768, 9], [1280, 720, 9], [1728, 934, READ]] as const) {
         const markup = renderPage(board, w, h);
         const { svg } = sheetIn(markup);
         const page = svg.slice(svg.indexOf("data-boss-page"));
         const sizes = [...page.slice(0, page.indexOf("</g>")).matchAll(/<text[^>]*font-size="(\d+(?:\.\d+)?)"/g)].map((m) => Number(m[1]));
         expect(sizes.length, `act ${i + 1} at ${w}`).toBeGreaterThan(0);
-        expect(Math.min(...sizes), `act ${i + 1} at ${w}`).toBeGreaterThanOrEqual(9);
+        expect(Math.min(...sizes), `act ${i + 1} at ${w}`).toBeGreaterThanOrEqual(least);
         const tag = new RegExp(`<[^>]*data-stop="${last.id}"[^>]*>`).exec(markup)?.[0] ?? "";
         expect(tag, `act ${i + 1} at ${w}`).toContain(want[i]!);
       }

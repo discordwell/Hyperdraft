@@ -41,5 +41,5 @@ export const weightRule: RoomRule = {
   },
   // Another turn of it, for a test player.
   value: (es) => -weighs(es),
-  observe: (es) => ({ short: `The boat weighs ${weighs(es)}` }),
+  observe: (es) => ({ short: `The boat weighs ${weighs(es)}`, sign: { n: weighs(es) } }),
 };

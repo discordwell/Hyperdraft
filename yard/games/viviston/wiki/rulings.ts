@@ -43,7 +43,7 @@ export const RULED_PARTS: Readonly<Record<string, Ruled>> = {
   longNose: { as: ["If two hands are on what is thrown, it is enough that one of them is a Long Lance."] },
   niceGun: { own: ["It need not hold anything itself, but it must not have let go this turn. A wreck in another Wreck Lance strikes only there."] },
   hatStand: { as: ["From the moment it holds. The free place is filled at the next draw."] },
-  goodBoots: { as: ["Two of them on one hand give it one act more each. A hand that is empty as the turn ends has lost its Overdrive."], own: ["What it holds when the last ship breaks is still held as the fight ends. A Chain Stopper comes down to 1 grip and holds on."], metal: ["A hand that grabbed this turn has one act left, so it squeezes again."] },
+  goodBoots: { as: ["Two of them on one hand make it squeeze once each. A hand that held two and lets go of both at once makes it squeeze twice. Hands that let go because their ship broke make it squeeze, too. When the Overdrive itself lets go, or the hand it is on, nothing squeezes."], own: ["What it holds when the last ship breaks is still held as the fight ends. A Chain Stopper comes down to 1 grip and holds on."] },
   bagOfBolts: { as: ["Also when only one drifts. Out of another hand it takes just the one.", "Missiles and plates in it add their number and pay nothing."] },
   tinOpener: { as: ["The piece is as large as what it tears, even if the ship was hurt by less."], metal: ["A throw by the words of a part is one too, and so is a throw of a ship. Two holes at once are one."] },
   teaUrn: { as: ["The largest wound is asked for as the turn ends, before other hands squeeze. What is over does not go on to the next wound."], metal: ["Only if it squeezed the last of it out itself."] },

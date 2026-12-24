@@ -190,11 +190,15 @@ function screen(x: number, y: number, w: number, h: number, half: number): strin
   return out + stroke(`M${n(x - iw / 2 + 12)} ${n(y + ih / 2 - 22)}L${n(x - iw / 2 + 44)} ${n(y - ih / 2 + 14)}`, "#c9fbff", 5);
 }
 
-/** "Everybody, this is SCP-3125.": it is in a cage, his camera is on it, and it is on every screen of the yard. */
-export const onEveryScreen: Drawn = (plate, size, him) => {
+/** "Everybody, this is SCP-3125.": it is on every screen of the yard, and his camera is on a cage, with it inside or, `open`, with nobody in it any more. */
+const onScreens = (open: boolean): Drawn => (plate, size, him) => {
   let out = laid(plate, size) + `<defs><g id="fives">${fives()}</g></defs>`;
   out += inked(box(1030, 60, 26, 760), STEEL, 6) + inked(box(1590, 60, 26, 760), STEEL, 6) + inked(box(1000, 800, 86, 28), STEEL_SHADE, 5) + inked(box(1560, 800, 86, 28), STEEL_SHADE, 5) + inked(box(1010, 40, 626, 28), STEEL, 6);
   for (const [x, y, half] of [[1140, 160, 100], [1323, 160, 190], [1506, 160, 62], [1140, 350, 180], [1323, 350, 58], [1506, 350, 120], [1140, 540, 60], [1323, 540, 130], [1506, 540, 190]] as const) out += screen(x, y, 176, 176, half);
-  out += under(915, 852, 240) + `<g data-lock="">${cage(716, 400, 400, 450, 4, '<g data-smudge="smudge-caged" transform="translate(916 622) scale(1.06)"><use href="#fives"/></g>', [1066, 436], ["#1f2a68", "#34458e"])}</g>`;
+  const inside = open ? "" : '<g data-smudge="smudge-caged" transform="translate(916 622) scale(1.06)"><use href="#fives"/></g>';
+  out += under(915, 852, 240) + `<g ${open ? 'data-open=""' : 'data-lock=""'}>${cage(716, 400, 400, 450, 4, inside, [1066, 436], ["#1f2a68", "#34458e"], open)}</g>`;
   return out + under(330, 880, 230) + him("camattack", 330, 876, 680);
 };
+export const onEveryScreen = onScreens(false);
+/** The same page in a run none of its spiders was shut in. */
+export const onEveryScreenLoose = onScreens(true);

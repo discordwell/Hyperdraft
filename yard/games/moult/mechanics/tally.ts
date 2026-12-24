@@ -27,14 +27,14 @@ export type Tally = {
   readonly cast: "stands" | "lies" | null;
   /** The fights since 2026-12-23, when the run began to keep them: a run begun before has fewer than it won. */
   readonly bouts?: readonly Bout[];
-  /** Whose blow she died of, the move it was, and what it took of her health; a run that ended before 2026-12-23 does not say how much. */
-  readonly by?: { readonly foe: string; readonly move: string | null; readonly took?: number };
+  /** Whose blow she died of, the move it was, how hard it landed, as the fight showed it, and how much of that her Shell stopped; a run that ended before 2026-12-23, 14:30 does not say how hard. */
+  readonly by?: { readonly foe: string; readonly move: string | null; readonly blow?: { readonly n: number; readonly shell: number } };
   /** Who still stood as she died; a run that ended before 2026-12-23 does not say. */
   readonly stood?: readonly string[];
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
   readonly had?: Had & { readonly stop: string | null };
 };
-type InFight = { might: number; blow: Blow; /** Her health as it began. */ hp?: number; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number> };
+type InFight = { might: number; blow: Blow; /** Her health as it began. */ hp?: number; by?: Tally["by"]; had?: Had; /** What each foe has struck her for in this fight, before Shell, by uid. */ struck?: Record<number, number>; /** How hard the blow lands that is landing now. */ lands?: number; /** What the card being played has struck each foe for so far, by uid: all its hits on one foe are one blow (nine of 24 were told as 24, 2026-12-23). */ strikes?: Record<number, number> };
 const NO_BLOW: Blow = { n: 0, card: null };
 const NONE: Tally = { fights: 0, turns: 0, moults: 0, might: 0, blow: NO_BLOW, cast: null };
 
@@ -80,20 +80,35 @@ export function withTally(inner: Mechanic): Mechanic {
         const { tally } = of(s);
         if (put.unit.unit === "player") tally.might = Math.max(tally.might, es.enc.player.statuses.grit);
       },
+      cardDone: (es, s, card, target) => {
+        delete of(s).tally.strikes;
+        inner.hooks.cardDone?.(es, s, card, target);
+      },
     },
     afterFoeHit: (es, s, hit) => {
-      const { tally } = of(s), { source } = hit;
-      tally.blow = harder(tally.blow, { n: hit.amount, card: cardOf(es, source.src === "card" || source.src === "habit" ? source.card : es.enc.piles.resolving) });
+      const { tally } = of(s), { source } = hit, card = source.src === "card" || source.src === "habit" ? source.card : es.enc.piles.resolving;
+      let n = hit.amount;
+      if (source.src === "card" && source.card === es.enc.piles.resolving) {
+        const strikes = (tally.strikes ??= {}), foe = hit.foe as number;
+        n = strikes[foe] = (strikes[foe] ?? 0) + n;
+      }
+      tally.blow = harder(tally.blow, { n, card: cardOf(es, card) });
       inner.afterFoeHit?.(es, s, hit);
+    },
+    beforeBlock: (es, s, hit) => {
+      const answer = inner.beforeBlock?.(es, s, hit) ?? { pass: hit.amount, block: true };
+      of(s).tally.lands = answer.amount ?? hit.amount;
+      return answer;
     },
     afterHit: (es, s, hit) => {
       const { source } = hit;
-      if (source.src === "enemy") {
+      // What a rule of its takes from her is said in that rule's own words, and not as a blow.
+      if (source.src === "enemy" && hit.attack) {
         const struck = (of(s).tally.struck ??= {}), uid = source.enemy as number;
         struck[uid] = (struck[uid] ?? 0) + hit.amount;
       }
       const foe = source.src === "enemy" && es.run.hp <= 0 ? es.enc.enemies.find((e) => e.uid === source.enemy) : undefined;
-      if (foe !== undefined) of(s).tally.by ??= { foe: foe.enemy, move: foe.intent?.action ?? null, ...(hit.lost === undefined ? {} : { took: hit.lost }) };
+      if (foe !== undefined) of(s).tally.by ??= { foe: foe.enemy, move: foe.intent?.action ?? null, blow: { n: of(s).tally.lands ?? hit.amount, shell: hit.absorbed ?? 0 } };
       inner.afterHit?.(es, s, hit);
     },
     // What lies in its litter is hers before the fight is closed.

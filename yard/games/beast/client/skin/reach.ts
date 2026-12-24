@@ -56,3 +56,70 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/scp_3125": 0.468,
   "enemy/villain": 0.378,
 };
+
+/**
+ * Whose feet are not under the middle of all it is drawn with: how far to the right of it they are, in its own heights. In
+ * the row it stands that much further left, its feet over its plate (2026-12-23). The Night Guard's net is as wide as he is.
+ */
+export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard": 0.2 };
+
+/**
+ * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
+ * it stand there: before a blow it leans back, always to the right. The last of a row ends inside the picture by these
+ * (table.tsx `closesUp`). test/whole-row.test.tsx measures every one against its line and says the line to write.
+ */
+export const CAST_RIGHT: Readonly<Record<string, number>> = {
+  "enemy/beast_a2_clerk": 0.6,
+  "enemy/beast_a2_copy": 0.72,
+  "enemy/beast_a2_head": 0.84,
+  "enemy/beast_a2_lab_rat": 1.06,
+  "enemy/beast_a2_masked": 0.41,
+  "enemy/beast_a2_patient": 0.65,
+  "enemy/beast_a2_quiet": 0.48,
+  "enemy/beast_a2_scp_049": 0.37,
+  "enemy/beast_a2_scp_106": 0.61,
+  "enemy/beast_a2_scp_914": 0.58,
+  "enemy/beast_a2_security": 0.49,
+  "enemy/beast_a2_specimen": 0.39,
+  "enemy/beast_a2_typewriter": 1.16,
+  "enemy/beast_a2_vents": 0.85,
+  "enemy/beast_a2_white": 0.95,
+  "enemy/beast_a3_big_moth": 0.59,
+  "enemy/beast_a3_crawler": 1.13,
+  "enemy/beast_a3_door": 0.49,
+  "enemy/beast_a3_extra_dog": 0.36,
+  "enemy/beast_a3_gate_guard": 0.66,
+  "enemy/beast_a3_gate_two": 0.71,
+  "enemy/beast_a3_pole": 0.36,
+  "enemy/beast_a3_portal": 0.32,
+  "enemy/beast_a3_scp_035": 0.42,
+  "enemy/beast_a3_scp_079": 0.73,
+  "enemy/beast_a3_scp_682": 0.83,
+  "enemy/beast_a3_spider": 0.46,
+  "enemy/beast_a3_storm_arm": 0.44,
+  "enemy/beast_a3_terminal": 0.6,
+  "enemy/beast_bear": 0.69,
+  "enemy/beast_chair": 0.7,
+  "enemy/beast_director": 0.5,
+  "enemy/beast_eyes": 0.35,
+  "enemy/beast_gold": 0.48,
+  "enemy/beast_grey": 0.59,
+  "enemy/beast_guard": 0.74,
+  "enemy/beast_hands": 0.76,
+  "enemy/beast_monitor": 0.4,
+  "enemy/beast_moth": 0.6,
+  "enemy/beast_old_wing": 0.97,
+  "enemy/beast_rats": 1.06,
+  "enemy/beast_scp_096": 0.48,
+  "enemy/beast_scp_1048": 0.46,
+  "enemy/beast_scp_173": 0.35,
+  "enemy/beast_shoes": 0.97,
+  "enemy/beast_tapper": 0.64,
+  "enemy/beast_third_chair": 0.63,
+  "enemy/beast_twin": 0.58,
+  "enemy/fence_walker": 0.36,
+  "enemy/kennel_dog": 0.67,
+  "enemy/runner": 0.75,
+  "enemy/scp_3125": 0.48,
+  "enemy/villain": 0.55,
+};

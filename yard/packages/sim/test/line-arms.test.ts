@@ -90,11 +90,15 @@ describe("a line arm drafts", () => {
   });
 });
 
-/** Each card reward of a greedy Regular run on each seed: the cards offered and the card taken (null for a skip). */
+/**
+ * Each card reward of a greedy Regular run on each seed: the cards offered and the card taken (null for a skip). Its
+ * fights go without a Habit's worth over the turns to come (`habitSamples`): the greedy bot works that out before every
+ * card, 84 in 100 of a run's time, and what is read here is the choice at the reward.
+ */
 function draftOf(spec: { readonly line?: string }, seeds: readonly number[]): { offered: string[]; taken: string | null }[][] {
   return seeds.map((s) => {
     const picks: { offered: string[]; taken: string | null }[] = [];
-    playMeasuredRun(noir, s, makeBot(noir, { bot: "greedy", ...spec }), newStats(), {
+    playMeasuredRun(noir, s, makeBot(noir, { bot: "greedy", t2: { habitSamples: 0 }, ...spec }), newStats(), {
       difficulty: "regular", cap: 20_000, tier0: "off",
       onStep: ({ before, action }) => {
         const sc = before.screen;
@@ -148,7 +152,7 @@ describe("each arm at its own weights drafts apart from the base, over whole run
     // 2026-12-23, a run lost in Act 1).
     expect([sameAsBase(focus, 8), sameAsBase(even, 8)]).toEqual([0, 0]);
     expect(Math.max(sameAsBase(focus), sameAsBase(even))).toBeLessThanOrEqual(2);
-    // 36 greedy runs: about 60 s on an idle machine.
+    // 36 greedy runs: the whole file takes 2.5 minutes alone (27 with a Habit's worth worked out before every card, 2026-12-23).
   }, 1_200_000);
 });
 

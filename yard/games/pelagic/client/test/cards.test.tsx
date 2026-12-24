@@ -6,7 +6,8 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/cards.test.tsx
 
-import { isValidElement } from "react";
+import { createElement, isValidElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFaceView, CardId } from "../../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../../packages/core/src/index.ts";
@@ -14,9 +15,19 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
-import { KIND_WORD, faceInHand, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
+import { KIND_WORD, faceInHand, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, saidAs, upgradesOf } from "../cards.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { newIn } from "../../../../packages/shell/src/ui/card/diff.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { marks } from "../../skin/marks.ts";
 import { GLYPHS, mechOf } from "../shape.tsx";
+import type { Shape } from "../shape.tsx";
 import { handViewOf } from "../table.tsx";
 import client from "../index.tsx";
 import { terms } from "../../wiki/terms.ts";
@@ -100,6 +111,36 @@ describe("every card of the pool, at both tiers", () => {
         const at = `${def.id} at tier ${tier}`;
         expect([slots.cost?.(face), slots.rarity?.(face), slots.band?.(face)].flatMap((n, i) => dupes(n, `${at}, part ${i}`, [])), at).toEqual([]);
       }
+  });
+
+  // Regression (2026-12-23): the shell began to say more to what draws a card's strip, and a desk's cards had their numbers at the top and at the foot.
+  it.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("shows a follower's numbers once, whole or brief, on a %s", (form, w, h) => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
+    const b = boxFor({ w, h }, form);
+    if (!b.ok) throw new Error("no box");
+    const drawn = (props: Omit<Parameters<typeof Card>[0], "face">) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Card, { face: printedFaceOf("wreckfish", 0)!, ...props }))));
+    const how = { whole: drawn({ w: 184, h: 240 }), brief: drawn({ w: 110, h: 150, brief: true }), "brief and low": drawn({ w: 90, h: 60, brief: true }) };
+    expect(Object.entries(how).map(([name, html]) => [name, html.match(/data-body="4\/4"/g)?.length])).toEqual([["whole", 1], ["brief", 1], ["brief and low", 1]]);
+  });
+
+  // The critic, 2026-12-23: "takes 1 and is Stung" had its 1 marked, for "takes 1." before.
+  it("marks no word as new that has only another stop or comma after it", () => {
+    const [was, now] = ["A foe that hits it takes 1.", "A foe that hits it takes 1 and is Stung 1."];
+    const marked = (a: string, b: string) => newIn(a, b).flat().flatMap((p) => (p.fresh ? [p.text] : []));
+    expect(marked(was, now)).toEqual(["1 and is Stung"]);
+    expect(marked(saidAs(was, now), now)).toEqual(["and is Stung 1."]);
+    // Two words that are the same by chance between two changes are part of the change.
+    const [nip, better] = ["2 damage to a foe. If that sinks it, drop 1 more food.", "2 damage to a foe, and 1 more for each trick before it this turn."];
+    expect(marked(saidAs(nip, better), better)).toEqual(["and 1 more for each trick before it this turn."]);
+    expect(marked(saidAs(better, nip), nip)).toEqual(["If that sinks it, drop 1 more food."]);
+    // What it said, in its order, and nothing it did not say.
+    const words = (text: string) => text.split(/\s+/).map((w) => w.replace(/[.,:;]+$/, ""));
+    for (const def of POOL) {
+      const [a, b] = [printedFaceOf(def.id, 0)!.text, printedFaceOf(def.id, TOP)!.text];
+      let at = 0;
+      const said = words(a);
+      for (const w of words(saidAs(a, b)).filter((x) => x !== "")) expect((at = said.indexOf(w, at) + 1), `${def.id}: ${w}`).toBeGreaterThan(0);
+    }
   });
 
   it("shows its practised face as its upgrade while plain, and none once practised", () => {

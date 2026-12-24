@@ -8,10 +8,10 @@ export const along = (uid: number) => ({ "data-along": uid });
 /**
  * The bars and the chips go with their men: with one who closes up beside the fallen, at his pace and with his foot; with
  * one who comes in, as his foot stands in the row; and the bar of one who is beaten goes out where he lies, with his
- * light. The stage says where each man is (stage/reach.ts); without one, or with motion off, all are where they end.
+ * light, unless he lies there to get up: his own plate says when (EnemyPlate.tsx LyingPlate). The stage says where each man is (stage/reach.ts); without one, or with motion off, all are where they end.
  * What it returns holds the bars of the beaten.
  */
-export function Along(props: { readonly uids: readonly number[]; readonly reduced: boolean }) {
+export function Along(props: { readonly uids: readonly number[]; readonly lying: readonly number[]; readonly reduced: boolean }) {
   const store = useStore();
   const beaten = useRef<HTMLDivElement>(null);
   const bars = useRef(new Map<number, HTMLElement>());
@@ -23,7 +23,7 @@ export function Along(props: { readonly uids: readonly number[]; readonly reduce
     const mine = [...layer.parentElement.querySelectorAll<HTMLElement>("[data-along]")].filter((el) => !layer.contains(el));
     const reach = props.reduced ? null : stageReach(store).get();
     for (const [uid, bar] of bars.current)
-      if (!props.uids.includes(uid) && reach?.foot(uid)) {
+      if (!props.uids.includes(uid) && !props.lying.includes(uid) && reach?.foot(uid)) {
         const left = bar.cloneNode(true) as HTMLElement;
         left.setAttribute("data-beaten", String(uid));
         for (const name of ["data-enemy-uid", "data-aim-target", "data-aim-focus", "tabindex", "role", "aria-label"]) left.removeAttribute(name);
@@ -44,7 +44,8 @@ export function Along(props: { readonly uids: readonly number[]; readonly reduce
         more ||= off !== 0 || foot?.comes === true;
       }
       for (const el of [...layer.children] as HTMLElement[]) {
-        const foot = reach?.foot(Number(el.dataset["beaten"])) ?? null;
+        const uid = Number(el.dataset["beaten"]);
+        const foot = props.lying.includes(uid) ? null : (reach?.foot(uid) ?? null);
         if (foot === null) el.remove();
         else el.style.opacity = String(foot.light);
         more ||= foot !== null;

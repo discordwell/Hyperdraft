@@ -72,10 +72,10 @@ const OLD = "::view-transition-old(root)";
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-/** What stands still: the kerb with the way on over it, and a fight's strip. */
-const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="run-bar"]:not([data-region="kerb"] *))';
+/** What stands still: the kerb with the way on over it. */
+const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"])';
 const pages = `
-${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(var(--bar-foot, 0px) 0 var(--kerb-h, 0px) 0); }
+${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(0 0 var(--kerb-h, 0px) 0); }
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
 ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --from: -40px; }
 ${within}${BACK}${OLD} { --off: 72px; }
@@ -115,8 +115,22 @@ html[data-turn-from^="drawer:"]::view-transition-old(skate-drawer) { animation: 
 @keyframes skate-drawer { from { translate: 100% 0; } }
 `;
 
+/**
+ * A page that stays until the fight after it can stand there whole (first.ts; the shell's `data-waits`): she goes on rolling
+ * where she is, in the ring on the map and in the still on the title, and once it is longer than a moment a chalk line is drawn along the page's foot, over and over.
+ * Both are only moved, never painted anew: the graphics card's work until then is what the stage would wait for.
+ */
+const LONGER = 400;
+const waits = `
+html[data-waits] :is([data-rides] > img, [data-cover-still]) { animation: skate-rolls 520ms ease-in-out infinite alternate; }
+@keyframes skate-rolls { from { translate: -4px 0; } to { translate: 7px 0; } }
+html[data-waits] body::after { content: ""; position: fixed; inset: auto auto 0 0; width: 300vw; height: 6px; background: linear-gradient(to right, transparent 34%, var(--hot) 48% 52%, transparent 66%); will-change: translate; animation: skate-on-its-way 1300ms linear ${LONGER}ms infinite both; pointer-events: none; }
+@keyframes skate-on-its-way { from { translate: -200vw 0; } to { translate: 0 0; } }
+`;
+
 export const TURNS = `
 ${RIDE_SHEET}
+${waits}
 ${pages}
 ${deals}
 ${drawers}

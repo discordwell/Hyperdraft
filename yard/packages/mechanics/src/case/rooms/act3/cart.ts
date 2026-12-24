@@ -33,7 +33,7 @@ export const cartRule: RoomRule = {
   },
   observe: (es, s) => {
     const { aboard } = numbers(es);
-    if (!driving(es)) return { short: "The cart has stopped" };
+    if (!driving(es)) return { short: "The cart has stopped", sign: { off: true } };
     return { left: { n: aboard - offOf(s), of: aboard } };
   },
 };

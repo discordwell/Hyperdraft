@@ -15,7 +15,7 @@ const most = (hard: boolean): number => (hard ? MOST.hard : MOST.regular);
 export const crawler: Foe = {
   says: (hard) => `If a door shuts with more than ${most(hard) === 1 ? "1 bar" : `${most(hard)} bars`} to spare, it slips out between them.`,
   more: [
-    "Bars to spare are the bars that count at the door less the whole push in the cage, its own push too. Panic pushes, so noise at anything in the cage uses up spare bars.",
+    "Bars to spare are the bars that count at the door less the whole push in the cage, its own push too. Noise at anything in the cage is extra push, so it uses up spare bars.",
     "A door you hold has none to spare, so it stays in. A Hundred Days holds it whatever the bars.",
     IS_OUT,
     WORN_OUT,

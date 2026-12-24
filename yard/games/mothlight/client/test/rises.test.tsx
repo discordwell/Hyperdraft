@@ -13,6 +13,7 @@ it("finds the numbers a play made better, and counts to them", () => {
   const rises = risesIn(was, now)!;
   expect(rises).toEqual([{ at: 0, from: 6, to: 16 }]);
   expect([0, 0.5, 1].map((f) => countedTo(now, rises, f))).toEqual([was, was.replace("6", "11"), now]);
+  expect(risesIn("Deal 4 damage, 4 more for each card", "Deal 8 damage: 4, 4 more for each card")).toEqual([{ at: 0, from: 4, to: 8 }]);
   // One that fell, other words, or no change is nothing to show; a cost is better lower.
   expect([risesIn(now, was), risesIn("Deal 6 damage.", "Gain 16 Block."), risesIn(was, was), risesIn("4", "3")]).toEqual([null, null, null, null]);
   expect(risesIn("4", "3", true)).toEqual([{ at: 0, from: 4, to: 3 }]);
@@ -21,7 +22,10 @@ it("finds the numbers a play made better, and counts to them", () => {
 
 it("has every light of a play in within three quarters of a second", () => {
   for (const n of [1, 3, 9]) expect(comesIn(n - 1, n) + RISES.counts).toBeLessThan(850);
-  expect(comesIn(0, 1)).toBe(RISES.flies);
+  expect(comesIn(0, 1)).toBe(RISES.leaves + RISES.flies);
+  // Each follows sooner on the one before.
+  const gaps = [1, 2, 3, 4].map((i) => comesIn(i, 5) - comesIn(i - 1, 5));
+  expect(gaps.every((g, i) => i === 0 || g < gaps[i - 1]!)).toBe(true);
 });
 
 it("ticks once for each card a play helps, as its light comes in, higher through the turn", () => {
