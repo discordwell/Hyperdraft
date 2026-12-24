@@ -22,7 +22,7 @@ import { shownAhead } from "../ahead.tsx";
 import { cues } from "../beats.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { trainLayout } from "../layout.tsx";
+import { FLATCARS_MOST, trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { enemyPlate, endsOf } from "../table.tsx";
 import type { FoePlace, LtState, Model, Shape } from "../shape.tsx";
@@ -137,12 +137,13 @@ describe("the Copy Works' signs", () => {
 describe("where its train stands", () => {
   // Regression (a stranger's look, 2026-12-24): on a phone it stood over the first copy, whose number read as its own.
   it("is under hers: itself clear of the first copy and its number, under her engine, and each copy under its carriage", () => {
-    const input = { flatcars: 6, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
-    for (const size of [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, ...PHONES]) {
+    const sizes = [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, ...PHONES];
+    for (const [size, flatcars] of sizes.flatMap((s) => [4, 6, 8, FLATCARS_MOST].map((n) => [s, n] as const))) {
+      const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
       const desk = !PHONES.includes(size);
       const l = desk ? trainLayout(boxAt(size, "desk"), input, aspectOf) : phoneTrainLayout(boxAt(size, "phone"), input, aspectOf);
       const f = l.foes[0]!;
-      const name = `${size.w} by ${size.h}`;
+      const name = `${size.w} by ${size.h}, ${flatcars} flatcars`;
       expect(f.feet.x, `${name}: it stands under her engine`).toBeLessThan(l.engine.box.x + l.engine.box.w);
       expect(f.box.x + f.box.w, `${name}: it stands before the first copy`).toBeLessThanOrEqual(l.cars[0]!.box.x + 0.12 * l.cars[0]!.box.w);
       for (const c of l.cars) {
