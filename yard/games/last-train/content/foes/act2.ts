@@ -73,7 +73,7 @@ export const ACT2_FOES = {
   },
   // grown: 122; 11, 17, 11
   cold_front: {
-    name: "The Cold Front", role: "regular", hp: 140, data: { at: "alongside" },
+    name: "The Ice Car", role: "regular", hp: 140, data: { at: "alongside" },
     cycle: [move("Cold Snap", "reach", [word("halve"), word("freeze:newest"), hit(11)], 1), move("Whiteout", "reach", [hit(16)], 2), move("Pack It Hard", "club", [block(8), hit(11)], 1)],
   },
   // ---- the hard fights ----

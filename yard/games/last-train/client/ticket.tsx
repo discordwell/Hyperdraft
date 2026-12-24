@@ -24,6 +24,7 @@ import { givesOf, only } from "./gives.ts";
 import { Count } from "./kit.tsx";
 import { Needs } from "./needs.tsx";
 import { textW } from "./phone/rect.tsx";
+import { Plus } from "./plus.tsx";
 import { cardSides } from "./sides.ts";
 import { hangs, subjectOf } from "./subjects.ts";
 import { paintOf } from "./table.tsx";
@@ -253,7 +254,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
   // A cost that is another, written in its place: the disc it had, small, and the one it has now.
   const dearer = inPlace && face.was!.cost !== face.cost;
   const room = column ? seen - (phone ? 6 : 9) : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
-  const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone, sizes.read.at(-1)].join("|");
+  const title = `${face.title}${face.upgraded ? "+" : ""}`;
+  const key = [title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone, sizes.read.at(-1)].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2, ends: w });
   const name = useRef<HTMLSpanElement>(null);
@@ -267,13 +269,13 @@ export function TicketFace(props: CardDrawn): ReactNode {
     const el = text.current;
     if (el === null) return;
     const all = h - foot;
-    const title = name.current;
+    const written = name.current;
     const holds = (px: number, lines: 1 | 2): boolean => {
-      title!.style.fontSize = `${px}px`;
-      title!.style.setProperty("text-wrap", lines === 2 ? "balance" : "nowrap");
-      return title!.scrollWidth <= room + 0.5 && (lines === 1 || title!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
+      written!.style.fontSize = `${px}px`;
+      written!.style.setProperty("text-wrap", lines === 2 ? "balance" : "nowrap");
+      return written!.scrollWidth <= room + 0.5 && (lines === 1 || written!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
     };
-    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, /[ -]/.test(face.title));
+    const named = written === null ? { name: most, lines: 1 } : nameAt(holds, most, /[ -]/.test(face.title));
     let words = sizes.read.at(-1)!;
     if (!narrow) {
       const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);
@@ -283,7 +285,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       el.style.fontSize = `${words}px`;
     }
     const stub = el.querySelector<HTMLElement>('[data-side="1"]');
-    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight, ends: title === null ? w : title.offsetLeft + title.offsetWidth };
+    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight, ends: written === null ? w : written.offsetLeft + written.offsetWidth };
     if (fonts && el.offsetHeight > 0) FITTED.set(key, got);
     if (fit === null || fit.key !== key || JSON.stringify(fit.fit) !== JSON.stringify(got)) setFit({ key, fit: got });
   });
@@ -314,7 +316,6 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const folds: Folds = { px: fold, play: halves?.[0]?.more === true ? (tear ?? under) : null, couple: !one && halves?.[1]?.more === true ? under : null };
   const out = burnt ? burntPath(w, h, corner, deep, folds) : low ? slipPath(w, h, corner, notch, null, folds) : ticketPath(w, h, corner, notch, tear, folds);
   const holes = tear === null ? "" : holesPath(w, tear, notch, phone, false, folds.play === null ? 0 : fold);
-  const title = `${face.title}${face.upgraded ? "+" : ""}`;
   const cost = face.cost !== null && (
     <span className="card-cost display" {...(props.says === null ? {} : saysAttrs(props.says))} data-playable={no ? "false" : "true"} data-price={price} data-new={face.was !== undefined && face.was.cost !== face.cost ? "" : undefined} aria-label={`costs ${face.cost}${no ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: disc * 0.62 }}>
       {face.cost}
@@ -352,9 +353,10 @@ export function TicketFace(props: CardDrawn): ReactNode {
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, textWrap: now.lines > 1 ? "balance" : "nowrap", ...(column ? { alignSelf: "center", textAlign: "center" } : {}) }}>
                 {face.title}
-                {face.upgraded && <span data-plus="true" style={{ fontSize: 0 }}>+</span>}
+                {face.upgraded && <Plus least={phone ? 13 : 17} />}
               </span>
             )}
+            {narrow && props.inSight < 56 && face.upgraded && <span className="display" style={{ alignSelf: "center" }}><Plus least={17} /></span>}
           </span>
         </span>
         {halves === null ? (

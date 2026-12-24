@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -218,7 +219,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
                 <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", COMES.sets.from + i * COMES.sets.next, COMES.sets.takes) }}>
                   <TicketCorners w={r.w} h={r.h} phone={l.phone} />
                   <Offered signs={needs(face)}>
-                    <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
+                    <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${cardLabel(face)}`, line: "It joins your deck." }} />
                   </Offered>
                 </div>
               </div>
