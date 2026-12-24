@@ -507,7 +507,7 @@ describe("what the page promises, played", () => {
     const own = gameWith({ milk_run: { cost: 0, played: [{ do: "draw", n: 1 }] }, bellows: { coupled: [{ do: "on", hears: "burned", then: [{ do: "hit", n: 999, to: "all" }] }] } });
     const won = new Set<boolean>();
     for (let n = 1; n <= 20; n++) {
-      const { s: dealt, hand, cars } = fightWith(own, { hand: ["milk_run"], cars: ["bellows", "brace"], draw: Array.from({ length: 5 }, () => "cinder" as const), seed: n });
+      const { s: dealt, hand, cars } = fightWith(own, { hand: ["milk_run"], cars: ["bellows", "brace"], draw: Array.from({ length: 20 }, () => "cinder" as const), seed: n });
       const s = unseen(own, edit(dealt, (_es, t) => void (t.alight = { [String(cars[1])]: 1 }), own), n);
       const key = `play:${hand[0]!}`;
       expect(playAhead(own, s, key, "")!.fire!.gone.map((g) => [g.at, g.card, g.back, g.sure]), `seed ${n}`).toEqual([["this", cars[1], true, true]]);
