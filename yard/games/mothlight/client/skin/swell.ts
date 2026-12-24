@@ -106,9 +106,9 @@ ${GOES_DARK} .ph-art { position: relative; }
 ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: 0.34; }
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
-/* With little health left the night closes in from the edges (faint.tsx), and breathes. */
+/* With little health left the night closes in from the edges (faint.tsx), and breathes: wine red, for black on the night was not seen (looked at 2026-12-24). */
 .faint { position: absolute; inset: 0; pointer-events: none; opacity: min(1, calc(var(--faint) * 1.2)); transition: opacity 700ms ease-out; }
-.faint > i { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 76% at 46% 42%, transparent 50%, rgba(20, 3, 16, 0.46) 76%, rgba(22, 2, 12, 0.88) 100%); animation: faints 1.7s ease-in-out infinite alternate; }
+.faint > i { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 66% at 44% 44%, transparent 42%, rgba(84, 6, 30, 0.5) 78%, rgba(60, 0, 20, 0.95) 118%); animation: faints 1.7s ease-in-out infinite alternate; }
 @keyframes faints { from { opacity: 1; } to { opacity: 0.72; } }
 [data-region="fight"][data-still-water] .faint > i, [data-resting] .faint > i { animation: none; }
 

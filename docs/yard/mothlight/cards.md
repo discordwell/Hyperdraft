@@ -202,7 +202,7 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 
 ## Starting lanterns
 
-A run offers three of the five. Twin Flint asks for nothing. Each of the others asks for a different deck.
+A run offers three of the eight. Twin Flint asks for nothing. Each of the others asks for a different deck.
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
@@ -211,6 +211,9 @@ A run offers three of the five. Twin Flint asks for nothing. Each of the others 
 | **Hot Coals** `coal` | Once a card has burned in a fight, gain 1 more energy and draw 1 more card each turn. | Burn early | the Ash |  |
 | **Oil Jar** `jar` | Energy you do not spend stays for your next turn. | Save for one great turn | the Tide |  |
 | **Paper Lantern** `paper` | The fourth card you play each turn gives 1 energy. | Cheap cards, many of them | the Wings | 12 |
+| **Red Lantern** `port` | Each time you come to 1 energy, apply 2 Bleeding to every foe. | Go down to 1, and come back up to it | the Brine, the Wings |  |
+| **Turning Lamp** `turning` | Every third turn, gain 2 energy and draw 2 cards. | Set things up for turn 3 | the Tide, the Wall |  |
+| **Bullseye Lantern** `bullseye` | With 1 energy left, Flame counts twice in your hits. | Grow Flame, then play free cards on 1 | the Wick, the Wings |  |
 
 ## Relics to find
 

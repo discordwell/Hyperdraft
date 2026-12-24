@@ -1078,3 +1078,36 @@ describe("What a beacon gives, for something given up", () => {
     expect([kept([]), kept(["chain"])]).toEqual([0, 21]);
   });
 });
+
+// Three lanterns to set out with, each for a kind that had none to begin with (2026-12-24).
+describe("The Red Lantern, the Turning Lamp and the Bullseye Lantern", () => {
+  it("the Red Lantern marks every foe each time energy comes to 1, and not on the way past it", () => {
+    const s = fight(["fold", "fold", "stump", ...FILL], { relics: ["port"], hp: 400 }), bleeding = (x: GameState) => page(x).enemies.map((_, i) => marks(x, i)["bleeding"] ?? 0);
+    expect(bleeding(play(s, "play:1"))).toEqual(page(s).enemies.map(() => 0));
+    expect(bleeding(play(s, "play:1", "play:2"))).toEqual(page(s).enemies.map(() => 2));
+    // Down to 0, and the Stub brings it back to 1 and counts twice more.
+    expect(bleeding(play(s, "play:1", "play:2", "play:4", "play:3"))).toEqual(page(s).enemies.map(() => 8));
+  });
+
+  it("the Turning Lamp comes round on turns 3 and 6, and on none between", () => {
+    let s = quiet(fight([...FILL, ...FILL, ...FILL], { relics: ["turning"], hp: 400 }));
+    const turns = [[page(s).energy, page(s).hand.length]];
+    for (let i = 0; i < 6; i++) { s = play(quiet(s), "endTurn:"); s.run.hp = s.run.maxHp; turns.push([page(s).energy, page(s).hand.length]); }
+    const [plain, round] = [turns[0]!, [turns[0]![0]! + 2, turns[0]![1]! + 2]];
+    expect(turns).toEqual([plain, plain, round, plain, plain, round, plain]);
+  });
+
+  it("the Bullseye Lantern counts Flame twice in what is played down to 1 energy, says so on the card, and in nothing else", () => {
+    const of = (relics: string[], energy: number) => {
+      const s = withEnergy(fight(["beam", ...FILL], { relics, room: "1_shore", foes: [400] }), energy);
+      enc(s).player.statuses.grit = 5;
+      return { left: energy - costs(s, "First Light")!, says: says(s, "First Light"), lost: lost(play(s, "play:1:e1"))[0]! };
+    };
+    for (const energy of [1, 2, 3]) {
+      const plain = of([], energy), with_ = of(["bullseye"], energy);
+      expect(with_.lost - plain.lost, `${plain.left} left`).toBe(plain.left === 1 ? 5 : 0);
+      expect(with_.says).toContain(`${with_.lost} damage`);
+    }
+  });
+});
+
