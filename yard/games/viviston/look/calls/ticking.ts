@@ -8,8 +8,8 @@ import { bowed, type Call, hung, placed, scrap } from './call.ts';
 const MISSILE = { w: 1006, h: 101, into: 232, hand: 640, tail: 984, k: 0.6, turn: -1.14 } as const, HALF = MISSILE.h / 2;
 export const ticking: Call = {
   pictures: () => ['missile'], wound: [0, 0.62],
-  desk: { mid: [1130, 548], unit: 1, her: lies, answers: { pull: { at: [1370, 80, 286], thing: [1034, 254, 420, 84, -65] }, round: { at: [1370, 388, 286], thing: [1050, 478, 170, 150, 0] }, move: { at: [560, 176, 376], right: true } } },
-  phone: { mid: [540, 290], unit: 0.42, answers: { pull: { at: [640, 46, 190], thing: [480, 150, 190, 50, -65] }, round: { at: [640, 192, 196], thing: [500, 260, 80, 70, 0] }, move: { at: [330, 108, 190], right: true } } },
+  desk: { mid: [1130, 548], unit: 1, her: lies, words: 440, answers: { pull: { at: [1370, 80, 286], thing: [1034, 254, 420, 84, -65] }, round: { at: [1370, 388, 286], thing: [1050, 478, 170, 150, 0] }, move: { at: [560, 176, 376], right: true } } },
+  phone: { mid: [540, 290], unit: 0.42, words: 300, answers: { pull: { at: [640, 46, 190], thing: [454, 150, 190, 50, -65] }, round: { at: [640, 192, 196], thing: [474, 260, 80, 70, 0] }, move: { at: [330, 108, 190], right: true } } },
   at({ mid, unit, now, of }, t, moved) {
     const sits = of('rib:0') ?? mid, k = MISSILE.k * unit, still = placed(sits, MISSILE.turn, k, [MISSILE.into, HALF]), held = still(MISSILE.hand, HALF), away = moved?.id === 'pull' || moved?.id === 'move' ? moved : null;
     // It only goes along its own line, in or out.

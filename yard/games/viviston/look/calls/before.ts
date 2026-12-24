@@ -16,7 +16,7 @@ const HAND = { hold: { picture: 'hand-hold', wrist: [128, 104], k: 0.34 }, hang:
 const HIDE = { foot: '#2b2530', wrist: '#6b6268', edge: 'rgba(214,206,214,0.2)', wide: [36, 25] } as const;
 
 /** Each picture of hers as it is when she is cold, made once out of the one that has come; one that is still coming in is as it is. */
-const COLD = { 'bays-sperm-bare': 'grayscale(0.86) brightness(0.46)', 'hand-hold': 'grayscale(0.86) brightness(0.56)', 'hand-tired': 'grayscale(0.86) brightness(0.64)', 'box-3': 'brightness(0.78)' } as const, colds = new Map<string, readonly [of: ReturnType<Art>, is: HTMLCanvasElement]>();
+const COLD = { 'bays-sperm-bare': 'grayscale(0.86) brightness(0.46)', 'hand-hold': 'grayscale(0.86) brightness(0.56)', 'hand-tired': 'grayscale(0.86) brightness(0.64)', 'box-1': 'brightness(0.78)' } as const, colds = new Map<string, readonly [of: ReturnType<Art>, is: HTMLCanvasElement]>();
 function cold(art: Art, name: keyof typeof COLD): ReturnType<Art> {
   const im = art(name), had = colds.get(name); if (had?.[0] === im) return had[1]; if (!('naturalWidth' in im)) return im;
   const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = c.getContext('2d') as G; g.filter = COLD[name]; g.drawImage(im, 0, 0); colds.set(name, [im, c]); return c;
@@ -32,9 +32,9 @@ function arm(g: G, art: Art, { foot, over, wrist, turned }: Arm, hand: (typeof H
 }
 
 export const before: Call = {
-  pictures: () => ['bays-sperm-bare', 'box-3', HAND.hold.picture, HAND.hang.picture],
+  pictures: () => ['bays-sperm-bare', 'box-1', HAND.hold.picture, HAND.hang.picture],
   desk: { mid: [1096, 214], unit: 1, her: lies, answers: { arm: { at: [96, 230, 400], thing: [1190, 70, 130, 130, 0] }, drink: { at: [96, 342, 400], thing: [1010, 246, 200, 80, 0] }, open: { at: [96, 436, 400], thing: [880, 126, 170, 90, 0] } } },
-  phone: { mid: [566, 108], unit: 0.44, answers: { arm: { at: [16, 102, 200], thing: [607, 45, 58, 58, 0] }, drink: { at: [16, 158, 200], thing: [528, 122, 90, 36, 0] }, open: { at: [16, 214, 200], thing: [471, 70, 76, 40, 0] } } },
+  phone: { mid: [566, 108], unit: 0.44, answers: { arm: { at: [16, 110, 200], thing: [607, 45, 58, 58, 0] }, drink: { at: [16, 166, 200], thing: [528, 122, 90, 36, 0] }, open: { at: [16, 222, 200], thing: [471, 70, 76, 40, 0] } } },
   at({ mid, unit, now }, t, moved) {
     const q = comes(0, AT.there, t), k = DEAD.k * unit, at: Spot = { x: mid.x + 120 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.23) - 30 * (1 - q)) * unit }, turn = DEAD.turn + 0.012 * Math.sin(now * 0.17) - 0.05 * (1 - q);
     const there = placed(at, turn, k, DEAD.mid), on = (x: number, y: number): Spot => there(DEAD.w - x, y), [bx, by, bw, bh] = DEAD.box, [first] = HANGS as readonly [Arm, ...Arm[]], bend = on(first.over[0], first.over[1]), off = moved?.id === 'arm' ? { x: moved.at.x - bend.x, y: moved.at.y - bend.y } : null, box = on(bx + bw / 2, by + bh), cut = on(...DEAD.cut);
@@ -51,7 +51,7 @@ export const before: Call = {
       // Hands that are laid on her lie on her, so she is behind them; the arm that comes off is in the hand that has it.
       behind(g, art, near) {
         hers(g, at, () => {
-          lit(g, near('drink'), () => g.drawImage(cold(art, 'bays-sperm-bare'), 0, 0)); lit(g, near('open'), () => g.drawImage(cold(art, 'box-3'), bx, by, bw, bh));
+          lit(g, near('drink'), () => g.drawImage(cold(art, 'bays-sperm-bare'), 0, 0)); lit(g, near('open'), () => g.drawImage(cold(art, 'box-1'), bx, by, bw, bh));
           HANGS.slice(1).forEach((a) => arm(g, art, a, HAND.hang)); HOLDS.forEach((a) => arm(g, art, a, HAND.hold));
         });
       },

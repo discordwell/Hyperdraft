@@ -12,7 +12,6 @@ import type { Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, isPhone } from '../client/parts.tsx';
 import { SignalPage, placeOf } from '../client/pages.tsx';
 import { point, usePoint } from '../client/point.ts';
-import { boxPaint, paintNumber } from '../client/racks.ts';
 import { signalWords } from '../client/say.ts';
 import { shortOf } from '../client/short.tsx';
 import { cues } from '../client/signals/heard.ts';
@@ -21,9 +20,11 @@ import { toldAt } from '../client/signals/table.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { Named } from '../client/picked.tsx';
 import { SIGNAL } from '../client/words.ts';
+import { aboutOf, paintOf } from './about.ts';
 import { url } from './art.ts';
 import { Calling, type Taken } from './calling.ts';
-import { type Fitted, fitted, type Somebody } from './calls/call.ts';
+import { type Fitted, fitted, LAID, type Somebody } from './calls/call.ts';
+import { footAt } from './calls/foot.ts';
 import { CALLS } from './calls/index.ts';
 import { whale } from './index.ts';
 import { shotOf } from './people.ts';
@@ -37,13 +38,13 @@ const idOf = (b: HTMLButtonElement): string => b.dataset['control']!.replace('ch
 function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: Open | null, scene: Fitted | null) {
   const host = useRef<HTMLDivElement>(null), calling = useRef<Calling | null>(null), [out, setOut] = useState<readonly number[]>([]), { el } = usePoint();
   const id = open?.page.id ?? '', call = CALLS[id], obs = open?.obs ?? null, racks = obs?.racks.all ?? 0, last = (obs?.containers ?? 0) - 1, when = `${obs?.act} ${obs?.day} ${id}`, lay = call?.[isPhone(box) ? 'phone' : 'desk'];
-  const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) };
+  const about = obs === null ? null : aboutOf(obs);
   useEffect(() => {
-    if (host.current === null || call === undefined) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
-    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
+    if (host.current === null || call === undefined || about === null) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
+    const mine = (calling.current = new Calling(host.current, whale.arms, call, about, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint: (i) => paintOf(i, racks), there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
     return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
   }, [when]);
-  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.id]);
+  useEffect(() => { if (lay !== undefined && scene !== null && about !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about?.box.id, about?.rack]);
   const pointed = el?.querySelector<HTMLButtonElement>('.lk-answer') ?? null; useEffect(() => calling.current?.points(pointed === null || pointed.disabled ? null : idOf(pointed)), [pointed]);
 
   useEffect(() => {
@@ -91,11 +92,16 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
 /** Where the words begin, from the page's left, from under its bar, and from the edge of a painting. */
 const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
 /** Who has come, behind her hands (`Somebody`). `foot`: how high the page is under its bar. */
-function Comes({ who, scene: { x, y, k }, rest, foot }: { readonly who: Somebody; readonly scene: Fitted; readonly rest: number; readonly foot: number }) {
-  if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut="" style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }
-  // As high as the page: in a narrow one it goes out over the left edge, and never ends below the bar or before the foot.
-  const shot = shotOf(who.id); if (shot === null) return null; const w = Math.max(k * who.to, (foot * shot.size[0]) / shot.size[1]);
-  return <span className="lk-call-who" style={{ left: k * who.to - w, top: 0, width: w, height: foot }}><Painting id={who.id} shot={shot} /></span>;
+function Comes({ who, scene: { x, y, k }, rest, foot, phone, first }: { readonly who: Somebody; /** Whoever came aboard first. */ readonly first: string | null; readonly scene: Fitted; readonly rest: number; readonly foot: number; readonly phone: boolean }) {
+  if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut={who.whole === undefined ? 'fades' : 'whole'} style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }
+  const id = 'aboard' in who ? first : who.id, shot = id === null ? null : shotOf(id); if (id === null || shot === null) return null;
+  // All of them, as large as they have room, at that side, on the ground if they stand there: they are of any shape.
+  if ('aboard' in who) { const one = Math.min((k * who.to) / shot.size[0], foot / shot.size[1]), [w, h] = shot.size; return <span className="lk-call-who" style={{ left: 0, top: (foot - one * h) * (shot.over.includes('below') ? 1 : 0.5), width: one * w, height: one * h }}><Painting id={id} shot={shot} /></span>; }
+  // At the right all of it is seen, however narrow the page is.
+  if ('from' in who) { const w = k * (LAID[phone ? 'phone' : 'desk'].w - who.from), h = (w * shot.size[1]) / shot.size[0]; return <span className="lk-call-who" style={{ left: x + k * who.from, top: foot - h, width: w, height: h }}><Painting id={id} shot={shot} /></span>; }
+  // At the left it is as high as the page: in a narrow one it goes out over the edge, and never ends below the bar or before the foot.
+  const w = Math.max(k * who.to, (foot * shot.size[0]) / shot.size[1]);
+  return <span className="lk-call-who" style={{ left: k * who.to - w, top: 0, width: w, height: foot }}><Painting id={id} shot={shot} /></span>;
 }
 /** The signals that have no page in this look yet keep the one they had. */
 export function CallPage(props: Props) {
@@ -104,10 +110,10 @@ export function CallPage(props: Props) {
 function Called(props: Props) {
   const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
   const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); if (page === null || obs === null || lay === undefined || scene === null) return null;
-  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0];
+  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0], aside = footAt(box, lay, scene) - box.size.w / 2;
   return (
-    <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
-      {who !== undefined && <Comes who={who} scene={scene} rest={rest} foot={box.size.h - rest} />}
+    <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <span style={{ translate: `${aside}px` }}><Go k="leave" quiet>{SIGNAL.none}</Go></span> : undefined}>
+      {[who, lay.too].map((one) => one !== undefined && <Comes key={'cut' in one ? one.cut : 'aboard' in one ? 'aboard' : one.id} who={one} first={obs.people[0]?.id ?? null} scene={scene} rest={rest} foot={box.size.h - rest} phone={phone} />)}
       <article ref={root} className="lk-call" style={{ left: scene.x, top: scene.y - rest, width: scene.box.size.w, height: scene.box.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
         {/* The words stay in the corner of the page. */}
         <header style={{ width: lay.words, left: (from - scene.x) / k, top: (rest + HEAD[phone ? 'phone' : 'desk'][1] - scene.y) / k }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { cargoIn, cubiclesOf } from "../rules/cubicles.ts";
+import { IN_BAY, cargoIn, cubiclesOf } from "../rules/cubicles.ts";
 import { picture } from "../look/art.ts";
 import { type Crane as Stands, cranes, EDGE, HER, JIBS, stance } from "../look/cranes.ts";
 import { lasts } from "../look/doors.ts";
@@ -17,6 +17,7 @@ import { pace } from "./move/pace.ts";
 import { boxPaint, paintNumber } from "./racks.ts";
 import { dealt } from "./shapes.ts";
 import { sound } from "./sound/mouth.ts";
+import { takesUp } from "./takes-up.ts";
 
 const still = (): boolean => calm() || pace() === 0;
 /** How long the cranes take to go down behind her back, and what one still has to its cubicle; the game comes as the last of her doors falls to, in ms (asked for so, 2026-12-23). */
@@ -33,9 +34,9 @@ async function fire(): Promise<HTMLCanvasElement> {
   const lit = Object.assign(document.createElement("canvas"), { width: line.width, height: line.height }), l = lit.getContext("2d")!; l.filter = `blur(${soft * 2}px)`; l.drawImage(line, 0, 0); l.filter = "none"; l.globalAlpha = 0.7; l.drawImage(line, 0, 0); return lit;
 }
 
-/** `leaves`: a button is pressed, and all of it is put away. */
-export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves: boolean }): ReactNode {
-  const goes = useRef(leaves), again = useRef<(() => void) | null>(null); goes.current = leaves;
+/** `leaves`: this button is pressed, and all of it is put away. */
+export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves: HTMLElement | null }): ReactNode {
+  const goes = useRef(leaves), takes = useRef<((button: HTMLElement) => () => void) | null>(null), taken = useRef<(() => void) | null>(null), again = useRef<(() => void) | null>(null); goes.current = leaves;
   const { racks, containers } = body, parts = useMemo(() => partsOf(body).filter((p) => p.seat !== undefined).length, [body]), many = Math.min(5, body.arms.length);
   useEffect(() => {
     // On a phone her sides are closed, and nothing of this is asked for there.
@@ -61,7 +62,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
     const draw = (now: number): void => {
       frame = requestAnimationFrame(draw); if (make === null || !lies()) return;
       const dt = last === 0 ? 0 : Math.min(0.1, (now - last) / 1000); last = now; /* she begins as her picture shows her */ if (!stops && left === null && !pictured()) t += dt;
-      if (goes.current && left === null && !stops) { left = now; falls = works.drops(); }
+      if (goes.current !== null && left === null && !stops) { left = now; falls = works.drops(); }
       const out = left === null ? 0 : now - left, { cranes: hands, did, sees: near } = left === null ? works.step(t) : { cranes: had, did: null, sees: null }; had = hands;
       // Her containers stand where the cranes have put them; the one in a hand is drawn here.
       const lands = falls.size === 0 || out >= DROPS; if (lands && works.elsewhere !== told) { told = works.elsewhere; void her()?.tell({ stands: works.elsewhere }); }
@@ -76,14 +77,19 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       if (!lands) hands.forEach(({ post, hand }) => { const f = falls.get(post); if (f === undefined) return; const u = out / DROPS, on = u * u, x = hand.x + (f.to.x - hand.x) * Math.min(1, u * 1.6), y = hand.y + (f.to.y - hand.y) * on; container(f.box, x, y + EDGE + HERS.box.high / 2); });
       canvas.dataset["cranes"] = "here"; stand(); if (flame !== null) flame.dataset["lit"] = "true";
     };
+    // The free place of her lower row that is nearest to the button; where none is free it goes in behind what stands there.
+    takes.current = (button) => {
+      const none = (): void => undefined; if (make === null || !lies()) return none; const lower = HERS.cubicles.flatMap((_, n) => (n % IN_BAY >= IN_BAY / 2 && cubiclesOf(racks, parts)[n]?.is === "hers" ? [n] : [])), open = lower.filter((n) => free.has(n)), { left: x, width } = button.getBoundingClientRect(), far = (n: number): number => Math.abs(ox + stoodIn(HERS, n).x * k - x - width / 2), n = (open.length > 0 ? open : lower).sort((a, b) => far(a) - far(b))[0]; if (n === undefined) return none;
+      return takesUp(button, make, () => { const at = her()?.place(`cubicle:${n}`) ?? null; return at === null ? null : { x: at.x, y: at.y, wide: HERS.box.wide * k, high: HERS.box.high * k, k }; }, COMES);
+    };
     again.current = () => void her()?.tell({ stands: works.elsewhere });
     frame = requestAnimationFrame(draw);
-    return () => { gone = true; stand(); again.current = null; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
+    return () => { gone = true; stand(); again.current = takes.current = null; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
   }, [racks, containers, parts, many]);
   // As her doors begin to fall she would have every container in its own cubicle again: here they stay where they stand.
-  useLayoutEffect(() => { if (leaves) again.current?.(); }, [leaves]);
+  useLayoutEffect(() => { if (leaves !== null) { again.current?.(); taken.current = takes.current?.(leaves) ?? null; } }, [leaves]);
   // Before the next page says how she is there: her doors do not rise again for it, and her containers are where they belong.
-  useLayoutEffect(() => () => { workEnds(); void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
+  useLayoutEffect(() => () => { taken.current?.(); workEnds(); void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
   return null;
 }
 
@@ -98,12 +104,12 @@ export function Stars(): ReactNode {
 }
 
 /** The first press puts all of it away, and then the game comes; a second one, wherever it is, goes in at once (asked for so, 2026-12-23). */
-export function useLeaves(there: boolean): { readonly leaves: boolean; go(what: () => void): void } {
-  const [leaves, leave] = useState(false), waits = useRef<(() => void) | null>(null);
+export function useLeaves(there: boolean): { /** What was pressed. */ readonly leaves: HTMLElement | null; go(by: HTMLElement, what: () => void): void } {
+  const [leaves, leave] = useState<HTMLElement | null>(null), waits = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (!leaves) return; const now = (): void => { const what = waits.current; waits.current = null; what?.(); }, late = setTimeout(now, COMES);
+    if (leaves === null) return; const now = (): void => { const what = waits.current; waits.current = null; what?.(); }, late = setTimeout(now, COMES);
     // The press that began it is over by the next one.
     addEventListener("pointerdown", now, true); addEventListener("keydown", now, true); return () => { clearTimeout(late); removeEventListener("pointerdown", now, true); removeEventListener("keydown", now, true); };
   }, [leaves]);
-  return { leaves, go: (what) => { if (!there || still() || /* there is nothing to put away yet */ pictured()) return what(); if (waits.current !== null || leaves) return; waits.current = what; leave(true); } };
+  return { leaves, go: (by, what) => { if (!there || still() || /* there is nothing to put away yet */ pictured()) return what(); if (waits.current !== null || leaves !== null) return; waits.current = what; leave(by); } };
 }

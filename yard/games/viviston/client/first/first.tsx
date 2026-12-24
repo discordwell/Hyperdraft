@@ -16,7 +16,7 @@ import work from "./work.webp?inline";
 import baked from "./her.json";
 
 /** What of the game's style sheets the title is drawn with. */
-const WORN = /\.hf-(?:title|name|hook|ways|start|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
+const WORN = /\.hf-(?:title|name|hook|ways|start|steel|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
 const MOVES = /^@keyframes hf-(?:sail|drift)\b/;
 /** The rules of a sheet, each whole. */
 function* rules(sheet: string): Iterable<string> {
