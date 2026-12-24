@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -76,6 +76,7 @@ const MOD_TERMS: Readonly<Record<string, Says>> = {
   enemyStatusesStay: { reads: ["exposed", "shaken"] },
   deadSpendWild: { makes: ["wild"], reads: ["dead-symbols"] },
   missPaid: { reads: ["miss"] },
+  drunkSweep: { reads: ["miss"] },
   hideIntents: { reads: ["intent"] },
   drinkScries: { makes: ["scry"], reads: ["drink"] },
 };
@@ -287,6 +288,7 @@ export const terms: GameTerms = {
         `An Attack you draw as your turn starts may miss once your Drunk is ${MISS_FROM} or more.`,
         "It says Miss where its damage would be, so you know before you play it.",
         "It is still a card you played, for anything that counts them.",
+        `With ${cardName("drunk_and_disorderly")} in play it hits every enemy instead, and it still counts as a miss.`,
         "The mark is gone when your turn ends, so a card kept in your hand is clear the next turn.",
       ],
     }),

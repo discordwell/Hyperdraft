@@ -30,6 +30,7 @@ import type { EnemyId } from "../ids.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { attackNow, hitWordsText, shownAttack, sizedByWords } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, midSentence, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
+import { hitsNobody } from "../engine/drunk.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { SYMBOLS } from "../symbols.ts";
@@ -138,7 +139,7 @@ export type PartCtx = (part: number) => TextCtx;
 export function effectSentences(at: PartCtx, effect: Effect): string[] {
   const out: string[] = [];
   let prev: Op | null = null;
-  const parts = effect.length > 0 && at(0).combat?.ctx.misses === true ? missedParts(effect) : effect.map((op, part) => ({ op, part }));
+  const parts = effect.length > 0 && nobody(at(0)) ? missedParts(effect) : effect.map((op, part) => ({ op, part }));
   const tcOf = (i: number): TextCtx => at(parts[i]!.part);
   for (const item of groups(parts.map((p) => p.op))) {
     if (item.kind === "statuses") {
@@ -153,6 +154,8 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
   }
   return out;
 }
+
+const nobody = (tc: TextCtx): boolean => tc.combat !== null && hitsNobody(tc.combat.ctx);
 
 /** For each of those sentences, whether a number in it is counted off something (ops.ts `Amount`), and so moves as you play. */
 export const countedSentences = (effect: Effect): boolean[] => groups(effect).map((g) => /"per":/.test(JSON.stringify(g.kind === "statuses" ? g.ops : g.op)));
@@ -638,6 +641,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return "Cards with dead symbols can be spent, and each shows 1 wild.";
     case "missPaid":
       return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
+    case "drunkSweep":
+      return `Whenever an Attack card misses, it hits all enemies${mod.times === 1 ? "" : ` ${times(mod.times)}`} instead.`;
     case "roomCarry":
       return "Your unused spend limit carries over to your next turn.";
     case "energyCarry":

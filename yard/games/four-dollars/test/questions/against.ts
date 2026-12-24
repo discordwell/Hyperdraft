@@ -406,7 +406,7 @@ export const AGAINST: Proofs = {
     shows: "Captain Royce has 12 health left. The Old One-Two hits him, and the card beside it on him closes the case, with nothing spent yet of the turn's two.",
     plays: [],
     pack: () => {
-      // Two of them, so that the first has a card on its right wherever it is dealt.
+      // Two of them, so that one is always at hand.
       const s = solves(starting(ROYCE, solving("the_old_one_two", "the_old_one_two", "duck")), (x) => filled(x, TESTIMONY));
       const low = worn(s, ROYCE, 12);
       stepOf(low, "defeat_captain_royce").placed = 0;

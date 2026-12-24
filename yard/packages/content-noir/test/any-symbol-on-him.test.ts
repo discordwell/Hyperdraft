@@ -119,7 +119,7 @@ describe("any symbol on the man himself", () => {
     expect([3, 2].map((laid) => closed(play(noir, royce(24, laid, "deduce"), inHand(royce(24, laid, "deduce"))[0]!)))).toEqual([true, false]);
     const bleeds = (n: number): boolean => closed(end(noir, edit(royce(24, 3), (c) => { him(c, man)!.statuses.bleeding = n; }), []));
     expect([bleeds(6), bleeds(5)]).toEqual([true, false]);
-    // The Old One-Two: 6 off him, then the card at its right on him, which is a spend more than the turn has.
+    // The Old One-Two: 6 off him, then the card beside it on him, which is a spend more than the turn has.
     const hit = throws(royce(24, 2, "the_old_one_two", "duck"), man);
     expect([on(hit, step), closed(act(noir, hit, { t: "chooseCard", card: cardUid(inHand(hit)[0]!) }).state)]).toEqual([[2, 3], true]);
   });

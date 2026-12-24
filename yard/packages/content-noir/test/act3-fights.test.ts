@@ -982,6 +982,14 @@ describe("Act 3's rooms", () => {
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(150);
   });
+
+  it("Five at Table: the card The Old One-Two has you spend names one of them dead, over the limit", () => {
+    let s = act(start("five_at_table", Array<string>(10).fill("the_old_one_two")), "endTurn:");
+    const limit = seen(s).spendLimit;
+    s = act(s, legalActions(game, s).find((l) => l.action.t === "play")!.key);
+    s = act(s, `chooseCard:${seen(s).hand[0]!.uid}>@e2`);
+    expect([seen(s).enemies.some((e) => e.uid === 2), seen(s).spendLimit]).toEqual([false, limit]);
+  });
 });
 
 describe("the Reading Room", () => {

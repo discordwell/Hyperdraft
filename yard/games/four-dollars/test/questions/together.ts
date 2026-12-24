@@ -370,6 +370,25 @@ export const TOGETHER: Proofs = {
       script: [play("Two", "Mugger"), act(does === "choose" ? { do: "choose", card: "File" } : { do: "doneChoosing" }), endTurn("Talk", "J1"), check({ check: "case", steps: does === "choose" ? ["done", [on, 5]] : [[on, 2], [0, 5]] })],
     })),
   },
+  "disorderly-miss": {
+    says: "yes",
+    shows: "Needle Beer, drawn to miss, is aimed at the Mugger and puts the Pickpocket down too, and Ricochet has the Mugger bleeding for it.",
+    plays: [
+      {
+        setup: ninth(drunkDeck.map((c) => (c.label === "DuckA" ? card("Loud", "drunk_and_disorderly") : c.label === "SweetTalk" ? card("Bounce", "ricochet") : c)), { seed: 189 }),
+        script: [
+          play("GinA"), play("GinB"), play("Shot"), play("Loud"), play("Bounce"), endTurn(), check({ check: "misses", are: ["NeedleBeer"] }), play("NeedleBeer", "Mugger"),
+          // 6 swings of 4 at 4 Drunk, at each of them.
+          check(mugger(MUGGER - 24), { check: "enemies", are: ["Mugger"] }, { check: "status", unit: "Mugger", status: "bleeding", is: says("ricochet", "applyStatus").base }),
+        ],
+      },
+    ],
+  },
+  "disorderly-sober": {
+    says: "no",
+    shows: "With it in play and no Drunk a Jab hits the one it is aimed at.",
+    plays: [{ setup: ninth([card("Loud", "drunk_and_disorderly"), ...jabs(4)]), script: [play("Loud"), play("J1", "Mugger"), check(mugger(MUGGER - says("jab", "damage").base), pickpocket(PICKPOCKET))] }],
+  },
   "murder-back": {
     says: "fact",
     shows: "A symbol taken off is gone after the blow, and back with the upgraded card where the blow puts the Pickpocket down.",
