@@ -1,6 +1,7 @@
 // How the dealer's stall looks (stall.tsx): the desk in `--u`, a pixel of a window of 1728 by 934, the phone in px.
 
 import { MANNER } from "../book/manner.ts";
+import { grownOnPhone } from "./grown.ts";
 import { INK } from "../inks.ts";
 
 const { fillet, initial } = MANNER.book;
@@ -30,7 +31,7 @@ ${D} .m-on-cord > button:hover:not(:disabled) { rotate: -1.5deg; } ${D} .m-on-co
 .m-hung-head > .h-initial.h-initial { position: relative; flex: none; }
 .m-hung-head > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(21)}; line-height: 1.02; text-wrap: balance; }
 .m-hung.m-hung > .h-mini { flex: 0 1 ${u(104)}; min-height: ${u(48)}; margin-top: ${u(7)}; }
-.m-hung-says { font-family: var(--font-body); font-weight: 500; font-size: ${read(20)}; line-height: 1.17; margin-top: ${u(6)}; }
+.m-hung-says { font-family: var(--font-body); font-weight: 500; font-size: ${grownOnPhone(read(20))}; line-height: 1.17; margin-top: ${u(6)}; }
 .m-hung .m-price { align-self: flex-start; margin-top: ${u(8)}; }
 .m-hung-bar { left: ${u(5)}; top: ${u(65)}; } .m-hung-bar > .h-bar { position: absolute; left: 0; top: 0; }
 .m-hung-gone { position: relative; display: block; width: ${u(92)}; margin: 0 auto; padding: ${u(22)} 0 ${u(10)}; text-align: center; font-family: var(--font-display); font-size: ${read(23)}; line-height: 1; color: ${INK.umber}; }
@@ -95,12 +96,12 @@ ${P} .m-counter > button:not(.m-main) { min-height: 44px; padding: 4px 6px; back
 .m-large.m-large > .m-hung { width: 270px; padding: 15px 14px 12px 38px; --most: 366px; } .m-large.m-large > .m-hung > .m-price { display: none; }
 .m-large.m-large .m-hung-head { gap: 10px; margin-left: -24px; min-height: 46px; } .m-large.m-large .m-hung-head > b { font-size: 23px; }
 .m-large.m-large .m-hung.m-hung > .h-mini { flex-basis: 150px; min-height: 70px; margin-top: 8px; }
-.m-large.m-large .m-hung-says { font-size: 19px; line-height: 1.17; margin-top: 7px; }
+.m-large.m-large .m-hung-says { font-size: ${grownOnPhone("19px")}; line-height: 1.17; margin-top: 7px; }
 .m-large .m-hung-bar { left: 7px; top: 60px; }
 .m-large-thing.m-large-thing { position: relative; --in: 14px; } .m-large-thing > .m-lies-on { inset: 0; margin: auto; width: 150px; height: 150px; }
 .m-large-says { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-width: 0; overflow-y: auto; }
-.m-large-says h2 { font-size: 27px; line-height: 1.05; } .m-large-says p { font-size: 21px; line-height: 1.25; }
-.m-large-says .m-means { margin: 0; font-size: 17px; }
+.m-large-says h2 { font-size: 27px; line-height: 1.05; } .m-large-says p { font-size: ${grownOnPhone("21px")}; line-height: 1.25; }
+.m-large-says .m-means { margin: 0; font-size: ${grownOnPhone("17px")}; }
 .m-large-says { --said-e: 17px; } .m-large-says .m-becomes { margin-bottom: 0; }
 .m-large-buys { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 130px; }
 ${P} .m-large-buys .m-price { justify-content: center; font-size: 28px; }

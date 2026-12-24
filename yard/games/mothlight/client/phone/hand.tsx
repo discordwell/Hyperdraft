@@ -16,6 +16,8 @@ import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Lock } from "../locks.tsx";
+import { Marked } from "../marked.tsx";
+import type { Took } from "../turn-end.ts";
 import type { HandCard } from "../table.tsx";
 import { faceOf } from "../table.tsx";
 import { marksOf } from "./marks.ts";
@@ -147,6 +149,8 @@ export function HandCardButton(props: {
   readonly says: Says | null;
   /** The Verger's lock on it (locks.tsx). */
   readonly lock: number | "sprung" | null;
+  /** The sign of who takes it as the turn ends (marked.tsx). */
+  readonly taken: Took["by"] | null;
   readonly onPick: () => void;
   readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
 }) {
@@ -160,6 +164,7 @@ export function HandCardButton(props: {
       </UiButton>
       <Rest card={card} width={r.inSight} live={props.live} />
       <Lock on={props.lock} size={30} seen={r.inSight} />
+      <Marked by={props.taken} size={19} seen={r.inSight} />
     </div>
   );
 }

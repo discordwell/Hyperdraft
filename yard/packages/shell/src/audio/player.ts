@@ -34,6 +34,8 @@ export type AudioWorld = {
   context(): AudioContext;
   /** Whether a context made before any press may wait for one with nothing said of it. Absent: it may. */
   waits?(): boolean;
+  /** Whether the page was pressed before anything here could hear it: on the title that stands before the script. Absent: it was not. */
+  pressed?(): boolean;
   /** Take `variant` of a sound, drawn offline by its own `draw`, mono, `ms` long at `rate`. */
   take(sound: AudioSound, variant: number, rate: number): Promise<AudioBuffer>;
   /** A mono buffer of `length` samples for that take to be laid in again, as it is played. Absent: each stays in the buffer it was drawn in. */
@@ -104,6 +106,7 @@ export function browserWorld(): AudioWorld {
     },
     // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
     waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",
+    pressed: () => navigator.userActivation?.hasBeenActive === true,
     take: (sound, variant, rate) => offline((c) => sound.draw(c, variant), sound.ms / 1000, 1, rate),
     empty: (_sound, _variant, length, sampleRate) => new AudioBuffer({ length, sampleRate, numberOfChannels: 1 }),
     loop: async (bed, rate) => foldTail(await offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate), bed.seconds),
@@ -367,6 +370,24 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     void this.drawn();
   }
 
+  /**
+   * As the first press, for one the page had before its sound could hear it. Comes once the page is heard: where the
+   * browser asks for a press of its own (Safari), not before the next. Regression (measured, 2026-12-24): on a slow line
+   * he presses the title seconds before the script stands, and the story was silent until he pressed again.
+   */
+  async wake(): Promise<void> {
+    await this.world.spare?.();
+    if (this.ctx !== null || !this.settings.sound) return;
+    try {
+      this.made ??= this.world.context();
+      await this.made.resume();
+    } catch {
+      // The next press makes it, and says what is wrong.
+      return;
+    }
+    if (this.ctx === null) this.unlock();
+  }
+
   /** Comes once every take of every sound is drawn, beforehand, so that none is late when it is first asked for. */
   async drawn(): Promise<void> {
     await this.takes.hands();
@@ -416,13 +437,13 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   }
 
   /**
-   * `GameAudio.early`: what sound comes out of, the interface's sounds, then the page's loops, then all the others, while
-   * nobody has pressed anything yet. The browser asks the machine for its sound as the first context is made, and the page
+   * What sound comes out of, the interface's sounds, then the page's loops, then all the others, while nobody has pressed
+   * anything yet, but for a game that must not (`GameAudio.early`). The browser asks the machine for its sound as the first context is made, and the page
    * stands still until the answer comes, 40 to 50 ms here: on the press, that froze whatever it did under the player's hand
    * (a game's lead, 2026-12-23).
    */
   private async drawEarly(): Promise<void> {
-    if (this.audio.early !== true || !this.settings.sound) return;
+    if (this.audio.early === false || !this.settings.sound) return;
     await this.world.calm?.();
     await this.world.spare?.();
     if (this.ctx === null && this.made === null && this.world.waits?.() !== false)
