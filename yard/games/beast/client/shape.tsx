@@ -212,6 +212,8 @@ export type PlayPreview = {
   readonly shutsIn: readonly number[];
   /** The things shut in in this fight that step back into the cage (Group Photo, 2026-12-24), by the uids they were shut in under. Absent where none does. */
   readonly returns?: readonly number[];
+  /** The room's bonus, where the play is what loses it, or has it back (2026-12-24): one of the room moves out, a door is opened again. */
+  readonly bonus?: "lost" | "back";
   /** Who moves out into his next fight (You Won a House!, 2026-12-24), and whether it waits in the cage there. */
   readonly moves?: { readonly uid: number; readonly caged: boolean };
   /** Who changes places, of a card that swaps two: the one that runs in and the one that gets out for it (mechanics/cage/index.ts `swapsAt`). */

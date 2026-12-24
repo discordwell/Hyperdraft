@@ -14,6 +14,7 @@ import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import { caughtInRun } from "../../mechanics/cage/ops/build.ts";
 import { pointOf } from "../../mechanics/cage/point.ts";
 import { cagePush } from "../../mechanics/cage/rules.ts";
+import { stepView } from "../../mechanics/cage/steps.ts";
 import { BAR, FOE_HP, FOE_STANDS, cageValue, cellPay, prizeWorth } from "../../mechanics/cage/value.ts";
 import { REFUSED, cageCardText } from "../../mechanics/cage/words.ts";
 import type { CageRun, Housed } from "../../mechanics/types.ts";
@@ -195,6 +196,48 @@ describe("You Won a House!", () => {
     // It waits no longer once it is here.
     const ended = asShown({ ...asFight(next), s: edit(next, (es, c) => { for (const e of es.enc.enemies) if (!c.inCage.includes(e.uid)) putIn(es, c, e.uid); c.bars = 300; }) }).after;
     expect([won(ended.s), waiting(ended.s)]).toEqual([true, undefined]);
+  });
+
+  // Regression (played in text, 2026-12-24): "Shut all three in behind one door" was met by a door on two with the third moved
+  // out, and with one more in the room a door on all three of its own did not meet it.
+  describe("and the room's bonus, which asks for the room's own", () => {
+    const now = (f: FoeFight): string => stepView(read(f.s, game), cageIn(f.s, game)).step!.now;
+    const door = (f: FoeFight, who: readonly number[]): FoeFight => asShown({ ...f, s: edit(f.s, (es, c) => { for (const uid of who) putIn(es, c, uid as never); c.bars = 200; }) }).after;
+    const at = (room: string, housed?: readonly Housed[]): FoeFight => asFight(run(HOUSE(0), housed, pieceCaseId({ key: room })));
+    const paid = (f: FoeFight): boolean => ((f.s.run.mech![CAGE] as unknown as CageRun).extra ?? []).some((x) => x.from === "step");
+
+    it("is lost with one of them gone, before the door and after it", () => {
+      const f = at("moths"), [mover, ...stay] = f.things as [number, ...number[]], g = cast(f, "house", mover);
+      expect([now(f), now(g), paid(door(g, stay)), paid(door(f, f.things))]).toEqual(["open", "lost", false, true]);
+    });
+
+    it("is met by a door on all of its own, whenever who came along is shut in", () => {
+      const f = at("moths", [{ enemy: thingId("chair") }]), along = f.things.at(-1)!, own = f.things.slice(0, -1);
+      expect(now(door(f, own))).toBe("kept");
+      for (const [one, two] of [[own, [along]], [[along], own]] as const) expect(paid(door(door(f, one), two))).toBe(true);
+      expect(paid(door(f, f.things))).toBe(true);
+      expect(now(door(f, own.slice(1)))).toBe("lost");
+      // Who came along moves on, and the room's own are all still here.
+      expect(now(cast(f, "house", along))).toBe("open");
+    });
+
+    it("asks nobody but its own who was first, and none but them to stay in", () => {
+      const f = at("chairs", [{ enemy: thingId("hands"), caged: true }]), [one, two, guard, along] = f.things as [number, number, number, number];
+      expect(now(door(f, [along]))).toBe("open");
+      expect([now(door(door(f, [along]), [one])), now(door(door(f, [along]), [guard]))]).toEqual(["kept", "lost"]);
+      expect(now(cast(cast(f, "house", one), "duck"))).toBe("open");
+      expect(two).toBeGreaterThan(one);
+      const burst = asShown(at("tenant", [{ enemy: thingId("hands"), caged: true }])).after;
+      expect([cageIn(burst.s, game).inCage, now(burst)]).toEqual([[], "open"]);
+    });
+
+    it("stays kept through Group Photo where it asks who was first, and can be had again where it asks for one door", () => {
+      const photo = (f: FoeFight): FoeFight => cast({ ...f, s: edit(f.s, (es, c) => { c.bars = 0; toHand(es, deckOf(f.s, "group_photo")[0]!); }) }, "group_photo");
+      const held = (room: string): FoeFight => asFight(run(["group_photo", "duck", "duck", "duck", "duck", "duck", "duck"], undefined, pieceCaseId({ key: room })));
+      const chairs = held("chairs"), moths = held("moths");
+      const [a, b] = [door(chairs, chairs.things.slice(0, 1)), door(moths, moths.things.slice(0, 1))];
+      expect([now(a), now(photo(a)), now(b), now(photo(b))]).toEqual(["kept", "kept", "lost", "open"]);
+    });
   });
 
   it.each(TIERS)("a searching player counts what one who moves out asks of him in the next fight, the last one too (tier %i)", (tier) => {

@@ -143,18 +143,20 @@ const bonusTip = (step: Step): { readonly title: string; readonly line: string }
 /**
  * The room's bonus as one sign under the cage's price tag (as asked, 2026-12-23: an icon and its number on the page, no
  * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won, gone once it can no
- * longer be had. `won`: the fight is won and has paid it.
+ * longer be had. `won`: the fight is won and has paid it. `then`: the card held loses it, so it is struck, or has it back;
+ * either dashed, as all that will be is (2026-12-24).
  */
-export function BonusSign(props: { readonly step: Step; readonly won: boolean; readonly rect: Rect; readonly tight?: boolean; readonly over?: boolean; readonly gate?: boolean; readonly clear?: boolean }) {
+export function BonusSign(props: { readonly step: Step; readonly won: boolean; readonly then?: PlayPreview["bonus"] | undefined; readonly rect: Rect; readonly tight?: boolean; readonly over?: boolean; readonly gate?: boolean; readonly clear?: boolean }) {
   const phone = useForm() === "phone";
-  const step: Step = props.won ? { ...props.step, now: "met" } : props.step;
-  const words = bonusTip(step);
+  const { then } = props;
+  const step: Step = props.won ? { ...props.step, now: "met" } : then === "back" ? { ...props.step, now: "open" } : props.step;
+  const words = then === "lost" ? { title: `Bonus: ${step.name}`, line: "This card loses it." } : bonusTip(step);
   const tip = useTip(words, { focusable: false });
   if (!bonusShown(step, props.won)) return null;
   const { left, top } = tagAt(props.rect, phone, phone && props.over === true, props.gate === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
   const lit = step.now !== "open", size = phone ? 12 : 17;
   return (
-    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}) }}>
+    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(then === undefined ? {} : { "data-preview": "", "data-step-then": then })} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}), ...(then === undefined ? {} : { outline: `1.5px dashed ${PALETTE.ink}`, outlineOffset: -1.5 }), ...(then === "lost" ? { textDecoration: "line-through", textDecorationThickness: phone ? 2 : 3 } : {}) }}>
       <Glyph name="liked" size={size + 1} />
       <Glyph name={PAID_IN[step.gives.kind]} size={size} />
       {step.gives.n > 0 && <span>{step.gives.kind === "card" ? `+${step.gives.n}` : step.gives.n}</span>}

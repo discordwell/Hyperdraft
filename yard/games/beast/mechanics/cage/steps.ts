@@ -20,6 +20,7 @@ import { caseDef, caseHere, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf
 import type { CageRun, CageState, CageStep, StepOwed, StepPay } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { caseDataOf } from "./data.ts";
+import { cameWith, ownCells } from "./house.ts";
 import { moneyWorth } from "./value.ts";
 
 /**
@@ -56,31 +57,35 @@ function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
   return (s.waiting ?? []).includes(thing);
 }
 
-/** The step as the fight stands (`StepNow`), judged from the cells it shut and the things that got out. */
+/**
+ * The step as the fight stands (`StepNow`), judged from the cells it shut and the things that got out. One of the room's own
+ * who has moved out is not shut in, so a step that asks for all of them is lost.
+ */
 export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
   const won = es.enc.outcome === "victory";
   const j = step.judge;
-  const cells = s.cells;
+  const cells = ownCells(s, es.enc.enemies.map((e) => e.uid));
   switch (j.judge) {
     case "or-prize":
       return won ? "met" : "open";
     case "clean":
-      if ((s.escaped ?? 0) > 0) return "lost";
+      if ((s.escaped ?? 0) > 0 || s.ownMoved === true) return "lost";
       return won ? "met" : "open";
     case "one-cell":
-      // A fight not yet won has something still to shut, which takes a second door.
+      if (s.ownMoved === true) return "lost";
       if (won) return cells.length === 1 ? "met" : "lost";
-      return cells.length === 0 ? "open" : "lost";
+      // A fight not yet won has something still to shut, which takes a second door: whoever came along may have it.
+      return cells.length === 0 ? "open" : cells.length === 1 && es.enc.enemies.every((e) => cameWith(s, e.uid)) ? "kept" : "lost";
     case "first": {
-      const first = cells[0];
-      if (first === undefined) return won ? "lost" : "open";
-      const only = first.kinds.length > 0 && first.kinds.every((k) => k === j.thing);
+      const first = s.firstShut ?? cells[0];
+      if (first === undefined) return won || !stillToShut(es, s, j.thing) ? "lost" : "open";
+      const only = first.length > 0 && first.every((k) => k === j.thing);
       return !only ? "lost" : won ? "met" : "kept";
     }
     case "last": {
-      if (won) return cells[cells.length - 1]?.kinds.includes(j.thing) === true ? "met" : "lost";
-      // Shut in already with none of its kind left to shut: something after it is still to be shut.
-      return cells.some((c) => c.kinds.includes(j.thing)) && !stillToShut(es, s, j.thing) ? "lost" : "open";
+      if (won) return cells[cells.length - 1]?.includes(j.thing) === true ? "met" : "lost";
+      // None of its kind left to shut: something is still to be shut, after it or with it gone.
+      return stillToShut(es, s, j.thing) ? "open" : "lost";
     }
   }
 }

@@ -366,6 +366,9 @@ function asTheyStand(was: GameState, left: ReadonlySet<number>, then: CageView):
     ...(offer === undefined || offer.on === "cage" ? {} : { offer: { ...offer, on: goesOnAs.indexOf(offer.on) } }),
   };
 }
+/** What a play makes of the room's bonus (`PlayPreview.bonus`): `then` is how it stands after it. */
+const bonusBy = (was: CageView | undefined, then: NonNullable<CageView["step"]>["now"] | undefined): Pick<PlayPreview, "bonus"> =>
+  was?.step === undefined || then === undefined || (was.step.now === "lost") === (then === "lost") ? {} : { bonus: then === "lost" ? "lost" : "back" };
 /** The steps a thing still has to go in a state (`ThingAfter.away`). */
 const awayIn = (state: GameState | null, uid: number): Pick<ThingAfter, "away"> => {
   const away = state === null ? undefined : cageStateOf(state)?.foes?.[uid as EnemyUid]?.away;
@@ -402,7 +405,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     if (r.state.screen.screen !== "encounter") {
       // A last step that ends the run is said before it is taken: the fight as it stands, and the blow.
       // So is the last loose thing that moves out: the fight as it stands, and who goes.
-      const ends = strikes !== null && r.state.run.hp <= 0 ? { hp: 0, strikes } : moves.moves === undefined ? null : moves;
+      const ends = strikes !== null && r.state.run.hp <= 0 ? { hp: 0, strikes } : moves.moves === undefined ? null : { ...moves, ...bonusBy(seen, flat(r.events).some((e) => e.e === "mech" && e.by === CAGE && e.ev === "step") ? "met" : "lost") };
       if (ends !== null && seen !== undefined) out[l.key as string] = { ...numbersOf(state, seen, now), ...ends, runsIn: [], shutsIn: [], does: signsIn(r.events), takes: 0, things: Object.fromEntries(seen.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])) };
       continue;
     }
@@ -426,6 +429,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => u !== moves.moves?.uid && !cage.things.some((t) => t.uid === u)),
       ...(returns.length === 0 ? {} : { returns, ...asTheyStand(state, left, cage) }),
       ...moves,
+      ...bonusBy(seen, cage.step?.now),
       ...swapIn(encSim({ game, state: tried.state, log: createLog(false) }), l.action.card, l.action.target),
       ...(r.state.screen.enc.piles.hand.some((h) => h.uid === (l.action as { readonly card: CardUid }).card) ? { back: true as const } : {}),
       ...comesBackIn(game, tried.state, r.state),

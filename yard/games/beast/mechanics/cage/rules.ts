@@ -31,6 +31,7 @@ import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
+import { cameWith, ownCells } from "./house.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -624,7 +625,7 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
   (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
-  s.escaped = (s.escaped ?? 0) + 1;
+  if (!cameWith(s, uid)) s.escaped = (s.escaped ?? 0) + 1;
   port.sign({ ...by, on: { thing: uid } });
   port.restoreNerve(uid, th.nerve - Math.floor(th.nerve / 2));
   const p = pointCtx(s, port, ctx);
@@ -667,11 +668,13 @@ function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[]
   foesEnter(pointCtx(s, port, ctx));
   delete s.opening;
   if (back.length === 0) return [];
+  const first = ownCells(s, port.things().map((th) => th.uid))[0];
+  if (first !== undefined) s.firstShut ??= first;
   let place = 0;
   s.cells = s.cells.flatMap((c) => {
-    const first = place;
+    const from = place;
     place += c.kinds.length;
-    const stays = c.kinds.map((_, i) => !back.some((x) => x.place === first + i));
+    const stays = c.kinds.map((_, i) => !back.some((x) => x.place === from + i));
     const of = <T>(all: readonly T[]): readonly T[] => all.filter((_, i) => stays[i]);
     return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes) }] : [];
   });
@@ -688,6 +691,8 @@ function moveOut(s: CageState, port: CagePort, uid: number, caged: boolean): voi
   if (th === undefined) return;
   (s.movedOut ??= []).push({ enemy: th.enemy, ...(caged ? { caged } : {}) });
   s.written -= 1;
+  if (cameWith(s, uid)) s.cameAlong = s.cameAlong!.filter((x) => x.uid !== uid);
+  else s.ownMoved = true;
   forget(s, [uid]);
   port.emit("crowd:movesOut", 0, uid);
   port.moveOut(uid);
@@ -791,7 +796,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const mark: TurnMark = { kind: "burst", out: out.length };
   s.marks.push(mark);
   s.breaking = [...s.inCage];
-  s.escaped = (s.escaped ?? 0) + out.length;
+  s.escaped = (s.escaped ?? 0) + out.filter((th) => !cameWith(s, th.uid)).length;
   for (const th of out) {
     const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);

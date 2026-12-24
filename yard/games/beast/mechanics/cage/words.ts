@@ -44,6 +44,7 @@ import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { PRIZE_DOES } from "./ops/aims.ts";
 import { FOOT_IN, ajarNow, boutNow, doorBars } from "./ops/build.ts";
 import { halvedNow, softNow, stoppedNow } from "./ops/clean.ts";
+import { cameWith } from "./house.ts";
 import { guestTitle, stampedeNow } from "./ops/crowd.ts";
 import { creepedNow } from "./ops/dread.ts";
 import { jitteryTitle } from "./ops/marks.ts";
@@ -1634,7 +1635,7 @@ export function cageView(
     const marks: ThingMark[] = pair !== null && inCage(s, th.uid) ? [MARKS[pair]] : [];
     const spooked = spookedOn(s, th.uid);
     if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked, tip: `Every Loud lands on it ${timesWord(1 + spooked)}, until a door shuts on it.` });
-    if (s.cameAlong?.includes(th.uid) === true) marks.push(MARKS.moved);
+    if (cameWith(s, th.uid)) marks.push(MARKS.moved);
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
     if (stoppedNow(s, th.uid)) marks.push(MARKS.stopped);
     if (s.gate?.hits === true && th.uid !== doorman && !inCage(s, th.uid)) marks.push(MARKS.turn);

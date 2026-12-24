@@ -466,7 +466,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} gate={chained !== null} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
-          {b.cage.step !== undefined && (bonusWon(m) || (!shutting && door !== "there")) && <BonusSign step={b.cage.step} won={bonusWon(m)} rect={l.cage} tight={b.tight} gate={chained !== null} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
+          {b.cage.step !== undefined && (bonusWon(m) || (!shutting && door !== "there")) && <BonusSign step={b.cage.step} won={bonusWon(m)} then={b.preview?.bonus} rect={l.cage} tight={b.tight} gate={chained !== null} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
           {!shutting && door !== "there" && b.cage.oneHand !== undefined && <RungTag room={b.cage.oneHand} plays={b.heldPlays} rect={l.cage} />}
           {b.cage.oneHand !== undefined && <Mores cage={b.cage} turn={b.shownTurn} plays={b.heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />

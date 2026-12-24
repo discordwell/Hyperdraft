@@ -185,6 +185,16 @@ describe("You Won a House!", () => {
     expect([pv.push, pv.pays.shut]).toEqual([then.push, then.pays.shut]);
   });
 
+  it.each(FORMS)("strikes the room's bonus where the card loses it, on a %s, and not where who moves is none of the room's", (form) => {
+    const s = run("moths", [{ enemy: thingId("chair") }]), o = engine.observe(s).turn!, [first] = o.cage.things, along = o.cage.things.at(-1)!;
+    expect([o.previews[`play:1:e${first!.uid}`]!.bonus, o.previews[`play:1:e${along.uid}`]!.bonus]).toEqual(["lost", undefined]);
+    const struck = (uid: number) => tags(page(s, form, { uid: 1, over: DROP.thing(uid) }), "data-step-then");
+    expect([struck(first!.uid), struck(along.uid), tags(page(s, form), "data-step")]).toEqual([[["lost", true]], [], [["open", false]]]);
+    // The last of them gone ends the fight, and the bonus with it.
+    const alone = run("tenant"), one = engine.observe(alone).turn!;
+    expect(one.previews[`play:1:e${one.cage.things[0]!.uid}`]!.bonus).toBe("lost");
+  });
+
   it("where one steps in front, it is that one who goes", () => {
     const f = foeFight(["runner", "monitor", "eyes"], ["house"]), pv = pvOf(f, `play:${f.hand[0]}:e${f.things[1]}`);
     expect(pv.moves).toEqual({ uid: f.things[0], caged: false });

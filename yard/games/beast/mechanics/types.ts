@@ -693,8 +693,12 @@ export type CageState = {
   opened?: readonly number[];
   /** Who has moved out of this fight and waits for him in the next (You Won a House!; cage/house.ts). Absent: nobody. */
   movedOut?: Housed[];
-  /** Who came along from the fight before, by uid. Absent: nobody. */
-  cameAlong?: readonly number[];
+  /** Who came along from the fight before. Absent: nobody. */
+  cameAlong?: readonly { readonly uid: number; readonly enemy: string }[];
+  /** One of the room's own has moved out: a room's bonus that asks for all of them is lost (cage/steps.ts). */
+  ownMoved?: true;
+  /** The kinds of the first cell this fight shut, once Group Photo has emptied it: for a room's bonus that asks who was first. */
+  firstShut?: readonly string[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
   /**

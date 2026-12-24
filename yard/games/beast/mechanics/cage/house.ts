@@ -36,13 +36,32 @@ export const staysHome = (game: Game, enemy: string): boolean => enemyDef(game.c
  * Those who waited come in with the room's own as the fight opens, each at the row's end; `caged`: of them, who is in the
  * cage from the start, calm, at the end of its nerve like anybody in there. None in a room one hand long.
  */
-export function comeAlong(es: EncSim, kept: CageRun | null): { readonly all: readonly number[]; readonly caged: readonly number[] } {
+export function comeAlong(es: EncSim, kept: CageRun | null): { readonly all: NonNullable<CageState["cameAlong"]>; readonly caged: readonly number[] } {
   if (oneHandOf(es.game, es.enc.caseId) !== null) return { all: [], caged: [] };
   const all = (kept?.housed ?? []).map((who) => {
     const id = enemyId(who.enemy);
     return { who, uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...(who.caged === true ? { left: 0 } : {}) }) };
   });
-  return { all: all.map((x) => x.uid), caged: all.flatMap((x) => (x.who.caged === true ? [x.uid] : [])) };
+  return { all: all.map((x) => ({ uid: x.uid, enemy: x.who.enemy })), caged: all.flatMap((x) => (x.who.caged === true ? [x.uid] : [])) };
+}
+
+/** Whether a thing came along from an earlier fight. */
+export const cameWith = (s: Pick<CageState, "cameAlong">, uid: number): boolean => s.cameAlong?.some((x) => x.uid === uid) === true;
+
+/**
+ * Who is in each cell, by kind, without whoever came along from an earlier fight (You Won a House!, 2026-12-24): a bonus asks
+ * for the room's own. A cell knows its kinds, so of two alike the first one shut in is the one who came along; `standing`: who
+ * is on the board still.
+ */
+export function ownCells(s: Pick<CageState, "cells" | "cameAlong">, standing: readonly number[]): readonly (readonly string[])[] {
+  if (s.cameAlong === undefined) return s.cells.map((c) => c.kinds);
+  const along = s.cameAlong.filter((x) => !standing.includes(x.uid)).map((x) => x.enemy);
+  const own = s.cells.map((c) => c.kinds.filter((k) => {
+    const at = along.indexOf(k);
+    if (at >= 0) along.splice(at, 1);
+    return at < 0;
+  }));
+  return own.filter((kinds) => kinds.length > 0);
 }
 
 /** Who waits for his next fight as this one closes: those who moved out of it, and those a room one hand long passed on. */
