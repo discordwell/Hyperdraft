@@ -24,7 +24,7 @@ from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
     "regular": Effort(wide=1, deals=0, ahead=0, win=300, most=2),
-    "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000),
+    "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000, plans=2, last=4),
 }
 CEILING_S = 3.0  # with a clock only: a person is waiting
 
