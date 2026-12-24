@@ -14,7 +14,7 @@ import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
 import { FOLLOWS_SAY, PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
 import { Grain } from "../card.tsx";
 import { StopBadge } from "../marks.tsx";
-import { CHARTS, Chance, Crew, Far, Say, To, useWaters } from "./bits.tsx";
+import { Asked, CHARTS, Chance, Crew, Far, Say, To, useWaters } from "./bits.tsx";
 
 const { numbers, signals, groups } = book;
 const COUNT = (k: Stop): string => {
@@ -219,6 +219,7 @@ export function StopPage({ kind }: { readonly kind: Stop }) {
         <ul className="hb-lines">{linesOf[kind].map((l) => <li key={l}><Say text={l} own={`t:${kind}`} /></li>)}</ul>
         <section><Shares kind={kind} /><FarOf kind={kind} /><small className="hb-made">{STOPS_SAY.made(CHARTS * ACTS.length)}</small></section>
       </div>
+      <Asked of={`t:${kind}`} />
       {fought(kind) && <Who rank={kind} />}
       <Beside kind={kind} />
       {kind === "graveyard" && <section><h2>{STOPS_SAY.lies}</h2><ul className="hb-salvage">{Object.entries(book.salvage).map(([id, x]) => <li key={id}><b>{nameOf(id)}</b><span><Say text={tongue.words(x.does)} /></span><small>{STOPS_SAY.wants(x.hands)}</small></li>)}</ul></section>}

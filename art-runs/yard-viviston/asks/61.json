@@ -1,0 +1,144 @@
+[
+ {
+  "out": "../in/look/orchard-side.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It fills the width of the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, green glass and a garden behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun, no hand. One long, slender, level bough, about five times as long as it is high, bow to the left. Its front half is ONE bare spar of ivory that tapers to a point; on its back half lies a low gallery of green glass with a garden in it; one small dark engine at the stern on the right, cold, no flame. On the underside of the bare half are three thick knots, one near the point, one in its middle, one just before the gallery; nothing hangs from them. Seen from the side, level. The bough is straight.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/winter-garden.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/orchard-side-bent.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, the stern half dot for dot at the same place, with one change: three heavy loads that one does not see pull at the bare half: it is bent down in one even curve, its point about a tenth of the ship's length lower than before.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/orchard-below.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. The ship of the second reference, seen from below and a little from the front: one looks along the underside of the bare bough with its three knots, large and near; the glass gallery is small and far behind.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/orchard-side-strikes.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, dot for dot, with one change: from the underside of the gallery a pruning blade is swung out and down, long, thin, slightly curved, its edge bright, its point to the lower left.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/orchard-blade.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, green glass and a garden behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun, no hand. Its weapon, by itself: the long, thin, slightly curved pruning blade of the second reference, pale ivory with a bright cut edge, on a short ivory joint at its right end, its point to the left, level, filling the width of the picture.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side-strikes.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/orchard-broken.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, with one change: it is beaten. The bough has snapped just before the gallery; the bare half and the gallery hang side by side with a gap between them, their ends splintered, most panes of the gallery gone, a few small trees with their roots drifting out. No fire, no smoke.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/orchard-stalk.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A ship of the Bitaxi, a people who grow their ships: ivory spars, thin and light as a bird's bones, that join in smooth forks, green glass and a garden behind it. No feathers, no face, no eye, no beak, no talons, no plates, no bolts, no lamps, no lettering, no person, no gun, no hand. A short piece of green-white stalk with an open, empty ivory collar at its lower end, as it is after a fruit has been picked: a few thin fibres hang from the collar. It hangs straight down from the middle of the upper edge.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/fruit-blood.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One fruit of a ship that grows them: a round bulb of clear glass held in a thin ring of ivory, with a short ivory collar on top where a stalk goes in. The bulb fills four fifths of the picture, the collar stands in the middle of the upper edge. It is seen as small as a thumbnail later, so there is ONE large shape in it and nothing beside it. No number, no sign. In it: deep red blood, full to the brim, with one bright line where it meets the glass at the top.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/orchard-side.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/fruit-blood-green.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the bulb of the second reference, same size, same place, same ring, same collar. In it: the same liquid, only one third full, dark and cloudy, the glass above it empty and faintly green.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/fruit-blood.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/fruit-grip.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the bulb of the second reference, same size, same place, same ring, same collar. In it: ONE closed fist grown of smooth pale ivory wood, its knuckles to the front, so large that it nearly fills the bulb. It is wood with a fine grain, not flesh.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/fruit-blood.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/fruit-grip-green.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the bulb of the second reference, same size, same place, same ring, same collar. In it: the same wooden fist, half as large, pale green, dim behind green glass, not ripe.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/fruit-grip.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/fruit-box.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the bulb of the second reference, same size, same place, same ring, same collar. In it: ONE steel shipping container, orange, ribbed, seen from its long side, level, as wide as the bulb inside.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/fruit-blood.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/fruit-box-green.png",
+  "size": "1024x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the bulb of the second reference, same size, same place, same ring, same collar. In it: the same container, half as large, pale and smooth, its ribs not there yet, dim behind green glass.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/fruit-box.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/muster-great.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It fills the width of the picture. A ship of the Melk that is twelve small ships in one: the three small ships of the other references, four of each, packed plate to plate without any gap, four one above the other and three behind each other, all bows to the left; the two rows in the middle lie a little ahead, so that the whole has a bow; its stern is flat with twelve small engines, all cold. Seen from the side, level. At the first look it is ONE great dark hull with one outline, twice as long as high; at the second look one sees the seams, and that its plates do not belong together. Dark, nearly black, plates that do not match, a thin cold edge of light along the top. No lamps, no lettering, no rivets, no hands, no guns, no windows.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-ram.png",
+   "../in/look/muster-hammer.png",
+   "../in/look/muster-press.png"
+  ],
+  "transparent": true
+ }
+]

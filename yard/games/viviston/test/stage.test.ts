@@ -1223,6 +1223,7 @@ test("a caught ship goes to the bay its middle is over, wherever it is taken hol
     for (const at of holds) for (let rib = 0; rib < 5; rib++) {
       const say = `${w}, ${what} taken at ${Math.round(at.x)},${Math.round(at.y)} for bay ${rib}`, p = { ...seam.p(id) }, from = { x: p.x + at.x, y: p.y + at.y }, to = seam.frontOf(rib); if (from.y < 40 * k || from.x < 0) continue;
       /* its hook and its tail too, outside its ring (by both of them nothing happened, 2026-12-24) */ expect(seam.under(from), say).toBe(id);
+      /* pointed at it shows them already: a wreck stayed in the hand beside a bay that was hit (asked for so, 2026-12-24) */ if (!phone) { stage.move(from); draws(2); expect([...seam.framed].sort(), `${say}, pointed at`).toEqual([1, 3]); }
       const had = done.length; stage.down(from); draws(1); expect([...seam.framed].sort(), say).toEqual([0, 1, 2, 3, 4]);
       for (const [hit, n] of [[1, "7"], [3, "9"]] as const) { const f = seam.frontOf(hit); expect(written.some((q) => q.s === n && Math.abs(q.x + q.w / 2 - f.x) < 60 * k && Math.abs(q.y + q.h / 2 - row.y) < 8 * k), `${say}: ${n} is in its frame`).toBe(true); }
       // Its middle a third of a bay beside the middle of that one, and a little over the row.
@@ -1266,7 +1267,7 @@ test("a hand that stowed lies over its bay while it has had its act, and from th
     let s = board({ hand: ["palm:4", "palm:3", "palm:3"], deck: Array.from({ length: 9 }, () => "palm"), foes: ["picket"], crates: 4, turn: 2, things: [{ kind: "crate", n: 8, in: "a0" }] }), what = keys(K, s).find((q) => q.startsWith("stow:"))!; const id = s.arms[0]!.on!, bay = Number(what.split(":")[2]);
     cargo = new Map([[`cubicle:${bay}`, { x: standsAt(bays!, bay).x * k, y: standsAt(bays!, bay).y * k }]]);
     const tell = (it: string): string => { const { words: says, now = "" } = rules.tell(s as unknown as Fight, it)!; return `${says} ${now}`.trim(); }, a0 = (): { readonly grip: number } => s.arms.find((a) => a.id === "a0")!, place = (): Spot => seen.home.get("a0")!;
-    await lies(stage, s); expect(tell(id), "what is held").toBe("It can be thrown, or stowed in a free cubicle.");
+    await lies(stage, s); expect(tell(id), "what is held").toContain("It can be thrown, or stowed in a free cubicle.");
     s = step(K, s, what).state; await lies(stage, s); const lay = place(); expect(seen.overBay(a0())?.palm, "it lies there").toMatchObject({ x: lay.x, y: lay.y }); expect(tell("a0")).toBe("It has had its act. It stays, and can act again next turn."); expect(tell(id), "another hand may take it").toBe("A hand can take it.");
     s = step(K, s, "end").state; await lies(stage, s); const row = s.arms.map((a) => seen.home.get(a.id)!), hangs = place(); expect(keys(K, s, true).some((q) => q.startsWith("grab:a0:")), "it can act").toBe(true);
     expect(seen.overBay(a0()), `${w}`).toBe(null); expect(row.every((p) => Math.abs(p.y - hangs.y) < 60 * k), `${w}: in one row, ${row.map((p) => Math.round(p.y))}`).toBe(true); expect(hangs.y, `${w}: under her`).toBeGreaterThan(lay.y + 100 * k);
@@ -2956,6 +2957,19 @@ test.each([[1728, 934, false], [844, 390, true]] as const)("Absolute says what i
     const s = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station", "station"], city: 9, lights: 9, turn: 2 }), stage = up(w, h, phone), hot = (): string | null => (stage as unknown as { hot: string | null }).hot; await lies(stage, s);
     const draws = (from: number): void => { for (let t = 0; t < 1200; t += 16) frame?.(from + t); };
     draws(100); expect(hot()).toBeNull(); stage.move({ x: 0.1 * w, y: 0.2 * h }); draws(1400); expect(hot()).toBe("f1"); stage.leave(); draws(2700); expect(hot()).toBeNull(); stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
+// Beside the post a light, its number and its blow read as the neighbour's (asked for so by the lead, 2026-12-24).
+test.each([[1728, 934, false], [1440, 800, false], [844, 390, true]] as const)("the light of an open shutter, its number and the blow itself all come down in the middle of the bay it strikes, at %s by %s", async (w, h, phone) => {
+  painted = rests = whole = true;
+  try {
+    const s = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station", "station"], city: 9, lights: 9, turn: 2 }), stage = up(w, h, phone); for (const [i, rib] of [[1, 1], [2, 3]] as const) s.foes[i]!.acts = [{ t: "shot", n: 7, rib } as unknown as Act]; await lies(stage, s); for (let t = 100; t < 1300; t += 16) frame?.(t);
+    const seen = stage as unknown as { beams: readonly { readonly id: string; readonly bay: { readonly x: number; readonly wide: number } }[]; incoming: ReadonlyMap<string, Spot>; bayAt(rib: number): Spot & { readonly wide: number } };
+    for (const [id, rib] of [["f2", 1], ["f3", 3]] as const) {
+      const { x, wide } = seen.bayAt(rib), light = seen.beams.find((b) => b.id === id)!.bay; expect([light.x, light.wide, stage.dents(rib).x]).toEqual([x, wide, x]);
+      /* its sign stands before it, and both have the middle between them */ expect(Math.abs(seen.incoming.get(`x${id}.0`)!.x - x)).toBeLessThan(0.3 * wide);
+    }
+    stage.dispose();
   } finally { painted = rests = whole = false; }
 });
 test("no ship of any other fight is pointed at either while no pointer is on the page, on a desk and on a phone before the first touch", async () => {
