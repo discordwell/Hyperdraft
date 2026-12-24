@@ -30,7 +30,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
 3. *In Act 3 whom she leaves standing hits hard.* In the ordinary fights a man's first move is light, and every one after it
-   3.3 times harder (below).
+   3.3 times harder. Whoever comes later opens on a hard one: it is over his head as he steps in, and she has a turn to fell him (below).
 4. *In Act 3 whoever steps in does his own trick too* (below).
 5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
    `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
@@ -142,8 +142,9 @@ cleared one cost any deck 1 to 2 health, for whoever stepped in. A turn that did
 Now it is the other way round. Whoever steps in only taps her (`STEPS_IN`, 1.3 of his first hit before, 0.3 now). A man's first
 move hits as it did, so nobody meets a blow on turn 1 that she couldn't see coming, and every move after it is at `later`, 5 where it
 was 1.5: a Mummer's Slapstick 45 on Hard, an Attendant's Sweep 45, a Framer's Hang It Up 65. It stands over him for the turn she has to
-answer it. Regular has the same shape at its own half. A move that a room opens on stays light (the Framer's Frame It at First
-Night), and at Bad News the Long Mask opens on Foreseen, the first of his two. In Private View and before Lord Alabaster the same
+answer it. Whoever comes later opens on a hard one: he does nothing the turn he steps in, so she has hers to fell him, and if she
+does it costs her nothing. Regular has the same shape at its own half. A move that a room opens on stays light (the Framer's Frame It at
+One for the Wall), and at Bad News the Long Mask opens on Foreseen, the first of his two. In Private View and before Lord Alabaster the same
 men hit as they did (`even`), and the Oathless step in for 12 as before.
 
 The same twelve meetings for each deck: six runs' boards at the door of Act 3, two rooms each of four (The Attendants, First Night,
@@ -154,6 +155,8 @@ One for the Wall, Next in Line). Health a fight, then turns. "Now" has the cards
 | the first ten cards | 4.2, 5.0 | 12.5, 5.1 | 3 | 3.5 |
 | cards at random | 8.2, 3.6 | 5.2, 3.3 | 4.5 | 3 |
 | cards chosen | 3.8, 3.4 | 2.6, 3.2 | 2.5 | 1.5 |
+
+(That "now" is without the last of these, that whoever comes later opens on his hard move.)
 
 So a chosen deck pays a little less than it did. The first ten pay three times as much, but nearly all of that is two fights of twelve
 (48 and 69 health, turns 7 and 9), so it is the slow fight that has become dear and not each fight. Twelve fights can't tell more. The runs will.
