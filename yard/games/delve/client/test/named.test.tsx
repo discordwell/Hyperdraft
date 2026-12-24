@@ -1,5 +1,5 @@
 // A card named by a keepsake, an event or a wager shows itself when its name is pointed at (named.tsx). Regression (a
-// first-time player, 2026-12-22): the Bellows Chain on offer said "Each edge a Temper lifts fires once more", and nothing
+// first-time player, 2026-12-22): the Two-Headed Hammer on offer said "Each edge a Temper lifts fires once more", and nothing
 // on the page said what a Temper is. Held over every keepsake, event and wager of the pack, on the pages that say them.
 // Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/named.test.tsx
@@ -102,7 +102,7 @@ describe("a card named by its name shows itself", () => {
   const naming = RELICS.filter((r) => named(r.says ?? "").length > 0);
 
   it("in what every keepsake says: in its tooltip and its Take's, and as a word where it is offered", () => {
-    expect(naming.map((r) => r.name)).toContain("Bellows Chain");
+    expect(naming.map((r) => r.name)).toContain("Two-Headed Hammer");
     for (const r of RELICS) {
       const cards = named(r.says ?? "");
       expect((namedIn(r.says ?? "").extra?.key ?? "").split(",").filter((x) => x !== "").sort(), r.name).toEqual(cards);

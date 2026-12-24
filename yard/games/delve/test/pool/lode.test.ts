@@ -35,7 +35,7 @@ const t = COURSE_TUNING;
 /** D at stone: what the digger above digs on the face. */
 const D = t.dig[1]!;
 
-/** A card that puts D ore in the seam, as Claim Cairn does. */
+/** A card that puts D ore in the seam, as Digging Cairn does. */
 const SEAM_ADD = move("seamadd", { op: "seamAdd", d: 1 });
 
 /** The ore beyond the seam's own this fight (the count `oreBeyond`). */
@@ -51,7 +51,7 @@ describe("P-lode: the seam's ops (synthesis 12.2 S25 to S31)", () => {
     expect(eventsOf(f.calls, "dug").length).toBe(1);
   });
 
-  it("S26 digAll: Hammer and Gad digs every ore left in the seam", () => {
+  it("S26 digAll: Strip the Seam digs every ore left in the seam", () => {
     const { c } = workOnce([laid(1, move("gad", { op: "digAll" }), 0)]);
     expect([c.seam.ore, c.dug]).toEqual([0, c.seam.start]);
   });
@@ -73,7 +73,7 @@ describe("P-lode: the seam's ops (synthesis 12.2 S25 to S31)", () => {
     expect([c.dug, c.beyond ?? 0]).toEqual([2, 2]);
   });
 
-  it("S30 deep: an Auger digs a seam of any metal (a stone digger on roots-metal)", () => {
+  it("S30 deep: a Deep Drill digs a seam of any metal (a stone digger on roots-metal)", () => {
     const auger = inline("auger", { kind: "edge", digs: 2, deep: true, ops: [{ op: "hit", who: "front", size: size(1) }] });
     const { f } = workOnce([laid(1, auger, FACE)], { course: { seam: { metal: 4, ore: 8, start: 8 } } });
     expect(eventsOf(f.calls, "dug").length).toBe(1);
@@ -81,7 +81,7 @@ describe("P-lode: the seam's ops (synthesis 12.2 S25 to S31)", () => {
 
   // Waits on the Work (work.ts, P-roads's): a digger's `onFace` ops fire after its dig (ops/dig.ts `faceOps`; the
   // integrator joins it, results/A3/r1/p1/author-8-p-lode.md).
-  it("S31 onFace: a digger's onFace ops fire as it digs (Plug Drill's; here a Guard)", () => {
+  it("S31 onFace: a digger's onFace ops fire as it digs (Rock Drill's; here a Guard)", () => {
     const drill = inline("drill", { kind: "edge", digs: 1, onFace: [{ op: "guard", size: size(1) }], ops: [{ op: "hit", who: "front", size: size(1) }] });
     const { f } = workOnce([laid(1, drill, FACE)]);
     expect([eventsOf(f.calls, "dug").length, f.guard]).toEqual([1, M()]);
@@ -150,7 +150,7 @@ describe("P-lode: the ore's books (LN167 R5; ops/dig.ts `take`)", () => {
     expect([c.dug, beyond(c), eventsOf(f.calls, "dug")]).toEqual([2 * D, D, [D, D]]);
   });
 
-  it("Hammer and Gad's ore is all beyond the seam's own, ore put in the seam counted once", () => {
+  it("Strip the Seam's ore is all beyond the seam's own, ore put in the seam counted once", () => {
     const { c } = workOnce([laid(1, SEAM_ADD, 0), laid(2, pack("gad"), 1, 1, 2)]);
     expect([c.dug, beyond(c)]).toEqual([c.seam.start + D, c.seam.start + D]);
   });
@@ -178,14 +178,14 @@ describe("P-lode: each op at its edges", () => {
     expect([eventsOf(f.calls, "dug"), eventsOf(f.calls, "nothing")]).toEqual([[], [1]]);
   });
 
-  it("Follow the Vein does not dig a seam the next card is too soft for; an Auger after it digs any metal", () => {
+  it("Follow the Vein does not dig a seam the next card is too soft for; a Deep Drill after it digs any metal", () => {
     const roots = { seam: { metal: ROOTS as Tier, ore: 8, start: 8 } };
     const soft = workOnce([laid(1, pack("follow"), 0), laid(2, digger, 1)], { course: roots });
     const deep = workOnce([laid(1, pack("follow"), 0), laid(2, pack("auger"), 1)], { course: roots });
     expect([eventsOf(soft.f.calls, "dug"), eventsOf(deep.f.calls, "dug")]).toEqual([[], [2 * D]]);
   });
 
-  it("a Pick on a roots-metal face is too soft to dig and hits; an Auger there digs", () => {
+  it("a Pick on a roots-metal face is too soft to dig and hits; a Deep Drill there digs", () => {
     const roots = { seam: { metal: ROOTS as Tier, ore: 8, start: 8 } };
     const pick = workOnce([laid(1, pack("pick"), FACE)], { foes: [{ hp: 99 }], course: roots });
     const auger = workOnce([laid(1, pack("auger"), FACE)], { foes: [{ hp: 99 }], course: roots });
@@ -198,27 +198,27 @@ describe("P-lode: each op at its edges", () => {
     expect([canDig(auger, WOOD, t, ROOTS), canDig(pick, WOOD, t, ROOTS), canDig(pick, BLUESILVER, t, BLUESILVER + t.digReach), canDig(KINDS.follow.course, ROOTS, t, WOOD)]).toEqual([true, false, true, false]);
   });
 
-  it("Hammer and Gad digs the whole seam whatever its metal and the card's tier, heard as one dig", () => {
+  it("Strip the Seam digs the whole seam whatever its metal and the card's tier, heard as one dig", () => {
     const { c, f } = workOnce([laid(1, pack("gad"), 0, WOOD, 2)], { course: { seam: { metal: ROOTS as Tier, ore: 8, start: 8 } } });
     expect([c.seam.ore, c.dug, beyond(c), eventsOf(f.calls, "dug")]).toEqual([0, 8, 8, [8]]);
   });
 
-  it("Hammer and Gad after a Muffle digs quietly", () => {
+  it("Strip the Seam after a Muffle digs quietly", () => {
     const { f } = workOnce([laid(1, pack("muffle"), 0), laid(2, pack("gad"), 1, 1, 2)]);
     expect([eventsOf(f.calls, "dug"), eventsOf(f.calls, "quiet")]).toEqual([[], [4]]);
   });
 
-  it("Hammer and Gad on a seam dug out does nothing", () => {
+  it("Strip the Seam on a seam dug out does nothing", () => {
     const { c, f } = workOnce([laid(1, pack("gad"), 0, 1, 2)], { course: { seam: { metal: 2, ore: 0, start: 4 }, dug: 4 } });
     expect([c.dug, eventsOf(f.calls, "dug"), eventsOf(f.calls, "quiet")]).toEqual([4, [], []]);
   });
 
-  it("Hammer and Gad's ore rides what stands: Struck Lode's ore hits, Mother Lode's count, Ore Cart's ore", () => {
+  it("Strip the Seam's ore rides what stands: Struck Lode's ore hits, Mother Lode's count, Ore Cart's ore", () => {
     const { c, f } = workOnce([laid(4, pack("gad"), 2, 1, 2)], {
       foes: [{ hp: 999 }],
       course: { built: [built(1, pack("lode"), 0), built(2, pack("motherlode"), 1)] },
     });
-    // Struck Lode's 1 loose, Hammer and Gad's 4, Mother Lode's 4 again.
+    // Struck Lode's 1 loose, Strip the Seam's 4, Mother Lode's 4 again.
     expect([c.dug, beyond(c), hitsBy(f.calls, 1).at(-1)]).toEqual([4, 1 + 4 + 4, 3 * 4]);
     const carted = workOnce([laid(4, pack("gad"), 1, 1, 2)], { course: { built: [built(1, pack("cart"), 0)] } });
     expect(carted.c.extra).toBe(4);
@@ -236,7 +236,7 @@ describe("P-lode: the keepsakes the dig reads (keepsakes.ts points `dig` and `di
     expect([c.dug, c.loose, beyond(c), eventsOf(f.calls, "loosed"), eventsOf(f.calls, "rang")]).toEqual([D, 1, 1, [1], [1]]);
   });
 
-  it("Pick Strap's ore is heard after a Muffle, which quiets the dig alone, and Hammer and Gad, which digs off the face, shakes none", () => {
+  it("Pick Strap's ore is heard after a Muffle, which quiets the dig alone, and Strip the Seam, which digs off the face, shakes none", () => {
     const c = courseOf("fell");
     const f = fakeFight();
     work(c, [lay(1, "muffle", 0), lay(2, "pick", FACE)], f.port, holding("delve_strap"));
@@ -248,7 +248,7 @@ describe("P-lode: the keepsakes the dig reads (keepsakes.ts points `dig` and `di
 
   // A4 r2 (2026-12-18; LN449, LN456): the Stamp's Picks fire a tier higher, where they were worked, so the stone Pick
   // hits at bluesilver.
-  it("Keld's Stamp: a Pick on the face no longer digs and hits instead, a tier higher; an Auger still digs", () => {
+  it("Keld's Stamp: a Pick on the face no longer digs and hits instead, a tier higher; a Deep Drill still digs", () => {
     const c = courseOf("fell");
     const f = fakeFight([{ hp: 99 }]);
     work(c, [lay(1, "pick", FACE)], f.port, holding("delve_stamp"));
@@ -273,7 +273,7 @@ describe("P-lode: the lode road's cards", () => {
     expect(KINDS.burst.course.ops).toEqual([{ op: "loose", n: 1 }, { op: "hitPer", who: "every", count: "oreBeyond", per: { m: 0.4, plus: 0 }, after: true, climbs: true, burns: true }]);
   });
 
-  it("each of the lode's own-op cards fires as laid in a fight: Ore Cart, Follow the Vein, Mother Lode, Hammer and Gad", () => {
+  it("each of the lode's own-op cards fires as laid in a fight: Ore Cart, Follow the Vein, Mother Lode, Strip the Seam", () => {
     const r = rulesOf("fell");
     const c = courseOf("fell");
     const fight = () => fakeFight([{ hp: 999 }]).port;
@@ -284,7 +284,7 @@ describe("P-lode: the lode road's cards", () => {
     // Work 2: a Mother Lode stands.
     work(c, [lay(4, "motherlode", 1)], fight(), r);
     expect([c.seam.ore, beyond(c)]).toEqual([c.seam.start - D, D]);
-    // Work 3: Hammer and Gad takes all that is left, beyond the seam's own, and Mother Lode counts it again.
+    // Work 3: Strip the Seam takes all that is left, beyond the seam's own, and Mother Lode counts it again.
     const left = c.seam.ore;
     work(c, [{ ...lay(6, "gad", 2), width: 2 }], fight(), r);
     expect([c.dug, c.seam.ore, beyond(c), c.extra]).toEqual([D + left, 0, D + 2 * left, D + left]);
@@ -343,14 +343,14 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
 });
 
 // Regression (the integrator, 2026-12-12; P-lode's join 5): the course's view read a digger's reach by its tier alone,
-// so the hand's Auger, which digs a seam of any metal, was never offered on the face of a seam harder than stone reaches.
+// so the hand's Deep Drill, which digs a seam of any metal, was never offered on the face of a seam harder than stone reaches.
 describe("the course's view reads a digger as the Work digs", () => {
-  it("in the caves a stone Auger is offered on the face, and a stone Pick is not", () => {
+  it("in the caves a stone Deep Drill is offered on the face, and a stone Pick is not", () => {
     const s = encounterState(game, { caseId: fightId(9), difficulty: "regular", soured: false, deck: (["auger", "pick", "brace", "brace", "brace"] as const).map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), relics: [], flags: [], hp: 70 }, 1);
     const v = observe(game, s).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
     const reach = (v.mech![COURSE] as unknown as CourseView).reach.map((r) => r.name);
-    expect(reach).toEqual(["Auger"]);
+    expect(reach).toEqual(["Deep Drill"]);
   });
 });
 

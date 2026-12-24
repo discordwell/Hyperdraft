@@ -10,6 +10,7 @@ import { gilded } from "./gilded.ts";
 import { ROSE } from "./places/rose.ts";
 import { tool, type Tool } from "./tools.ts";
 import { asleep, badger } from "./badger.ts";
+import { geode, halves } from "./geode.ts";
 import { HOUSE_POSES, ruin, walker } from "./walker.ts";
 import { HANGS, NAPE, braid, face } from "./wren.ts";
 
@@ -30,6 +31,7 @@ const cast: Record<string, Person | Creature> = {
   pebble: animal("stone", I.stone, I.mantle),
   ringstone: animal("stone", I.slateDeep, I.ice),
   tor: animal("stone", I.granite, I.rootsMetal),
+  geode: animal("stone", I.granite, I.lakeIron),
   noonman: person(I.furPale, I.mane, I.mask, "pick"),
   delver: person(I.tile, I.peat, I.furPale, "mattock"),
   delver2: person(I.tile, I.peat, I.furPale, "mattock"),
@@ -834,6 +836,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m, id === "delver2");
   if (s.doing === SLEEPS) return asleep(m, about);
+  if (id === "geode" && (pose === "defeat" || pose === "felled")) return halves(m, about);
   // On the stage it walks by itself (king-house.ts); these are its pictures anywhere else, where there is no WebGL too.
   if (p.family === "house") return pose === "defeat" ? ruin(m) : walker(m, HOUSE_POSES[pose]);
   if (id === "kinggold") {
@@ -843,6 +846,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   }
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (id === "badger") badger(m, s, wokenOf(s), about);
+  else if (id === "geode") geode(m, s, about);
   else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (id === "adder") adder(m, s);

@@ -292,7 +292,7 @@ export type Local = {
   readonly crew?: { readonly by: string; readonly text: string };
   /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
   readonly details?: true;
-  /** The first fight's lesson, kept by this device across runs (lesson.ts). Absent: no fight has begun it. */
+  /** The Tutorial's lesson (lesson.ts). Absent: the fight is none of its. */
   readonly lesson?: Lesson;
   /** The step of it that stands on the page now (absent: none). */
   readonly step?: Step;
@@ -380,8 +380,8 @@ export type Msg =
   | { readonly t: "covered" }
   /** The page left has stood still long enough, and goes off the chart. */
   | { readonly t: "goes" }
-  /** The lesson ended for good, or asked for again from its first step. */
-  | { readonly t: "lesson"; readonly to: "skip" | "again" }
+  /** The Tutorial's fight has opened: its lesson, from its first step. */
+  | { readonly t: "lesson" }
   /** The new-run page stands on a difficulty, or is gone. */
   | { readonly t: "asks"; readonly how: Difficulty | null };
 
@@ -411,7 +411,7 @@ export type Model = {
   readonly near?: true;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;
-  /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
+  /** The Tutorial's lesson: absent on every page that is none of its. */
   readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
   readonly asks?: Difficulty;
   readonly shell: ShellState;

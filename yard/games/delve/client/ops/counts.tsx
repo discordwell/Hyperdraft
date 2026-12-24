@@ -25,12 +25,12 @@ export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guard
   },
   // Mirror Stone: each light counts twice.
   countDouble: (op) => `${g(countGlyph(op.count))}×2`,
-  // Brace the Door "{guard}5×{fight}", Dowsing "{guard}2×{seam}"; laid, the Guard it gives.
+  // Brace the Door "{guard}5×{fight}", Behind the Ore "{guard}2×{seam}"; laid, the Guard it gives.
   guardPer: (op, tier, t, counted) => {
     const m = sizeAt(t, op.size, tier);
     return counted === undefined ? `${g("guard")}${m}×${g(countGlyph(op.count))}` : `${g("guard")}${m * counted}`;
   },
-  // Stand Behind the Stones "{guard}5/10/20{cairn}" for none, one and two Cairns; laid, the Guard it gives.
+  // Behind the Cairns "{guard}5/10/20{cairn}" for none, one and two Cairns; laid, the Guard it gives.
   guardRise: (op, tier, t, counted) => {
     const m = sizeAt(t, op.size, tier);
     return counted === undefined ? `${g("guard")}${steps([0, 1, 2].map((k) => guardRiseOf(op, m, k)))}${g(countGlyph(op.count))}` : `${g("guard")}${guardRiseOf(op, m, counted)}`;
@@ -77,7 +77,7 @@ export function countGlyph(count: Count): GlyphName {
 }
 
 /**
- * What a card counts as (`feeds`, S10 `feedsAs`), in signs beside its ops, for table.tsx's stand-in for a picture: Waymark
+ * What a card counts as (`feeds`, S10 `feedsAs`), in signs beside its ops, for table.tsx's stand-in for a picture: Lamp Cairn
  * "{cairn}", Heaped Cairn "{cairn}×2", a wall that counts as a Cairn "{cairn}". A wall wears its own mark. Empty for a card
  * with none.
  */
@@ -86,7 +86,7 @@ export function fieldLine(d: CourseCardData, own: number): string {
   const as = stepsAt(d.feedsAs ?? 1, own);
   if (d.feeds === "cairn" || (d.feeds !== undefined && d.wall === undefined)) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
   if (d.alsoCairn === true) parts.push(g("cairn"));
-  // 2026-12-22 (Sledge): an edge that counts as more than one.
+  // 2026-12-22 (Sledgehammer): an edge that counts as more than one.
   if (d.edgesAs !== undefined) parts.push(`${g("edge")}×${d.edgesAs}`);
   return parts.join(" ");
 }

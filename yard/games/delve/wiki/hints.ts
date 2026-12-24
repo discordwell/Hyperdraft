@@ -41,9 +41,9 @@ export const hints: Hints = {
   // Drive Home and its Cairns are left out: none of the strongest player's runs held that deck, so no whole win speaks for it.
   ways: [
     {
-      // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Gate Hurdle, 17 Mason's Plumb.
-      name: "Walls, with Raise the Fold",
-      lines: ["Keep other walls standing beside Raise the Fold. Each wall more adds more than the one before it.", "Lay your cards between two walls: the wall on the right gains health, and the wall on the left hits the front foe."],
+      // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Swinging Gate, 17 Mason's Ladder.
+      name: "Walls, with Ring Wall",
+      lines: ["Keep other walls standing beside Ring Wall. Each wall more adds more than the one before it.", "Lay your cards between two walls: the wall on the right gains health, and the wall on the left hits the front foe."],
       cards: own("fold", "rampart", "turf", "hurdle", "raisecourse"),
       relics: own("masonplumb", "crook"),
     },
@@ -55,14 +55,14 @@ export const hints: Hints = {
       relics: own("sunstone", "everlit"),
     },
     {
-      // wiki/terms.ts Cracks. With Fault Line 25 of 38 won, with Feather and Plug 18 of 39.
+      // wiki/terms.ts Cracks. With Fault Line 25 of 38 won, with Crack It Open 18 of 39.
       name: "Cracks",
-      lines: ["As its turn starts a foe loses 1 health for each of its Cracks. Guard doesn't stop that, and Cracks never wear off, so crack foes early and keep adding.", "Feather and Plug doubles all the Cracks a foe has, so lay it last. Fault Line hands a fallen foe's Cracks to the next one."],
+      lines: ["As its turn starts a foe loses 1 health for each of its Cracks. Guard doesn't stop that, and Cracks never wear off, so crack foes early and keep adding.", "Crack It Open doubles all the Cracks a foe has, so lay it last. Fault Line hands a fallen foe's Cracks to the next one."],
       cards: own("faultline", "featherplug", "wedge", "scoring", "split"),
       relics: own("wedgebag", "splitting", "frostwedge"),
     },
     {
-      // course.temper-row. 10 of 20 won; of 13 won ones 10 held Muffle, 8 Hone, 7 Plug Drill. Its numbers were changed on 23 December, after most of these.
+      // course.temper-row. 10 of 20 won; of 13 won ones 10 held Muffle, 8 Hone, 7 Rock Drill. Its numbers were changed on 23 December, after most of these.
       name: "Tools, with Temper",
       lines: ["Lay Temper early and as far left as you can. Every tool to its right gains levels, and more of them each turn it has stood.", "That counts for a tool that digs on the last block too."],
       cards: own("temper", "drill", "hone", "muffle", "hammer"),
@@ -71,7 +71,7 @@ export const hints: Hints = {
     {
       // wiki/questions.ts on Burst the Vein, noise.heard. 10 of 30 won, the fewest of the five.
       name: "Ore, with Burst the Vein",
-      lines: ["Dig a lot in one Work and lay Burst the Vein in the same row: it hits every foe for all of that ore, and half of the ore goes up in the blast.", "Follow the Vein and Hammer and Gad dig from any block. All this is loud, so be ready for the foe that wakes."],
+      lines: ["Dig a lot in one Work and lay Burst the Vein in the same row: it hits every foe for all of that ore, and half of the ore goes up in the blast.", "Follow the Vein and Strip the Seam dig from any block. All this is loud, so be ready for the foe that wakes."],
       cards: own("burst", "auger", "follow", "gad", "shake", "tailings"),
       relics: own("strap", "bottomless"),
     },
@@ -126,6 +126,7 @@ export const hints: Hints = {
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
+    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too, one ore each, so spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
     delve_toad: "Lay Guard and walls first, then the card that sets off the gas. Walls and Cairns are safe in the gas, so build there while it grows. Once its breath costs you more than the blast would, set the gas off.",
     // ---- Acts 2 and 3
