@@ -40,11 +40,15 @@ export type Moth = {
   /** The moment of its wings' beat, in seconds, and how far they are thrown up, 0 to 1. */
   readonly beat?: number;
   readonly thrown?: number;
-  /** Its mouth open; its eyes shut. */
+  /** Its mouth open; its eyes shut; both of them on the tip of its nose. */
   readonly gasps?: boolean;
   readonly sleeps?: boolean;
+  readonly squints?: boolean;
   readonly shade?: Shade;
 };
+
+/** Somebody else of the cast, by the key of his figure (cast.ts): his middle, how tall he is, and how far into a blow. */
+export type Other = { readonly who: string; readonly at: At; readonly tall: number; readonly turn?: Turn; readonly blow?: number };
 
 export type Thing = { readonly name: PropName | SceneryName; readonly at: At; readonly size?: number; readonly turn?: Turn; readonly shade?: Shade };
 
@@ -66,6 +70,7 @@ export type Staged = {
   readonly eye: { readonly from: At; readonly to: At; readonly sees: number; readonly tips?: number };
   readonly him?: Body;
   readonly moths?: readonly Moth[];
+  readonly others?: readonly Other[];
   readonly things?: readonly Thing[];
   readonly lamp?: Lamp;
   /** What the picture is about, for a place that shows a part of it; where the rays come from, if from elsewhere. */

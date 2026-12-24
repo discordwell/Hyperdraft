@@ -2,12 +2,12 @@
 // what he does it to, cut close on both; or it is staged, from a place of its own (staged.ts). One row a card, there or here. No three here.
 //
 // The ground says what kind of card it is before a word is read: a scare is hot, a card for the cage is by day, a calm is a
-// night, a card for the audience is a stage. The thing is the hall moth, the first he meets, so that no picture gives a later
+// night, a card for the audience is a stage; the hall is a scare nobody hears (2026-12-24, as ordered: "a blue corridor"). The thing is the hall moth, the first he meets, so that no picture gives a later
 // one away.
 
 import { STAGED, type Staged } from "./staged.ts";
 
-export type Kind = "scare" | "dread" | "bars" | "calm" | "block" | "crowd" | "gift" | "desk";
+export type Kind = "scare" | "hall" | "dread" | "bars" | "calm" | "block" | "crowd" | "gift" | "desk";
 
 /** A place in the picture: across from the side his back is on to the side he faces, and down from the top, each 0 to 1. */
 export type Spot = readonly [across: number, down: number];
