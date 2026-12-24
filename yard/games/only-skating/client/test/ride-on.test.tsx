@@ -230,6 +230,18 @@ describe("RIDE ON's number", () => {
     expect(rideLine(rideOf(at(1, true))!, String, 60)).toContain("Tearing loose takes 2 Grip and you have 1, so you wipe out.");
   });
 
+  // Regression (2026-12-24, three readers new to the page): the bolt and its number were read as a price of energy, and the 1 of
+  // her Grip as the number of the man who closes in beside it.
+  it("wears the clock before the energy her next turn begins with, and a minus on the Grip that keeps her on", () => {
+    const at = (grip: number): GameState => edit(game, fightOf(game, fight("a1-example"), STARTER), (es) => {
+      es.enc.player.block = 0;
+      Object.assign(es.enc.mech![LINE] as unknown as LineState, { ...TRICKED, closing: 2, grip });
+    });
+    const signs = (s: GameState, why: string): readonly string[] => [...(new RegExp(`data-part="${why}".*?(?=data-part=|$)`, "s").exec(page(s))?.[0] ?? "").matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!);
+    expect(signs(at(0), "energy")).toEqual(["turns", "energy"]);
+    expect(face(at(2)).numbers).toContain("−1");
+  });
+
   // Regression (2026-12-24, somebody new at the Prizefighter): four falls in one turn took four energy of the next, and nothing on RIDE ON or on LAND showed it.
   it("shows by every end what falls off a card leave of the next turn's energy, and nothing where it is what every turn has", () => {
     const falls = "hospital_flip";
