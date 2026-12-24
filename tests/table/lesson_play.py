@@ -185,6 +185,7 @@ def played_on(match: Match, seed: int, slips: float = 0.0) -> tuple[bool, int]:
     rng = random.Random(seed)
     rules, port, you = match.rules, match.rules.port, match.you
     game, bots = fork(match.game), {**match.bots, you: on_the_clock(match.rules.bot(you, match.setup.decks[match.setup.you], "regular", seed), match.patience)}
+    getattr(getattr(game, "state", None), "_mtg_port", {}).get("people", {}).pop(you, None)  # Magic asks a person more than it asks a bot
     with counted(match.ids):
         while port.outcome(game) is None and (d := port.decision(game)) is not None:
             if d.seat == you:

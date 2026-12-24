@@ -30,7 +30,7 @@ export interface Act {
   came?: string;
 }
 export interface Told {
-  /** One sentence, at most twelve words. "{card}" in it is the name of the card it is said of: then only that one is meant. A path of the
+  /** One sentence, at most sixteen words. "{card}" in it is the name of the card it is said of: then only that one is meant. A path of the
    *  board in braces ("{you.tonight.where}") is what stands there: a word, or a card's name. */
   say: string;
   do: Act;
