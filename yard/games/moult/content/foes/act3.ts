@@ -237,7 +237,7 @@ export const beasts3: EnemyDef[] = [
   beast("loy_you", "Loy in your old shell", {
     acts, hp: 1500, role: "boss",
     // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
-    moves: [move("follows", "Card for card", "hatchet", strikes(18, 2), does("dons", 12))],
+    moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
     rules: [{ is: "follows" }], grows: { follows: 3 },
   }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
