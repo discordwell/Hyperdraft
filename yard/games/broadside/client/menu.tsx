@@ -2,6 +2,7 @@
 
 import { RECORD_NOTE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { fillScreen, useFilled } from "../../../packages/shell/src/app/screen.ts";
 import type { Settings } from "../../../packages/shell/src/game.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { Lever, LEVERS, Throw } from "./levers.tsx";
@@ -26,6 +27,8 @@ export function Menu() {
   const store = useStore();
   const { shell, obs } = useSnap();
   const { sound, effects, music, speed, record } = shell.settings;
+  /** Null where the browser has no full screen to give, as on an iPhone. */
+  const filled = useFilled();
   const set = (patch: Partial<Settings>): void => void store.send({ kind: "settings", patch });
   /** The drawer goes, and the page shows it. */
   const shows = (what: "how" | "lesson") => () => {
@@ -40,6 +43,7 @@ export function Menu() {
         <Lever name="ship" label="Ship" is={effects} onPick={(v) => set({ effects: v })} />
         <Lever name="room" label="Engines" is={music} onPick={(v) => set({ music: v })} />
         <Throw name="pace" label="A turn plays" ways={PACE} is={speed === "normal" ? "normal" : "fast"} onPick={(v) => set({ speed: v })} />
+        {filled !== null && <Throw name="screen" label="Full screen" ways={ON} is={filled} onPick={fillScreen} />}
       </section>
       {obs !== null && (
         <section className="sa-go">

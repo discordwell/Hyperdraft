@@ -1,4 +1,4 @@
-import { alive, hangs, moves, still, type Box, type Piece, type Way } from '../alive.ts'
+import { alive, comes, does, hangs, moves, still, type Box, type Deed, type Piece, type Way } from '../alive.ts'
 import type { Act } from '../palette.ts'
 import { flecks, shafts } from '../story/water.ts'
 import { p, stand, standHer, water, type At, type Pose } from './kit.ts'
@@ -42,3 +42,30 @@ export function open(act: Act, how: Parameters<typeof water>[1], light = .2): re
     : act === 'sparks' ? flecks(13,71,{ n: 2, y: -80, ms: 15700, color: '#d9cbf6' }) : flecks(20,71,{ n: 3, y: -150, ms: 17900, color: p.pearl })
   return [still(water(act,how)), ...more.map(piece => ({ ...piece, only: true as const }))]
 }
+
+// ---- what is seen as she takes a way ----------------------------------------------------------------------------------------
+
+/** Ways by their number in the story, each with its own. */
+type By<T> = Readonly<Record<number, T>>
+/** How long one gathers itself before it moves, in ms. */
+const GATHERS = 90
+/** One that has another posture from the moment it has gathered itself: it is `was`, about its foot at `about`, and then what each way makes of it. */
+export function becomes(was: readonly Piece[], about: At, into: By<readonly Piece[]>, at = GATHERS): readonly Piece[] {
+  const ways = Object.entries(into)
+  return [does(was,Object.fromEntries(ways.map(([way]): [string, Deed] => [way,{ ms: at, about, steps: [{ seen: 1 },{ at: .98, tall: .93, seen: 1 },{ tall: .93, seen: 0 }] }]))),
+    ...ways.map(([way,pieces]) => comes(pieces,{ [way]: { at, ms: 300, about, ease: 'ease-out', steps: [{ tall: .93, seen: 0 },{ at: .02, tall: .95, seen: 1 },{ at: .4, tall: 1.045, seen: 1 },{ seen: 1 }] } }))]
+}
+/** Gone to where it is `x` and `y` px from where it was, in one push. */
+export const goes = (x: number, y: number, ms: number, at = 0, more: Partial<NonNullable<Piece['deeds']>[string]['steps'][number]> = {}, about?: At): Deed =>
+  ({ at, ms, ease: 'cubic-bezier(.3,.1,.25,1)', ...(about ? { about } : {}), steps: [{ ...(more.seen === undefined ? {} : { seen: 1 }) },{ x, y, ...more }] })
+/** Something small that is there as it sets out from `x`, `y`, goes by way of `over` px above the straight way to `to`, and is had there. */
+export const had = (x: number, y: number, to: At, ms: number, at = 0, over = 0): Deed => {
+  const [u,v] = [to[0]-x,to[1]-y]
+  return { at, ms, about: [x,y], ease: 'linear', steps: [{ seen: 0 },{ at: .04, seen: 1 },{ at: .3, x: .22*u, y: .22*v-.8*over, seen: 1 },{ at: .62, x: .6*u, y: .6*v-over, seen: 1 },{ at: .92, x: .95*u, y: .95*v-.1*over, size: .8, seen: 1 },{ x: u, y: v, size: .35, seen: 0 }] }
+}
+/** It swallows, or springs, about its foot. */
+export const gulps = (about: At, at: number, ms = 340): Deed => ({ at, ms, about, steps: [{},{ at: .3, tall: .92 },{ at: .62, tall: 1.05 },{}] })
+/** It goes out, or it lights up. */
+export const fades = (to: number, ms: number, at = 0): Deed => ({ at, ms, steps: [{ seen: 1 },{ seen: to }] })
+export const lights = (to: number, ms: number, at = 0): Deed => ({ at, ms, ease: 'ease-out', steps: [{ seen: 0 },{ seen: to }] })
+export { comes, does }

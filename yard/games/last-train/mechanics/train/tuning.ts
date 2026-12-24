@@ -39,9 +39,9 @@ export const TRAIN_TUNING: TrainTuning = {
   overflow: "none",
   // 3.4: the owner's Runaway Boiler, "1 damage for every 5 Heat" (LN217, 2026-12-13).
   boilerEvery: 5,
-  // LN286: a Pick-up at the cap pays a plain fight's scrip; the back car is gone from The Back Car to the Hangman's fall.
+  // LN286: a Pick-up at the cap pays a plain fight's money; the back car is gone from The Back Car to the Hangman's fall.
   // The Pick-ups themselves are the chart's (content/map.ts): its Pick-up stops and Buck at Act 1's first switch.
-  pickUpAtCap: 15,
+  pickUpAtCap: 3,
   backCar: "short",
   // Nothing is handed over in the game, and everything is given: only the variants made for measuring change these.
   handedDeck: [],

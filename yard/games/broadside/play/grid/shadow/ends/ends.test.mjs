@@ -73,6 +73,13 @@ test('One Cable: from turn two whoever swings turns the other the same way, who 
   assert.deepEqual(faces(two), [1, 1]); assert.deepEqual(his(two), his(one)); assert.ok(told.includes(lies(two).join()), 'where he is dragged to is among the ways that were told'); assert.notDeepEqual(his(quiet(two)), his(two), 'then he goes again')
   const early = match('onecable', [4, -14, 0]); early.helm = { by: 1, in: 1 }; assert.deepEqual(faces(quiet(early)), [1, 0], 'in turn one there is no cable yet')
 })
+test('One Cable: what he can do from where her swing drags him is told the turn before, also when he is still in a swing of his own', () => { // 2026-12-24: that swing was forgotten, so his guns lay on the wrong side: 2 was told and 10 came
+  let hits = 0; for (const x of [-6, -3, 0]) for (const by of [-1, 1]) {
+    const s = quiet(match('onecable', [x, -6, 0])); Object.assign(s.him, { bays: Array.from({ length: 6 }, () => ({ card: 'gun2', what: 'gun', hull: 2 })), hand: [], orders: 0, helm: { by, in: 1 } })
+    const before = press(s, 'wheel:1'), { ways } = rules.see(before).later, next = press(before, 'end'), took = next.lights - press(next, 'his:fire', 'end').lights
+    assert.deepEqual(ways.map((w) => [w.by, w.drag, w.most]), [[1, 1, took]]); hits += took
+  } assert.ok(hits > 0)
+})
 test('One Cable: he drags her as well, what she ordered comes a turn later, and whoever swings of their own accord is not dragged', () => {
   const at = () => quiet(match('onecable', [4, -14, 0])); let s = at(); s.him.helm = { by: -1, in: 1 }; s = press(s, 'wheel:1'); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [3, 3, { by: 1, in: 1 }]); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [0, 0, null])
   s = at(); s.helm = { by: 1, in: 1 }; s.him.helm = { by: -1, in: 1 }; s = quiet(s); assert.deepEqual([s.face, s.him.face], [1, 3])

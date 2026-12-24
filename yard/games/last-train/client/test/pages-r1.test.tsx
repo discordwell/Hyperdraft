@@ -1,5 +1,4 @@
-// The pages between the fights say what they are for (early slice, verifier r1): finding 6, the new-run page drew
-// "LAST TRAIN" in plain letters on a flat ground, the reward had no heading and said nothing of what the fight paid,
+// The pages between the fights say what they are for (early slice, verifier r1): finding 6, the reward had no heading and said nothing of what the fight paid,
 // the engine shed had no heading and drew only the upgraded faces, and a lost run ended on one figure on a flat ground;
 // finding 8, a fitting Daisy could not pay for said nothing of what it does; finding 9, the hard setting's Ear Tag
 // said "Hard puts it in your deck, and nothing takes it out", the workshop's words. From yard/:
@@ -33,7 +32,6 @@ function drawn(id: string, w = 1440, h = 900): string {
   if (f.save === null) store.toTitle();
   else store.loadFixture(f.save as Shape["state"]);
   store.settleNow();
-  if (f.tags.includes("page:newRun")) store.openNewRun();
   client.frames.place(f.tags, (i) => store.send(i));
   store.settleNow();
   const b = boxFor({ w, h }, "desk", true);
@@ -42,25 +40,6 @@ function drawn(id: string, w = 1440, h = 900): string {
 }
 
 const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-
-describe("the new-run page", () => {
-  const m = drawn("new-run");
-  it("stands in the title's night: the same land and moon, her caboose, and the Devil after it", () => {
-    expect(m).toContain('data-region="new-run"');
-    for (const key of ["land/1-sky", "page/moon", "char/car_caboose/idle", "char/devil/idle"]) expect(m).toContain(`data-art="${key}"`);
-  });
-  // Regression (the owner's local agent, 2026-12-23): what Hard does was said only to somebody who pointed at it.
-  it("writes what Hard does on its button", () => {
-    const button = /<button[^>]*data-setting="difficulty-hard"[^>]*>(.*?)<\/button>/.exec(m)?.[1] ?? "";
-    expect(button.replace(/<[^>]*>/g, "")).toBe(`HARD${client.words.hard}`);
-  });
-  it("keeps the shell's controls: the difficulty, BACK and START", () => {
-    expect(m).toContain('data-setting="difficulty-regular"');
-    expect(m).toContain('data-setting="difficulty-hard"');
-    expect(m).toContain('data-control="back"');
-    expect(m).toContain('data-control="start"');
-  });
-});
 
 describe("the reward's page", () => {
   it("names the fight beaten and draws what it paid, each a glyph and a number with its words behind a hover", () => {
@@ -115,8 +94,8 @@ describe("the hard setting's Ear Tag", () => {
     const text = cardTextAt({ game, combat: null }, EAR_TAG, 0);
     expect(text).not.toContain("nothing takes it out");
     expect(text).toContain("never leaves your deck");
-    // Its lay is on its face too (verifier r2 finding 7): within the card's word budget, and measured to fit (faces.test).
-    expect(text).toMatch(/lay it for \d/);
+    // What coupling it costs is on its face too (verifier r2 finding 7): within the card's word budget, and measured to fit (faces.test).
+    expect(text).toMatch(/Coupled for \d/);
     expect(wordCount(text)).toBeLessThanOrEqual(TARGETS["cards.words"].value);
   });
 });

@@ -34,7 +34,7 @@ export function foodParts(told: readonly Told[], now: number, after: number, art
       const { ev, n, was } = told[i - 1] ?? {};
       add(ev === FALL_EV.sink && n === t.n && was !== undefined ? figureOf(was.side === "mine" ? "follower" : "foe", was.key) : by(t.cause), t.n);
     } else if (t.ev === FALL_EV.eat || t.ev === FALL_EV.gulp || t.ev === FALL_EV.huntEats) add((t.who === undefined ? null : artOf(t.who)) ?? by(t.cause), -t.n);
-    else if (t.ev === FALL_EV.vent) add(by(t.cause), -t.n);
+    else if (t.ev === FALL_EV.vent || t.ev === FALL_EV.paid) add(by(t.cause), -t.n);
   });
   // A feast that all eat of and that is gone once: the sum is the heap's own, and what is over is said without a picture.
   const rest = after - now - [...parts.values()].reduce((sum, p) => sum + p.n, 0);

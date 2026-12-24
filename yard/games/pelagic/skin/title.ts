@@ -406,7 +406,7 @@ const cupVertex = `${shared}
   }`
 
 const light = `
-  uniform float time, murk;
+  uniform float time;
   uniform vec3 back, pale, deep, water;
   varying vec3 N, at, skinAt;
   varying vec4 turned;
@@ -460,7 +460,7 @@ const light = `
     return min(v, .72)+.28*(1.-exp(-over/.28));
   }
   // Water between us and what is far, and all of it while she comes out of the deep.
-  vec4 seen(vec3 v){ return vec4(mix(v, water, max(murk, .5*smoothstep(-.3, -2.6, at.z))), 1.); }`
+  vec4 seen(vec3 v){ return vec4(mix(v, water, .5*smoothstep(-.3, -2.6, at.z)), 1.); }`
 
 const skinFragment = `${light}
   void main(){
@@ -487,9 +487,9 @@ const cupFragment = `${light}
     gl_FragColor = seen(lit(c, normalize(N), .3));
   }`
 const lineFragment = `
-  uniform vec3 ink, water; uniform float murk;
+  uniform vec3 ink, water;
   varying vec3 at;
-  void main(){ gl_FragColor = vec4(mix(ink, water, max(murk, .45*smoothstep(-.3, -2.6, at.z))), 1.); }`
+  void main(){ gl_FragColor = vec4(mix(ink, water, .45*smoothstep(-.3, -2.6, at.z)), 1.); }`
 
 const eyeVertex = `${shared}
   varying vec3 ball;
@@ -665,15 +665,17 @@ export type Scene = {
 /** How fast a colour runs through her, in her own heads a second. */
 const RUN = 8.5
 
-export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
+/** `alone`: her by herself, with no water round her. */
+export function meet(canvas: HTMLCanvasElement, still: boolean, alone = false): Scene {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
   renderer.autoClear = false
+  if (alone) renderer.setClearAlpha(0)
   const camera = new T.PerspectiveCamera()
   camera.position.z = 18
   const limbs = new Limbs()
   const V = () => new T.Vector3(), of = <V,>(value: V) => ({ value })
   const uniforms = {
-    time: of(0), murk: of(still ? 0 : 1), breath: of(0), pixel: of(new T.Vector2()), rings: of(limbs.rings), lengths: of(limbs.lengths),
+    time: of(0), breath: of(0), pixel: of(new T.Vector2()), rings: of(limbs.rings), lengths: of(limbs.lengths),
     hue: of(Array.from({ length: PULSES }, V)), mark: of(Array.from({ length: PULSES }, V)), pulse: of(Array.from({ length: PULSES }, () => new T.Vector2(-9, -9))),
     back: of(dye('#a4608a')), pale: of(dye('#c98aa8')), deep: of(dye('#5c2a53')), water: of(dye('#2a6d5e')), ink: of(dye(outline.blue)),
   }
@@ -721,6 +723,7 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
   const snowing = { ratio: of(1), room: of(new T.Vector2()) }
   const snow = new T.Points(flakes, material(snowVertex, snowFragment, { transparent: true, depthWrite: false, uniforms: snowing }))
   snow.frustumCulled = false
+  snow.visible = !alone
   scene.add(snow)
 
   // Her water, and the bones in it.
@@ -793,7 +796,6 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       const breath = sin(1.38 * t - .5 * cos(1.38 * t)) * (1 - .6 * stroke(0)) - 1.3 * stroke(0)
       uniforms.time.value = t
       uniforms.breath.value = breath
-      if (!still) uniforms.murk.value = 1 - step(.1, 1.5, t)
       limbs.swim(t, late => swell(t) - swell(t - late), stroke)
       her.position.set(.12 * sin(.31 * t), .1 * sin(.62 * t + .8) - .04 * breath + .34 * lift, 0)
       her.rotation.set(0, .07 * sin(.29 * t + 2), swell(t))
@@ -825,11 +827,13 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       sea.shine.value = step(0, 6, on!) * (1 - step(0, 8, off!))
       sea.glow.value.copy(uniforms.hue.value[last]!)
 
-      renderer.setRenderTarget(small)
-      renderer.render(far, wide)
-      renderer.setRenderTarget(null)
-      renderer.clearDepth()
-      renderer.render(back, wide)
+      if (!alone) {
+        renderer.setRenderTarget(small)
+        renderer.render(far, wide)
+        renderer.setRenderTarget(null)
+      }
+      renderer.clear(alone)
+      if (!alone) renderer.render(back, wide)
       renderer.render(scene, camera)
     },
     destroy() {
