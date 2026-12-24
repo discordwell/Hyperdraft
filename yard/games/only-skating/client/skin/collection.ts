@@ -117,7 +117,7 @@ export function surface(width:number, beyond:boolean, finish:'sheet'|'concrete'|
             float amount=(1.-exp(-1.42*sources*roll))*mix(.89,1.,dim);
             amount-=.111*smoothstep(.675,1.,amount);
             vec3 white=vec3(.962,.947,1.);
-            float lip=.105+.269*heart+.105*contact;
+            float lip=.105+.269*heart;
             vec3 tint=mix(white,violet,lip*(1.-smoothstep(.53,.871,amount)));
             c=vec3(.017,.017,.027)+amount*tint;
             float shade=pow(max(0.,1.-abs(.296-amount)),9.);
