@@ -59,3 +59,29 @@ def test_pokemon_says_what_is_so_to_one_who_plays_something_else():
             others = [m for m in open_moves if m.kind != "end"]
             match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
     assert len(said) >= 10, said
+
+
+def test_nine_fires_ends_no_turn_in_which_something_is_left_to_do():
+    """It said "so end your turn" while a minion could still attack, and "play another card" with a spell lit that would have been wasted on
+    a 1/1 (2026-12-24). Whoever goes their own way is told nothing else either, at any of its steps."""
+    lesson, said = lesson_play.lesson_of("hearthstone"), set()
+    for seed in range(6):
+        rng, match = random.Random(seed), lesson_play.sit("hearthstone", "regular", None if seed < 2 else 100 + seed)
+        while not match.ended and len(match.steps) < 120:
+            lesson_play.wait(match)
+            open_moves, board = [m for m in match.legal() if not m.disabled_reason], match.board()
+            if match.ended or not open_moves:
+                break
+            for at in range(len(lesson["steps"])):
+                told, fits = lesson_play.says(lesson, at, board, open_moves)
+                said.add(told)
+                if "so end your turn" in told:
+                    left = [m.label for m in open_moves if m.kind == "power" or m.placement == "table" or (m.kind == "attack" and board["foe"]["hero"] in m.targets)]
+                    assert left == [], (told, left)
+                if "play" in told.lower() and "Now play it" not in told:
+                    assert all(m.placement == "table" for m in fits), told
+                if "It needs a minion" in told:
+                    assert board["you"]["minions"] == []
+            others = [m for m in open_moves if m.kind != "end"]
+            match.act(rng.choice(others if others and rng.random() < .85 else open_moves).id)
+    assert len(said) >= 10, said
