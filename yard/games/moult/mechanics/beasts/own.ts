@@ -274,9 +274,11 @@ export function becomes(es: EncSim, e: EnemyState, enemy: string, hp: number, wh
   if (e.intent !== null && !actions.some((a) => a.id === e.intent!.action)) {
     e.cursor.taken = 0;
     const first = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined) ?? actions[0]!.id;
-    // In the foes' own turn the next move is told with everybody's, as that turn ends.
-    if (yourTurn(es)) showMove(es, e.uid, first);
-    else e.intent.action = first;
+    // In the foes' own turn the next move is told with everybody's, as that turn ends. In hers this is the first of the order, and the second comes after it.
+    if (yourTurn(es)) {
+      showMove(es, e.uid, first);
+      e.cursor.taken = 1;
+    } else e.intent.action = first;
   }
   if (delta > 0 && why !== null) by(es, e, why);
   if (delta !== 0) es.log.emit({ e: "hp", unit: unit(e), delta, after: hp, cause: delta > 0 ? "heal" : "damage" });

@@ -152,6 +152,8 @@ describe("your squire", () => {
     expect(enc(last).enemies[0]).toMatchObject({ enemy: "loy_dressed", block: times * TAKES });
     expect(over(last)).toBe(`${OWN + times * TAKES} x1`);
     expect(blows(last)).toEqual([OWN + times * TAKES]);
+    // The claw comes once: the turn after it is the next move of the order, and it came again (2026-12-24, filmed).
+    expect(observe(game, ends(last)).screen).toMatchObject({ enemies: [{ intent: { action: "cuts" } }] });
     expect([last, ends(last), ends(ends(last))].map(offered)).toEqual([0, 0, 0]);
   });
   it("turn five has nothing in it that was not told from the first turn on", () => {
