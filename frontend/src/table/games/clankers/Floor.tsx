@@ -10,7 +10,7 @@ import { atMost, Does, Hangs, Left, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
-import { EDGE, across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
+import { across, grownFor, inPack, roomAt, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
 import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, useHandled, usePart, useStands } from './Machine';
 import { Crate, Digits, Live, Lock, Papers, Price, Sign, says } from './signs';
 import { flings, inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
@@ -134,7 +134,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : part} /></span>
-      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} under={px(spot.under ?? 0)} keeps={[px(EDGE - spot.x + w / 2), px(hall.w - EDGE - spot.x + w / 2)]} over={doingOf(robot) ? sums - does * 3.56 : undefined} own={ghost ? undefined : (id) => (handled(id) ? 'thing' : 'look')} /></span>}
+      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} under={px(spot.under ?? 0)} keeps={(y) => roomAt(hall, spot.y - h + y / s, tag).map((x) => px(x - spot.x + w / 2)) as [number, number]} over={doingOf(robot) ? sums - does * 3.56 : undefined} own={ghost ? undefined : (id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: sums } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} />
@@ -264,10 +264,6 @@ function useLoss(left: number): { n: number; nth: number }[] {
   }, [lost]);
   return lost;
 }
-
-/** Where a workshop's number stands. */
-export const coreAt = (hall: Hall, who: Who) =>
-  (hall.phone ? { x: across(hall, who, 145), y: hall.wall + 20 } : { x: across(hall, who, 738 * hall.k), y: 404 });
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
 export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });

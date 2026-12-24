@@ -286,10 +286,10 @@
 .clk-plate > svg { width: 100%; height: 100%; }
 .clk-plate > svg path { fill: none; stroke: #fff6e2; stroke-width: 4.4; }
 .clk-plate[data-asks] { width: max-content; padding: .5em .95em .56em; animation: clk-swing .5s; }
-/* What they build or weld: its price and its name to be seen from afar, its rule in two lines. */
+/* What they build or weld: its price and its name to be seen from afar, its rule in two lines, and the longest three of all in three (Mass-Production Line ended in "on it if..."; critic-14e, 2026-12-24). */
 .clk-plate[data-order] { z-index: 2109; box-sizing: border-box; display: block; width: max-content; min-width: calc(var(--s) * 260px); max-width: max(330px, calc(var(--s) * 470px)); padding: .5em .9em .6em; pointer-events: auto; animation: clk-swing .5s; font: 500 max(16px, calc(var(--s) * 18px))/1.25 var(--t-font); }
 .clk-plate[data-order] > b { font-size: 1.6em; justify-content: center; }
-.clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; text-wrap: balance; }
+.clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-align: center; text-wrap: balance; }
 .clk-plate[data-asks] span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
 .clk-guards .clk-does { margin: 0; font-size: 1.15em; filter: none; } /* who blocks, asked */
 .clk-plate[data-asks] span > b { display: block; margin-bottom: .3em; font: 700 1.5em/1.08 var(--t-display); }
