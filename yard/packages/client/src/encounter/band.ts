@@ -109,6 +109,8 @@ export type BandInputs = {
   readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
+  /** The steps what your relics gave goes on as things stand (EncounterView `given`). */
+  readonly given?: ReadonlySet<StepKey> | undefined;
   /** How many symbols lie on a step once the card in hand is played where it is held (targeting.ts `putOn`): penciled in as a spend's are. */
   readonly put?: ReadonlyMap<StepKey, number>;
   /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
@@ -160,7 +162,7 @@ export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
 }
 
 /** A step's count after the staged spend, or undefined when the spend puts nothing on it. */
-const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
+const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.theirs?.find((x) => x.step === key)?.after ?? l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
 
 /** Whether the staged spend fills the step. */
 const fills = (l: SpendLanding | null, key: StepKey, optional: boolean): boolean => l?.filled.some((x) => x.step === key && x.optional === optional) === true;
@@ -370,7 +372,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         leaves: false,
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
-        startRelic: s.startRelic ?? null,
+        startRelic: s.startRelic ?? (inp.given?.has(s.key) === true ? (enc.given?.at(-1)?.relic ?? null) : null),
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
         tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid, bi === enc.beats.length - 1),

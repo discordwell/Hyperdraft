@@ -6,6 +6,7 @@
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
 import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
+import { layGiven } from "./given.ts";
 import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor, takesOn } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
@@ -241,7 +242,10 @@ export const caseModule: Mechanic = {
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
     scried: (es, s) => ruleOf(es)?.hooks?.scried?.(es, s),
-    cardDone: (es, s, card, target) => ruleOf(es)?.hooks?.cardDone?.(es, s, card, target),
+    cardDone: (es, s, card, target) => {
+      layGiven(es);
+      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target);
+    },
     statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
