@@ -243,7 +243,7 @@ describe("the words of the line and the turn", () => {
     expect(ride.bill.parts.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = rideOn(s);
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`They hit you for ${ride.after!.takes - 2}`);
+    expect(m).toContain(`${ride.after!.takes - 2} from their hits and 2 as they close in.`);
     expect(m).toContain("They close in for 2");
   });
 

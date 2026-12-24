@@ -501,7 +501,7 @@ export class Tips {
     // Regression (by finger, 2026-12-24): LAND held to read it, its words closed by a tap beside them, and the page went on
     // showing what that landing would do.
     const has = (this.on.doc as Partial<Document> | null)?.activeElement as HTMLElement | null | undefined;
-    if (has != null && open?.from.closest?.(ACTING)?.contains(has) === true) has.blur();
+    if (has != null && open?.from?.closest?.(ACTING)?.contains(has) === true) has.blur();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
     // A finger's second tap on a word whose explanation is open: its page (rule 4 by finger), where it stands in nothing
     // that acts and the build holds one.
