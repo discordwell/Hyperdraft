@@ -134,8 +134,8 @@ export const bruiserCards: readonly CardDef[] = [
   {
     // Where a card lies in the hand is worth something: the one beside it goes on the case, one spend more than you have.
     id: cardId("the_old_one_two"), name: "The Old One-Two", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot"],
-    base: face(1, [damage(6), { op: "spendBeside", sides: "either" }]),
-    upgraded: face(1, [damage(6), { op: "spendBeside", sides: "both" }]),
+    base: face(1, [damage(8), { op: "spendBeside", sides: "either" }]),
+    upgraded: face(1, [damage(8), { op: "spendBeside", sides: "both" }]),
   },
   {
     id: cardId("stare_down"), name: "Stare Down", rarity: "common", archetype: "bruiser", type: "skill", symbols: ["boot", "lips"],

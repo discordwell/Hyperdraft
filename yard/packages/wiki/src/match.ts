@@ -60,6 +60,26 @@ export function nameItems(names: readonly string[], title?: string): NameItem[] 
   return [...new Set(names.map((n) => n.trim()))].filter((n) => n !== "").map((n) => ({ thing: n, matchers: nameMatchers(n, title) }));
 }
 
+const NONE: readonly RegExpExecArray[] = [];
+
+/**
+ * Every place where `re` matches in `text`, by the pattern itself. `matchAll` makes a copy of it for each text, and a browser
+ * lets go what it compiled for those: a sentence not read before had all of a game's words compiled anew. Regression
+ * (measured by a game with 1,351 of them, 2026-12-24): what the pointer came upon took 71 ms, and 25 without the copies.
+ */
+export function placesOf(re: RegExp, text: string): readonly RegExpExecArray[] {
+  re.lastIndex = 0;
+  let m = re.exec(text);
+  if (m === null) return NONE;
+  const out: RegExpExecArray[] = [];
+  for (; m !== null; m = re.exec(text)) {
+    out.push(m);
+    // One that takes no letter would find itself there for ever.
+    if (m[0] === "") re.lastIndex++;
+  }
+  return out;
+}
+
 /** A use of one thing's word in a text: where it starts and ends. */
 export type Hit<T> = { readonly start: number; readonly end: number; readonly term: T };
 
@@ -72,10 +92,7 @@ export type Hit<T> = { readonly start: number; readonly end: number; readonly te
 export function findHits<T extends { readonly matchers: readonly RegExp[] }>(items: readonly T[], text: string): Hit<T>[] {
   const hits: Hit<T>[] = [];
   for (const term of items) {
-    for (const re of term.matchers) {
-      re.lastIndex = 0;
-      for (const m of text.matchAll(re)) if (m.groups?.["own"] === undefined) hits.push({ start: m.index, end: m.index + m[0].length, term });
-    }
+    for (const re of term.matchers) for (const m of placesOf(re, text)) if (m.groups?.["own"] === undefined) hits.push({ start: m.index, end: m.index + m[0].length, term });
   }
   hits.sort((a, b) => a.start - b.start || b.end - a.end);
   const out: Hit<T>[] = [];

@@ -26,7 +26,7 @@ describe("lowering most health (ask only-skating T3-most-health)", () => {
     const s = sim(world(), { hp: 70 });
     expect(lowerMostHealth(s, 4, 30)).toBe(4);
     expect(at(s)).toEqual({ hp: 66, maxHp: 66 });
-    expect(hpEvents(s)).toEqual([{ e: "hp", unit: { unit: "player" }, delta: -4, after: 66, cause: "bleeding" }]);
+    expect(hpEvents(s)).toEqual([{ e: "hp", unit: { unit: "player" }, delta: -4, after: 66, cause: "bleeding", most: 4 }]);
   });
 
   it("leaves health already under the new most as it is, and says nothing of it", () => {

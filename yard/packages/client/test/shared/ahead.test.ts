@@ -115,6 +115,16 @@ describe("what comes next", () => {
     expect(next.soon).toContain(place);
   });
 
+  // Regression (130 KB a second and 350 ms away, 2026-12-24): the reward's way out hung there without its tag, and two of
+  // the first board's leads without a face, for a second each; the line had brought the pawnshop and three days off, 1.1 MB.
+  it("in a fight, and on the page after it: the tag on the open file, and whoever may bring a lead, before the shop and the days off", async () => {
+    await painted();
+    const first = nextFrom(noir, { ...title, screen: "encounter", encounter: fight(noir.content.acts[0].coldOpens[0]) }), after = nextFrom(noir, { ...title, screen: "reward" });
+    expect(first.soon).toContain("office/prop/tag");
+    for (const who of ["bust/landlady", "bust/vendor"]) for (const list of [first.far, after.soon]) expect(list, who).toContain(who);
+    expect(after.far).toContain("shop/pawnshop");
+  });
+
   // Regression (a stranger on the web, 2026-12-23): the first shop stood for some seconds with six white cards and four
   // white treasures. What it has out is known from the morning.
   it("on the board, and the fight before it: what the shop has out, small, before the fights' paintings", async () => {
@@ -158,7 +168,7 @@ describe("what comes next", () => {
     const offered = ["card/jab", "relic/fathers_flask"];
     const next = nextFrom(noir, { ...title, screen: "encounter", encounter: enc, offered });
     const head = receiptHead(shown.case);
-    const frame = [...(head === null ? [] : [head]), shown.picture!.cracked, shown.picture!.passed, ...(shown.picture!.when ?? []).map((w) => w.then)];
+    const frame = [...(head === null ? [] : [head]), shown.picture!.cracked, shown.picture!.passed, ...(shown.picture!.when ?? []).map((w) => w.then), "office/prop/tag"];
     expect(next.near).toEqual([...offered, ...frame]);
     // Won within seconds of the first load, it stood empty still: what is known of that page goes before the scene's later pictures.
     expect(nextFrom(noir, { ...title, screen: "encounter", encounter: enc }).soon).toEqual(frame);
