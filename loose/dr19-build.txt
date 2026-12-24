@@ -1,0 +1,6 @@
+far: three heavy things run on machine 1, yours waits for a place
+      Tests  4 passed (4)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/table/games/draft/run/Build.test.tsx > "Play Ada" keeps its word until the match is there
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Play Ada"
+      Tests  1 failed | 3 passed (4)

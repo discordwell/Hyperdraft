@@ -21,6 +21,8 @@ for (const size in by) {
       if (what === 'over') { const p = await box(sel(a)); await to(p.x, p.y + +(b ?? 0), 350) }
       if (what === 'by') await to(hx, hy + +a, 130)
       if (what === 'at') { const [x, y] = a.split('/').map(Number); await to(x, y, 300) }
+      if (what === 'at2') { const [x, y] = a.split('/').map(Number); if (cdp) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await page.waitForTimeout(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) } else await page.mouse.click(x, y) }
+      if (what === 'touch') { const r = await page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2; return { x, y, w: b.width, h: b.height, hit: [[0, 0], [-18, 0], [18, 0], [0, 18], [0, -14], [0, 24]].map(([i, j]) => document.elementFromPoint(x + i, y + j)?.className) } }, s.slice(6)); console.log(JSON.stringify(r)); if (r) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x + 10, y: r.y + 12 }] }); await page.waitForTimeout(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) } }
       if (what === 'let') { cdp ? await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) : await page.mouse.up() }
       if (what === 'wait') await page.waitForTimeout(+a)
       if (what === 'shot') await shot(`${tag}-${size}-${seed}-${a}`)

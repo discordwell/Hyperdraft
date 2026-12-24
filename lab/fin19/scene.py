@@ -110,7 +110,7 @@ BIG[600] = dict(turn='foe', tape=[1,1,0,2], you=dict(capital=24, cash=2, floor=[
 BIG[602] = dict(turn='foe', tape=[1,1,0,2], you=dict(capital=24, cash=2, floor=[("Jellyfish", 0), ("Loan Shark", 1), ("Pike", 0)], hand=["Pike", "Whale"]), foe=dict(capital=20, cash=9, floor=[("Charging Bull", 1), ("Golden Calf", 0), ("Bull Calf", 0)], hand=["Buyout"] + ["Umbrella"] * 3), plan=[("borrow", "Bull Calf"), ("borrow", "Bull Calf"), ("play", "Buyout", "Loan Shark"), ("send", "Charging Bull"), ("fight",)])
 BIG[604] = dict(tape=[1,1,2,0], you=dict(capital=24, cash=4, floor=[("Fox", 1), ("Dove", 1), ("Stag", 0), ("Hawk", 0), ("Bull Calf", 1), ("Hare", 0)], hand=["Umbrella", "Unicorn"]), foe=dict(capital=26, cash=2, floor=[("Hedgehog", 1), ("Bear Cub", 0)], hand=["Umbrella"] * 3))
 BIG[606] = dict(tape=[3,0,1,2], you=dict(capital=34, cash=5, floor=[("Night Owl", 0)], hand=["Foreclose", "Toxic Loan", "Short Sale", "Hedgehog"]), foe=dict(capital=40, cash=1, floor=[("Squirrel", 0, 0, [], S), ("Day Trader", 0)], hand=["Umbrella"] * 4, fixtures=["Piggy Bank"]))
-BIG[608] = dict(turn='foe', tape=[1,1,0,2], you=dict(capital=42, cash=2, floor=[("Squirrel", 0), ("Landlord", 0), ("Golden Goose", 0)], hand=["Elephant"]), foe=dict(capital=28, cash=2, floor=[("Magpie", 0), ("Hyena", 0), ("Hedgehog", 0), ("Vulture", 0), ("Bull Calf", 0), ("Day Trader", 0)], hand=["Umbrella"] * 3), plan=[("borrow", "Hyena"), ("borrow", "Bull Calf"), ("borrow", "Vulture"), ("send", "Magpie"), ("send", "Hyena"), ("send", "Vulture"), ("send", "Bull Calf"), ("send", "Day Trader"), ("fight",)])
+BIG[608] = dict(turn='foe', wait=16, tape=[1,1,0,2], you=dict(capital=42, cash=2, floor=[("Squirrel", 0), ("Landlord", 0), ("Golden Goose", 0)], hand=["Elephant"]), foe=dict(capital=28, cash=2, floor=[("Magpie", 0), ("Hyena", 0), ("Hedgehog", 0), ("Vulture", 0), ("Bull Calf", 0), ("Day Trader", 0)], hand=["Umbrella"] * 3), plan=[("borrow", "Hyena"), ("borrow", "Bull Calf"), ("borrow", "Vulture"), ("send", "Magpie"), ("send", "Hyena"), ("send", "Vulture"), ("send", "Bull Calf"), ("send", "Day Trader"), ("fight",)])
 PLAN = {}
 def big(seed, decks):
     b = BIG[seed]; f = real(seed, decks, 0); them = b.get('turn') == 'foe'
@@ -163,6 +163,7 @@ PLAYS = {140: "Crash"}   # what they play first in their turn
 def planned(self, f, seed):
     plan = BIG[seed].get('plan', ()); done = PLAN.setdefault(self.id, [0])
     if done[0] >= len(plan): return False
+    if not done[0]: time.sleep(BIG[seed].get('wait', 0))
     kind, name, at = (*plan[done[0]], None, None)[:3]; done[0] += 1
     where = {p.id: p.card.name for p in f.traders()} | {c: card.name for c, card in f.seats[f.active].hand}
     for m in self.now.moves:

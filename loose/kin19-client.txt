@@ -1,7 +1,7 @@
-on machine 1 (0 is this one), where the line is shortest
+on machine 4 (0 is this one), where the line is shortest
 type check: exit 0
- Test Files  34 passed (34)
-      Tests  465 passed (465)
-   Duration  124.11s (transform 43.80s, setup 13.11s, collect 37.96s, tests 230.05s, environment 24.17s, prepare 7.50s)
+ Test Files  41 passed (41)
+      Tests  885 passed (885)
+   Duration  237.92s (transform 31.80s, setup 14.95s, collect 36.78s, tests 705.66s, environment 31.16s, prepare 10.11s)
 tests: exit 0
-whole output: /tmp/client-tests-C9b804
+whole output: /tmp/client-tests-0jPPz1
