@@ -23,7 +23,7 @@ import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
-import type { StopNow } from "../mechanics/road/stops.ts";
+import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
@@ -84,8 +84,8 @@ export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: rea
 export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number };
 /** A rider aboard: her name and what she does for the train. */
 export type Aboard = { readonly key: RiderKey; readonly name: string; readonly text: string };
-/** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. */
-export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain };
+/** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. `known`: what each Unknown stop ahead that she has been told of would ask now, by its stop (mechanics/road/stops.ts `stopsAhead`); absent while nobody tells her. */
+export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
   /** Every action of the pack's, its key the pack's own. */
@@ -106,7 +106,9 @@ export type ThroughEvent = { readonly e: "through"; readonly n: number };
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
 /** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
 export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent;
+/** A card on its way back to the hand from the carriage it burned up on as the turn ended, in the same step (engine.tsx `withBurntBack`). */
+export type BurntBackEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly burntOn: number };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events

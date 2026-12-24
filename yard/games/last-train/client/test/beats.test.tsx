@@ -17,7 +17,7 @@ import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
-import type { AshState, TrainRun } from "../../mechanics/types.ts";
+import type { AshState, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { paintedAtWork, stage } from "../art.tsx";
 import { audio } from "../audio.ts";
@@ -398,6 +398,23 @@ describe("the new hand with Motion off", () => {
     const train = then[first(then, (b) => b.beat === "scenery" && b.cue === "pass").i]!.at;
     expect(dealt).toHaveLength(5);
     expect(train - dealt.at(-1)!.at).toBeGreaterThanOrEqual(150);
+  });
+});
+
+describe("a carriage that burned up", () => {
+  it("has its card fly from where it stood into the next hand, before the first card drawn, and never to the discard pile", () => {
+    const s = structuredClone(steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: BR[0], flatcar: 2 }), "endTurn:"]).state);
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    (s.inner.screen.enc.mech![TRAIN] as unknown as TrainState).alight = { [HB[0]]: 1, [BR[0]]: 1 };
+    const { state, laid } = stepLaid(s, "endTurn:");
+    const flown = beats(laid).flatMap(({ i, b }) => (b.beat === "card" ? [{ i, uid: b.uid, from: b.from, to: b.to }] : []));
+    const burnt = flown.filter((c) => c.uid === HB[0] || c.uid === BR[0]);
+    expect(burnt.map(({ uid, from, to }) => [uid, from, to])).toEqual([[HB[0], ZONE.car(1), ZONE.hand], [BR[0], ZONE.car(2), ZONE.hand]]);
+    const drawn = flown.find((c) => c.to === ZONE.hand && !burnt.includes(c))!;
+    expect(burnt.at(-1)!.i).toBeLessThan(drawn.i);
+    // Slowly enough to be seen, one behind the other.
+    expect(laid[burnt[1]!.i]!.at - laid[burnt[0]!.i]!.at).toBeGreaterThanOrEqual(50);
+    expect(state.inner.screen.screen === "encounter" && state.inner.screen.enc.piles.hand.slice(0, 2).map((h) => h.uid)).toEqual([HB[0], BR[0]]);
   });
 });
 

@@ -42,7 +42,11 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>>; readonly hat?: Hat };
+/** Left, top, right and bottom. */
+type Corners = readonly [number, number, number, number];
+/** What a foe wears on its head, in the px of the painting of its rest: the `box` round it, its outline (`cut`), and what of that its head is painted over (`under`), in the colour of the brim there. */
+type Hat = { readonly box: Corners; readonly cut: readonly (readonly number[])[]; readonly under: readonly (readonly number[])[]; readonly brim: string };
 /** A boss with no row in foes.json yet, by what its own row says it goes on (content/foes/rows.ts `stands`). */
 const BY_GROUND: Readonly<Record<Ground, Foe>> = { rails: { gait: "wheels", rails: true }, road: { gait: "wheels" }, water: { gait: "wheels" }, sky: { gait: "air" } };
 const foeOf = (art: string): Foe | undefined => {
@@ -60,6 +64,8 @@ export const starred = (art: string): boolean => foeOf(art)?.star === true;
 export const ropes = (art: string): boolean => foeOf(art)?.rope === true;
 /** Where in the picture of its blow a foe's foot is, as a share of the picture's width, for one whose picture does not show it. */
 export const footOf = (art: string, pose: string): number | null => (pose === "attack" ? (foeOf(art)?.foot ?? null) : null);
+/** The hat of one that climbs aboard in place of another, which hangs on the carriage it will take (../claimed.tsx). */
+export const hatOf = (art: string): Hat | null => foeOf(art)?.hat ?? null;
 export const rigOf = (art: string): Rig | null => foeOf(art)?.rig ?? null;
 /**
  * Which way a foe's picture in a pose faces, which is the way its blow goes: the stage draws it left for right where the

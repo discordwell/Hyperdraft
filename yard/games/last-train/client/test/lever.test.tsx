@@ -116,7 +116,8 @@ describe("a notch of the lever", () => {
             else if (f.sure) expect(then.get(e.uid as unknown as number), `${n} leaves ${e.uid}`).toBe(f.n);
             else expect(then.get(e.uid as unknown as number) ?? 0, `${n} leaves ${e.uid} no more than`).toBeLessThanOrEqual(f.n);
           }
-          if (said.daisy.sure && !said.daisy.falls) expect(client.engine.observe(after).inner.run.hp, `${n}: Daisy`).toBe(said.daisy.n);
+          // A fight this pull wins heals her after it, on the reward's page.
+          if (said.daisy.sure && !said.daisy.falls && after.inner.screen.screen === "encounter") expect(client.engine.observe(after).inner.run.hp, `${n}: Daisy`).toBe(said.daisy.n);
           seen.add(n);
         }
         s = press(s, endsOf(m.legal).endTurn!);
@@ -153,6 +154,9 @@ describe("a notch of the lever", () => {
     const marks = drawn(pulled).filter((e) => e.attrs["data-gone"] !== undefined);
     expect(marks.length).toBe(client.engine.observe(pulled).fight!.train.flatcars.filter((f) => f.alight !== null).length);
     expect(marks.length).toBeGreaterThan(0);
+    // Each card comes back to the hand, and the count by the draw pile says how many of them the next hand starts with.
+    expect(marks.map((e) => e.attrs["data-back"])).toEqual(marks.map(() => "true"));
+    expect(drawn(pulled).find((e) => e.attrs["data-next-turn"] === "draw")?.attrs["data-back"]).toBe(String(marks.filter((e) => e.attrs["data-gone"] === "this").length));
     // The fires' own count is there while a replay plays, when no turn is forecast.
     expect(drawn(pulled, (m) => ({ ...m, obs: { ...m.obs!, fight: { ...m.obs!.fight!, end: null } } })).filter((e) => e.attrs["data-gone"] !== undefined).length).toBe(marks.length);
   });
