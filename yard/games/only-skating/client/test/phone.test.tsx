@@ -24,7 +24,7 @@ import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, FOES, STARTER, fight } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { TIP_AMONG, placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_AMONG, placeAmong, placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
@@ -343,6 +343,20 @@ describe("every page of a run on a phone", () => {
       expect(controls.length, f.id).toBeGreaterThan(0);
       expect(controls.filter((up) => !up.some((t) => t.includes(TIP_AMONG))), f.id).toEqual([]);
     }
+    // At a Rest on the road, as its two things stand there: the words of each, where any tooltip's would be, and of the size a phone has them.
+    let rests = 0;
+    for (const f of frames) for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
+      const { html, route } = phoneMarkup(f.save as GameState, [w, h], null);
+      const things = [...html.matchAll(/data-placed="" style="[^"]*?left:(-?[\d.]+)px;top:(-?[\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/g)].map(([, x, y, wide, high]) => ({ x: Number(x), y: Number(y), w: Number(wide), h: Number(high) }));
+      if (route !== "rest" || things.length !== 2) continue;
+      rests++;
+      for (const [i, held] of things.entries()) for (const tip of [{ w: 284, h: 92 }, { w: 284, h: 128 }]) {
+        const at = placeAmong(held, tip, { w, h }, [], [things[1 - i]!], placeTip(held, tip, { w, h })), box = { ...at, ...tip };
+        expect(meet(box, things[1 - i]!), `${f.id} at ${w}x${h}: the words of ${i} at ${at.x}, ${at.y} on ${JSON.stringify(things)}`).toBe(false);
+        expect(inside(box, w, h), `${f.id} at ${w}x${h}`).toBe(true);
+      }
+    }
+    expect(rests).toBeGreaterThan(2);
     const word = SHEET.split("\n").find((x) => x.includes("[data-tip-wiki]") && x.startsWith('[data-form="phone"]'));
     expect(word).toMatch(/min-height: 0 !important;.*padding: [0-5]px [0-5]px !important/);
   });
