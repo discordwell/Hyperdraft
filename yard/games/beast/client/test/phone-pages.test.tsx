@@ -20,7 +20,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { bagMatters, bagWords } from "../bag.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
 import { Book, bookPageWords } from "../history.tsx";
@@ -31,12 +30,12 @@ import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { layoutOf, pageObs } from "../table.tsx";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
-import { OPEN_TAKE_OUT, choiceParts, rewardParts, shopParts } from "../views.tsx";
+import { OPEN_TAKE_OUT, rewardParts, shopParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
-import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
 import { script } from "./scripted.ts";
@@ -157,15 +156,14 @@ describe("the fight on a phone", () => {
 });
 
 describe("the run's pages on a phone", () => {
-  it("draws the plan across, each room a finger's size inside it, and the key where the layout puts them", () => {
+  it("draws the plan across, each room a finger's size inside it, where the layout puts it", () => {
     for (const s of PHONES) {
       const { markup, model, box } = onPhone(frame("run-1a"), s);
       const o = pageObs(model)!;
       const map = layerOf(model).map!;
       const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
       const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
-      const choice = choiceParts(model);
-      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o), rows, perRow, rested: model.rest?.heal != null, plain: choice.plain.length });
+      const l = phoneRunLayout(box.size, { bar: barNeedsOf(o), rows, perRow, rested: model.rest?.heal != null });
       const plan = tagsWith(markup, { "data-plan-across": null });
       expect(plan.length, at(s)).toBe(1);
       near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);
@@ -178,10 +176,6 @@ describe("the run's pages on a phone", () => {
         expect(r.y >= 0 && r.y + r.h <= l.plan.h + 0.5, `${at(s)} room ${id} inside the plan's height`).toBe(true);
       }
       expect(tagsWith(markup, { "data-stop-been": "next" }).every((t) => /data-control="stop-/.test(t)), at(s)).toBe(true);
-      const key = tagsWith(markup, { "data-control": "plan-key" });
-      expect(key.length, at(s)).toBe(1);
-      near(boxOf(key[0]!), l.parts.find((p) => p.name === "key")!.r, `${at(s)} the key`);
-      expect(boxOf(key[0]!).y, at(s)).toBeGreaterThanOrEqual(BAR_H);
     }
   });
 
@@ -199,7 +193,6 @@ describe("the run's pages on a phone", () => {
         cards: parts.cards.length,
         paid: o.paid !== undefined,
         ways: parts.plain.length,
-        bag: bagMatters(o) ? bagWords(o, 1) : null,
       });
       for (const t of faces) {
         expect(boxOf(t).w, at(s)).toBe(l.face.w);
