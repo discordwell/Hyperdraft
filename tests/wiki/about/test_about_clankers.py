@@ -784,6 +784,59 @@ def test_the_general_ones():
     assert at.s.phase == "over" and at.s.winner is None
 
 
+@plays("clankers", "Who goes first?", "How many cards do I draw each turn?", "Do I keep compute for the next turn?", "Is there a hand limit?", "Can I see their hand?")
+def test_what_a_turn_brings():
+    s = begun(1, "forge", "bulwark")
+    got = {}
+    while len(got) < 6:
+        got[s.turn] = s.seats[s.active].compute
+        C.do(s, ("end",))
+    assert [got[n] for n in (1, 3, 5)] == [C.compute_on(1) + n for n in (0, 1, 2)] and [got[n] for n in (2, 4, 6)] == [got[1] + 1, got[3] + 1, got[5]], "nothing was spent, and nothing is kept"
+    at = At(hand="Buzzsaw Arm, Buzzsaw Arm, Buzzsaw Arm")
+    at.s.seats[0].lib += [give(at.s, 0, "Buzzsaw Arm") for _ in range(9)]
+    at.s.seats[0].hand = at.s.seats[0].hand[:3]
+    at.end().end()
+    assert len(at.held()) == 6 == C.HAND
+    C.draw(at.s, 0, 3)
+    at.end().end()
+    assert len(at.held()) == 9, "nothing is thrown away, and nothing comes"
+
+
+@plays("clankers", "Do I have to attack?", "Do they choose who blocks before or after I attack?", "Two robots are equally strong. What happens?", "They have more robots than I do. Can I still hold?")
+def test_who_stands_against_whom():
+    at = At("Sparkbot", "Sparkbot", theirs=("Sparkbot", "Sparkbot"))
+    assert ("end",) in C.moves(at.s)
+    at.attack_only(*at.mine)
+    assert at.s.phase == "block" and {m[2] for m in C.moves(at.s) if m[0] == "block"} == {r.id for r in at.mine}
+    same = At("Sparkbot: Buzzsaw Arm", theirs=("Sparkbot: Buzzsaw Arm",))
+    a, b = same.mine[0], same.theirs[0]
+    assert same.power(a) == 3 == a.body + a.parts[0].card.body
+    same.attack(a, blocks=((b, a),))
+    assert not same.s.seats[0].floor and not same.s.seats[1].floor
+    late = At("Sparkbot", theirs=("Sparkbot",), hand="Sparkbot")
+    new = late.play("Sparkbot")
+    assert C.why_no_block(new) is None
+    alone = At("Sparkbot", "Sparkbot", "Sparkbot", theirs=("Embankment",))
+    alone.attack(*alone.mine, blocks=((alone.theirs[0], alone.mine[0]),))
+    assert alone.lost[1] == sum(alone.power(r) for r in alone.mine[1:]), "one is stopped, two get through"
+
+
+@plays("clankers", "Can I weld several parts on one robot in one turn?", "Has a part a body of its own?", "Is a part whole again when it comes out of the yard?")
+def test_parts_and_their_body():
+    at = At("Bastion Frame", hand="Buzzsaw Arm, Buzzsaw Arm")
+    r = at.mine[0]
+    at.play("Buzzsaw Arm", r)
+    at.play("Buzzsaw Arm", r)
+    assert names(r.parts) == ["Buzzsaw Arm"] * 2
+    body = C.card("Buzzsaw Arm").body
+    C.strike(at.s, 1, r, body)
+    C.settle(at.s)
+    assert names(r.parts) == ["Buzzsaw Arm"] and at.yard == ["Buzzsaw Arm"] and not r.dmg
+    had = at.s.seats[0].compute
+    at.do(next(m for m in C.moves(at.s) if at.s.yard[0].id in m))
+    assert had - at.s.seats[0].compute == C.YARD_PRICE == 1 and not r.parts[-1].dmg
+
+
 def test_every_rule_is_played():
     assert {ask for _, ask, *_ in RULES} == PLAYED["clankers"]
 
