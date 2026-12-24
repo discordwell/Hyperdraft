@@ -365,24 +365,24 @@ export function inForGood(m: Pick<Model, "obs" | "shown" | "view">): "still" | "
 
 /**
  * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
- * shut) cut by each cell's heads (`BeastObs.cellHeads`); what the replay has shut past the page's observation is one
+ * shut) cut by how many each cell holds (`BeastObs.cellSizes`); what the replay has shut past the page's observation is one
  * cell, the door the step shuts. Regression (G2 r1 p1, the first-timer, 2026-12-17): a door shut on two moths drew two
  * cells, each moth back at its own home, while the engine made one cell of two, which pays four where two cells of one
  * pay two; the drawing hid the reason to shut two in one door. Regression (G2 r2 p0, the first-timer 1, 2026-12-17): on
  * a fight's first door the page's observation holds no cell yet, and the rest were cut one a cell, so a door on two drew
- * two cells through its beat. Only an observation that says nothing of cells (no `cellHeads`) stands each alone.
+ * two cells through its beat. Only an observation that says nothing of cells (no `cellSizes`) stands each alone.
  */
 export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (readonly number[])[] {
   const caged = cagedOf(m).map((c) => c.uid);
-  const heads = pageObs(m)?.cellHeads;
+  const sizes = pageObs(m)?.cellSizes;
   const out: number[][] = [];
   let at = 0;
-  for (const n of heads ?? []) {
+  for (const n of sizes ?? []) {
     if (at >= caged.length) break;
     out.push(caged.slice(at, at + n));
     at += n;
   }
-  if (at < caged.length) out.push(...(heads === undefined ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
+  if (at < caged.length) out.push(...(sizes === undefined ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
   return out;
 }
 

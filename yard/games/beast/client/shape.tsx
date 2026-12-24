@@ -323,10 +323,10 @@ export type BeastObs = Observation & {
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
   /**
-   * The heads of each cell shut this fight, in the order shut (the cage's `cells`), so the things one door shut stand in
-   * one cell; absent or empty, each shut thing stands in a cell of its own.
+   * How many things each cell shut this fight holds, in the order shut (the cage's `cells`), so the things one door shut
+   * stand in one cell; absent or empty, each shut thing stands in a cell of its own.
    */
-  readonly cellHeads?: readonly number[];
+  readonly cellSizes?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
