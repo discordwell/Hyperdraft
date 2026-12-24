@@ -30,7 +30,7 @@ export function Cloth({ power, folds = 11, seed = 1, className = '', small = 300
   return <canvas ref={canvas} className={`scp-cloth ${className}`} aria-hidden />;
 }
 
-const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; not?: true; good: 'guards' | 'thieves' | null }> = {
+export const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; not?: true; good: 'guards' | 'thieves' | null }> = {
   stolen: { word: 'Stolen', sign: 'open', good: 'thieves' },
   locked: { word: 'Locked up', sign: 'lock', good: 'guards' },
   lie: { word: 'A lie', sign: 'lie', good: 'guards' },
