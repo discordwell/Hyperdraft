@@ -67,6 +67,7 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: S
     const top = board.stack[0], card = board.cards[top?.card ?? ''], there = top?.by === 'you' ? 0.8 : 1.05, lasts = there + (blinks(top, card) ? GONE : top && doesOf(top, card) === 'seize' ? PULLED : 0);
     return { ...(raw as Beat), targets: [], lasts, there: there / lasts };
   }
+  if (raw.kind === 'part') return { ...(raw as Beat), lasts: 0.01 }; // the next thing a spell does begins with it: how long the one before has is said by `leaves`
   if (raw.kind !== 'blow') return raw as Beat;
   const set: Record<string, number> = {}, hits = raw.blows as Hit[];
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');

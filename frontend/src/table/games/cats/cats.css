@@ -66,6 +66,11 @@
 .t-held-card.cats-thing[data-where=hand] > .cats-act { opacity: 1; } /* until it is painted hanging, it comes as it sat */
 .t-held-card.cats-thing[data-where=hand]:has(> .cats-dangle .cats-whole[data-ready]) > .cats-act { display: none; }
 .t-held-card.cats-thing:has(> .cats-dangle .cats-whole[data-ready]) > .cats-dangle { display: block; }
+.cats-dangle > .cats-tag[data-at] { display: none; } /* over a place it says what it is there, and nothing of the others */
+.t-table:has(.cats-place[data-of=couch][data-over]) .t-held-card .cats-tag[data-at=couch] { display: grid; }
+.t-table:has(.cats-place[data-of=sunbeam][data-over]) .t-held-card .cats-tag[data-at=sunbeam] { display: grid; }
+.t-table:has(.cats-place[data-of=bowl][data-over]) .t-held-card .cats-tag[data-at=bowl] { display: grid; }
+.t-table:has(.cats-place[data-over]) .t-held-card .cats-tag:not([data-at]):has(~ .cats-tag[data-at]) { display: none; }
 .t-held-card .cats-whole[data-came] { animation: none; } /* it has come long ago: what is held is a copy, and would come once more */
 .t-held-card.cats-thing { scale: 1; background: none; }
 .t-held-card.cats-thing > .t-held-shadow { inset: auto; left: 50%; top: calc(50% + 118px * var(--k, 1)); width: calc(104px * var(--k, 1)); height: calc(30px * var(--k, 1)); margin-left: calc(-52px * var(--k, 1)); border-radius: 50%; background: radial-gradient(closest-side, rgb(35 15 60 / .5) 30%, transparent); box-shadow: none; } /* a cat's, on the floor under it */
@@ -166,6 +171,7 @@
 .cats-as { display: inline-flex; align-items: center; vertical-align: -.42em; margin: 1px .3em 1px .1em; }
 .cats-as > :is(.cats-more, .cats-mouths) { position: static; --h: 60px; }
 .cats-as > .cats-mouths { --h: 44px; }
+.cats-as > .cats-rival { display: block; margin: 5px 3px 2px 0; }
 .cats-as > .cats-ticket { --h: 30px; animation: none; }
 .cats-as > .cats-ring { position: relative; display: block; width: 34px; height: 24px; border-radius: 5px; background: #6b4a35; } /* a piece of the floor: the ring is white */
 .cats-as > .cats-ring::before { inset: 0; }

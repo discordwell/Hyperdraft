@@ -75,6 +75,9 @@ export interface Play<B extends Board = Board> {
    * have not been made yet. `laying`: how far that is, null when nothing is asked so; `going`: they are being made. */
   laid: ReadonlyMap<string, number>;
   laying: (Laying & { going: boolean }) | null;
+  /** How many fewer than the most of a thing go along with a move (`GameModule.brings`), for as long as it is held. */
+  fewer: ReadonlyMap<string, number>;
+  takeFewer: (id: string, fewer: number) => void;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
   /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
