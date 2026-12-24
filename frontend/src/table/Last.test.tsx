@@ -11,6 +11,9 @@ import { countMatch } from './record';
 import { markIntro } from './memory';
 import type { Page } from './types';
 
+// Its sea is painted on a canvas, which a test has not.
+vi.mock('./games/depths/scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
+
 const recorded = import.meta.glob<Record<'won' | 'lost', Page>>('./recorded/last/*.json', { import: 'default' });
 const ends = Object.entries(recorded).flatMap(([path, load]) => (['won', 'lost'] as const).map((how) => [path.replace(/.*\/|\.json/g, ''), how, load] as const));
 

@@ -5,6 +5,7 @@
  * told as at every table (`table/reading.ts`).
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { isAside } from '../../../aside';
 import { copyOf } from '../../../kit/motion';
 import { say } from '../../../audio';
 import type { Look } from '../../../here';
@@ -24,6 +25,8 @@ const LINE = '.dr-line';
 
 /** What an element needs that is a card. (`data-look`: it is no sign of the page, whatever it is called.) */
 export const asCard = (name: string, called = name) => ({ 'data-card': name, 'data-look': '', role: 'button', tabIndex: 0, 'aria-label': called });
+/** One of those the tutorial means has a light round it. `how`: "cost", and round what it costs. */
+export const asMeant = (lit: readonly string[], name: string, how = '') => ({ 'data-meant': lit.includes(name) ? how : undefined });
 const isCard = () => true;
 const nothing = () => undefined;
 
@@ -290,6 +293,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
       if (live.current.read?.way === 'rests') setRead(null);
     };
     const key = (e: KeyboardEvent) => {
+      if (isAside()) return;
       if (e.key === 'Escape') {
         stop();
         setRead(null);

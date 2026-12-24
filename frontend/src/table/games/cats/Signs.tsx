@@ -5,7 +5,7 @@
  */
 import { Fragment, type CSSProperties } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { beatenBy, betAt, betOf, between, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Bet, type Change, type Rival, type Span } from './bets';
+import { answeredSays, beatsOf, betAt, betOf, between, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
@@ -96,7 +96,11 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, style
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
   const said = useSaid(`${who}_${place}`);
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
-  // One number: the points this place brings whoever of the two takes the trick there, yours on your side and theirs on theirs; and where it brings none, how much better the couch gets.
+  // One number: the points it brings this house, and where it brings none, how much better the couch gets. For a cat you lead it is what you can count on, and what their answer brings them; against a blanket, what the place brings whoever of the two wins the trick.
+  const counted = (all: Answered) => {
+    const { points, better } = all[who], n = points || better;
+    return n ? <Ticket by={[n, n, n]} who={who} kind={points ? 'points' : 'better'} say={answeredSays(all)}>{signed(n)}</Ticket> : null;
+  };
   const tells = ({ points, better }: Change) => {
     const [kind, by] = points[1] ? ['points', points] as const : ['better', better] as const;
     return by[1] ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{usually(by)}</Ticket> : null;
@@ -114,7 +118,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, style
         </span>
       )}
       <span className="cats-tickets">
-        {bet ? tells(takes(bet, who)) : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
+        {bet?.answered ? counted(bet.answered) : bet ? tells(takes(bet, who)) : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
           const sure = what === 'better' ? better : points;
           return blind && sure === null ? null : <Sure key={what} by={sure} who={who} kind={what} place={place} />;
         })}
@@ -164,7 +168,7 @@ const Paw = () => (
 
 /** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. */
 export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
-  const { board } = usePlay<CatsBoard>(), told = beatenBy(all);
+  const { board } = usePlay<CatsBoard>(), { told, none } = beatsOf(all);
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
   const line = Math.max(24, Math.min(34, box.h * 0.27)), counts = held || !blanket, flat = counts && box.h < line * 1.9; // too low for the number over the faces: beside them
   const room = flat ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
@@ -175,8 +179,8 @@ export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; b
   }
   return (
     <span className="cats-rivals" data-flat={flat ? '' : undefined} style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
-      {counts && ( // it is beaten by so many of them; by none: it wins
-        <b role="img" aria-label={`beaten by ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={told.startsWith('0/') ? 'rosette' : 'torn'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
+      {counts && ( // it beats so many of them
+        <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
       )}
       <span>
         {rivals.map(([key, number, beats]) => (

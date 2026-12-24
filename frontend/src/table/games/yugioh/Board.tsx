@@ -20,6 +20,7 @@ import { Felt, Life, Piles, Theirs } from './Sides';
 import { Place3 } from './Slab';
 import { Stirs } from './Stirs';
 import { thrown } from './thrown';
+import { isHeld } from './held';
 import { great } from './towers';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
@@ -105,7 +106,7 @@ class Sinks extends Component<{ asked: boolean }> {
 /** A card you play goes from where you let it go to where it lies while it works; one that lay on the court has not left its hollow. */
 function Thrown() {
   const { board, table, sent, hold, landed, el } = usePlay<DuelBoard>(), from = useRef<DOMRect | null>(null);
-  const id = table.coming?.by !== 'you' ? undefined : table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card;
+  const id = table.coming?.by !== 'you' ? undefined : [table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card].find((c) => c && isHeld(board.cards[c], 'you', board));
   useLayoutEffect(() => {
     if (!sent) return;
     const held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect();
@@ -134,12 +135,13 @@ function HandCard({ id }: { id: string }) {
   return <span className="yg-held" data-able={able ? '' : undefined}><Face id={id} card={card(id)} size="hand" /></span>;
 }
 
-/** Whether what the frame would hold up is no news: a card you put down yourself, which lies where you let it go, and the back of a
- *  card of theirs, which goes straight to its place (`Passing`). */
-export function isDull({ shows, coming, page }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page'>): boolean {
+/** Whether what the frame would hold up is no news: a card you put down or play yourself, which lies where you let it go (`isHeld`), and the
+ *  back of a card of theirs, which goes straight to its place (`Passing`). */
+export function isDull({ shows, coming, page, board }: Pick<Shown<DuelBoard>, 'shows' | 'coming' | 'page' | 'board'>): boolean {
   if (!shows || !coming) return false;
-  if (coming.by === 'you' && !page?.watch && ['set', 'summon'].includes(coming.kind)) return true;
-  return !!(coming.board.cards[shows.id] as { hidden?: true } | undefined)?.hidden;
+  const card = coming.board.cards[shows.id] ?? board?.cards[shows.id];
+  if (coming.by === 'you' && !page?.watch && shows.id === coming.source && !isHeld(card, 'you', board ?? coming.board)) return true;
+  return !!card?.hidden;
 }
 
 export function Table({ board }: BoardProps<DuelBoard>) {

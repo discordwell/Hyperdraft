@@ -141,3 +141,35 @@ describe.each(['mouse', 'touch'])('a card that ends the battle, held with a %s',
     expect(document.querySelector(ended)).toBeNull();
   });
 });
+
+/** 2026-12-24: Pot of Greed, drawn straight up out of the hand, was laid face-down: that lay in the middle and Play to the left of it. */
+it('a spell drawn straight up out of the hand is played, and laid face-down beside that', async () => {
+  await sit('fought');
+  carry(thing('Pot of Greed'), () => document.querySelector('.yg-floor'), 'mouse');
+  const pad = (way: string) => document.querySelector<HTMLElement>(`.yg-pad[data-way=${way}]`)!, span = (e: HTMLElement) => [parseFloat(e.style.left), parseFloat(e.style.left) + parseFloat(e.style.width)];
+  const [play, set] = [span(pad('play')), span(pad('set'))], middle = 1728 / 2; // of a court that nobody has measured yet, and of the hand
+  expect(play[0]).toBeLessThan(middle);
+  expect(play[1]).toBeGreaterThan(middle);
+  expect(set[0]).toBeGreaterThan(play[1]);
+  lies = pad('play');
+  point('pointermove', window, 704, 200, 'mouse');
+  point('pointerup', window, 704, 200, 'mouse');
+  await waitFor(() => expect(sent).toEqual(['play:Pot of Greed:']));
+});
+
+/** 2026-12-24: a king let go over ATTACK jumped back into the hand and asked whom to give up for him, with one monster there. */
+describe('a king', () => {
+  const lay = () => draw(thing('Mobius the Frost Monarch'), () => place('atk'), 'mouse');
+  it('takes the only monster there is to give up', async () => {
+    await sit('king');
+    lay();
+    await waitFor(() => expect(sent).toEqual(['summon:Mobius the Frost Monarch:Sangan']));
+  });
+  it('asks for one of two', async () => {
+    await sit('kings');
+    lay();
+    await later(600);
+    expect(sent).toEqual([]);
+    expect([...document.querySelectorAll('.t-board [data-thing][data-can=spot]')].map((e) => e.getAttribute('data-thing')).sort()).toEqual(['Sangan', 'Stealth Bird']);
+  });
+});

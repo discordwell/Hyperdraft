@@ -110,10 +110,14 @@ export function Head({ k, u, className = '', style }: { k: string; u: number; cl
   );
 }
 
+/** How far a cat reaches past its body (`bodyOf`) at each side: the tip of a tail, a whisker. */
+const FRINGE = 14;
+export const fringeOf = (k: string, pose: PoseName, u: number): number => FRINGE * u * frameOf(k, pose).size;
+
 /** The part of the page a cat covers, from its feet: x, y, width, height. */
 export function bodyOf(k: string, pose: PoseName, u: number, flip = false): Box {
   const f = frameOf(k, pose), z = u * f.size, up = pose === 'sit' ? 26 : 12;
-  const x = (f.box[0] + 14) * z, w = (f.box[2] - 28) * z;
+  const x = (f.box[0] + FRINGE) * z, w = (f.box[2] - 2 * FRINGE) * z;
   return [flip ? -x - w : x, (f.box[1] - up + 8) * z, w, (-f.box[1] + up - 4) * z];
 }
 
@@ -142,7 +146,7 @@ const LINES: Record<string, [number, string]> = {
   '=': [54, 'M9 42H45M9 66H45'],
   '±': [58, 'M10 45H48M29 26V64M10 82H48'],
   '…': [66, 'M13 84V86M33 84V86M53 84V86'],
-  '~': [58, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
+  '~': [76, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
 };
 
 /** A number in the painter's own hand, as high as `size` pixels. Read aloud as text. */

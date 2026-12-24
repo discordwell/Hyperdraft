@@ -207,6 +207,39 @@ def lies(game: Hearth, id: int) -> str:
                  (("hearth", [x.card for x in s.hearth]), ("hand", s.hand), ("table", s.board)) for c in cards if c.id == id), "")
 
 
+@pytest.mark.parametrize("key, way", [(d.key, i) for d in CARDS.values() for i, _ in enumerate(d.options)])
+def test_each_way_of_a_card_is_shown_as_it_will_stand_there(key, way):
+    """The two of "Choose one" are held up side by side: with the numbers and signs of the minion that then stands there, and the
+    damage, cards and Health of what then happens."""
+    d = CARDS[key]
+    game, me, foe = table("Shaman" if d.kind == "power" else "Druid")
+    g = game.core
+    s = g.sides[me]
+    s.mana, s.life = 9, 10
+    stand(game, me, "storm_spirit")  # a spell deals 1 more
+    g.sides[foe].hearth.clear()
+    prey = stand(game, foe, "ember_mountain")
+    source = s.power_id if d.kind == "power" else hold(game, me, key)[0]
+    board = GAME.board(game, SEATS[me])
+    shown = board["cards"][str(source)]["ways"][way]
+    assert "ways" not in GAME.board(game, SEATS[foe])["cards"].get(str(source), {}), "the choice is theirs, and a card of the hand is not seen"
+    hp, held, stood = g.minion(prey)[1].hp, len(s.hand), {m.id for m in s.board}
+    if d.kind == "spell":
+        g.do(Move("play", source, prey, way))
+        dealt, drawn = hp - g.minion(prey)[1].hp, len(s.hand) - (held - 1)
+        assert f"Deal {dealt} damage" in shown["text"] and ("draw a card" in shown["text"]) == (drawn == 1)
+        return
+    g.do(Move("power" if d.kind == "power" else "play", source, 0, way))
+    [m] = [m for m in s.board if m.id not in stood]
+    there = GAME.board(game, SEATS[me])["cards"][str(m.id)]
+    assert {k: shown[k] for k in ("name", "art", "attack", "health", "printed_attack", "printed_health", "keywords")} == {
+        k: there[k] for k in ("name", "art", "attack", "health", "printed_attack", "printed_health", "keywords")}
+    if "Draw" in shown["text"]:
+        assert f"Draw {len(s.hand) - (held - 1)} cards" == shown["text"]
+    if "to your hero" in shown["text"]:
+        assert f"Restore {s.life - 10} Health" in shown["text"]
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
     """Whole matches of any legal moves: no card fails, no two moves read the same, no card is lost or doubled."""
@@ -316,6 +349,68 @@ def test_a_trap_that_saves_the_attacker_says_that_it_goes_back():
     game.core.sides[me].hero_atk = 2
     hero = game.core.sides[me].hero_id
     assert "Snare" not in does(hero, game.core.sides[foe].hero_id) and does(hero, game.core.sides[foe].hero_id)["Powder Keg"] is None
+
+
+def springs(before: Hearth, action, stone: int, trap: str) -> bool:
+    """Whether that stone would spring at this move if it were this trap."""
+    game = Hearth(before.core.clone())
+    for s in game.core.sides:
+        s.hearth = [x._replace(card=x.card._replace(key=trap)) if x.id == stone else x for x in s.hearth]
+    assert HAND.apply(game, action).ok
+    return any(e["what"] == "trap" and e["card"] == stone for e in game.core.log)
+
+
+def test_what_a_hidden_trap_may_be_never_leaves_out_what_it_is_nor_holds_one_that_would_have_sprung():
+    """"If a trap springs: Jaws" stood there after three minions had been played past it (the critic, 2026-12-23)."""
+    ruled_out = kept = 0
+    for seed in range(12):
+        rng = random.Random(seed)
+        game, me, foe = table(rng.choice([c for c in CLASSES if c != "Hunter"]), "Hunter")
+        g, seat, laid = game.core, "p1", {}  # by stone, what it may be still
+        for turn in range(16):
+            mine = g.active == me
+            if mine:
+                hold(game, me, *rng.sample([k for k, d in CARDS.items() if d.kind == "minion" and not d.token and d.cost <= 4], 2))
+                g.sides[me].mana = 9
+            else:
+                g.sides[foe].hearth = g.sides[foe].hearth[-4:]
+                hold(game, foe, rng.choice(TRAPS))
+            traps = {c.id for c in g.sides[foe].hand if c.d.is_trap}
+            for _ in range(9):
+                if g.over or g.active != (me if mine else foe):
+                    break
+                legal = [a for a in HAND.legal(game, HAND.decision(game)) if a.disabled_reason is None]
+                likes = [a for a in legal if (a.kind in ("play", "attack") if mine else a.kind == "burn" and int(a.source) in traps)]
+                move, before = rng.choice(likes or legal), Hearth(g.clone())
+                assert HAND.apply(game, move).ok
+                down = {x.id: x.card.key for x in g.sides[foe].hearth if x.down and not x.card.seen}
+                was = {x.id for x in before.core.sides[foe].hearth if x.down and not x.card.seen}
+                laid = {id: laid.get(id, set(TRAPS)) for id in down}
+                if mine:
+                    for id in down.keys() & was:
+                        laid[id] = {k for k in laid[id] if not springs(before, move, id, k)}
+                shown = {t["name"]: set(t["may"]) for t in GAME.board(game, seat)["foe"]["traps_unseen"]}
+                for id, key in down.items():
+                    says = {k for k in TRAPS if str(id) in shown.get(CARDS[k].name, ())}
+                    unseen = {c.key for s in (g.sides[foe],) for c in (*s.deck, *(c for c in s.hand if not c.seen), *(x.card for x in s.hearth if x.id in down))}
+                    assert key in says and says == laid[id] & unseen
+                    ruled_out += len(unseen & set(TRAPS) - says)
+                    kept += len(says)
+            if g.over:
+                break
+            if g.active == (me if mine else foe) and g.ask is None:
+                make(game, "end")
+    assert ruled_out > 100 and kept > 100, (ruled_out, kept)
+
+
+def test_a_preview_names_no_trap_that_would_have_sprung_by_now():
+    game, _, held = before_a_trap("snare")
+    game.core.sides[0].mana = 20
+    other = hold(game, 0, "trapper")[0]
+    look = lambda: seated(Hearth(game.core.clone())).preview(f"play:{other}")
+    assert {a["name"] for a in look()["board"]["answers"]} == {"Jaws"}
+    make(game, f"play:{held}")
+    assert not look()["board"].get("answers")
 
 
 def test_a_trap_set_again_stays_known():

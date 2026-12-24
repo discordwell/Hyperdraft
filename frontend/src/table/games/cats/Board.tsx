@@ -6,7 +6,7 @@ import type { Hold } from '../../kit/acting';
 import { ahead } from '../../audio';
 import { still } from '../../kit/motion';
 import { FIRST, LATER, bake, isBaked, type Job } from './bake';
-import { landsMs, type CatBeat } from './beats';
+import { landsMs, type CatBeat, type Work } from './beats';
 import { Blow, Cloud } from './Blow';
 import { Chips, useCounting } from './Counting';
 import { Cat, Drawing, Painted, catJob, dense, pxFor } from './Drawn';
@@ -20,9 +20,9 @@ import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
 import { PlaceSign, Rivals, Score, Token, useSaid } from './Signs';
-import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, didScene, endScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
-import { Stander, Z, hushes, useSpots } from './Stage';
+import { Shade, Stander, Z, hushes, useSpots } from './Stage';
 import { stageOf } from './wait';
 import { PLACES, type CatCard, type CatsBoard, type House, type PlaceName, type Trick, type Who } from './types';
 
@@ -118,7 +118,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const late = table.lookingBack || still() ? 0 : landsMs(beat, trick.current, at), better = useBetter(board);
   useTurns(table, board, fx);
   const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
-  useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
+  useScenes(at, board, table, beat, late, hold ? over : null, fx, wakes);
   const counting = useCounting(at, board, table, beat, late, fx);
   const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better && { by: better, after: late }, counting.sits), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
@@ -136,7 +136,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
-      {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} />)}
+      {spots.map((s, i) => s.guest ? <Shade key={`${s.id} ${s.who}${s.ghost ? '~' : ''}`} spot={s} at={at} late={late} /> : <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={fight?.bout ?? null} order={i} waits={s.where === 'hand' && !s.ghost && (s.nth ?? 0) >= dealt} stands={stands.current} veiled={veiled.current && s.id === board.trick?.lead} />)}
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div className="cats-told" style={{ zIndex: Z.fx }} aria-hidden><Chips chips={counting.chips} at={at} spots={spots} /></div>
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
@@ -206,7 +206,7 @@ function useTurns(table: BoardProps<CatsBoard>['table'], board: CatsBoard, fx: R
 }
 
 /** What the room does by itself: a place answers the cat held over it, a round is rung in, a bowl turns, the match ends. */
-function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['table'], beat: CatBeat | null, over: PlaceName | null, fx: React.RefObject<HTMLElement>, wakes: (wave: number) => void) {
+function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['table'], beat: CatBeat | null, late: number, over: PlaceName | null, fx: React.RefObject<HTMLElement>, wakes: (wave: number) => void) {
   const room = () => fx.current?.closest('.cats') ?? null, { won = null } = table.over ?? {}, was = useRef({ round: board.turn, over: table.over !== null });
   useEffect(() => {
     if (over) overScene(room(), over);
@@ -214,8 +214,11 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
   }, [over]);
   useEffect(() => {
     if (!beat?.side) return;
+    if (beat.kind === 'fills') didScene(room(), beat as Work, at);
+    for (const one of beat.works ?? []) didScene(room(), one, at, late);
     if (beat.kind === 'sick') sickScene(room(), beat.side, at);
     if (beat.kind === 'well') wellScene(room(), beat.side);
+    if (beat.sent_by && beat.sent_by !== beat.cat) sendScene(room(), beat, at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
@@ -331,7 +334,7 @@ function Places({ who, at, board, house: now, tells, grown, leading, over, beat,
   const side = useLate(now, late);
   const house: HouseAt = at[who], mine = who === 'you', s = at.s, z = mine ? Z.places : 1;
   const stake = board.trick && board.phase === 'answer' ? board.trick.place : null, bowl = house.bowl.w / 150, fill = side.counts.bowl / Math.max(1, side.holds);
-  const scene = beat && (beat.kind === 'sick' || beat.kind === 'well') && beat.side === who ? beat.kind : undefined;
+  const scene = beat?.side !== who ? undefined : beat.kind === 'sick' || beat.kind === 'falls' ? 'sick' : beat.kind === 'well' ? 'well' : undefined; // it is called until all of it is counted
   return (
     <>
       {PLACES.map((p) => {
@@ -416,8 +419,8 @@ function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: strin
 const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? ''];
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
-  const { table, bind } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
-  const go = table.watching || table.moves.some((m) => m.kind === 'pass');
+  const { table, bind, marked } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
+  const go = table.watching || !!marked || table.moves.some((m) => m.kind === 'pass');
   return (
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
@@ -425,7 +428,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
         <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
         {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+      <div className="cats-tools" data-picks={marked ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
         {!at.phone && <Drawing name={undo ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls />

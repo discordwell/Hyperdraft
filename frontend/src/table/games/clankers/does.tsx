@@ -144,6 +144,21 @@ export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean
   return does && <Plate {...does} rotor={!!card.drone} idle={idles(card, ready)} />;
 }
 
+/** A program that can be run once more, by its name: what it does, and how much of it now. */
+const again = (card: Card): { sign: Doing; n?: string } | null => {
+  const [sign, n] = (DOES.again as Readonly<Record<string, string>>)[card.name]?.split(' ') ?? [];
+  return sign ? { sign: sign as Doing, n: card.number_now !== undefined ? String(card.number_now) : n } : null;
+};
+export function DoesAgain({ card }: { card: Card }): ReactNode {
+  const does = again(card);
+  return does && <Plate {...does} />;
+}
+/** The same in words, for who points at it on the wall. */
+export function againOf(card: Card): string | undefined {
+  const does = again(card);
+  return card.cost_again === undefined ? undefined : `[dial ${card.cost_again}] What running it again costs now${does ? `, [${does.sign}${does.n ? ` ${does.n}` : ''}] and what it does` : ''}.`;
+}
+
 /** A card's words, with its sign before the sentence that says what it means. What all drones do is one line under what only this one does, behind
  * the sign of a drone, and is known after the first of them: `announced`, of one that comes, leaves it out. */
 export function signed({ drone, ...card }: Card): { text: string; announced?: string } {
@@ -173,7 +188,7 @@ const BARE: Readonly<Record<string, (n: string) => ReactNode>> = {
 };
 /** `GameModule.signs`: a mark in a text, "[cuts] " or "[grows +2] ", drawn. The word after it stays on its line. */
 export const drawn = (text: string): ReactNode => {
-  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\] /);
+  const [first, ...rest] = text.split(/\[(\w+(?: [^\]]+)?)\](?: |$)/);
   if (!rest.length) return text;
   return <>{first}{rest.flatMap((mark, i) => {
     if (i % 2) return [];

@@ -29,6 +29,7 @@
 .dp-depth[data-poor] .dp-step > * { opacity: .5; }
 .dp-boat > .dp-again, .dp-boat + .dp-again, .dp-sea-tap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .dp-boat:not([data-told], [data-lensed]) > .dp-again, .dp-boat + .dp-again { top: calc(var(--s0) * -.72); } /* over its numbers, where they are not over the finger */
+.dp-boat[data-lowest]:not([data-told], [data-lensed]) > .dp-again, .dp-boat[data-lowest] + .dp-again { top: calc(var(--s0) * -1.5); }
 .dp-sea-tap { z-index: 21; pointer-events: none; }
 .dp-boat[data-lensed] > .dp-again { stroke: none; fill: none; filter: none; } .dp-boat[data-lensed] > .dp-again circle { fill: none; } /* the glass lies over it, and has a ring of its own */
 
@@ -86,6 +87,7 @@
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
 .dp-sea[data-empty] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
+.dp-boat[data-lowest][data-seen=hull] .dp-tags, .dp-ghost[data-lowest] .dp-tags { bottom: auto; top: 0; translate: -50% -38%; } /* below them lies the hand */
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-quiet] .dp-tags:has(.dp-guard) { opacity: 1; } .dp-boat[data-quiet] .dp-tags:has(.dp-guard) > :not(.dp-guard) { opacity: .3; } /* who is left to guard is seen while another fires */
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
@@ -281,7 +283,7 @@
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
-.t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
+.t-table[data-game=depths] .t-door-nav a:not(.t-button) { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
 .t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
@@ -290,8 +292,6 @@
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
-.wiki-pictures .t-intro-picture:has(.dp-pic) { background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
-.wiki-pictures .dp-pic { width: auto; height: 100%; max-width: 100%; }
 .dp-inline { white-space: nowrap; }
 /* In the wiki a sign lies on a little of the water it is made for. */
 .dp-chip { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 34px; height: 38px; margin: 2px .4em 2px 0; padding: 0 5px; border-radius: 4px; background: linear-gradient(#1d5560, #0e3341); color: #f1ead3; }

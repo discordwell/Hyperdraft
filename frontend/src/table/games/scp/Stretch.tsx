@@ -113,6 +113,20 @@ interface Now {
   take: Move | undefined;
 }
 
+/** The last curtain. For whoever knows what lies behind it, it is drawn aside as far as the one on the table is (`Room`). */
+function Hung({ card: there, heat, place, guards }: { card: Card | undefined; heat: number; place: number; guards: boolean }) {
+  // As it hung when they reached for it, until the great one has come up over it: it is not drawn shut because its cell is empty by then, nor open because the card is known.
+  const opened = usePlay<Scp>().table.beat?.kind === 'reveal', hung = useRef(there);
+  if (there && !opened) hung.current = there;
+  const card = hung.current, sees = known(card), aside = sees ? (guards ? 0.38 : 0.27) : 1;
+  return (
+    <>
+      {sees && <div className="scp-behind" style={{ left: `${aside * 100 - 3}%` }}><Painting art={card.art} width={640} focus={focusOf(card)} /><span className="scp-laid-name">{card.name}</span></div>}
+      <div className="scp-hung" data-aside={sees ? '' : undefined} style={{ width: `${aside * 100}%` }}><Cloth power={POWER[Math.min(5, heat)] + 0.15} folds={sees ? 6 : 11} seed={place + 1} /></div>
+    </>
+  );
+}
+
 /** A doorway with what is in it: door `at` of their way, or behind the last one the curtain or the office's table. */
 export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: number; s: Site; hall: Glow | null; now?: Now; children?: ReactNode }) {
   const { board } = usePlay<Scp>(), id = now ? run.door : run.path[at] ?? null, door = id ? board.cards[id] : undefined, last = id === null, heat = heatOf(board, run);
@@ -124,7 +138,7 @@ export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: num
       <div className="scp-doorway" style={box(doorway(s))} data-now={now ? '' : undefined} data-look={there} data-small={there && known(board.cards[there]) ? undefined : 'no'}>
         {!last ? been.current && <Beyond run={run} at={at + 1} s={s} hall={hall} />
           : run.office ? <OfficeTable cards={guards === 'you' ? board.you.hand : []} count={board[guards].hand_size} take={now?.take} />
-          : <Cloth power={POWER[Math.min(5, heat)] + 0.15} folds={11} seed={placeNumber(run.place) + 1} />}
+          : <Hung card={there ? board.cards[there] : undefined} heat={heat} place={placeNumber(run.place)} guards={guards === 'you'} />}
         {!last && <Leaves door={door} open={open} half={!!now?.half} wide={!!now?.wide} />}
         {!last && !known(door) && <b className="scp-doorway-q">?</b>}
         {children}

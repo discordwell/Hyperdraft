@@ -123,7 +123,8 @@ export interface Scp extends Board {
   cells: Cell[];
   unseen: Unseen;
   run: Run | null;
-  question: { who: Who; kind: string; card: string; cards: string[] } | null;
+  /** `left`: how many times it asks from here on, when it asks you. */
+  question: { who: Who; kind: string; card: string; cards: string[]; left?: number | null } | null;
   cards: Record<string, Card>;
 }
 
@@ -144,6 +145,10 @@ export function breaksIn({ coming, beats, board }: { coming: { kind: string | nu
   const told = (...kinds: string[]) => beats.some((b) => kinds.includes(b.kind));
   return coming?.kind === 'run' && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
 }
+
+/** The place a move is about: its own, or the one whose door it points at. */
+export const cellOf = (board: Scp, { placement, targets }: Pick<Move, 'placement' | 'targets'>): string | null =>
+  placement ?? placesOf(board).find(({ doors }) => doors.some((d) => targets.includes(d)))?.place ?? null;
 
 /** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
 export function moveAt(moves: readonly Move[], under: Element | null): Move | null {

@@ -23,7 +23,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
-             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, maybe, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
@@ -51,7 +51,7 @@ from src.ai.core.uncollected import uncollected
 from src.ai.mtg import advice, quick
 from src.ai.mtg import port as P
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
@@ -241,7 +241,7 @@ class MagicTable(TableGame):
         if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
             return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         with uncollected():
-            at = dict(placed(game, seat))
+            at = dict(P.placed(game, seat))
             lines: dict[frozenset, tuple[Action, ...]] = {}
             for way in advice.ways(game, seat, deck, seconds, seed, LINES):
                 said = self._offered(game, seat, _by_hand(way, at), seed)

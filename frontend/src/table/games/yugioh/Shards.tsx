@@ -130,6 +130,27 @@ function rise(copy: HTMLElement) {
   setTimeout(() => node.remove(), RISES);
 }
 
+const LEAVES = 620;
+
+/** What is banished does not break: the light is drawn out of it until it is a shadow, and that is wrung to a thread and gone. */
+function leaves(copy: HTMLElement) {
+  const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
+  if (!body || !top || typeof body.animate !== 'function') return;
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
+  copy.style.visibility = 'hidden';
+  copy.after(node);
+  const night = document.createElement('i'), rift = document.createElement('i'), time = { duration: LEAVES, fill: 'forwards' } as const;
+  night.className = 'yg-white yg-night';
+  rift.className = 'yg-rift';
+  top.append(night);
+  node.prepend(rift);
+  night.animate([{ opacity: 0 }, { opacity: 0.94, offset: 0.4 }, { opacity: 1 }], time);
+  rift.animate([{ transform: 'scale(0, .2)', opacity: 0 }, { transform: 'scale(1, 1)', opacity: 1, offset: 0.34, easing: 'ease-in' }, { transform: 'scale(.5, 1.25)', opacity: 1, offset: 0.78 }, { transform: 'scale(0, 1.7)', opacity: 0 }], time);
+  body.animate([{ scale: '1 1', opacity: 1 }, { scale: '1.03 1', opacity: 1, offset: 0.34, easing: 'cubic-bezier(.6, 0, .9, .4)' }, { scale: '.03 1.25', opacity: 1, offset: 0.78 }, { scale: '0 1.7', opacity: 0 }], time);
+  for (const part of body.querySelectorAll<SVGElement | HTMLElement>('.yg-shade, .yg-edge, .yg-passed')) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+  setTimeout(() => node.remove(), LEAVES);
+}
+
 const SPENT = 380;
 
 /** A spell or trap that has done its work is not broken: it goes to the graveyard. */
@@ -180,7 +201,7 @@ function sink(copy: HTMLElement, to: { x: number; y: number }) {
 const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
 
 /** How what leaves the court goes: as the beat has it, or, after all of them, the used card itself. */
-const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
+const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : what === 'banish' ? leaves : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
 
 export function Shards() {
   const { table, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: 'you' | 'foe' } | null, beat = useRef<string>();

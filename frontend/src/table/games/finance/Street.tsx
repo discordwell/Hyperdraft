@@ -27,7 +27,7 @@ export function Weathered({ src, on }: { src: string; on: boolean }) {
 
 const out = (who: Who) => (who === 'you' ? 'You are out then.' : 'They are out then.');
 
-/** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
+/** Today's Rate and the next three, and what both sides would pay for their Debt on each of those three: today's bill hangs from the banners. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { tape: days } = telling(board, preview);
@@ -60,7 +60,7 @@ export function Tape() {
           <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, printed)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
-              {(['you', 'foe'] as const).map((who) => pays[who] > 0 && (
+              {i > 0 && (['you', 'foe'] as const).map((who) => pays[who] > 0 && (
                 <span key={who} className="fi-pays" data-who={who} data-say={`${slipSays(who, d, i)}${d[who === 'you' ? 'you_out' : 'they_out'] ? ` ${out(who)}` : ''}`}>
                   <Slip>{minus(-pays[who])}</Slip>{other(who === 'you' ? d.your_rate : d.their_rate)}{d[who === 'you' ? 'you_out' : 'they_out'] === true && <Star />}
                 </span>
@@ -138,11 +138,11 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
 
 /** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
 export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const card = drawn(usePlay<FinanceBoard>().card(id));
+  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id));
   if (!card) return null;
   const known = order && !card.face_down;
   return (
-    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-used={card.used_this_turn ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
       <Fitted name={order ? 'face-down' : card.draw} />
       {known && <span className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
@@ -173,11 +173,11 @@ export function Discard({ who }: { who: Who }) {
 }
 
 /** What they hold: a bunch of small balloons nobody can read, their Cash, and what they have left to draw. */
-export function TheirHand() {
+export function TheirHand({ lay }: { lay: Layout }) {
   const { board: { foe } } = usePlay<FinanceBoard>();
   const n = foe.hand_size, held = `${n} ${n === 1 ? 'card' : 'cards'} in their hand`;
   return (
-    <div className="fi-their" title={held}>
+    <div className="fi-their" title={held} style={{ top: lay.counts - (lay.phone ? 31 : 124) * lay.u }}>
       <div className="fi-bunch" data-their-hand="" aria-label={held}>
         {Array.from({ length: n }, (_, i) => {
           const at = i - (n - 1) / 2;

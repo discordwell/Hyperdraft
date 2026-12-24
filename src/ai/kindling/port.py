@@ -11,7 +11,7 @@ feed        a card in hand, or a ghost  ``mouth_<creature>``
 grow        a creature                  ``form_<card>``
 play        a charm or place in hand    ``place`` for a place                what it asks for
 power       a creature                                                       what it asks for
-            the ghost it eats           ``mouth_<creature>``
+            the ghost fed to it         ``mouth_<creature>``
 step        the one who comes forward   ``front``
 attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
 promote     a creature on the bench     ``front``
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -153,7 +153,7 @@ def heard(st: State, a: Action) -> str:
 
 def _done(op: str, to: str) -> str:
     return {"tuck": f"put {to} under the deck", "give": f"pass the newest light from {to}", "swap": f"bring {to} forward",
-            "eat ghost": f"eat {to}"}.get(op, f"{op} {to}").strip()
+            "eat ghost": f"feed it {to}"}.get(op, f"{op} {to}").strip()
 
 
 # ---------------------------------------------------------------- moves as actions
@@ -451,5 +451,25 @@ def _quick(st: State, m: Move, side: C.Side) -> bool:
     return False
 
 
+class HandPort(KindlingPort):
+    """The rules as the person has them in hand: with a creature of two attacks one is asked which, but not where only one of them would do
+    anything. The other is still told of, and why it is out."""
+
+    def legal(self, game: KindlingGame, d: Decision) -> list[Action]:
+        out = idle(game.st)
+        return [replace(a, disabled_reason="It would do nothing") if a.id in out else a for a in super().legal(game, d)]
+
+
+def idle(st: State) -> set[str]:
+    """The attacks that would do nothing to anybody, where the same creature has one that would."""
+    does = {}
+    for m in C.moves(st):
+        if m.kind == "attack":
+            who = C.to_move(st)[0]
+            does[move_id(m)] = C.strikes(st, who, st.sides[who].front.form.attacks[m.n])
+    return {id for id, some in does.items() if not some} if any(does.values()) else set()
+
+
 PORT = KindlingPort()
+HAND = HandPort()
 THINKING = ThinkingPort()
