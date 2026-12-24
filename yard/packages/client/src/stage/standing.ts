@@ -14,7 +14,7 @@ import type { Relief } from "./relief.ts";
 import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import type { Body as Solid } from "./body.ts";
-import { bodyOf, down, JOINTS, pose, turnsOf } from "./body.ts";
+import { bodyOf, down, JOINTS, lyingOf, pose, turnsOf } from "./body.ts";
 import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 import { Diver } from "./diver.ts";
@@ -633,6 +633,7 @@ export class Standing {
     for (const [i, p] of (o.clip ?? []).slice(0, CORNERS).entries()) this.u.uClip.value[i]!.set((p.x - cx) * unit, (cy - p.y) * unit);
     // One who has gone down by his joints lies beside where he stood: no upright man's shadow, and the dark is under his length.
     const fallen = body !== null && does === "defeat" ? Math.min(1, down(o.time - this.shown.since)) : 0;
+    const lies = fallen > 0 ? lyingOf(body!, o.side) : null;
     // One seen through an opening stands on no floor of the room.
     this.under.visible = o.clip === null;
     this.shadow.visible = o.clip === null && o.dark !== true;
@@ -664,9 +665,9 @@ export class Standing {
     if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, pole.topped, o);
     // The dark under him is as wide as his stance, and thins as a hop lifts him.
     const floor = (cy - s.ground) * unit;
-    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx, 0.7 * tall * fallen * kx);
+    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx, (lies === null ? 0.7 * tall : 0.8 * (lies.right - lies.left)) * fallen * kx);
     const lift = Math.max(0, s.ground - s.y) / Math.max(1, tall * s.sy);
-    this.under.position.set(x - o.side * 0.2 * tall * fallen * kx, floor, -7.5);
+    this.under.position.set(x + (lies === null ? -o.side * 0.2 * tall : (lies.left + lies.right) / 2) * fallen * kx, floor, -7.5);
     this.under.scale.set(wide * 1.15 * (1 - 0.5 * o.drain), wide * 0.2, 1);
     this.under.material.uniforms["uAlpha"]!.value = 0.8 * o.alpha * (1 - o.drain) * Math.max(0.3, 1 - 3 * lift);
     // Under a body each sole has its own dark, close to the leather, and the wide one is faint.

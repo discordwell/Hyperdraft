@@ -200,7 +200,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "the-sum",
       q: "How is my damage worked out?",
-      a: "Add up the points of your tricks and multiply them. Then add the points of the cards with no symbol. That's the hit, and their Block comes off it.",
+      a: "Add up the points of your tricks and multiply them. Then add the damage of your plain cards, the ones with no symbol. That's the hit, and their Block comes off it.",
       also: ["How is damage worked out?", "How is damage calculated?", "How does damage work?", "How is my landing worked out?", "How is the damage calculated?", "How do points work?", "How much damage will I do?", "How much damage do I do?", "How does scoring work?", "What is the damage formula?"],
     },
   ],
@@ -384,7 +384,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ollie-multiplied",
       q: `Is an ${card("ollie")} multiplied?`,
-      a: "No. It has no symbol, so it's no trick. Its points go on after the multiplying.",
+      a: "No. It has no symbol, so it's no trick. Its damage goes on after the multiplying.",
       also: ["Does the multiplier work on an Ollie?", "Does spin multiply an Ollie?", "Do spins multiply my Ollie?", "Is an Ollie a trick?", "Does an Ollie count as a trick?", "Why is my Ollie not multiplied?", "Why isn't my Ollie multiplied?", "Why does spin not multiply my Ollie?", "Are plain cards multiplied?", "Do plain cards get multiplied?", "Are Ollies bad?", "Is Ollie a trick?"],
     },
   ],

@@ -129,7 +129,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Lucky Break", "Draw 1 card.", "Draw 1 card."],
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "If the rival's meter is not full, take 2 boxes off it. Otherwise, Fill 1. Draw 2 cards."],
     ["Closing In", "Deal 6 damage. Whenever a step fills, this comes back to your hand and costs nothing until you use it.", "Deal 6 damage to all enemies. Whenever a step fills, this comes back to your hand and costs nothing until you use it."],
-    ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
+    ["Night Owl", "Draw 1 card. Once a turn. Spent: next turn, gain 1 energy.", "Draw 1 card. Once a turn. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
     // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
     ["Hot Toddy", "Gain 1 energy. Next turn, gain 8 Block. Drink.", "Gain 1 energy. Next turn, gain 8 Block, plus 4 for each Drunk you have. Drink."],
@@ -143,9 +143,9 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
     ["Run For It", "Gain 15 Block. Next turn, lose 1 energy.", "Costs 0. Gain 15 Block. Next turn, lose 1 energy."],
     ["Dig In", "Gain 4 Block, plus 8 for each Dig In you've played this case.", "Gain 4 Block, plus 8 for each Dig In you've played this case. This goes on top of your draw pile."],
-    ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
+    ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn. Once a turn."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
-    ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
+    ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards. Once a turn.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards. Once a turn."],
     [
       "Ricochet",
       "Gain 6 Block. Whenever an Attack card misses, apply 3 Bleeding to all enemies.",

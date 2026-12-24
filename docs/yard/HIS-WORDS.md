@@ -55,6 +55,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Too many words. I want the combat to be visual." (12-04) "Having a lot of text becomes annoying when you've played the game a bit, you have an
   idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good". That
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
+- "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
+  gameplay hints I think that's actually good." (12-24)
 - Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
   upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
@@ -84,11 +86,18 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "It's something that exists and it informs decisions but it's not thrust upon the player. [...] You can just enjoy it, jump in, start battling." And games
   "become significantly stronger where the story, aesthetics, and gameplay all match". (12-23)
 - Of an agent whose idea went further than he had asked: "giving agents creativity for this is a good thing and I'm going to say yes". (12-23)
-- "Bosses are often just kinda there", and an act will have several, "to give players some variety". (12-23)
+- "Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for
+  one major villain." (12-24) Of the boss of an earlier act: "It just doesn't exist before Act Two. It doesn't exist after Act Two." Nor does it need
+  "a whole story" about the bad things it does.
+- A twelve-foot skeleton as a boss in a store: "it's fine because that's an actual thing." Of a number that gives no size: "I don't care if it's 11 or 100
+  or 2." (12-23)
 - "Go very light on essential story beats." (12-02)
 - Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
 - A pitch is one sentence a person would say, not "like a freshman writing his resume". (12-19) His name for the other kind is "claudeslop".
+  Of six of ours: "I don't know how that's supposed to play. [...] It feels like you're trying too hard to compress too much." (12-23)
+- So in all we write: first what happens in a turn. Then the plain fact: "a surprise storm came and a bunch of hikers were unprepared", where we
+  had put them "in town shoes". A number only if the player needs it or can picture it. Of each detail: "What does that add to anything?" (12-23)
 
 *Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
 putting a card back, sound, phones, streaks.

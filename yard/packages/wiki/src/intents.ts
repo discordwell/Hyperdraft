@@ -16,7 +16,7 @@ export type ChipPart =
   | { readonly part: "mech"; readonly glyph: string }
   | { readonly part: "harm"; readonly how: HowDone | null }
   | { readonly part: "grows" }
-  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" | "trade" };
+  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "fill" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" | "energy" | "tag" | "trade" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
@@ -89,7 +89,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         out.push({ part: { part: "arrives" }, family: "board", n: String(op.count), note: content.enemies[op.enemy]?.name ?? "" });
         break;
       case "call":
-        out.push({ part: { part: "call" }, family: "board", n: "", note: op.upTo === undefined ? "next wave" : `the next one waiting, up to ${op.upTo} in the room` });
+        out.push({ part: { part: "call" }, family: "board", n: "", note: op.waves !== undefined ? `next ${op.waves} waves` : op.upTo === undefined ? "next wave" : `the next one waiting, up to ${op.upTo} in the room` });
         break;
       case "flee":
         out.push({ part: { part: "flees" }, family: "board", n: "", note: "" });
@@ -98,13 +98,16 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         out.push({ part: { part: "junk" }, family: "board", n: "", note: content.cards[op.card]?.name ?? "" });
         break;
       case "addCard":
-        out.push({ part: { part: "card" }, family: "board", n: "", note: content.cards[op.card]?.name ?? "" });
+        out.push({ part: { part: "card" }, family: "board", n: "", note: `${content.cards[op.card]?.name ?? ""}${op.upgraded ? "+" : ""}` });
         break;
       case "addDrunk":
         out.push({ part: { part: "drinks" }, family: "harm", n: String(op.n), note: "" });
         break;
       case "advance":
         out.push({ part: { part: "advance" }, family: "case", n: String(op.n), note: "" });
+        break;
+      case "fill":
+        out.push({ part: { part: "fill" }, family: "case", n: `+${num(op.n)}`, note: "" });
         break;
       case "meter":
         // Rule 60: a Scene that drains takes boxes off the rival's meter.

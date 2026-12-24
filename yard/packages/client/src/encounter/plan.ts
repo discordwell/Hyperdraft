@@ -9,8 +9,9 @@
 // Sal, called in by it, hit for 12 more; a closing spend kept chips that never
 // land; and a "?" stood on numbers that were certain.
 
-import type { EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey, SymbolPool } from "@yard/core";
+import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, Json, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool, TraitView } from "@yard/core";
 import { STATUSES, coming } from "@yard/core";
+import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { stepsOf } from "./beats.ts";
 
@@ -30,8 +31,27 @@ export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   return sp.staged && !a.acts ? null : a.intent;
 }
 
-/** Everybody on the board whose move comes to nothing if the turn ends as it stands. */
-export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && a.intent.nothing !== null ? [a.uid as number] : [])));
+/** Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes him Hesitate. */
+export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate) ? [a.uid as number] : [])));
+
+/**
+ * The fight with the crane's hook where your pitch leaves it (mechanics case/rooms/act2/crane.ts): a step it fills swings the
+ * hook on before the crate comes down, so the rule's sign and the mark on a man are of him it will fall on. Regression (a
+ * player, 2026-12-23): "The hook is over you" stood until the case was closed, and the crate fell on a Torpedo.
+ */
+export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView {
+  const crate = plan.mech?.find((e) => e.by === "case" && e.ev === "crate")?.about;
+  const view = enc.mech?.["case"] as CaseView | undefined;
+  if (crate?.own === undefined || view?.says === undefined) return enc;
+  const { now, mark } = crate.own as unknown as { readonly now: { readonly sign: RuleSign; readonly short: string }; readonly mark: TraitView };
+  if (view.says.sign.who === now.sign.who) return enc;
+  const enemies = enc.enemies.map((e) => {
+    const others = (e.traits ?? []).filter((t) => t.id !== mark.id);
+    return { ...e, traits: e.uid === crate.foe ? [...others, mark] : others };
+  });
+  const says = { ...view.says, short: now.short, sign: { ...view.says.sign, ...now.sign } };
+  return { ...enc, enemies, mech: { ...enc.mech, case: { ...view, says } as unknown as Json } };
+}
 
 /** The plan's actor for an enemy on the board now. */
 export function boardActor(plan: EndTurnPlan, uid: number): PlanActor | null {
@@ -76,8 +96,8 @@ function besides(plan: EndTurnPlan): string[] {
 /** The change of places as a sentence: what you get, and what he has of yours; lying beaten, he gets up with it (core ops/trade.ts). */
 const swapLine = (t: NonNullable<EndTurnPlan["trade"]>, enc: EncounterView): string => `Then you change places: you have ${t.gets}, he ${enc.down?.some((d) => d.uid === t.foe) === true ? "gets up with" : "has"} your ${t.had}.`;
 
-/** Whether somebody lands a blow as the case closes on this end of the turn (core content CaseDef `lastBlows`). */
-export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.actors.some((a) => a.acts && a.hits > 0);
+/** Whether somebody lands a blow as the case closes on this end of the turn, at you or at whoever you keep: nobody else acts then (core content CaseDef `lastBlows`). */
+export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.actors.some((a) => a.acts);
 
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
@@ -170,6 +190,23 @@ export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: str
   return waits ? `No open step takes ${what}, and a step that waits takes nothing yet.` : `No step left in this case takes ${what}.`;
 }
 
+/** Why a card of the spend comes to nothing: no step takes what it shows. */
+export function wasteWhy(l: EndTurnPlan["landing"], enc: EncounterView, shows: readonly CardSymbol[]): string {
+  const symbols = shows.filter((s): s is Sym => s !== "wild");
+  const lost: SymbolPool = { symbols, wilds: shows.length - symbols.length };
+  return lostWhy({ ...l, lost }, enc, poolWords(lost));
+}
+
+/**
+ * Why a spend of `cards` cards is given wilds though it would do nothing without them (rule 29), with how many cards it
+ * was: that it takes two is told by the two that lie there. A relic gives one to a single card that fits as well.
+ */
+export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
+  const fit = l.steps.reduce((n, p) => n + p.adds, 0) > l.floorPlaced;
+  const because = fit ? `You spend ${cards} ${cards === 1 ? "card" : "cards"}` : cards === 1 ? "It fits no step" : cards === 2 ? "Two cards, and neither fits a step" : `${cards} cards, and none fits a step`;
+  return `${because}, so you get ${l.floor} wild.`;
+}
+
 /**
  * The forecast's rows, head and words, in order, for END TURN's hover (SPEC §5.8; ui-v2 D19 keeps every row). Each
  * head appears once: closing the case is said in the CASE row. Regression (2026-12-03, VERIFY-client-b): a closing
@@ -182,9 +219,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
     ["CASE", !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
-  if (l.hunch > 0) rows.push(["HUNCH", `+${l.hunch} wild`]);
-  if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
-  else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
+  if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes && !lastBlows(plan)) return rows;

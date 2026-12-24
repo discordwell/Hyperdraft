@@ -14,7 +14,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -22,7 +21,8 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { look } from "./art.tsx";
 import { ActPlace, Blessings, DebtCount, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
-import { KERB, KerbSign, KerbStone, Plasters, STENCIL, TAIL, useRadio } from "./kerb.tsx";
+import { KERB, KerbSign, KerbStone, Plasters, STENCIL, TAIL, useShellSigns } from "./kerb.tsx";
+import { marginOf } from "./margins.ts";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
 import type { Kind, Model, Shape, SkateObs } from "./shape.tsx";
@@ -37,9 +37,10 @@ const LEAST = 0.68;
 /** The sizes of the row, in design px. */
 export type Sizes = { readonly edge: number; readonly gap: number; readonly hp: number; readonly plaster: number; readonly wide: number; readonly n: number; readonly sign: number; readonly deck: number; readonly part: number };
 export const kerbSizes = (w: number, phone: boolean): Sizes => {
-  if (phone) return { edge: 8, gap: 6, hp: 42, plaster: 34, wide: w < 800 ? 66 : 108, n: 24, sign: 26, deck: 58, part: 24 };
+  const edge = marginOf(w, phone);
+  if (phone) return { edge, gap: 6, hp: 42, plaster: 34, wide: w < 800 ? 66 : 108, n: 24, sign: 26, deck: 58, part: 24 };
   const k = Math.min(1, Math.max(LEAST, w / FULL));
-  return { edge: 26 * k, gap: 14 * k, hp: 73 * Math.max(0.8, k), plaster: 52 * Math.max(0.8, k), wide: 176 * k, n: 42 * Math.max(0.8, k), sign: 38 * Math.max(0.8, k), deck: 112 * Math.max(0.74, k), part: 44 * Math.max(0.86, k) };
+  return { edge, gap: 14 * k, hp: 73 * Math.max(0.8, k), plaster: 52 * Math.max(0.8, k), wide: 176 * k, n: 42 * Math.max(0.8, k), sign: 38 * Math.max(0.8, k), deck: 112 * Math.max(0.74, k), part: 44 * Math.max(0.86, k) };
 };
 
 export const ROW: CSSProperties = { display: "inline-flex", alignItems: "center", flex: "none", whiteSpace: "nowrap" };
@@ -153,13 +154,15 @@ function Healed(props: { readonly n: number; readonly px: number }) {
   );
 }
 
+/** The book of her map, in sizes of the signs beside it. */
+const BOOK = { w: 1.1, h: 1.24 } as const;
 /** The map: its place stays where the page is the map itself, so nothing after it moves. */
 export function MapSign(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly map?: boolean | undefined }) {
   const { s } = props;
-  if (props.o.run.map === undefined || props.map === false) return <span aria-hidden="true" style={{ flex: "none", width: props.box.form === "phone" ? PHONE.tap : s.sign }} />;
+  if (props.o.run.map === undefined || props.map === false) return <span aria-hidden="true" style={{ flex: "none", width: props.box.form === "phone" ? PHONE.tap : s.sign * BOOK.w }} />;
   return (
     <Opens control={CONTROL.map} label="Map" gap={0} tip={{ title: "Map", line: "Every stop of the act and the roads between them." }} onClick={() => props.send({ kind: "drawer", open: "map" })}>
-      <Glyph name="map" size={s.sign} />
+      <KerbSign of="book" w={s.sign * BOOK.w} h={s.sign * BOOK.h} />
     </Opens>
   );
 }
@@ -193,19 +196,19 @@ const ACT = { off: 90, close: 32, w: 140 } as const;
 export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
   useBarStands();
   const m = props.model, o = pageObs(m);
-  const radio = useRadio();
+  const signs = useShellSigns();
   if (o === null) return null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", s = kerbSizes(size.w, phone), kerb = KERB[form], tail = TAIL[form];
   const h = kerb.iron + kerb.stone;
   // A page as narrow as a tablet's leaves the act out, as a phone does (the map says it): its room is the parts'. `hers`: what her things take, down to the radio (measured in the build at 1728, 1366 and 1024 wide).
   const narrow = !phone && size.w < 1300, k = s.gap / 14, hers = (narrow ? (640 * k) / LEAST : 75 + 717 * k) + 43 * (blessingsByGod(o.gods).length - 2) + (o.gods.owed.length > 0 ? 45 : 0);
   const act = phone || narrow ? 0 : size.w < 1500 ? ACT.close : ACT.off;
-  const wide = Math.max(0, size.w - s.edge - hers - (act === 0 ? 0 : act + ACT.w) - tail.w - tail.edge - 30);
+  const wide = Math.max(0, size.w - s.edge - hers - (act === 0 ? 0 : act + ACT.w) - tail.w - s.edge - 30);
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...radio, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...signs, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
       <KerbStone {...kerb} />
       <ShellRunBar
-        style={{ position: "absolute", left: 0, top: kerb.iron, width: size.w, height: kerb.stone, minHeight: 0, boxSizing: "border-box", padding: `0 ${tail.w + tail.edge + (phone ? 8 : 22)}px 0 ${s.edge}px`, gap: s.gap, border: "none", background: "none" }}
+        style={{ position: "absolute", left: 0, top: kerb.iron, width: size.w, height: kerb.stone, minHeight: 0, boxSizing: "border-box", padding: `0 ${tail.w + s.edge + (phone ? 8 : 22)}px 0 ${s.edge}px`, gap: s.gap, border: "none", background: "none" }}
         left={
           <>
             <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} s={s} healed={m.rest?.heal} />

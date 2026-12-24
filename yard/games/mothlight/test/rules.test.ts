@@ -692,6 +692,8 @@ describe("11. New counts", () => {
     const drew = play(up, "play:1");
     expect([page(drew).hand.length, flame(drew)]).toEqual([6, 2]);
     expect(page(fight(FILL, { relics: ["plimsoll"] })).energy).toBe(4);
+    // It paid under 18 cards, which most runs hold till Act 2 without a thought (a count of the rules, 2026-12-24); 14 is three more than a run begins with.
+    expect([14, 15].map((n) => page(fight(Array.from({ length: n }, () => "fold"), { relics: ["plimsoll"] })).energy)).toEqual([4, 3]);
     expect(page(fight([...FILL, ...FILL, ...FILL, ...FILL, ...FILL, "fold"], { relics: ["plimsoll"] })).hand).toHaveLength(7);
   });
 

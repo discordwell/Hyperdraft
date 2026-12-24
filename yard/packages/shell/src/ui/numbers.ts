@@ -7,8 +7,9 @@
 // what it said until that mark goes, and counts then: money that comes in coin by coin starts with the first coin.
 //
 // It is for what has happened. A number that says what a held card would do changes with the pointer and stands at once, and
-// so does every number after an undo, with motion off, at Instant and on a page whose clock is held. A number the page
-// counts itself is left to it. It gives time, never a look, and `GameClient.counts` turns it off.
+// so does every number after an undo, with motion off, at Instant and on a page whose clock is held. One the page has said
+// before it came true is no news: inside a `data-value-said` it stands at once too. A number the page counts itself is
+// left to it. It gives time, never a look, and `GameClient.counts` turns it off.
 
 import { ATTR } from "../page.ts";
 import type { Counts, Whole } from "./count.ts";
@@ -26,6 +27,7 @@ export const numbersMoving = (): boolean => runs.size > 0;
 
 const VALUE = `[${ATTR.valueOf}]`;
 const WAITS = `[${ATTR.valueWaits}]`;
+const SAID = `[${ATTR.valueSaid}]`;
 
 /** The marked numbers in what a page took out or put in, each with the text that says it. */
 function valuesIn(nodes: Iterable<Node>): readonly { readonly field: string; readonly text: Text; readonly whole: Whole }[] {
@@ -54,7 +56,7 @@ export function watchNumbers(root: HTMLElement, world: { readonly counts: () => 
   /** Sets a number that is written now counting from what was said before, where it can. */
   const count = (text: Text, was: Whole | null, counts: Counts | null, now: number): void => {
     const to = wholeOf(text.data);
-    if (counts === null || was === null || to === null || was.mark !== to.mark || was.n === to.n) return;
+    if (counts === null || was === null || to === null || was.mark !== to.mark || was.n === to.n || text.parentElement?.closest(SAID) != null) return;
     const n = Math.abs(was.n - to.n);
     const ms = Math.min(counts.most, counts.each * n);
     const waits = text.parentElement?.closest(WAITS) != null;

@@ -35,24 +35,32 @@ export function Sheet(props: { readonly title: string; readonly kind: string; re
   );
 }
 
-/** `wide`: its width where it holds a row of cards. */
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly children: ReactNode }) {
+/** A drawer of cards: room for three or four of them and the large one beside them, and the page behind it still in sight. */
+const OF_CARDS = "min(1180px, 82%)";
+
+/** `wide`: a drawer of two pages; `cards`: of cards, whose list scrolls by itself (run/CardRoom.tsx). `behind`: the way to the page behind it, beside its title. */
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly cards?: boolean; readonly behind?: ReactNode; readonly children: ReactNode }) {
   const store = useStore();
   const frame = useFrameNow();
-  // Past 1440 a drawer takes most of what the page gained, up to four cards in a row.
+  const phone = frame?.form === "phone";
+  const cards = props.cards === true && !phone;
+  // Past 1440 a drawer takes most of what the page gained.
   const more = frame === null ? 0 : Math.min(160, spare(frame) * 0.7);
   // Its title and ✕ stay at its top while its body scrolls, and a press anywhere outside it closes it: the words build's
   // screen look (2026-12-09) found the log opened at its bottom with its only ✕ 3,584 px up its own scroll, over the
   // run bar's buttons and END TURN, and a mouse player shut in (only Esc got out).
   return (
-    <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: `calc(${props.wide === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
+    <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: cards ? OF_CARDS : `calc(${props.wide === true || props.cards === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
         <h2>{props.title}</h2>
-        <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
-          ✕
-        </button>
+        <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+          {props.behind}
+          <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
+            ✕
+          </button>
+        </div>
       </div>
-      <div data-drawer-body="true" style={{ overflowY: "auto", padding: 12, paddingTop: 0, flex: "1 1 auto", minHeight: 0 }}>
+      <div data-drawer-body="true" style={{ ...(cards ? { display: "flex" } : { overflowY: "auto" }), padding: 12, paddingTop: 0, flex: "1 1 auto", minHeight: 0 }}>
         {props.children}
       </div>
     </Sheet>
