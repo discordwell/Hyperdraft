@@ -1,7 +1,7 @@
 // What a run of Delve! is planned from beside its pack (packages/wiki/src/plan/core.ts `OwnPlan`): the ore in a fight's
 // seam and what Keld raises a card for, what a Rest's raise reaches, what an Event may be, and of each act what its dark
-// does, what digging on gives and costs, and what its keepers' fights give. The words and the numbers are the course's
-// own (mechanics/course), the events' (content/events.ts) and the foes' (foes.ts).
+// does, when its noise wakes something, what digging on gives and costs, and what its keepers' fights give. The words and
+// the numbers are the course's own (mechanics/course), the noise's, the events' (content/events.ts) and the foes' (foes.ts).
 
 import type { CardId, CaseDef, CaseTier } from "../../../packages/core/src/index.ts";
 import { cardTextAt, rewardCards, starterTier } from "../../../packages/core/src/index.ts";
@@ -16,7 +16,7 @@ import { forgePrice } from "../mechanics/course/forge.ts";
 import { brings, waitsFor } from "../mechanics/course/offers.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { tierName } from "../mechanics/course/words.ts";
+import { levelName, oreRaises, tierName } from "../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -58,11 +58,11 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : joined(xs));
 
 /**
- * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, and digging on. What
+ * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, its noise, and digging on. What
  * stands on the press is the fact itself, since no surprise is in it; the last act keeps its dark shut.
  */
 function actSays(act: number): readonly Hidden[] {
-  const last = act === LAST, night = nightThings(act);
+  const last = act === LAST, night = nightThings(act), wakes = NOISE_TUNING.wakesAt[act - 1]!;
   const dark = DARK[placeOf(game, Object.values(game.content.cases).find((c) => c.act === act)!.id, act)];
   const things = [
     ...(night.length === 0 ? [] : [`The night things first met here: ${listed(night)}.`]),
@@ -75,11 +75,18 @@ function actSays(act: number): readonly Hidden[] {
   return [
     last ? { title: "What the dark does here", lines: [dark, ...things] } : { title: `The dark here: ${lower(dark)}`, lines: things },
     {
+      title: `What sleeps by a seam here wakes at ${wakes * NOISE_TUNING.mark} noise in a fight, at size ${wakes}.`,
+      lines: [
+        `It is a size bigger for each further multiple of ${NOISE_TUNING.mark} its Work comes to, and for every ${NOISE_TUNING.actStep} noise the act had heard before the fight.`,
+        `Each size above the first gives it ${NOISE_TUNING.hpPerLevel / 100}% more health and ${NOISE_TUNING.hitPerLevel} more on each hit.`,
+      ],
+    },
+    {
       title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
       lines: [
         "The ore is of that fight's seam. The boss's own fight has no digging on.",
         `A dig gives who waits with the act's boss ${t.digOnHealth[act - 1]} more health for each noise of that fight, your digs there counted.`,
-        "Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.",
+        "Where nobody waits yet, it wakes one who goes to wait there, with that health or his own, whichever is more.",
         `Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.`,
       ],
     },
@@ -146,11 +153,11 @@ export const own: OwnPlan = {
       gives: [
         pageLine("normal"),
         seams("normal"),
-        `Between stops the forge raises a card one level for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
+        `Between stops the forge raises a card one level for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, as often as you can pay. ${oreRaises(t).replace(/^./, (a) => a.toUpperCase())}.`,
       ],
     },
     vein: { gives: [pageLine("elite"), seams("elite")] },
-    bunk: { gives: [`A night at the forge raises it one level, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
+    bunk: { gives: [`A night at the forge raises it one level, no higher than ${inActs((act) => levelName(metal(act)))}.`] },
     // Drawn evenly from the act's own that the run has not met and can do something at (mechanics/course/events.ts `drawable`).
     bench: {
       gives: ["None comes twice in a run, and none comes that you could do nothing at."],
@@ -166,7 +173,7 @@ export const own: OwnPlan = {
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
   // Core's `relicSuits` (mechanics/course/offers.ts `keepsakeSuits`): the starter has a wall, a Pick and edges, so it moves no chance here.
-  taken: "What an Event gives is not counted. One keepsake of a hard fight's or a boss's choice, and the Trader's first, is always one your deck can use while one is left. The deck you start with can use them all.",
+  taken: "What an Event gives is not counted. One keepsake of a hard fight's or a boss's choice, and a stall's first, is always one your deck can use while one is left. The deck you start with can use them all.",
   deal: {
     // He walks on from every Event, for the plan counts nothing of what one gives.
     takes: (_state, acts, pick) => {

@@ -9,9 +9,9 @@ import { block, c, face, up } from "../kind.ts";
 
 export const STARTER_KINDS = {
   // 2026-12-22 (the owner: a clean break is "a state worth steering for"; LN735): the better faces of the three he sees in
-  // every fight. Surprise! wastes no Fright and panics nothing, whatever stands in the cage; Put Up Bars pays for each thing
+  // every fight. Surprise! wastes no Fright; Put Up Bars pays for each thing
   // in it with no panic; Duck pays for the panic it takes off, so a loud turn is a play too.
-  surprise: { name: "Surprise!", group: "starter", aimed: true, rarity: "starter", base: face(1, c("scare", 5)), upgraded: face(1, c("scare", 8), c("passOver"), c("softNoise")) },
+  surprise: { name: "Surprise!", group: "starter", aimed: true, rarity: "starter", base: face(1, c("scare", 5)), upgraded: face(1, c("scare", 8), c("passOver")) },
   put_up_bars: { name: "Put Up Bars", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(0, c("bars", 6)), upgraded: face(0, c("bars", 6), c("barsByClean", 3)) },
   // 2026-12-21 (LN722, LN743): the owner: "the 'calm creatures in cage' as part of the initial defends may be a bit strong;
   // maybe it should be a weaker calming", and "so if you want to do the 'big damage and calm' you have to actually find

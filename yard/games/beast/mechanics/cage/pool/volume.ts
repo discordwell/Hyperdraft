@@ -1,4 +1,4 @@
-// The Volume: the big noise, spread on the room (synthesis 5.5): P-volume's cards (A3 r1, 2026-12-17; the run's
+// The Volume: loud turns, spread on the room (synthesis 5.5): P-volume's cards (A3 r1, 2026-12-17; the run's
 // results/A3/r1/p1/author-5-p-volume.md). Each card at the shape content/pool/skeleton.ts names, its numbers the
 // synthesis's (results/A3/r1/p0/synthesis.md 5.5, as its fixer amended them: F2's floors on Speaker Stack and Ringing
 // Ears), every one a draft number set high for tuning to come down from. The new words are ops/volume.ts's (Mosh Pit's
@@ -10,15 +10,18 @@ import { c, face, up } from "../kind.ts";
 
 export const VOLUME_KINDS = {
   // B2 (synthesis 3): a big card itself, so the turn it goes down is not a dead place, and a draw for its floor (draft-1
-  // 146). 2026-12-22: what its better face adds to every noise makes no panic, where it was one Loud more. Copies stack: `amp` is P-rules' (rules.ts).
-  make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp"), c("softNoise"), c("draw", 1)) },
+  // 146). 2026-12-24: its better face lands every Loud of 2 or more again. Copies stack: `amp` is P-rules' (rules.ts).
+  make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp", 2), c("draw", 1)) },
+  // 2026-12-24: it, Wall of Sound and Stage Dive count every Loud of the turn, where they counted cards of Loud 3 or more
+  // (a player played Stage Dive a whole run for its bare 4). Read in 268 recorded fights on Hard: 3.5 to 4.3 Loud at the
+  // moment each was played, where 3.0 to 4.3 had counted, so a Loud gives one less than it did (Stage Dive+ two less).
   // T5 r7 (LN354): quiet, so its Fright reaches only what is loose. At Loud 2 it panicked a cage the big cards had
   // filled, and the reading's players held it in hand on 35 of the 71 turns the big noise stood: a reader the cage could
   // not afford to play. A3 r1 (synthesis 9.6, draft-1 142): it stays in hand at the turn's end (core `pocket`), so it is
-  // held for the turn the big noise is made.
-  air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 4)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 5)) },
+  // held for the loud turn.
+  air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 3)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 4)) },
   // A3 r1 (synthesis 9.6, draft-1 143): stays in hand, as Air Horn does.
-  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 3)), upgraded: face(0, c("bars", 6), c("barsByNoise", 4)) },
+  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 2)), upgraded: face(0, c("bars", 6), c("barsByNoise", 3)) },
   // B3, TT-0.1 (synthesis 3, 10): copies stack. `louder` is P-rules' (rules.ts). 2026-12-22 (the cards round): copies of it
   // and of Make Some Noise! add and never multiply, and its better face counts twice more: two of them make a Loud 3 land
   // as 15, where multiplied it was 27.
@@ -26,16 +29,15 @@ export const VOLUME_KINDS = {
   // 2026-12-22 (the cards round): its better face is as loud as the loudest card before it, as printed, so it cannot chain.
   // Its count is read before its draw: a face says no number past a draw it cannot know (core text/hand.ts `playParts`).
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("loudAsTop", 1), c("draw", 1)) },
-  // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic the
-  // big noise put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
-  // 2026-12-21 (LN743): and a third of it bars, so it pays with nothing loose too. The least of the found calms' pay, for
-  // its Fright is paid by the same panic; its upgrade is that Fright's rate.
-  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("mosh", 100), c("barsByCalm", 33)), upgraded: face(0, c("scareLoose", 2), c("mosh", 150), c("barsByCalm", 33)) },
-  // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the big noise lands on one thing.
+  // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic a
+  // loud turn put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
+  // Its upgrade is that Fright's rate.
+  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 4), c("mosh", 100)), upgraded: face(0, c("scareLoose", 4), c("mosh", 150)) },
+  // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the turn's Loud lands on one thing.
   // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
   // in a clean break.
-  stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("aimByNoise", 4), c("stopAtNerve")), upgraded: face(0, c("scare", 4), c("aimByNoise", 6), c("stopAtNerve")) },
-  // The bridge into the Dread (draft-2 342): a third of the big noise, a half at its better face, as Creeped Out on what is
+  stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("aimByNoise", 3), c("stopAtNerve")), upgraded: face(0, c("scare", 4), c("aimByNoise", 4), c("stopAtNerve")) },
+  // The bridge into the Dread (draft-2 342): a share of the turn's Loud, more at its better face, as Creeped Out on what is
   // loose (TT: the rule computes exactly the share it says), with a floor in its own coin (the fixer's F2).
   ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },
   // The route's bars (draft-1 147; it takes draft-2's Speaker Tower): every big card puts up bars of its Loud for the rest
@@ -44,8 +46,8 @@ export const VOLUME_KINDS = {
   // do, which stay where it is used up (page.look-alike), so its words come in the other order to the skeleton's.
   // 2026-12-22: rare to uncommon, so the Volume starts on more than rares.
   speaker_stack: { name: "Speaker Stack", group: "volume", route: "volume", role: "reader", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(2, c("stack", 100), c("bars", 4)), upgraded: face(2, c("stack", 150), c("bars", 4)) },
-  // Every card after it this turn is louder (draft-1 148): quiet cards cross the big line and feed the big noise, Party
-  // Popper and the readers, where Louder! counts again what lands and makes no card big (synthesis 1.2).
+  // Every card after it this turn is louder (draft-1 148): quiet cards cross the big line and feed the readers and Party
+  // Popper, where Louder! counts again what lands and makes no card big (synthesis 1.2).
   eleven: { name: "Up to Eleven", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "rare", base: face(3, c("loudUp", 3)), upgraded: face(3, c("loudUp", 4)) },
   // A big maker whose noise lands on everything, the cage too (promise 2), and then the cage is calmed (synthesis 9.9;
   // draft-2 344, re-made so promise 2 stands).

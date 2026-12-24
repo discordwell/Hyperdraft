@@ -21,9 +21,9 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
-import { swallowReleaseClick } from "../ui/click.ts";
+import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
+import { Settling, clickSettled, pressSettled, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
@@ -41,6 +41,7 @@ import { stagePart } from "../stage/Stage.tsx";
 import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { hasCorner } from "./corner.ts";
+import { PressAhead, browserAhead } from "./ahead.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
@@ -234,6 +235,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        stands={() => store.takenUp()}
         jump={snap.shell.back === true ? (snap.shell.jump ?? null) : null}
         onApi={(api) => {
           store.stageApi = api;
@@ -250,6 +252,12 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
       <PartsStood scene={props.scene} />
     </div>
   );
+}
+
+/** A game's own page of settings: the second of two quick presses on what opened it falls on it, and does not shut it again (seen by finger, 2026-12-23: the menu's button tapped twice opened nothing). A drawer sees to that itself (ui/Drawer.tsx). */
+function OwnSettings(props: { readonly children: ReactNode }) {
+  useOpenedByPress();
+  return props.children;
 }
 
 /**
@@ -271,7 +279,8 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   useComingPart(store.game.views.part ?? null);
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
-  if (Own !== undefined) return <Own box={props.box} model={snap.model} send={send} />;
+  const own = Own === undefined ? null : <Own box={props.box} model={snap.model} send={send} />;
+  if (own !== null) return props.name === SETTINGS_DRAWER ? <OwnSettings>{own}</OwnSettings> : own;
   if (Shells !== undefined) return <Shells />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
@@ -526,6 +535,20 @@ export function App() {
   const lastPress = useRef<{ readonly x: number; readonly y: number } | null>(null);
   /** A mouse's press that ended a replay the player did not start and went on to `thing`, until it moves or its click comes. */
   const onward = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly thing: string; readonly step: string | null } | null>(null);
+  /** A press for the page about to come (ahead.ts), and what presses it once that page takes it. */
+  const madeAhead = useRef<PressAhead<HTMLElement> | null>(null);
+  madeAhead.current ??= new PressAhead(browserAhead);
+  const landAhead = (): boolean => {
+    const on = store.turning === "goes" ? null : madeAhead.current!.lands();
+    if (on === null) return false;
+    store.skipToEnd();
+    store.goOn();
+    swallowClick.current = false;
+    on.click();
+    return true;
+  };
+  // Once React has drawn the page that came, and before that is seen.
+  useLayoutEffect(() => queueMicrotask(() => void landAhead()));
   /** The thing a finger's tap during a replay landed on, once its tap ended the replay: its click may press it. */
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -674,7 +697,7 @@ export function App() {
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} {...(store.game.stamps === undefined ? {} : { stamps: store.game.stamps })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} drawnAt={(who) => store.stageApi?.drawnAt?.(who) ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} {...(store.game.stamps === undefined ? {} : { stamps: store.game.stamps })} />
         </div>
       )}
       {Over !== undefined && !alone && (
@@ -728,6 +751,13 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
+        const next = e.button === 0 && s.screen === "game" ? (views.ahead?.(store.getSnapshot().model) ?? null) : null;
+        if (madeAhead.current!.begins(e, next, (el) => store.isInert() || store.getSnapshot().shell.busy || (settling !== null && !wouldTake(settling, el, e.timeStamp)))) {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
         // The page that goes is a picture already (turn.ts): what it shows is no longer there to press.
         if (store.turning === "goes") {
           e.preventDefault();
@@ -814,6 +844,9 @@ export function App() {
         if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
       }}
       onPointerUpCapture={(e) => {
+        madeAhead.current!.ends(e);
+        // Where it is pressed right away, the click this press makes besides presses nothing.
+        if (landAhead()) swallowReleaseClick(window);
         const p = replayPress.current;
         if (p === null || p.pointerId !== e.pointerId) return;
         replayPress.current = null;
@@ -826,7 +859,10 @@ export function App() {
         store.skipToEnd();
         replayTap.current = { thing: p.thing, step: p.step };
       }}
-      onPointerCancelCapture={() => (replayPress.current = null)}
+      onPointerCancelCapture={(e) => {
+        madeAhead.current!.ends(e, true);
+        replayPress.current = null;
+      }}
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);

@@ -71,7 +71,8 @@ export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
   /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string }
+  /** `counting`: its hits are counted up as the player plays (mechanic.ts SizedAttack), so with none yet `perHit` is what each would be. */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly counting?: true }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
@@ -219,12 +220,12 @@ function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
   return ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.statuses ?? null) : null;
 }
 
-/** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number. */
-function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean): Extract<PartView, { part: "hit" }> {
+/** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number, but where they are still being counted (`counting`). */
+function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean, counting = false): Extract<PartView, { part: "hit" }> {
   const { es, how } = at;
-  if (hits === 0) return { part: "hit", how, hits, perHit: 0, byThen: [] };
+  if (hits === 0 && !counting) return { part: "hit", how, hits, perHit: 0, byThen: [] };
   const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack) };
+  return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack), ...(counting ? { counting: true } : {}) };
 }
 
 function partOf(at: PartsAt, said: Op): PartView | null {
@@ -245,7 +246,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const base = evalAmount(es, op.amount, ctx);
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      return { ...landing(at, op.op === "attack" ? foeDeals(es, ctx.source, base) : base, hits, actor, isAttack(ctx.source, op.op)), ...flags };
+      return { ...landing(at, op.op === "attack" ? foeDeals(es, ctx.source, base) : base, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true), ...flags };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
