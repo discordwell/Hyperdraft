@@ -104,7 +104,7 @@ export type Thing = {
  * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  * `counts`: its number says how many there are of something on the board, and neither the difficulty nor the siege makes it another one (asked for so, 2026-12-23).
  */
-export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
+export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true };
 
 export type Foe = {
   readonly id: string;

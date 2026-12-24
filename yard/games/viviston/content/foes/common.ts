@@ -11,6 +11,9 @@ export function strewn(roll: Roll, bays: number, n: number, t: "shot" | "lob" = 
   return Array.from({ length: bays }, (): Act => ({ t, rib: left.splice(roll(left.length), 1)[0] ?? 0, n }));
 }
 
+/** An act that goes on though the ship is caught where `goes` is 1: on Hard (asked for so, 2026-12-24). */
+export const goesOn = (n: { readonly goes: number }, a: Act): Act => (n.goes === 1 ? { ...a, always: true } : a);
+
 /** The moment it is caught, what it took is adrift again, and a free hand can have it back in the same turn. */
 export const dropsWhenCaught = (c: C, f: SeenFoe): void => { if (f.has.length > 0 && c.caught(f)) c.drops(f); };
 

@@ -63,7 +63,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   // One hull can't be finished alone, and hands are in one place.
   ringBothEnds: soft(2, "boom", "boom"),
   // Two take turns and the one with no gun doubles whoever's turn it is.
-  ringLoudhailer: soft(2, "picket", "bosun", "picket"),
+  // On Hard nobody can hold those who strike twice, and there is a third of them on turn 2: hold the one that says so (asked for so, 2026-12-24).
+  ringLoudhailer: onHard(soft(2, "picket", "bosun", "picket"), ["greaser", "bosun", "greaser", "greaser"], [3, 2]),
   // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
   ringBoilingOver: fight(2, "kettle", "greaser"),
   // It takes the strong hand that would have shifted it out of the small one's way.
