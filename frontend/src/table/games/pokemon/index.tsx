@@ -16,6 +16,7 @@ import { Cheer, Fx } from './Fx';
 import { between, brings } from './gives';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
+import { Leader } from './Leader';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
 import { AGAIN_MS, Mon, Scan, takeUp } from './Mon';
@@ -33,6 +34,7 @@ import './pokemon.css';
 import './meadow.css';
 import './lesson.css';
 import './read.css';
+import './leader.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -352,6 +354,7 @@ export default defineGame<PokemonBoard>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800;900&display=swap',
   Picture: () => <div className="pk-door"><Scenery name="" /></div>,
+  DeckStands: Leader,
   Board: Table,
   dealsItself: true,
   Face,

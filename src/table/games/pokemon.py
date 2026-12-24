@@ -12,7 +12,7 @@ from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.think import run_on
 from src.cards.pokemon.printed.cards import CARDS
-from src.cards.pokemon.printed.decks import FACES, LINES
+from src.cards.pokemon.printed.decks import FACES, FIVES, LINES
 from src.cards.pokemon.printed.effects import brain_gives
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Attack, Card, Game, Mon
@@ -288,7 +288,7 @@ class Pokemon(TableGame):
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
+        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
         return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
