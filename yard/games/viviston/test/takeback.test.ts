@@ -39,6 +39,8 @@ test("the act of a hand that throws stays that hand's, also where the one taken 
   const r = back(s, ["drop:a0", "throw:c0:f2"], "a0");
   expect(r.goes).toEqual([]);
   expect(r.state.arms.map((a) => [a.id, a.acted, a.threw])).toEqual([["a0", false, false], ["a1", true, true]]);
+  // Named already, it is noted as it is.
+  expect(turn(s, "throw:c0:f2:a1").since.acts).toEqual(["throw:c0:f2:a1"]);
 });
 
 test("what was made in the turn is found again by what it is, and not by the number it had", () => {
