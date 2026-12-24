@@ -1329,14 +1329,16 @@ export class Fight implements C {
       }
     }
     if (live && live.hull <= did) back = null;
+    /** The hands stay on this ship while it flies, and the one that threw it has had its act (asked for so, 2026-12-24). */
+    const swung = live !== undefined && s.arms.some((a) => this.defs(a).some((d) => d.on.keepsHold?.(this, a, d.n, id) === true));
     /** What it was thrown at, when nothing is left of it: it has broken on that. */
     let spentAt: string | null = null;
     this.ev.push({ t: "throw", id, to: at, n: way[0]?.m ?? 0 });
     // A wound that stays has not moved, and neither has what is on it: only the hand that threw lets go.
     const stays = wound !== undefined && there && via !== null;
-    for (const a of hs) if (a !== back && (!stays || a === via)) this.release(a, [id], "throw");
+    if (!swung) for (const a of hs) if (a !== back && (!stays || a === via)) this.release(a, [id], "throw");
     // Last, so that whoever let go of it with this hand holds nothing by now.
-    const again = held.length === 0 ? by : back;
+    const again = held.length === 0 || swung ? by : back;
     if (again) this.threwOnly(again, id);
     if (live) this.hurt(live, did, at);
     else if (x) {
@@ -1366,6 +1368,7 @@ export class Fight implements C {
         if (y) this.vanish(y);
       }
     });
+    if (swung && s.foes.includes(live)) this.ev.push({ t: "back", id, arm: by?.id ?? null, n: 1, held: true });
     if (back && x) this.ev.push({ t: "back", id, arm: back.id, /* so many ships it flies over once more */ n: new Set(way.map((w) => w.to)).size < way.length ? 1 : way.length });
     if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0, hands: hs.length });
     done({ to: at, did, left, hit: way.map((w) => w.to) });

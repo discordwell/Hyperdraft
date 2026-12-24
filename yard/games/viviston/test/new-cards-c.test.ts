@@ -24,6 +24,25 @@ describe("Gullet", () => {
   });
 });
 
+describe("Swung Round", () => {
+  /** A ship at the tail with these hands on it, that has stayed caught a turn and so can be thrown. */
+  const tow = (hand: readonly string[], hulls: readonly [number, number], bay = 4): State =>
+    end(press(board({ hand, foes: [{ pull: 5, hull: hulls[0] }, { hull: hulls[1] }], blood: 900, on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])) }), `put:f1:${bay}`));
+  const on = (s: State): (string | null)[] => s.arms.slice(0, 3).map((a) => a.on);
+  test("a ship thrown from the tow keeps every hand, and each of them can throw it once a turn", () => {
+    let s = tow(["inTow+own:9", "palm:9", "palm:9"], [900, 900]); const { hull } = s.foes[1]!;
+    for (const _ of [0, 1, 2]) { const at = s.foes[0]!.hull; s = press({ ...s, foes: s.foes.map((f, i) => (i === 0 ? { ...f, hull: 20 + at } : { ...f, hull: 10 })) }, "throw:f1:f2"); s = { ...s, foes: s.foes.length === 1 ? [...s.foes, { ...s.foes[0]!, id: "f2", hull: 10, rib: null, tame: false }] : s.foes }; }
+    expect(hull).toBeGreaterThan(0); expect(on(s)).toEqual(["f1", "f1", "f1"]); expect(() => press(s, "throw:f1:f2")).toThrow();
+  });
+  test("it lets go as ever before another bay, and without the grown card", () => {
+    for (const [hand, bay] of [["inTow+own:9", 2], ["inTow:9", 4]] as const) expect(on(press(tow([hand, "palm:9", "palm:9"], [900, 10], bay), "throw:f1:f2"))).toEqual([null, null, null]);
+  });
+  test("a ship that breaks as it is thrown leaves its wreck in the strongest hand", () => {
+    const s = press(tow(["inTow+own:9", "palm:30", "palm:9"], [60, 900]), "throw:f1:f2");
+    expect([s.foes.map((f) => f.id), s.arms.slice(0, 3).map((a) => s.things.find((x) => x.id === a.on)?.kind ?? null)]).toEqual([["f2"], [null, "wreck", null]]);
+  });
+});
+
 describe("Thin Skin", () => {
   const under = (hand: readonly string[], acts: readonly Act[], more: Partial<Parameters<typeof board>[0]> = {}): State =>
     board({ hand, foes: [{ acts }], things: hand.map((_, i) => ({ kind: "crate", n: 7, rib: 4 - i, in: `a${i}` })), blood: 50, ...more });
