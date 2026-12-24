@@ -377,6 +377,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    if (e.pinned !== undefined) lines.push(`    Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`);
     if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map(cardLabel).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }

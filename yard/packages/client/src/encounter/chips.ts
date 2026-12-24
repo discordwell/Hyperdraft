@@ -32,6 +32,8 @@ export type Chip = {
   readonly n: string | null;
   /** What it says comes by the card held out, before it is let go: it wears the aim's rim. */
   readonly now?: true;
+  /** It is nothing he is about to do, so it stands as it is over one who sits the turn out. */
+  readonly stays?: true;
   /**
    * Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts, and its count by then (0:
    * gone). Drawn on the number's corner as a small status chip with that count, or struck out when it is gone (screen
@@ -484,6 +486,9 @@ export function fallChips(c: IfClearedView, last: EnemyId | null): Chip[] {
   return [who, { ...aimChip(c), tip }];
 }
 
+/** Over whoever you have pinned it on (Pin It on Him): what he is worth to the case, by the card held out where `now`. */
+export const pinChip = (n: number, now: boolean): Chip => ({ family: "case", sym: "wild", times: null, n: `+${n}`, byThen: null, nothing: false, riders: [], faces: [], stays: true, ...(now ? { now: true as const } : {}), tip: { title: `${n} for the case`, line: "When he falls, or you make him flee, this many wilds go on the case.", page: "c:pin_it_on_him" }, hit: null });
+
 /** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
 export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
 
@@ -511,7 +516,7 @@ export const JUST_IN_TIP: TipWords = words("justIn");
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {
-  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
+  return chips.map((c) => (c.stays === true ? c : { ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
 }
 
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */

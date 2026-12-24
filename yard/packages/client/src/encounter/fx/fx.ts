@@ -775,8 +775,9 @@ export class EncounterFx {
         return;
       }
       case "wilds": {
-        // The slip that says so rises over his head, and its symbols come out of the notebook in his hand.
-        const at = this.inHand();
+        // The slip that says so rises over his head, and its symbols come out of the notebook in his hand, or out of the man you pinned it on.
+        const him = req.from === undefined ? null : (stageReach(this.store).get()?.chest(req.from) ?? null);
+        const at = him === null ? this.inHand() : around(him, this.size.w * IN_HAND, this.size.h * IN_HAND);
         if (at === null) return;
         const over = { x: at.x + at.w / 2, y: at.y + at.h / 2 - this.size.h * 0.95 };
         this.items.push({ kind: "pop", id: this.id("pop"), text: req.label, at: over, from: t0, until: t0 + SLIP_MS, dir: "up", slip: true });

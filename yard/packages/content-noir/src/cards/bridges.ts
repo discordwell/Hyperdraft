@@ -109,6 +109,12 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 2 }] }),
   },
   {
+    // Somebody did it, and you say who. What he is worth is read as you pin it on him, so before you hit him.
+    id: cardId("pin_it_on_him"), name: "Pin It on Him", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],
+    base: face(1, [{ op: "pin", target: chosen, per: 10 }], ["exhaust"]),
+    upgraded: face(1, [{ op: "pin", target: chosen, per: 10 }]),
+  },
+  {
     // You tear up the case to hit him with it: what you have pieced together is worth more in the fist than on the wall.
     id: cardId("the_murder_weapon"), name: "The Murder Weapon", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
     base: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } })]),

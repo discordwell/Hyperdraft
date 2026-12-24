@@ -36,6 +36,8 @@ export const runCues: EventCueTable<RunCue | null> = {
   intent: null,
   spent: null,
   answered: null,
+  pinned: null,
+  pinPaid: null,
   hunch: null,
   floor: null,
   placed: null,

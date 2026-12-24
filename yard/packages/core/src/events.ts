@@ -130,6 +130,10 @@ export type GameEvent =
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
   /** One the player has seen: `again`, a move it had lost this turn and has back (changeIntent.ts `resume`); `second`, the one that stood beside the first (engine/second.ts); `goaded`, the next blow of his own order, which his pattern shows (ops/goad.ts); these two unless his moves are hidden. */
   | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true; readonly goaded?: true }
+  /** Pin It on Him: `n` wilds go to the case when it falls or you make it flee, `total` with what was on it already. */
+  | { readonly e: "pinned"; readonly enemy: EnemyUid; readonly n: number; readonly total: number }
+  /** It is gone, and its wilds go to the case now: the `placed` after it. */
+  | { readonly e: "pinPaid"; readonly enemy: EnemyUid; readonly n: number }
   // The case (rules 21-45, 60-62)
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }

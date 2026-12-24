@@ -394,6 +394,28 @@ export const TOGETHER: Proofs = {
     shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
     plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
   },
+  "pin-when": {
+    says: "yes",
+    shows: "The Mugger on Ninth Street with Pin It on Him before a Jab and after two: a wild less, though he falls no later.",
+    plays: [],
+    pack: () => {
+      const worth = (first: readonly string[]) => eventsOf({ setup: ninth([card("Pin", "pin_it_on_him"), ...jabs(4)]), script: [...first.map((j) => play(j, "Mugger")), play("Pin", "Mugger")] }).flatMap((e) => (e.e === "pinned" ? [e.n] : []));
+      expect([worth([]), worth(["J1", "J2"])]).toEqual([[3], [2]]);
+    },
+  },
+  "pin-leaves": {
+    says: "no",
+    shows: "In the jungle the road kid is pinned, and two Sweet Talks send him off: nothing lies on the next steps. Beaten instead, he pays.",
+    plays: [],
+    pack: () => {
+      const jungle = (deck: Deck) => inCase("the_jungle_under_the_viaduct", { deck, shuffles: [order(deck)], enemies: { Buzzard: 1, Kid: 2 } });
+      const pays = (p: Play) => eventsOf(p).some((e) => e.e === "pinPaid");
+      const talk = jungle([card("Pin", "pin_it_on_him"), card("T1", "sweet_talk"), card("T2", "sweet_talk"), ...jabs(2)]);
+      const beat = jungle([card("Pin", "pin_it_on_him"), card("Hard", "haymaker", true), ...jabs(3)]);
+      expect(pays({ setup: talk, script: [play("Pin", "Kid"), endTurn("T1", "T2")] })).toBe(false);
+      expect(pays({ setup: beat, script: [play("Pin", "Kid"), play("Hard", "Kid")] })).toBe(true);
+    },
+  },
   "crack-who": {
     says: "fact",
     shows: "The Yard Bull lifts his lantern for 8 Block. After Crack Wise he shows his Club and has no Block; with a Bluff on him first he does nothing at all.",

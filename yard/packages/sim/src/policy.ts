@@ -377,6 +377,10 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // Each other enemy gets about what one card puts on a man.
         add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
         break;
+      case "pin":
+        // The one it goes on is the biggest you mean to beat: a wild for each `per` of about 32 health, three times in four.
+        add(x, "fill", (32 / op.per) * 0.75 * mult);
+        break;
       case "call":
         // Whoever was due later swings about a turn sooner.
         add(x, "block", -4 * CALLED * mult);

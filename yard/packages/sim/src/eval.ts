@@ -284,6 +284,10 @@ export function effectWorth(effect: Effect): number {
       case "goad":
         v += 2;
         break;
+      case "pin":
+        // Three or four wilds, for the man you then have to beat.
+        v += 6;
+        break;
       case "call":
         // A man in the room sooner than he was due.
         v -= 2;

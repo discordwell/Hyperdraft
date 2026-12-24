@@ -18,6 +18,9 @@ import { dayWayOn } from "../../src/run/hub/way-on.ts";
 import { frameObs, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 
 const note = "[data-region=margin-note]";
+/** A note the player sees: one is measured, unseen, until its thing has stood (Margin.tsx). */
+const SHOWN = `${note}:not([data-comes])`;
+const comes = (page: Page): Promise<boolean> => page.locator(SHOWN).waitFor({ timeout: 2500 }).then(() => true, () => false);
 
 test("a fight's spend note stands inside the window at 1024 by 768", async ({ page }) => {
   const errors = watchErrors(page);
@@ -80,22 +83,28 @@ test("no note stands over a day off's look: Rest and Study over the office, the 
  */
 async function eachNoteClear(page: Page, where: string, shot: string, full = false): Promise<string[]> {
   const seen: string[] = [];
-  for (let i = 0; i < 12 && (await page.locator(note).count()) > 0; i++) {
+  for (let i = 0; i < 12 && (await comes(page)); i++) {
+    await page.screenshot({ path: new URL(`../../shots/tidy/notes/${shot}-${i}.png`, import.meta.url).pathname });
     const bad = await page.locator(note).evaluate(
       (n, [keep, covers, presses]) => {
         const r = n.getBoundingClientRect();
         const thing = document.querySelector(n.getAttribute("data-note-at")!);
         const cross = (b: DOMRect) => r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1;
         const out: string[] = [];
+        // A label that waits for the pointer is on no phone (Margin.tsx `shown`).
+        const there = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
         for (const e of document.querySelectorAll(`${keep}, ${covers}`)) {
           if (thing !== null && (e.contains(thing) || thing.contains(e))) continue;
-          if (e.closest("[inert]") !== null || e.getBoundingClientRect().width === 0) continue;
+          if (!there(e)) continue;
           if (cross(e.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over ${e.outerHTML.slice(0, 90)}`);
         }
         // Regression (2026-12-24, on film): "Fill the steps to close the case." lay over Augie's whole head. Only the stage draws him.
         const his = (window as unknown as { __yardStage?: { probe(): { face: { x: number; y: number; w: number; h: number } | null } } }).__yardStage?.probe().face ?? null;
-        const stage = document.querySelector("[data-region=backdrop] canvas:not([data-cinema])")?.getBoundingClientRect();
-        if (his !== null && stage !== undefined && cross(new DOMRect(stage.x + his.x, stage.y + his.y, his.w, his.h))) out.push(`${n.getAttribute("data-note")} over Augie's face`);
+        const canvas = document.querySelector<HTMLElement>("[data-region=backdrop] canvas:not([data-cinema])");
+        const stage = canvas?.getBoundingClientRect();
+        // The stage counts in the page's own px, and a large window draws the whole page larger.
+        const k = stage === undefined ? 1 : stage.width / canvas!.offsetWidth;
+        if (his !== null && stage !== undefined && cross(new DOMRect(stage.x + his.x * k, stage.y + his.y * k, his.w * k, his.h * k))) out.push(`${n.getAttribute("data-note")} over Augie's face`);
         if (thing !== null && cross(thing.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over its own thing`);
         // Its line ends on the thing it is about, and runs over nothing else a hand goes to.
         const own = [...(thing?.querySelectorAll(".hot-label, [data-pin-tag]") ?? []), ...(thing === null ? [] : [thing.getBoundingClientRect().width === 0 ? thing.closest("button")! : thing])].map((e) => e.getBoundingClientRect());
@@ -107,7 +116,7 @@ async function eachNoteClear(page: Page, where: string, shot: string, full = fal
         if (thing !== null && !own.some((b) => inside(on(1), b))) out.push(`${n.getAttribute("data-note")}'s line ends beside its thing`);
         for (const e of document.querySelectorAll(presses)) {
           if (thing !== null && (e.contains(thing) || thing.contains(e))) continue;
-          if (e.closest("[inert]") !== null || e.getBoundingClientRect().width === 0) continue;
+          if (!there(e)) continue;
           if (Array.from({ length: 50 }, (_, i) => on(i / 50)).some((p) => inside(p, e.getBoundingClientRect()))) out.push(`${n.getAttribute("data-note")}'s line runs over ${e.outerHTML.slice(0, 90)}`);
         }
         return out;
@@ -115,7 +124,6 @@ async function eachNoteClear(page: Page, where: string, shot: string, full = fal
       [full ? `${PRESSES}, ${OFFERED}` : `${KEEP_CLEAR}, ${PRESSES}, ${OFFERED}`, COVERS, `${PRESSES}, ${OFFERED}`] as const,
     );
     expect(bad, `${where}: a note over the screen's own things`).toEqual([]);
-    await page.screenshot({ path: new URL(`../../shots/tidy/notes/${shot}-${i}.png`, import.meta.url).pathname });
     seen.push((await page.locator(note).getAttribute("data-note"))!);
     await hooks(page, (y) => y.clock.advance(6100));
   }
@@ -172,8 +180,8 @@ test("the note on days off never points at a day off that is closed", async ({ p
 for (const size of DESKS) {
   test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
-    // The first fight's showing comes before its notes (BUILD-WORDS W7).
-    await hooks(page, (y) => y.clock.advance(6400));
+    // Where the first fight's showing comes, it comes before its notes (BUILD-WORDS W7).
+    if (!(await comes(page))) await hooks(page, (y) => y.clock.advance(6400));
     expect(await eachNoteClear(page, "the fight", `fight-${size.width}`)).not.toEqual([]);
     expect(errors).toEqual([]);
   });
