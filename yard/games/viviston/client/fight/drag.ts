@@ -1,6 +1,7 @@
 // What a drag means. For whoever plays, a hand and what it holds are one: pulling at either does whatever either can do
 // where it is brought. A hand lets go only at its own place under her, or by the other button.
 
+import { TAKE_BACK } from "../../rules/fight-door.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Tried } from "./seam.ts";
 import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
 
@@ -110,12 +111,15 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
       const loose = it.state.things.find((q) => q.home === null && q.left !== null && q.land == null && handsOn(it.state, q.id).length === 0 && handsOn(before, q.id).some((a) => a.id === m.who)), away = loose === undefined ? "" : end?.state.over === "won" ? "Left behind." : (loose.left ?? 0) <= 0 ? "Gone this turn." : `Gone in ${(loose.left ?? 0) + 1} turns.`;
       return `${done(m.who) ? "This hand lets go, and is done for this turn" : "This hand lets go"}${away === "" ? "" : `. ${away}`}`;
     }
+    // The hand and the numbers at the ships show it: no word (asked for so, 2026-12-24).
+    case "back": return "";
     case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, Number(m.to?.slice(1)), end) ?? "Stands here");
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").
-    case "move": return `${leaves(m, before, it, rules)} ${effect({ ...m, verb: "grab" }, before, it, end, rules, { instead: true, brief })}`.trim().replace(/[^.]$/, "$&.");
+    // With its act taken back it lets go of nothing: the ring it leaves shows that (asked for so, 2026-12-24).
+    case "move": return m.key.startsWith(TAKE_BACK) ? effect({ ...m, verb: "grab" }, before, it, end, rules, { brief }) : `${leaves(m, before, it, rules)} ${effect({ ...m, verb: "grab" }, before, it, end, rules, { instead: true, brief })}`.trim().replace(/[^.]$/, "$&.");
     default: {
       // It was put on a ship, and its second squeeze waited for (asked for so, 2026-12-23).
       const a = handOf(before, m.who), plain = a !== undefined && m.to !== null && handOf(before, m.to) === undefined && rules.forHand(a);

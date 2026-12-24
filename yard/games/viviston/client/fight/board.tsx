@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
+import type { Since } from "../../rules/fight-door.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
@@ -73,7 +74,7 @@ export function Board(p: BoardProps & Rest) {
   useLayoutEffect(() => {
     const { played } = p;
     heard.knows(see);
-    up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal, act: p.obs?.act ?? 1 } satisfies Shown);
+    up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal, ...(p.since === undefined ? {} : { since: p.since as Since<Fight> }), act: p.obs?.act ?? 1 } satisfies Shown);
   }, [p.see, p.next, p.played, p.legal]);
   useEffect(() => { bear({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
   useEffect(() => sound.blood(see.blood / see.max), [see.blood]);

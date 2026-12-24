@@ -10,7 +10,9 @@ import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, repays, type State } from "../../fight/types.ts";
+import { doerOf } from "../../fight/without.ts";
 import { getsIn } from "../../fight/words.ts";
+import type { Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
@@ -205,6 +207,10 @@ const named = (a: Hand): string => { const name = tongue.name(a.card); return /^
 export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   can: (f, key) => can(door.known, state(f), key),
+  takesBack(since, hand) {
+    const r = door.without(since as unknown as Since<State>, hand), did = since.acts.findLast((key) => doerOf(key) === hand); if (r === null || did === undefined) return null;
+    const without = tried({ state: r.state, events: [] }).state; return { state: without, keys: may(without), did, goes: [...new Set(r.goes.flatMap((key) => doerOf(key) ?? []))], names: r.names };
+  },
   ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
   power: (f, a, on) => ask(f).power(a.id, on),
   gripOn: (f, id) => ask(f).gripOn(id),
