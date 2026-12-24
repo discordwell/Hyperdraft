@@ -115,7 +115,7 @@ export const RUN_WORDS: RunWords = {
   giveBack: (name) => `${name ?? "The part you took off a wreck last"} leaves you`,
   wreck: (names) => `The whole wreck${names.length === 1 ? "" : "s"} of ${names.map(aShip).join(" and ")}, with every part ${names.length === 1 ? "it" : "they"} can have`,
   leads: (to) => (to.length === 1 ? `Else ${outcome(to[0] as string)}` : `${sentence(either(to.map(outcome)))}. Nobody knows which`),
-  risk: (to, of) => `1 in ${of}: ${outcome(to)}, and get nothing`,
+  risk: (to, of) => `1 in ${of}: ${outcome(to)}, and you get nothing`,
   off: (name) => `${name ?? "Whoever came aboard first"} leaves you`,
   parts: (family, rarity, n) => (n === 1 ? `One part${family === null ? "" : family === "taken" ? " off a wreck" : " of your own"}. You see it first, and may say no` : `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of your own"}`),
   person: (n, came) => {
