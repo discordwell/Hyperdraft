@@ -190,7 +190,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   barber_surgeon: [
     "The banded shrimp keeps a stall, waves its long white feelers to show that it is open, and picks lice and dead flesh off its customers.",
-    "He takes an arm off you, very neatly, and you are the better for it. The next day he takes another. When none can be spared he picks up the razor. The first plate he finds on you of an evening he sews shut, and your next moult tears the stitches. Make it a small one, or moult before he has threaded the needle.",
+    "He takes an arm off you, very neatly, and you are the better for it. So is he, because he sews it on and has a hand more to work with. The next day he takes another. When none can be spared he picks up the razor. The first plate he finds on you of an evening he sews shut, and your next moult tears the stitches. Make it a small one, or moult before he has threaded the needle.",
   ],
   taster: [
     "There is a creature that lives on the lips of lobsters and nowhere else, and eats what falls when the lobster does. The Taster has sat at the King’s mouth for thirty years on the same terms.",
