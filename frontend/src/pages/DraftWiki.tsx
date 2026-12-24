@@ -53,13 +53,15 @@ export interface WikiPayload {
   manual: { id: string; heading: string; paragraphs: string[]; proof: string; questions?: { ask: string; answer: string }[] }[];
   glossary: { term: string; icon: string | null; sentence: string; proof: string }[];
   cards: WikiCard[];
-  decks: { name: string; cards: { key: WikiCardKey; count: number }[]; line?: string; art?: string | null }[];
+  decks: { id?: string | null; name: string; cards: { key: WikiCardKey; count: number }[]; line?: string; art?: string | null }[];
   /** What helps, not what holds. A card in these texts stands in square brackets. */
   hints?: {
     play: string[];
-    ways: { name: string; text: string }[];
-    mistakes: { wrong: string; instead: string }[];
-    against: { deck: string; text: string }[];
+    ways: { name: string; lines: string[]; cards?: string[] }[];
+    /** What beginners do, in the first sentence; what to do instead, in the rest. */
+    mistakes: string[];
+    /** What helps against a deck, by its id. */
+    helps: Record<string, string>;
   } | null;
 }
 
@@ -150,6 +152,12 @@ function useNamed(wiki: WikiPayload): Links['named'] {
       return [...out, { text: text.slice(at), to: null }];
     };
   }, [wiki]);
+}
+
+/** A mistake as two parts. "Mr." ends no sentence. */
+function mistakeOf(line: string): [wrong: string, instead: string] {
+  const end = [...line.matchAll(/[.!?](?=\s+["“A-Z0-9[])/g)].find((m) => !/\b(?:Mr|Mrs|Ms|Dr|St|No)$/.test(line.slice(0, m.index)));
+  return end ? [line.slice(0, end.index + 1), line.slice(end.index + 1).trim()] : [line, ''];
 }
 
 /** A text of the hints: each `[Card]` is a link that shows the card when pointed at. */
@@ -268,9 +276,9 @@ function useFound(wiki: WikiPayload, asked: string) {
     const h = wiki.hints;
     return {
       play: h && has(...h.play) ? h.play : [],
-      ways: h?.ways.filter((w) => has(w.name, w.text)) ?? [],
-      mistakes: h?.mistakes.filter((m) => has(m.wrong, m.instead)) ?? [],
-      against: h?.against.filter((a) => has(a.deck, a.text)) ?? [],
+      ways: h?.ways.filter((w) => has(w.name, ...w.lines)) ?? [],
+      mistakes: h?.mistakes.filter((m) => has(m)).map(mistakeOf) ?? [],
+      against: h ? wiki.decks.flatMap((d) => { const text = h.helps[d.id ?? '']; return text && has(d.name, text) ? { deck: d.name, text } : []; }) : [],
       rules: wiki.manual.filter((s) => has(s.heading, ...s.paragraphs, ...(s.questions ?? []).flatMap((x) => [x.ask, x.answer]))),
       words: wiki.glossary.filter((g) => has(g.term, g.sentence)),
       cards, groups,
@@ -372,13 +380,13 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
               {found.ways.length > 0 && (
                 <div className="wiki-hint">
                   <h3 id="hints-ways">Ways to win</h3>
-                  <dl>{found.ways.map((w) => <div key={w.name}><dt><Hint>{w.name}</Hint></dt><dd><Hint>{w.text}</Hint></dd></div>)}</dl>
+                  <dl>{found.ways.map((w) => <div key={w.name}><dt><Hint>{w.name}</Hint></dt><dd>{w.lines.map((l, i) => <p key={i}><Hint>{l}</Hint></p>)}</dd></div>)}</dl>
                 </div>
               )}
               {found.mistakes.length > 0 && (
                 <div className="wiki-hint">
                   <h3 id="hints-mistakes">What beginners get wrong</h3>
-                  <dl>{found.mistakes.map((m) => <div key={m.wrong}><dt><Hint>{m.wrong}</Hint></dt><dd><Hint>{m.instead}</Hint></dd></div>)}</dl>
+                  <dl>{found.mistakes.map(([wrong, instead]) => <div key={wrong}><dt><Hint>{wrong}</Hint></dt><dd><Hint>{instead}</Hint></dd></div>)}</dl>
                 </div>
               )}
               {found.against.length > 0 && (

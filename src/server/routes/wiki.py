@@ -48,4 +48,5 @@ def get_wiki(game: str, load: Loader = Depends(get_loader)) -> WikiPayload:
     build = load(game)
     if build is None:
         raise HTTPException(status_code=404, detail=f"No wiki for {game} yet.")
-    return build().model_copy(update={"hints": hints.read(game)})
+    wiki, ids = build(), {d.name: d.id for d in importlib.import_module(f"src.table.games.{game}").GAME.decks()}
+    return wiki.model_copy(update={"hints": hints.read(game), "decks": [d.model_copy(update={"id": ids.get(d.name)}) for d in wiki.decks]})

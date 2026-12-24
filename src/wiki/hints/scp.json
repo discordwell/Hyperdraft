@@ -1,0 +1,107 @@
+{
+  "play": [
+    "One side guards four cells, the other breaks in. Points come from monsters: the guards need 6, the thieves 9.",
+    "As the guards you draw a card and have four actions. Lay a monster face down in a cell and put doors before it and heat on it. From your next turn on you can lock it up if it has enough heat, and its points are yours. Any other card you lay is a lie. You pay for a door when you close it before the thieves, so keep money for their turn.",
+    "As the thieves you draw a card and have three actions. Play crew who break doors, get cards and money, and break into cells. At a closed door you pay to break it, turn back, or walk on: a shot then burns cards, an alarm adds heat, and a wall lets nobody through. Behind the last door is a monster, which you steal, or a lie, which burns one of your cards and one more for each heat on it. If you must burn a card and have none, you lose.",
+    "The hard part is telling lies from monsters: the thieves see only the heat and how long a card has lain there.",
+    "Many matches last eight to fourteen rounds. Often one last monster decides them."
+  ],
+  "ways": [
+    {
+      "name": "Guards: one cell behind strong doors",
+      "text": "In The Long Corridor, put two or three doors before one cell. Lay a big monster there, heat it and lock it up. The thieves must get past the closed doors every time, but you pay for most only once."
+    },
+    {
+      "name": "Guards: burn all their cards",
+      "text": "In The Black Files, lay hot lies beside your monsters and count the thieves' hand. A lie with 2 heat burns three cards. If they leave it alone, [The Night-Shift Archivist] puts a monster in its place and the heat stays."
+    },
+    {
+      "name": "Guards: many small monsters",
+      "text": "In The Night Shift, lock up three of [The Paperclip Colony]. They are worth 1, 2 and 3 points, which wins the match."
+    },
+    {
+      "name": "Thieves: several cells in one turn",
+      "text": "In The Graves Job, get [Chief Sato] for walls, [Marshal Rane Cross] for shots and [Agent No-Name] for alarms. Then break in two or three times a turn. Each stolen monster brings 3 money for the next door."
+    },
+    {
+      "name": "Thieves: look first, then break in",
+      "text": "In The Serpent's Hand, look at a card with [Serpent-Speaker Ilya] first. If it is a monster, spend the turn on getting it out. If it is a lie, leave it alone."
+    }
+  ],
+  "mistakes": [
+    {
+      "wrong": "Thieves: opening a hot cell with few cards in hand.",
+      "instead": "With two cards in hand, a lie with 2 heat loses you the match. Draw, or open a colder cell."
+    },
+    {
+      "wrong": "Guards: laying a good monster behind doors you cannot pay for.",
+      "instead": "Doors you do not close stop nobody. Add up their prices first."
+    },
+    {
+      "wrong": "Guards: putting heat only on monsters.",
+      "instead": "Then every hot card is worth stealing. Heat a lie now and then."
+    },
+    {
+      "wrong": "Thieves: breaking in first and drawing afterwards.",
+      "instead": "Draw first. Every card in hand is one more that a lie can burn."
+    },
+    {
+      "wrong": "Guards: filling all four cells.",
+      "instead": "You can rarely protect them all. One or two are enough, except in The Black Files."
+    },
+    {
+      "wrong": "Guards: laying a monster that would win the match for the thieves.",
+      "instead": "Lay a smaller one, or have two doors you can pay for before it."
+    },
+    {
+      "wrong": "Thieves: staying out until the whole crew is on the table.",
+      "instead": "Meanwhile the guards lock up monsters. Break in early where there is little heat."
+    },
+    {
+      "wrong": "Guards: paying to close a door before a lie.",
+      "instead": "Leave it open. Thieves who have met no closed door cannot turn back."
+    },
+    {
+      "wrong": "Thieves: ending a turn of break-ins with one or two cards.",
+      "instead": "Keep four against The Night Shift and The Black Files. [The Amnestic Broadcast] can burn three."
+    },
+    {
+      "wrong": "Thieves: forgetting the office.",
+      "instead": "[Chief Sato] breaks its wall for 1 money. You see one random card of the guards' hand and steal it if it is a monster."
+    }
+  ],
+  "against": [
+    {
+      "deck": "The Long Corridor",
+      "text": "Break in before several doors are closed. Their hot cards are usually monsters. Bring two cards for [The Concrete Saint] and 3 money for [The Basement Ocean]."
+    },
+    {
+      "deck": "The Black Files",
+      "text": "About half of what they lay is a lie. Draw up to six cards first, and play [The Counterfeit Oracle] on the hottest cell: then a lie burns nothing."
+    },
+    {
+      "deck": "The Night Shift",
+      "text": "Each break-in puts 1 heat on every other laid card, so go first to the cell you want most. They often hold monsters, so try the office too."
+    },
+    {
+      "deck": "The Second Chance",
+      "text": "[The Rewritten Report] puts a stolen monster back into a cell, face up and with 2 heat. Keep money for the doors and steal it again at once, before they lock it up."
+    },
+    {
+      "deck": "The Graves Job",
+      "text": "Each theft pays for their next door, so lock up the first monster you can. Doors you have already closed hold even against [The Broken Curfew]."
+    },
+    {
+      "deck": "The Red Rite",
+      "text": "Once a turn they may burn two cards to walk through any closed door. Put two or three doors before a monster."
+    },
+    {
+      "deck": "The Wrecking Crew",
+      "text": "The first door they break each turn is gone for good. Lay a cheap door last: it stands outside the others, so they break it first."
+    },
+    {
+      "deck": "The Serpent's Hand",
+      "text": "They can look at a laid card every turn, so few lies fool them for long. Rely on doors you can pay for."
+    }
+  ]
+}
