@@ -229,6 +229,8 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   // The fight one stands in is the one one asks about.
   const fight = fights.find((x) => x.id === chosen) ?? fights.find((x) => x.id === props.lit.fight?.id) ?? fights[0] ?? null;
   const ways = fight === null ? [] : openings(fight), rows: readonly FightRow[] = ways[Math.min(way, ways.length - 1)] ?? (f.alone === undefined ? [] : [{ foe: f.id, ...f.alone }]);
+  // Some moves hang on what the player does, and no table says them.
+  const turned = rows.some((r) => r.regular.turns.length > 0);
   const others = [...new Set(rows.map((r) => r.foe))].filter((id) => id !== f.id).flatMap((id) => entry(w, "e", id) ?? []);
   const twins = rows.filter((r) => r.foe === f.id).length;
   const health = rows.find((r) => r.foe === f.id)?.health ?? f.health;
@@ -282,7 +284,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
       </div>
       <section>
         <div className="wk-trh">
-          <h2>Turn by turn</h2>
+          <h2>{turned ? "Turn by turn" : "How the fight goes"}</h2>
           {fights.length > 1 && (
             <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
               {fights.slice(0, 4).map((x) => (
@@ -302,7 +304,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               ))}
             </div>
           )}
-          <HardSwitch />
+          {turned && <HardSwitch />}
         </div>
         {told !== null && (
           <p className="wk-big">

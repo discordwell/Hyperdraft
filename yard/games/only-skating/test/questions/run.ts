@@ -13,6 +13,7 @@ import { fitOf, heldBy, lineSuits } from "../../mechanics/line/fit.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { act, debtIn, edit, fightOf, nextFight, read } from "../helpers/fight.ts";
+import { hints } from "../../wiki/hints.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, foeHp, foes, hp, lands, legal, lined, rides, start, viewOf, wins } from "../helpers/proof.ts";
 
@@ -125,6 +126,15 @@ export const PROOFS: Proofs = {
       expect(acts).toHaveLength(4);
       expect(acts.map((x) => x.road ?? "a map")).toEqual(["a map", "a map", "a map", ["rest"]]);
       for (const x of acts) expect(makeMap(game, runOf(1), x.act).stops.filter((p) => p.kind === LAST_STOP), `Act ${x.act}`).toHaveLength(1);
+    },
+  },
+  "a-good-deck": {
+    says: "fact",
+    shows: "the four are ways the wiki's own hints tell, by their names, each with cards of the pack",
+    run: (a) => {
+      const told = hints.ways!.filter((w) => a.includes(w.name.toLowerCase().replace("block", "Block")));
+      expect(told).toHaveLength(4);
+      for (const w of told) expect(w.cards!.length, w.name).toBeGreaterThan(2);
     },
   },
   "what-a-shop-costs": {

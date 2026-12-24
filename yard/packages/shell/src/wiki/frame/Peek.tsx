@@ -9,7 +9,7 @@ import type { AnyEntry, FoeEntry, FightRow, Turn, TurnSign } from "../../../../w
 import { bare } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
 import type { LitThing } from "../lit-thing.ts";
-import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, useShut } from "./bits.tsx";
+import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, unsaid, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
 import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
@@ -137,7 +137,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
   switch (x.kind) {
     case "t": {
       const says = x.it.plain ?? bare(x.it.short);
-      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" "));
+      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" ")), besides = now === null ? null : unsaid(now.split("\n")[0]!, [says]);
       return (
         <>
           <h4>
@@ -147,7 +147,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
           <p>
             <Plain text={says} />
           </p>
-          {now !== null && <p className="wk-now">{now.split("\n")[0]}</p>}
+          {besides !== null && <p className="wk-now">{besides}</p>}
         </>
       );
     }

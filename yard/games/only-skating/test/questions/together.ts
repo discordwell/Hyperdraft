@@ -672,6 +672,47 @@ export const PROOFS: Proofs = {
       expect([lineIn(game, rides(later)).trickPoints, lineIn(game, rides(later)).mult]).toEqual([lineIn(game, later).trickPoints, 0]);
     },
   },
+  "lap-and-ride": {
+    says: "no",
+    shows: "a lap triples Slow Grind and gives Let It Ride's as a ride does, they close in once and the next hit is twice that; it is the same turn, with the bar and her Grip as they were, and she lands or rides on after it",
+    run: () => {
+      const s = blockIs(hold(["slow_grind", "let_it_ride", "lap_of_honour", "kickflip"], { foes: 2 }), WALL), up = withGrip(plays(s, ["slow_grind", "let_it_ride"]), 2);
+      const lap = plays(up, ["lap_of_honour"]), rode = rides(up), at = (x: GameState) => lineIn(game, x);
+      expect([pointsOf(lap, "slow_grind"), at(lap).mult, at(lap).closing]).toEqual([pointsOf(rode, "slow_grind"), at(rode).mult, at(rode).closing]);
+      const [near, next] = [up, lap].map((x) => viewOf(x).closing.next) as [number, number];
+      expect(block(up) - block(lap)).toBe(near);
+      expect(next).toBe(2 * near);
+      expect([read(game, lap).enc.turn, at(lap).bar, grip(lap)]).toEqual([read(game, up).enc.turn, at(up).bar, 2]);
+      expect(legal(lap).some((k) => k.startsWith("play:"))).toBe(true);
+      expect(foeHp(lands(lap))[0]!).toBeLessThan(foeHp(lands(up))[0]!);
+      expect(pointsOf(rides(lap), "slow_grind")[0]).toBe(3 * pointsOf(lap, "slow_grind")[0]!);
+    },
+  },
+  "which-closing-in": {
+    says: "fact",
+    shows: "Any Second Now adds the hit the view says is next, before a ride and after each; landed, the hit is the smallest again",
+    run: () => {
+      const adds = (x: GameState): number => viewOf(x).times.parts.find((p) => p.what === "closing")!.adds;
+      const s = blockIs(plays(hold(["any_second_now", "kickflip"]), ["any_second_now"]), WALL);
+      const hits = [s, rides(s), rides(rides(s))].map((x) => { const { next } = viewOf(x).closing; expect(adds(x)).toBe(next); return next; });
+      expect(hits).toEqual([hits[0], 2 * hits[0]!, 4 * hits[0]!]);
+      expect(viewOf(lands(rides(s))).closing.next).toBe(hits[0]);
+    },
+  },
+  "which-are-plain": {
+    says: "fact",
+    shows: "with a 360 up, an Ollie before Back to Basics and one after it are multiplied, and so is it, once however many lie there; landed, an Ollie is damage again",
+    run: () => {
+      const s = plays(hold(["three_sixty", "ollie", "back_to_basics", "back_to_basics", "ollie"]), ["three_sixty", "ollie"]);
+      const split = (x: GameState) => viewOf(x).points;
+      expect(split(s).plain).toBeGreaterThan(0);
+      const up = plays(s, ["back_to_basics"]), more = plays(up, ["ollie"]), twice = plays(more, ["back_to_basics"]);
+      for (const x of [up, more, twice]) expect(split(x)).toEqual({ plain: 0, tricks: cards(x).reduce((n, c) => n + c.points, 0) });
+      expect(timesOf(twice)).toBe(timesOf(s));
+      expect(split(plays(lands(more), ["back_to_basics"])).plain).toBe(0);
+      expect(split(plays(hold(["ollie"]), ["ollie"])).plain).toBeGreaterThan(0);
+    },
+  },
   // ---- the hand, and the gods ---------------------------------------------------------------------------------------------------
   "pocket-and-blindside": {
     says: "no",
