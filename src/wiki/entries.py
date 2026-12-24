@@ -157,10 +157,15 @@ def _signs_in_words(game: str, signs: list[dict], words: list[dict]) -> list[dic
 
 
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
-    """A sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs."""
+    """A sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
+    The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
+    any_number = lambda sign: re.sub(r"\d+", "3", sign)
     by, out = {f"t:{w['id']}": w for w in words}, []
+    to = {name: s for s in reversed(signs) for name in (any_number(s["sign"]), any_number(f"{s['sign']} {s['under']}"))}
     for key, (says, *looks) in LOOKS.get(game, {}).get("signs", {}).items():
-        sign = next(s for s in signs if key in (s["sign"], f"{s['sign']} {s['under']}"))
+        sign = to.get(any_number(key))
+        if not sign:  # `tests/wiki/test_asked.py` says so
+            continue
         if not says:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *(f"what does {look} mean" for look in looks)]
@@ -316,7 +321,8 @@ def entries(wiki: WikiPayload) -> dict:
     }
     at = {f"{k}:{x['id']}": x for k, part in (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages")) for x in out[part]}
     for address, names in LOOKS.get(wiki.game, {}).get("called", {}).items():
-        at[address]["asks"] = [*at[address].get("asks", []), *names]
+        if address in at:
+            at[address]["asks"] = [*at[address].get("asks", []), *names]
     return {**out, "sections": _shelf(out)}
 
 

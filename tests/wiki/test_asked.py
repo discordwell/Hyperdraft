@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from src.server.routes.wiki import entries_text
+from src.wiki.entries import LOOKS
 
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
 ASKED = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((Path(__file__).parent / "asked").glob("*.json"))}
@@ -52,3 +53,11 @@ def test_nine_of_ten_questions_find_their_answer_on_top(game, found):
     assert not set(ASKED[game]) - set(called.values()), "no answer has this question or name any more"
     wrong = [f"{q}: {called[f[0]] if f else 'nothing'}, and not {' or '.join(sorted(right[q]))}" for q, f in zip(right, found[game]) if not f or called[f[0]] not in right[q]]
     assert len(wrong) <= len(right) // 10, "\n".join(wrong)
+
+
+@pytest.mark.parametrize("game", LOOKS)
+def test_what_things_look_like_belongs_to_something_the_wiki_has(game):
+    wiki, looks = json.loads(entries_text(game)), LOOKS[game]
+    told = {x for part in ("asks", "cards", "decks", "words", "pages") for a in wiki[part] for x in (a.get("q", ""), *a.get("asks", []))}
+    assert [key for key, (says, look, *_) in looks["signs"].items() if (f"What does {look} mean?" if says else look) not in told] == [], "no such sign"
+    assert [address for address, names in looks["called"].items() if not {*names} <= told] == [], "no such entry"
