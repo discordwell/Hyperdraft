@@ -9,7 +9,7 @@ import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
-import { type Arm, type Did, NEVER, repays, type State } from "../../fight/types.ts";
+import { type Arm, type Did, GUARDED, NEVER, repays, type State } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn } from "../../fight/words.ts";
 import type { Since } from "../../rules/fight-door.ts";
@@ -35,7 +35,7 @@ const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, s
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
 const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
 /** The acts that an icon says (`look/icons.ts`). */
-const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge" };
+const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge", swells: "swells" };
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
@@ -217,6 +217,7 @@ export const rules: Rules = {
   gripOn: (f, id) => ask(f).gripOn(id),
   // A foe that nothing holds says so with a pull no hands can reach.
   pull: (f, x) => { const p = ask(f).pull(x.id); return p >= NEVER ? null : p; },
+  guarded: (f, x) => ask(f).pull(x.id) >= GUARDED,
   caught: (f, x) => ask(f).caught(x.id),
   reach(f, foe) {
     let known = reached.get(f);
@@ -310,7 +311,7 @@ export const rules: Rules = {
     switch (icon) {
       case "catch": { const grip = rules.gripOn(f, foe.id); return `Grip ${rules.pull(f, foe) ?? ""} catches it.${grip > 0 ? ` Your hands have ${grip} on it.` : ""}`; }
       case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while you hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
-      case "never": { if ((KINDS[foe.kind]?.pull ?? 0) < NEVER && foe.memo?.["blood"] !== undefined) return "Can't be caught until Appeal is."; const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
+      case "never": { if (rules.guarded(f, foe)) return "Can't be caught until Appeal is."; const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
       case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
       case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns you for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
       case "blow": return a === undefined ? "" : /* all of Sentence comes down at once: its number is that of all bays */ foe.acts.some((q) => q.t === "falls") ? fallen(foe.acts.filter((q) => q.t === "shot"), rules.blunt(f, foe, a)) : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : ((many) => (many > 1 ? rained(a.n ?? 0, many, rules.blunt(f, foe, a), a.t === "lob" ? foe.kind : undefined) : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? new Set(foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : []))).size : 0);
