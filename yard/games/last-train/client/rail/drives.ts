@@ -34,7 +34,7 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/mail_engine": [0.38, 0.45],
   "enemy/company_town": [0.43, 0.932],
   "enemy/bessemer": [0.36, 0.77],
-  "enemy/riverboat_queen": [0.45, 0.28],
+  "enemy/riverboat_queen": [0.45, 0.16],
   "enemy/rail_gang": [0.353, 0.282],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],

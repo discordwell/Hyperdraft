@@ -1,7 +1,7 @@
 // How an act's boss goes, each in his own way (beats.tsx has how long the page waits for it). The first comes off the
 // rails: his nose goes down, he ploughs the earth up, his tender runs up on him, his boiler bursts, and his crane, coming
 // on behind, goes over with him. The town on wheels loses its houses from the back to the front and goes down on its nose.
-// The furnace's pot comes off its pins, and its own wagon runs onto it.
+// The furnace's pot comes off its pins, and its own wagon runs onto it. The steamboat's boilers go, and she runs aground.
 // The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
 // face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
 //
@@ -20,6 +20,7 @@ import type { Point } from "./marks.ts";
 import { Pen, out, over, scrap } from "./marks.ts";
 import type { Outlines } from "./outline.ts";
 import type { Going } from "./parts.ts";
+import { GROUNDS } from "./river.ts";
 import { seed } from "./smoke.ts";
 
 type Ease = "in" | "out" | "even";
@@ -81,6 +82,8 @@ type Way = {
   readonly bursts?: readonly Burst[];
   /** The steam that goes on coming out of it. */
   readonly hiss?: Burst;
+  /** Its lit windows, each a round arch by the middle of its sill, that go dark one after another. */
+  readonly lamps?: { readonly on: string; readonly at: readonly Place[]; readonly r: number; readonly from: number; readonly every: number };
   /** When her own train feels it. */
   readonly jolts?: readonly number[];
   /** When it is over and he stands there again. */
@@ -231,6 +234,40 @@ const BESSEMER: Way = {
 };
 
 /**
+ * The Riverboat Queen: her boilers go, her two crowned funnels fold in on each other, her rake drops in the water, and her bow
+ * runs up on the land's end (river.ts `GROUNDS`), where she stays with her lamps going out from the bow to the stern.
+ */
+const QUEEN: Way = {
+  art: "enemy/riverboat_queen",
+  pose: "hit",
+  shape: 2.494,
+  lies: 1500,
+  parts: [
+    {
+      name: "boat",
+      about: [0.9, 0.98],
+      turn: [[0, 0], [70, 0.5], [140, -0.5], [210, 0.4], [420, 0], [500, -1.3, "out"], [700, 0.3], [900, 0], [1040, 6, "out"], [1180, 4, "in"], [1270, 4.9, "out"], [1360, 4.4, "in"]],
+      x: [[420, 0], [900, -0.025, "in"], [1040, -0.03, "out"]],
+      left: GROUNDS.takes,
+    },
+    { name: "rake", on: "boat", cut: px(1691, 678, -5, 181, 226, 181, 226, 260, 164, 264, 170, 287, 298, 418, 278, 434, 126, 300, -5, 306), about: [0.185, 0.663], turn: [[300, 0], [640, -84, "in"], [720, -74, "out"], [800, -80, "in"], [900, -80], [1000, -62, "out"], [1160, -72, "in"]] },
+    { name: "after", on: "boat", cut: px(1691, 678, 1145, 62, 1301, 62, 1301, 162, 1272, 184, 1235, 222, 1210, 264, 1210, 340, 1085, 340, 1088, 302, 1105, 292, 1118, 247, 1132, 237, 1148, 184, 1145, 124), about: [0.679, 0.490], turn: [[450, 0], [530, 6, "out"], [790, -66, "in"], [850, -57, "out"], [930, -62, "in"], [1040, -58, "out"], [1160, -63, "in"]] },
+    { name: "fore", on: "boat", cut: px(1691, 678, 875, 202, 878, 174, 995, 132, 1010, 150, 1015, 224, 1032, 272, 1058, 282, 1065, 341, 940, 341, 940, 306, 955, 291, 932, 252, 908, 232), about: [0.592, 0.490], turn: [[420, 0], [500, -6, "out"], [760, 62, "in"], [820, 53, "out"], [900, 58, "in"], [1040, 54, "out"], [1160, 59, "in"]] },
+    { name: "cards", cut: px(1691, 678, 298, 162, 520, 162, 520, 237, 495, 287, 491, 362, 464, 427, 298, 427), about: [0.241, 0.423], x: [[0, 0], [560, -0.05]], y: [[0, 0], [90, -0.012, "out"], [560, 0.22, "in"]], turn: [[0, 0], [560, -34]], left: [300, 560], until: 640 },
+    { name: "crown", cut: px(1691, 678, 898, 0, 1064, 0, 1064, 74, 932, 134, 885, 147, 885, 240, 829, 240, 829, 206, 841, 147, 878, 147, 898, 87), about: [0.580, 0.099], x: [[0, 0], [620, 0.05]], y: [[0, 0], [150, -0.04, "out"], [640, 0.32, "in"]], turn: [[0, 0], [640, 290]], left: [420, 640], until: 640 },
+    { name: "hat", cut: px(1691, 678, 595, 62, 745, 24, 878, 24, 878, 147, 839, 147, 826, 202, 689, 202, 662, 202, 662, 224, 620, 224, 620, 181, 601, 150), about: [0.433, 0.165], x: [[0, 0], [380, -0.03], [760, 0.01], [1150, -0.03]], y: [[0, 0], [160, -0.035, "out"], [1150, 0.32]], turn: [[0, 0], [380, -16, "out"], [760, 15], [1150, -6]], left: [900, 1300] },
+  ],
+  earth: { on: "boat", at: [0.167, 0.912], from: 890, to: 1480 },
+  bursts: [
+    { on: "boat", at: [0.636, 0.506], t: 420, ms: 460, r: 0.1 },
+    { on: "boat", at: [0.636, 0.331], t: 770, ms: 300, r: 0.06 },
+  ],
+  hiss: { on: "boat", at: [0.636, 0.497], t: 880, ms: 1500, r: 0.028 },
+  lamps: { on: "boat", at: [[0.392, 0.814], [0.474, 0.814], [0.505, 0.641], [0.551, 0.814], [0.622, 0.814], [0.625, 0.641], [0.693, 0.801], [0.738, 0.632], [0.761, 0.796], [0.785, 0.464]], r: 0.0244, from: 960, every: 75 },
+  jolts: [420, 900],
+};
+
+/**
  * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
  * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
  */
@@ -311,7 +348,7 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall or his coming. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [BESSEMER.art]: BESSEMER, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [BESSEMER.art]: BESSEMER, [QUEEN.art]: QUEEN, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 /** Whoever has a way of his own is cut up before it is wanted. */
 const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : [])].filter((w): w is Way => w !== undefined);
@@ -571,6 +608,7 @@ export class Falls {
       this.shadow(u, now, g.rail - u.rail);
       if (u.way === HORSE && now < 330) this.saddle = this.at(u, "horse", [0.62, 0.42]);
       if (u.way === LAST) this.night(g, g.moving ? over(now, DARK.from, DARK.by - DARK.from) : 1);
+      this.lamps(u, now, unit);
       if (!g.moving) continue;
       this.earth(u, now, unit, land);
       for (const b of u.way.bursts ?? []) this.burst(u, b, now, unit);
@@ -612,6 +650,19 @@ export class Falls {
       const small = 1 - over(ms, CLOD.ms * 0.72, CLOD.ms * 0.28);
       const { x, y } = u.clods[i]!;
       this.pen.at(x + Math.cos(turn) * v * ms + land * ms * 0.8, y + fell, a * 6 + ms * 0.009 * (b - 0.5), small).poly(scrap(i, (0.011 + 0.02 * c) * unit), i % 5 === 4 ? DRAW.steel : i % 3 === 0 ? DRAW.muzzle : DRAW.patch, line * 0.8);
+    }
+  }
+
+  /** Its windows that are out. */
+  private lamps(u: Under, now: number, unit: number): void {
+    const l = u.way.lamps;
+    if (l === undefined || now < l.from) return;
+    const r = l.r * unit;
+    const arch = Array.from({ length: 9 }, (_, i) => [-Math.cos((i * Math.PI) / 8), -0.98 * Math.sin((i * Math.PI) / 8)]).flat();
+    for (const [i, place] of l.at.entries()) {
+      if (now < l.from + i * l.every) break;
+      const { x, y } = this.at(u, l.on, place);
+      this.pen.at(x, y, u.sprites.get(l.on)!.rotation, r).poly([...arch, 1, 0.62, -1, 0.62], DRAW.line);
     }
   }
 

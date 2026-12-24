@@ -230,6 +230,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   };
   /** The top deck of the Riverboat Queen's boat, before its funnels. */
   const decked = (s: Standing): Point => ({ x: s.x - 0.02 * s.w, y: s.y - 0.68 * s.h });
+  /** What lies on `who`'s rake tips over onto her own top deck. */
+  const tips = (who: FigureId, starts: number, lands: number): void => {
+    const at = figure(who);
+    if (at === null) return;
+    tipsBack(marks, { n: pot.goes(who, starts, lands), from: () => Pot.rake(figure(who) ?? at, "idle"), to: () => decked(figure(who) ?? at), r: Pot.rake(at, "idle").r, starts, lands });
+  };
   /** Where a shot leaves the train, and where a blow from there meets a foe: on his body, where the shell's star bursts. */
   const muzzle = (id: FigureId): Point => {
     const s = figure(id);
@@ -292,7 +298,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
       if (b.by !== undefined) falls.start(b.who, arts.get(b.who) ?? "", false, t, railNow());
-      if (afloat(arts.get(b.who) ?? "")) river.grounds(t, travel.way);
+      if (afloat(arts.get(b.who) ?? "")) {
+        river.grounds(t, travel.way);
+        // Her last bet goes to nobody.
+        tips(b.who, t, t + 420);
+      }
     } else if (b.beat === "arrive" && b.by !== undefined) thrown.set(b.who, t);
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
@@ -353,9 +363,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       // Her own bet, lost: it goes over off the rake onto her top deck.
       case "pays": {
-        if (at === null) return true;
-        const rake = Pot.rake(at, "idle");
-        tipsBack(marks, { n: pot.goes(who, t, t + dur), from: () => Pot.rake(figure(who) ?? at, "idle"), to: () => decked(figure(who) ?? at), r: rake.r, starts: t, lands: t + dur });
+        tips(who, t, t + dur);
         return true;
       }
       case "bursts":

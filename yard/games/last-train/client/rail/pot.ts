@@ -20,9 +20,9 @@ const MOST = 8;
 const SETS = { ms: 170, high: 2.2, each: 75 } as const;
 /** The rake's flat head by her picture: its middle and its upper side as shares of the painted part, how wide a chip on it is, and how it leans there, radians. */
 const RAKE: Readonly<Record<string, { readonly u: number; readonly v: number; readonly w: number; readonly turn: number }>> = {
-  idle: { u: 0.072, v: 0.47, w: 0.105, turn: 0 },
-  hit: { u: 0.066, v: 0.2, w: 0.105, turn: 0.24 },
-  attack: { u: 0.05, v: 0.72, w: 0.105, turn: -0.95 },
+  idle: { u: 0.074, v: 0.46, w: 0.105, turn: 0 },
+  hit: { u: 0.067, v: 0.35, w: 0.11, turn: -0.25 },
+  attack: { u: 0.05, v: 0.86, w: 0.092, turn: -2.35 },
 };
 
 type Bet = { readonly chips: number; readonly n: number };
