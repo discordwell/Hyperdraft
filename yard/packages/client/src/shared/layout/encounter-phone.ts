@@ -37,7 +37,7 @@ export const PHONE_ENC = {
   slot: { w: 44, h: 48 },
   /**
    * How many slots lie side by side. Where he can spend more, the clip keeps their width, as tall as the hand, and is one
-   * place to let go on: what is spent lies in it as slips of its symbols (`phoneSlipRects`). Regression (a player with a
+   * place to let go on: what is spent lies in it as slips of its symbols (encounter.ts `slipRects`). Regression (a player with a
    * phone, 2026-12-24): Dot's ten slots took the foot of the screen, and the hand was tabs with a number and a symbol.
    */
   slots: 2,
@@ -149,22 +149,6 @@ export function phoneRaisedRects(l: EncounterLayout, tab: Rect, targets: readonl
 export function phoneSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
   const from = right(clip) - n * (slot.w + TAB_GAP);
   return Array.from({ length: n }, (_, i) => rect(from + i * (slot.w + TAB_GAP), clip.y, slot.w, slot.h));
-}
-
-/** How far the slips keep from the clip's edge and from each other, and how many lie under each other. */
-const SLIPS = { edge: 4, gap: 3, rows: 3 } as const;
-
-/**
- * Where what is spent lies in a clip of more places than `PHONE_ENC.slots`: `n` slips under each other, column after column.
- * Up to three places take one, up to six two, and never larger for being few, so that those that lie there stay where they
- * are as the next one comes.
- */
-export function phoneSlipRects(clip: Rect, n: number, limit: number): Rect[] {
-  const columns = Math.max(n, Math.min(limit, 2 * SLIPS.rows)) <= SLIPS.rows ? 1 : n <= 2 * SLIPS.rows ? 2 : 3;
-  const rows = Math.max(SLIPS.rows, Math.ceil(n / columns));
-  const w = (clip.w - 2 * SLIPS.edge - (columns - 1) * SLIPS.gap) / columns;
-  const h = (clip.h - 2 * SLIPS.edge - (rows - 1) * SLIPS.gap) / rows;
-  return Array.from({ length: n }, (_, i) => rect(clip.x + SLIPS.edge + Math.floor(i / rows) * (w + SLIPS.gap), clip.y + SLIPS.edge + (i % rows) * (h + SLIPS.gap), w, h));
 }
 
 export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
@@ -371,7 +355,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     card,
     clip,
     clipSlots,
-    ...(slips ? { slips: true as const } : {}),
+    ...(slips ? { slips: clip } : {}),
     spendSlot: E.slot,
     endTurn,
   };

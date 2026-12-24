@@ -15,7 +15,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, enc, phoneFrame, render, tagsWith } from "./helpers.ts";
+import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 beforeAll(assets);
 
@@ -63,26 +63,28 @@ describe("a phone's hand where he can spend many", () => {
     expect(seen).toEqual(expect.arrayContaining(["deal-dot", ...MORE]));
   });
 
-  it("keeps every card he spends in sight in the clip, no two on each other, and the whole clip a place to let go on until there is none", () => {
-    const { store, m } = told("deal-dot")!;
+  // And (the same day) on a desk each of the ten was 12 px wide.
+  it.each([["a phone", phoneFrame], ["a desk", () => frameAt(1728, 934)], ["a small desk", () => frameAt(1024, 768)]] as const)("on %s keeps every card he spends in sight, no two on each other, in one large place to let go on until there is none", (_, frame) => {
+    const { store } = told("deal-dot")!;
     expect(enc(store).spendLimit).toBe(HAND);
     const can = enc(store).hand.map((c) => c.uid as CardUid).filter((u) => store.spendable().has(u));
     expect(can.length).toBeGreaterThan(7);
     for (const [n, next] of can.entries()) {
-      const now = m();
-      const { clip } = now.layout;
+      const now = encounterModel(store.getSnapshot(), frame(), store.game.content)!;
+      const place = now.layout.slips!;
       const places = placesOf(store, now, next);
       expect(places.has(SLOT), `${n} spent`).toBe(true);
-      for (const [x, y] of [[0.1, 0.1], [0.9, 0.1], [0.5, 0.5], [0.1, 0.9], [0.9, 0.9]] as const) expect(hitTest(now, places, clip.x + clip.w * x, clip.y + clip.h * y, 0)).toMatchObject({ zone: "spend" });
-      expect(Math.min(clip.w, clip.h)).toBeGreaterThanOrEqual(44);
+      for (const [x, y] of [[0.1, 0.1], [0.9, 0.1], [0.5, 0.5], [0.1, 0.9], [0.9, 0.9]] as const) expect(hitTest(now, places, place.x + place.w * x, place.y + place.h * y, 0)).toMatchObject({ zone: "spend" });
+      expect(Math.min(place.w, place.h)).toBeGreaterThanOrEqual(44);
       store.stage(next);
-      const slips = tagsWith(render(store, phoneFrame()), { "data-staged": "true" }).map((t) => {
+      const slips = tagsWith(render(store, frame()), { "data-staged": "true" }).map((t) => {
         const px = (k: string) => Number(new RegExp(`[;"]${k}:(-?[\\d.]+)px`).exec(t)?.[1]);
         return { x: px("left"), y: px("top"), w: px("width"), h: px("height") };
       });
       expect(slips).toHaveLength(n + 1);
       slips.forEach((a, i) => {
-        expect(a.x >= clip.x && a.y >= clip.y && a.x + a.w <= clip.x + clip.w && a.y + a.h <= clip.y + clip.h, `slip ${i} of ${n + 1}`).toBe(true);
+        expect(a.w >= 28 && a.h >= 14, `slip ${i} of ${n + 1} is ${a.w} by ${a.h}`).toBe(true);
+        expect(a.x >= place.x && a.y >= place.y && a.x + a.w <= place.x + place.w && a.y + a.h <= place.y + place.h, `slip ${i} of ${n + 1}`).toBe(true);
         for (const b of slips.slice(i + 1)) expect(overlaps(a, b)).toBe(false);
       });
     }

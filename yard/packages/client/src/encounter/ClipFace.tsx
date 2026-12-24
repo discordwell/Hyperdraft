@@ -27,7 +27,7 @@ type Props = {
 const SLIP = 40;
 
 /**
- * A slip of what is spent, where a phone's clip holds many (layout/encounter-phone.ts): its symbols, and its picture before
+ * A slip of what is spent, where the clip holds many (layout/encounter.ts `slipRects`): its symbols, and its picture before
  * them where it is long enough. A card with no symbol of its own is spent as a wild, and says so.
  */
 function SlipFace(props: Props) {

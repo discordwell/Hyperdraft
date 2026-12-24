@@ -5,8 +5,8 @@
 import { tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
-import { CHIP_H, encounterLayout, STAGE } from "../../src/shared/layout/encounter.ts";
-import { PHONE_ENC, PHONE_PILES, RAISED, phoneRaisedRects, phoneSlipRects, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
+import { CHIP_H, STAGE, encounterLayout, slipRects } from "../../src/shared/layout/encounter.ts";
+import { PHONE_ENC, PHONE_PILES, RAISED, phoneRaisedRects, phoneSlotRects } from "../../src/shared/layout/encounter-phone.ts";
 import type { Frame, Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 
@@ -28,7 +28,7 @@ const undo = (l: EncounterLayout): Rect => ({ x: l.endTurn.x - TAP - 12, y: l.en
 const CROWDS: readonly (readonly number[])[] = [[1], [1, 1], [1.2, 1, 1], [1.5, 1], Array(6).fill(1), Array(9).fill(0.4)];
 
 /** Where a card is let go to be spent: a slot each, or the one clip that holds them as slips. */
-const takes = (l: EncounterLayout): readonly Rect[] => (l.slips === true ? [l.clip] : l.clipSlots);
+const takes = (l: EncounterLayout): readonly Rect[] => (l.slips !== undefined ? [l.clip] : l.clipSlots);
 
 function each(fn: (f: Frame, l: EncounterLayout, c: EncounterCounts) => void): void {
   for (const w of WIDTHS)
@@ -109,7 +109,7 @@ describe("the phone's encounter", () => {
       if (c.spendSlots <= 2) return;
       const at = `${c.hand} cards, ${c.spendSlots} to spend, at ${f.size.w}x${f.size.h}`;
       expect(l.handCards, at).toEqual(encounterLayout(f, { ...c, spendSlots: 2 }).handCards);
-      const slips = phoneSlipRects(l.clip, c.spendSlots, c.spendSlots);
+      const slips = slipRects(l.clip, c.spendSlots, c.spendSlots);
       expect(slips).toHaveLength(c.spendSlots);
       slips.forEach((r, i) => {
         expect(inside(r, f), at).toBe(true);
@@ -145,7 +145,7 @@ describe("the phone's encounter", () => {
       if (f.size.h >= 390) expect(over[0], at).toBeGreaterThanOrEqual(24);
       else expect(over[0], at).toBeGreaterThanOrEqual(0);
       // The slots and END TURN stay a tap tall, on the foot.
-      if (l.slips !== true) expect(l.clip.h, at).toBe(PHONE_ENC.row);
+      if (l.slips === undefined) expect(l.clip.h, at).toBe(PHONE_ENC.row);
     });
   });
 
