@@ -150,7 +150,7 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "A parade of small robots, and drones that climb onto them.",
+    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "Build many small robots that make each other stronger, and attack with all of them at once.",
                "Hum-Swarm Alpha", (
         *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 3, *["Magenta Buzzer"] * 3,
         *["Affection-Bot"] * 2, *["Skitterswarm"] * 3, *["Crowd Marcher"] * 2, *["Joyful Walker"] * 2,

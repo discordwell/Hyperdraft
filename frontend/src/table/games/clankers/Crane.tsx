@@ -14,7 +14,7 @@ import { machineSize, standsAt } from './Floor';
 import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
 import SAID from './said.json';
-import { Hours, Sign } from './signs';
+import { Hours, Sign, says } from './signs';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 
 /** Where what hangs on the hook is wanted: at the pointer, or at a place in the hall. */
@@ -464,7 +464,7 @@ export function Clock({ board, hall }: { board: Clankers; hall: Hall }) {
   const x = across(hall, 'foe', phone ? 62 : 205), y = phone ? 86 : 178;
   return (
     <div className="clk-clock" data-on={left === 0 ? '' : undefined} style={{ left: x * s, top: y * s, fontSize: (phone ? 13 : 27) * s }}
-      aria-label={left > 0 ? `Overtime in ${left} turn${left > 1 ? 's' : ''}` : 'Overtime'} data-say={left > 0 ? SAID.overtime : `Whoever starts the next turn loses ${loss} workshop, and more each time.`}>
+      {...(left > 0 ? says(`Overtime in ${left} turn${left > 1 ? 's' : ''}`, SAID.overtime) : says('Overtime', `Whoever starts the next turn loses ${loss} workshop, and more each time.`))}>
       <Hours n={left > 0 ? left : `-${loss}`} />
       <small>{left > 1 ? 'turns to overtime' : left ? 'turn to overtime' : 'overtime'}</small>
     </div>

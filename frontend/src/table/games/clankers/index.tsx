@@ -72,7 +72,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
-  line: 'Build robots, gun by gun. What you weld on last is shot off first.',
+  line: 'Build robots out of parts and attack with them. Whoever brings the other workshop to 0 wins.',
   theme: {
     '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
     '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-turn': '#ffc928', '--t-turn-foe': '#e8431c', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
