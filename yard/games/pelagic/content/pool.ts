@@ -3,7 +3,7 @@
 
 import type { Cards, Step } from "./pool/form.ts";
 
-export const STEPS_IN: readonly Step[] = [2, 3, 4, 5];
+export const STEPS_IN: readonly Step[] = [2, 3, 4, 5, 6];
 
 /** The cards in the game: the starter's, and those whose step is in. */
 export const sliceCards = (cards: Cards): Cards => Object.fromEntries(Object.entries(cards).filter(([, c]) => c.step === undefined || STEPS_IN.includes(c.step)));

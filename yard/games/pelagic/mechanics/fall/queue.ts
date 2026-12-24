@@ -19,7 +19,7 @@ import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
 import { allMine, borrowing, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
 import { DID, countFight, countTurn } from "./ledger.ts";
-import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
+import type { Aim, Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { namedNow, playAside } from "./play.ts";
 import { fedOnce } from "./run.ts";
@@ -30,7 +30,7 @@ import { lies, spentOf, takeLooks } from "./verbs/card.ts";
 import { lift, sink, sinkKin, sinkRaised, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
-export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
+export type Named = { readonly aim: Aim | null; readonly aims: readonly Aim[]; readonly picked: number };
 export const NOTHING_NAMED: Named = { aim: null, aims: [], picked: 0 };
 
 /**

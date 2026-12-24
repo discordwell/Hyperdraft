@@ -5,7 +5,7 @@
 //   act        act:f4[>e2][:THING.THING…]
 //   ink        ink:c12.c15h…[;in=f3.f4]  a card of no colour is followed by the colour she picks: g, d or h; `in`: whose places the ghosts take that find none free, or `in=least`
 //   stones     stones:glow.heat
-//   THING      f<follower id>, c<card uid>, s<a laid source's card uid>
+//   THING      f<follower id>, c<card uid>, s<a laid source's card uid>, p<a place of the floor, 1 to 6>
 
 import type { Colour, FallAct, How, Thing } from "./types.ts";
 import { COLOURS } from "./types.ts";
@@ -22,8 +22,8 @@ const thingText = (x: Thing): string => `${x.t}${x.id}`;
 const things = (s: string): readonly Thing[] | Refused => {
   const out: Thing[] = [];
   for (const part of s.split(".").filter((x) => x !== "")) {
-    const m = /^([fcs])([1-9]\d*)$/.exec(part);
-    if (m === null) return { refused: `"${part}" names nothing: f and a follower's number, c and a card's, s and a source's` };
+    const m = /^([fcsp])([1-9]\d*)$/.exec(part);
+    if (m === null) return { refused: `"${part}" names nothing: f and a follower's number, c and a card's, s and a source's, p and a place's` };
     if (out.some((x) => x.t === m[1] && x.id === Number(m[2]))) return { refused: `"${part}" is named twice` };
     out.push({ t: m[1] as Thing["t"], id: Number(m[2]) });
   }

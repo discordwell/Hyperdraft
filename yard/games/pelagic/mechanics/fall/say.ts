@@ -60,7 +60,7 @@ const foeSaid = (es: EncSim, uid: number): string => {
   return e === null ? `foe ${uid}` : `${e.cast ?? enemyDef(es.game.content, e.enemy).name} ${uid}`;
 };
 
-const thingSaid = (es: EncSim, s: FallState, x: Thing): string => (x.t === "f" ? followerSaid(es, s, x.id) : cardSaid(es, x.id));
+const thingSaid = (es: EncSim, s: FallState, x: Thing): string => (x.t === "p" ? `place ${x.id}` : x.t === "f" ? followerSaid(es, s, x.id) : cardSaid(es, x.id));
 
 /** "on Whisk 2 and Bosun 1", "with Nip #5": what is named, a follower by "on" and cards by "with"; "" for nothing. */
 function thingsSaid(es: EncSim, s: FallState, things: readonly Thing[]): string {
@@ -104,6 +104,8 @@ function thingTyped(typed: string, at: TypedAt, before: readonly Named[]): Named
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
   const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
+  const place = /^place ([1-9])$/.exec(want);
+  if (place !== null) return thing("p", Number(place[1]));
   const laid = v.sources.find((x) => want === `#${x.card}` || bare(want.replace(/ \([a-z]+\)/, "")) === bare(`${x.name} #${x.card}`));
   if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
@@ -462,6 +464,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} lives through its first strike, and that costs it a breath${n === 0 ? "" : `: ${numberWord(n)} left`}`;
     case FALL_EV.armStays:
       return "its next arm stays up in the ink";
+    case FALL_EV.signs:
+      return `place ${n} is closed, for this fight and the next`;
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:

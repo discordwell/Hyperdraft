@@ -43,11 +43,11 @@ export type Build = "shoal" | "gulp" | "vent" | "rise" | "bones" | "sting" | "in
 
 /**
  * What a card asks before she lets go of it (rules 3): `of` a foe, a kin, one of hers, any creature, a card in the spent
- * pile, a card in her hand, or one of her laid sources; how many at least and at most. `that`: an expression of the
+ * pile, a card in her hand, one of her laid sources, an empty place on her floor, or a card she left at home; how many at least and at most. `that`: an expression of the
  * lines' language with `it` the thing asked about ("cost(it)<cost(me)", "follower(it)"). With `least` 0 the card may be
  * let go with nothing named. Named things are read in the lines as `aim` (the first), `aims` (all) and `picked` (how many).
  */
-export type AskOf = "foe" | "kin" | "mine" | "any" | "spent" | "hand" | "sources";
+export type AskOf = "foe" | "kin" | "mine" | "any" | "spent" | "hand" | "sources" | "place" | "home";
 export type Ask = { readonly of: AskOf; readonly least: number; readonly most: number | "any"; readonly that?: string };
 
 /** A card's face at one tier. `rule`: its lines (mechanics/fall/lines.ts says the language); `text`: the same in words. */
@@ -92,7 +92,8 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 // A foe is never named in `how`: it is core's `target`, as every aimed card's is. A set of foes is never asked.
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
-export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
+/** `p`: one of the six places on her floor, by its number in the order they are taken (client/board/stand.ts `SIX`). */
+export type Thing = { readonly t: "f" | "c" | "s" | "p"; readonly id: number };
 /**
  * `place`: the follower whose place it takes on a full floor, where it must name one. `least`: whoever makes room for one
  * that comes by itself goes, as every play had it before she was asked (2026-12-24): only a play kept from then says so
@@ -269,7 +270,11 @@ export type FallState = {
   inked?: number[];
   /** The cards of hers the Bull Sea Lion has, in the order he took them. They lie in the exhausted pile. */
   loot?: number[];
+  /** The signs that close places of her floor (No Vacancy); absent while none hangs. */
+  signs?: Signs;
 };
+/** `at`: the places closed, in the order they were; the first `old` of them have hung since the fight before. `left`: how many of the six were open as the last was hung. */
+export type Signs = { readonly at: readonly number[]; readonly old: number; readonly left: number };
 
 // ---- the end of the turn: the payload ---------------------------------------------------------------------------------
 
@@ -549,6 +554,8 @@ export type FallRun = {
   readonly halves?: { readonly act: number; readonly held: readonly string[] };
   /** The hunter of the hunt won last went away alive, by its own rule; absent for one that sank. */
   readonly away?: true;
+  /** The places she closed in the fight won last: they stay closed in the next. Absent for none. */
+  readonly shut?: readonly number[];
 };
 
 // ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
@@ -587,6 +594,7 @@ export const FALL_EV = {
   grown: "grown", // a young one is grown; n: its id
   most: "most", // a line has happened LINE_MOST times and does no more this turn, n: LINE_MOST; or a chain was too long and nothing more answers it, n: 0
   becomes: "becomes", // a creature that stands is another now, in size or in kind; n: 0; `was` in own
+  signs: "signs", // a place of hers is closed for this fight and the next; n: which of the six
   given: "given", // she, or a follower, may do more than before, or a strike at her will do less: `gives` in own says what; n: how often
   fused: "fused", // several are one from now on; n: how many bodies it has
   borrows: "borrows", // one that has what the others have (Siphonophore) has more or less of it than before; n: how many keywords

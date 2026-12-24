@@ -6,7 +6,7 @@ import type { Rarity } from "../../../../packages/core/src/index.ts";
 import type { Ask, AskOf, Build, Colour, Face, FallCard, Keyword, KeywordName, ManaCost } from "../../mechanics/types.ts";
 
 /** The part of the work a card came with: content/pool.ts says which parts are in the game. */
-export type Step = 2 | 3 | 4 | 5;
+export type Step = 2 | 3 | 4 | 5 | 6;
 
 export type NamedCard = {
   /**

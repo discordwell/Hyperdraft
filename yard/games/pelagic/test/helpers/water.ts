@@ -55,6 +55,8 @@ export type Given = {
   readonly sources?: readonly string[];
   /** Cards of hers left at home, which are in no fight. */
   readonly home?: readonly string[];
+  /** Places that hang closed since the fight before (No Vacancy), by their numbers. */
+  readonly shut?: readonly number[];
   readonly kin?: readonly string[];
   readonly keepsakes?: readonly string[];
   readonly food?: number;
@@ -83,7 +85,7 @@ const read = (s: string): Printed => {
 const said = (id: string): string => id.replaceAll("_", "-");
 const TOKEN: Readonly<Record<string, readonly [number, number]>> = { fry: [1, 1], pup: [2, 2], ghost: [0, 3] };
 
-/** What is named as a card is let go: followers, sources, and cards of the hand and the spent pile, by key; a foe as `at`. */
+/** What is named as a card is let go: followers, sources, and cards of the hand, the spent pile and those at home, by key, and places as "place 3"; a foe as `at`. */
 export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true; /** The one of hers it is let go on, whose place it takes. */ readonly on?: string };
 
 const isHunter = (e: { readonly enemy: string }): boolean => e.enemy.startsWith("hunter") || e.enemy === HUNTER;
@@ -113,6 +115,7 @@ export class Water {
       const home = Object.keys(run.deck).map(Number).sort((a, b) => a - b).slice(-given.home.length);
       run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), home } };
     }
+    if (given.shut !== undefined) run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), shut: given.shut } };
     this.state = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
     startEncounter({ game: g, state: this.state, log: createLog(false) }, { caseId: caseId(isOwn(hunt) ? HUNT : idOf(hunt)), soured: false, street: null });
     for (const k of given.kin ?? []) {
@@ -205,10 +208,11 @@ export class Water {
     const { piles } = this.es.enc;
     return names
       .map((k) => {
+        if (k.startsWith("place ")) return `p${k.slice(6)}`;
         const { key } = read(k);
         for (const f of this.s.followers) if (f.key === idOf(key) && free(`f${f.id}`)) return `f${f.id}`;
         for (const x of this.s.sources) if (this.es.run.deck[x.card as never] !== undefined && (this.es.run.deck[x.card as never] as { card: string }).card === idOf(key) && free(`s${x.card}`)) return `s${x.card}`;
-        for (const uid of [...piles.hand.map((h) => h.uid as number), ...(piles.discard as unknown as number[])]) if ((this.es.run.deck[uid as never] as { card: string }).card === idOf(key) && free(`c${uid}`)) return `c${uid}`;
+        for (const uid of [...piles.hand.map((h) => h.uid as number), ...(piles.discard as unknown as number[]), ...fallRunOf(this.es.run).home]) if ((this.es.run.deck[uid as never] as { card: string }).card === idOf(key) && free(`c${uid}`)) return `c${uid}`;
         throw new Error(`nothing to name is called ${k}`);
       })
       .join(".");

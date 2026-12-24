@@ -49,6 +49,21 @@ export const NONE: Cards = {
     },
   }),
 
+  "no-vacancy": trick({
+    name: "No Vacancy", rarity: "common", step: 6, builds: ["ink", "shoal"],
+    cost: cost(1),
+    plain: {
+      text: "Close one or more of your empty places for this fight and the next. Draw a card for each.",
+      rule: ["cast: k=shut(); draw(k)"],
+      ask: some("place", 1, "any"),
+    },
+    practised: {
+      text: "Close one or more of your empty places for this fight and the next. Draw a card for each closed so far.",
+      rule: ["cast: k=shut(); draw(closed if k>0 else 0)"],
+      ask: some("place", 1, "any"),
+    },
+  }),
+
   "jet-away": trick({
     name: "Jet Away", rarity: "common", step: 2, builds: ["rise", "ink"],
     cost: cost(1),

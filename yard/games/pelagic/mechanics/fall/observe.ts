@@ -33,6 +33,7 @@ import { countsRead } from "./scales.ts";
 import { deedDone, deedHas, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid, withPlus } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
+import { homeOf } from "./verbs/card.ts";
 import { SAILS } from "./verbs/index.ts";
 import { grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
 import { actWord, costWords, countSaid, numberWord } from "./words.ts";
@@ -70,7 +71,7 @@ export const bodyWord = (b: Body): string => `${b.power}/${b.toughness}`;
 export type CountNow = { readonly says: string; readonly n: number };
 
 /** What may be named one at a time, each by its number: foes by uid, followers by id, cards and laid sources by uid. */
-export type Aims = { readonly foes: readonly number[]; readonly followers: readonly number[]; readonly cards: readonly number[]; readonly sources: readonly number[] };
+export type Aims = { readonly foes: readonly number[]; readonly followers: readonly number[]; readonly cards: readonly number[]; readonly sources: readonly number[]; readonly places: readonly number[] };
 
 /** One of her creatures by itself, a guest or what carries one: who it is and what its own card says. */
 type Creature = {
@@ -286,6 +287,8 @@ export type FallView = {
   /** Places on her floor now, and all it has where no ring closes any (`hunter.own` says whose). */
   readonly floor: number;
   readonly places: number;
+  /** The places her signs close, by their numbers; `old`: how many of them, the first, have hung since the fight before. */
+  readonly closed: { readonly at: readonly number[]; readonly old: number };
   readonly hand: readonly HandView[];
   /** Her laid sources. `rested`: it has nothing to give now. One of two colours gives its mana as a cost takes it, and is unrested till then. */
   readonly sources: readonly { readonly card: number; readonly name: string; readonly colours: readonly Colour[]; readonly rested: boolean }[];
@@ -413,7 +416,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
   };
 }
 
-const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [] };
+const NO_AIMS: Aims = { foes: [], followers: [], cards: [], sources: [], places: [] };
 
 /**
  * What an ask may name now, one at a time, by the module's own refusal of each. `legal` is asked of a foe aimed at, or of
@@ -438,6 +441,10 @@ function aimsOf(es: EncSim, s: FallState, ask: Ask | undefined, legal: (target: 
       return { ...NO_AIMS, cards: one("c", es.enc.piles.hand.map((h) => Number(h.uid))) };
     case "sources":
       return { ...NO_AIMS, sources: one("s", s.sources.map((x) => x.card)) };
+    case "home":
+      return { ...NO_AIMS, cards: one("c", homeOf(es, s)) };
+    case "place":
+      return { ...NO_AIMS, places: one("p", Array.from({ length: fallTuning(es.game).floor }, (_, i) => i + 1)) };
   }
 }
 
@@ -785,6 +792,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     followers,
     floor: floorNow(es, s),
     places: t.floor,
+    closed: { at: s.signs?.at ?? [], old: s.signs?.old ?? 0 },
     hand: es.enc.piles.hand.flatMap((h) => handView(es, s, h.uid) ?? []),
     ...purseOf(es, s),
     laysEach: laysEach(es, s),

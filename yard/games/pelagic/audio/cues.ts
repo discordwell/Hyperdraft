@@ -142,6 +142,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   cloud,
   stones: "stones",
   arm: "arm",
+  signs: "stones",
   aside: "aside",
   grown: "grown",
   sounds: "sounds",

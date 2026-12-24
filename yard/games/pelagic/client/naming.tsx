@@ -25,7 +25,7 @@ import { namesOf } from "./play.ts";
 import { DROP } from "./shape.tsx";
 
 /** What it asks for, over the one that waits. */
-const WHICH: Readonly<Record<AskOf, string>> = { foe: "WHICH FOE?", kin: "WHICH SMALL ONE?", mine: "WHICH FOLLOWER?", any: "WHICH ONE?", spent: "WHICH CARD?", hand: "WHICH CARD?", sources: "WHICH SOURCE?" };
+const WHICH: Readonly<Record<AskOf, string>> = { foe: "WHICH FOE?", kin: "WHICH SMALL ONE?", mine: "WHICH FOLLOWER?", any: "WHICH ONE?", spent: "WHICH CARD?", hand: "WHICH CARD?", sources: "WHICH SOURCE?", home: "WHICH CARD?", place: "WHICH PLACE?" };
 
 /** The card that is up is a follower that has still to be told whom it means. */
 export const waits = (card: CardHeld | null): card is CardHeld => card !== null && card.now.by === "up" && card.view.kind === "follower" && card.view.body !== null && card.view.asks !== null && card.view.places.length === 0 && namesOf(card.view).length > 0 && !card.plays.at.has(DROP.stage);

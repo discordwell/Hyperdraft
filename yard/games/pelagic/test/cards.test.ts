@@ -13,6 +13,9 @@ import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
+import { floorNow } from "../mechanics/fall/own.ts";
+import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { homeOf } from "../mechanics/fall/verbs/card.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
@@ -29,6 +32,9 @@ const leaves = (w: Water, n: number): void => {
 };
 const stung = (is: Readonly<Record<string, number>>) => (w: Water): void => expect(Object.fromEntries(Object.keys(is).map((k) => [k, w.mark(k, "stung")]))).toEqual(is);
 const manaOf = (w: Water): number => w.s.mana.glow + w.s.mana.drift + w.s.mana.heat + w.s.mana.any;
+
+/** Why the first card of her hand cannot be played. */
+const whyNot = (w: Water): string | null => fallCanPlay(w.es, w.s, w.es.enc.piles.hand[0]!.uid);
 
 const HAND = (n: number): string[] => ["nip", "scraps", "grouper", "rockfish", "krill"].slice(0, n).sort();
 
@@ -112,6 +118,23 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["lanternfish+", "grenadier"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["grenadier"] }), { floor: ["lanternfish 2/2"] }],
       [{ floor: ["grenadier"], hand: ["undertow", "lanternfish+"] }, (w) => w.cast("undertow", { name: ["grenadier"] }).cast("lanternfish+"), { floor: ["lanternfish 2/2"] }],
       [{ floor: ["lanternfish+"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["lanternfish"] }).cast("lanternfish+"), { floor: ["lanternfish 2/2"] }],
+    ],
+  },
+  "homesick-eel": {
+    // Act: take a card you left at home to your hand.
+    plain: [
+      [{ floor: ["homesick-eel"], home: ["nip", "wreckfish"] }, (w) => w.act("homesick-eel", { name: ["wreckfish"] }), { hand: ["wreckfish"], paid: 0 }],
+      // It is at home for the fight's end, and nobody can fetch it twice.
+      [{ floor: ["homesick-eel", "homesick-eel"], home: ["nip"] }, (w) => w.act("homesick-eel", { name: ["nip"] }), { hand: ["nip"], also: (w) => expect(() => w.act("homesick-eel", { name: ["nip"] })).toThrow("refused") }],
+      // The card is as it was at home, and is played from the hand as any other.
+      [{ floor: ["homesick-eel"], home: ["wreckfish+"], sources: ["source-glow"] }, (w) => w.act("homesick-eel", { name: ["wreckfish+"] }).cast("wreckfish+"), { floor: ["homesick-eel 1/3", "wreckfish 4/4"], paid: 4, food: 1 }],
+      // Whale Rib's two have come from home already, and are not there to be fetched.
+      [{ floor: ["homesick-eel"], home: ["rockfish", "wreckfish", "nip"], keepsakes: ["whale-rib"] }, (w) => w.act("homesick-eel", { name: ["nip"] }), { hand: ["nip"], also: (w) => expect(homeOf(w.es, w.s)).toEqual([]) }],
+    ],
+    // Act: take a card you left at home to your hand. It costs 1 less for each turn this has stood. (It has stood one turn; then two, at 4 less 2.)
+    practised: [
+      [{ floor: ["homesick-eel+"], home: ["wreckfish"] }, (w) => w.act("homesick-eel+", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 1 }],
+      [{ floor: ["homesick-eel+"], home: ["wreckfish"] }, (w) => w.end().act("homesick-eel+", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 2 }],
     ],
   },
   "little-fry": {
@@ -985,6 +1008,29 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // When you play a trick or ink, its power doubles this turn.
     practised: [[{ floor: ["turncoat-octopus+"], hand: ["scraps", "nip"] }, (w) => w.cast("scraps").ink("nip:g"), { floor: ["turncoat-octopus 4/3"] }]],
+  },
+  "no-vacancy": {
+    // Close one or more of your empty places for this fight and the next. Draw a card for each.
+    plain: [
+      [{ hand: ["no-vacancy"], floor: ["grenadier"] }, (w) => w.cast("no-vacancy", { name: ["place 2", "place 5", "place 6"] }), { hand: HAND(3), paid: 1, also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      // One place is always left open, and one that is taken by somebody cannot be closed.
+      [{ hand: ["no-vacancy"], floor: ["fry", "krill", "rockfish", "grouper", "moray"] }, () => 0, { also: (w) => {
+        expect(() => w.cast("no-vacancy", { name: ["place 1", "place 2"] })).toThrow("refused");
+        w.cast("no-vacancy", { name: ["place 6"] });
+        expect([w.hand, floorNow(w.es, w.s)]).toEqual([HAND(1), 5]);
+      } }],
+      [{ hand: ["no-vacancy"], floor: ["fry", "krill", "rockfish", "grouper", "moray", "grenadier"] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("none of your places is empty") }],
+      [{ hand: ["no-vacancy"], shut: [2, 3, 4, 5, 6] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("your last place stays open") }],
+      // Twice: the second time it finds them closed, closes no others, and draws for none.
+      [{ hand: ["same-again", "no-vacancy"] }, (w) => w.cast("same-again").cast("no-vacancy", { name: ["place 5", "place 6"] }), { hand: HAND(2), also: (w) => expect(floorNow(w.es, w.s)).toBe(4) }],
+    ],
+    // Close one or more of your empty places for this fight and the next. Draw a card for each closed so far.
+    practised: [
+      [{ hand: ["no-vacancy+", "no-vacancy+"] }, (w) => w.cast("no-vacancy+", { name: ["place 5", "place 6"] }).cast("no-vacancy+", { name: ["place 4"] }), { hand: HAND(2 + 3), paid: 2 }],
+      // Those that hang since the fight before count too.
+      [{ hand: ["no-vacancy+"], shut: [4, 6] }, (w) => w.cast("no-vacancy+", { name: ["place 5"] }), { hand: HAND(3), also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      [{ hand: ["same-again", "no-vacancy+"] }, (w) => w.cast("same-again").cast("no-vacancy+", { name: ["place 5", "place 6"] }), { hand: HAND(2) }],
+    ],
   },
   "same-again": {
     // The next trick you play this turn happens twice.
