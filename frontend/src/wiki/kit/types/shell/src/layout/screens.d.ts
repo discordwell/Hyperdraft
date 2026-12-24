@@ -3,6 +3,7 @@ export type { Rect, Size };
 export declare const WIDE: Size;
 export declare const NARROW: Size;
 export declare const WIDEST = 1800;
+export type Fills = boolean | number;
 export declare const MIN_SCALE = 0.6;
 export type Form = "desk" | "phone";
 export type DesignBox = {
@@ -39,9 +40,9 @@ export type Insets = {
     readonly left: number;
 };
 export declare const NO_INSETS: Insets;
-export declare function boxFor(viewport: Size, form?: Form, fills?: boolean): BoxResult;
+export declare function boxFor(viewport: Size, form?: Form, fills?: Fills): BoxResult;
 export declare const DESK_ONLY: readonly Form[];
-export declare function boxOf(viewport: Size, forms: readonly Form[], insets?: Insets, fills?: boolean, bleeds?: boolean): BoxResult;
+export declare function boxOf(viewport: Size, forms: readonly Form[], insets?: Insets, fills?: Fills, bleeds?: boolean): BoxResult;
 export declare function smallestFor(forms: readonly Form[]): Size;
 export declare function between(narrow: Rect, wide: Rect, f: DesignBox): Rect;
 export declare const rect: (x: number, y: number, w: number, h: number) => Rect;

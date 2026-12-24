@@ -191,6 +191,11 @@ export type MapFacts = {
     readonly at: string | null;
     readonly next?: readonly string[];
     readonly shut?: readonly MapShut[];
+    readonly bosses?: readonly {
+        readonly act: number;
+        readonly case: string;
+        readonly name: string;
+    }[];
 };
 export type MapShut = {
     readonly from: string;
@@ -206,6 +211,7 @@ export type MapStopFacts = {
     readonly col?: number;
     readonly been?: "taken" | "passed";
     readonly name?: string;
+    readonly case?: string;
     readonly says?: string;
     readonly pays?: {
         readonly gold: number;

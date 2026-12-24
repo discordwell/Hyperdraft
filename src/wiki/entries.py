@@ -236,6 +236,8 @@ def _shelf(e: dict) -> dict:
     for section, pictures in first.items():
         if pic := next((p for p in pictures if {"pic": p} not in out.values()), None):
             out[section] = {"pic": pic}
+    if "hints" in out:
+        out["hints"]["line"] = "Ways to win, and mistakes that are easy to make."
     return out
 
 

@@ -31,7 +31,9 @@
 .wk-root .gw-stats { display: flex; flex-wrap: wrap; gap: 0 calc(10 * var(--u)); }
 
 .gw-sign { display: inline-flex; align-items: center; font-size: 24px; line-height: 1; }
-/* A step's card is as high as its panel, whatever the game's cards are. */
+/* A step's card is as high as its panel, whatever the game's cards are; no sentence can be read on one that small. */
+.wk-root .wk-ph .gw-plate :is(p, .gw-uses) { display: none; }
+.wk-root .wk-ph .gw-plate h5 { font-size: 14px; }
 .wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
 .wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
 
