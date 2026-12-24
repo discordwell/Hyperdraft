@@ -6,7 +6,7 @@ import { Piece, blue, chalk, coat, cream, emerald, ink, lilac, navy, plum, pool,
 // front to the right (toward what he acts on) and its face to us; a thing he wears is drawn on his head's own middle.
 // Big and plain on purpose: at 1728 by 934 a unit is under four pixels, and he is running.
 
-const gold = coat(0xf2b632, .5, .16), red = coat(0xe23b3b, 0, .16), lemon = coat(0xffdf4d, 0, .2), wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), umber = coat(0x8d6238, 0, .02), news = coat(0xfff6df, 0, .3);
+const gold = coat(0xf2b632, .5, .16), red = coat(0xe23b3b, 0, .16), lemon = coat(0xffdf4d, 0, .2), wood = coat(0xb9814f, 0, .06), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), umber = coat(0x8d6238, 0, .02), news = coat(0xfff6df, 0, .3);
 const black = coat(0x1b2233, .2, .04), glow = coat(0xfff3bf, 0, 1), flame = coat(0x8fd8ff, 0, 1), lit = coat(0xff4a4a, 0, .9), leaf = coat(0x59b85c, 0, .1), orange = coat(0xf38a2e, 0, .2), pale = coat(0xf4f6fb, 0, .3);
 
 const { PI, sin, cos } = Math;
@@ -189,6 +189,13 @@ const BUILDS = {
 
   // ---- the dark, and what is left of the house
   cord: (p) => { p.cord(cream, 1.6, [0, 0, 0], [0, 40, 0], [1, 92, 0]); p.ball(wood, 0, -4, 0, 5.4, 8, 5.4); p.ball(gold, 0, 5, 0, 3); },
+  /** Rope with somebody at the other end: taut in front of him, its own end loose behind. */
+  rope: (p) => {
+    p.cord(hemp, 2.8, [-30, -30, 0], [-19, -9, 2], [0, 0, 2]); p.cord(hemp, 2.8, [0, 0, 2], [46, -4, 2], [96, 3, 2]);
+    for (let k = 0; k < 22; k++) { const u = (k + .5) / 22, y = 3 * u - 11 * u * (1 - u); p.cord(umber, .8, [u * 96 - 2, y - 2.3, 3.4], [u * 96, y, 4.8], [u * 96 + 2, y + 2.3, 3.4]); }
+    for (const k of [-1, 0, 1]) p.cord(hemp, 1.1, [-30, -30, 0], [-32 + k * 2, -34, 0], [-32 + k * 5, -39, 0]);
+    p.ball(red, 60, -2, 2, 5); p.box(red, 60, -12, 3, 7.5, 17, 2, .1);
+  },
   bulb: (p) => { p.cord(black, 1.3, [0, 16, 0], [1, 50, 0], [0, 88, 0]); post(p, black, 0, 8, 0, 5, 4, 10); p.ball(glow, 0, 0, 0, 10.5, 12, 10.5); },
   /** A chart on a board, held by its left edge: three columns, each higher than the last, and an arrow up over them. */
   chart: (p) => {

@@ -2,12 +2,12 @@
 // what he does it to, cut close on both; or it is staged, from a place of its own (staged.ts). One row a card, there or here. No three here.
 //
 // The ground says what kind of card it is before a word is read: a scare is hot, a card for the cage is by day, a calm is a
-// night, a card for the audience is a stage. The thing is the hall moth, the first he meets, so that no picture gives a later
+// night, a card for the audience is a stage; the hall is a scare nobody hears (2026-12-24, as ordered: "a blue corridor"). The thing is the hall moth, the first he meets, so that no picture gives a later
 // one away.
 
 import { STAGED, type Staged } from "./staged.ts";
 
-export type Kind = "scare" | "dread" | "bars" | "calm" | "block" | "crowd" | "gift" | "desk";
+export type Kind = "scare" | "hall" | "dread" | "bars" | "calm" | "block" | "crowd" | "gift" | "desk";
 
 /** A place in the picture: across from the side his back is on to the side he faces, and down from the top, each 0 to 1. */
 export type Spot = readonly [across: number, down: number];
@@ -76,7 +76,7 @@ export const BY_TOP: readonly string[] = [
   "cold_spot", "mixed_company", "monster_vents", "bargain_bin", "plus_one", "carry_set", "lean_on_it", "bars_house",
   "go_viral", "surprise", "front_row", "speaker_stack", "hype_man", "put_up_bars", "creepy_mask", "lights_out", "shout_out",
   "wait_for_it", "reaction_shot", "double_up", "last_to_leave", "over_shoulder", "ghost_story", "house", "like_sub",
-  "megaphone", "final_round", "previously_on",
+  "megaphone", "final_round", "previously_on", "got_your_nose", "tug_of_war", "switcheroo",
 ];
 export const BY_FOOT: readonly string[] = [
   "duck", "under_bed", "under_covers", "ringing_ears", "lights_low", "bring_friend", "nightmare_fuel", "warehouse",
@@ -92,7 +92,7 @@ export const ACROSS: Readonly<Record<string, number>> = {
   duck: 0.44, hello: 0.54, dont_flinch: 0.34, encore: 0.56, found_you: 0.38, brace: 0.6, bet_cant: 0.56, there_there: 0.58,
   louder: 0.46, slam: 0.44, not_you: 0.55, help_me_out: 0.42, knitted: 0.46, double_feature: 0.36, turn_it_up: 0.58,
   plus_one: 0.46, jumble_sale: 0.46, dinner_gong: 0.6, boo: 0.58, domino: 0.55, lean_on_it: 0.44, going_live: 0.54,
-  air_horn: 0.42, musical_chairs: 0.4, previously_on: 0.68, cut_to_black: 0.55, short_circuit: 0.36, across_hall: 0.76, carry_set: 0.42, front_row: 0.34,
+  air_horn: 0.42, musical_chairs: 0.4, previously_on: 0.68, cut_to_black: 0.55, short_circuit: 0.36, across_hall: 0.76, carry_set: 0.42, front_row: 0.34, got_your_nose: 0.38,
 };
 
 /** A shot taken from a place of its own. */
