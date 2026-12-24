@@ -35,6 +35,8 @@ export function useGoods(page: { readonly current: HTMLElement | null }, visit: 
     const press = (): void => ways.forEach((w) => w.finish());
     const over = (): void => {
       delete el.dataset["laying"];
+      // How much lies below its foot can be read now (shared/ui/ScrollMore.tsx).
+      el.dispatchEvent(new Event("scroll"));
       window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("keydown", press, true);
     };
