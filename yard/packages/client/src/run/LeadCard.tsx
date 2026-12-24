@@ -15,8 +15,8 @@
 
 import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
-import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
-import { behindLine, joinedLine, whoItIsAbout } from "@yard/core";
+import type { ActNo, CaseId, Content, FlagId, Game, JobView, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
+import { behindLine, joinedLine, payText, whoItIsAbout } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -462,6 +462,15 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
   );
 }
 
+const HARD_CASE = "Harder than the others, and it pays a relic as well.";
+
+/** What a kind of lead does: its own line, else what its ways of ending pay, else what a hard case is. */
+export function jobSays(game: Game, l: LeadView, job: JobView): string {
+  if (job.says !== "") return job.says;
+  const ways = l.pays.filter((p) => p.says !== undefined);
+  return ways.length > 0 ? ways.map((p) => `${p.says}: ${payText(game, p)}.`).join(" ") : l.redPencil ? HARD_CASE : "";
+}
+
 export function LeadCard(props: LeadCardProps) {
   const l = props.lead;
   const obs = props.obs;
@@ -476,7 +485,7 @@ export function LeadCard(props: LeadCardProps) {
   const says = words.says.join(" ");
   const [cut, setCut] = useState(false);
   const whole = useTip({ title: l.title, line: says, story: true, page: "t:lead" }, { focusable: cut });
-  const hard = useTip({ page: "t:elite", title: "Hard case", line: "Harder than the others, and it pays a relic as well." }, { focusable: false });
+  const hard = useTip({ page: "t:elite", title: "Hard case", line: HARD_CASE }, { focusable: false });
   // Its FOLLOW, or one under each route, where following it is legal now (none on a forced day's other leads).
   const go = !props.follow
     ? []
@@ -516,7 +525,7 @@ export function LeadCard(props: LeadCardProps) {
             )}
             {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
-            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} tips />}
+            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} says={jobSays(game, l, l.job)} />}
           </span>
           <span {...(l.redPencil ? hard : {})} className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}

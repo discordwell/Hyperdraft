@@ -152,6 +152,24 @@ function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; 
   );
 }
 
+/** What stands on the door and brings no lead: what it is, for whoever holds it to ask. */
+const ON_THE_DOOR: Partial<Readonly<Record<OfficeProp, { readonly title: string; readonly line: string }>>> = {
+  chalk_cage: { title: "A birdcage in chalk", line: "The Ragman's men have the girl you're looking for." },
+  landing_lamp: { title: "A lamp on the landing", line: "One of the League's. Nobody saw who brought it." },
+};
+
+/**
+ * One of them, inside whatever press the door is today, which a tap on it still is. Regression (a stranger, 2026-12-24):
+ * the cage was held and tapped, and both times answered for the man at the door.
+ */
+function OnTheDoor(props: { readonly id: OfficeProp; readonly at: Rect; readonly door: Rect }) {
+  const { title, line } = ON_THE_DOOR[props.id]!;
+  const tip = useTip({ page: null, title, line, only: null }, { focusable: false });
+  const { at } = props;
+  const [w, h] = [Math.max(at.w, 44), Math.max(at.h, 44)];
+  return <span {...tip} data-on-door={props.id} role="img" aria-label={title} style={{ position: "absolute", left: at.x + (at.w - w) / 2 - props.door.x, top: at.y + (at.h - h) / 2 - props.door.y, width: w, height: h }} />;
+}
+
 /** The office picture's box in the design box: the whole painting, or on a wide window from wall to wall, the chair's back cut (`placeRect`). */
 export const officeRect = (frame: Frame): Rect => placeRect(frame, 1440, 900);
 
@@ -614,6 +632,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     return [{ r, lead: a.lead, title: lead.title }];
   });
   const arrivalsAt = isPhone(props.frame) ? fingerRects(arrivals.map((h) => h.r), pic) : arrivals.map((h) => h.r);
+  const doorAt = thingRect(pic, "door");
+  const onTheDoor = today.props.flatMap((id) => {
+    const at = ON_THE_DOOR[id] === undefined ? null : propRect(layout, pic, id);
+    return at === null ? [] : [<OnTheDoor key={id} id={id} at={at} door={doorAt} />];
+  });
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
@@ -670,11 +693,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
             <span className="hot-label" style={{ opacity: 1 }}>
               {wayLabel(way)}
             </span>
+            {onTheDoor}
           </WayPress>
         ) : (
-          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" says="To the map, and today's leads on it." out onClick={() => store.goHub({ at: "map" })} />
+          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" says="To the map, and today's leads on it." out onClick={() => store.goHub({ at: "map" })}>{onTheDoor}</Hot>
         )}
-        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
+        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))}>{his && onTheDoor}</DoorFace>}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         {/* Under it hang the cards of those who owe him one, where its label would stand. */}
         <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} says="What each day of the act has brought, and what is still to come." onClick={() => setCalendar(!calendar)}>

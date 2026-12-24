@@ -2,6 +2,7 @@
 // door's pane with a paper tag under him: what he has, small, and his price, so it is wanted before anything is pressed. A press opens what he has, large, with the press that
 // buys it; he is there till the day is done, and nothing waits on him.
 
+import type { ReactNode } from "react";
 import { useLayoutEffect } from "react";
 import type { DoorView } from "@yard/core";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
@@ -52,10 +53,14 @@ function useOffer(door: DoorView, gold: number) {
 }
 
 /** Himself behind the glass, or the whole door with him where nothing else is behind it: a press on him is a press on his tag. */
-export function DoorFace(props: { readonly door: DoorView; readonly at: Rect; readonly gold: number; readonly onOpen: () => void }) {
+export function DoorFace(props: { readonly door: DoorView; readonly at: Rect; readonly gold: number; readonly onOpen: () => void; readonly children?: ReactNode }) {
   const tip = useOffer(props.door, props.gold);
   const { x, y, w, h } = props.at;
-  return <button type="button" {...tip} className="hot" data-control="door-face" aria-label={`${props.door.name}, at the door`} style={{ left: x, top: y, width: w, height: h }} onClick={props.onOpen} />;
+  return (
+    <button type="button" {...tip} className="hot" data-control="door-face" aria-label={`${props.door.name}, at the door`} style={{ left: x, top: y, width: w, height: h }} onClick={props.onOpen}>
+      {props.children}
+    </button>
+  );
 }
 
 export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; readonly gold: number; readonly act: number; readonly onOpen: () => void }) {

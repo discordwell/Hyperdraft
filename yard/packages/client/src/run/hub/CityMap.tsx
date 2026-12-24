@@ -30,7 +30,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, OpenDays, SOURED, daysOf, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, OpenDays, SOURED, daysOf, jobSays, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -75,18 +75,19 @@ export function TipMark(props: { readonly size: number }) {
 const CaseHint = (props: { readonly sym: LeadView["hints"][number]; readonly tone?: "paper" }) => <Fact sym={props.sym} size={14} tone={props.tone ?? "ink"} focusable={false} tip={{ title: `Hint: ${props.sym}`, line: "The symbol its case asks for most." }} />;
 
 /** The kind of lead under its pin's marks, and what that changes under the pointer. */
-function PinJob(props: { readonly job: JobView }) {
-  const { name, says } = props.job;
-  const tip = useTip({ page: "t:lead", title: name, line: says }, { focusable: false });
+function PinJob(props: { readonly lead: LeadView; readonly job: JobView }) {
+  const { game } = useStore();
+  const { name, id } = props.job;
+  const tip = useTip({ page: "t:lead", title: name, line: jobSays(game, props.lead, props.job) }, { focusable: false });
   return (
-    <span {...(says === "" ? {} : tip)} className="pin-job" data-pin-job={props.job.id}>
+    <span {...tip} className="pin-job" data-pin-job={id}>
       {name}
     </span>
   );
 }
 
 /** The pin's small tag: the hint, its last day, the hot tip, the pay, what going cold does (§3.3), as symbols, each with its words under the pointer. */
-function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
+function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number; readonly who: string | null }) {
   const l = props.lead;
   const pay = l.pays[0];
   // A walk-in is a case like any other and says nothing, here as on its card.
@@ -105,7 +106,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
         {l.goesCold.cold === "consequence" && <Fact sym="consequence" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
       </span>
-      {job !== null && <PinJob job={job} />}
+      {job !== null ? <PinJob lead={l} job={job} /> : props.who !== null && <span className="pin-job" data-pin-who="true">{props.who}</span>}
     </span>
   );
 }
@@ -115,7 +116,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
  * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
  * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
  */
-function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; /** It is the day's one way on. */ readonly way: boolean; /** Which of the pins from the west it is, from 0. */ readonly nth: number; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; /** It is the day's one way on. */ readonly way: boolean; /** Whom it leads to, where his face stood over the act's days till this lead came. */ readonly who: string | null; /** Which of the pins from the west it is, from 0. */ readonly nth: number; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead);
@@ -157,7 +158,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
           <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />
         </span>
       )}
-      <PinTag lead={l} day={props.day} act={props.act} />
+      <PinTag lead={l} day={props.day} act={props.act} who={props.who} />
     </button>
   );
 }
@@ -214,7 +215,9 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
  * The two the act is about, over their days on the strip from its first morning: who comes on day 4 and who waits on day
  * 12 (core observe.ts `AheadView.people`), a face and its name each; the case's name is in the tip, since "The Eleventh Day of
  * the Dance" over a row of days was read as one of them. A run is dealt them, so two runs of an act differ here
- * first. Each goes once it stands on the map itself: the midpoint's lead as a pin, the boss on his day (DayPlace).
+ * first. Each goes once it stands on the map itself: the midpoint's lead as a pin, with his name on its tag, the boss on
+ * his day (DayPlace). Regression (a stranger, 2026-12-24): the pin has the face of whoever brought the lead, so Major
+ * Farrell's plate was gone one morning and nothing said where to.
  */
 function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; /** How far the strip's end is from the screen's. */ readonly from: number; readonly phone: boolean }) {
   if (props.ahead === undefined) return null;
@@ -339,6 +342,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
   const pic = mapRect(props.frame);
   const town = harrow();
   const pins = pinsOf(board, content, town);
+  const came = board.ahead?.people.midpoint;
   const city = noirCity.acts[act];
   const office = town.buildings.office;
   // A day with one way on has nothing to choose, and the map says so: the way on stands at its own place, lit, and what
@@ -455,6 +459,7 @@ export function CityMap(props: { readonly frame: Frame; readonly over?: Looked }
         <PinButton
           key={`${p.lead.lead}:${p.route ?? 0}`}
           pin={p}
+          who={came !== undefined && came !== null && came.day <= board.ahead!.day && came.case === p.caseId ? (came.who?.name ?? null) : null}
           at={at[i]!}
           nth={at.filter((o) => o.x < at[i]!.x).length}
           day={obs.run.day}
