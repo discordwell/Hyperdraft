@@ -9,15 +9,15 @@ import type { Bar, Kind, LineState, SpotDid } from "../types.ts";
 import { KINDS, LINE } from "../types.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
-import { KIND_WORD, numberWord } from "./say.ts";
+import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
+import { GOLDER } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
 /** Whom an end of the turn leaves standing, of one kind, left to right. */
-const leftOf = (es: EncSim, k: FoeKey, end: SpotEnd): number[] => kindOf(es, k).filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
-const NTH = ["", "first", "second", "third"] as const;
+const leftOf = (es: EncSim, k: FoeKey, end: SpotEnd): number[] => kindOf(es, k).filter((uid) => !leavesDown(end, uid));
 const NONE: Bar = { spin: 0, grind: 0, hands: 0, flip: 0 };
 
 /** The kind there is most of, the first of the kinds where two are level; null where there is none. */
@@ -35,9 +35,6 @@ const climbed = (now: SpotAt["now"], n: number, deals: number): void => void ((n
 
 /** The pram, where there is an energy left to kick it with and a Wright to run after it. */
 const kicked = (es: EncSim, him: number | undefined): SpotDid | null => (es.enc.player.energy < 1 || him === undefined ? null : { n: 1, foe: him, later: true, says: "The front Wright runs after the pram." });
-
-/** What a Fix is worth on a card that is Fixed already, in points for good. */
-const GOLDER = 4;
 
 /** A bell on whoever stands under it, the tram on all of them, a stopper on the one in front. */
 const BELL = { hard: 18, regular: 12 } as const;
@@ -76,15 +73,21 @@ const under = (es: EncSim, n: number): number | null => theirs(es).find((uid) =>
 /** The last trick she has played this turn that is hers to keep. */
 const hers = (es: EncSim, uid: number): boolean => es.run.deck[uid as CardUid]?.lifetime === "run";
 
+/** How many tricks her line has, the kind it starts with, and whether it ends with the same: of a first trick of two kinds the one the last has too. */
+const onAndOff = (s: LineState | undefined): { readonly n: number; readonly on: Kind | undefined; readonly same: boolean } => {
+  const tricks = s === undefined ? [] : tricksOf(s), first = KINDS.filter((k) => (tricks[0]?.put[k] ?? 0) > 0), both = first.find((k) => tricks.at(-1)!.put[k] > 0);
+  return { n: tricks.length, on: both ?? first[0], same: both !== undefined };
+};
+
 export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-boots": {
-    says: "Ride on, and the back two fall down the stairs: neither hits you that turn.",
+    says: "On your first ride the back two fall down the stairs and don't hit you.",
     rule: "Once, while two or more of them stand: ride on, and everybody behind the front one falls down the stairs and loses the move he shows. The front one still hits you, and they still close in.",
-    more: "It works once, while two or more of them stand. The front one still hits you, and they still close in.",
+    more: "It works once, while two or more of them stand: they lose the move they show. The front one still hits you, and they still close in.",
     passes: "He doesn't fall down the stairs: he hits you when you ride on.",
     name: "Down the stairs",
     thing: "helmets",
-    sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [SPARES]),
+    sign: (_, at) => figure(at === null ? 2 : null, [SPARES]),
     pays: [],
     allFight: true,
     does: ({ es }, end) => {
@@ -92,8 +95,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       return end.t === "ride" && n > 0 ? { n, says: n === 1 ? "The back one falls down the stairs." : `The back ${numberWord(n)} fall down the stairs.` } : null;
     },
     did: ({ es }) => theirs(es).slice(1).forEach((uid) => waits(es, uid)),
-    gone: ({ es, now }) => {
-      if (theirs(es).length < 2) now.state = "gone";
+    gone: (at) => {
+      if (theirs(at.es).length < 2) lost(at);
     },
   },
   "a1-first-shrine": {
@@ -102,7 +105,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "It's the front Wright, and he loses the move he shows. He brings the pram back up, so it works every turn.",
     name: "Kick the pram",
     thing: "pram",
-    sign: (_, at) => figure(at === null || kicked(at.es, kindOf(at.es, "wright")[0]) !== null ? 1 : 0, [SPARES]),
+    sign: (_, at) => figure(at === null ? 1 : null, [SPARES]),
     pays: [],
     allFight: true,
     again: true,
@@ -119,6 +122,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => (at !== null && second(at) ? figure(null, [SPARES], { awake: true }) : figure(1, [SPARES])),
     pays: [],
     place: true,
+    stills: ["sister"],
     turnStarts: (at) => {
       if (!second(at)) return;
       moved(at.es, 1, 1, () => "The bell rings, and the Sisters kneel.", undefined, "bell");
@@ -134,7 +138,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "doors",
     sign: (h, at) => {
       const men = at === null ? 2 : kindOf(at.es, "trooper").length;
-      return figure(men, [OVER, { does: "gate", n: `\u2212${men * gateOf(h)}` }]);
+      return figure(at === null ? men : null, [OVER, wordsOnly({ does: "gate", n: `\u2212${men * gateOf(h)}` })]);
     },
     pays: [{ pays: "here", says: "health off whoever waits at the gate" }],
     allFight: true,
@@ -146,16 +150,17 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       mark(s, "home", did.n);
       walkOff(es);
     },
-    gone: ({ es, now }, uid) => {
+    gone: (at, uid) => {
+      const { es } = at;
       const men = kindOf(es, "trooper").filter((x) => x !== uid).length;
-      if (men === 0) now.state = "gone";
+      if (men === 0) lost(at);
       return kindOf(es, "sergeant").some((x) => x !== uid) ? null : homes(men, isHard(es));
     },
   },
   "a1-pilgrims": {
-    says: "Land a line with exactly one trick in it. Plain cards don't count.",
+    says: "While both stand, land exactly one trick. Plain cards don't count.",
     rule: "Once, while both of them stand: land a line with exactly one trick in it, and as many plain cards as you like.",
-    more: "Do it once, while both of them stand, with as many plain cards as you like.",
+    more: "It pays once, and as many plain cards as you like may be in the line.",
     name: "The whole stair",
     thing: "steps",
     sign: () => figure("=1"),
@@ -189,27 +194,36 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     worth: ({ now }) => (now.n / FLIGHTS) * 0.6,
   },
   "a1-hung": {
-    says: "Land three tricks or more that start and end with the same kind.",
+    says: "While both stand, land three tricks or more, first and last the same kind.",
     rule: "Once, while both of them stand: land a line of three tricks or more, the first and the last of the same kind. Plain cards don't count.",
-    more: "Do it once, while both of them stand. Plain cards don't count.",
+    more: "It pays once, and nothing any more when one of them has fallen. Plain cards don't count.",
     name: "Same on, same off",
     thing: "wheels",
-    sign: (_, at) => figure(`${at === null ? 0 : Math.min(tricksOf(at.s).length, 3)}/3`),
+    // With the kind it has to end with, and not full while it ends with another. Regression (played by thumb, 2026-12-24): it
+    // said 3/3 beside 25 coin for a line that began with a spin and ended with a hand trick, and the landing paid nothing.
+    sign: (_, at) => {
+      const { n, on, same } = onAndOff(at?.s);
+      return figure(`${n >= 3 && !same ? 2 : Math.min(n, 3)}/3`, [], { ...(on === undefined ? {} : { kind: on }), bad: n >= 3 && !same });
+    },
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => {
-      const tricks = tricksOf(s);
-      if (end.t === "ride" || tricks.length < 3) return null;
-      const k = KINDS.find((x) => tricks[0]!.put[x] > 0 && tricks.at(-1)!.put[x] > 0);
-      return k === undefined ? null : { n: tricks.length, says: `On with a ${KIND_WORD[k].one}, off with a ${KIND_WORD[k].one}.` };
+      const { n, on, same } = onAndOff(s);
+      return end.t === "ride" || n < 3 || !same ? null : { n, says: `On with a ${KIND_WORD[on!].one}, off with a ${KIND_WORD[on!].one}.` };
+    },
+    note: ({ s }) => {
+      const { n, on, same } = onAndOff(s);
+      if (on === undefined || (n >= 3 && same)) return null;
+      const says = `it starts with a ${KIND_WORD[on].one}, so it has to end with one`;
+      return n < 3 ? says : bad(says);
     },
   },
   "a1-rite": {
-    says: "The front Wright takes your last trick. Let him stand a turn: it's Fixed.",
+    says: "The front Wright takes your last trick. Leave him up a turn: it's Fixed.",
     rule: "At the end of a turn the front Wright takes the last trick you played. If he is still up at the end of the next, he does nothing else that turn, and the card is Fixed for good (or 4 points better, if it was already). You have it back when he falls. The other Wright takes nothing.",
     more: "Fixed already, it gets 4 points better instead. Fell him sooner and you just have it back.",
     name: "Let him bless it",
     thing: "wheel",
-    sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [{ does: "keeps" }])),
+    sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [wordsOnly({ does: "keeps" })])),
     pays: [{ pays: "fix" }],
     allFight: true,
     opens: ({ es, now }) => void (now.n = kindOf(es, "wright")[0] ?? 0),
@@ -220,7 +234,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const last = tricksOf(s).at(-1);
       if (now.on.length < 2 && last !== undefined && hers(es, last.uid)) now.on = [last.uid];
     },
-    does: (at, end) => blesses(at, leftOf(at.es, "wright", end)),
+    // He lets go of it as he falls, and has none of it when he is up again.
+    does: (at, end) => (end.t !== "ride" && end.landing.fells.includes(at.now.n) ? null : blesses(at, kindOf(at.es, "wright"))),
     turnEnds: (at) => blesses(at, kindOf(at.es, "wright")),
     did: ({ es, s, now }, _, did) => {
       const uid = now.on[0]! as CardUid;
@@ -238,8 +253,8 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
     // Neither of them helps himself to a trick here: the front one asks for hers, and the other only hits.
     shows: (_, __, picked) => (picked === SEIZE ? GRAB : picked),
-    gone: ({ now }, uid) => {
-      if (uid === now.n) now.state = "gone";
+    gone: (at, uid) => {
+      if (uid === at.now.n) lost(at);
     },
     at: ({ now }) => (now.on.length > 1 ? 0.5 : 0),
     note: ({ es, now }) => (now.on.length > 1 ? `he has your ${cardName(es, now.on[0]!)}` : null),
@@ -265,10 +280,12 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const k = mostOf(lineRunOf(es.run)?.tally?.did ?? NONE) ?? "spin";
       now.on = [KINDS.indexOf(k)];
     },
+    stills: ["provost"],
     turnStarts: ({ es }) => kindOf(es, "provost").forEach((uid) => waits(es, uid)),
-    played: ({ es, s, now }) => {
+    played: (at) => {
+      const { es, s, now } = at;
       if ((s.cards.at(-1)?.put[KINDS[now.on[0]!]!] ?? 0) === 0) return;
-      now.state = "gone";
+      lost(at);
       kindOf(es, "provost").forEach((uid) => wakes(es, uid));
     },
     does: (_, end) => (end.t !== "ride" && end.landing.endsFight ? { n: 1, says: "Nobody can say it was you." } : null),
@@ -316,7 +333,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       if (end.t === "ride") return theirs(at.es).forEach((uid) => waits(at.es, uid));
       at.now.n = 1;
       moved(at.es, 1, 1, () => "Every window lights up.", undefined, "windows");
-      at.now.state = "gone";
+      lost(at);
     },
     at: ({ now }) => now.n,
   },
@@ -346,7 +363,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     passes: "The tram doesn't hit him.",
     name: "Here it comes",
     thing: "tram",
-    sign: (h, at) => (at !== null && second(at) ? figure(null, [strikes(tram(h)), costs(tram(h))], { awake: true }) : figure(1, [strikes(tram(h)), costs(tram(h))])),
+    sign: (h, at) => (at !== null && second(at) ? figure(null, [strikes(tram(h)), costs(tram(h))], { awake: true }) : figure(1, [wordsOnly(strikes(tram(h))), wordsOnly(costs(tram(h)))])),
     pays: [],
     place: true,
     does: (at, end) => {
@@ -364,9 +381,9 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     note: (at) => (second(at) ? "this turn" : "next turn"),
   },
   "a1-marble": {
-    says: "Ride on. They wipe tricks off the end: if your first stays, you Double it.",
+    says: "While both stand, ride on: if they leave your first trick, you Double it.",
     rule: "Once, while both of them stand: ride on with more tricks up than they polish off the end of the line, so that your first is still there when they've finished. You can Double that card after the fight.",
-    more: "Have more tricks up than they polish off the end of your line. After the fight you can Double that card.",
+    more: "They polish tricks off the end of your line, so have more up than they take. After the fight you can Double that card.",
     name: "Keep its reflection",
     thing: "reflection",
     sign: () => figure(null),
@@ -443,7 +460,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     rule: "When he falls two Handfuls crawl out of the robe. While one of them stands, one spin of each landing counts for nothing.",
     name: "Two of him",
     thing: "bones",
-    sign: (_, at) => figure(at === null || at.now.n === 0 ? 2 : kindOf(at.es, "handful").length, [{ does: "forbids", kind: "spin", n: "0" }]),
+    sign: (_, at) => figure(at === null ? 2 : null, [wordsOnly({ does: "forbids", kind: "spin", n: "0" })]),
     pays: [],
     place: true,
     foes: true,
@@ -455,7 +472,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => now.n,
   },
   "a1-under-safety": {
-    says: "Each ride makes Bedtime hit 3 harder. Under 12 nothing hurts the Inspector.",
+    says: "Each ride, Bedtime hits 3 harder. A landing under 12 spares the Inspector.",
     rule: "Bedtime's hits are 3 more for each turn you ride on, until you land on it. A landing under 12 does nothing to the Inspector.",
     name: "Lights out",
     thing: "rules",
@@ -477,7 +494,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "lamp",
     sign: (_, at) => {
       const n = at === null ? 0 : Math.min(at.s.tricksThisTurn, 3);
-      return figure(`${n}/3`, [{ does: "forbids", n: "0" }], { bad: n === 2, rests: n === 3 });
+      return figure(`${n}/3`, [wordsOnly({ does: "forbids", n: "0" })], { bad: n === 2, rests: n === 3 });
     },
     pays: [],
     place: true,

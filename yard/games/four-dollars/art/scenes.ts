@@ -425,14 +425,14 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       // Pulp looker (2026-12-03): the coat "high on the right" hung from 2% to 50% of the height, behind the third enemy's head.
       "An old fur coat lies folded on the high shelf at the left beside the trumpet and the clock, above the band; the right wall above and inside the band is plain.",
       // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the silver the step Who buys the silver names, a blank ticket tied to each.
-      "On a long high shelf across the right of the back wall, above the band, stand pawned silver plate: a teapot, two tall candlesticks, a stack of platters and a cream jug, cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank.",
+      "On a long high shelf across the right of the back wall, above the band, stands pawned silver: an open prize cup with two handles and no lid, the winner's name scratched out, two tall candlesticks, a stack of platters and a hand mirror lying on its face, cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank.",
     ],
     ground: "The ground colour is a strong crimson: the old flock wallpaper of the upper walls is a clear, saturated crimson red.",
     band: bottle,
     floor: boards(bottle),
     repaint: {
       from: "bg.case.sorkin_writes_everything_down.a2.png",
-      change: "a long high shelf now runs across the right of the back wall above the band, holding pawned silver plate (a teapot, two tall candlesticks, a stack of platters, a cream jug), cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank; everything else stays exactly where and as it is",
+      change: "a long high shelf now runs across the right of the back wall above the band, holding pawned silver (an open prize cup with two handles and no lid, the winner's name scratched out, two tall candlesticks, a stack of platters, a hand mirror lying on its face), cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank; everything else stays exactly where and as it is",
     },
   },
   "bg/case/big_sals_back_office": {

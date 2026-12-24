@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bone, Object3D } from "three";
-import { Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
+import { Box3, Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
@@ -36,6 +36,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
 import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
+import { BOOT } from "../skin/below/names.ts";
 import { BOSS_GOES } from "../skin/plays.ts";
 import { groundOf, layoutOf, placeIn, weightOf } from "../table.tsx";
 
@@ -404,6 +405,23 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-24, filmed in the Last Park): as Velvet glided home from her offer the back of her coat swung out before her through both legs, and they ended at the knee.
+  it("has the back of a coat stay behind its wearer's legs all the way home", async () => {
+    const told = { struck: null, walked: null }, front = new Vector3(Math.sin((-33 * Math.PI) / 180), 0, Math.cos((-33 * Math.PI) / 180));
+    for (const id of ["velvet", "lord", "critic"] as const) {
+      const { falls, goes, strikes } = BODIES[id], cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+      const back = meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => ({ m, i })).filter(({ i }) => holderOf(m, i) === "skirtb"));
+      const before = (): number => (settle(cast.root), Math.max(...back.map(({ m, i }) => cornerOf(m, i, new Vector3()).sub(cast.root.position).dot(front))));
+      cast.animate(0, 0, 0, null, told);
+      const stood = before();
+      for (let ms = 0; ms <= 300; ms += 10) {
+        cast.root.position.x = (1.2 * ms) / 300;
+        cast.animate(1 + ms / 1000, 0, 0, null, told);
+        expect(before() - stood, `${id} at ${ms}`).toBeLessThan(0.05);
+      }
+    }
+  });
+
   // Regression (2026-12-24, filmed in the Larder): the Greedygut went to her and home with both feet off the floor over his shadow through
   // every stride, the Trooper too, and those with knees at the end of each.
   it("has a foot on the floor at every moment of a walk, whoever has feet", async () => {
@@ -690,6 +708,71 @@ describe("the bodies out of files", () => {
     }
   });
 
+  it("has an Unbending tell his three moves by how he stands, bring the bells of his hammer over on her, and go over backwards in one piece, his hammer dropping out of his open hand last of all", async () => {
+    for (const foe of ["knight", "knight_captain"]) {
+      const { body } = WHOSE[foe]!, { falls, goes, hurt, strikes } = BODIES[body as "knight" | "captain"], figure = await read(body);
+      for (const runs of [1, 0]) {
+        const stood = () => {
+          const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, hurt, strikes: { ...STRIKES, ...strikes } });
+          let time = 1;
+          return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
+        };
+        const at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => cast.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion());
+        /** How many corners of what he carries are inside his planks, a hand's breadth in: they are nearly a box in their own joint's axes (the captain's great bell is a few corners inside it as he only stands; the shaft was nearly six hundred). */
+        const inPlanks = (cast: Cast): number => {
+          const back = cast.root.getObjectByName("body")!.matrixWorld.clone().invert(), planks = new Box3(), all = meshesOf(cast.root), p = new Vector3();
+          const each = (which: (name: string) => boolean, does: () => void): void => { for (const m of all) for (let i = 0; i < m.geometry.getAttribute("position").count; i++) if (which(holderOf(m, i))) { cornerOf(m, i, p).applyMatrix4(back); does(); } };
+          each((n) => n === "body", () => planks.expandByPoint(p));
+          planks.expandByScalar(-0.03);
+          let n = 0;
+          each((n) => n === "weapon", () => { if (planks.containsPoint(p)) n++; });
+          return n;
+        };
+        /** How many corners of what he carries are where his head or what is on it is, to a fiftieth of his height. */
+        const onCrown = (cast: Cast): number => {
+          const all = meshesOf(cast.root), p = new Vector3(), at = (which: RegExp): readonly string[] => all.flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => which.test(holderOf(m, i))).map((i) => cornerOf(m, i, p).toArray().map((x) => Math.round(x * 50)).join()));
+          const head = new Set(at(/^(crown|hang-ring|face)/));
+          return at(/^weapon$/).filter((x) => head.has(x)).length;
+        };
+        /** The middle of the two bells his hammer is made of, by their clappers. */
+        const bells = (cast: Cast): Vector3 => at(cast, "hang-clap1").add(at(cast, "hang-clap-1")).multiplyScalar(0.5);
+        const { cast, goesOn } = stood(), before = [undefined, "club", "wall", "turn"].map((ready) => {
+          for (let i = 0; i < 40; i++) goesOn(ready === undefined ? {} : { ready });
+          // Regression (seen 2026-12-24): as he waited with his hammer up, its shaft went in at his planks and came out between his legs.
+          expect(inPlanks(cast), `${foe} has it before him, ${ready}, ${runs}`).toBeLessThan(60);
+          return [bells(cast), at(cast, "fist1"), at(cast, "crown")];
+        });
+        for (const [i, a] of before.entries()) for (const b of before.slice(i + 1)) expect(Math.max(...a.map((p, k) => p.distanceTo(b[k]!))), `${foe}, ${runs}`).toBeGreaterThan(0.12);
+        // Regression (filmed 2026-12-24): as the captain kicked, the ring on his head stood in the mouth of his hammer's bell.
+        for (const k of [0.3, 0.6, 1]) {
+          goesOn({ swing: { at: k, left: 1, by: "blow", with: BOOT, held: 0, went: 0, gone: 0 } });
+          expect(onCrown(cast), `${foe}'s hammer is clear of his head as he kicks, ${k}, ${runs}`).toBe(0);
+        }
+        const strikes1 = stood();
+        for (const k of [0.2, 0.4, 0.6, 0.8, 1]) strikes1.goesOn({ swing: { at: k, left: 1, by: "blow", with: "club", held: 0, went: 0, gone: 0 } });
+        expect(at(strikes1.cast, "fist-1").x - bells(strikes1.cast).x, `${foe} strikes with the bells, ${runs}`).toBeGreaterThan(0.4);
+        const down = stood();
+        down.goesOn({});
+        const neck = turn(down.cast, "crown").angleTo(turn(down.cast, "body")), held = bells(down.cast).distanceTo(at(down.cast, "fist-1")), shut = down.cast.root.getObjectByName("curl1b-1")!.quaternion.clone();
+        const falling = (from: number, to: number): void => { for (let ms = from; ms <= to; ms += 20) down.goesOn({ felled: { ms, left: 1 } }); };
+        falling(0, 880);
+        expect(at(down.cast, "crown").y, `${foe} lies, ${runs}`).toBeLessThan(0.3);
+        expect(turn(down.cast, "crown").angleTo(turn(down.cast, "body")), "his bell is set down on him").toBeCloseTo(neck, 1);
+        expect(Math.abs(bells(down.cast).distanceTo(at(down.cast, "fist-1")) - held), `${foe} has it in his hand still, ${runs}`).toBeLessThan(0.03);
+        const over = bells(down.cast).y;
+        falling(900, 2000);
+        expect(over - bells(down.cast).y, `${foe}'s hammer drops, ${runs}`).toBeGreaterThan(0.15);
+        expect(bells(down.cast).y, `${foe}'s hammer lies, ${runs}`).toBeLessThan(0.2);
+        expect(down.cast.root.getObjectByName("curl1b-1")!.quaternion.angleTo(shut), `his hand is open, ${runs}`).toBeGreaterThan(0.3);
+        // Tripped, he keeps hold of it and comes up again with it.
+        const trips = stood();
+        for (let ms = 0; ms <= 1400; ms += 20) trips.goesOn({ felled: { ms, left: 1, back: true } });
+        expect(at(trips.cast, "crown").y, `${foe} is over, ${runs}`).toBeLessThan(0.3);
+        expect(Math.abs(bells(trips.cast).distanceTo(at(trips.cast, "fist-1")) - held), `${foe} keeps it, ${runs}`).toBeLessThan(0.03);
+      }
+    }
+  });
+
   // Regression (filmed 2026-12-24): the page after Suet's fight came up while his lid still stood on its rim, and it was heard to fall there.
   it("has a boss's fall over before the page goes on, after the hardest blow there is, which holds him the longest", () => {
     const bosses = Object.entries(WHOSE).filter(([foe]) => foe !== "player" && weightOf(foe) === "boss");
@@ -723,6 +806,7 @@ describe("the bodies out of files", () => {
   });
 
   // Regression (filmed 2026-12-24): his train and his broken rod went a twentieth of his height into the floor, so that he was laid that far over it, on nothing.
+  // Regression (filmed 2026-12-24): where he keeps it over his arm, to get up again, the end of his train stood up on its edge, a quarter of his height over the floor, and swung round him so.
   it("lets Lord Alabaster go down on his knees and hands with his train and his rod on the floor, for good and to get up again", async () => {
     const row = WHOSE["lord"]!, body = BODIES[row.body] as Extract<Body, { readonly falls: unknown }>;
     for (const back of [false, true]) {
@@ -730,6 +814,8 @@ describe("the bodies out of files", () => {
       for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {
         animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
         expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.03);
+        const ends = meshesOf(root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => i * 3).flatMap((i) => (/^hang-trainl/.test(holderOf(m, i)) ? [cornerOf(m, i, new Vector3()).y] : [])));
+        if (ms > 500) expect(Math.max(...ends), `the end of his train, ${ms} ms`).toBeLessThan(0.06);
       }
     }
   });
@@ -806,7 +892,7 @@ describe("the bodies out of files", () => {
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2).slice(0, 2)).toEqual(["scuff", "brute"]);
     expect(bodiesAt("larder")).toEqual(["scuff", "brute"]);
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute", "crawler", "cook"]);
+    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "captain", "attendant", "knight", "grimshaw", "brute", "crawler", "cook"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
   });
 

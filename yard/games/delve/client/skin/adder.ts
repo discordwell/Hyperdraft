@@ -10,7 +10,7 @@ import { Model, Raster, cached, type Frame, type Grain, type V3 } from "./voxels
 
 /** A place along it: so many cells right and up, and half as thick as it is there. */
 export type Along = readonly [x: number, y: number, r: number];
-type Put = (middle: V3, axes: Frame["axes"], half: V3, ink: string, grain: Grain) => void;
+export type Put = (middle: V3, axes: Frame["axes"], half: V3, ink: string, grain: Grain) => void;
 
 /** Half as thick as its first and its last piece are, in cells. */
 const THIN = 2.1, THICK = 4.6;
@@ -23,14 +23,28 @@ const ZIGZAG = [.75, .35, .05, .35];
 /** A link of it is so long. */
 export const LINK = 2.2;
 
-/** Its body along a line through `way`: a dark zigzag on its back, a pale belly. */
-function body(put: Put, way: readonly Along[], z = 0) {
+/** The line through `way`, a place at every twentieth of the way from one to the next. */
+export function through(way: readonly Along[]): readonly Along[] {
   const line: Along[] = [];
   way.slice(1).forEach((to, i) => {
     const from = way[i]!, before = way[Math.max(0, i - 1)]!, after = way[Math.min(way.length - 1, i + 2)]!;
     for (let t = 0; t < 1; t += .05) line.push([0, 1, 2].map((k) => .5 * (2 * from[k]! + (to[k]! - before[k]!) * t + (2 * before[k]! - 5 * from[k]! + 4 * to[k]! - after[k]!) * t * t + (3 * from[k]! - before[k]! - 3 * to[k]! + after[k]!) * t ** 3)) as unknown as Along);
   });
   line.push(way.at(-1)!);
+  return line;
+}
+
+/** One link of it, the `n`th from its tail: its middle, the way it goes (the cosine and the sine of that), and half as thick as it is there. */
+export function linkOf(put: Put, [x, y, z]: V3, [c, s]: readonly [number, number], r: number, n: number) {
+  const axes: Frame["axes"] = [[c, s, 0], [-s, c, 0], [0, 0, 1]], over = (part: number, deep: number): V3 => [x - s * r * part, y + c * r * part, z + deep];
+  put(over(0, 4), axes, [LINK * .87, r, 3.4], I.jade, "hide");
+  put(over(-.62, 3.9), axes, [LINK * .87, r * .4, 3.6], I.beard, "bed");
+  if (r > 1.6) put(over(ZIGZAG[n % ZIGZAG.length]!, .6), axes, [LINK * .87, r * .27, 1], I.coal, "hide");
+}
+
+/** Its body along a line through `way`: a dark zigzag on its back, a pale belly. */
+function body(put: Put, way: readonly Along[], z = 0) {
+  const line = through(way);
   let walked = LINK, n = 0;
   for (const [i, [x, y, r]] of line.entries()) {
     const [u, v] = line[Math.max(0, i - 1)]!;
@@ -38,10 +52,7 @@ function body(put: Put, way: readonly Along[], z = 0) {
     if (walked < LINK) continue;
     walked = 0;
     const [ahead, behind] = [line[Math.min(line.length - 1, i + 1)]!, line[Math.max(0, i - 1)]!], a = Math.atan2(ahead[1] - behind[1], ahead[0] - behind[0]), c = Math.cos(a), s = Math.sin(a);
-    const axes: Frame["axes"] = [[c, s, 0], [-s, c, 0], [0, 0, 1]], over = (part: number, deep: number): V3 => [x - s * r * part, y + c * r * part, z + deep];
-    put(over(0, 4), axes, [LINK * .87, r, 3.4], I.jade, "hide");
-    put(over(-.62, 3.9), axes, [LINK * .87, r * .4, 3.6], I.beard, "bed");
-    if (r > 1.6) put(over(ZIGZAG[n % ZIGZAG.length]!, .6), axes, [LINK * .87, r * .27, 1], I.coal, "hide");
+    linkOf(put, [x, y, z], [c, s], r, n);
     n++;
   }
 }
@@ -58,20 +69,21 @@ function pictured([way, dark]: readonly [readonly Along[], boolean]): Drawn {
 }
 const drawn = cached(96, (key) => pictured(JSON.parse(key) as [Along[], boolean]));
 const near = (n: number): number => Math.round(n * 4) / 4;
-const along = (way: readonly Along[], dark: boolean): Drawn => drawn(JSON.stringify([way.map((p) => p.map(near)), dark]));
+/** Its picture along `way`. */
+export const along = (way: readonly Along[], dark: boolean): Drawn => drawn(JSON.stringify([way.map((p) => p.map(near)), dark]));
 
 /** Piece `i` of `n` over a block `w` cells wide: its middle `y` up, its ends at `ends`. (0, 0) is the block's left edge, at the height those are told from. */
-export function pieceOver(i: number, n: number, w: number, y: number, ends: readonly [number, number], dark: boolean): Drawn {
+export function wayOver(i: number, n: number, w: number, y: number, ends: readonly [number, number]): readonly Along[] {
   const r = thickAt(i, n), last: Along = [w - .6, ends[1], r * .94];
-  return along(i === 0 ? [[-3.2, ends[0] - 1, .5], [2.6, ends[0], 1.2], [w * .58, y, r], last] : [[.6, ends[0], r * .86], [w / 2, y, r], last], dark);
+  return i === 0 ? [[-3.2, ends[0] - 1, .5], [2.6, ends[0], 1.2], [w * .58, y, r], last] : [[.6, ends[0], r * .86], [w / 2, y, r], last];
 }
 
 /** Its neck from the end of the row at (0, 0) to the foot of its figure, `dx` right and `dy` up. */
-export const neckTo = (dx: number, dy: number, dark: boolean): Drawn => along([[0, 0, THICK * .8], [2, 0, THICK], [dx * .32, .2, THICK + .4], [dx * .74, dy * .28, THICK + .6], [dx, dy * .92, THICK + .6], [dx, dy + 3, THICK + .5]], dark);
+export const neckTo = (dx: number, dy: number): readonly Along[] => [[0, 0, THICK * .8], [2, 0, THICK], [dx * .32, .2, THICK + .4], [dx * .74, dy * .28, THICK + .6], [dx, dy * .92, THICK + .6], [dx, dy + 3, THICK + .5]];
 
 type Stance = Blow & { readonly down: boolean; readonly hit: boolean; readonly lift: boolean; readonly strike: boolean };
 /** Its neck from the foot of its figure on, as it stands, and where its head is on it. */
-const NECK: readonly Along[] = [[0, 0, 5.1], [-1, 8, 4.9], [2, 16, 4.6], [11, 22, 4.6], [24, 24, 4.6]];
+export const NECK: readonly Along[] = [[0, 0, 5.1], [-1, 8, 4.9], [2, 16, 4.6], [11, 22, 4.6], [24, 24, 4.6]];
 export const HEAD = [21, 23] as const;
 /** The same once it is felled: the neck along the ground, and the head flat on it. */
 const NECK_LIES: readonly Along[] = [[0, 0, 5.1], [5, 5, 4.9], [12, 5.4, 4.6], [19, 5, 4.6], [26, 4.8, 4.6]];
@@ -83,16 +95,18 @@ const FOOT = [3, 4] as const;
 export type HeadAt = { readonly x: number; readonly y: number; readonly z: number; readonly a: number; readonly open: number; readonly eyes: boolean; readonly tongue: number };
 export function headOf(m: Model, { x, y, z, a, open, eyes, tongue }: HeadAt) {
   const c = Math.cos(a), n = Math.sin(a);
-  m.turn({ o: [x + 10, y + 3, z], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.joint(-10, -3, 0, () => {
-    const b = m.add.bind(m);
-    b(I.jade, 0,0,-4, 22,9,15, "hide"); b(I.jade, -10,0,-3, 11,6.6,13, "hide"); b(I.jade, 7,9,-3, 14,3,13, "hide");
-    b(I.coal, 8,9,-4, 10,2,2, "hide"); b(I.coal, -2,5.6,-4, 10,2,2, "hide");
-    if (eyes) { b(I.flame, 3.3,3.4,-5, 4.4,3,2, "glass"); b(I.coal, 5,3.4,-5.4, 1.4,3,1); }
-    b(I.wine, 6,-open,-1, 13,open,10); b(I.beard, -8,-open-3,-2, 26,3,12, "bed");
-    for (const at of [-8, -2]) b(I.rime, at,-4.6,-3.4, 2,4.8,1.6, "steel");
-    const long = 20 * tongue;
-    if (long >= 1) { b(I.scarf, -2-long,-open+1,-6, long,1.2,1); b(I.scarf, -5-long,-open+2.2,-6, 3,1.2,1); b(I.scarf, -5-long,-open-.2,-6, 3,1.2,1); }
-  }));
+  m.turn({ o: [x + 10, y + 3, z], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.joint(-10, -3, 0, () => headIs(m, open, eyes, tongue)));
+}
+/** The head itself, its throat at (0, 0, 0). `round`: its far side has what its near side has, for one that is seen to turn. */
+export function headIs(m: Model, open: number, eyes: boolean, tongue: number, round = false) {
+  const b = m.add.bind(m), sides = (ink: string, x: number, y: number, z: number, w: number, h: number, d: number, grain?: Grain) => { b(ink, x, y, z, w, h, d, grain); if (round) b(ink, x, y, 7 - z - d, w, h, d, grain); };
+  b(I.jade, 0,0,-4, 22,9,15, "hide"); b(I.jade, -10,0,-3, 11,6.6,13, "hide"); b(I.jade, 7,9,-3, 14,3,13, "hide");
+  sides(I.coal, 8,9,-4, 10,2,2, "hide"); sides(I.coal, -2,5.6,-4, 10,2,2, "hide");
+  if (eyes) { sides(I.flame, 3.3,3.4,-5, 4.4,3,2, "glass"); sides(I.coal, 5,3.4,-5.4, 1.4,3,1); }
+  b(I.wine, 6,-open,-1, 13,open,10); b(I.beard, -8,-open-3,-2, 26,3,12, "bed");
+  for (const at of [-8, -2]) sides(I.rime, at,-4.6,-3.4, 2,4.8,1.6, "steel");
+  const long = 20 * tongue, z = round ? 3 : -6;
+  if (long >= 1) { b(I.scarf, -2-long,-open+1,z, long,1.2,1); b(I.scarf, -5-long,-open+2.2,z, 3,1.2,1); b(I.scarf, -5-long,-open-.2,z, 3,1.2,1); }
 }
 
 /** Its figure: the neck out of the ground and the head, long and broad, that looks at her. */

@@ -16,19 +16,21 @@ import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS } from "../../content/keys.ts";
+import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
-import { endTurn } from "../../test/helpers/fight.ts";
-import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
+import { spotFight, tricksFor, unhurt, viewOf } from "../../test/helpers/spots.ts";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { hangsHere } from "../hung.tsx";
 import client from "../index.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
+import { LINE_EV } from "../../mechanics/types.ts";
 import { mechOf } from "../shape.tsx";
-import { chalkedAt } from "../spot-board.tsx";
-import { kindsAt, linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
+import { chalkedAt } from "../chalked.ts";
+import { linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -81,10 +83,10 @@ describe("the numbers a place has written on it", () => {
     for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const) {
       const phone = w < 1000, box = boxOf(w, h), row = (phone ? 43 : 68) * unitOf(box), high = phone ? 17 : 40;
       for (const key of spotKeys()) {
-        const { stage, foes } = layoutFor(box, encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!);
-        for (let i = 0, foot = chalkedAt(key, 0, stage, phone); foot !== null; foot = chalkedAt(key, ++i, stage, phone)) {
+        const l = layoutFor(box, encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!);
+        for (let i = 0, foot = chalkedAt(key, 0, l, phone); foot !== null; foot = chalkedAt(key, ++i, l, phone)) {
           looked++;
-          for (const { intent } of foes) if (Math.abs(intent.x - foot.x) < 50) expect(foot.y <= intent.y - row || foot.y - high >= intent.y, `${key} at ${w}: number ${i + 1}`).toBe(true);
+          for (const { intent } of l.foes) if (Math.abs(intent.x - foot.x) < 50) expect(foot.y <= intent.y - row || foot.y - high >= intent.y, `${key} at ${w}: number ${i + 1}`).toBe(true);
         }
       }
     }
@@ -115,6 +117,25 @@ describe("the sentence on a phone", () => {
 // Regression (2026-12-24, seen in the Last Park at 1440 by 900): the four kinds that count for more there ended under what
 // Velvet was about to do.
 describe("the sign on a desk", () => {
+  // Regression (2026-12-24, somebody's whole evening): a place with no trick hangs its bonus there all the same, and the
+  // Styles in play lay over it.
+  it("has the Styles in play under it wherever it hangs, and at its own height where there is none", () => {
+    const seen = new Set<boolean>();
+    for (const [key, { act }] of Object.entries(FIGHTS)) {
+      const s = edit(game, fightOf(game, fight(key), STARTER, { act: act as never }), (es) => {
+        const uid = es.enc.piles.unseen.pop()!;
+        Object.assign(es.run.deck[uid]!, { card: "rot" });
+        es.enc.piles.habits.push(uid);
+      });
+      const { line } = mechOf(client.engine.observe(s as Shape["state"]))!, { trick } = line.spot, html = drawn(s, PAGES[0]), hangs = html.includes('data-region="place-sign"');
+      const styles = Number(/data-region="in-play"[^>]*? style="[^"]*?top:([\d.]+)px/.exec(html)?.[1]), foot = signFoot(line, PAGES[0].box);
+      expect(foot > 0, key).toBe(hangs);
+      if (trick === null) seen.add(hangs);
+      if (hangs && !hangsHere(trick)) expect(styles, key).toBeGreaterThan(foot);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+
   it("ends clear of the signs over whoever stands first, whatever the window", () => {
     let near = 0;
     for (const [w, h] of [[1728, 934], [1440, 900], [1366, 768], [1280, 720], [1024, 768]] as const)
@@ -123,17 +144,17 @@ describe("the sign on a desk", () => {
         if (!b.ok) throw new Error(`${w}x${h} has no box`);
         const o = client.engine.observe(spotFight(key) as Shape["state"]), l = layoutFor(b.box, encounterOf(o)!), k = unitOf(b.box), { line } = mechOf(o)!;
         for (const { intent } of l.foes) {
-          if (intent.y - 74 * k >= signFoot(b.box)) continue;
+          if (intent.y - 74 * k >= signFoot(line, b.box)) continue;
           near++;
-          expect(signEnd(line, null, b.box, kindsAt(line, null, b.box, l.foes)) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
+          expect(signEnd(line, null, b.box) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
         }
       }
     expect(near).toBeGreaterThan(0);
   });
 
-  // Regression (2026-12-24, seen in the Last Park at 1440 by 900): the end of the sign stuck out behind the sentence.
+  // Regression (2026-12-24, seen in the Last Park): the end of the sign stuck out behind the sentence.
   it("is no longer than its sentence while that stands over it", () => {
-    const b = boxFor({ w: 1440, h: 900 }, "desk", true);
+    const b = boxFor({ w: 1024, h: 768 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
     expect(page).toContain('data-sentence="stands"');
@@ -268,6 +289,36 @@ describe("the sign of a place whose trick is over", () => {
       expect(did!.line).toMatch(/You did it\.$/);
       expect(no!.line).toMatch(/It can't be done any more\.$/);
     }
+  });
+});
+
+// Regression (2026-12-24, somebody new to it): the first landing felled one of the two at the Hung Tram, and her next one
+// did just what the sign asked: nothing came of it. The sign had a thin line through its wheels, and no more was said.
+describe("a trick that can't be done any more", () => {
+  /** The Hung Tram, the front one with so much health left, and a line of these tricks up. */
+  const tram = (hp: number, tricks: Parameters<typeof tricksFor>[1]) => edit(game, tricksFor(unhurt(spotFight("a1-hung")), tricks), (es) => void (es.enc.enemies[0]!.hp = hp));
+  const landing = (s: GameState) => {
+    const foe = s.screen.screen === "encounter" ? (s.screen.enc.enemies[0]!.uid as number) : -1;
+    return { ...endTurn(game, s, `land:${foe}`), end: client.engine.observe(s).turn!.ends.find((e) => e.foe === foe && e.kind === "land")! };
+  };
+  const lost = (r: ReturnType<typeof landing>): number => JSON.stringify(r.events).split(`"${LINE_EV.spotLost}"`).length - 1;
+  it("is said before the press that loses it, and happens in the step", () => {
+    const fells = landing(tram(5, [[9, "flip"], [8, "grind"]]));
+    expect([fells.end.loses, lost(fells)]).toEqual([true, 1]);
+    const does = landing(tram(5, [[9, "grind"], [8, "flip"], [9, "grind"]]));
+    expect([does.end.loses, lost(does)]).toEqual([undefined, 0]);
+    const neither = landing(tram(500, [[9, "flip"], [8, "grind"]]));
+    expect([neither.end.loses, lost(neither)]).toEqual([undefined, 0]);
+  });
+  it("is struck out on the sign with what it would have paid", () => {
+    const after = landing(tram(5, [[9, "flip"], [8, "grind"]])).state;
+    for (const at of PAGES) expect(drawn(after, at)).toMatch(/data-sign-pays="struck".*data-spot-pays="coin"/);
+    for (const at of PAGES) expect(drawn(landing(tram(500, [[9, "grind"], [8, "flip"], [9, "grind"]])).state, at)).not.toContain("data-spot-pays");
+  });
+  it("shows no pay it gives only the first time, once that is had", () => {
+    const s = tricksFor(unhurt(spotFight("a2-fees")), [[4, "flip"], [4, "flip"], [4, "grind"], [4, "grind"]]);
+    const paid = endTurn(game, s, "ride").state;
+    expect([viewOf(s).spot.trick!.pays.length, viewOf(paid).spot.trick!.pays.length]).toEqual([1, 0]);
   });
 });
 

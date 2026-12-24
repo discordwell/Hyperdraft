@@ -40,7 +40,7 @@ import { enemyShare } from "../shared/layout/figures.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
-import { fallChips, intentChips, tellChips, tellComes } from "./chips.ts";
+import { calledChips, fallChips, intentChips, tellChips, tellComes } from "./chips.ts";
 import { StopLater } from "./AnswerSlot.tsx";
 import { Ahead, ChipRow } from "./IntentChips.tsx";
 import { drawnAt } from "./LineBubble.tsx";
@@ -48,13 +48,14 @@ import { patternTip } from "./Pattern.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
+import type { CalledIn } from "./targeting.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalSpec, arrivalW, arriving, bareOf, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
+import { AHEAD, arrivalSpec, arrivalW, arriving, bareOf, doorCallW, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
-export function pickChip(a: PlanActor): Chip {
+export function pickChip(a: PlanActor, as?: string): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [as ?? a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
 
 /** The case's file and the tabs that hang from it, as the page draws them. */
@@ -130,7 +131,7 @@ type Row = {
   readonly first?: IntentView;
 };
 
-export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; /** What the card held out brings by felling the last of them, on whomever it is let go. */ readonly held: readonly IfClearedView[]; readonly reduced: boolean }) {
+export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; /** What the card held out brings by felling the last of them, on whomever it is let go. */ readonly held: readonly IfClearedView[]; /** Whom the card held out calls in. */ readonly called: CalledIn | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, plan } = props;
@@ -148,7 +149,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   // brings that wave in already: what each of them will do then stands over his figure.
   const shown = tellOf(snap, enc);
   const comes = arriving(plan), figures = figuresFor(m, comes);
-  const goneNow = shown !== null && ((plan?.staged === true && plan.plan.closes) || comes.some((a) => a.arrival.wave === shown.wave));
+  const goneNow = shown !== null && ((plan?.staged === true && plan.plan.closes) || comes.some((a) => a.arrival.wave === shown.wave) || (props.called !== null && props.called.comes.wave?.i === shown.wave));
   const tell = goneNow ? null : shown;
   if (tell !== null) {
     const comes = tellComes(tell, enc.ifCleared, props.held);
@@ -157,7 +158,14 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     rows.push({ key: "tell", spec: tellSpec(m, store.game.content, tell), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-comes": comes, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
   }
 
-  const { falls } = props;
+  const { called } = props;
+  if (called !== null) {
+    const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === called.comes.wave?.i);
+    const chips = calledChips(called);
+    rows.push({ key: "called", spec: standSpec(m, waiting, called.comes.wave?.from ?? null, Math.max(...called.men.map((a) => enemyShare(store.game.content, a.enemy))), doorCallW(chips.length)), chips, row: { "aria-label": chips.map((c) => c.tip.title).join(". "), "data-called": called.men.map((x) => `${x.enemy}:${x.hp}>${x.left}`).join(" "), "data-door-brings": whoComes(called.comes.comes) } });
+  }
+
+  const falls = called === null ? props.falls : null;
   if (falls !== null) {
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === falls.wave?.i);
     const chips = fallChips(falls, m.pv.enemies.length === 1 ? (enc.enemies.find((e) => e.uid === m.pv.enemies[0]!.uid)?.enemy ?? null) : null);
@@ -169,12 +177,13 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     for (const [i, a] of comes.entries()) {
       const { arrival } = a;
       const planned = plannedIntent(plan, a);
-      const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
-      if (drawn.length === 0) continue;
       const figure = figures[i];
+      const as = figure === undefined ? m.comesAs(arrival.enemy) : (figure.figure ?? arrival.enemy);
+      const drawn: Chip[] = a.unknown ? [pickChip(a, as)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
+      if (drawn.length === 0) continue;
       // With no figure to stand over, or with another's beside it, the row says who with the arriver's face on its first chip.
       const alone = figure !== undefined && !figures.some((f, k) => k !== i && f !== undefined && Math.abs(f.feet.x - figure.feet.x) < arrivalW(drawn.length, a.justIn) * m.layout.u);
-      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [arrival.enemy, ...c.faces] } : c));
+      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [as, ...c.faces] } : c));
       const name = arrival.cast ?? arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,
@@ -206,7 +215,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slot} u={u} of={r.key} />
       ))}
       {drawn.map(({ r, slot }) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} door={r.spec.coming} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={r.justIn === true ? u * AHEAD : u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} door={r.spec.coming} />
       ))}
     </>
   );

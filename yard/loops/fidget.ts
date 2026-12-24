@@ -19,7 +19,7 @@ import { seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { cardsUp, nowhere, tap } from "../packages/shell/gfx/input/finger.ts";
 import type { Page } from "./whole.ts";
 
-type Win = { __yard: ShellHooks; __pressedAt?: Point & { readonly t: number }; /** The next press is the second of a double click. */ __again?: boolean; __gap?: number | null };
+type Win = { __yard: ShellHooks; __pressedAt?: Point & { readonly t: number }; /** The next press is the second of a double click. */ __again?: boolean; __gap?: number | null; /** The last presses it had, in words. */ __presses?: readonly string[] };
 type Point = { readonly x: number; readonly y: number };
 
 // ---------------------------------------------------------------------------
@@ -58,7 +58,7 @@ function thingsRead(): Thing[] {
     const n = nth.get(name) ?? 0;
     nth.set(name, n + 1);
     const own = el.hasAttribute("data-region") ? "" : (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 90);
-    const is = [el.matches(":disabled, [aria-disabled=true]") ? "disabled" : "", el.matches('[data-selected="true"], [aria-pressed="true"], [data-raised]') ? "picked" : ""].filter((s) => s !== "").join(" ");
+    const is = [el.matches(":disabled, [aria-disabled=true]") ? "disabled" : "", el.matches('[data-selected="true"], [aria-pressed="true"], [data-raises][data-raised]') ? "picked" : ""].filter((s) => s !== "").join(" ");
     return [{ id: n === 0 ? name : `${name} (${n + 1})`, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), says: own, is }];
   });
 }
@@ -67,7 +67,7 @@ function thingsRead(): Thing[] {
 const SLACK = 3;
 
 /** One of the hand that lies somewhere else in it, among what `standsOtherwise` says: a hand closes up over the places of the cards that were played once the pointer has left it, or the page is laid out anew. */
-const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+)( \(\d+\))? stands at/;
+const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+|action-key=(play|chooseCard):\d+)( \(\d+\))? stands at/;
 
 /** What stands otherwise than it did, in words, the plainest first: gone, come, moved, saying or being something else. */
 export function standsOtherwise(was: readonly Thing[], now: readonly Thing[], slack = SLACK): string[] {
@@ -97,7 +97,8 @@ const openNow = async (page: Page): Promise<Open> => {
     wiki: document.querySelector('[data-region="wiki"]') !== null,
     way: document.querySelector('[data-region="way-back"]') !== null,
     closer: document.querySelector('[data-region="closer"], [data-region="take-out-deck"]') !== null,
-    raised: ((el) => (el === null ? null : (el.getAttribute("data-raises") ?? el.getAttribute("data-raised"))))(document.querySelector("[data-raised]")),
+    // A number on a card that the fight has raised is said to be so too.
+    raised: document.querySelector("[data-raises][data-raised]")?.getAttribute("data-raises") ?? null,
     tip: document.querySelector("[data-tip-open]") !== null,
     held: document.querySelector("[data-drag-ghost], [data-arrow]") !== null,
   }));
@@ -191,7 +192,17 @@ export class Amiss extends Error {}
 const wait = (at: Pick<Hands, "page">, ms: number): Promise<void> => at.page.waitForTimeout(ms);
 const press = (at: Hands, p: Point): Promise<void> => (at.by.kind === "touch" ? tap(at.by.finger, p) : at.page.mouse.click(p.x, p.y));
 /** The pointer taken off whatever it is on. */
-const away = async (at: Hands): Promise<void> => void (at.by.kind === "desk" && (await at.page.mouse.move(1, 1)));
+async function away(at: Hands): Promise<void> {
+  if (at.by.kind !== "desk") return;
+  // Moved even where it lay there already.
+  await at.page.mouse.move(6, 6);
+  await at.page.mouse.move(1, 1);
+}
+/** So are the keys: a card they are on stands up, with what playing it would do. */
+async function letGo(at: Hands): Promise<void> {
+  await at.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await away(at);
+}
 const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
 /** Waits up to `ms` until `ok` holds. */
@@ -210,7 +221,7 @@ async function waysOut(at: At, top: Open): Promise<{ readonly said: string; read
   const { page } = at, desk = at.by.kind === "desk";
   const key = (k: string) => ({ said: k, go: () => page.keyboard.press(k) });
   const on = async (sel: string, said: string) => (await seenAll(page, sel)).slice(0, 1).map((p) => ({ said, go: () => press(at, p) }));
-  if (top.wiki) return [...(desk ? [key("Escape"), key("w")] : []), ...(await on("[data-wk-shut], [data-wiki-close]", "its close mark")), ...(await on("[data-wiki-ground], [data-wiki-scrim]", "a press beside it"))];
+  if (top.wiki) return [...(desk ? [key("Escape")] : []), ...(await on("[data-wk-shut], [data-wiki-close]", "its close mark")), ...(await on("[data-wiki-ground], [data-wiki-scrim]", "a press beside it")), ...(await on('[data-region="corner"] [data-control="rules"][aria-expanded="true"]', "its own sign"))];
   if (top.way) return [...(desk ? [key("Escape")] : []), ...(await on("[data-way-beside]", "a press beside it"))];
   if (top.over?.startsWith("drawer:") === true) return [...(desk ? [key("Escape")] : []), ...(await on('[data-control="drawer-close"]', "its close mark")), ...(await on("[data-drawer-beside]", "a press beside it")), ...(await on('[data-region="corner"] [aria-expanded="true"]', "its own sign"))];
   return [];
@@ -302,8 +313,9 @@ const KEY_OF: Readonly<Record<string, string>> = { deck: "d", map: "m", rules: "
 
 /** Opens what a sign or a pile opens, by a press or by its key, and sees that something came. */
 async function open(at: At, on: Seen): Promise<boolean> {
-  const name = on.name.replace(/^control=/, ""), key = at.by.kind === "desk" && at.chance.is(0.4) ? KEY_OF[name] : undefined;
   const was = await openNow(at.page);
+  // A letter with the wiki open is typed into its search.
+  const name = on.name.replace(/^control=/, ""), key = at.by.kind === "desk" && at.chance.is(0.4) && !was.wiki ? KEY_OF[name] : undefined;
   at.did.push(`${name} opened by ${key === undefined ? "a press" : `the key ${key}`}`);
   await (key === undefined ? press(at, on) : at.page.keyboard.press(key));
   const other = async (): Promise<boolean> => ((n) => n.wiki !== was.wiki || n.over !== was.over)(await openNow(at.page));
@@ -356,10 +368,11 @@ const FIDGETS: readonly Fidget[] = [
     can: (o) => o.signs.length + o.piles.length > 0,
     go: async (at, o) => {
       const was = await openNow(at.page);
-      if (!(await open(at, at.chance.of([...o.signs, ...o.piles])))) return;
+      const first = at.chance.of([...o.signs, ...o.piles]);
+      if (!(await open(at, first))) return;
       if (at.chance.is(0.5)) await pokes(at);
       if (at.chance.is(0.4)) {
-        const other = (await seenAll(at.page, '[data-region="corner"] [data-control]:not([data-control="undo"]):not([aria-pressed="true"]):not([aria-expanded="true"])'));
+        const other = (await seenAll(at.page, '[data-region="corner"] [data-control]:not([data-control="undo"]):not([aria-pressed="true"]):not([aria-expanded="true"])')).filter((s) => s.name !== first.name);
         if (other.length > 0) (await open(at, at.chance.of(other))) && at.chance.is(0.3) && (await pokes(at));
       }
       await shut(at, was);
@@ -440,7 +453,7 @@ const FIDGETS: readonly Fidget[] = [
       await until(at, async () => (await cardsUp(at.page)).length === 0, 1200);
       if ((await cardsUp(at.page)).length > 0) await down();
       if (!(await until(at, async () => (await cardsUp(at.page)).length === 0, 1200))) throw new Amiss(`card ${(await cardsUp(at.page)).join(", ")} stays up`);
-      await away(at);
+      await letGo(at);
     },
   },
   {
@@ -598,8 +611,7 @@ const FIDGETS: readonly Fidget[] = [
       if (o.panel) return;
       at.did.push("Escape");
       await at.page.keyboard.press("Escape");
-      await at.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await away(at);
+      await letGo(at);
     },
   },
 ];
@@ -613,7 +625,7 @@ export type FidgetOpts = { readonly seed: number; /** One before about every `ev
 /** How a move is made: as ever, its last button pressed twice (at the ordinary pace, or at Instant), or the next one's pressed while it plays. */
 export type Manner = "plain" | "twice" | "twice at Instant" | "hurried";
 
-export const FIDGET_NAMES: readonly string[] = [...FIDGETS.map((f) => f.id), "twice", "hurried"];
+export const FIDGET_NAMES: readonly string[] = [...FIDGETS.map((f) => f.id), "twice", "hurried", "left"];
 /** Of the moves before which nothing is done, one in so many is made in another manner. */
 const MANNERS = 6;
 
@@ -628,6 +640,13 @@ export class Fidgets {
 
   private takes(id: string): boolean {
     return this.o.only.length === 0 || this.o.only.includes(id);
+  }
+
+  /** Whether the mouse stays where it pressed, to see what the page it led to makes of it (`leftThere`): after every such press. */
+  leaves(): boolean {
+    if (!this.takes("left")) return false;
+    this.count["left"] = (this.count["left"] ?? 0) + 1;
+    return true;
   }
 
   /** Whether something is done now, before action `n` of the run; `where` tells two moments of one action apart (a page, the picture over it). */
@@ -663,6 +682,7 @@ export class Fidgets {
     let fault: string | null = null, looks: string[] = [];
     try {
       await f.go(at, o);
+      await away(at);
       await still(page);
       // A page loaded again counts from nothing; one taken back has moved, and the run is held to it.
       if (f.id !== "undo" && f.id !== "reload" && (await revision(page)) !== rev) fault = `the run moved ${(await revision(page)) - rev} steps, and no move was made`;
@@ -705,11 +725,29 @@ export function keepsPress(): void {
           w.__again = false;
           if (!late) w.__pressedAt = { x, y, t };
         }
+        if (type === "pointerdown" || type === "click") {
+          const on = (e.target as Element).closest?.("[data-action-key], [data-card-uid], [data-control], [data-takes-clicks], [data-region]"), name = on?.getAttributeNames().find((a) => /^data-(action-key|card-uid|control|takes-clicks|region)$/.test(a));
+          const { clientX: x, clientY: y } = e as MouseEvent;
+          w.__presses = [...(w.__presses ?? []).slice(-11), `${type === "click" ? "click" : "press"} ${Math.round(e.timeStamp)} ms at ${Math.round(x)},${Math.round(y)}${name === undefined ? "" : ` on ${name.slice(5)}=${on!.getAttribute(name)}`}${late ? " (kept from it)" : ""}`];
+        }
         if (late) e.stopImmediatePropagation(), e.preventDefault();
       },
       { capture: true, passive: false },
     );
 }
+
+/** The last presses a page had, and the last moves in the run it keeps, for whoever looks into why it stopped. */
+export const lastOf = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const kept = Object.values(localStorage).flatMap((v): string[] => {
+      try {
+        return (JSON.parse(v) as { undo?: { keys?: string[] } }).undo?.keys?.slice(-4) ?? [];
+      } catch {
+        return [];
+      }
+    });
+    return `its last presses: ${((window as unknown as Win).__presses ?? []).join(", ") || "none"}; the last moves of the run it keeps: ${kept.join(", ") || "none"}`;
+  });
 
 /** The place pressed last, pressed again at once, as the second half of a double click or of two quick taps; returns how long after the first the page had it, ms, and whether that was soon enough to be one. */
 export async function pressAgain(at: Hands): Promise<{ readonly gap: number; readonly came: boolean }> {
@@ -724,9 +762,9 @@ export async function pressAgain(at: Hands): Promise<{ readonly gap: number; rea
  * nothing waited for: it takes the step, or it only hurries what plays. A card of the hand is gone to once it has lain a
  * moment where it is.
  */
-export async function pressAhead(at: Hands, key: string, chance: Chance): Promise<void> {
+export async function pressAhead(at: Hands, key: string, chance: Chance): Promise<string | null> {
   const g = await at.page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-  if (g === null || g.kind === "steps" || g.kind === "key") return;
+  if (g === null || g.kind === "steps" || g.kind === "key") return null;
   await wait(at, chance.int(500));
   const go = async (sel: string): Promise<boolean> => {
     if (/card-zone/.test(sel)) await wait(at, 350);
@@ -738,9 +776,16 @@ export async function pressAhead(at: Hands, key: string, chance: Chance): Promis
     if (/card-zone/.test(g.from)) await wait(at, 350);
     const a = await seenPoint(at.page, g.from), b = await at.page.locator(g.to).first().boundingBox({ timeout: 300 }).catch(() => null);
     if (a !== null && b !== null) await drag(at, a, { x: (a.x + b.x + b.width / 2) / 2, y: (a.y + b.y + b.height / 2) / 2 }, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
-    return;
+    return null;
   }
-  for (const sel of [...(g.via ?? []), g.at]) if (!(await go(sel))) return;
+  const card = /^play:(\d+)/.exec(key)?.[1];
+  for (const sel of [...(g.via ?? []), g.at]) {
+    // The table plays whichever card is up. That is hers where her press was on it; where the hand had moved on before the press came, she sees another and leaves it.
+    const up = await at.page.evaluate(([sel, key]) => ((k) => (k === null || k === key ? null : { plays: k, on: (window as unknown as Win).__presses?.findLast((x) => x.startsWith("press")) ?? "" }))(document.querySelector(sel!)?.getAttribute("data-action-key") ?? null), [sel, key]);
+    if (up !== null) return card !== undefined && new RegExp(` on card-uid=${card}\\b`).test(up.on) ? `card ${card} was pressed, and another came up: ${up.plays}` : null;
+    if (!(await go(sel))) return null;
+  }
+  return null;
 }
 
 /** What stands up or open on the page and was asked for by no press meant for it, in words; null where nothing does. */
@@ -765,4 +810,66 @@ export async function putDown(at: Hands): Promise<void> {
     }
     await wait(at, 400);
   }
+}
+
+/** Every piece of writing in sight but what only passes (a caption, a number that flies). Self-contained: run in the page. */
+function wordsRead(): string[] {
+  return [...document.body.querySelectorAll<HTMLElement>("*")].flatMap((el) => {
+    const own = [...el.childNodes].flatMap((k) => (k.nodeType === 3 ? [k.nodeValue ?? ""] : [])).join(" ").trim().replace(/\s+/g, " ");
+    if (own === "" || el.closest('style, script, [data-fx], [data-region="captions"], [data-drag-ghost]') !== null) return [];
+    const r = el.getBoundingClientRect();
+    return r.width < 1 || r.height < 1 || r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? [] : [own];
+  });
+}
+
+/** What stands in `a` more often than in `b`. */
+export function moreIn(a: readonly string[], b: readonly string[]): string[] {
+  const left = new Map<string, number>();
+  for (const x of b) left.set(x, (left.get(x) ?? 0) + 1);
+  return a.filter((x) => {
+    const n = left.get(x) ?? 0;
+    left.set(x, n - 1);
+    return n <= 0;
+  });
+}
+
+/**
+ * A press ended a turn or led to another page, and the mouse stays where it pressed: whatever has come to lie there now was
+ * pointed at by nobody. The page as it stands, and as it stands once the mouse is off it: whatever is otherwise in the two
+ * and comes of the mouse, in words. Leaves the mouse off everything.
+ */
+export async function leftThere(at: Hands): Promise<Pick<Told, "looks" | "before">> {
+  type Read = { readonly things: Thing[]; readonly words: string[]; readonly open: Open };
+  const read = async (): Promise<Read> => ({ things: await at.page.evaluate(thingsRead), words: await at.page.evaluate(wordsRead), open: await openNow(at.page) });
+  const alike = (a: Read, b: Read): boolean => standsOtherwise(a.things, b.things).length === 0 && moreIn(a.words, b.words).length === 0 && moreIn(b.words, a.words).length === 0;
+  const settled = async (): Promise<Read> => {
+    // Longer than a thing pointed at takes to answer.
+    await wait(at, 450);
+    let last = await read();
+    for (const end = performance.now() + 2500; performance.now() < end; ) {
+      await wait(at, 150);
+      const now = await read();
+      if (alike(last, now)) return now;
+      last = now;
+    }
+    return last;
+  };
+  const lies = await at.page.evaluate(() => (window as unknown as Win).__pressedAt ?? null);
+  const rests = await settled(), before = await at.page.screenshot({ type: "jpeg", quality: 60 }).catch(() => null);
+  await away(at);
+  const off = await settled();
+  if (alike(rests, off) && openWords(rests.open) === openWords(off.open)) return { looks: [], before };
+  // What only passed meanwhile (a part's own sign as the fight begins) is not there again once the mouse is back.
+  if (lies !== null) await at.page.mouse.move(lies.x, lies.y, { steps: 2 });
+  const back = lies === null ? rests : await settled();
+  await away(at);
+  const said = (xs: readonly string[]): string => xs.slice(0, 5).map((x) => `"${x.slice(0, 40)}"`).join(", ");
+  const both = (a: readonly string[], b: readonly string[]): string[] => a.filter((x) => b.includes(x));
+  const only = both(moreIn(rests.words, off.words), moreIn(back.words, off.words)), gone = both(moreIn(off.words, rests.words), moreIn(off.words, back.words));
+  const looks = [
+    ...(openWords(rests.open) === openWords(off.open) ? [] : [`${openWords(rests.open)} lay open, and with the mouse off it ${openWords(off.open)}`]),
+    ...(only.length + gone.length === 0 ? [] : [`the page said ${said(only) || "less"}, and with the mouse off it ${said(gone) || "no such thing"}`]),
+    ...both(standsOtherwise(rests.things, off.things), standsOtherwise(back.things, off.things)).slice(0, 6),
+  ];
+  return { looks, before };
 }

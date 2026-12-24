@@ -10,6 +10,8 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 - The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
 
+**The order of the steps.** A press on a step puts it first for all that comes; the rules place the rest to finish the most steps. Left alone they do it as well as anybody at 207 of 214 ends of a turn with two or more steps open (five runs of the strongest player, every step tried first at every end). At the other 7 a step pressed was better, three times by 7 to 9 health: Read one more page in The Reading Room, Learn the chalk marks in The Jungle under the Viaduct, and the train stopped at The Mayor's Special. That is about a quarter health a fight, which our counts do not have in them yet.
+
 **What moves a fight's cost.**
 
 - Turns do. Nobody in an ordinary case swings on turn 1. On Regular, and in Act 1, a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
@@ -100,6 +102,17 @@ What the tricks of 2026-12-23 (the box, the Habit, the drink with its energy, th
 - The same, and a Lamplighter with a card in his hands doesn't swing: 1.1 health. Whoever draws eight always has three to spare, so it was no choice. At half a blow: 9.3, all of it in two decks, one of them lost.
 - 6 for every card, the one that burns too: 8.3 from the strong and 11.6 from the middling. A hand with only a Hangover left paid as well, and nothing can be done about a Hangover.
 - 4 for every card with the wave still on turn 2: 14.8, and 67 in one turn.
+
+**Nobody Move, a first turn for whoever hits, 2026-12-24.** Pike stands behind the clerk while he is calm, and a hit on him lands on her. Until now nothing opened the way but a card that shakes him or her own way out, two or three turns with one spend a turn, so a hand of hits had no use on turn 1. Now the hit that lands on her shakes him, and the rest of that turn's are his. Every number of the case stands as it was. Hard, the same boards before and after, dealt once:
+
+| Nobody Move | Lost a fight | Fights at nothing | Fell | Turns | She got away | Something landed on him on turn 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| the quick player, 54 boards, before | 14.2 | 13 | 1 | 6.3 | 34 | 19 |
+| after | 16.0 | 9 | 1 | 6.2 | 40 | 39 |
+| the strongest, 14 boards, before | 16.6 | 2 | 0 | 5.3 | 10 | 8 |
+| after | 16.9 | 4 | 0 | 5.6 | 11 | 11 |
+
+Fight by fight the quick player's difference is 1.7, give or take 1.9, so it cannot be told from none. The peak is turn 4 both times, his 35 with his driver's 18 beside it. *Get him talking*, 5 symbols for 2 Shaken, is filled in 41 fights of the 54 and 8 of the 14, so it stays as it is.
 
 **The Undertaker, 2026-12-24.** The strongest player on Hard on twelve boards, seven of strong decks and five of middling ones, 46 to 101 health, dealt twice. Health lost a fight over the 24; no fight was lost.
 

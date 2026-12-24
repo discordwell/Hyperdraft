@@ -35,7 +35,7 @@ export const SOUNDS = [
   "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "hero.breath.in", "hero.breath.out", "hero.lamp", "status.rise", "status.ravenous", "status.other",
-  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.fall", "foe.flee",
+  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.fall", "foe.flee",
   // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
   "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
   "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
@@ -126,6 +126,10 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   paired: "silent",
   marked: "silent",
   spent: "silent",
+  countsTwice: "silent",
+  sleepsOn: "silent",
+  pinned: "silent",
+  pinPaid: "silent",
   hunch: "silent",
   floor: "silent",
   placed: "silent",
@@ -315,7 +319,8 @@ export function beatSound(b: Beat): DelveSound | null {
       if (b.glyph === "lit") return "course.shied";
       return statusSound(b.glyph);
     case "arrive":
-      return "foe.arrive";
+      // Who comes in is heard by who it is, which a beat does not say (client/blow-sounds.ts `arrivesAs`).
+      return null;
     case "defeat":
       return b.how === "flee" ? "foe.flee" : "foe.fall";
     case "card":

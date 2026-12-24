@@ -14,6 +14,8 @@ import { useLater } from "./later.tsx";
 import { BETWEEN, FIGHT, OPENING, PICTURES, WIKI } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
 import { useReady } from "../assets/ready.ts";
+import { useOpeningFirst } from "./opening-first.ts";
+import { ComesOn } from "../ui/ComesOn.tsx";
 import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { pageKey } from "./page-keys.ts";
@@ -23,7 +25,7 @@ import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, focusQuietly, tips } from "../ui/Tip.tsx";
 import { aim } from "../ui/aim.ts";
 import { useGlide } from "../../../../shell/src/ui/glide.ts";
 import { setSpotAct } from "../theme/css.ts";
@@ -67,8 +69,8 @@ export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
   // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
-  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "tellers");
-  const run = useLater(BETWEEN, !inFight && !["title", "tellers"].includes(snap.screen));
+  const inFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title");
+  const run = useLater(BETWEEN, !inFight && snap.screen !== "title");
   // A won one stands, its file closed, until what it pays can be seen: that page came with empty frames.
   const seen = useReady(snap.screen === "reward" ? rewardPictures(snap) : []);
   const fought = useRef(false);
@@ -77,10 +79,12 @@ export function Screen(props: { readonly frame: Frame }) {
   const lies = useLiesUnder(onFight, snap.screen === "reward");
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
-  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "tellers"].includes(snap.screen));
+  const fight = useLater(FIGHT, onFight ? placeHere : snap.screen !== "title");
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
   const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
+  // Nothing of the fight is asked for while the opening over it has the line.
+  if (useOpeningFirst() && onFight) return null;
   if (onFight && (fight === null || unknown)) return (
     <>
       <ComingFight frame={frame} onHere={() => setPlaceHere(true)} />
@@ -119,7 +123,7 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
 function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
   const snap = useSnap();
   const { frame, run } = props;
-  if (snap.screen === "title" || snap.screen === "tellers") return <Front />;
+  if (snap.screen === "title") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
     case "encounter":
@@ -172,7 +176,7 @@ export function App() {
     }
     const held = heldFocus.current;
     heldFocus.current = null;
-    if (held !== null && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+    if (held !== null && held.isConnected && document.activeElement !== held) focusQuietly(held, { preventScroll: true });
   }, [ask !== null]);
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
@@ -226,6 +230,11 @@ export function App() {
     void ahead.settled().then(() => { if (!gone) setStands(true); });
     return () => { gone = true; };
   }, [freezes, fight === null]);
+  // Where the opening has the line, that scene comes behind it: nobody waits in the dark for a picture of it.
+  const openingFirst = useOpeningFirst();
+  useEffect(() => {
+    if (freezes && openingFirst) store.advancePrologue();
+  }, [freezes, openingFirst]);
   const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
   // The fight the opening ends on is lit as every place is that he comes to.
   const opened = useRef(snap.prologue);
@@ -306,13 +315,15 @@ export function App() {
     },
   };
   return (
-    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title" || snap.screen === "tellers"}>
+    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title"}>
       <div ref={under} inert={wikiOpen} data-region="under" data-opening={snap.prologue === null ? undefined : "true"} style={{ position: "absolute", inset: 0 }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
-        // Until then it is dark there: a press goes on, as on any beat of the opening.
-        <div data-region="prologue" data-phase="coming" className="dark" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
+        // Until then it is dark there: a press goes on from the fight that is not frozen yet, and past no words nobody has seen.
+        <div data-region="prologue" data-phase="coming" data-coming={!freezes || undefined} className="dark" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => { if (freezes) store.advancePrologue(); }}>
+          <ComesOn />
+        </div>
       ))}
       {/* The fight's first frame is its dearest, and a phone stands on it: he sees the fight in that frame, not black. Regression (a first half hour, 2026-12-24): two seconds of black after the act's card. */}
       {lit > 0 && <LampUp key={lit} from={0.6} />}

@@ -20,7 +20,7 @@ export type Sign = (typeof SIGNS)[number];
 
 /** Those of them that a page has. The last page has no city any more, and a lesson never had one. */
 export function signsOf(s: Pick<Snapshot, "screen" | "obs" | "mode" | "prologue" | "seam" | "cutscene" | "hub">, phone: boolean): readonly Sign[] {
-  if (s.screen === "title" || s.screen === "tellers" || s.obs === null || s.prologue !== null) return [];
+  if (s.screen === "title" || s.obs === null || s.prologue !== null) return [];
   const over = s.screen === "over";
   const scene = s.cutscene !== null || (s.seam !== null && s.seam.phase !== "close");
   const has: Readonly<Record<Sign, boolean>> = {
@@ -83,6 +83,20 @@ const MenuSign = () => (
     <path d="M2 4h24M2 12h24M2 20h24" stroke="currentColor" strokeWidth={4} />
   </svg>
 );
+
+/** Each of them as the wiki shows it, by its name there (games/four-dollars/wiki/entries.ts). */
+export const TAB_SIGNS: Readonly<Record<string, () => ReactNode>> = {
+  "tab-deck": DeckSign,
+  "tab-map": MapSign,
+  "tab-rules": () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <text x={12} y={20} textAnchor="middle" fontSize={23} fontWeight={700} fill="currentColor">
+        ?
+      </text>
+    </svg>
+  ),
+  "tab-settings": MenuSign,
+};
 
 /**
  * `over`: where it lies while the wiki is open, null while it is shut. It is live over the wiki too: the wiki's sign shuts

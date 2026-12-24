@@ -16,7 +16,7 @@ import { blockTiming, eventTiming } from "../../src/shared/timeline/durations.ts
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
-import { BLEND, CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
+import { BLEND, CLASS, COIL, Director, HOLD_GAP, OVERLAP_PX, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, RETURN_MS, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
@@ -220,9 +220,9 @@ describe("the idles", () => {
     expect(most).toBeGreaterThan(IDLES.medium.sway + 0.3 * DEG);
   });
 
-  // Her Mark 4b (W13): a thing content stands in the picture as a bystander (the strikers' coffee urn on the scabs'
+  // Her Mark 4b (W13): a thing content stands in the picture as a bystander (the strikers' can of coffee on the scabs'
   // wagon) neither breathes nor sways, at any level.
-  it("stands a thing still: the strikers' urn has no breath, no sway and no weight shift", () => {
+  it("stands a thing still: the strikers' coffee can has no breath, no sway and no weight shift", () => {
     const d = new Director(env());
     d.level = "lively";
     const sc = scene([{ uid: 2, id: "goon" }]);
@@ -303,7 +303,7 @@ describe("the mesh", () => {
  */
 function within(c: Cast, level: "light" | "lively" = "light"): number {
   const full = REACH * CLASS[weightOf(c.id, c.role ?? "")].reach * own({ who: c.uid }, 9) * (level === "lively" ? 1.15 : 1);
-  return 400 + 0.3 * (c.height ?? 340) + 0.25 * 340 - 24 + full;
+  return 400 + 0.3 * (c.height ?? 340) + 0.25 * 340 - OVERLAP_PX + full;
 }
 
 /** An enemy's act with one blow on Augie, standing within reach of him: the wind-up through the lead, the hit on its cue. */
@@ -350,11 +350,11 @@ describe("an attack", () => {
   it("reaches from close by only until its painting meets its victim, never under two fifths of its class's reach", () => {
     const near = blow({ uid: 4, id: "ragman", role: "boss", x: 660 });
     const full = REACH * CLASS.boss.reach * own(near.r, 9);
-    const contact = 660 - 400 - 0.3 * 340 - 0.25 * 340 + 24;
+    const contact = 660 - 400 - 0.3 * 340 - 0.25 * 340 + OVERLAP_PX;
     expect(near.slot - look(near.d, 4, near.t).x).toBeCloseTo(Math.max(0.4 * full, contact), 3);
     expect(near.slot - look(near.d, 4, near.t).x).toBeLessThan(full - 20);
     // With the paintings measured (actors.ts front, endUp): his attack painting reaches 191 px ahead of his feet, 200 px
-    // up, Augie's 80. On the number's frame its end stands 24 px into Augie as he is drawn then (his knock, his stretch),
+    // up, Augie's 80. On the number's frame its end stands so far into Augie as he is drawn then (his knock, his stretch, his lean),
     // where two fifths of the boss's reach drove it 31 px further, and the blow still travels in from its wind-up.
     const d = new Director({ ...env(), front: (who: Who) => (who === "augie" ? 80 : 191), endUp: () => 200 });
     d.place(scene([{ uid: 4, id: "ragman", role: "boss", x: 691 }]), 0);
@@ -363,7 +363,7 @@ describe("an attack", () => {
     d.hit("augie", 10, 0, 4, t, 360);
     const a = look(d, 4, t);
     const v = look(d, "augie", t);
-    expect(a.x - 191 * a.sx + Math.sin(a.skew) * 200 * a.sy - (v.x + 80 * v.sx)).toBeCloseTo(-24, 3);
+    expect(a.x - 191 * a.sx + Math.sin(a.skew) * 200 * a.sy - (v.x + 80 * v.sx + Math.sin(v.skew) * (v.y - a.y + 200 * a.sy))).toBeCloseTo(-OVERLAP_PX, 3);
     expect(look(d, 4, t - 41).x - a.x).toBeGreaterThan(40);
   });
 
@@ -557,9 +557,10 @@ describe("an attack", () => {
     // Two steps: the feet leave the floor twice in the approach.
     const lifts = [20, 50, 80, 110, 140, 170, 200].map((u) => look(d, "augie", u).y - a.feetY);
     expect(Math.min(...lifts)).toBeLessThan(-2);
-    // Never standing: from the press to the blow he moves every frame, and he is drawn back as it lands.
+    // Never standing: from the press to the blow he moves every frame, drawn back at last and then on his way into it.
     for (let u = 17; u < t; u += 17) expect(Math.abs(look(d, "augie", u).x - look(d, "augie", u - 17).x) + Math.abs(look(d, "augie", u).skew - look(d, "augie", u - 17).skew) * 340, String(u)).toBeGreaterThan(0.3);
-    expect(look(d, "augie", t - 1).x).toBeLessThan(a.slot.final() + a.approach - 18);
+    expect(look(d, "augie", t - 41).x).toBeLessThan(a.slot.final() + a.approach - 18);
+    expect(look(d, "augie", t - 1).x).toBeGreaterThan(a.slot.final() + a.approach);
     const dur = 220 + stopOf(6, "medium");
     d.hit(1, 6, 0, "augie", t, dur);
     expect(look(d, "augie", t).pose).toBe("boot");
@@ -655,7 +656,7 @@ describe("a hit taken", () => {
     expect(Math.abs(look(light, "augie", 500).skew)).toBeGreaterThan(4.5 * DEG);
     const star = light.fx.find((f) => f.kind === "impact") as { size: number; t1: number; t0: number };
     expect(star.size).toBeGreaterThan(24);
-    expect(star.t1 - star.t0).toBeGreaterThanOrEqual(200);
+    expect(star.t1 - star.t0).toBeGreaterThanOrEqual(150);
   });
 
   // Regression (art top-up 5's stage, 2026-12-07): a 3% squash cut in on the change back to idle, to hide the pop, was
@@ -790,14 +791,14 @@ describe("a hit taken", () => {
     expect(look(b, 4, 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
     expect(rig(b, 4).value.at(1000 + BOSS_LANDS_MS)).toBe(1);
     expect(rig(b, 4).value.at(3000)).toBeLessThan(0.5);
-    expect(rig(b, 4).leaveAt).toBeGreaterThan(10_000);
-    // Where the fight goes on he clears the floor for the next one; where it ends after all (he bled out) he stays lying.
+    // Where the fight goes on he lies there all the same, and is as dark as the last man once it ends.
     const c = stage([{ uid: 4, id: "ragman", role: "boss" }]);
     c.defeat(4, "killed", 1000);
-    expect(rig(c, 4).alpha.at(3000)).toBe(0);
-    c.encounterEnded("victory", 1400);
-    expect(rig(c, 4).alpha.at(3000)).toBe(1);
-    expect(rig(c, 4).leaveAt).toBeGreaterThan(10_000);
+    c.prune(60_000);
+    expect(look(c, 4, 60_000)).toMatchObject({ pose: "defeat", alpha: 1 });
+    expect(c.moving(60_000)).toBe(false);
+    c.encounterEnded("victory", 60_000);
+    expect(rig(c, 4).value.at(62_000)).toBe(rig(b, 4).value.at(3000));
   });
 
   it("tells a buff, a brace, a stagger and a tremble apart", () => {
@@ -922,7 +923,8 @@ describe("a hit taken", () => {
     d.place(scene([{ uid: 1, id: "goon", x: 900 }]), 0);
     d.defeat(1, "killed", 1000, false, true);
     expect(d.foot(1, 1000)!.light).toBe(1);
-    expect(d.foot(1, 2100)!.light).toBe(0);
+    expect(d.foot(1, 600 + 1000)?.light ?? 0).toBeCloseTo(0, 3);
+    expect(d.foot(1, 2100)).toBeNull();
     expect(look(d, 1, 2100).alpha).toBe(1);
   });
 

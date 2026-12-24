@@ -21,11 +21,11 @@ import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
-import { fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
+import { clausesOf, fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
-import { deal, dealAll, dealThing, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
+import { deal, dealAll, dealThing, foursOf, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
@@ -51,6 +51,10 @@ export function foeLabel(es: EncSim, uid: number): string {
 const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as EnemyUid)?.hp ?? 0) > 0;
 const holdsCard = (s: LineState): boolean => s.cards.length > 0;
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
+
+/** Whether a card may be aimed at this foe now: one that lands the line at whoever she may land on, any other at anybody standing, also at one who is out of reach of a landing or while she is Grabbed. */
+export const aimsAt = (es: EncSim, s: LineState, enemy: EnemyUid, card: CardUid): boolean =>
+  clausesOf(es, card).some((c) => c.on === "play" && c.do.some((d) => d.act === "land")) ? landable(es, s).includes(enemy) : standing(es, enemy as number);
 
 /** The foes she may land on now: every one standing in reach, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
@@ -262,12 +266,10 @@ export const lineEndTurn: EndTurnPayloads = {
   },
 };
 
-/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind at four or more. */
+/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind that has its four. */
 function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?: CardLanding): void {
   emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s), ...(own === undefined ? {} : { own: own as unknown as Json }) });
-  KINDS.forEach((k, i) => {
-    if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
-  });
+  for (const k of foursOf(es, s, bar)) emitMech(es, LINE, LINE_EV.ultimate, KINDS.indexOf(k), undefined, { foe });
   const wanted = crowdCount(s);
   if (wanted > 0) emitMech(es, LINE, LINE_EV.roared, wanted, undefined, { foe });
 }
@@ -321,6 +323,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const t = lineTuning(es.game);
   const spot = spotNow(es, s);
   const thing = mid?.on;
+  // It is counted whole: nobody who steps in after it takes a point of it.
+  delete s.crumples;
   // The bar as it lies there, and as the landing, the gods and her parts count it.
   const lies: BarRead = { ...s.bar };
   const bar = barCounted(es, lies);
@@ -385,6 +389,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
+  s.biggest = Math.max(s.biggest ?? 0, landing.deals);
   if (es.enc.outcome === null) {
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
@@ -436,13 +441,13 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), lies[k]);
   }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
-  fire(es, s, "land", { bar: lies }, landed);
-  fire(es, s, "end", { bar: lies }, landed);
+  fire(es, s, "land", { bar: lies, landed, hand: hand !== null }, landed);
+  fire(es, s, "end", { bar: lies, landed }, landed);
   if (landing.seven20) fire(es, s, "seven20", { bar: lies }, landed);
   // A foe that falls to what another's fall set off (Dominoes) sets it off again.
   for (let fallen: readonly number[] = landing.fells; fallen.length > 0; ) {
     const up = es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
-    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
+    for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, others: new Set([...started.keys()].filter((x) => x !== uid)), lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
   }
   stamps(es, s, landing.deals, stamped);
@@ -477,18 +482,30 @@ function guardsUp(es: EncSim, s: LineState): void {
 /** Who a landing aimed at `foe` is on: him, or the first she may land on where that Block has just felled him (Gravel Rash); null with nobody left. */
 const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (standing(es, foe as number) ? foe : es.enc.outcome === null ? (landable(es, s)[0] ?? null) : null);
 
+/** The fight once that Block is hers, on a copy: null where nothing she has out answers Block, and it is the fight itself. */
+function guarded(es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } | null {
+  if (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0) return null;
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
+  if (line === null) return null;
+  guardsUp(at, line);
+  return { es: at, s: line };
+}
+
+/** The fight as a ride finds it, for what is said of the place before it: the same Block comes first, and may have put a grind on the bar. */
+export const asItRides = (es: EncSim, s: LineState): { readonly es: EncSim; readonly s: LineState } => guarded(es, s) ?? { es, s };
+
 /**
  * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
  * the Block that comes first may put a grind on the bar (It's All a Ledge), take health off them (Gravel Rash) or be points
  * on the line (No Pads). It is the fight itself where nothing she has out answers Block, for nothing else a landing reads
- * goes by it, and where that Block wins it (`won`): then nothing is landed.
+ * goes by it, where her turn goes on after it (Double Set: no Block comes before that one), and where that Block wins it
+ * (`won`): then nothing is landed.
  */
 export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid; readonly won: boolean } {
   const as = { es, s, foe, won: false };
-  if (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0) return as;
-  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
-  if (line === null) return as;
-  guardsUp(at, line);
+  const after = landsFree(es, s) ? null : guarded(es, s);
+  if (after === null) return as;
+  const { es: at, s: line } = after;
   const on = foe === null ? foe : aimed(at, line, foe);
   if (at.enc.outcome !== null) return { ...as, won: at.enc.outcome === "victory" };
   return foe !== null && on === null ? as : { es: at, s: line, foe: on as Foe | EnemyUid, won: false };

@@ -450,5 +450,6 @@ export function drawAloft(canvas: HTMLCanvasElement): string {
   [flat.width, flat.height] = [w, h];
   pen.imageSmoothingQuality = "high";
   pen.drawImage(canvas, 0, 0, w, h);
-  return flat.toDataURL("image/webp", 0.86);
+  // The first thing a run waits for on a slow line (stills.ts).
+  return flat.toDataURL("image/webp", 0.72);
 }

@@ -15,8 +15,8 @@
 
 import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
-import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
-import { behindLine, joinedLine, whoItIsAbout } from "@yard/core";
+import type { ActNo, CaseId, Content, FlagId, Game, JobView, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
+import { behindLine, joinedLine, payText, whoItIsAbout } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -29,8 +29,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip } from "./parts.tsx";
-import { RarityCorner } from "../shared/ui/card/rarity.tsx";
+import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact } from "./parts.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -190,17 +189,13 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
   return (
     <span className="pay-gets">
       <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} {...(p.upFront === true ? { line: "Yours as you take the case." } : {})} />
-      {p.card && <Fact size={size} sym="gift" {...(p.picks === undefined ? {} : { n: p.picks })} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
+      {p.card && <Fact size={size} {...pickFact(p.picks)} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
       {p.relic && <Fact size={size} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
       {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
-          gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
-          the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
+          gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), the card taken up in a
+          rare's gold (run/style.ts); its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
       {p.takes.map((take, k) => (
-        <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-          <Fact size={size} sym="gift" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
-          {/* On a phone the rare corner is drawn only: its pad would lie over the pay's own, whose words say the rares. */}
-          <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={props.phone} />
-        </span>
+        <Fact key={`take${k}`} size={size} sym="pickOne" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length, ...(take.slots.includes("rare") ? { "pay-rare": "true" } : {}) }} />
       ))}
       {p.owes !== undefined && <Fact size={size} sym="owed" tip={owesTip(p)} />}
       {p.gives?.map((g) => <Given key={g} said={g} size={size} />)}
@@ -462,6 +457,15 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
   );
 }
 
+const HARD_CASE = "Harder than the others, and it pays a relic as well.";
+
+/** What a kind of lead does: its own line, else what its ways of ending pay, else what a hard case is. */
+export function jobSays(game: Game, l: LeadView, job: JobView): string {
+  if (job.says !== "") return job.says;
+  const ways = l.pays.filter((p) => p.says !== undefined);
+  return ways.length > 0 ? ways.map((p) => `${p.says}: ${payText(game, p)}.`).join(" ") : l.redPencil ? HARD_CASE : "";
+}
+
 export function LeadCard(props: LeadCardProps) {
   const l = props.lead;
   const obs = props.obs;
@@ -476,7 +480,7 @@ export function LeadCard(props: LeadCardProps) {
   const says = words.says.join(" ");
   const [cut, setCut] = useState(false);
   const whole = useTip({ title: l.title, line: says, story: true, page: "t:lead" }, { focusable: cut });
-  const hard = useTip({ page: "t:elite", title: "Hard case", line: "Harder than the others, and it pays a relic as well." }, { focusable: false });
+  const hard = useTip({ page: "t:elite", title: "Hard case", line: HARD_CASE }, { focusable: false });
   // Its FOLLOW, or one under each route, where following it is legal now (none on a forced day's other leads).
   const go = !props.follow
     ? []
@@ -516,7 +520,7 @@ export function LeadCard(props: LeadCardProps) {
             )}
             {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
-            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} tips />}
+            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} says={jobSays(game, l, l.job)} />}
           </span>
           <span {...(l.redPencil ? hard : {})} className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}

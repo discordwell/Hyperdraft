@@ -45,9 +45,8 @@ const t = lineTuning(game);
 const d = debtTuning(game);
 const eco = game.content.economy;
 const draw = game.content.tuning.draw;
-/** What the nth spin on the bar adds to the multiplier, and what the nth kind adds beside its symbol. */
+/** What the nth spin on the bar adds to the multiplier. */
 const spinAdds = (n: number): number => spinTimes(t, n, false) - spinTimes(t, n - 1, false) + t.adds.perTrick;
-const kindAdds = (n: 2 | 3 | 4): number => t.adds.kinds[n] - (n === 2 ? 0 : t.adds.kinds[(n - 1) as 2 | 3]);
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 
@@ -67,6 +66,8 @@ const reads = (k: CardKey, n: number): number => points(k) + POOL[k].reader!.per
 const slow = (rides: number): number => points("slow_grind") * says("slow_grind", "times") ** rides;
 /** What a landing's tricks are multiplied by with so many spins and so many other symbols on the bar, of `kinds` kinds in all. */
 const lands = (spins: number, others = 0, kinds = 1): number => spinTimes(t, spins, false) + (spins + others) * t.adds.perTrick + (t.adds.kinds[kinds] ?? 0);
+/** Two tricks of a new deck, of two kinds: their points, and what they land for. */
+export const PAIR = { cards: [card("ollie_180"), card("ollie_flip")], points: points("ollie_180") + points("ollie_flip"), lands: Math.floor((points("ollie_180") + points("ollie_flip")) * lands(1, 1, 2)) } as const;
 /** One flip on the bar, and a Kickflip landed with it. */
 const one = lands(0, 1);
 const kick = points("kickflip") * one;
@@ -218,7 +219,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-splash",
       q: "What does the red splash over a foe mean?",
-      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.",
+      a: `It's how hard he hits you if you land now, before your Block. In ${way("a3-deep")} it's how hard he hits you if you ride on. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.`,
       also: [
         "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What are the numbers over their heads?", "What are the numbers above the enemies?", "What do the signs over the foes mean?", "What are the icons over the foes?", "What does the arrow over a foe mean?",
         "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
@@ -374,7 +375,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "spare-damage",
       q: "What happens to damage left over?",
-      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it.",
+      a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it. A few places stop it altogether, and the sign there says so.",
       also: [
         "Can one landing hit two of them?", "Can one landing hit two foes?",
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
@@ -659,9 +660,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the bar ---------------------------------------------------------------------------------------------------------------
   "t:bar": [
     {
+      id: "what-times-means",
+      q: "What does the ×2 mean?",
+      a: "It's the multiplier. As you land, the points of your tricks count that many times. Damage goes on after it as it is.",
+      also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
+    },
+    {
       id: "bigger-multiplier",
       q: "How do I get a bigger multiplier?",
-      a: `Put more symbols on the bar. A spin adds ${spinAdds(1)} and any other symbol ${t.adds.perTrick}. The big steps are your fourth spin, which adds ${spinAdds(4)} at once, and each new kind: ${kindAdds(2)} more for the second, ${kindAdds(3)} for the third, ${kindAdds(4)} for the fourth. There's no top to it.`,
+      a: `Put up more symbols. The big steps are each new kind, and your fourth spin: ${spinAdds(4)} at once. There's no top to it.`,
       also: [
         "How do I raise the multiplier?", "How do I raise my multiplier?", "How do I get a higher multiplier?", "How do I get a big multiplier?", "How does the multiplier work?", "How is the multiplier worked out?", "How do I do more damage?", "How do I do big damage?", "How do I deal more damage?", "How do I hit harder?", "How do I get bigger landings?",
         "What's the biggest multiplier I can get?", "What's the biggest multiplier?", "What's the highest multiplier?", "What's the best multiplier?", "What raises the multiplier?", "What makes the multiplier go up?", "What does the multiplier count?", "Is there a limit to the multiplier?", "How big can the multiplier get?", "How high can the multiplier go?",
@@ -671,20 +678,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "one-kind-or-a-mix",
       q: "Should I play one kind of trick or a mix?",
-      a: `Either works. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Look at what your parts want and go that way.`,
+      a: `Either. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Go by what your parts want.`,
       also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What kind of trick is best?"],
-    },
-    {
-      id: "own-symbol",
-      q: "Does a card count the symbol it puts on the bar itself?",
-      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
-      also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
-    },
-    {
-      id: "what-times-means",
-      q: "What does the ×2 mean?",
-      a: "It's the multiplier. When you land, the points of your tricks count that many times. Damage goes on after it as it is. More symbols on the bar make it bigger.",
-      also: ["What does ×2.25 mean?", "What does x2.25 mean?", "What does x1 mean?", "What does the × number mean?", "What does the x mean?", "What is the x number?", "Why is my line only x1?"],
     },
   ],
   "t:spin": [
@@ -786,6 +781,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a repeated trick count as another trick?",
       a: `Yes. A ${card("kickflip")} and a ${card("double_take")} make ${numberWord(THIRD)} tricks: the ${card("kickflip")}, the ${card("double_take")}, and the ${card("kickflip")} again. That sets off ${card("quick_feet")}.`,
       also: ["Does Double Take count towards every third trick?", "Do repeats count for Quick Feet?", "If Déjà Vu does my first trick twice, is that two tricks?", "Does a copied trick count as a trick?"],
+    },
+    {
+      id: "own-symbol",
+      q: "Does a card count the symbol it puts on the bar itself?",
+      a: `Yes. Its own symbol goes up first, so ${card("roast_beef")} on an empty bar gives you ${1 + says("roast_beef", "grip")} Grip: one for its hand trick and one for counting it. Only a card that says “other”, like ${card("carve")}, leaves its own out.`,
+      also: ["Does Roast Beef count its own hand trick?", "Does Where Am I? count its own spin?", "Does Flip Out count itself?", "What does “each other spin” mean?"],
     },
   ],
   "t:stale": [
@@ -1006,8 +1007,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lap-and-ride",
       q: `Is ${card("lap_of_honour")} the same as riding on?`,
-      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn.`,
-      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?", "Does Let It Ride count a lap as a ride?"],
+      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn. ${card("let_it_ride")} counts a lap as a ride. The ${PARTS.velvet_rope.name} doesn't: a lap's closing in hits you.`,
+      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?", "Does Let It Ride count a lap as a ride?", `Does the ${PARTS.velvet_rope.name} stop a lap?`],
     },
   ],
   "c:any_second_now": [
@@ -1022,8 +1023,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "which-are-plain",
       q: `Which cards does ${card("back_to_basics")} multiply?`,
-      a: `Your plain cards, the ones with damage and no symbol, like an Ollie. ${card("back_to_basics")} is one itself. It works for those already in the line and for those you play after it, until the line is landed or lost.`,
-      also: ["What is a plain card?", "Does Back to Basics multiply an Ollie I played before it?", "Do two Back to Basics multiply twice?"],
+      a: `Your plain cards, the ones with damage and no symbol, like an Ollie. ${card("back_to_basics")} is one itself. It works for those already in the line and for those you play after it, until the line is landed or lost. Two of them don't multiply twice. Fixed, it also adds 1 to the multiplier for each of those cards.`,
+      also: ["What is a plain card?", "Does Back to Basics multiply an Ollie I played before it?", "Do two Back to Basics multiply twice?", "What does a fixed Back to Basics count?", `Does Back to Basics work with ${PARTS.locals_only.name}?`],
     },
   ],
   "c:carve": [
@@ -1042,12 +1043,52 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How does Hold Tight count?", "Why did Hold Tight only give 5?", "Does Late Grab count Grip or hand tricks?", "I spent my Grip, does Hold Tight still count the hands?"],
     },
   ],
-  "c:wind_up": [
+  "c:from_the_top": [
     {
-      id: "two-wind-ups",
-      q: `If I play two ${card("wind_up")}s, does my next spin get both?`,
-      a: `No. The second ${card("wind_up")} is a spin trick itself, so it takes the first one's extra spin. The spin trick after it gets one more, not two.`,
-      also: ["Does Wind Up stack?", "Do two Wind Ups add up on one trick?", "Where did my first Wind Up go?"],
+      id: "which-come-back",
+      q: `What do I draw after ${card("from_the_top")}?`,
+      a: `The line you landed: ${card("from_the_top")} first, then the others in the order you played them, from turns before as well. If the line is longer than your hand, the last ones wait on top of the draw pile. A card that Snapped, stays in the line or is back in your hand isn't among them.`,
+      also: ["Does From the Top bring back every card?", "Does From the Top bring back a card that Snaps?", "Do I have to pay for those cards again?", "In which order do my cards come back?"],
+    },
+  ],
+  "c:crumple_zone": [
+    {
+      id: "what-comes-off",
+      q: `What do I lose when ${card("crumple_zone")} takes a hit?`,
+      a: `Points, and nothing else. Your Block goes first, then the points of your line, and only what is left hits you. The cards and their symbols stay, so the multiplier stays too. It works while you ride on, not after a landing.`,
+      also: ["Do I lose my tricks with Crumple Zone?", "Does Crumple Zone stop me from wiping out?", "What happens when my line has no points left?", "Does Crumple Zone lower my multiplier?"],
+    },
+  ],
+  "c:one_of_these_days": [
+    {
+      id: "which-fall-counts",
+      q: `Which fall makes ${card("one_of_these_days")} better?`,
+      a: `The first of the fight with it in the line. A fall without it doesn't count and doesn't use it up. Two of them in the line each get their points, and they keep them for the rest of the run.`,
+      also: ["How often does One of These Days get better?", "Does One of These Days keep its points after the fight?", `Does a fall from ${card("hospital_flip")} count for it?`],
+    },
+  ],
+  "c:on_the_nose": [
+    {
+      id: "to-spare",
+      q: `What does “to spare” mean on ${card("on_the_nose")}?`,
+      a: `What is left of the landing once everybody on the stage is down. A line of 50 on a foe with 44 health has 6 to spare. His Block counts, and with two foes it is what is left after the second. One card keeps out one lot, and if they were the last, you have won.`,
+      also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
+    },
+  ],
+  "c:high_five": [
+    {
+      id: "when-the-hand-comes",
+      q: `When does the golden hand come for ${card("high_five")}?`,
+      a: `When you land more tricks in one line than ever before in the run, five at the least. The card says how many the next one takes. You get the Fix on a page after the fight, for the trick before it alone. If that trick is Fixed already, it gets 4 more points for good.`,
+      also: ["Does the golden hand come more than once?", "Do tricks from earlier turns count for the golden hand?", "Is the card fixed at once?", "What if the trick before High Five is already fixed?"],
+    },
+  ],
+  "c:doing_great": [
+    {
+      id: "weakest-hit",
+      q: `Which hit is the weakest for ${card("doing_great")}?`,
+      a: `Of all its moves that hit you, the one that would take least from you now, all its blows together. Whatever else goes with that move it does too, like Block for itself or a trick off your line. A foe with one hit keeps it. Moves that hit nobody, like calling for help, it doesn't make while it is held.`,
+      also: ["Does the foe go back to its own move after You're Doing Great?", "What does You're Doing Great do to a foe with one move?", "Does a foe still call for help under You're Doing Great?", "How long does You're Doing Great last?"],
     },
   ],
   "c:deja_vu": [
@@ -1102,7 +1143,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "chicken-closing-in",
       q: `If ${card("chicken")} makes them lose their turn, do they still close in?`,
-      a: `Yes. Their own moves don't happen, but the closing-in hit comes all the same. If ${card("chicken")} took your last Grip, that hit can wipe you out.`,
+      a: `No. Whoever loses its turn doesn't close in either. What they would have closed in for goes on doubling, so the first ride you can't pay for hurts. From turn ${t.closing.enough} on they close in whatever you do.`,
       also: ["I still got hit after Chicken, why?", "Does the closing-in hit still come with Chicken?"],
     },
   ],
@@ -1346,7 +1387,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "plate-by-felling",
       q: "If I drop one of his men, does a plate still come off?",
-      a: `No. A plate comes off only when your Block stops a man's whole hit: ${plateOf(false)} off the Wagon each time, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
+      a: `No. A plate comes off only when your Block stops all of a man's hit, and then the Wagon loses ${plateOf(false)} health, ${plateOf(true)} on Hard. One you drop is gone, and what's left of that landing goes on into the Wagon.`,
       also: ["Do I get a plate for killing a man?", "How do I get the plates off the Wagon?", "What tears a plate off the Pay Wagon?"],
     },
   ],
@@ -1356,6 +1397,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `Does an ${card("ollie")} move the clock's hand?`,
       a: `No. Each trick moves it one hour, and an ${card("ollie")} is no trick. No card without a symbol moves it.`,
       also: ["Which cards move the clock?", "What can I play without moving the hand?", "Does a Block card move the clock?", "Does a Style move the clock?", "What moves the hand of the clock?"],
+    },
+    {
+      id: "clock-land-or-ride",
+      q: "Do I land or ride on at the Town Clock?",
+      a: "Look at the hour. The turn costs you that much health either way, or half of it on Regular. A landing has the hour added to its multiplier, and then the hand drops back to one. If you ride on, it stays where it is, and your next tricks move it on from there.",
+      also: ["When do I land on the clock?", "Does a landing move the hand of the clock?", "Why did the clock go back to one?", "What is the clock on my multiplier?", "Does riding on stop the clock?", "How do I beat the Town Clock?"],
+    },
+  ],
+  "e:brother": [
+    {
+      id: "both-with-one",
+      q: "Can one landing take both brothers down?",
+      a: "No. What's left over never goes on into a brother. It does go on into a Bailiff who stands with them.",
+      also: ["Can I fell both brothers at once?", "Why didn't the rest of my landing hit his brother?", "Does the extra damage hit the other brother?", "I felled one brother and the other took nothing"],
     },
   ],
   "e:old_no": [
@@ -1455,9 +1510,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "sign-went-dark",
-      q: "The sign went dark. Can I still do the trick?",
-      a: "No. Either you've done it, or it can't be done any more in this fight. Many only work until the first of them falls.",
-      also: ["I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
+      q: "There's a line through the sign. Can I still do the trick?",
+      a: "No. The line says it can't be done any more in this fight: many only work while nobody has fallen yet. A tick says you've done it. Point at LAND or RIDE ON, and the line is there already if that would lose it.",
+      also: ["The sign went dark. Can I still do the trick?", "What does the tick on the sign mean?", "Why is what the place pays crossed out?", "I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
     },
     {
       id: "when-a-spot-pays",
@@ -1691,6 +1746,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Can I take both gifts?",
       a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with its own Bailiff.`,
       also: ["Can I take two blessings at once?", "Do I owe twice if I take both?", "How many blessings can I take?", "Can I take both blessings?", "Is there a limit to blessings?", "Do two blessings mean two debts?", "How many blessings can I have?"],
+    },
+    {
+      id: "gods-take-health",
+      q: "Why does a blessing cost health at the last Rest?",
+      a: `Only one fight is left. So the gods take ${d.atOnce.hp} health for each blessing there and then, and you owe nothing. If you can still hold all ${numberWord(d.perRun)}, they want a debt for these too.`,
+      also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a Bailiff come for a blessing in Act 4?", "Why do the gods want my health?", "Should I take a blessing before the last fight?"],
     },
     {
       id: "hand-a-blessing-back",

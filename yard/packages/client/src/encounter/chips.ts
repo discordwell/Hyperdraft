@@ -14,6 +14,7 @@ import { EVERYTHING, HESITATE, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import type { CalledIn } from "./targeting.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, grantMark, mechHarms, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
@@ -31,6 +32,8 @@ export type Chip = {
   readonly n: string | null;
   /** What it says comes by the card held out, before it is let go: it wears the aim's rim. */
   readonly now?: true;
+  /** It is nothing he is about to do, so it stands as it is over one who sits the turn out. */
+  readonly stays?: true;
   /**
    * Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts, and its count by then (0:
    * gone). Drawn on the number's corner as a small status chip with that count, or struck out when it is gone (screen
@@ -41,7 +44,7 @@ export type Chip = {
   readonly nothing: boolean;
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
-  readonly faces: readonly EnemyId[];
+  readonly faces: readonly string[];
   /** The symbols a step takes from now on, where a move turns it round. */
   readonly takes?: readonly Sym[];
   readonly tip: TipWords;
@@ -68,6 +71,8 @@ export type IntentContext = {
   readonly steps: readonly StepView[];
   /** Your health now, for changing places with somebody. */
   readonly hp?: number;
+  /** He stands in a line behind the one who hits (`waitsInLine`). */
+  readonly inLine?: boolean;
 };
 
 /**
@@ -182,7 +187,16 @@ const pause = (tip: TipWords): Chip => ({ family: "none", sym: "hesitate", times
 const IDLE = words("hesitate").line;
 
 /** One whose move only passes the time: the name of it, where it is known. */
-export const passes = (name: string | null): Chip => pause(name === null ? words("hesitate") : { ...words("hesitate"), title: name });
+export const passes = (name: string | null, inLine = false): Chip => {
+  const { title, line, ...rest } = words("hesitate");
+  return pause({ ...rest, title: name ?? title, line: inLine ? "He waits in line, and hits once he stands in front." : line });
+};
+
+/**
+ * Whether he waits behind a man who alone reaches you (mechanics case/rooms/act1/stairs.ts). Regression (somebody new,
+ * 2026-12-24): over the men on the stairs it said they do nothing this turn, and nowhere that each hits as he comes to the front.
+ */
+export const waitsInLine = (enc: Pick<EncounterView, "enemies">, uid: number): boolean => enc.enemies.some((e) => e.uid !== uid && e.traits?.some((t) => t.id === "at_the_front") === true);
 
 /** Parts that are cards of yours in his hands (core parts.ts `card`). */
 type His = Extract<PartView, { part: "hit" }> | (Extract<PartView, { part: "block" }> & { readonly card?: string; readonly uid?: number });
@@ -212,7 +226,7 @@ function hisChips(name: string, parts: readonly His[], ctx: IntentContext): Chip
 
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
-  if (i.hesitate || i.action === HESITATE.id) return [passes(null)];
+  if (i.hesitate || i.action === HESITATE.id) return [passes(null, ctx.inLine)];
   if (i.nothing !== null) return [pause({ title: i.name, line: nothingLine(i), page: "t:intent" })];
   const out: Chip[] = [];
   /** Who would come, by name, where nobody more of them can. */
@@ -276,7 +290,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           break;
         }
         const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
-        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        // Regression (a player's first run, 2026-12-24): one rat put down made one that comes in two, and nothing said why.
+        const most = p.arrivals.flatMap((a) => (a.most === undefined ? [] : [` Only ${a.most} of them can be here at once, so one you beat makes room for another.`])).join("");
+        out.push({ ...plain("board", howMany(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: `${words("arrive", { names }).line}${most}` }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
       case "cuff":
@@ -386,7 +402,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   if (out.length === 0 && nobody !== null) return [pause({ title: i.name, line: `It does nothing now: no more ${orList(nobody)} can come.`, page: "t:intent" })];
   if (out.length > 0) return out;
   // A man's move that only passes the time, but one that counts the turns to something.
-  return [ctx.actor !== null && !COUNTS.test(i.action) ? passes(i.name) : comingChip(i)];
+  return [ctx.actor !== null && !COUNTS.test(i.action) ? passes(i.name, ctx.inLine) : comingChip(i)];
 }
 
 /** A move whose name ends in how many turns are left. */
@@ -461,12 +477,30 @@ export function aimChip(c: IfClearedView): Chip {
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: howMany(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line, page: "t:wave" }, hit: null };
 }
 
+/** The door as a card calls them in through it, how many and that it is now, then what its blow takes off them: each kind by its face where it takes one more than another. */
+export function calledChips(c: CalledIn): Chip[] {
+  const tip: TipWords = { title: `${c.comes.text.slice(0, 1).toUpperCase()}${c.comes.text.slice(1)} now`, line: "This card calls them in. They do nothing as this turn ends, and act the turn after.", page: "t:wave" };
+  const door: Chip = { ...aimChip(c.comes), n: c.men.length > 1 ? `${c.men.length} NOW` : "NOW", now: true, tip };
+  const hits = new Map<string, Chip>();
+  const alike = new Set(c.men.map((x) => `${x.hp - x.left} ${x.left === 0}`)).size === 1;
+  for (const { enemy, hp, left } of c.men) {
+    const key = alike ? "all" : `${enemy} ${left}`;
+    if (hp === left || hits.has(key)) continue;
+    const each = alike && c.men.length > 1 ? " each" : "";
+    hits.set(key, { family: "none", sym: left === 0 ? "rout" : "fist", times: null, n: `−${hp - left}`, byThen: null, nothing: false, riders: [], faces: alike ? [] : [enemy], tip: { title: left === 0 ? `It falls in the doorway` : `It takes ${hp - left}${each}`, line: `${hp} HP, ${left} after it.`, page: "t:attack" }, hit: null });
+  }
+  return [door, ...hits.values()];
+}
+
 /** At the door, once one blow can clear the room: whom to beat (none: a card that fells everybody), and who comes in as he falls. */
 export function fallChips(c: IfClearedView, last: EnemyId | null): Chip[] {
   const tip: TipWords = { title: `${c.text.slice(0, 1).toUpperCase()}${c.text.slice(1)}`, line: c.then === "again" ? "They come back each time nobody is left standing." : "They come in as soon as nobody is left standing.", page: "t:wave" };
   const who: Chip = { family: "none", sym: "fist", times: null, n: null, byThen: null, nothing: false, riders: [], faces: last === null ? [] : [last], tip, hit: null };
   return [who, { ...aimChip(c), tip }];
 }
+
+/** Over whoever you have pinned it on (Pin It on Him): what he is worth to the case, by the card held out where `now`. */
+export const pinChip = (n: number, now: boolean): Chip => ({ family: "case", sym: "wild", times: null, n: `+${n}`, byThen: null, nothing: false, riders: [], faces: [], stays: true, ...(now ? { now: true as const } : {}), tip: { title: `${n} for the case`, line: "When he falls, or you make him flee, this many wilds go on the case.", page: "c:pin_it_on_him" }, hit: null });
 
 /** What somebody has once you have changed places with him (core plan.ts `trade`): the health the swings leave you. */
 export const swapChip = (had: number): Chip => ({ family: "board", sym: "swap", times: null, n: String(had), byThen: null, nothing: false, riders: [], faces: [], tip: { title: `He has ${had} next turn`, line: "You change places when everyone has swung: your health is his." }, hit: null });
@@ -490,12 +524,12 @@ export const setsLine = (meanings: readonly string[]): string => `In the caseboo
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
-/** Rule 54's mark: the words of the arrow at the head of a just-in row (IntentChips.tsx ChipRow). */
-export const JUST_IN_TIP: TipWords = words("justIn");
+/** Rule 54: the words of the pause of one just in (IntentChips.tsx ChipRow); `first`, as the case opens, when nobody acts. */
+export const justInTip = (first: boolean): TipWords => (first ? { ...words("justIn"), title: "Does nothing this turn", line: "Nobody does on your first turn. What it does next turn stands behind this, small." } : words("justIn"));
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {
-  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
+  return chips.map((c) => (c.stays === true ? c : { ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
 }
 
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */

@@ -46,8 +46,8 @@ export type Item =
   | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly over?: true; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
   /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. `own`: a game draws it (numbers.ts `StampLook`), `pace` ms of the clock to one at Normal. */
   | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number; readonly own?: { readonly who: FigureId; readonly delta: number; readonly pace: number } }
-  /** One piece of what crosses over from one figure to another, and is gone there. */
-  | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
+  /** One piece of what crosses over from one figure to `who`, and is gone there: `to` is on that one in its place, and it goes to where it is drawn (stage/director.ts `strays`). */
+  | { readonly kind: "piece"; readonly id: string; readonly who: FigureId; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -151,8 +151,8 @@ export const STAMP_MS = 460;
 const BREATH_MS = 150;
 /** A card whose place moves while it flies has at least this long left to get there (ms at Normal). */
 const TURNS_MS = 90;
-/** How much of its way a card drawn from a pile is turned up over. */
-const TURNS_BY = 0.7;
+/** How much of its way a card drawn from a pile is turned up over. It is edge on half way through that. */
+export const TURNS_BY = 0.7;
 
 /**
  * How far a card that sets out face down is turned up at `t`: 0 its back, 1 its face. By when it set out, whatever its way
@@ -184,11 +184,17 @@ const STRIKES = { in: 0.18, down: 0.44, back: 0.9, up: 0.35, larger: 1.2 } as co
 /** How long it takes from there to him, ms at Normal. */
 const STRIKES_MS = 70;
 
-/** A card aimed at one figure strikes with the blow it is: held before him while whoever plays it winds up, and on him as the blow lands. */
-function strikesAt(card: Rect, him: Rect, from: Rect | null): { readonly held: Rect; readonly on: Rect } {
+/** All of them. */
+function around(on: readonly Rect[]): Rect {
+  const [x, y] = [Math.min(...on.map((r) => r.x)), Math.min(...on.map((r) => r.y))];
+  return { x, y, w: Math.max(...on.map((r) => r.x + r.w)) - x, h: Math.max(...on.map((r) => r.y + r.h)) - y };
+}
+
+/** A card aimed at one figure strikes with the blow it is: held before him while whoever plays it winds up, and on him as the blow lands, or `short` of him, beside him. */
+function strikesAt(card: Rect, him: Rect, from: Rect | null, short: boolean): { readonly held: Rect; readonly on: Rect } {
   const { w, h } = slip(card);
   const side = from === null || from.x + from.w / 2 <= him.x + him.w / 2 ? 1 : -1;
-  const at = { x: him.x + him.w / 2 - side * him.w * (0.5 - STRIKES.in), y: him.y + him.h * STRIKES.down };
+  const at = { x: him.x + him.w / 2 - side * (short ? (him.w + w) / 2 : him.w * (0.5 - STRIKES.in)), y: him.y + him.h * STRIKES.down };
   const back = { x: at.x - side * w * STRIKES.back, y: at.y - h * STRIKES.up };
   const put = (c: Point, k: number): Rect => ({ x: c.x - (w * k) / 2, y: c.y - (h * k) / 2, w: w * k, h: h * k });
   return { held: put(back, STRIKES.larger), on: put(at, 1) };
@@ -230,6 +236,8 @@ export type EffectsOptions = {
   readonly plays?: () => number;
   /** Where it waits for a blow that comes later than that (`HandMoves.waits`). Absent: there. */
   readonly waits?: HandMoves["waits"];
+  /** Where one that strikes is as its blow lands (`HandMoves.strikes`). Absent: on whom it strikes. */
+  readonly strikes?: HandMoves["strikes"];
   /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
   readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
   readonly page?: () => string | null;
@@ -248,6 +256,7 @@ export class Effects {
   private readonly letGo: (uid: number) => Rect | null;
   private readonly stands: (who: FigureId) => Rect | null;
   private readonly waits: HandMoves["waits"];
+  private readonly short: boolean;
   private readonly numbers: EffectsOptions["numbers"];
   private readonly page: () => string | null;
   private readonly stamps: EffectsOptions["stamps"];
@@ -271,6 +280,7 @@ export class Effects {
     this.letGo = opts.letGo ?? (() => null);
     this.stands = (who) => opts.stands?.(who) ?? this.locate(attrIs(ATTR.plateOf, who));
     this.waits = opts.waits ?? "there";
+    this.short = opts.strikes === "short";
     this.numbers = opts.numbers;
     this.page = opts.page ?? (() => null);
     this.stamps = opts.stamps;
@@ -507,14 +517,14 @@ export class Effects {
     const on = p.on.map((who) => this.stands(who)).filter((r) => r !== null);
     const by = p.by === null ? null : this.stands(p.by);
     // Whoever strikes and is not told of stands toward the middle of the page.
-    const strikes = p.acts?.blow === true && on.length === 1 ? strikesAt(place, on[0]!, by ?? this.locate(attrIs(ATTR.region, "app"))) : null;
+    const strikes = p.acts?.blow === true && (on.length === 1 || (this.short && on.length > 1)) ? strikesAt(place, around(on), by ?? this.locate(attrIs(ATTR.region, "app")), this.short) : null;
     const there = strikes?.on ?? (on.length > 0 ? actsAt(place, on) : by !== null ? actsAt(place, [by]) : null);
     const back = p.to === "hand";
     if (back && there === null) return;
     const pile = p.to === null || back ? null : this.locate(zoneOf(p.to));
     const factor = this.replay.progress()?.factor ?? 1;
     const homes = HOME_MS * factor;
-    const goes = there === null ? t0 : t0 + p.leaves;
+    const goes = there === null ? t0 : t0 + (strikes !== null && this.short && !back ? p.acts!.at : p.leaves);
     const at = there ?? from;
     const until = goes + homes;
     // With no pile to lie in it goes into whom it acts on. The hand has it back where it draws it by then (`resolve`).
@@ -650,8 +660,8 @@ export class Effects {
           const to = this.bodyOf(b.who);
           if (by === null || to === null) return;
           for (let i = 0; i < b.pieces; i++) {
-            const from = t0 + ((b.after ?? 0) + CROSSES.apart * i) * factor;
-            this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
+            const from = t0 + CROSSES.apart * i * factor;
+            this.items.push({ kind: "piece", id: this.id("piece"), who: b.who, glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
           }
           return;
         }

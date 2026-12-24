@@ -157,19 +157,28 @@ export const PROOFS: Proofs = {
     },
   },
   "jar-is-no-card": {
-    says: "no", shows: "A jar, a moult and a card in front of one who answers a card (Thumb-splitter), one who eats one (Taster) and one who counts them (Death-watch): only the card does anything to them, but that the last counts the moult too. Straight Off the Stool does all its damage after the jar and the moult, and less after a card. Quicklime knocks a body off the Corpse-carrier.",
+    says: "no", shows: "A jar, a moult and a card in front of one who answers a card (Thumb-splitter), one who eats one (Taster) and one who counts them (Death-watch): only the card does anything to them, but that the last counts the moult too. Straight Off the Stool lands twice after the jar and the moult, and once after a card. Quicklime knocks a body off the Corpse-carrier.",
     run: () => {
       const splitter = until(fight("a2_thumb", "", { jars: ["spirit"] }), "thumb_splitter", "blow", 60), arm = (s: GameState): string | null => shows(s, "thumb_splitter");
       expect([arm(splitter), arm(jar(splitter, "spirit")), arm(moult(splitter)), arm(play(splitter, "cut"))]).toEqual(["blow", "blow", "blow", null]);
       const taster = fight("a3_table", "plate plate", { jars: ["spirit"], shell: 20 }), drunk = moult(jar(taster, "spirit")), eaten = play(drunk, "plate");
       expect([enc(jar(taster, "spirit")).player.energy > enc(taster).player.energy, might(drunk) > 0]).toEqual([true, true]);
       expect([shell(eaten), shell(play(eaten, "plate")) > 0]).toEqual([0, true]);
-      const watch = fight("a2_deathwatch", "plate", { jars: ["spirit"], shell: 20 }), count = (s: GameState): number | undefined => mark(s, "death_watch", "count"), { at } = rule("death_watch", "knocks");
-      expect([count(watch), count(jar(watch, "spirit")), count(moult(watch)), count(play(watch, "plate"))]).toEqual([at, at, at - 1, at - 1]);
-      const stool = fight("a1_watchman", "stool plate", { jars: ["spirit"], shell: 20 }), does = (s: GameState): number => foe(s, "watchman").hp - foe(play(s, "stool"), "watchman").hp, after = moult(jar(stool, "spirit"));
-      expect([does(after) - might(after), does(play(stool, "plate")) < N.stool]).toEqual([N.stool, true]);
+      const watch = fight("a2_deathwatch", "plate", { jars: ["spirit"], shell: 20 }), count = (s: GameState): number | undefined => mark(s, "death_watch", "count"), { first } = rule("death_watch", "knocks");
+      expect([count(watch), count(jar(watch, "spirit")), count(moult(watch)), count(play(watch, "plate"))]).toEqual([first, first, first - 1, first - 1]);
+      const stool = fight("a1_watchman", "stool plate", { jars: ["spirit"], shell: 20 }), deals = (s: GameState): number => foe(s, "watchman").hp - foe(play(s, "stool"), "watchman").hp, after = moult(jar(stool, "spirit"));
+      expect([deals(after), deals(play(stool, "plate"))]).toEqual([2 * (N.stool + might(after)), N.stool]);
       const heap = fight("a1_heap", "", { jars: ["lime"] }), left = (s: GameState): number | undefined => mark(s, "corpse_carrier", "bodiesLeft"), { n } = rule("corpse_carrier", "bodies");
       expect([left(heap), left(jar(heap, "lime"))]).toEqual([n, n - 1]);
+    },
+  },
+  "nobody-dead-yet": {
+    says: "fact", shows: "A Watchman is killed, and the same run goes into another fight with the card in the hand: what stands in front of her has a fifth of his health in it. The same in a run that has nobody written down.",
+    run: () => {
+      const alone = fight("a1_watchman", "cut", { might: 900 }), { maxHp } = foe(alone, "watchman"), won = play(alone, "cut", "watchman");
+      expect([inFight(won), maxHp > 45]).toEqual([false, true]);
+      const stands = (s: GameState): number | undefined => her(play(holding(meets(s, "a1_heap"), "drag"), "drag")).stand?.hp;
+      expect([stands(won), stands(fight("a1_heap"))]).toEqual([Math.floor(maxHp / 5), 9]);
     },
   },
   "who-waits": {
@@ -368,13 +377,13 @@ export const PROOFS: Proofs = {
     },
   },
   "ceiling-kills": {
-    says: "no", shows: "The card that brings the ceiling down takes its number off her and off the Death-watch, and the next time 5 more. With the Death-watch that low it dies and she has won; with both of them that low, she has lost.",
+    says: "no", shows: "The card that brings the ceiling down takes its number off her and off the Death-watch, and the next time 10 more. With the Death-watch that low it dies and she has won; with both of them that low, she has lost.",
     run: () => {
-      const { at, falls, more } = rule("death_watch", "knocks"), id = "death_watch", cut = ((x) => foe(x, id).hp - foe(play(x, "cut"), id).hp)(fight("a2_deathwatch", "cut"));
+      const { first, at, falls, more } = rule("death_watch", "knocks"), id = "death_watch", cut = ((x) => foe(x, id).hp - foe(play(x, "cut"), id).hp)(fight("a2_deathwatch", "cut"));
       /** One Cut short of it, with no Shell on. */
-      const ready = (s: GameState): GameState => { for (let n = 1; n < at; n++) s = play(holding(s, "cut"), "cut"); return holding(wears(s, 0), "cut"); };
+      const ready = (s: GameState, due: number): GameState => { for (let n = 1; n < due; n++) s = play(holding(s, "cut"), "cut"); return holding(wears(s, 0), "cut"); };
       const knock = (s: GameState): readonly number[] => { const after = play(s, "cut"); return [mark(s, id, "count")!, s.run.hp - after.run.hp, foe(s, id).hp - foe(after, id).hp]; };
-      const once = ready(fight("a2_deathwatch")), twice = ready(play(once, "cut")), next = falls + more;
+      const once = ready(fight("a2_deathwatch"), first), twice = ready(play(once, "cut"), at), next = falls + more;
       expect([knock(once), knock(twice)]).toEqual([[1, falls, cut + falls], [1, next, cut + next]]);
       const low = structuredClone(once);
       foe(low, id).hp = cut + falls;

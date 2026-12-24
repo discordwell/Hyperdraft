@@ -395,9 +395,12 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
+/** What the shell's rarity corner is sized by: a face's width, and on one wider than tall its height, or the mark of a card three places wide stood as large as a third of it. */
+const cornerBy = (w: number, h: number): number => Math.min(w, h);
+
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
-export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
-  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined, h = w): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, cornerBy(w, h));
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
@@ -411,7 +414,8 @@ export function RulesText(props: RulesProps) {
       {now.map((s, i) => (
         <div key={i} data-side={i}>
           <span data-side-name="">
-            <PlainRules {...props} text={s.name} />
+            {/* A part whose own cost is another says what it was, as the words under it do; a cost it only now has to say is none. */}
+            <SaidRules {...props} text={s.name} was={props.inPlace === true && sameWords(before?.[i]?.name, s.name) ? before?.[i]?.name : undefined} />
           </span>
           <span style={{ fontSize: 0 }}>{s.mark}</span>
           <SaidRules {...props} text={s.text.trimEnd()} was={before === null ? props.was : before[i]?.text.trimEnd()} />
@@ -422,6 +426,9 @@ export function RulesText(props: RulesProps) {
     </>
   );
 }
+
+/** Whether two names of a part are the same words, their numbers aside. */
+const sameWords = (was: string | undefined, now: string): boolean => was?.replace(/\d+/g, "#") === now.replace(/\d+/g, "#");
 
 type RulesProps = { readonly text: string; readonly size: number; readonly tips: Tipped; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** Each change is written where it is (`CardFace.was.inPlace`). */ readonly inPlace?: boolean; /** `was` is the same card as it prints itself (`CardFace.was`'s `now`). */ readonly now?: boolean | undefined };
 
@@ -512,10 +519,11 @@ function NewRules(props: { readonly text: string; readonly was: string; readonly
   );
 }
 
+/** A card face down. `data-back`: where a game's sheet lays its own picture of one. */
 export function CardBack(props: { readonly w: number; readonly h: number }) {
   const d = Math.round(props.w / 5);
   return (
-    <div style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+    <div data-back style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
       <svg width={d} height={d * 1.4} viewBox="0 0 10 14">
         <path d="M5 0L10 7L5 14L0 7Z" style={{ fill: "currentColor" }} />
       </svg>
@@ -1226,7 +1234,7 @@ function ShellCard(props: CardProps) {
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   // On a phone the corner is the face's to press: it says its rarity by its shape and ink alone (rarity.tsx).
-  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={cornerBy(w, h)} radius={radius + stroke / 2} words={!phone} /> : slots.rarity(f, at);
   // The claim rides on the mark that shows it, the skin's own mark or the shell's; a card with no cost carries it by itself.
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const costNow =
@@ -1285,7 +1293,7 @@ function ShellCard(props: CardProps) {
         <>
           {rarityMark}
           <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band === 0 ? pad - lastFoot : band + pad + OVER_FOOT, ...(lastFoot === 0 ? {} : { paddingBottom: lastFoot }), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+            <div className="card-bar" style={{ display: "flex", alignItems: props.spine === true && named === null ? "flex-start" : "center", gap: ownRow ? "2px 5px" : 5, ...(ownRow ? { flexWrap: "wrap" } : {}), minHeight: disc, flex: "none", paddingRight: named === null && !ownRow ? 4 + titleRoom(f, w, slots, h) : 4, paddingLeft: cost === null && f.upgraded ? 3 : 0, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
               {cost}
               <span className="display" style={{ flex: ownRow ? "1 1 100%" : 1, minWidth: 0, ...(ownRow && f.upgraded ? { paddingLeft: 3 } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>

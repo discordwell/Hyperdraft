@@ -12,10 +12,15 @@ export const enemies: EnemyDef[] = [];
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
 const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
-/** And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (22 December). */
-const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.1, elite: 1, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
+/**
+ * And on Hard again, in the last act alone. People who had never seen the game won five of six Hard runs, so every act struck harder there
+ * (2026-12-22). Then 35 of a beginner's 40 runs ended in Act 1, and the strongest test player won one in five: in Acts 1 and 2 the foes of
+ * Hard have more health than on Regular and strike no harder (the owner's side, 2026-12-24). The runs a strong player lost in Act 3 then ended in
+ * its ordinary rooms, 22 of 80, and 4 at the last boss: the last boss alone strikes harder there now (the same day).
+ */
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 3: { regular: 1, elite: 1, boss: 1.3 } };
 /** How much more they stand. Three first players of three won on Hard and were hardly touched in Act 3, where a hand felled 270 to 400 health (2026-12-23). */
-const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.4, boss: 1.2 } };
+const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.3, boss: 1.2 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** A blow with all it has nailed on behind it. */
 const planks = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [PLANKS] });
@@ -105,7 +110,8 @@ const harbour = {
   // Break the eggs and she is the worse for each; leave them and there are three of them.
   // The best decks lost 6 health to her where the other hard rooms took 18 (twenty runs, 2026-12-23): she strikes harder from the first turn on, since a few more health alone ends the weaker decks.
   blackback: foe(1, "nest", "Old Blackback", "elite", 66, [{ is: "mourns", n: 2 }], ["Mob", hit(5, 2)], ["Shriek", on("exposed", 1), hit(6)], ["Swoop", hit(13)]),
-  king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  // He took half as much health as the other two, from the strongest test player and from a beginner (2026-12-24).
+  king: foe(1, "boss", "The Buoy King", "boss", 150, [{ is: "rights", n: 60 }], ["Black tide", hit(11), block(6)], ["Shipwreck", hit(6, 2)], ["Low water", block(8), hit(8)], ["High water", hit(20)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
     ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
@@ -134,8 +140,9 @@ const choir = {
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
 };
 const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Lead lines", block(10), hit(20)], ["Glare", hit(28)]);
+// It began with three hits while two cards of the first hand were locked, and ended 6 of the 14 runs that met it (test players, 2026-12-24).
 const verger = foe(2, "verger", "The Verger", "elite", 190, [{ is: "locks", n: 2 }],
-  ["Rattle", hit(7, 3)], ["Slam the door", hit(28)], ["Shoot the bolts", block(16), flame(2), hit(14)], ["Put out the candles", on("shaken"), hit(16)]);
+  ["Shoot the bolts", block(16), flame(2), hit(10)], ["Rattle", hit(6, 3)], ["Slam the door", hit(24)], ["Put out the candles", on("shaken"), hit(16)]);
 const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
@@ -159,11 +166,15 @@ const sound = {
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)], ["Hang still", block(12), hit(5)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
+  // Thicken came on 2026-12-24: it struck for 20 or 32 every turn, and Two Lights and Black Kelp ended 5 of the 16 runs that came to them, all by
+  // turn 2 (the players' lead). Its soft turn is also the one to fell it on, since it still makes its move.
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)], ["Thicken", block(14), hit(6)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(24)]),
-  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
+  // It struck for 20 or more every turn, and beside another foe that was 96 on Hard in two turns, in an ordinary room: of the 21 that
+  // ended a run on equal decks 18 did so by turn 2 (2026-12-24). Now it holds on every third turn, and begins with that where it has company.
+  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)], ["Hold on", block(12), hit(6)]),
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "last" }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
@@ -179,11 +190,14 @@ const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], [
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
-const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
-const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
+// It struck for a third more than the last shapes of the other two, and cost twice the health (test players, 2026-12-24).
+const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(28)], ["Sweep", hit(14, 2)]);
+// Under half its health it strikes twice, and that was 76 damage on Hard, to 64 health: with it this one ended 9 of the 11 runs that came to it,
+// and the other two 9 of 27 (the strongest test player on the bold road, 2026-12-24).
+const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(13)], ["Scrabble", hit(7, 2)]);
 const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
   { is: "crust", n: 10 }, returns("When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
-  ["Slam", hit(26)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
+  ["Slam", hit(22)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
 const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
 const heart = foe(3, "heart", "The Swallowed Eclipse", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],

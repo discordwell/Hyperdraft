@@ -2,7 +2,7 @@
 // how things stand (cards coupled this turn, the Heat to spend, the Block it hits with). The page puts them in the signs
 // the card has at rest (client/gives.ts `givesOf`).
 //
-// It is the card's own words that are read, act for act, as the interpreter does them (acts.ts `sees`) on a public copy:
+// It is the card's own words that are read, act for act, as the interpreter does them (types.ts `Sees`) on a public copy:
 // nothing here counts by itself. What others make of it (a foe that is Exposed, a carriage that hears it) is not in it: the
 // page says that of a card held over its place (forecast.ts `playAhead`).
 
@@ -21,7 +21,7 @@ import { hitNow } from "./strike.ts";
 export type Does = { readonly do: "hit" | "block" | "draw" | "energy" | "heat" | "rattle" | "flag"; readonly ns: readonly number[] };
 
 /** An act's numbers now, or null for one of another kind. */
-function doesNow(ctx: TrainCtx, a: Act, d: Doing): Does | null {
+export function doesNow(ctx: TrainCtx, a: Act, d: Doing): Does | null {
   switch (a.do) {
     case "hit": {
       const { n, times } = hitNow(ctx, a, d);
@@ -29,7 +29,12 @@ function doesNow(ctx: TrainCtx, a: Act, d: Doing): Does | null {
     }
     case "block":
       return { do: a.do, ns: [amount(ctx, d, a) + shareOf(ctx, d, a.equal)] };
-    case "draw":
+    case "draw": {
+      const n = amount(ctx, d, a);
+      // Her hand takes no more than it has room for; what is drawn as the turn ends comes with the next one's. Regression (a
+      // player's look, 2026-12-24): a card said 2 cards and brought none, in a hand full of what she had kept.
+      return { do: a.do, ns: n > 0 ? [ctx.s.turn.ending === null ? Math.min(ctx.port.room(), n) : n] : [] };
+    }
     case "energy":
     case "heat":
       return { do: a.do, ns: [amount(ctx, d, a)] };
@@ -50,16 +55,21 @@ function played(game: Game, state: GameState, card: CardUid, target: EnemyUid | 
   startCardPlay(es, card, target);
   const ctx = ctxOf(es, trainIn(es)!);
   const does = new Map<Does["do"], number[]>();
-  playCard(ctx, card, target, (a, d) => {
-    const now = doesNow(ctx, a, d);
-    if (now !== null) does.set(now.do, [...(does.get(now.do) ?? []), ...now.ns.filter((n) => n > 0)]);
-  });
+  ctx.sees = {
+    act: (a, d, go) => {
+      // Its own as it is played: not what a carriage it sets off does, nor an answer.
+      const now = d.at.face === "played" && d.at.card === (card as number) && d.about === null ? doesNow(ctx, a, d) : null;
+      if (now !== null) does.set(now.do, [...(does.get(now.do) ?? []), ...now.ns.filter((n) => n > 0 || now.do === "draw")]);
+      go();
+    },
+  };
+  playCard(ctx, card, target);
   return [...does].flatMap(([kind, ns]) => (ns.length === 0 ? [] : [{ do: kind, ns }]));
 }
 
 /**
  * What a card of the hand would do played now, whether or not it can be paid. Null where its words say it already, for no
- * number of theirs turns on anything, and where it is not the same on every foe it could be played at.
+ * number of theirs turns on anything (a draw does, on the room in her hand), and where it is not the same on every foe it could be played at.
  */
 export function playsNow(game: Game, state: GameState, card: CardUid): readonly Does[] | null {
   const es = encSim({ game, state, log: createLog(false) });
@@ -67,7 +77,7 @@ export function playsNow(game: Game, state: GameState, card: CardUid): readonly 
   const c = s === null ? null : dataOfCard(ctxOf(es, s), card as number);
   if (c === null) return null;
   const acts = doneAsPlayed(c.data.played[c.tier]);
-  if (!acts.some((a) => countsOf(a).length > 0 || heldBy(a).length > 0)) return null;
+  if (!acts.some((a) => a.do === "draw" || countsOf(a).length > 0 || heldBy(a).length > 0)) return null;
   const targets = acts.some(aimsAtTarget) ? es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid) : [null];
   const [first, ...others] = targets.map((t) => played(game, state, card, t));
   return first === undefined || others.some((x) => JSON.stringify(x) !== JSON.stringify(first)) ? null : first;

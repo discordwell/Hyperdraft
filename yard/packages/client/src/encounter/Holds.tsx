@@ -4,12 +4,14 @@
 
 import type { CardFaceView, CardUid } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
+import { useTextPx } from "../shared/theme/text.ts";
 import { Drawing, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { ruleDrawing } from "./rule-things.ts";
 import { NameLines } from "../shared/ui/card/Name.tsx";
 
@@ -27,13 +29,13 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const view = m.live ? (m.enc.mech?.["case"] as CaseView | null | undefined) : undefined;
   const now = view?.now as { readonly wants?: Wants | null; readonly marked?: Marked | null } | null | undefined;
   const pic = view?.says?.sign.pic ?? null;
-  const said = (title: string): TipWords => ({ page: "t:odd-rule", title, line: view?.says?.line ?? "" });
+  const said = (title: string): TipWords => ({ page: pageOfCase(m.enc.case.id), title, line: view?.says?.line ?? "" });
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
   if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, pic, words: said(now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`) });
   const hits = now?.wants?.hits ?? 0;
   if (hits > 0) for (const h of m.hand.filter((x) => !x.staged && x.uid !== wanted).slice(wanted === undefined ? 1 : 0)) out.set(h.uid, { by: null, pic: null, n: `\u2212${hits}`, harm: true, words: said(`Hits you for ${hits} if you keep it`) });
-  // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played.
-  if (m.live) for (const c of m.enc.hand) if (c.twice === true) out.set(c.uid, { by: null, pic: null, n: "\u00d72", words: { page: "t:deals", title: "Lands twice", line: "This attack hits a second time, by the deal you play under." } });
+  // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played; and so do the cards one of which happens twice, played next, but for one the room has its own mark on.
+  if (m.live) for (const c of m.enc.hand) if (c.twice === "deal" || (c.twice === "next" && !out.has(c.uid))) out.set(c.uid, { by: null, pic: null, n: "\u00d72", words: c.twice === "deal" ? { page: "t:deals", title: "Lands twice", line: "This attack hits a second time, by the deal you play under." } : { page: null, title: "Happens twice", line: "The next card you play this turn happens twice." } });
   for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, pic, words: said(now!.marked!.says) });
   return out;
 }
@@ -53,13 +55,14 @@ export function HandTagMark(props: { readonly tag: HandTag; readonly small?: boo
 /** What he holds, in a row over his plate: each card its cost and its name; pointing at one reads it whole. On a phone one stands over another, no wider than his plate, for the next man's are beside them. */
 export function Holds(props: { readonly m: EncounterModel; readonly uid: number }) {
   const { m } = props;
+  const his = useTextPx();
   const cards = m.enc.enemies.find((e) => e.uid === props.uid)?.holds ?? [];
   if (cards.length === 0) return null;
   const phone = m.layout.phone === true;
   return (
     <span data-holds={cards.length} role="group" aria-label="Cards of yours he holds" className="enc-holds" style={phone ? { gap: 2, flexDirection: "column-reverse", flexWrap: "nowrap", alignItems: "flex-start", maxWidth: "100%" } : { gap: 4 }}>
       {cards.map((c) => (
-        <Held key={c.uid} face={c} size={phone ? 12 : Math.max(13, 16 * m.layout.u)} />
+        <Held key={c.uid} face={c} size={his(phone ? 12 : Math.max(13, 16 * m.layout.u))} />
       ))}
     </span>
   );

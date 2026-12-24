@@ -69,6 +69,8 @@ export type Blow = {
   readonly at?: number;
   /** How much of the way up to there is his by how he lays what he carries, 0 to 1: the rest his hands go up. Absent: a little more than half. */
   readonly tips?: number;
+  /** How long before it lands he begins to come round with it, in the times any other blow takes for that: more for one with half a circle to go, or it is at its end within one picture. He is still drawing back as he does. */
+  readonly begins?: number;
   /** What he carries is two things on a hinge (hinge.ts): how far that stands open, degrees more than in his file, as he is drawn back, and as it lands. It stays open nearly all the way there and shuts at the very end, once, and stays so till he is home. */
   readonly jaws?: { readonly drawn: number; readonly lands: number; };
   /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
@@ -87,7 +89,7 @@ const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up
 const HIP = hand(-67, 0.7);
 
 /** On something as high as her knees, leant back a little. */
-const SEATED: Pose = { hips: { ahead: -0.1, down: 0.14, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
+const SEATED: Pose = { hips: { ahead: -0.1, down: 0.155, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
 
 /** He waits for his cue with his boards wide open before him. */
 const AGAPE = { pose: { hips: { ahead: -0.03, down: 0.045, faces: 46 }, trunk: { bent: -9, turned: -4 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.15), hand: hand(26, 0.82), holds: 44, other: hand(-30, 0.8) }, open: 70 } as const satisfies Blow["waits"];
@@ -104,21 +106,22 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.07, down: 0.03, faces: 52 }, trunk: { bent: -8, turned: -34 }, head: { faces: 22, down: 2 }, front: foot(0.12), back: foot(-0.15), hand: hand(-150, 0.5), holds: 74, other: hand(20, 0.6) },
     lands: { hips: { ahead: 0.06, down: 0.1, faces: 26 }, trunk: { bent: 31, turned: 40 }, head: { faces: 14, down: -4 }, front: foot(0.19), back: foot(0, 36), hand: hand(14, 1.05), holds: 158, other: hand(-10, 0.8) },
     hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 5 }, hand: { at: -5 }, holds: 8 },
+    begins: 1.9,
   },
-  /** A hammer that stands beside him as high as he is, by one as stiff as a door: up over his shoulder, and over and down on whoever it is, its shaft running out through his fist. It is up there already while he waits for it. */
+  /** A hammer that stands beside him as high as he is, by one as stiff as a door: up over his shoulder, and over and down on whoever it is, its shaft running out through his fist. While he waits for it he has it off the floor and leaning over to that one, clear of what stands over his head. */
   fells: {
     drawn: { hips: { ahead: -0.07, down: 0.1, faces: 60 }, trunk: { bent: -15, turned: -24 }, head: { faces: 40, down: 0 }, front: foot(0.13), back: foot(-0.13), hand: hand(62, 1), holds: 142, other: hand(-112, 0.92, 0.04) },
     lands: { hips: { ahead: 0.05, down: 0.12, faces: 44 }, trunk: { bent: 19, turned: 30 }, head: { faces: 30, down: 0 }, front: foot(0.2), back: foot(0, 20), hand: hand(4, 1.05), holds: -4, other: hand(-128, 0.92, 0.06), grips: { hand: 0, other: 1 } },
     hangs: { hips: { ahead: 0.01 }, trunk: { bent: 4 }, hand: { at: -5 }, holds: -8 },
     slides: -0.42, tips: 0.8,
-    waits: { pose: { hips: { ahead: -0.02, down: 0.03, faces: 57 }, trunk: { bent: -5, turned: -9 }, head: { faces: 50, down: 0 }, front: foot(0.08), back: foot(-0.12), hand: hand(30, 0.95), holds: 124, other: hand(-98, 0.92) }, open: 0 },
+    waits: { pose: { hips: { ahead: -0.02, down: 0.03, faces: 57 }, trunk: { bent: -5, turned: -9 }, head: { faces: 50, down: 0 }, front: foot(0.08), back: foot(-0.12), hand: hand(20, 1.05, 0.06), holds: 72, other: hand(-98, 0.92) }, open: 0 },
   },
   /** The same one draws himself together behind his own planks, his hammer set down close before him and his free arm across them, and then all of that front comes on at whoever it is. */
   walls: {
     drawn: { hips: { ahead: -0.06, down: 0.3, faces: 50 }, trunk: { bent: -7, turned: 0 }, head: { faces: 40, down: 0 }, front: foot(0.08), back: foot(-0.14), hand: hand(-30, 0.8), holds: 88, other: hand(-52, 0.72, 0.06), grips: { hand: 0, other: 1 } },
-    lands: { hips: { ahead: 0.11, down: 0.2, faces: 26 }, trunk: { bent: 25, turned: -10 }, head: { faces: 20, down: 0 }, front: foot(0.2), back: foot(0, 18), hand: hand(-70, 0.8, 0.05), holds: 84, other: hand(-62, 0.6, 0.06), grips: { hand: 0, other: 1 } },
+    lands: { hips: { ahead: 0.11, down: 0.2, faces: 26 }, trunk: { bent: 13, turned: -10 }, head: { faces: 20, down: 0 }, front: foot(0.2), back: foot(0, 18), hand: hand(-92, 0.8, 0.05), holds: 88, other: hand(-62, 0.6, 0.06), grips: { hand: 0, other: 1 } },
     hangs: { hips: { ahead: 0.015 }, trunk: { bent: 4 } },
-    ends: "trunk", frees: true,
+    ends: "trunk", at: 0.95, frees: true,
     waits: { pose: { hips: { ahead: 0, down: 0.42, faces: 48 }, trunk: { bent: 12, turned: 4 }, head: { faces: 40, down: 0 }, front: foot(0.09), back: foot(-0.13), hand: hand(-28, 0.7, 0.02), holds: 90, other: hand(-50, 0.72, 0.03), grips: { hand: 0, other: 1 } }, open: 0 },
   },
   /** The same one is slow to come round: he waits with his side to whoever it is and his free arm out behind him, and brings all of him round with it, level and stiff, like a gate. */
@@ -191,11 +194,11 @@ export const BLOWS = {
     hangs: { hips: { ahead: -0.13, down: 0.03 }, trunk: { bent: -30, turned: -18 }, hand: { at: -18, out: -0.35 }, holds: 14 },
     hooks: 0.12,
   },
-  /** For the same hands: the point of it in the strap over her shoulder, and she is shaken on the end of it. */
+  /** For the same hands: the point of it in the strap over her shoulder, and she is shaken on the end of it: his whole shoulder goes back and forward with it, his arms long as he pulls and short as he pushes, so that the point stays where it has her. */
   strap: {
     drawn: { hips: { ahead: -0.06, down: 0.03, faces: 48 }, trunk: { bent: -8, turned: -18 }, head: { faces: 20, down: 2 }, front: foot(0.13), back: foot(-0.15), hand: hand(-14, 0.55), holds: 72, other: hand(-8, 0.5) },
-    lands: { hips: { ahead: 0.05, down: 0.02, faces: 32 }, trunk: { bent: 13, turned: 20 }, head: { faces: 16, down: -6 }, front: foot(0.2), back: foot(0, 26), hand: hand(10, 1.1), holds: 44, other: hand(14, 1) },
-    hangs: { hips: { ahead: -0.07, down: 0.02 }, trunk: { bent: -16, turned: -14 }, head: { down: -4 }, hand: { at: 2, out: -0.2 }, holds: 12 },
+    lands: { hips: { ahead: 0.05, down: 0.05, faces: 32 }, trunk: { bent: 13, turned: 20 }, head: { faces: 16, down: -6 }, front: foot(0.2), back: foot(0, 26), hand: hand(10, 0.95), holds: 46, other: hand(14, 0.9) },
+    hangs: { hips: { ahead: -0.13, down: 0.05 }, trunk: { bent: -26, turned: -24 }, head: { down: -6 }, hand: { at: 0, out: 0.12 }, holds: 4 },
     at: 0.78, shakes: true, hooks: 0.05,
   },
   /** A hook over her and hauled in. */
@@ -472,8 +475,8 @@ export const BLOWS = {
   },
   /** The same by one with short stiff legs and a hammer that stands before them: he has it up and out of the way, and his boot stays low. */
   tramps: {
-    drawn: { hips: { ahead: -0.03, down: 0.05, faces: 54 }, trunk: { bent: 4, turned: 0 }, head: { faces: 40, down: 0 }, front: foot(0.05, 8, 0.05), back: foot(-0.08), hand: hand(40, 0.95), holds: 140, other: hand(-112, 0.9, 0.04) },
-    lands: { hips: { ahead: 0.07, down: 0.05, faces: 44 }, trunk: { bent: -8, turned: 0 }, head: { faces: 36, down: 0 }, front: foot(0.32, -26, 0.09), back: foot(0), hand: hand(62, 1), holds: 156, other: hand(-120, 0.9, 0.06) },
+    drawn: { hips: { ahead: -0.03, down: 0.05, faces: 54 }, trunk: { bent: 4, turned: 0 }, head: { faces: 40, down: 0 }, front: foot(0.05, 8, 0.05), back: foot(-0.08), hand: hand(40, 0.95), holds: 116, other: hand(-112, 0.9, 0.04) },
+    lands: { hips: { ahead: 0.07, down: 0.05, faces: 44 }, trunk: { bent: -8, turned: 0 }, head: { faces: 36, down: 0 }, front: foot(0.32, -26, 0.09), back: foot(0), hand: hand(62, 1), holds: 124, other: hand(-120, 0.9, 0.06) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -2 } },
     ends: "foot", frees: true, drags: 0.6,
   },
@@ -498,13 +501,13 @@ export const BLOWS = {
     hangs: { hips: { faces: -26 }, trunk: { bent: 6, turned: 10 }, head: { faces: -96, down: 6 }, hand: { at: -34 }, holds: -48 },
     ends: "nothing",
   },
-  /** He has others do it: his trumpet at his mouth, he shouts to those behind him while his other arm sends them all at whoever it is. Till then he has it up, his face to them, and his finger on her. */
+  /** He has others do it: his trumpet at his mouth, he shouts to those behind him while his other arm sends them all at whoever it is. Till then he has it up beside him, his finger and his face on her. */
   sends: {
     drawn: { hips: { ahead: 0.01, down: 0.02, faces: 70 }, trunk: { bent: -2, turned: 10 }, head: { faces: 74, down: 2 }, front: foot(0.17), back: foot(-0.16), hand: hand(128, 0.42), holds: 160, other: hand(44, 0.6), grips: { hand: 0, other: 0 } },
     lands: { hips: { ahead: 0.03, down: 0.03, faces: 66 }, trunk: { bent: 3, turned: -8 }, head: { faces: 104, down: -6 }, front: foot(0.2), back: foot(-0.16), hand: hand(118, 0.42), holds: 160, other: hand(2, 1.1), grips: { hand: 0, other: 0 } },
     hangs: { trunk: { bent: 4 }, other: { at: -5 }, hips: { ahead: 0.01 } },
     ends: "nothing", frees: true, face: "shout",
-    waits: { pose: { hips: { ahead: 0, down: 0.01, faces: 68 }, trunk: { bent: -3, turned: 0 }, head: { faces: 92, down: 0 }, front: foot(0.17), back: foot(-0.16), hand: hand(140, 0.36), holds: 166, other: hand(-2, 0.95), grips: { hand: 0, other: 0 } }, open: 0, easy: true },
+    waits: { pose: { hips: { ahead: 0, down: 0.01, faces: 68 }, trunk: { bent: -3, turned: 0 }, head: { faces: 46, down: -3 }, front: foot(0.17), back: foot(-0.16), hand: hand(172, 0.5, 0.1), holds: 128, other: hand(-2, 0.95), grips: { hand: 0, other: 0 } }, open: 0, easy: true },
   },
   /** He has a gun do it: his arm is up as high as it goes till then, and comes down on whoever it is as it is off. */
   fires: {
@@ -514,12 +517,12 @@ export const BLOWS = {
     ends: "nothing", frees: true, face: "shout",
     waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 64 }, trunk: { bent: -5, turned: 2 }, head: { faces: 36, down: -2 }, front: foot(0.16), back: foot(-0.16), hand: hand(-112, 0.95, 0.1), holds: -90, other: hand(84, 1.05), grips: { hand: 0, other: 0 } }, open: 0, easy: true },
   },
-  /** Whoever comes too close has the back of his hand, with what is in it, and the iron on his back turned to them for good measure. */
-  swats: {
-    drawn: { hips: { ahead: -0.04, down: 0.06, faces: 62 }, trunk: { bent: 4, turned: -26 }, head: { faces: 26, down: 4 }, front: foot(0.2), back: foot(-0.2), hand: hand(-164, 0.9, 0.12), holds: -168, other: hand(6, 0.9), grips: { hand: 0, other: 0 } },
-    lands: { hips: { ahead: 0.07, down: 0.08, faces: 6 }, trunk: { bent: 6, turned: 34 }, head: { faces: 10, down: 2 }, front: foot(0.16), back: foot(-0.24, 30), hand: hand(-6, 1.05), holds: -4, other: hand(-60, 0.6), grips: { hand: 0, other: 0 } },
-    hangs: { hips: { ahead: 0.01 }, trunk: { turned: 8 }, hand: { at: 5 } },
-    frees: true, face: "grim",
+  /** He blows at her from where he stands: his trumpet up at his mouth and round to her, all of him behind it. */
+  blares: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 62 }, trunk: { bent: -8, turned: 2 }, head: { faces: 40, down: -8 }, front: foot(0.18), back: foot(-0.18), hand: hand(70, 0.4), holds: 60, other: hand(-60, 0.6), grips: { hand: 0, other: 0 } },
+    lands: { hips: { ahead: 0.06, down: 0.05, faces: 40 }, trunk: { bent: 12, turned: 14 }, head: { faces: 24, down: 2 }, front: foot(0.22), back: foot(-0.2, 14), hand: hand(38, 0.42), holds: -4, other: hand(-70, 0.6), grips: { hand: 0, other: 0 } },
+    hangs: { hips: { ahead: 0.01 }, trunk: { bent: 2 }, hand: { at: 3 } },
+    frees: true, face: "shout",
   },
   /** One too heavy to go down on his knees behind it: where he stands, his head drawn in and what he has before it. */
   hunch: {

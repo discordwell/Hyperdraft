@@ -99,7 +99,7 @@ describe("Somebody's Been in Her Room (encounter v2 6.2)", () => {
     expect(screen(s).stage.waiting).toEqual([]);
     s = end(noir, s, []);
     // Turn 3: the coin fell on turn 4, so the window tells the picker and the Ragman's yard man.
-    expect(screen(s).scene.tell).toMatchObject({ text: "1 Ragpicker and 1 Mugger come in", at: { x: 0.9, lift: 0.45 } });
+    expect(screen(s).scene.tell).toMatchObject({ text: "1 Ragpicker and the Ragman's man come in", at: { x: 0.9, lift: 0.45 } });
     s = end(noir, s, []);
     expect(onBoard(s)).toEqual(["ragpicker", "ragpicker", "ragpicker", "mugger"]);
     expect(enc(s).enemies.find((e) => e.enemy === "mugger")!.cast).toBe("the Ragman's man");

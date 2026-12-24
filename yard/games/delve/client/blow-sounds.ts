@@ -14,7 +14,8 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { ADDER_COMES, SLIDES, BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { GAITS, goesOf, landings } from "./gaits.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -339,11 +340,10 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
 
 /**
  * What a boss who walks in is heard by before the ground moves under him (2026-12-24, as asked: "each its own kind before
- * the common arrival, under half a second"): the Adder hisses, the Badger's claws scrape twice, the Mason's chisel is on
- * stone, the Gas Toad breathes out, and an ore rings in the Geode's stone. Five of them came in with one and the same sound.
+ * the common arrival, under half a second"): the Badger's claws scrape twice, the Mason's chisel is on
+ * stone, the Gas Toad breathes out, and an ore rings in the Geode's stone. With the Adder, who hisses as it is there (`ADDER_COMES`), five of them came in with one and the same sound.
  */
 const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
-  delve_adder: [ask("wind.breath", { rate: 1.8, gain: 1.5 })],
   delve_badger: [ask("move.dig", { rate: 1.9, gain: 5 }), ask("move.dig", { after: 150, rate: 1.7, gain: 6 })],
   delve_maren: [0, 150, 300].map((after, n) => ask("body.stone", { after, rate: 1.7 - 0.1 * n, gain: 4 + n })),
   delve_toad: [ask("body.hide", { rate: 0.6, gain: -2 }), ask("wind.breath", { rate: 1.2, gain: 1 })],
@@ -351,6 +351,23 @@ const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
 };
 /** From that to the common arrival, ms. */
 const THEN_STANDS = 330;
+
+/** The pitch of its paws and how loud they are (dB); the lighter one of two that come down together is a little higher, and softer. */
+const PAWS: Readonly<Record<"heavy" | "quick", { readonly rate: number; readonly gain: number }>> = { heavy: { rate: 0.74, gain: -0.5 }, quick: { rate: 1.2, gain: 1 } };
+/** One on four legs is heard on its paws as they come down, louder as it comes nearer. */
+const pawsOf = (goes: "heavy" | "quick"): readonly Ask[] =>
+  landings(GAITS[goes]).map(({ ms, first }) => ask("foe.paw", { after: ms, rate: PAWS[goes].rate * (first ? 1 : 1.12), gain: PAWS[goes].gain - (first ? 0 : 4) - 5 * (1 - ms / GAITS[goes].ms) }));
+
+/** One comes in. A boss is heard as a boss and not as any foe beside it (2026-12-24: each of them asked for both at one moment); the King by his gate (`MOVES`), the Adder by the ground it breaks and its hiss. */
+function arrivesAs(b: Extract<Beat, { readonly beat: "arrive" }>, h: Heard): readonly Ask[] {
+  const foe = h.foe(b.who) ?? "", first = h.off ? undefined : COMES_FIRST[foe];
+  if (first !== undefined) return [...first, ask("foe.arrive.boss", { after: THEN_STANDS })];
+  // The ground it breaks out of is the boss's own sound, which its event has; it hisses as it turns to her.
+  if (b.by?.pose === ADDER_COMES) return [ask("wind.breath", { after: SLIDES.turns[0], rate: 1.8, gain: 1.5 })];
+  if (bodyOf(foe) === "boss") return [];
+  const goes = goesOf(b.by?.pose);
+  return goes === null || goes === "creeps" ? [ask("foe.arrive")] : pawsOf(goes);
+}
 
 /** How long the Gas Toad's gas has caught before the blast of it strikes, ms (beats.tsx `HOLD.moves`). */
 const CAUGHT = 340;
@@ -421,9 +438,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
+    if (b.beat === "arrive") out.push(...arrivesAs(b, h));
     if (h.off) continue;
-    const first = b.beat === "arrive" ? COMES_FIRST[h.foe(b.who) ?? ""] : undefined;
-    if (first !== undefined) out.push(...first, ask("foe.arrive.boss", { after: THEN_STANDS }));
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {
       const sound = h.lands === "light" ? "swing.light" : "swing.pick";

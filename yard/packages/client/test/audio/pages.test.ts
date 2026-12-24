@@ -6,7 +6,7 @@ import { pageSounds } from "../../src/audio/pages.ts";
 import { handSounds } from "../../src/audio/hand.ts";
 import { toldSounds } from "../../src/audio/told.ts";
 
-const OFFICE: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, noes: 0, read: 0, session: 1, back: 0 };
+const OFFICE: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, noes: 0, read: 0, session: 1, back: 0, outside: false };
 const from = (was: Partial<Page>, now: Partial<Page>) => pageSounds({ ...OFFICE, ...was }, { ...OFFICE, ...now }).map((h) => h.sound);
 
 describe("a page", () => {
@@ -38,7 +38,7 @@ describe("a page", () => {
 });
 
 describe("the clip", () => {
-  const hand = (spend: readonly number[], revision = 1, status: string | null = null) => ({ staging: { spend, optionalFirst: false }, revision, status, selected: null }) as unknown as Parameters<typeof handSounds>[0];
+  const hand = (spend: readonly number[], revision = 1, status: string | null = null) => ({ staging: { spend }, revision, status, selected: null }) as unknown as Parameters<typeof handSounds>[0];
   const heard = (a: ReturnType<typeof hand>, b: ReturnType<typeof hand>) => handSounds(a, b, false).map((h) => h.sound);
 
   // Regression (2026-12-03, VERIFY-client defect 14): staging and unstaging made no sound.

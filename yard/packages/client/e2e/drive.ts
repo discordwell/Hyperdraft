@@ -8,6 +8,8 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { Action } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
+import { firstIn } from "../src/shared/session/first.ts";
+import { hooks } from "./helpers.ts";
 import type { Finger, Point } from "../gfx/input/finger.ts";
 import { finger } from "../gfx/input/finger.ts";
 import { dragPlay, openGround } from "./drag-play.ts";
@@ -63,7 +65,12 @@ export async function goBack(page: Page): Promise<void> {
 }
 
 /** The case file, from the office. */
-export const openFile = (page: Page): Promise<void> => (fingers.has(page) ? page.locator("[data-thing=case_file]").first().tap() : page.keyboard.press("f"));
+export async function openFile(page: Page): Promise<void> {
+  // A day off taken back asks again whether he takes it, over the desk the file lies on.
+  const back = page.locator("[data-control=look-back]");
+  if (await back.isVisible()) await press(page, back);
+  await (fingers.has(page) ? page.locator("[data-thing=case_file]").first().tap() : page.keyboard.press("f"));
+}
 
 const sel = (key: string): string => `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
@@ -141,6 +148,9 @@ export async function spendCard(page: Page, uid: number): Promise<void> {
   await once(page, page.locator('.enc-clip-slot[data-lit="true"]'));
 }
 
+/** Where a card is taken up to be played: a card of the hand, by its tab under a finger, or the calling card of somebody who owes him one. */
+export const takenAt = (page: Page, uid: number): string => (fingers.has(page) ? `[data-hand-uid="${uid}"], [data-favor][data-select="${uid}"]` : `[data-select="${uid}"]`);
+
 /** A finger's drag of a card's tab onto its enemy, or onto the open stage. */
 async function dragByFinger(page: Page, f: Finger, card: number, target: number | null): Promise<void> {
   const middle = async (css: string): Promise<Point> => {
@@ -148,7 +158,7 @@ async function dragByFinger(page: Page, f: Finger, card: number, target: number 
     if (b === null) throw new Error(`nothing on the page is ${css}`);
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  const from = await middle(`[data-hand-uid="${card}"]`);
+  const from = await middle(takenAt(page, card));
   const to = target === null ? await openGround(page) : await middle(`[data-enemy-uid="${target}"]`);
   await f.down(from);
   for (let i = 1; i <= 12; i++) await f.move({ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });
@@ -197,7 +207,6 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
         await spendCard(page, uid);
       }
-      if (sp.optionalFirst) await press(page, page.locator("[data-control=optional-first]"));
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
       if (await visible(page, `${sel(key)}[data-arms]`)) {
         await pressKey(page, key);
@@ -215,6 +224,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         return [...p.window, ...p.revealed].map((c) => c.uid);
       });
       const want = action.window as readonly number[];
+      // Taken back, it stands as he had laid it.
+      const reset = page.locator('[data-control="scry-reset"]:not([disabled])');
+      if ((await reset.count()) > 0) await press(page, reset);
       if (fingers.has(page)) {
         await scryByFinger(page, shown, want);
         await pressKey(page, key);
@@ -316,12 +328,24 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     default:
       // A step that a case sells for money, health or a card: its coin.
       if (key.startsWith("mech:case:buy:")) return press(page, page.locator(`[data-coin-of="${key.slice("mech:case:buy:".length)}"]`));
+      const first = firstIn(key);
+      if (first !== null) return putFirst(page, first === "" ? null : first);
       // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
       // buys it is on it.
       if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await goBack(page);
       if (await visible(page, pickSel(key))) await press(page, page.locator(pickSel(key)));
       await pressKey(page, key);
   }
+}
+
+/** The step marked to go first is this one, or none: a press on a step marks it, and one on the marked step takes the mark off. */
+export async function putFirst(page: Page, step: string | null): Promise<void> {
+  const { screen } = await hooks(page, (y) => y.observation());
+  const now = screen.view === "encounter" ? (screen.first ?? null) : null;
+  if (screen.view !== "encounter" || now === step) return;
+  const at = step ?? now!;
+  await waitIdle(page);
+  await press(page, page.locator(at === screen.optional?.key ? "[data-control=optional-first]" : stepSel(at)));
 }
 
 /** A step of the case. */

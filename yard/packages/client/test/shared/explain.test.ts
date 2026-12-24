@@ -13,6 +13,8 @@ import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../.
 import type { Row } from "../../src/shared/ui/TipLayer.tsx";
 import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
+import { noir } from "@yard/content-noir";
+import { cardTerms, wordRead } from "../../src/shared/wiki/terms.ts";
 import { newOn, printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
 
@@ -65,7 +67,7 @@ describe("a word on a card that stands up under the mouse", () => {
     const { tips, card, word, next } = pointed();
     tips.hover(card);
     tips.hover(word);
-    tips.moved(mouse(50, 50));
+    tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
     tips.unhover(word.id, mouse(50, 50));
     tips.hover(next);
     tips.moved(mouse(52, 51));
@@ -81,7 +83,7 @@ describe("a word on a card that stands up under the mouse", () => {
     const { tips, card, word } = pointed();
     tips.hover(card);
     tips.hover(word);
-    tips.moved(mouse(50, 50));
+    tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
     tips.unhover(word.id, mouse(50, 70));
     vi.advanceTimersByTime(TIP_LATER_MS);
     expect(titles(tips)).toEqual([]);
@@ -171,6 +173,17 @@ describe("a held explanation", () => {
     tips.hold(held(tips, "Big Sal"), "mouse");
     expect(press(doc, () => null, "mouse", 2).defaultPrevented).toBe(false);
     expect(tips.chain()).toHaveLength(0);
+  });
+
+  // Regression (a stranger, 2026-12-24): a click on a sign holds its words; the next thing he pressed must not cost a press.
+  it("lets a mouse's press go on to a card of the hand, which it lifts, and to another sign, whose words it holds", () => {
+    for (const next of ["[data-hand-uid]", "[data-tip]"]) {
+      const { tips, doc } = page();
+      const other = el();
+      tips.hold(held(tips, "Hunch"), "mouse");
+      expect(press(doc, (sel) => (sel === next ? other : null), "mouse").defaultPrevented, next).toBe(false);
+      expect(tips.chain()).toHaveLength(0);
+    }
   });
 
   // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
@@ -272,8 +285,8 @@ describe("an offered card's explanation", () => {
     const { store } = s1();
     const deck = [printedCard("jab")!];
     const card = printedCard("duck")!;
-    const learnt = newOn(card, deck);
-    expect(newOn(card, [...deck, card])).toBeNull();
+    const learnt = newOn(card, deck, []);
+    expect(newOn(card, [...deck, card], [])).toBeNull();
     const draw = (only: readonly string[] | null, on: boolean) => {
       pageTips.show(pageTips.id(), { ...cardWords(card), only }, el(), on);
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
@@ -283,6 +296,33 @@ describe("an offered card's explanation", () => {
     expect(draw(null, false)).not.toContain("data-definitions");
     expect(draw(learnt, false)).not.toContain(`>${card.name}<`);
     expect(draw(null, true)).toContain("data-definitions");
+  });
+});
+
+describe("a word met while choosing", () => {
+  // Regression (a stranger, 2026-12-24): three offers in a row said "Paired:", and none said what that is: he had taken the first of them.
+  it("is explained on every card that says it until its meaning has stood before him, though his deck says it already", () => {
+    const paired = Object.keys(noir.content.cards).map((id) => printedCard(id)!).find((c) => c.text.includes("Paired:"))!;
+    expect(newOn(paired, [], [])).toContain("paired");
+    expect(newOn(paired, [paired], [])).toContain("paired");
+    expect(newOn(paired, [paired], cardTerms(paired).map((t) => wordRead(t.id)))).toBeNull();
+  });
+});
+
+describe("a card in a row of many", () => {
+  // Regression (2026-12-24): a hard case's five offers are a row that says nothing as the mouse passes over it, and two of them said "Paired:".
+  it("says a word that is new to him as the mouse rests on it, and nothing else", () => {
+    const tips = new Tips();
+    const ware = { ...el(), matches: () => true, closest: (q: string) => (q === "[data-card-list]" ? {} : null) } as unknown as HTMLElement;
+    const rest = (words: Partial<TipWords>) => {
+      tips.hover({ id: tips.id(), el: ware, words: () => ({ title: "Take Pick the Lock", line: "", ...words }), anchor: () => ware, reduced: true });
+      tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
+      const said = titles(tips);
+      tips.clear();
+      return said;
+    };
+    expect(rest({ only: ["paired"] })).toEqual(["Take Pick the Lock"]);
+    expect([rest({ only: [] }), rest({ only: null }), rest({})]).toEqual([[], [], []]);
   });
 });
 

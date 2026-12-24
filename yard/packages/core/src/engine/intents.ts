@@ -12,7 +12,7 @@ import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../stat
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { caseHere } from "../run/jobs.ts";
-import { fixTold, tossCoins } from "./waves.ts";
+import { fixTold, sitOut, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./in-force.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
@@ -175,7 +175,7 @@ export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> 
   // but for one who is at something already (PatternDef.atIt, or `atIt` here: EnemySlot.hardAtIt, by its origin).
   const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
-    if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) {
+    if ((wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) || (!e.justIn && sitOut(es, e, turn))) {
       e.justIn = true;
       showEnemyIntent(es, e.uid, turn + 1);
       continue;
@@ -290,10 +290,26 @@ function doesNow(es: EncSim, e: EnemyState): Effect {
   return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect;
 }
 
+const hitsYou = (es: EncSim, does: Effect): boolean => strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+
 /** Whether this enemy attacks you at the end of this turn: what he does holds an attack, or cards of yours that hit in his hands. */
-export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
-  const does = doesNow(es, e);
-  return strikes(does) || borrows(does).some((op) => hisHits(es, op).length > 0);
+export const aboutToAttack = (es: EncSim, e: EnemyState): boolean => hitsYou(es, doesNow(es, e));
+
+/**
+ * The next blow at you in this enemy's own order, as the swaps in force and the room have it: what he swings with when he
+ * drops whatever he was about (`goad`). Null where he has none. No pick is rolled for it: of moves he picks among it is
+ * the likeliest. Changes nothing.
+ */
+export function nextBlow(es: EncSim, e: EnemyState): ActionId | null {
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  const { then } = pattern;
+  const at = Math.max(0, e.cursor.taken - pattern.opener.length);
+  const round = then.kind === "cycle" ? then.order.map((_, i) => then.order[(at + i) % then.order.length]!) : [...then.options].sort((a, b) => b.weight - a.weight).map((o) => o.action);
+  for (const id of [...(e.cursor.first ?? []), ...pattern.opener.slice(e.cursor.taken), ...round]) {
+    const move = mechFoeMove(es, e.uid, effectiveAction(es, { actor: "enemy", uid: e.uid }, id));
+    if (hitsYou(es, actionDef(pattern, move, es.run.difficulty).effect)) return move;
+  }
+  return null;
 }
 
 /** How many of your coming cards he plays at you at the end of this turn. */

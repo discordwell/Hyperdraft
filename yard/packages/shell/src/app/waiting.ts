@@ -28,7 +28,8 @@ export function Waiting(props: { readonly title: string; readonly inks: WaitingI
   const page: CSSProperties = { position: props.at, inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, padding: 24, background: inks.ground, color: inks.paper, font: `700 clamp(28px,5vw,60px)/1.1 ${inks.letters ?? "system-ui,sans-serif"}`, fontSynthesis: "none", textAlign: "center" };
   return h(
     "div",
-    { "data-loading-page": "", role: "status", "aria-label": `${props.title} is loading`, style: page },
+    // Nothing else stands on it: the page before it stays as long as this one would (whole.ts `BARE`).
+    { "data-loading-page": "bare", role: "status", "aria-label": `${props.title} is loading`, style: page },
     h("span", null, props.title),
     h(Moving, { hot: inks.hot }),
     props.says === undefined ? null : h("span", { style: { fontSize: 18, fontWeight: 400, fontFamily: "var(--font-body,inherit)" } }, props.says),

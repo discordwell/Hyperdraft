@@ -8,6 +8,7 @@ import { memo } from "react";
 import type { Trouble } from "../../mechanics/types.ts";
 import { INK, PAINT } from "../skin.tsx";
 import { Track, light, mix, n1, n2 } from "./draw.tsx";
+import { OPEN } from "./press.ts";
 import type { LandInks } from "./skin.ts";
 import { landInks } from "./skin.ts";
 
@@ -292,7 +293,7 @@ export const StopPicture = memo(function StopPicture(props: { readonly kind: str
         </>
       )}
       <g className="lt-pic">
-        <g transform={`scale(${n2(u * (state === "open" ? 1.2 : 1))})`}>
+        <g transform={`scale(${n2(u * (state === "open" ? OPEN : 1))})`}>
           <Shapes of={of} edge={{ ink: INK.bone, w: 5 }} />
           <Shapes of={of} />
         </g>

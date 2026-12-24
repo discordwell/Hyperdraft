@@ -1,9 +1,10 @@
-# Mothlight: Round She Goes costs nothing (live since 13:26, 54451fff8), read by 13:27 UTC on 24 December 2026
+# Mothlight: 13874fc75 (live since 21:48), read by 21:54 UTC on 24 December 2026
 
-- **It is about as hard as before.** Our test player that keeps the lantern lit won 4 of 20 on Hard, 3 of the same 20 on the build before. A strong human should win about one run in four.
-- **Moth-Eaten is a card one plays.** A foe without Block gets 1 Exposed from it. It is played in about seven of ten turns that open with it in the hand. A deck with it wins no more often than one without.
-- **Look Over There is taken nearly every time it is offered,** and does not carry a run either: one of the five runs that had it was won.
-- **Round She Goes is a card one takes now.** Our test player took it 6 of the 7 times it was offered, and 4 of 7 when it cost 1. It is laid on turn 1 or 2 in seven fights of ten. In most turns it lies there only one foe is left, so that nothing goes round.
-- **What to change first:** nothing in the cards.
-- **Two sets of cards go on for ever:** Reef Knot with Wick Trimmer in a deck of five cards, and Lantern Spark, Red Buoy and Drink the Lamp Dry in one of eight. No deck of a real run is that small.
-- How: twenty whole runs on Hard with free choice, and twenty more from the same starts in which Round She Goes was taken whenever it was offered. Moth-Eaten and Look Over There were read the same way on the build before. The player sees only what a player sees. Regular was not played.
+- **A strong human should win about two runs in five on Hard.** Our strongest test player won 7 of 20 and the one that chooses as people do 10 of 20; on the build before it was 8 and 7.
+- **Act 1 and Act 2 play as they did.** What changed is in Act 3.
+- **Two Lights and Black Kelp are fair now.** They begin with a turn one can answer, and nobody good died in them.
+- **The last fight decides for somebody good.** The Last Beacon and The Light That Walks each ended about one run in three that reached them. The Whale takes the most health, more than half of it, and kills least.
+- **The hard fights of Act 2 are the wall for somebody new.** They ended 51 of the 62 that a beginner met. Candlemas, First Rehearsal and West Window are the worst. Walk round them until the deck is good.
+- **On a first run Hard is lost.** A beginner won none of 200. About half of those runs end in Act 1, nearly all the others in Act 2.
+- **What to change first:** the first hard fight of Act 2 could come a little later, for the new player. Nothing for the strong one.
+- How: whole runs on Hard, twenty by each of the two strong players and 200 by the beginner, the same starts as on the build before. The players see only what a player sees. Regular was not played.

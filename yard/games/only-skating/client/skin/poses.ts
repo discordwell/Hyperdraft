@@ -40,7 +40,6 @@ export type Hold = [Pt, number];
 type Swing = [idle: Hold, strike: Hold, recoil: Hold, drawn: Hold];
 const swings: Record<string, Swing> = {
   levy: [[[-2, 52, 17], .83], [[-17, 60, 18], 1.6], [[9, 60, 17], 1.04], [[17, 55, 15], 1.36]],
-  unbending: [[[-22, 44, 20], .146], [[-30, 51, 20], 1.79], [[-22, 62, 23], .87], [[-8, 72, 16], -.84]],
   plain: [[[-16, 45, 9], 0], [[-36, 51, 11], 1], [[-13, 54, 11], 0], [[4, 66, 9], -.6]],
 };
 /** `a`: 0 at rest, 1 as the blow lands, -1 drawn back for it. */
@@ -63,7 +62,7 @@ export type Does = { readonly what: 'aims' | 'whistles' | 'orders'; readonly by:
  * `does`: what his hands are at meanwhile. `opens`: he goes for her wheels with what he has in his hand, and how far
  * that stands open, 1 as wide as it goes to -1 shut. `over`: how far he has bent over whom his blow has ended (`Told.over`), 0 to 1.
  */
-export type Steps = { readonly at: number; readonly by: number; readonly kick: number; readonly does?: Does; readonly opens?: number; readonly over?: number };
+export type Steps = { readonly at: number; readonly by: number; readonly kick: number; readonly does?: Does; readonly opens?: number; readonly over?: number; /** How far a house on legs still swings over the step it has set down, radians. */ readonly rocks?: number };
 /** Takes a foot (`s`: -1 the near one, 1 the far) to where it is in its step or its kick, in the rig's units, and gives how far its knee goes with it. A foot in the air goes forward, to the left. */
 export function treads(steps: Steps, s: number, ankle: Pt): Pt {
   const at = -steps.at*Math.PI, up = Math.max(0, s*Math.cos(at))*14*steps.by, knee: Pt = [-.55*up, .3*up, 0];

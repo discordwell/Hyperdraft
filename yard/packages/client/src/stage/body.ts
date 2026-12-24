@@ -14,6 +14,7 @@ import { HANGS, JOINTS, unpack } from "./body-file.ts";
 import type { Lying } from "./lying.ts";
 import { liftAt, lying, yielding } from "./lying.ts";
 import { MADE } from "./made.ts";
+import { untilTold } from "../shared/app/opening-first.ts";
 import { loadRelief } from "./relief.ts";
 import type { Bends, Stride } from "./rig.ts";
 import { goneBack, REELS, smooth } from "./rig.ts";
@@ -81,6 +82,8 @@ async function fetchBlows(): Promise<void> {
   await Promise.resolve();
   await rests;
   await ahead.settled();
+  // Nobody strikes under the run's opening: its pictures go first.
+  await untilTold();
   const rank = (file: string): number => {
     const i = OFTEN.indexOf(file.split(".").slice(2).join("."));
     return i >= 0 ? i : OFTEN.length + (file.startsWith("things/") ? 1 : 0);
@@ -93,6 +96,9 @@ async function fetchBlows(): Promise<void> {
 }
 
 export const bodyOf = (file: string): Body | null => read.get(file) ?? null;
+
+/** The body of a painting has come, or does not. */
+export const hasCome = (file: string, body: Body | null): void => void read.set(file, body);
 
 /** The body of the painting of him beaten, by the file of his rest (`goes`); null where there is none, or it has not come yet. */
 export const lastOf = (file: string): Body | null => (file.endsWith(".idle") ? bodyOf(file.replace(/idle$/, "defeat")) : null);
@@ -117,7 +123,7 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
       void fetchBlows();
     }
     p = p.then((b) => {
-      read.set(file, b);
+      hasCome(file, b);
       return b;
     });
     asked.set(file, p);
@@ -143,7 +149,7 @@ export function loadThing(path: string): Promise<Body | null> {
  * The folds of a resting body's cloth (relief.ts), asked for once everybody stands: until they have come his own round
  * shape is lit without them. A blow's come with its body, which is fetched after everybody's rest as it is.
  */
-export const loadFolds = (file: string): Promise<unknown> => ahead.settled().then(() => loadRelief(file));
+export const loadFolds = (file: string): Promise<unknown> => (isRest(file) ? ahead.settled().then(() => loadRelief(file)) : Promise.resolve());
 
 /** Until it has come he is an outline in the dark. */
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
@@ -840,36 +846,134 @@ const HANDS: ReadonlySet<Joint> = new Set<Joint>(["loA", "handA", "loB", "handB"
 
 const reaches = new WeakMap<Body, Map<string, Reach>>();
 
-/**
- * Where he reaches as an act of his lands (`Act.lands`): what a blow is aimed by, as a painted one is by its outline.
- * `painted`: the body is made from the painting of the act itself, and stands as it is.
- */
+/** Every place of his body as an act of his lands (`Act.lands`), from his feet. `painted`: the body is made from the painting of the act itself, and stands as it is. */
+function placesIn(body: Body, does: string, side: 1 | -1, painted: boolean): { readonly bone: THREE.BufferAttribute; readonly at: Float32Array } {
+  const at = JOINTS.map(() => new THREE.Matrix4());
+  const l = !painted && does === "defeat" ? lyingOf(body, side) : null;
+  if (!painted) pose(body, limits(body, sum(l === null ? {} : { root: { up: liftAt(l, 1) } }, actOf(body, does, side).lands), { file: "", now: 0, since: 0, lean: 0, side, was: null, left: null, stride: null }, null, l === null), at);
+  const [p, bone, weight] = (["position", "bone", "weight"] as const).map((n) => body.geometry.getAttribute(n)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
+  const v = new THREE.Vector3();
+  const q = new THREE.Vector3();
+  const out = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    q.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) if (weight.getComponent(i, k) > 0) q.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(at[bone.getComponent(i, k)]!), weight.getComponent(i, k));
+    out[i * 2] = q.x;
+    out[i * 2 + 1] = q.y;
+  }
+  return { bone, at: out };
+}
+
+/** Where he reaches as an act of his lands: what a blow is aimed by, as a painted one is by its outline. */
 export function reachIn(body: Body, does: string, side: 1 | -1, painted = false): Reach {
   let had = reaches.get(body);
   if (had === undefined) reaches.set(body, (had = new Map()));
   let r = had.get(does);
   if (r === undefined) {
-    const at = JOINTS.map(() => new THREE.Matrix4());
-    const l = !painted && does === "defeat" ? lyingOf(body, side) : null;
-    if (!painted) pose(body, limits(body, sum(l === null ? {} : { root: { up: liftAt(l, 1) } }, actOf(body, does, side).lands), { file: "", now: 0, since: 0, lean: 0, side, was: null, left: null, stride: null }, null, l === null), at);
-    const [p, bone, weight] = (["position", "bone", "weight"] as const).map((n) => body.geometry.getAttribute(n)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
-    const v = new THREE.Vector3();
-    const q = new THREE.Vector3();
+    const { bone, at } = placesIn(body, does, side, painted);
     const o = { left: 0, leftUp: 0, right: 0, rightUp: 0, x: 0, up: 0 };
     const strikes: { left: At | null; right: At | null } = { left: null, right: null };
-    for (let i = 0; i < p.count; i++) {
-      q.set(0, 0, 0);
-      for (let k = 0; k < 3; k++) if (weight.getComponent(i, k) > 0) q.addScaledVector(v.fromBufferAttribute(p, i).applyMatrix4(at[bone.getComponent(i, k)]!), weight.getComponent(i, k));
-      if (q.x < o.left) [o.left, o.leftUp] = [q.x, q.y];
-      if (q.x > o.right) [o.right, o.rightUp] = [q.x, q.y];
+    for (let i = 0; i < bone.count; i++) {
+      const [x, y] = [at[i * 2]!, at[i * 2 + 1]!];
+      if (x < o.left) [o.left, o.leftUp] = [x, y];
+      if (x > o.right) [o.right, o.rightUp] = [x, y];
       if (HANDS.has(JOINTS[bone.getX(i)]!)) {
-        if (q.x < (strikes.left?.x ?? 0)) strikes.left = { x: q.x, up: q.y };
-        if (q.x > (strikes.right?.x ?? 0)) strikes.right = { x: q.x, up: q.y };
+        if (x < (strikes.left?.x ?? 0)) strikes.left = { x, up: y };
+        if (x > (strikes.right?.x ?? 0)) strikes.right = { x, up: y };
       }
-      if (q.y > o.up && bone.getX(i) === JOINTS.indexOf("head")) [o.x, o.up] = [q.x, q.y];
+      if (y > o.up && bone.getX(i) === JOINTS.indexOf("head")) [o.x, o.up] = [x, y];
     }
     r = { left: o.left, leftUp: o.leftUp, right: o.right, rightUp: o.rightUp, head: { x: o.x, up: o.up }, strikes: { left: strikes.left ?? { x: o.left, up: o.leftUp }, right: strikes.right ?? { x: o.right, up: o.rightUp } } };
     had.set(does, r);
   }
   return r;
+}
+
+/** His outline in a pose as squares of paper, `cell` of the painting's pixels each, the first at `left` and `low` from his feet. */
+export type Outline = { readonly cell: number; readonly left: number; readonly low: number; readonly cols: number; readonly rows: number; readonly full: Uint8Array };
+
+/** So many squares to his height; what of him is `solid` of his height tall is his body, and no hand, stick or toe; a fist is so much of it high to each side of its middle. */
+const OUTLINE = { squares: 96, solid: 0.15, high: 0.05 } as const;
+
+const outlines = new WeakMap<Body, Map<string, Outline>>();
+
+/** His outline as an act of his lands (`reachIn`). */
+export function outlineIn(body: Body, does: string, side: 1 | -1, painted = false): Outline {
+  let had = outlines.get(body);
+  if (had === undefined) outlines.set(body, (had = new Map()));
+  let o = had.get(does);
+  if (o === undefined) had.set(does, (o = outlineOf(placesIn(body, does, side, painted).at, body.geometry.index?.array ?? null, body.tall / OUTLINE.squares)));
+  return o;
+}
+
+/** The squares the triangles of `at` (x and up by turns) lie over. */
+export function outlineOf(at: Float32Array, index: ArrayLike<number> | null, cell: number): Outline {
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < at.length; i += 2) {
+    x0 = Math.min(x0, at[i]!);
+    x1 = Math.max(x1, at[i]!);
+    y0 = Math.min(y0, at[i + 1]!);
+    y1 = Math.max(y1, at[i + 1]!);
+  }
+  const cols = Math.max(1, Math.ceil((x1 - x0) / cell));
+  const rows = Math.max(1, Math.ceil((y1 - y0) / cell));
+  const full = new Uint8Array(cols * rows);
+  const n = index?.length ?? at.length / 2;
+  const [X, Y] = [[0, 0, 0], [0, 0, 0]];
+  for (let t = 0; t + 2 < n; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const i = index === null ? t + k : index[t + k]!;
+      X[k] = (at[i * 2]! - x0) / cell;
+      Y[k] = (at[i * 2 + 1]! - y0) / cell;
+    }
+    // Every square one of its corners lies in, and those whose middle it covers.
+    for (let k = 0; k < 3; k++) full[Math.min(rows - 1, Math.floor(Y[k]!)) * cols + Math.min(cols - 1, Math.floor(X[k]!))] = 1;
+    const area = (Y[1]! - Y[2]!) * (X[0]! - X[2]!) + (X[2]! - X[1]!) * (Y[0]! - Y[2]!);
+    if (Math.abs(area) < 1e-9) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(...Y))); y <= Math.min(rows - 1, Math.max(...Y)); y++)
+      for (let x = Math.max(0, Math.floor(Math.min(...X))); x <= Math.min(cols - 1, Math.max(...X)); x++) {
+        const u = ((Y[1]! - Y[2]!) * (x + 0.5 - X[2]!) + (X[2]! - X[1]!) * (y + 0.5 - Y[2]!)) / area;
+        const v = ((Y[2]! - Y[0]!) * (x + 0.5 - X[2]!) + (X[0]! - X[2]!) * (y + 0.5 - Y[2]!)) / area;
+        if (u >= 0 && v >= 0 && u + v <= 1) full[y * cols + x] = 1;
+      }
+  }
+  return { cell, left: x0, low: y0, cols, rows, full };
+}
+
+/**
+ * Where his body begins `up` above his feet for whoever comes from `side`: whatever he holds out before him there is passed.
+ * Above his head and below his feet, where he begins nearest to it.
+ */
+export function beginsAt(o: Outline, up: number, side: 1 | -1): number | null {
+  const { cell, cols, rows, full } = o;
+  const tall = Math.round(OUTLINE.solid * OUTLINE.squares);
+  const band = Math.round(OUTLINE.high * OUTLINE.squares);
+  const at = Math.floor((up - o.low) / cell);
+  const run = (x: number, y: number): number => {
+    if (y < 0 || y >= rows || full[y * cols + x] === 0) return 0;
+    let [a, b] = [y, y];
+    while (a > 0 && full[(a - 1) * cols + x] === 1) a--;
+    while (b < rows - 1 && full[(b + 1) * cols + x] === 1) b++;
+    return b - a + 1;
+  };
+  for (let off = 0; off < rows + Math.abs(at); off++)
+    for (const y of off === 0 ? [at] : [at - off, at + off])
+      for (let i = 0; i < cols; i++) {
+        const x = side === 1 ? cols - 1 - i : i;
+        let most = 0;
+        for (let k = -band; k <= band; k++) most = Math.max(most, run(x, y + k));
+        if (most >= tall) return o.left + (side === 1 ? x + 1 : x) * cell;
+      }
+  return null;
+}
+
+/** The furthest of him to `side`, whatever it is, between `low` and `high` above his feet; null where there is nothing of him. */
+export function endsAt(o: Outline, low: number, high: number, side: 1 | -1): number | null {
+  const { cell, cols, rows, full } = o;
+  const [a, b] = [low, high].map((up) => Math.floor((up - o.low) / cell));
+  for (let i = 0; i < cols; i++) {
+    const x = side === 1 ? cols - 1 - i : i;
+    for (let y = Math.max(0, a!); y <= Math.min(rows - 1, b!); y++) if (full[y * cols + x] === 1) return o.left + (side === 1 ? x + 1 : x) * cell;
+  }
+  return null;
 }

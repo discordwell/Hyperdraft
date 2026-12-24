@@ -29,15 +29,15 @@ import { Figures, bossesOf, painted } from "./figures.tsx";
 import { PLATES } from "./pictures.ts";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
 
-/** Where the great picture stands on the first page and on the last. */
-export function frontAt(box: Props["box"]): Rect {
+/** Where the great picture stands. `noted`: with a line of words beneath it. */
+function frontAt(box: Props["box"], noted: boolean): Rect {
   const phone = onPhone(box), u = phone ? 1 : unitOf(box), x = phone ? 0.52 * box.size.w : 850 * u, edge = (phone ? 8 : 26) * u;
-  return { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge };
+  return { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge - (noted ? 19 : 0) };
 }
 
-/** What this page and the first ones after it bring in small: she and the wood here, the story's first picture, whoever stands in the first fight, and the bosses one of whom the first map has in its crown. The order she is painted in is in the script. */
+/** What this page and the first ones after it bring in small: she and the wood here, the story's first picture, whoever stands in the first fight, and the bosses one of whom the first map has in its crown. The order she is painted in is in the script. These two stand there large for as long as the script takes, eight seconds on a slow line: at a third of this she was 67 dots wide and in squares (2026-12-24). */
 const FIRST: readonly (readonly [url: string, px: number])[] = [
-  [GROUNDS["ground/hanger-wood"]!, 300], ...painted("her", "hero/idle").map((f) => [f.url, 200] as const), [PLATES["scene/open-1"]!, 340],
+  [GROUNDS["ground/hanger-wood"]!, 900], ...painted("her", "hero/idle").map((f) => [f.url, 560] as const), [PLATES["scene/open-1"]!, 340],
   ...OPENS.flatMap((name) => urlsOf(name).filter((url) => url !== PICTURES[name]!.order).map((url) => [url, 120] as const)),
   ...bossesOf(1).map((f) => [f.url, 72] as const),
 ];
@@ -45,18 +45,20 @@ const FIRST: readonly (readonly [url: string, px: number])[] = [
 /** The name has climbed out of itself since the game was opened. */
 let climbed = false;
 
-function Front(props: { readonly box: Props["box"]; readonly children: ReactNode }) {
+/** `noted`: the line about recording runs along the foot of the page. */
+function Front(props: { readonly box: Props["box"]; readonly noted: boolean; readonly children: ReactNode }) {
   const { title } = useStore().game.words, { box } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box);
   const [climbs] = useState(!climbed);
   useEffect(() => { climbed = true; }, []);
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region="title" style={sized(props.box)}>
-      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} over={(room) => <Falls ground="ground/hanger-wood" free={[[0, 0.2 * room.w], [0.84 * room.w, room.w]]} />} />
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box, props.noted)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} over={(room) => <Falls ground="ground/hanger-wood" free={[[0, 0.2 * room.w], [0.84 * room.w, room.w]]} />} />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" data-climbs={climbs ? "" : undefined} aria-hidden="true">{title}</span>
       </h1>
       <div className="m-side">{props.children}</div>
+      {props.noted && <div className="m-noted"><RecordNotice style={{ maxWidth: "none", textAlign: "left" }} /></div>}
       <Brings of={FIRST} />
     </div>
   );
@@ -80,8 +82,10 @@ const Goes = ({ way: w, main }: { readonly way: Way; readonly main?: true }) => 
 
 export function Title({ box, model, send }: Props) {
   const store = useStore(), { words } = store.game, { save } = model.shell, { onward, regular, hard, tutorial, ending } = useStarts();
+  // Beneath all else in the column its last line was under the window's edge on every phone (2026-12-24). Only for who is new: whoever has played has no such line, and the title before the script cannot tell.
+  const noted = onPhone(box) && store.recordNotice && onward === null && store.past.last.length === 0;
   return (
-    <Front box={box}>
+    <Front box={box} noted={noted}>
       {words.hook !== null && <p className="m-hook">{words.hook}</p>}
       <nav data-saved={onward === null ? undefined : ""} data-played={store.past.last.length > 0 ? "" : undefined}>
         {onward !== null && <Goes way={onward} main />}
@@ -109,7 +113,7 @@ export function Title({ box, model, send }: Props) {
       <div className="m-before">
         <StreakLine />
         <LastRuns />
-        {store.recordNotice && <RecordNotice />}
+        {store.recordNotice && !noted && <RecordNotice />}
       </div>
       {save.kind === "stale" && <SaveRefused save={save} />}
     </Front>

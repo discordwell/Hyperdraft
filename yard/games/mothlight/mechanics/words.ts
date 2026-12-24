@@ -51,7 +51,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{each}", () => String(data.sides[side].held?.each)).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
 /** What a card's sentence says of one foe beside its numbers, and of every foe. "If it fells the foe" still asks about the one aimed at. */
 const WIDE: readonly (readonly [string, string])[] = [

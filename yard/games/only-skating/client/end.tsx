@@ -1,9 +1,10 @@
 // A run's last page, on both forms. Behind it stands the fight's own stage (stood.ts): after a loss whoever felled her, over
 // her where she lies, and after a win she herself, large and glad, in the place she won in. Along its foot is the kerb with
 // her board and every card of the run on it, and beside that the next run at one press: REGULAR and HARD as on the title,
-// the one just played first and lit, or HARD after a win on Regular with none on Hard yet. In words it says at most one
-// thing more: after a loss what would have held (hindsight.ts) or how near she was, after a win on
-// Regular what Hard has. After a win on Hard Wheels lays out her boards.
+// the one just played first and lit, or HARD after a win on Regular with none on Hard yet; after a loss whoever waits in
+// that run stands by it (next-up.tsx). What is large on it is her biggest landing, after a loss as after a win. In words it
+// says at most one thing more: after a loss what would have held (hindsight.ts) or how near she was, after a win on
+// Regular what Hard has. After a win on Hard Wheels lays out her boards. The map's sign has the whole road (road.tsx).
 // What the run counted for it is in counted.ts.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -16,6 +17,7 @@ import { WIDE } from "../../../packages/shell/src/layout/screens.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ease } from "../../../packages/shell/src/stage/motion.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -31,16 +33,17 @@ import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { DARKENS, lightOf, paintDark } from "./last.tsx";
 import { marginOf, underCorner } from "./margins.ts";
-import { overPictures } from "./over.tsx";
+import { pictureStands } from "./over.tsx";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, pageObs } from "./shape.tsx";
 import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { Ending, Laid } from "./stood.ts";
 import { COMES_NEARER, endingAs, laidEnd } from "./stood.ts";
+import { NextUp, nextRoom } from "./next-up.tsx";
 import { whole } from "./sum.tsx";
-import { TakeBack } from "./take-back.tsx";
-import { keep, mostly, wheelsSays } from "./wheels.ts";
+import { TakeBack, undoRoom } from "./take-back.tsx";
+import { keep, layFirst, mostly, wheelsSays } from "./wheels.ts";
 import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 
 const P: CSSProperties = { margin: 0, textWrap: "balance" };
@@ -66,7 +69,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   useOwnUndo();
   if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
-  if (m.scene < overPictures(m).length) {
+  if (pictureStands(m)) {
     return (
       <div data-region="ending-page" style={{ position: "absolute", inset: 0 }}>
         <Place at={at} box={box} />
@@ -78,7 +81,7 @@ export function EndingPage(props: ViewProps<Shape>) {
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} now={m.ends != null} />
       <Words as={at.beside ? "beside" : as} box={box}>
-        {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
+        {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
     </div>
@@ -144,7 +147,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
   const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
     </div>
   );
@@ -163,16 +166,18 @@ export function lossLine(act: number): { readonly by: string; readonly text: str
 }
 
 /** What is said of a lost run: what the run itself proves of how it would have held, and where it proves nothing how close a boss was. */
-function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; readonly left: Left | null; readonly hindsight: string | null }) {
-  const said = lossLine(props.o.run.act);
+function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; readonly best: Best | null; readonly left: Left | null; readonly hindsight: string | null }) {
+  const { best } = props, said = lossLine(props.o.run.act), phone = useForm() === "phone", landed = best !== null && best.deals > 0;
   return (
     <>
-      <Title as={props.as}>You lost</Title>
+      {/* What is large is what she did; a run with no landing in it has only its title. */}
+      <Title as={props.as} {...(landed ? { px: phone ? 50 : 104 } : {})}>You lost</Title>
       {said !== null && (
         <div data-loss-act={props.o.run.act}>
           <Captions lines={[said]} words="story" />
         </div>
       )}
+      <Landing best={best} px={phone ? 64 : 150} over />
       {props.hindsight !== null ? <p data-region="hindsight" style={P}>{props.hindsight}</p> : props.left !== null && <Close left={props.left} />}
     </>
   );
@@ -196,13 +201,13 @@ function Close(props: { readonly left: Left }) {
 }
 export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${whole(l.hp)} of ${whole(l.of)} left.`);
 
-/** The run's biggest landing, the number large; `under` the title, its height clear of it. */
-function Landing(props: { readonly best: Best | null; readonly px: number; readonly under?: true }) {
+/** The run's biggest landing, the number large; `under` the title, its height clear of it; `over`: the page's largest thing, on a line under the words that say what it is. */
+function Landing(props: { readonly best: Best | null; readonly px: number; readonly under?: true; readonly over?: true }) {
   const { best, px } = props;
   if (best === null || best.deals <= 0) return null;
   return (
     <p data-region="biggest-landing" style={{ ...P, ...(props.under === true ? { marginTop: Math.round(px * 0.3) } : {}) }}>
-      Your biggest landing: <b className="display" style={{ fontSize: px, lineHeight: 0.9, color: BRASS, verticalAlign: "-0.06em" }}>{whole(best.deals)}</b>
+      Your biggest landing:{props.over === true ? <br /> : " "}<b className="display" style={{ fontSize: px, lineHeight: props.over === true ? 1.06 : 0.9, color: BRASS, verticalAlign: "-0.06em" }}>{whole(best.deals)}</b>
       {best.on === "" ? "" : ` on ${inside(best.on)}`}
     </p>
   );
@@ -260,6 +265,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   const board = store.deal(), tally = o.tally ?? null, cards = o.run.deck.length;
   // What she says is of the run as it ended: it stands while the page does.
   const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, hp: o.run.hp, maxHp: o.run.maxHp }));
+  useState(() => layFirst(says.meant));
   useState(() => board !== null && keep(board.id, { deals: best?.deals ?? 0, on: best?.on ?? "", cards, kind: mostly(tally)?.kind ?? null }));
   const { tall, cart, gap, beside, small, title } = offeredLay(props.box, store.dealsNow()?.wall.length ?? 0, board !== null), her = Math.round(tall * 0.93);
   // She is glad of it once she has rolled in.
@@ -271,7 +277,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   return (
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
-      <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
+      <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: asText(phone ? 14 : 24) }}>
         <Title as="deals" px={title}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>
@@ -281,7 +287,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
         </div>
         {/* Where they don't both have room beside her cart, the wall of boards hangs under her words. */}
         <div style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: beside ? "row" : "column", alignItems: beside ? "center" : "flex-start", gap: phone ? 2 : beside ? gap : 8 }}>
-          <p data-region="wheels-says" style={{ ...P, flex: beside ? "1 1 0" : "none", minWidth: 0, fontSize: phone ? 16 : Math.round(30 * small), lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
+          <p data-region="wheels-says" style={{ ...P, flex: beside ? "1 1 0" : "none", minWidth: 0, fontSize: asText(phone ? 16 : Math.round(30 * small)), lineHeight: phone ? 1.05 : undefined }}>{says.line !== null && `\u201c${says.line}\u201d`}</p>
           <span style={{ flex: "none", ...(small < 1 ? { width: "max-content", transform: `scale(${small})`, transformOrigin: "0 50%" } : {}) }}><DealWall met={says.meant} /></span>
         </div>
       </div>
@@ -304,6 +310,15 @@ function Kerb(props: { readonly box: DesignBox; readonly children?: ReactNode })
   );
 }
 
+/** What stands in the row over the kerb's right end, in px: a plate of the next run (sheet.ts), the gap after each thing, TITLE, how far the row's end is from the margin, and what UNDO keeps beside it. */
+const ROW = { desk: { plate: 200, gap: 16, title: 61, end: 14, undo: 10 }, phone: { plate: 104, gap: 8, title: 41, end: 0, undo: 2 } } as const;
+/** How wide the row is, and how much of the page her board has before it: with whoever waits in the next run and UNDO in the row (`lost`) a narrow page has less for it. */
+export function footLay(box: DesignBox, lost: boolean): { readonly board: number; readonly ways: number; readonly edge: number } {
+  const { w } = box.size, phone = box.form === "phone", z = ROW[phone ? "phone" : "desk"], { iron, stone } = kerbOf(box), edge = marginOf(w, phone);
+  const ways = Math.ceil(z.end + z.title + 2 * (z.gap + z.plate) + (lost ? z.gap + nextRoom(box) + z.gap + z.undo + undoRoom(box) : 0));
+  return { edge, ways, board: Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH, w - 2 * edge - ways)) };
+}
+
 /** The next run's one press; ui/Again.tsx says the difficulty after it. */
 export const AGAIN_WORDS = "Drop in again";
 /**
@@ -311,15 +326,16 @@ export const AGAIN_WORDS = "Drop in again";
  * and the ways on. The next run is one press, straight to its first choice: no page asks how hard, the story is not told again.
  */
 function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
-  const { o, box, send, offers } = props, { undoDepth } = useSnap().shell, { w } = box.size, phone = box.form === "phone", { iron, stone } = kerbOf(box);
-  const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), next = useToHard(o) ? "hard" : o.run.difficulty;
+  const { o, as, box, send, offers } = props, phone = box.form === "phone", { iron, stone } = kerbOf(box), z = ROW[phone ? "phone" : "desk"];
+  const { edge, board } = footLay(box, as === "lost"), next = useToHard(o) ? "hard" : o.run.difficulty;
   const deal = useStore().deal(), { again, none } = useDress().words, on = offers ? (again?.none ?? none.title) : deal === null ? null : (again?.on(deal.name) ?? deal.name);
   return (
     <Kerb box={box}>
-      <HerBoard deck={o.run.deck as unknown as readonly Owned[]} wide={wide} next={null} style={{ position: "absolute", left: edge, bottom: phone ? 3 : 7, rotate: "-0.6deg" }} />
-      <div data-row="ways" style={{ position: "absolute", right: edge + (phone ? 0 : 14), top: iron, height: stone }}>
-        {undoDepth > 0 && <TakeBack style={{ position: "relative", right: "auto", bottom: "auto", flex: "none", marginRight: phone ? 2 : 10 }} />}
+      <HerBoard deck={o.run.deck as unknown as readonly Owned[]} wide={board} next={null} style={{ position: "absolute", left: edge, bottom: phone ? 3 : 7, rotate: "-0.6deg" }} />
+      <div data-row="ways" style={{ position: "absolute", right: edge + z.end, top: iron, height: stone }}>
+        <TakeBack style={{ position: "relative", right: "auto", bottom: "auto", flex: "none", marginRight: z.undo }} />
         {/* The one lit is the same again, on the board that was lost with where there was one; beside boards laid out it is hers. */}
+        {as === "lost" && <NextUp box={box} difficulty={next} />}
         <AgainButton label={AGAIN_WORDS} difficulty={next} send={send} noDeal={offers}>
           {DIFFICULTY_NAME[next].toUpperCase()}
           {on !== null && <small>{on.trim()}</small>}

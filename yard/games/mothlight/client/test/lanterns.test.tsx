@@ -5,6 +5,7 @@ import { lanterns, relics } from "../../content/relics.ts";
 import { bodyOf, makeBody } from "../skin/finds/all.ts";
 import { lanternOf } from "../skin/lanterns.ts";
 import { makePip } from "../skin/pip.ts";
+import { heardRising } from "../audio/comes.ts";
 import { comesUp } from "../skin/wares.ts";
 
 // A browser as far as Pip asks for one: a canvas its wings are painted on.
@@ -35,6 +36,18 @@ test("they come up one after another, and none burns while it is under the water
   for (let ms = 0; ms < 1500; ms += 20) { const { under, lit } = comesUp(0, ms); if (under > 0.5) expect(lit).toBe(0); }
   expect(comesUp(2, 4000).under).toBe(0);
   expect(comesUp(2, 4000).lit).toBeCloseTo(1, 2);
+});
+
+test("each is heard as it comes up, and its fire as it catches, on a note of its own", () => {
+  const row = [0, 1, 2].map((n) => heardRising(n, true));
+  row.forEach(([up, lit], n) => {
+    expect(comesUp(n, up!.after! - 10).under).toBe(1);
+    expect(comesUp(n, up!.after! + 60).under).toBeLessThan(1);
+    expect(comesUp(n, lit!.after! - 10).lit).toBe(0);
+    expect(comesUp(n, lit!.after! + 60).lit).toBeGreaterThan(0);
+  });
+  expect(new Set(row.map(([, lit]) => lit!.rate)).size).toBe(3);
+  expect(heardRising(0, false).map((a) => a.sound)).toEqual(["ware.up"]);
 });
 
 test("Pip holds the one the run began with, and its own where it began with none", () => {

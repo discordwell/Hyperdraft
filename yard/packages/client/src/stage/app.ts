@@ -50,7 +50,7 @@ import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
 import { listening, mannerOf } from "./manner.ts";
-import type { Chest, Foot } from "./reach.ts";
+import type { Chest, Foot, Walks, Wall } from "./reach.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -256,20 +256,25 @@ export class StageApp {
     this.driver = new StageDriver(deps.clock, deps.timeline, {
       ...deps.env,
       hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true,
-      front: (who, pose) => {
+      front: (who, pose, at) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
-        return r === undefined || v === undefined ? null : v.front(r, pose);
+        return r === undefined || v === undefined ? null : v.front(r, pose, at);
+      },
+      strikes: (who, pose, thing) => {
+        const r = this.driver.director.rigs.get(who);
+        const v = this.views.get(who);
+        return r === undefined || v === undefined ? null : v.strikes(r, pose, thing);
       },
       endUp: (who, pose) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
         return r === undefined || v === undefined ? null : v.endUp(r, pose);
       },
-      back: (who, pose) => {
+      back: (who, pose, from, to) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
-        return r === undefined || v === undefined ? null : v.back(r, pose);
+        return r === undefined || v === undefined ? null : v.back(r, pose, from, to);
       },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
@@ -500,6 +505,11 @@ export class StageApp {
     this.driver.director.anew();
   }
 
+  /** He took back a step of this turn (director.ts `stepsBack`). */
+  stepsBack(): void {
+    this.driver.director.stepsBack();
+  }
+
   /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered (`late`). */
   private tickLate(): void {
     if (this.late || this.destroyed) return;
@@ -635,7 +645,7 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       // Down over what is on the floor he is behind it: it lies between his feet, under his fist.
       const over = s.pose === LOW;
-      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie - (over ? 0.1 : 0);
+      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * (r.lain === null ? s.lie : 1) - (over ? 0.1 : 0);
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
@@ -653,7 +663,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep !== null, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, coat: r.coat, side: r.side, mirrored: s.mirrored === true, turn: s.yaw ?? 0, now: seconds === 0 ? 0 : seconds + (manner?.together === true ? 0 : r.seed.phase / 1000) - (manner?.listens === true ? this.hush.lost : 0), time: t / 1000, sunk: manner?.sinks === undefined ? 0 : s.lie, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;
@@ -851,6 +861,22 @@ export class StageApp {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
+  /** The wall behind somebody between two heights on the page, which has the canvas `at` there (reach.ts `Wall`). */
+  wall(who: "augie" | number, top: number, foot: number, at: { readonly x: number; readonly y: number }): Wall | null {
+    const w = this.destroyed ? null : this.driver.director.wall(who, top - at.y, foot - at.y);
+    return w === null ? null : { ...w, from: w.from + at.x };
+  }
+
+  /** Behind the small of Augie's back as he is drawn now, on the canvas. */
+  hip(): { readonly x: number; readonly y: number } | null {
+    const r = this.driver.director.rigs.get("augie");
+    const v = this.views.get("augie");
+    if (this.destroyed || r === undefined || v === undefined) return null;
+    const s = sample(r, this.driver.time.now(), { now: this.idleNow, reduced: this.scene?.reducedMotion === true, drunk: 0, idles: false, level: this.deps.level?.() ?? "light", scale: (this.scene?.width ?? 1440) / 1440 });
+    const back = v.back(r, s.pose, 0.42 * r.height, 0.55 * r.height);
+    return back === null ? null : { x: s.x - r.side * back, y: s.y - 0.48 * r.height };
+  }
+
   /** Augie's face in the pose he rests in, on the canvas: standing, on guard or crouched. Where he leans, the top of his outline is his back, and his head is ahead of it. */
   face(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
     const r = this.driver.director.rigs.get("augie");
@@ -861,6 +887,10 @@ export class StageApp {
   /** Where the blow that has just fallen on somebody is marked, on the canvas, or null while none is drawn. */
   struck(who: "augie" | number): { readonly x: number; readonly y: number } | null {
     return this.destroyed ? null : this.fx.struckOn(who, this.driver.time.now() - JUST);
+  }
+
+  walks(): Walks | null {
+    return this.destroyed ? null : this.driver.director.walks(this.driver.time.now());
   }
 
   enters(uid: number): void {

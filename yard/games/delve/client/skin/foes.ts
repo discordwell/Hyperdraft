@@ -7,6 +7,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { COMES_UP, DIGS_IN, DIGS_SEAM, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_NOTCH, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, TUNNELS, WAKES_UP, WOKEN_UP } from "../foe-looks.ts";
+import type { Steps } from "../gaits.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -17,6 +18,8 @@ export type Blow = {
   /** The arms about the shoulder, from hanging (0) to over the head (170); the hand back from her, and what it holds about the hand. */
   readonly arm: number; readonly hand: number; readonly wrist: number;
 };
+/** One on four legs on its way (../gaits.ts): each leg goes by itself; without `legs`, as `stride` has them. */
+export type Going = Blow & { readonly legs?: Steps };
 export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
 
 const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;

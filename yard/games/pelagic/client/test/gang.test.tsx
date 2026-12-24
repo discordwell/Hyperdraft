@@ -141,6 +141,25 @@ describe("a card that grows for the run", () => {
   });
 });
 
+describe("who comes along for the last fight", () => {
+  // Regression (a stranger, 2026-12-24): three little fish hung on her line after a hunt of Act 3, "nothing told me what or why".
+  it("is told under the bar as the hunt is won that brings them, and not again after the next", () => {
+    const won = (kit: readonly string[]): readonly string[] => {
+      const w = new Water({ hunt: "a1-shark", floor: ["greenland-shark"], health: 3 });
+      Object.assign(w.state.run.mech![FALL] as object, { kit });
+      Object.assign(w.state.run, { act: 3 });
+      const store = storeAt(w.state);
+      const strike = obsOf(store).turn!.choices[w.follower("greenland-shark").id]!.find((c) => c.order.kind === "s");
+      if (strike?.key != null) act(store, strike.key);
+      act(store, obsOf(store).turn!.end.key!);
+      expect(obsOf(store).screen.view).toBe("reward");
+      return store.getSnapshot().model.local.went?.come ?? [];
+    };
+    expect(won([])).toEqual(["The First Ones There"]);
+    expect(won(["kit-first"])).toEqual([]);
+  });
+});
+
 describe("the next hunt", () => {
   const stop = (id: string, marks?: readonly string[]) => ({ id, kind: "fight", row: 0, col: 0, ...(marks === undefined ? {} : { marks }) });
   it("is the nearest the ways open now lead to, in the map's words", () => {

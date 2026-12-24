@@ -32,9 +32,11 @@ import { RIM_PX, SHADE } from "./figure-shade.ts";
 import { raster } from "./raster.ts";
 import { tieFilter } from "./tie.ts";
 import type { Reach } from "./body.ts";
-import { bodyOf, bodyState, canAct, isMade, lastOf, reachIn } from "./body.ts";
+import type { Outline } from "./body.ts";
+import { beginsAt, bodyOf, bodyState, canAct, endsAt, isMade, lastOf, outlineIn, reachIn } from "./body.ts";
 import type { Bends, Body, Sample, Stride, Wound } from "./rig.ts";
 import type { Holds, Struck } from "./things.ts";
+import type { ThingId } from "../shared/theme/poses.ts";
 import { askThings, endOf, struckIn } from "./things.ts";
 import { deformAt } from "./rig.ts";
 
@@ -382,8 +384,8 @@ export class ActorView {
     this.idle = null;
     this.begun = { pose: "", joints: false };
     // Whoever fights in a body with a painting of his rest alone does the rest by his joints: nothing else is fetched for him.
-    this.solid = needs === "measures" && poseShape(id, "idle", act) !== null && isMade(paintingFile(id, role, "idle"));
-    const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act) !== null);
+    this.solid = needs === "measures" && poseShape(id, "idle", act, kind) !== null && isMade(paintingFile(id, role, "idle"));
+    const poses = needs === "one" ? ["idle"] : posesOf(id, role).filter((pose) => !this.solid || !canAct(pose) || poseShape(id, pose, act, kind) !== null);
     return poses.filter((pose) => {
       const art = needs === "measures" ? poseShape(id, pose, act, kind) : null;
       if (art === null) return true;
@@ -444,27 +446,45 @@ export class ActorView {
 
   /**
    * How far its painting in `pose` reaches from its feet toward the other side (`side`), in the canvas's pixels as
-   * drawn at rest, or null until loaded: where a blow's contact is reckoned from (director.ts `blowReach`).
+   * drawn at rest, or null until loaded: where a blow's contact is reckoned from (director.ts `blowReach`). `at`: where his
+   * body itself begins so high above his feet, whatever he holds out before him there left out (body.ts `beginsAt`).
    */
-  front(r: Rig, pose: string): number | null {
+  front(r: Rig, pose: string, at?: number): number | null {
     const art = this.measured(pose);
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
+    const o = at === undefined ? null : this.outline(pose);
+    const begins = o === null ? null : beginsAt(o, at! / (k * art.poseScale), r.side);
+    if (begins !== null) return r.side * begins * k * art.poseScale;
     const act = this.reach(pose);
     if (act !== null) return (r.side === 1 ? act.right : -act.left) * k * art.poseScale;
     const ax = art.placed?.anchor ?? art.feetX;
     return (r.side === 1 ? art.right - ax : ax - art.left) * k * art.poseScale;
   }
 
-  /** How far the figure's painting in `pose` reaches behind its feet, away from the other side, in px as drawn, or null until loaded. */
-  back(r: Rig, pose: string): number | null {
+  /**
+   * How far the figure's painting in `pose` reaches behind its feet, away from the other side, in px as drawn, or null
+   * until loaded. `from` and `to`: no more of him than is between these heights above his feet.
+   */
+  back(r: Rig, pose: string, from?: number, to?: number): number | null {
     const art = this.measured(pose);
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const o = from === undefined || to === undefined ? null : this.outline(pose);
+    if (o !== null) return (endsAt(o, from! / ks, to! / ks, r.side === 1 ? -1 : 1) ?? 0) * -r.side * ks;
     const act = this.reach(pose);
-    if (act !== null) return (r.side === 1 ? -act.left : act.right) * k * art.poseScale;
+    if (act !== null) return (r.side === 1 ? -act.left : act.right) * ks;
     const ax = art.placed?.anchor ?? art.feetX;
-    return (r.side === 1 ? ax - art.left : art.right - ax) * k * art.poseScale;
+    return (r.side === 1 ? ax - art.left : art.right - ax) * ks;
+  }
+
+  /** His outline as he is drawn in `pose`, or null for one who is drawn as painted. */
+  private outline(pose: string): Outline | null {
+    const own = this.acts(pose) || TURNED[pose] !== undefined ? null : bodyOf(paintingFile(this.id, "", pose));
+    if (own !== null) return outlineIn(own, pose, this.faces, true);
+    const idle = bodyOf(paintingFile(this.id, "", "idle"));
+    return idle === null || (!this.acts(pose) && this.arts.has(pose) && pose !== "idle") ? null : outlineIn(idle, this.acts(pose) ? pose : "idle", this.faces, !this.acts(pose));
   }
 
   /**
@@ -803,26 +823,32 @@ export class ActorView {
    * null until loaded.
    */
   tip(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
-    const art = this.measured(s.pose);
+    const end = this.strikes(r, s.pose, s.holds?.thing ?? null);
+    if (end === null) return null;
+    const up = end.up * s.sy;
+    return { x: s.x + end.x * s.sx + Math.sin(s.skew) * up, y: s.y - up };
+  }
+
+  /** Where what he strikes with ends in `pose`, from his feet, in px as drawn at rest: `x` toward the screen's right. With a `thing` in his fist, the end of that. */
+  strikes(r: Rig, pose: string, thing: ThingId | null = null): { readonly x: number; readonly up: number } | null {
+    const art = this.measured(pose);
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
     const ks = k * art.poseScale;
     const ax = art.placed?.anchor ?? art.feetX;
     const ay = art.placed?.baseline ?? art.bottom;
     // Augie at a step on his left is painted facing it.
-    const toward = (r.side === 1) !== s.pose.endsWith(".left") ? "right" : "left";
-    const own = this.acts(s.pose) ? null : bodyOf(paintingFile(this.id, "", s.pose));
-    // His other fist strikes to the left in its own body, which is seen the other way round.
-    const flipped = own !== null && s.pose === OTHER;
-    const end = (own !== null ? reachIn(own, s.pose, this.faces, true) : this.reach(s.pose))?.strikes[flipped ? "left" : toward];
-    const up = (end?.up ?? ay - art.ends[toward]) * ks * s.sy;
-    const over = end === undefined ? art[toward] - ax : flipped ? -end.x : end.x;
-    const strikes = s.holds == null ? null : struckIn(s.pose);
-    if (own !== null && strikes !== null) {
-      const far = endOf(own, s.holds!.thing, strikes);
-      return { x: s.x + far.x * ks * s.sx + Math.sin(s.skew) * far.up * ks * s.sy, y: s.y - far.up * ks * s.sy };
+    const toward = (r.side === 1) !== pose.endsWith(".left") ? "right" : "left";
+    const own = this.acts(pose) ? null : bodyOf(paintingFile(this.id, "", pose));
+    const held = thing === null ? null : struckIn(pose);
+    if (own !== null && held !== null) {
+      const far = endOf(own, thing!, held);
+      return { x: far.x * ks, up: far.up * ks };
     }
-    return { x: s.x + over * ks * s.sx + Math.sin(s.skew) * up, y: s.y - up };
+    // His other fist strikes to the left in its own body, which is seen the other way round.
+    const flipped = own !== null && pose === OTHER;
+    const end = (own !== null ? reachIn(own, pose, this.faces, true) : this.reach(pose))?.strikes[flipped ? "left" : toward];
+    return { x: (end === undefined ? art[toward] - ax : flipped ? -end.x : end.x) * ks, up: (end?.up ?? ay - art.ends[toward]) * ks };
   }
 
   /**

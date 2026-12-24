@@ -1,10 +1,10 @@
-# Pelagic: the nine new cards (the live build d0c906545), read by 13:40 UTC on 24 December 2026
+# Pelagic: gentler hard fights in Act 1 on Regular (live since 20:48, 76e2e7520), read by 20:51 UTC on 24 December 2026
 
-- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 7. On the build before it was 8 and 9.
-- **Stargazer is the best of the new cards.** Our players take it nine times in fourteen, and four of the five runs that had to take it were won.
-- **Trade Teeth is a sound card that our players pass over.** Where they must take it, it is played once a fight, and three of eight runs were won.
-- **Four of them lie in the hand:** No Vacancy, Paid in Fish, Cuttlefish and Manta are played in one fight of three at most. It Grows Back is played every second fight, and each time it costs 10 health.
-- **Taking all nine makes a run no better and no worse:** 8 of 20 won, and 9 with free choice. Carmine then ends eight of the twelve lost runs, two of eleven with free choice.
-- **One small deck goes on for ever:** Everything She Knows+ twice, King Tide and Quake+. It is a find; leave it.
-- **What to change first:** No Vacancy, which was played twice in 31 turns that began with it in the hand.
-- How: Hard only, the same twenty starts played whole three times: by our strongest player and by one who plays by habit on aa7fa108f, and by the strongest with every new card taken on 80e72c2c4. The rules of the live build are the same. All see only what a player sees.
+- **Regular can be won by somebody new now, seldom.** A beginner won 2 of 20 where it won none. Six runs end in Act 1, it was 11.
+- **The hard fights of Act 1 no longer end a new player on Regular.** They take 18 health where they took 33, and ended one of 30. Blue Shark ended five runs before and one now.
+- **What ends a beginner on Regular now is Gloves, and then Act 2.** Gloves ended three of the eight that met him. An ordinary fight of Act 2 takes 18 health, three times what one in Act 1 takes.
+- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and the one that chooses as people do 7.
+- **On Hard somebody new does not win, and mostly ends in Act 1.** None of a beginner's 40 runs was won and 33 ended there. Mind the Tail, Carmine's Biggest and Blue Shark each take more than half its health.
+- **Stargazer is the best of the new cards.** No Vacancy, Paid in Fish, Cuttlefish and Manta mostly lie in the hand.
+- **What to change first:** the ordinary fights of Act 2 on Regular, for somebody new.
+- How: twenty whole runs on Regular by the beginner on this build, the same starts as before. The runs on Hard are of aa7fa108f and 2f8cee671; the foes on Hard are the same since. The players see only what a player sees.

@@ -740,7 +740,7 @@ function choice(e: EncounterView, obs: Observation): string[] {
     if (hit === null || (hit.closest("[data-hand-veil]") === null && !el.contains(hit))) out.push(`hand card ${h.name} is covered during the ${e.pending.choice} choice${hit === null ? "" : ` (by <${hit.tagName.toLowerCase()}${hit.closest("[data-region]") === null ? "" : ` in ${hit.closest("[data-region]")!.getAttribute("data-region")}`}>)`}`);
   }
   const prompt = [...document.querySelectorAll<HTMLElement>("[data-choice-prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
-  const words = (el: Element | null | undefined) => (el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+  const words = (el: Element | null | undefined) => (el?.getAttribute("aria-label") ?? el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
   if (prompt === undefined) out.push(`the ${e.pending.choice} choice shows no prompt`);
   else if (words(prompt.querySelector("[data-choice-title]")) === 0 || words(prompt.querySelector("[data-choice-line]")) < 4) out.push(`the ${e.pending.choice} choice's prompt has no title or no plain line: "${prompt.textContent}"`);
   // A hand choice's banner stands over no plate: its HP, its harm chip and its statuses stay read (the tidy look,
@@ -924,7 +924,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   } else {
     // Between cases the place stands for the board (office-and-city.md §1.1): its own target (§12.1).
     const hub = (document.body.getAttribute("data-hub") ?? "office") as Snapshot["hub"]["at"];
-    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "tellers" ? screen : null;
+    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" ? screen : null;
     const leads = obs?.screen.view === "board" ? obs.screen.leads.length : 0;
     if (opts.words === false) run("words", []);
     else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${kind} over ${runTarget(kind, leads)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);

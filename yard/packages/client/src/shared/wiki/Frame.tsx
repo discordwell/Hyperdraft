@@ -34,14 +34,15 @@ import { usePace } from "../app/pace.ts";
 import { FIGHT, PICTURES } from "../app/parts.ts";
 import { useFrameNow } from "../layout/phone.ts";
 import { isReal } from "../assets/resolve.ts";
-import { signsOf } from "../ui/Corner.tsx";
+import { TAB_SIGNS, signsOf } from "../ui/Corner.tsx";
+import { focusQuietly } from "../ui/Tip.tsx";
 import { WIKI_DRESS } from "../theme/wiki-dress.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
 import { Art } from "../ui/Art.tsx";
 import { Card } from "../ui/card/Card.tsx";
 import { upgradeOf } from "../ui/card/words.ts";
-import { Sym } from "../ui/Sym.tsx";
+import { Drawing, Sym, TRAIT_GLYPH } from "../ui/Sym.tsx";
 import { pageOfThing } from "./keys.ts";
 import { printedCard } from "./pages.ts";
 import type { WikiState } from "./store.ts";
@@ -71,7 +72,14 @@ function CardOf(props: CardLook) {
   return face === undefined ? null : <Card face={face} act={act} w={props.w} h={Math.round(props.w * TALL)} textFloor={READ_PX} tip={false} />;
 }
 
-const SignIn = (props: SignLook) => (props.name in SYMBOLS ? <Sym name={props.name as SymbolName} size={props.size} /> : null);
+/** A sign of the page's table, one a foe's trait wears, or one of the four in the page's corner. */
+function SignIn(props: SignLook) {
+  const { name, size } = props;
+  if (name in SYMBOLS) return <Sym name={name as SymbolName} size={size} />;
+  const trait = TRAIT_GLYPH[name], tab = TAB_SIGNS[name];
+  if (trait !== undefined) return <Drawing svg={trait} size={size} name={name} />;
+  return tab === undefined ? null : <span style={{ display: "inline-grid", width: size, height: size, alignItems: "center" }}>{tab()}</span>;
+}
 
 /** A person stands on the floor of their box, by the painting that is theirs alone where there is one; a card, a thing of his or a place by its own picture. */
 function PicOf(props: PicLook) {
@@ -80,8 +88,8 @@ function PicOf(props: PicLook) {
   return <Art assetKey={assetKey} act={act} fit={fit} within={{ w, h }} {...(props.alt === undefined ? {} : { alt: props.alt })} {...(pic.startsWith("e:") ? { style: { objectPosition: "50% 100%" } } : {})} />;
 }
 
-/** `bare`: END TURN says its own name, and on a step a name lies over the circles one came to read. */
-const DRAW: Draw = { Card: CardOf, shape: 1 / TALL, tiers: (id) => facesOf(id).length, Pic: PicOf, Sign: SignIn, bare: ["t:turn", "t:step"] };
+/** `bare`: END TURN says its own name. `own`: somebody who only looks on is called by the name he has. */
+const DRAW: Draw = { Card: CardOf, shape: 1 / TALL, tiers: (id) => facesOf(id).length, Pic: PicOf, Sign: SignIn, bare: ["t:turn"], own: ["t:bystander"] };
 
 // ---- the page under it -----------------------------------------------------------------------------------------------------
 
@@ -95,12 +103,31 @@ function cardOn(el: Element): { readonly face: { readonly upgraded: boolean; rea
   return { face: { title, tier, upgraded: tier > 0 }, el };
 }
 
+/**
+ * What lies on the page to be read and lets every press through, the slip with a fight's odd rule (encounter/Says.tsx), takes
+ * hits for as long as the page is read. Regression (somebody new, 2026-12-24): in the wiki's picture of the fight it was dark,
+ * and nothing there led to the rule. So does the name under somebody who only looks on: unread, it was written on her once more.
+ */
+function hitThrough<T>(root: HTMLElement, read: () => T): T {
+  const through = [...root.querySelectorAll<HTMLElement>('[data-region="says"][data-out], [data-name-under][data-thing]')].map((el) => ({ el, hits: el.style.pointerEvents, over: el.style.zIndex }));
+  for (const { el } of through) {
+    el.style.pointerEvents = "auto";
+    // Whoever looks on takes the pointer over his own name.
+    if (el.hasAttribute("data-name-under")) el.style.zIndex = "2";
+  }
+  try {
+    return read();
+  } finally {
+    for (const { el, hits, over } of through) Object.assign(el.style, { pointerEvents: hits, zIndex: over });
+  }
+}
+
 /** Where it opens: at the page asked for, else on the page he is on with its things lit, else, where nothing on it has an entry (the title), at how the game is played. */
 function opensAt(page: string | null, inRun: boolean, form: "desk" | "phone"): string | null {
   lit = [];
   if (page !== null) return page === PLAN_PAGE ? "/plan" : page;
   const root = inRun ? document.querySelector<HTMLElement>('[data-region="app"]') : null;
-  lit = root === null ? [] : litOn(root, { page: pageOfThing, card: cardOn }, form);
+  lit = root === null ? [] : hitThrough(root, () => litOn(root, { page: pageOfThing, card: cardOn }, form));
   return lit.length === 0 ? "/how" : null;
 }
 
@@ -124,7 +151,7 @@ export function WikiLayer(props: { readonly under: RefObject<HTMLDivElement | nu
     formNow.current = form;
   }, [form]);
   const [asks] = useState(() => {
-    const at = (page: string | null): string | null => opensAt(page, !["title", "tellers"].includes(store.getSnapshot().screen), formNow.current);
+    const at = (page: string | null): string | null => opensAt(page, store.getSnapshot().screen !== "title", formNow.current);
     // This part came after the press: the page still stands as it stood then, and is read now.
     if (state?.stack.at(0) === null) at(null);
     return at;
@@ -142,10 +169,11 @@ function Open(props: { readonly state: WikiState }) {
   const entries = useShellLater(ENTRIES);
   useEffect(() => {
     void ENTRIES.want();
-    // Shut: the keyboard goes back where it was, once the page is live again.
+    // Shut: the keyboard goes back where it was, once the page is live again, and says nothing of it. Regression (2026-12-24):
+    // shut by Esc, the wiki left the words of the card that had led to it standing over the hand.
     return () => {
       const o = wiki.takeOpener();
-      if (o !== null) requestAnimationFrame(() => o.focus({ preventScroll: true }));
+      if (o !== null) requestAnimationFrame(() => focusQuietly(o, { preventScroll: true }));
     };
   }, []);
   // Escape shuts it from the first moment on; once its pages are here its keys are the frame's own.
@@ -177,6 +205,13 @@ function Open(props: { readonly state: WikiState }) {
     </>
   );
 }
+
+/**
+ * What the corner's signs take of the wiki, wide and high: the line that is asked and every small page keep off them.
+ * Regression (somebody new, 2026-12-24, a phone): it said how wide they are and not how high, so they lay over the right
+ * end of a foe's small page and cut "43 to 68 health" off.
+ */
+export const cornerRoom = (signs: number): CSSProperties => ({ "--corner-w": signs === 0 ? "0px" : signs > 4 ? "var(--his-tabs)" : "var(--his-signs)", "--corner-h": signs === 0 ? "0px" : "var(--his-head)" }) as CSSProperties;
 
 function Framed(props: { readonly state: WikiState; readonly entries: Entries }) {
   const { state } = props;
@@ -210,8 +245,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
     if (state.stack.at(-1) === null && things.length === 0) wiki.open("/how");
   }, []);
   return (
-    // The line that is asked leaves the corner's signs their place.
-    <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none", ...({ "--corner-w": signs.length === 0 ? "0px" : signs.length > 4 ? "var(--his-tabs)" : "var(--his-signs)" } as CSSProperties) }}>
+    <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none", ...cornerRoom(signs.length) }}>
       <WikiRoot
         w={w}
         draw={DRAW}
@@ -227,6 +261,7 @@ function Framed(props: { readonly state: WikiState; readonly entries: Entries })
         types={types}
         // The corner's sign shuts it where the page has one.
         shuts={!signs.includes("rules")}
+        backToLit
         Plan={Plan}
         answers={hostedPage()}
       />
