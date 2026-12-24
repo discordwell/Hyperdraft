@@ -264,7 +264,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   );
 }
 
-/** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. */
+/** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. Its price ends before the first of them, on whom his number stands. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = sizes(look), hit = e.took.filter((t) => t.hp > 0 || t.falls).length;
   // With the card looked at, what that would make of it.
@@ -272,7 +272,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
   const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)}${e.gives !== undefined && e.gives.n !== e.gives.of ? ` of ${whole(e.gives.of)}` : ""} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
-      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
+      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, transform: "translateX(-60%)", position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />

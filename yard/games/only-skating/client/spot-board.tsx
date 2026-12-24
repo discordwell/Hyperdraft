@@ -357,7 +357,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   return (
     <>
       {lacks !== null && (
-        <span data-lacks={lacks} aria-hidden="true" style={{ position: "absolute", left: to.x - bar.wide / 2, top: to.y + bar.under, width: bar.wide, height: bar.high, background: COSTS.theirs, outline: `2px solid ${COSTS.ink}`, pointerEvents: "none" }}>
+        <span data-lacks={lacks} aria-hidden="true" style={{ display: "flex", position: "absolute", left: to.x - bar.wide / 2, top: to.y + bar.under, width: bar.wide, height: bar.high, background: COSTS.theirs, outline: `2px solid ${COSTS.ink}`, pointerEvents: "none" }}>
           <Scrape of={{ hp: wants!, max: wants!, leaves: lacks, falls: lacks === 0, nth: 0, signs: lacks === 0 ? ["land"] : [], up: null, would: will !== made }} wide={bar.wide} high={bar.high} f={bar.high * 0.86} />
         </span>
       )}
