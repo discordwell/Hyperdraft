@@ -63,6 +63,8 @@ export interface Card {
   /** Of a program that has been run, while somebody can run it once more: what that costs, and how large what it does is by now, where that grows. */
   cost_again?: number;
   number_now?: number;
+  /** Of a program that changes a whole side, and is no trifle: the whole hall stirs (`whole.ts`). */
+  for_all?: boolean;
   /** Of a machine that runs dry: how many attacks it still lasts. */
   water?: number;
   [key: string]: unknown;

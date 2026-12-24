@@ -8,7 +8,7 @@ import { burnsIn } from './doing';
 import { useFlicker } from './flicker';
 import { Gem } from './Gem';
 import { Fire } from './Hearth';
-import { Effects, Mark } from './signs';
+import { Effects, Mark, widest } from './signs';
 import type { Edge, Shape } from './paint/pane';
 import { known, type Card, type Hearthstone } from './types';
 
@@ -58,7 +58,7 @@ export function Held({ id, card, edge = 'warm' }: { id?: string; card: Card; edg
         <Gem kind="mana" {...at('cost', card.kind === 'power' ? card.power_cost : card.cost)} good="down" floats={false} className="hs-cost" label="Mana"
           printed={card.printed_cost} />
       )}
-      {card.kind === 'spell' && card.trap === null && <span className="hs-plate"><Effects text={card.in_play} now={card.now} /></span>}
+      {card.kind === 'spell' && card.trap === null && <span className="hs-plate" style={{ '--wide': widest(card.in_play, card.now) } as CSSProperties}><Effects text={card.in_play} now={card.now} /></span>}
       {card.attack !== undefined && card.kind !== 'hero' && <Gem kind="attack" {...at('attack', card.attack)} floats={false} className="hs-attack" label="Attack" printed={card.printed_attack} />}
       {card.health !== undefined && card.kind !== 'hero' && <Gem kind={card.kind === 'weapon' ? 'uses' : 'health'} {...at('health', card.health)} floats={false} className="hs-health" label={card.kind === 'weapon' ? 'Uses' : 'Health'} printed={card.printed_health} />}
       <Tabs card={card} />

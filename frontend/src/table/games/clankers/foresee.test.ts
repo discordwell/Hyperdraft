@@ -27,9 +27,9 @@ it('of a workshop that is lost it is said by how much, for each block to bring i
   const plain = attacked('foe'), board = (left: number) => ({ ...plain, you: { ...plain.you, core: 'mine' }, attack: { ...plain.attack!, workshop_after: 1, workshop_at_the_end_of_the_turn: left } }) as unknown as Clankers;
   const now = (left: number) => aboutOf(clankers, { name: 'FORGE', kind: 'core', text: '', art: '/x/forge_delta.png' } as unknown as Card, 'mine', board(left)).now;
   expect([-3, -1, 0].map((n) => foresee(board(n), null).shop.you)).toEqual([-3, -1, 0]);
-  expect([-1, 0].map((n) => (now(n) as string[])[0])).toEqual(['[end] At the end of this turn, with all that fires then, this workshop comes down, to 1 below 0.', '[end] At the end of this turn, with all that fires then, this workshop comes down.']);
-  const lost = { ...plain, foe: { ...plain.foe, workshop: 0, workshop_below: -2 } } as unknown as Clankers; // a move of mine that ends it, held over them
-  expect(foresee({ ...plain, phase: 'main', attack: null } as unknown as Clankers, lost).shop.foe).toBe(-2);
+  expect([-1, 0].map(now)).toEqual(['[end] At the end of this turn, with all that fires then, this workshop comes down, to 1 below 0.', '[end] At the end of this turn, with all that fires then, this workshop comes down.']);
+  const lost = { ...plain, phase: 'main', attack: null, foe: { ...plain.foe, workshop: 0, workshop_below: -2 } } as unknown as Clankers; // a move of mine that ends it, held over them
+  expect(foresee({ ...plain, phase: 'main', attack: null } as unknown as Clankers, { board: lost, move: { kind: 'run' }, fate: () => null } as never).shop.foe).toBe(-2);
 });
 
 it('what an attack leaves in their Workshop Sprinkler stands on it before anybody goes', () => {

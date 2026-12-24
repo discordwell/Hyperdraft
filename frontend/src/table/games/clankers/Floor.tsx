@@ -259,7 +259,7 @@ function useLoss(left: number): { n: number; nth: number }[] {
 
 /** Where a workshop's number stands. */
 export const coreAt = (hall: Hall, who: Who) =>
-  (hall.phone ? { x: across(hall, who, 142), y: hall.wall + 20 } : { x: across(hall, who, 738 * hall.k), y: 404 });
+  (hall.phone ? { x: across(hall, who, 145), y: hall.wall + 20 } : { x: across(hall, who, 738 * hall.k), y: 404 });
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
 export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });

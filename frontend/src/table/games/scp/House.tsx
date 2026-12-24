@@ -12,6 +12,7 @@ import { robbedOf, useDark, useStolen } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
+import { useStirring } from './Rests';
 import { box, lifted, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Takes } from './Suspects';
@@ -52,8 +53,8 @@ export function HouseLight({ s, seen, flame, on, looked, told }: { s: Site; seen
     return typeof to === 'number' ? to : null;
   };
   const dark = useDark(won === 'guards', told), { shut, off } = useStolen(won === 'thieves', told), robbed = shut && !off ? robbedOf(table.steps) : null;
-  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked }); // `Glow` draws only what has changed
-  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={lit} s={s} on={on} awaited />;
+  const lit = houseLights(seen, { heat, flame, won: won === 'thieves' && !shut ? null : won, dark, robbed, aside: looked }), draught = useStirring(8300); // `Glow` draws only what has changed
+  return <Light make={(c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s))} lit={{ ...lit, draught }} s={s} on={on} awaited />;
 }
 
 /** The boxes with what was stolen. */
@@ -237,7 +238,7 @@ function Upstairs({ s }: { s: Site }) {
         </div>
       )}
       <div className="scp-room scp-pile" style={box(h.gone)}>
-        <Pile of={`${who}.graveyard`} label="Thrown away" says={SAYS.gone(who === 'you' ? 'Your' : 'Their', side.graveyard.length)}>{side.graveyard.length ? <Painting art={board.cards[side.graveyard[side.graveyard.length - 1]]?.art} width={100} /> : <span />}</Pile>
+        <Pile of={`${who}.graveyard`} label={`${who === 'you' ? 'Your' : 'Their'} thrown-away cards`} says={SAYS.gone(who === 'you' ? 'Your' : 'Their', side.graveyard.length)}>{side.graveyard.length ? <Painting art={board.cards[side.graveyard[side.graveyard.length - 1]]?.art} width={100} /> : <span />}</Pile>
       </div>
       <div className="scp-vault" style={box([h.vault[0][0], h.vault[0][1], h.vault[h.vault.length - 1][2], h.vault[0][3]])} role="group" aria-label={`Locked up: ${side.score} of ${side.target}`} data-say={SAYS.lockedUp(side.score, side.target)}>
         {h.vault.map((r, i) => (

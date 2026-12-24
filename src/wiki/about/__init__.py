@@ -34,7 +34,7 @@ def later(ask: str) -> list[str]:
         return []
     name = found[1] or found[2]
     return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "is {} worth it", "best time for {}", "save {} or use it now", "hold {} for later", "{} on what or on whom",
-                                          "who should get {}")]
+                                          "who should get {}", "when is {} good", "is {} any good", "when do i use {}")]
 
 
 def when(said: dict[str, str], *ways: str) -> Iterable[Row]:

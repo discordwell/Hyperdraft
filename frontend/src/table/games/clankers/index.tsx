@@ -7,7 +7,8 @@ import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { foresee } from './foresee';
-import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
+import { DoorHall, DoorRobot } from './Hall';
+import { DeckFace, HitScreen, WeldScreen } from './Screens';
 import { allDown } from './Smash';
 import lesson from './lesson.json';
 import SAID from './said.json';
@@ -15,6 +16,7 @@ import { shopOf, type Card, type Clankers, type Robot } from './types';
 import './clankers.css';
 import './lesson.css';
 import './read.css';
+import './door.css';
 
 const KINDS = { core: 'AI', chassis: 'Chassis', weapon: 'Weapon', armour: 'Armour', gadget: 'Gadget', program: 'Program', machine: 'Machine' };
 
@@ -86,6 +88,7 @@ export default defineGame<Clankers>({
   Face,
   Picture: DoorHall,
   DeckFace,
+  DeckStands: DoorRobot,
   Ending,
   terms: SAID.terms,
   plain: ['Drone'], // what one is stands in one line on each; the rest comes when the word is touched
@@ -100,6 +103,7 @@ export default defineGame<Clankers>({
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
+  heads: (zone) => (zone === 'yard' ? 'The yard' : !zone.endsWith('.programs_run') ? undefined : zone.startsWith('you') ? 'Programs you ran' : 'Programs they ran'),
   calmDeck: true,
   intro: [
     { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },
