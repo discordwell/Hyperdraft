@@ -1,17 +1,13 @@
-// What a foe has of its own for a train that Highballs, or is done with it in one turn (types.ts `FoeData`). A train that
-// goes round once a turn, and takes two turns to fell a foe, never meets any of it.
+// What a foe has of its own for a train that is done with it before it has moved (types.ts `FoeData`). Both words have it
+// make the move it shows while it is still her turn, and it has none left then as the foes' turn comes (core `movesNow`).
+// A train that goes round once, or takes two turns to fell a foe, never meets either.
 //
-// The first two have it make the move it shows while it is still her turn, and it has none left then as the foes' turn
-// comes (core `movesNow`).
 // - `quick`: as she Highballs, and before the train goes round. So it meets what she has Blocked by then, and what the
 //   Highball itself gives comes after it. One that has moved waits like any other foe, whatever more she Highballs. Wide
 //   open is a Highball too, and so is a card's (whistle.ts `highball`); an activation by anything else is none.
 // - `parting`: before the hit that fells it lands, where it had more than half its health as her turn started, the pass that
 //   opens the turn not yet made. That hit fells it all the same: what Block the move gave it goes. From the foes' turn on
 //   it owes nothing: it has its own move there.
-// The third gives it Strength.
-// - `riled`: for each Highball, a clean one too, once the train has gone round and its Cinders lie. So the one that fells it
-//   costs her nothing, and one before that is paid for in every hit still to come, this turn's among them.
 
 import type { By, TrainCtx } from "../../types.ts";
 import { foeOwn } from "../foes.ts";
@@ -47,18 +43,7 @@ export function movesBeforeItFalls(ctx: TrainCtx, foe: number, n: number, by: By
   if (!port.over()) port.bares(foe);
 }
 
-/** She has Highballed: each riled foe still there is stronger for it. */
-export function growAngry(ctx: TrainCtx): void {
-  const { port } = ctx;
-  for (const { uid, key } of port.over() ? [] : port.foes()) {
-    const n = ctx.foe(key)?.riled;
-    if (n === undefined) continue;
-    port.emit("riled", n, { foe: uid });
-    port.strength(uid, n);
-  }
-}
-
-export const ROUND_TRAITS: Readonly<Record<Extract<FoeTrait, "quick" | "parting" | "riled">, FoeTraitRow>> = {
+export const ROUND_TRAITS: Readonly<Record<Extract<FoeTrait, "quick" | "parting">, FoeTraitRow>> = {
   quick: {
     // Wide open is named, as the Sawyer's sign names it (wreck.ts).
     says: () => "If you Highball or go Wide open, it makes its move first. It doesn't move again after your turn.",
@@ -67,9 +52,5 @@ export const ROUND_TRAITS: Readonly<Record<Extract<FoeTrait, "quick" | "parting"
   parting: {
     says: () => "If you fell it in a turn it starts with more than half its health, it makes its move first.",
     more: () => "Bring it to half in one turn and fell it in the next, and it falls without that move.",
-  },
-  riled: {
-    says: ({ riled }) => `Each time you Highball or go Wide open, it gains ${riled} Strength.`,
-    more: () => "That comes once your train has gone round, so a foe the Highball fells gains none.",
   },
 };

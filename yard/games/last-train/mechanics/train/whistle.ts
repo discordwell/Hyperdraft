@@ -35,7 +35,7 @@ import { burnCinder } from "./family/load.ts";
 import { besideAtEnd } from "./foe-words/beside.ts";
 import { bottlesGo } from "./foe-words/bottles.ts";
 import { keepsEnergy } from "./foe-words/moon.ts";
-import { growAngry, moveFirst } from "./foe-words/round.ts";
+import { moveFirst } from "./foe-words/round.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays, useUp } from "./holds.ts";
@@ -205,8 +205,8 @@ function burnHand(ctx: TrainCtx): void {
 /**
  * A highball: the foes who move before one do (foe-words/round.ts `moveFirst`), then the whole train runs, ignoring Drag and
  * clearing it, and once more for each of `morePasses`. Then it is told and its Cinders drop, for the cars of its first pass;
- * but for a `clean` one, which throws nothing. Both are Highballs of the turn. Last, the foes who are stronger for one get
- * their Strength (`growAngry`). Its energy is the caller's. Returns the cars that ran.
+ * but for a `clean` one, which throws nothing. Both are Highballs of the turn. Its energy is the caller's. Returns the cars
+ * that ran.
  */
 export function highball(ctx: TrainCtx, clean = false): number {
   moveFirst(ctx);
@@ -219,6 +219,5 @@ export function highball(ctx: TrainCtx, clean = false): number {
     ctx.port.emit("highball", n);
     ctx.port.drop(cindersThrown(n, holding(ctx, "fewerCinders", 0)));
   }
-  growAngry(ctx);
   return n;
 }

@@ -72,8 +72,8 @@ const regularMove = (m: Move, share: Share): Move => ({ ...m, does: m.does.map((
 /** Another foe a foe brings or becomes, on Regular. */
 const regularOther = <T extends { readonly hp: number }>(other: T, share: Share): T => ({ ...other, hp: regularHp(other.hp, share) });
 
-/** What a foe has of its own on Hard alone: it answers a train that Highballs, or is done with it before it has moved. On Regular nothing answers those. */
-const HARDS = ["quick", "parting", "riled"] as const satisfies readonly (keyof FoeData)[];
+/** What a foe has of its own on Hard alone: it answers a train that is done with it before it has moved, which on Regular is the reward for such a train. */
+const HARDS = ["quick", "parting"] as const satisfies readonly (keyof FoeData)[];
 
 /** A foe's train data on Regular. */
 function regularData(d: FoeData, share: Share): FoeData {

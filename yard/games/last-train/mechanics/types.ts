@@ -184,8 +184,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   turn (foe-words/moon.ts; the Devil in the moon).
  * - `quick`: as she Highballs it makes its move, before the train goes round again, and none as the foes' turn comes
  *   (foe-words/round.ts). `parting`: felled in a turn of hers that it began with more than half its health, it makes its
- *   move first (the same file). `riled`: each time she Highballs it gains so much Strength, once the train has gone round
- *   (the same file).
+ *   move first (the same file).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -216,7 +215,6 @@ export type FoeData = {
   readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number; readonly then?: number; readonly cord?: "held" | "pulled" };
   readonly quick?: true;
   readonly parting?: true;
-  readonly riled?: number;
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
   readonly bottles?: readonly (readonly string[])[];
 };
@@ -676,8 +674,7 @@ export type RoadRun = {
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  *   `newGame` (foe; n what she bets now): at two thirds of her health she calls off the bet that stood, and bets on Block.
  * - `quick` (foe): she Highballs, and this foe makes its move first (`FoeData.quick`), told before it. `parting` (foe): the
- *   hit about to land fells this foe, and it makes its move first (`FoeData.parting`), told before it. `riled` (foe; n):
- *   she has Highballed, and this foe is so much stronger for it (`FoeData.riled`), its Strength told next.
+ *   hit about to land fells this foe, and it makes its move first (`FoeData.parting`), told before it.
  * - `flees` (n the foes): every foe left has no hit of its own (`FoeData.flees`), and they leave, told before they go.
  * - `handsOut` (card, foe): a foe puts a bottle in your hand. `encore` (card, foe; n how many times it does its act now):
  *   you drank one. `swigs` (foe; n of them): it drinks the ones you left, its Strength told next.
@@ -688,7 +685,7 @@ export type RoadRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "riled", "again", "hire", "noHand"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "line", "lined", "moved", "out", "rest", "returned", "laterBlock", "eased", "tuned", "carried", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "comesBack", "lampOut", "betMet", "betMissed", "newGame", "handsOut", "encore", "swigs", "closeUp", "flees", "quick", "parting", "again", "hire", "noHand"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 

@@ -11,7 +11,7 @@
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, legalAction, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { FOES, HARD } from "../../content/foes.ts";
+import { FOES } from "../../content/foes.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey } from "../../content/keys.ts";
@@ -30,7 +30,7 @@ import { bites, foe, hits, idle, scene } from "../helpers/scene.ts";
 import { drag, hit } from "../../content/foes/rows.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 import { edit } from "../helpers/train-fixture.ts";
-import { BLAST, STRIKE, aim, ashEvents, blast, blow, bolted, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
+import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
 const ENERGY = game.content.economy.energy;
@@ -1283,17 +1283,6 @@ export const PROOFS: Proofs = {
         aim(2),
         end(`{Shovel}@1,{Hammer}@2${call}`),
         afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerA"] }, hpIs(DAISY - (call === "" ? blow("heeler", 1, 1) : 0))),
-      ],
-    })),
-  },
-  "highball-stronger": {
-    says: "fact",
-    shows: "On Hard each Hound has gained its Strength after a Highball, and after Wide open, and nothing after a plain end of the turn. On Regular a Highball gives them none.",
-    plays: ([["hard", ":hb"], ["hard", ":wo"], ["hard", ""], ["regular", ":hb"]] as const).map(([difficulty, call]): Play => ({
-      setup: fightOf("a3_hounds", { HoundA: 1, HoundB: 2, HoundC: 3 }, spares(15), { difficulty, ...bolted("cab_lantern") }),
-      script: [
-        end(`{Spare1}@1${call}`),
-        now(...["HoundA", "HoundB", "HoundC"].map((unit) => ({ check: "status", unit, status: "grit", is: difficulty === "hard" && call !== "" ? HARD.hound.data.riled! : 0 }) as const)),
       ],
     })),
   },
