@@ -40,7 +40,7 @@ import { stanced } from "../skin/foe-acts.ts";
 import { LEAVES } from "../skin/acts.ts";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
-import { cagedOf, encounterOf, fightLayout, sceneWith, standing, wonByThisStep } from "../table.tsx";
+import { cagedOf, encounterOf, fightLayout, pageObs, sceneWith, standing, wonByThisStep } from "../table.tsx";
 import { atTheDoor, cageBursts, caught, caughtPart, press, spidersIn } from "./last-room.ts";
 
 const FRAME = 50;
@@ -65,13 +65,16 @@ function told(from: BeastState, key: string, motion: "full" | "reduced" = "full"
   });
   const pages: { readonly at: number; readonly m: Model }[] = [];
   const see = () => void pages.push({ at: clock.now() - began, m: store.getSnapshot().model as Model });
+  // All it publishes, a page that stood for no time too: a turn of the page keeps the last of them on the glass.
+  const published: Model[] = [];
+  store.subscribe(() => void published.push(store.getSnapshot().model as Model));
   store.send({ kind: "act", key: key as never });
   see();
   while (store.replayer.busy() && clock.now() - began < 60_000) {
     clock.advance(FRAME);
     see();
   }
-  return { heard, beats, pages, turns: beats.filter((b) => b.beat === "cut").map((b) => b.at) };
+  return { heard, beats, pages, published, turns: beats.filter((b) => b.beat === "cut").map((b) => b.at) };
 }
 const TILL = ["fight.won", "cash.register", "cash.double", "coins.in"];
 const ends = (s: BeastState): string => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string).find((k) => k.startsWith("endTurn:") && !k.endsWith("enter"))!;
@@ -92,6 +95,13 @@ describe("the run's last fight won", () => {
     }
     const { obs } = away.pages.at(-1)!.m;
     expect(audio.page!("fight", "ending", obs, away.pages.at(-1)!.m)).toBeNull();
+  });
+
+  // Regression (filmed, 2026-12-24): the cage stood open round the last spider for one picture as the page turned.
+  it("has every spider shut in stay so until the page has turned", () => {
+    const shut = won.published.filter((m) => encounterOf(pageObs(m)) !== null).map((m) => cagedOf(m).length);
+    expect(shut.at(-1)).toBeGreaterThan(shut[0]!);
+    expect(shut.filter((n, i) => n < (shut[i - 1] ?? 0))).toEqual([]);
   });
 
   // Regression (filmed, 2026-12-23): the turn ends on the cut, so the card played in it flew off to its pile over the ending's first picture.

@@ -1312,12 +1312,29 @@ export function scriptRoom(props: { readonly m: Model; readonly l: FightLayout; 
 const motionOff = (m: Model): boolean => levelOf(m.shell.settings.motion) === "off";
 
 /**
+ * The box each of the shut `cells` sets out from: the open cage as it was drawn before the door shut, with them in it, and
+ * not as it is laid out by now, with nobody. Regression (filmed, 2026-12-24): the door shut on O-5's guard, and the cage
+ * round him was half as tall in one frame.
+ */
+export function useSetsOut(cells: readonly FigureId[], cage: Rect): (cell: FigureId) => Rect {
+  const from = useRef(new Map<FigureId, Rect>()), was = useRef(cage);
+  useLayoutEffect(() => {
+    for (const c of cells) if (!from.current.has(c)) from.current.set(c, was.current);
+    was.current = cage;
+  });
+  return (cell) => setsOutFrom(from.current.get(cell) ?? was.current, cage);
+}
+/** The cage as it stood, unless the page has been laid out anew since: on the same floor and as wide, only taller or lower. */
+const setsOutFrom = (stood: Rect, cage: Rect): Rect => (stood.x === cage.x && stood.w === cage.w && Math.abs(stood.y + stood.h - cage.y - cage.h) < 2 ? stood : cage);
+
+/**
  * The fight's shut cells: each drawn round what stands in it, and what it pays (`cage`, null before the
  * hand is dealt). `door`: where the one just shut is on its way (door.tsx), which carries its cards with it. `tally`: the
  * counting of what the last of them pays, as it shuts.
  */
 export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage" | "stood">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null; /** What burns a cell open as the turn ends (signs.tsx `endingOf`). */ readonly burns: ReturnType<typeof endingOf> }) {
   const { l, cage, door, burns } = props;
+  const sets = useSetsOut(l.cells.map((c) => c[0]!), l.stood ?? l.cage);
   const groups = cellGroups(props.m);
   const own = ownKey(props.m);
   const cells = l.cells.map((cell) => {
@@ -1339,14 +1356,14 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         figure={cell[0]!}
         home={inside.stands[0]!.feet.x - l.stage.x}
         box={b}
-        cage={l.stood ?? l.cage}
+        cage={sets(cell[0]!)}
         onDoor={props.onDoor}
         onHeard={props.onHeard}
         big={tally?.big ?? 0}
         of={tally?.prices.length ?? 1}
         stood={stood}
         rides={i === groups.length - 1 && sprungNow(props.m) === "over" ? <OpenLocks cage={l.stood ?? l.cage} thrown={chainedNow(props.m, turnShown(props.m)?.cage ?? null)?.foe.chains.thrown ?? []} /> : null}
-        shut={<DrawnBox svg={look.cell({ w: (l.stood ?? l.cage).w, h: (l.stood ?? l.cage).h })} w={(l.stood ?? l.cage).w} h={(l.stood ?? l.cage).h} />}
+        shut={<DrawnBox svg={look.cell({ w: sets(cell[0]!).w, h: sets(cell[0]!).h })} w={sets(cell[0]!).w} h={sets(cell[0]!).h} />}
         cell={
           his !== null ? (
             <div style={{ ...at(b), zIndex: 1 }}>

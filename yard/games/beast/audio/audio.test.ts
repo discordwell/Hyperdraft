@@ -19,7 +19,7 @@ import type { SignKind } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
+import { BOSS_FIRST, BOSS_LUNGES, BOSS_SLAM, CAGE_SOUND, CARD_HORN, CARD_SOUND, COMES_SOUND, CUES, DARE_SOUND, fireThrown, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound, BOSS_FALLS, HIS_FALLS } from "./cues.ts";
 import { WON_SOUND } from "../client/last-door.ts";
 import { ENTERS_SOUND, KIND_ENTERS, KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
@@ -199,6 +199,8 @@ describe("the cue table", () => {
     for (const s of [...Object.values(CARD_SOUND), ...Object.values(CARD_HORN).map((x) => x.horn)]) played.add(s.sound);
     // What goes down with a boss behind his last door (client/beats.tsx).
     for (const s of [...[...Object.values(BOSS_FALLS), ...Object.values(HIS_FALLS)].flatMap((x) => x.map(({ sound }) => sound))]) played.add(s);
+    // The Doorman's blow with his furnace behind him (client/beats.tsx).
+    for (const s of fireThrown(1, true)) played.add(s.sound);
     // SCP-939, which hunts by ear and is heard itself (client/beats.tsx).
     for (const s of ["hunts.listens", "hunts.leaps", "hunts.lands"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
@@ -297,6 +299,7 @@ describe("the mechanic's own sounds", () => {
     "a card of its own": ["nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti", "keys.jingle"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the furnace's turn": ["fire.catches", "fire.throws", "keys.clink", "card.discard", "hit.beast", "hit.blocked", "blow.deep", "thing.lunge", "fall.fire"],
     "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "card.remove", "bars.cut", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],

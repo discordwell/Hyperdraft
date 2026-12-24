@@ -54,7 +54,7 @@ import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts";
 import { BURNING, ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
-import { type Fire457, eaten } from "./skin/fire-now.ts";
+import { type Fire457, eaten, firesFor } from "./skin/fire-now.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
 import { DOORMAN_READY, eyesShut, halvedWeight, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import { CAST_LIES } from "./skin/reach.ts";
@@ -174,7 +174,7 @@ export const overCage = (lamps: HisLamps | null): { readonly striker: number; re
   const stays = lamps === "sunk" || lamps === "out";
   return { striker: stays ? 1 : 4, dark: lamps === "lays" ? 4 : 1 };
 };
-/** What has a thing's sign go with it as it steps out to hit him (page.ts `stepsWith`). Not in the Grey Man's Wipe It Clean: it lands in the dark, and nobody sees him come or go (as asked, 2026-12-23). */
+/** What has a thing's sign go with it as it steps out to hit him (page.ts `stepsWith`). Not in the Grey Man's Wipe It Clean: it lands in the dark, and nobody sees him come or go, only his hand (as asked, 2026-12-23 and 24). */
 export const signGoes = (m: Pick<Model, "obs" | "shown" | "view" | "told">, figure: FigureId): Readonly<Record<string, string>> => (hisLamps(m) === "out" ? {} : { [ATTR.stepsWith]: figure });
 /** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
 export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
@@ -365,24 +365,24 @@ export function inForGood(m: Pick<Model, "obs" | "shown" | "view">): "still" | "
 
 /**
  * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
- * shut) cut by each cell's heads (`BeastObs.cellHeads`); what the replay has shut past the page's observation is one
+ * shut) cut by how many each cell holds (`BeastObs.cellSizes`); what the replay has shut past the page's observation is one
  * cell, the door the step shuts. Regression (G2 r1 p1, the first-timer, 2026-12-17): a door shut on two moths drew two
  * cells, each moth back at its own home, while the engine made one cell of two, which pays four where two cells of one
  * pay two; the drawing hid the reason to shut two in one door. Regression (G2 r2 p0, the first-timer 1, 2026-12-17): on
  * a fight's first door the page's observation holds no cell yet, and the rest were cut one a cell, so a door on two drew
- * two cells through its beat. Only an observation that says nothing of cells (no `cellHeads`) stands each alone.
+ * two cells through its beat. Only an observation that says nothing of cells (no `cellSizes`) stands each alone.
  */
 export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (readonly number[])[] {
   const caged = cagedOf(m).map((c) => c.uid);
-  const heads = pageObs(m)?.cellHeads;
+  const sizes = pageObs(m)?.cellSizes;
   const out: number[][] = [];
   let at = 0;
-  for (const n of heads ?? []) {
+  for (const n of sizes ?? []) {
     if (at >= caged.length) break;
     out.push(caged.slice(at, at + n));
     at += n;
   }
-  if (at < caged.length) out.push(...(heads === undefined ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
+  if (at < caged.length) out.push(...(sizes === undefined ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
   return out;
 }
 
@@ -1386,7 +1386,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const throwing = thrower === undefined ? {} : { throws: fromHim(lockHangs(l.cage, chained!.flies!.lock, cageBow((held ?? inThere)?.door.press === "burst", m.told?.burst === true)), thrower) };
     // SCP-457 in the Doorman's furnace, from when he is out of his cell with it: where the page lays the arch out (furnace.tsx).
     const lit = ownStage() && l.furnace !== undefined && m.told?.gate !== "changes" ? furnaceNow(m) : null, arch = l.furnace;
-    const fire: Fire457 | null = lit === null ? null : { fed: eaten(lit.of === null ? 0 : (now(lit.of)?.foe?.fire?.fed ?? 0)), strikes: lit.of !== null && m.told?.strikes === thingFigure(lit.of), shut: lit.of === null, opens: m.told?.gate === "free" };
+    const fire: Fire457 | null = lit === null ? null : { fed: eaten(lit.of === null ? 0 : (now(lit.of)?.foe?.fire?.fed ?? 0)), strikes: lit.of !== null && m.told?.strikes === thingFigure(lit.of) ? firesFor(m.told.sends) : null, shut: lit.of === null, opens: m.told?.gate === "free" };
     if (fire !== null) figures.splice(1, 0, { id: "burning", art: BURNING, faces: "left", feet: local({ x: arch!.x + arch!.w / 2, y: arch!.y + arch!.h }), height: arch!.h, weight: "heavy", kind: "bystander", dark: false });
     const stored = cageOf(o)?.stored;
     if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));

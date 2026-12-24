@@ -326,10 +326,10 @@ export type BeastObs = Observation & {
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
   /**
-   * The heads of each cell shut this fight, in the order shut (the cage's `cells`), so the things one door shut stand in
-   * one cell; absent or empty, each shut thing stands in a cell of its own.
+   * How many things each cell shut this fight holds, in the order shut (the cage's `cells`), so the things one door shut
+   * stand in one cell; absent or empty, each shut thing stands in a cell of its own.
    */
-  readonly cellHeads?: readonly number[];
+  readonly cellSizes?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
@@ -426,6 +426,8 @@ export type Local = {
   readonly won?: WonRoom;
   /** The room the run was lost in, on its ending (rewind.tsx); absent: none, or a reload. */
   readonly lost?: LostRoom;
+  /** The room the run is won in, till its page turns to the ending (slice.tsx `lastSeen`); absent at any other time. */
+  readonly ends?: WonRoom;
   /** The turn of the last room's script a step brought up on this page; absent on one loaded in it, where nothing is told a second time (2026-12-23). */
   readonly script?: number;
 };
@@ -518,6 +520,8 @@ export type CageTold = {
   readonly threw?: { readonly foe: number; readonly gone?: true };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
+  /** What goes over to him with that blow (game.ts Beat "attack" `sends`): a fire (skin/fire-now.ts; 2026-12-24). */
+  readonly sends?: string;
   readonly struck?: readonly FigureId[];
   /** When the last of those was told, and that what follows it is on: SCP-1471 is far away again (from-far.ts `blowOn`; 2026-12-24). */
   readonly struckAt?: number;

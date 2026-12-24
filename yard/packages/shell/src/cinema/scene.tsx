@@ -567,11 +567,16 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     unasked = true;
     return figure;
   }
+  /** Whether the figure standing as `id` is that `key`'s, or goes on as it from here (`Cast.becomes`). */
+  function same(id:string, key:string) {
+    const figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
+    return figure?.key === key;
+  }
   /** The figure standing as `id`, built where there is none of that `key` yet. */
   function figureOf(id:string, key:string) {
     const figure = cast.get(id);
-    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
-    if (figure?.key === key) return figure;
+    if (figure !== undefined && same(id,key)) return figure;
     if (figure) release(figure.group);
     return stand(id,key);
   }
@@ -775,7 +780,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,stays,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,same,plays,gait,falls,stays,lain,rises,strikes,manned,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

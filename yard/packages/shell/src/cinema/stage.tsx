@@ -76,6 +76,7 @@ export function makeStage(style:Cinema) {
       watches:who=>scene.watches(who),
       front:(who,pose,using=null,by=null,to)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by,to) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
+      same:(who,art)=>scene.same(who,art),
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;

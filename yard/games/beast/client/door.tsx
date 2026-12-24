@@ -74,6 +74,11 @@ export const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.
 export const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
 /** From one to the other of them, where it does not burst. */
 const BENDS = 220;
+/**
+ * How long its bars take up to the head of one taller than they are, who is on his way in, and down again. Regression
+ * (filmed, 2026-12-24): as the Grey Man set out for it across the room it was half as tall again in one frame.
+ */
+const REACHES = 300;
 /** The gate's way through the air, and how long it lies where it came down. */
 const FLIES = { ms: 540, lies: 300 };
 /** How long the bars ring after they gave. */
@@ -265,7 +270,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   now.current = size;
   // As it was drawn last, so what comes next goes on from there. Emptied, the cage is laid out lower at once.
   const was = useRef<CageBent | null>(null);
-  const stood = useRef(size.h);
+  const stood = useRef({ w: size.w, h: size.h });
   const pace = usePace(), there = useStoodThere();
   // The rods as they stand or move now, and the last the cage was drawn as, so that what moves one draws the other as it is.
   const rods = useRef<Rods>({ up: props.up });
@@ -281,6 +286,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
     const from = was.current;
     const draw = (bent: CageBent, h: number, x = 0) => {
       was.current = bent;
+      stood.current = { w: now.current.w, h };
       // Drawn again at rest, it is as tall as it is laid out by then.
       const rests = h === now.current.h;
       drawn.current = () => draw(bent, rests ? now.current.h : h, x);
@@ -296,11 +302,13 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, ...held.current });
       bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
     };
+    // Behind a cell just shut, and on a page laid out anew, it is as tall as it stands by now at once.
+    const last = stood.current, high = props.under === true || last.w !== now.current.w ? now.current.h : last.h;
     if (from === null || !moves) {
       draw(to, now.current.h);
       if (!moves || !tight || burst) return;
     }
-    const bent = from ?? to, high = stood.current;
+    const bent = from ?? to, grows = high !== now.current.h;
     let gives = burst;
     return run(store.clock, (ms) => {
       const { w, h } = now.current;
@@ -327,15 +335,13 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       const shoved = tight ? 0.28 * heave(ms) + 0.03 * Math.sin(ms / 23) * heave(ms) : 0;
       // On a held clock it stands as it ends up.
       if (ms === 0 && store.clock.frozen()) draw(to, h);
-      else draw({ bow: Math.max(0, bent.bow + (to.bow - bent.bow) * k + over + shoved), gate: (bent.gate ?? 0) + ((to.gate ?? 0) - (bent.gate ?? 0)) * k }, h);
-      if (tight || ms < BENDS) return true;
+      else draw({ bow: Math.max(0, bent.bow + (to.bow - bent.bow) * k + over + shoved), gate: (bent.gate ?? 0) + ((to.gate ?? 0) - (bent.gate ?? 0)) * k }, h + (high - h) * (1 - ease(ms / pace, 0, REACHES)));
+      if (tight || ms < BENDS || (grows && ms / pace < REACHES)) return true;
       draw(to, h);
       return false;
     });
-  }, [store, moves, tight, burst, down.stands]);
-  useLayoutEffect(() => {
-    stood.current = size.h;
-  });
+    // While it lies burst it is drawn as tall as it is laid out by then, and does not burst again for it.
+  }, [store, moves, tight, burst, down.stands, burst ? 0 : size.h]);
   // They rattle with him while he is afraid (skin/fear.ts), by a pixel or two, over whatever else they do.
   useEffect(() => onShakes((by, up) => {
     const el = bars.current, loose = el?.querySelector<SVGGElement>("[data-gate]");

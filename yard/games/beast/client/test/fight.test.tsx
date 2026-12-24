@@ -569,7 +569,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): END TURN said "The door shuts on two: one cell", the engine made one
   // cell of two (it pays four, two cells of one pay two), and the page drew two cells, each moth at its own home.
   it("stands what one door shut in one cell, drawn round them all, clear of the open cage and of every loose thing", () => {
-    expect(engine.observe(held).cellHeads).toEqual([2]);
+    expect(engine.observe(held).cellSizes).toEqual([2]);
     for (const [w, h] of SIZE_GRID) {
       const r = render(held, w, h);
       const cell = r.layout.cells.find((c) => c.length === 2);
@@ -586,11 +586,19 @@ describe("a door shut on the things in the cage", () => {
     }
   });
 
+  // Regression (2026-12-24): the Doorman, shut in for good, walked out of the cage into a cell that stood open at the side:
+  // a Special Guest counts as two or three heads, and the page cut the caught into cells by heads.
+  it("stands what a later door shut in a cell of its own, whatever the first one's guest counts for", () => {
+    const s = cloneState(held), cage = (s.screen as unknown as { enc: { mech: { cage: { cells: { heads: number; kinds: string[] }[] } } } }).enc.mech.cage, [cell] = cage.cells;
+    cage.cells = [{ ...cell!, heads: 3, kinds: [cell!.kinds[0]!] }, { ...cell!, heads: 3, kinds: [cell!.kinds[1]!] }];
+    expect(render(s).layout.cells.map((c) => c.length)).toEqual([1, 1]);
+  });
+
   // Regression (G2 r2 p0, the first-timer 1, 2026-12-17): a fight's first door, shut on two, drew a cell round each moth
   // through its beat (the page's observation held no cell yet), and the plate kept its bars, push and short chip.
   it("through the beat of a fight's first door on two, stands them in one cell and draws the cage's plate emptied", () => {
     const before = render(bothIn());
-    expect(engine.observe(bothIn()).cellHeads).toEqual([]);
+    expect(engine.observe(bothIn()).cellSizes).toEqual([]);
     const v = before.model.view!;
     const page = cageNow(before.model)!;
     expect(page.push).toBeGreaterThan(0);
