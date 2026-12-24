@@ -208,6 +208,10 @@ had 430; nobody fell, and the one who came with 41 health went on with 4. Six of
 two turns with 30 Block and more, and land 450 on turn 3 before it can fire at them a third time. A gun that adds more is no
 answer to them, since it is the others who feel it; a longer fight would be.
 
+On Regular a newcomer from the same sixty doors as before pays 8.8 health in 4.2 turns and falls in 8 of them, where it was 9.2 and
+6: the three it fells now came to it with 3, 8 and 11 health, and one it felled then gets through. With the shot at half, 1 and not
+2, it is the same 8, so it stays 2. With the starting deck alone 1 of 20 falls, with the guns and without.
+
 Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns for 3.9 health (30 fights, none lost); blind 3, 17,
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
@@ -366,7 +370,7 @@ paid 38.
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
-  with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+  with their cloths, and the lord at the far side with his long rod. The number on the floor is 0. Two sand carts stand full.
   A mark is the two thick tracks of her wheels, each trick's its own, up the far wall or over the flat; the first dozen lie
   where nobody stands (`client/skin/spots/pool.ts` `STROKES`), so they can be counted by eye.
 - **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant

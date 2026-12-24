@@ -30,6 +30,8 @@ export type Pose = {
   readonly rides?: Borne;
   /** How far his hands are shut, where they have fingers (fingers.ts): the one that strikes, and the other. Absent: open as they are. */
   readonly grips?: { readonly hand: number; readonly other: number };
+  /** And how far those of a hand carved at the end of what he carries are, more than painted (below 0: open). They stay as drawn nearly all the way to her, and go at the very end. */
+  readonly carved?: number;
 };
 /**
  * How he has a thing in his other hand that is as large as he is and stands on the floor round him, a frame, a door
@@ -66,7 +68,7 @@ export type Blow = {
   /** What he carries is two things on a hinge (hinge.ts): how far that stands open, degrees more than in his file, as he is drawn back, and as it lands. It stays open nearly all the way there and shuts at the very end, once, and stays so till he is home. */
   readonly jaws?: { readonly drawn: number; readonly lands: number; };
   /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
-  readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string; /** He has no other way to stand by then: what strikes him finds him so, and so he falls. */ readonly keeps?: true };
+  readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string; /** He has no other way to stand by then: what strikes him finds him so, and so he falls. */ readonly keeps?: true; /** It strikes nobody by his own hand: till then he has an eye on what is his now and then. */ readonly easy?: true };
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
   /** This thing that hangs on him (as `takes`) has left his other hand as the blow lands; that hand is here by the end of the time he is held in it, and comes home with the next one. */
@@ -75,6 +77,8 @@ export type Blow = {
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
 const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up: 0 });
+/** On his hip, near enough. */
+const HIP = hand(-67, 0.7);
 
 /** On something as high as her knees, leant back a little. */
 const SEATED: Pose = { hips: { ahead: -0.1, down: 0.2, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
@@ -316,6 +320,62 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.02, down: 0.04, faces: 28 }, trunk: { bent: 6, turned: -30 }, head: { faces: 24, down: -2 }, front: foot(0.16), back: foot(-0.15), hand: hand(44, 0.6, 0.1), holds: 6, other: hand(10, 1), bears: { ahead: 1, up: 0.3, tips: -72, out: 0.26, leans: 0 } },
     hangs: { trunk: { bent: -4 }, holds: 34, bears: { tips: -12 } },
     ends: "nothing", face: "roar",
+  },
+  /** A long rod with a little carved hand at its end, and a train over his other arm that stays out behind him: the hand is drawn back open, and has her by the collar and off his floor. Till then it is held out at her, as wide as it goes. */
+  prods: {
+    drawn: { hips: { ahead: -0.035, down: 0, faces: 60 }, trunk: { bent: -10, turned: -14 }, head: { faces: 42, down: 0 }, front: foot(0.1), back: foot(-0.03), hand: hand(-34, 0.66), holds: 9, other: hand(182, 0.93), grips: { hand: 0, other: 0.1 }, carved: -0.55 },
+    lands: { hips: { ahead: 0.1, down: 0.1, faces: 50 }, trunk: { bent: 17, turned: 12 }, head: { faces: 34, down: 2 }, front: foot(0.27), back: foot(-0.03, 22), hand: hand(-12, 1), holds: -4, other: hand(168, 0.96), grips: { hand: 0, other: 0.35 }, carved: 0.95 },
+    hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 3 }, hand: { at: 4 }, holds: 5 },
+    face: "cold",
+    waits: { pose: { hips: { ahead: 0.02, down: 0.02, faces: 54 }, trunk: { bent: 7, turned: 6 }, head: { faces: 38, down: -4 }, front: foot(0.14), back: foot(-0.03), hand: hand(-20, 0.96), holds: 3, other: hand(176, 0.95), grips: { hand: 0, other: 0.1 }, carved: -0.55 }, open: 0 },
+  },
+  /** He calls one of his men and strikes nobody: straightened up, the rod over his head, and the carved fingers snap. Till then he has it upright beside him, finger on thumb. */
+  snaps: {
+    drawn: { hips: { ahead: 0.01, down: 0, faces: 60 }, trunk: { bent: -26, turned: -6 }, head: { faces: 60, down: 10 }, front: foot(0.095), back: foot(-0.02), hand: hand(-6, 0.7), holds: 46, other: hand(180, 0.94), grips: { hand: 0, other: 0.2 }, carved: 1.15 },
+    lands: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -34, turned: -8 }, head: { faces: 64, down: 14 }, front: foot(0.095), back: foot(-0.02), hand: hand(10, 0.86), holds: 40, other: hand(172, 0.95), grips: { hand: 0, other: 0.5 }, carved: 0.1 },
+    hangs: { trunk: { bent: 4 }, holds: -6 },
+    ends: "nothing", face: "cold",
+    waits: { pose: { hips: { ahead: 0, down: 0, faces: 60 }, trunk: { bent: -18, turned: -6 }, head: { faces: 58, down: 8 }, front: foot(0.095), back: foot(-0.02), hand: hand(-20, 0.72), holds: 52, other: hand(181, 0.94), carved: 1.15 }, open: 0, easy: true },
+  },
+  /** He tips what hangs before him over on to her: the rod up at it, its hand open under the edge, and down with it in one sweep, out of a step. Till then he has it up there and looks along it. */
+  tips: {
+    drawn: { hips: { ahead: -0.03, down: 0, faces: 60 }, trunk: { bent: -20, turned: -12 }, head: { faces: 50, down: -14 }, front: foot(0.1), back: foot(-0.03), hand: hand(44, 0.95), holds: 66, other: hand(182, 0.93), grips: { hand: 0, other: 0.1 }, carved: -0.4 },
+    lands: { hips: { ahead: 0.08, down: 0.1, faces: 50 }, trunk: { bent: 20, turned: 12 }, head: { faces: 34, down: 6 }, front: foot(0.24), back: foot(-0.03, 22), hand: hand(-16, 1), holds: -5, other: hand(166, 0.96), grips: { hand: 0, other: 0.35 }, carved: 0.5 },
+    hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 4 }, holds: -4 },
+    face: "cold",
+    waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 58 }, trunk: { bent: -13, turned: -4 }, head: { faces: 46, down: -8 }, front: foot(0.12), back: foot(-0.03), hand: hand(18, 0.95), holds: 40, other: hand(179, 0.94), grips: { hand: 0, other: 0.1 }, carved: -0.4 }, open: 0, easy: true },
+  },
+  /** He lets go of what he has on a chain up there: the rod straight up with its hand shut on it, a tug, and out at her with the fingers wide. Till then he has it by the chain. */
+  drops: {
+    drawn: { hips: { ahead: 0, down: 0, faces: 60 }, trunk: { bent: -24, turned: -8 }, head: { faces: 54, down: -10 }, front: foot(0.095), back: foot(-0.02), hand: hand(38, 0.96), holds: 86, other: hand(182, 0.94), grips: { hand: 0, other: 0.1 }, carved: 1.05 },
+    lands: { hips: { ahead: 0.05, down: 0.05, faces: 54 }, trunk: { bent: 8, turned: 8 }, head: { faces: 38, down: 0 }, front: foot(0.2), back: foot(-0.03, 14), hand: hand(-8, 1), holds: 4, other: hand(172, 0.95), grips: { hand: 0, other: 0.35 }, carved: -0.55 },
+    hangs: { trunk: { bent: 3 }, holds: -3 },
+    face: "cold",
+    waits: { pose: { hips: { ahead: 0, down: 0, faces: 60 }, trunk: { bent: -17, turned: -5 }, head: { faces: 52, down: -6 }, front: foot(0.095), back: foot(-0.02), hand: hand(14, 0.86), holds: 74, other: hand(181, 0.94), carved: 1.05 }, open: 0, easy: true },
+  },
+  /** A quill as long as he is, by the middle of it, level as a lance is, its feather back under his arm: he has it so till then, his eye along it, and it is one short stab out of a long step. */
+  stars: {
+    drawn: { hips: { ahead: -0.07, down: 0.05, faces: 54 }, trunk: { bent: -6, turned: -20 }, head: { faces: 30, down: 2 }, front: foot(0.12), back: foot(-0.18), hand: hand(-16, 0.5), holds: -2, other: HIP },
+    lands: { hips: { ahead: 0.1, down: 0.12, faces: 46 }, trunk: { bent: 38, turned: 24 }, head: { faces: 22, down: -4 }, front: foot(0.27), back: foot(0, 30), hand: hand(-6, 1), holds: -6, other: HIP },
+    hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 4 }, hand: { out: 0.05 } },
+    face: "sour",
+    waits: { pose: { hips: { ahead: -0.03, down: 0.02, faces: 58 }, trunk: { bent: -3, turned: -10 }, head: { faces: 32, down: 4 }, front: foot(0.14), back: foot(-0.14), hand: hand(-20, 0.62), holds: 0, other: HIP }, open: 0, face: "sour" },
+  },
+  /** The same from where he stands, as one strikes out a word: its nib low behind him till then, and up through whatever she has said to the end of his arm, so that what is on it flies off at her. */
+  cut: {
+    drawn: { hips: { ahead: -0.05, down: 0.01, faces: 58 }, trunk: { bent: -8, turned: -20 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.14), hand: hand(-4, 0.72), holds: -142, other: HIP },
+    lands: { hips: { ahead: 0.05, down: 0.04, faces: 50 }, trunk: { bent: 20, turned: 18 }, head: { faces: 26, down: -4 }, front: foot(0.2), back: foot(0, 20), hand: hand(8, 1), holds: 4, other: HIP },
+    hangs: { trunk: { bent: 3 }, hand: { at: 8 }, holds: 22 },
+    face: "sour",
+    waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 60 }, trunk: { bent: -5, turned: -12 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.12), hand: hand(0, 0.78), holds: -122, other: HIP }, open: 0 },
+  },
+  /** Its nib up before his eyes, and his thumb to that: he has it up till then, and looks for what is wrong with it. */
+  sharpen: {
+    drawn: { hips: { ahead: 0, down: 0.01, faces: 60 }, trunk: { bent: -3, turned: -8 }, head: { faces: 42, down: 0 }, front: foot(0.1), back: foot(-0.1), hand: hand(-28, 0.66), holds: 74, other: hand(-10, 0.5) },
+    lands: { hips: { ahead: 0, down: 0.02, faces: 62 }, trunk: { bent: 5, turned: -24 }, head: { faces: 36, down: -4 }, front: foot(0.1), back: foot(-0.1), hand: hand(-52, 0.6), holds: 80, other: hand(46, 1) },
+    hangs: { head: { down: 6 }, other: { at: 8 } },
+    ends: "nothing", frees: true, face: "blink",
+    waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -5, turned: 0 }, head: { faces: 44, down: -10 }, front: foot(0.08), back: foot(-0.09), hand: hand(-16, 0.72), holds: 74, other: HIP }, open: 0 },
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {

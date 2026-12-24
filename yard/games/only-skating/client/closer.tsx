@@ -378,7 +378,12 @@ export function WithCloser(props: { readonly room: Pick<Rect, "w" | "h">; readon
     const t = setTimeout(() => setAt(null), goes);
     return () => clearTimeout(t);
   }, [goes, leaving]);
-  const up = at === null || at.shown !== shown ? null : props.find(at.key);
+  // Its page has gone on, so it is down for good: an undo that brings the page back does not bring it up again.
+  const past = at !== null && at.shown !== shown;
+  useEffect(() => {
+    if (past) setAt(null);
+  }, [past]);
+  const up = at === null || past ? null : props.find(at.key);
   return (
     <>
       <div inert={up !== null && !leaving} style={{ display: "contents" }}>
