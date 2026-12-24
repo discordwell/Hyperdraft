@@ -1,52 +1,120 @@
-// SCP-2006 (mechanics/cage/foes/scp_2006.ts): a card it has seen before in the fight frightens it half as much, and the card
-// in the hand says what it gives.
+// SCP-2006 (mechanics/cage/foes/scp_2006.ts): a card it has seen before in the fight scares it half as much, and the card in
+// the hand says what it gives.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
+import { FRIGHTENS } from "../../mechanics/cage/now.ts";
 import { cageAmounts } from "../../mechanics/cage/words.ts";
-import { cageIn, edit, read } from "../helpers/cage-fixture.ts";
+import { edit, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, lineOf, moveOf, playIn, press, viewOf } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
+const fight = (hand: Parameters<typeof foeFight>[1], opts: FoeFightOpts = {}): FoeFight => foeFight(["scp_2006"], hand, opts);
 /** The Fright on it, and what of it is panic. */
 const fright = (f: FoeFight): number => lineOf(f, 0).fright + lineOf(f, 0).panic;
-/** A hand card's words, as every screen reads them. */
-function face(f: FoeFight, card: number): string {
-  const { screen } = observe(f.game, f.s);
-  return screen.view === "encounter" ? screen.hand.find((c) => c.uid === f.hand[card])!.text : "";
+/** What each of these cards gives it, played one after the other. */
+function gives(f: FoeFight, ...cards: readonly number[]): readonly number[] {
+  let at = f;
+  return cards.map((c) => {
+    const was = fright(at);
+    at = playIn(at, c, 0);
+    return fright(at) - was;
+  });
 }
+/** The Chills on it. */
+const chills = (f: FoeFight): number => lineOf(f, 0).family.find((m) => m.id === "creeped")?.n ?? 0;
 /** The same fight with these cards seen before. */
 const knowing = (f: FoeFight, ...kinds: readonly KindKey[]): FoeFight => ({ ...f, s: edit(f.s, (_es, c) => void (c.foes![f.things[0]!]!.own = Object.fromEntries(kinds.map((k) => [kindId(k), 1]))), f.game) as GameState });
-const fight = (hand: Parameters<typeof foeFight>[1], opts: FoeFightOpts = {}, put: Parameters<typeof foeFight>[0][0] = "scp_2006"): FoeFight => foeFight([put], hand, opts);
+/** The cards of the hand it has seen, by their places. */
+const seen = (f: FoeFight): readonly number[] => (viewOf(f).seen ?? []).map((uid) => f.hand.indexOf(uid as (typeof f.hand)[number]));
 
-describe("explore", () => {
-  it("sums", () => {
+describe("SCP-2006", () => {
+  it("takes a card's Fright whole the first time and half, rounded up, from then on, by the card's name", () => {
+    const f = fight(["surprise", "surprise", ["surprise", 1], "hello"]);
+    const [first, again, better, other] = gives(f, 0, 1, 2, 3);
+    const [plain, plus, hello] = [gives(f, 0), gives(f, 2), gives(f, 3)].map(([n]) => n!);
+    expect([first, again, better, other]).toEqual([plain, Math.ceil(plain! / 2), Math.ceil(plus! / 2), hello]);
+  });
+
+  it("shows which cards of the hand it has seen, and signs the one it learns", () => {
+    const f = fight(["surprise", "surprise", ["surprise", 1], "hello", "put_up_bars"]);
+    const once = playIn(f, 0, 0);
+    expect([seen(f), seen(once)]).toEqual([[], [1, 2]]);
+    expect(once.signs.map((x) => x.kind)).toEqual(["learns"]);
+    expect(playIn(once, 1, 0).signs).toEqual([]);
+    // A card that gives it nothing teaches it nothing.
+    expect(playIn(f, 4).signs).toEqual([]);
+  });
+
+  it("takes every hit of a card whole the first time, and half of each after", () => {
+    const f = fight([["over_shoulder", 0], ["over_shoulder", 0]]);
+    const [first, again] = gives(f, 0, 1);
+    expect(first).toBeGreaterThan(0);
+    expect(again).toBeGreaterThanOrEqual(first! / 2);
+    expect(again).toBeLessThan(first!);
+  });
+
+  // Held apart: a card that gives Chills too, for the first of them frighten it at once and in full.
+  it.each([0, 1])("is given what the card in the hand says, by every card of the pool that it has seen (made better: %s)", (tier) => {
     const off: string[] = [];
-    for (const k of KIND_KEYS)
-      for (const tier of [0, 1]) {
-        try {
-          const f = knowing(fight([[k, tier], "duck", "duck"], { bars: 6, pile: ["duck", "duck", "duck", "duck", "duck", "duck"], before: (_es, c) => { c.hype = 5; c.noise = 7; c.drawn = 2; } }), k);
-          const es = read(f.s, f.game);
-          const def = f.game.content.cards[kindId(k)]!;
-          if (def.type === "junk") continue;
-          const amounts = cageAmounts(es, f.hand[0]!);
-          const ops = (tier > 0 ? def.upgraded : def.base).effect;
-          const again = ops.filter((o) => o.op === "mech" && o.ev === "aimAgain").length;
-          const first = ops.findIndex((o) => o.op === "mech" && o.ev === "aimAgain");
-          const shown = amounts.filter((a) => { const o = ops[a.op]!; return o.op === "mech" && (/^scare|^reveal|^rattle|^double(Fright)|premiere|mosh|aimByNoise/.test(o.ev)) && (first < 0 || a.op < first); }).reduce((n, a) => n + a.n, 0) * (again + 1);
-          const loudOp = ops.findIndex((o) => o.op === "mech" && o.ev === "loud");
-          const printed = loudOp < 0 ? 0 : (ops[loudOp] as unknown as { n: number }).n;
-          const loud = amounts.find((a) => a.op === loudOp)?.n ?? printed;
-          const g = playIn(f, 0, def.type === "attack" ? 0 : null);
-          const got = fright(g) - fright(f);
-          if (got !== shown + loud) off.push(`${k}${tier > 0 ? "+" : ""}: shown ${shown}+${loud}, got ${got} :: ${face(f, 0)}`);
-        } catch (e) {
-          off.push(`${k}${tier}: ${String(e).slice(0, 120)}`);
-        }
-      }
+    let held = 0;
+    for (const k of KIND_KEYS) {
+      const f = knowing(fight([[k, tier], "duck", "duck"], { bars: 6, before: (_es, c) => void Object.assign(c, { hype: 5, noise: 7, drawn: 2 }) }), k);
+      const def = f.game.content.cards[kindId(k)]!;
+      const aimed = def.type === "attack";
+      if (!observe(f.game, f.s).legal.some((l) => l.key === `play:${f.hand[0]}${aimed ? `:e${f.things[0]}` : ""}`)) continue;
+      const g = playIn(f, 0, aimed ? 0 : null);
+      const got = fright(g) - fright(f);
+      if (got === 0 || chills(g) !== chills(f)) continue;
+      held++;
+      const { effect } = tier > 0 ? def.upgraded : def.base;
+      const words = effect.map((o) => (o.op === "mech" ? o.ev : ""));
+      const now = cageAmounts(read(f.s, f.game), f.hand[0]!);
+      // A card that hits more than once says one hit's number, and each hit gives it.
+      const [hits, one] = [words.filter((w) => w === "aimAgain").length + 1, words.includes("aimAgain") ? words.indexOf("aimAgain") : words.length];
+      const said = now.reduce((n, a) => n + (words[a.op] === "loud" ? a.n : FRIGHTENS.has(words[a.op]!) && a.op < one ? a.n * hits : 0), 0);
+      if (got !== said) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${JSON.stringify(now)}`);
+    }
     expect(off).toEqual([]);
+    expect(held).toBeGreaterThan(40);
+  });
+
+  it("takes a card's Loud by half with it, whatever makes it louder", () => {
+    const [first, again] = gives(fight(["jump_scare", "jump_scare"]), 0, 1);
+    const [, loud, more] = gives(fight(["louder", "jump_scare", "jump_scare"]), 0, 1, 2);
+    expect(again).toBeGreaterThanOrEqual(first! / 2);
+    expect(again).toBeLessThan(first!);
+    expect(loud).toBeGreaterThan(first!);
+    expect(more).toBeLessThan(loud!);
+  });
+
+  it("feels Chills in full, however often it has seen the card that gives them", () => {
+    const f = fight(["knitted", "knitted"]);
+    const once = playIn(f, 0, 0), twice = playIn(once, 1, 0);
+    expect(chills(once)).toBeGreaterThan(0);
+    expect(chills(twice)).toBe(2 * chills(once));
+  });
+
+  it("forgets nothing in the cage, nor when the cage bursts", () => {
+    const f = foeFight([{ key: "scp_2006", in: true }], ["surprise", "surprise"], { bars: 4 });
+    const [first, again] = gives(f, 0, 1);
+    expect(again).toBe(Math.ceil(first! / 2));
+    const out = asShown(playIn(f, 0, 0));
+    expect(out.does).toBe("burst");
+    const back = edit(out.after.s, (es) => void (es.enc.piles.hand = [{ uid: f.hand[1]!, paired: false }]), f.game) as GameState;
+    expect(gives({ ...f, s: back }, 1)).toEqual([again]);
+  });
+
+  it.each([false, true])("gathers itself for a turn, showing what the next one hits for, and then hits for that (Hard: %s)", (hard) => {
+    const f = fight(["duck"], { hard, room: "boss_2006" });
+    const one = asShown(f);
+    expect(one.lost).toBe(0);
+    const two = asShown(one.after);
+    expect(two.lost).toBeGreaterThan(0);
+    expect(moveOf(f, 0)).toContain(String(two.lost));
+    expect(moveOf(one.after, 0)).toBe(`Drop the Sheet ${two.lost}`);
   });
 });

@@ -58,7 +58,7 @@ export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "ba
 const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "hypeByCamera", "hypeByPush"]);
 
 /** The words whose number is Fright of the card's own. */
-const FRIGHTENS: ReadonlySet<string> = new Set([
+export const FRIGHTENS: ReadonlySet<string> = new Set([
   "scare", "scareLoose", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright", "reveal", "rattle", "scareByNoise", "scareByStar",
   "scareByAims", "scareByLost", "scareByStars", "scareByHeads", "scareClass", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut",
   "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "aimByNoise", "scareByCreep",

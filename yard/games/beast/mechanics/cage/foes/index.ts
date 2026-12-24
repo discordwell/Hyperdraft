@@ -282,7 +282,10 @@ export function foeKnows(s: CageState, uid: number, kind: string): boolean {
 }
 
 /** What n Fright of a card's own comes to on a thing: half, rounded up, so that none is ever nothing, where the thing has seen the card before. `each`: what lands at once, of a noise that lands more than once. */
-export const takenBy = (s: CageState, uid: number, card: Pick<CardInfo, "kind"> | null, n: number, each = n): number => (n > 0 && card !== null && foeKnows(s, uid, card.kind) ? n - Math.floor(each / 2) * Math.floor(n / each) : n);
+export function takenBy(s: CageState, uid: number, card: Pick<CardInfo, "kind"> | null, n: number, each = n): number {
+  if (n <= 0 || card === null || !foeKnows(s, uid, card.kind)) return n;
+  return n - Math.floor(each / 2) * Math.floor(n / each) - Math.floor((n % each) / 2);
+}
 
 /** What a thing's own rule counts on this turn, for the page: the cards that still reach it (`Foe.finds`), and the Fright it stands at once its move changes (`Foe.brink`), `fright` what it has. Each is left out where its rule counts none. */
 export function foeCounts(s: CageState, th: ThingView, fright: number): { readonly finds?: number; readonly brink?: number } {
