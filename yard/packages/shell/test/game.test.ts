@@ -2,7 +2,7 @@
 // build whose content it holds; every key is under the game's namespace; a log's cues come depth first; a selector
 // quotes what it is given.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Block, Cue, GameEvent, GameShape } from "../src/game.ts";
 import { ENVELOPE_VERSION, KEY, SAVE_REFUSED, clientRefusal, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey, storagePrefix } from "../src/game.ts";
 import { ATTR, attrIs, isPageKind, sel } from "../src/page.ts";
@@ -18,6 +18,20 @@ describe("storage keys", () => {
     expect(storageKey(ns, KEY.player)).toBe("yard.toy.player");
     expect(Object.values(KEY).every((k) => storageKey(ns, k).startsWith(storagePrefix(ns)))).toBe(true);
     expect(storagePrefix(ns)).toBe("yard.toy.");
+  });
+
+  // A start opened by its address wrote its run over the one that somebody was playing in the same browser (2026-12-24).
+  it("lie apart on a page opened as a trial, and never where a run that is played lies", async () => {
+    vi.stubGlobal("location", { search: "?trial&start=last" });
+    vi.resetModules();
+    try {
+      const trial = await import("../src/game.ts");
+      expect(trial.storageKey(ns, "save")).toBe("yard.trial.toy.save");
+      expect(trial.storageKey(ns, "save").startsWith(storagePrefix(ns))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 
   it("refuse a namespace that could reach into another's keys", () => {

@@ -2,7 +2,7 @@
 // cost her the most blood in this run stand in it, the worst one last (rules/reckon.ts, `comesBack`), and it lets them out one after
 // the other. It strikes nobody and nothing of ours hurts it: its hull is how many of them there still are.
 
-import { type Act, type C, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
+import { type Act, type C, foe, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
 
 /** Whoever is only sent by another ship: the blood is that one's doing. */
 const SENT_BY: Readonly<Record<string, string>> = { pigeon: "loft" };
@@ -18,8 +18,8 @@ const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
 
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, pull: 16, wreck: 20, parts: [], n: { mend: 8, every: 3, weighs: 20 }, meek: true,
-  text: "The three ships that hurt us most in this run come back, a new one every {every:nth} turn. Each one we break gives back the blood it took. Unless it's caught, it mends them by {mend} a turn.",
+  act: 3, hull: 3, tally: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, mend: 8, every: 3, weighs: 20 }, meek: true,
+  text: "The {ships:word} ships that hurt us most in this run come back, a new one every {every:nth} turn. Each one we break gives back half the blood it took. Unless it's caught, it mends them by {mend} a turn.",
   // The next one is on its way as soon as nobody is left out there.
   plan: (_f, _turn, _roll, n, c): readonly Act[] => [...(out(c).length > 0 ? [{ t: "nurse", n: n.mend }] : []), ...((c.s.comes ?? []).length > 0 ? [{ t: "sends" }] : [])],
   does: {
@@ -33,11 +33,11 @@ export const appeal = foe({
     enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.every); },
     hurts: (_c, _f, _n, x, by) => (by === "appeal" ? x : 0),
     weight: (_c, _f, n) => n.weighs,
-    // What one of them took is hers again, and with the last of them it breaks.
+    // Half of what one of them took is hers again (all of it cost her nothing over the whole fight: 24 of 30 left with more than they brought, 2026-12-24), and with the last of them it breaks.
     anyBroke: (c, f, _n, what) => {
       if (what.kind !== "foe" || what.id === f.id) return;
       const blood = Number(f.memo[what.id] ?? 0), left = (c.s.comes ?? []).length + out(c).length;
-      if (blood > 0) c.heal(blood);
+      if (blood > 0) c.heal(repays(blood));
       if (left < f.hull) c.hurt(f, f.hull - left, "appeal");
     },
     turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },

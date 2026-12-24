@@ -23,15 +23,23 @@ const corked = (c: C, rib: number): boolean => c.holders(`w${rib}`).some((a) => 
 // ---------------------------------------------------------------------------
 // The deck she sets out with: Palm x5, Seam x2, Sling x2, Great Arm x1.
 
-const palms = (c: C, a: Hand): number => c.hers().filter((b) => b.card === "palm" && b.id !== a.id).length;
+// Paired is two: each of five Palms had a grip for every other one, wherever they lay, and that was the best plan of every run (asked for so, 2026-12-24).
+/** The one other Palm that holds the ship `on` beside this one; none if there are more. */
+const twin = (c: C, a: Hand, on: string | null): Hand | undefined => {
+  const others = c.foe(on) === undefined || on === null ? [] : c.holders(on).filter((b) => b.card === "palm" && b.id !== a.id);
+  return others.length === 1 ? others[0] : undefined;
+};
 export const palm = part({
-  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 1, hit: 3 },
+  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 3 },
   text: "",
   job: "the plain hand everything is measured by",
   own: {
-    name: "Paired", text: "+{x} grip for each other Palm she has.",
-    now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: n.x * palms(c, a) }) },
-    on: { power: (c, a, n, g) => g + n.x * palms(c, a) },
+    name: "Paired", text: "While exactly one other Palm holds the same ship, both have +{x} grip.",
+    on: {
+      power: (c, a, n, g, on) => (twin(c, a, on) ? g + n.x : g),
+      // Two that are both Paired are still one pair.
+      lend: (c, a, n, g, b, on) => (b.card === "palm" && b.way !== "own" && b.way !== "both" && twin(c, b, on)?.id === a.id ? g + n.x : g),
+    },
   },
   metal: {
     name: "Palm Heel", text: "Can hit a ship for {hit:times} its grip instead of holding it.",

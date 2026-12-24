@@ -115,4 +115,6 @@ export const GROUPS: Readonly<Record<string, Group>> = {
 
   appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
   everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
+  // Seven turns that nobody disturbs, and one blow (asked for so, 2026-12-24).
+  sentence: boss(3, "sentence"),
 };

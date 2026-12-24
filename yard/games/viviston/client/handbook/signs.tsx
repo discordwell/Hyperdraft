@@ -12,10 +12,11 @@ import { type SignId, type SignLine, signsOf } from "../../wiki/signs.ts";
 import { BOOK } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
 import { Box, Mark, StopBadge } from "../marks.tsx";
+import { CityPicture } from "../../look/city/picture.tsx";
 import { Hovers, PartArt, To } from "./bits.tsx";
 
 /** What stands on that page, as far as its signs say it: the numbers are its own, so that each is found again. */
-export type OnPage = { readonly page: { readonly at: string } | { readonly ask: string }; readonly blood: number; readonly containers: number; readonly day: number; readonly lights: number; readonly chart: { readonly stops: readonly { readonly kind: string; readonly foes: readonly { readonly id: string }[] }[] } };
+export type OnPage = { readonly page: { readonly at: string } | { readonly ask: string }; readonly blood: number; readonly containers: number; readonly day: number; readonly lights: number; readonly lightsMax: number; /** Which light goes out when, in this run. */ readonly city: number; readonly chart: { readonly stops: readonly { readonly kind: string; readonly foes: readonly { readonly id: string }[] }[] } };
 
 /** One bay of hers as it stands in a fight: her doors shut over it, and two containers in it. Left, top, width and height of it in her picture. */
 const BAY = [772, 14, 238, 388] as const;
@@ -35,8 +36,6 @@ function Bay({ high }: { readonly high: number }) {
   return <canvas ref={ref} style={{ width: (BAY[2] * high) / BAY[3], height: high }} />;
 }
 const Ring = ({ size, children }: { readonly size: number; readonly children: ReactNode }) => <span className="hb-sign-ring"><svg viewBox="0 0 80 80" width={size} height={size} aria-hidden="true"><circle cx={40} cy={40} r={36} fill="none" stroke="#f3dccb" strokeWidth={4} strokeDasharray="15.6 3.25" pathLength={226} /></svg>{children}</span>;
-/** The quarters of the city as the bar has them, one of them out. */
-const Windows = ({ size }: { readonly size: number }) => <svg viewBox="0 0 45 27" height={size} aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <rect key={i} x={9 * (i % 5)} y={9.5 * Math.floor(i / 5)} width={6.4} height={7} fill={i === 4 ? "none" : "var(--game-lamp)"} stroke={i === 4 ? "#6d5a68" : "none"} />)}</svg>;
 
 /** `k`: how large, against a desk. */
 function drawn(id: SignId, on: OnPage, k: number): ReactNode {
@@ -62,7 +61,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "blood": return <>{drop}{n(on.blood)}</>;
     case "container": return <><Box i={0} size={15 * k} /><Box i={1} size={15 * k} />{n(on.containers)}</>;
     case "day": return <><Icon id="day" size={24 * k} />{n(on.day)}</>;
-    case "light": return <><Windows size={28 * k} />{n(on.lights)}</>;
+    case "light": return <><CityPicture w={76 * k} shown={1.5} of={on.lightsMax} drawn={on.city} lit={on.lights} />{n(on.lights)}</>;
     case "siege": return <span style={{ display: "contents", color: "#ffa99c" }}><Icon id="edge" size={22 * k} /><Icon id="block" size={22 * k} />{n(`+${harderAt(on.lights)}`)}</span>;
     case "boss": { const lead = on.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id; return lead === undefined ? <StopBadge kind="boss" size={56 * k} /> : <Craft own id={lead} w={118 * k} />; }
     default: return <StopBadge kind={id satisfies StopKind} size={52 * k} />;
