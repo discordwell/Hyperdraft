@@ -1,6 +1,6 @@
 # A run
 
-`table.mjs` holds every number, `chart.mjs` deals a chart, `road.mjs` is the rules, `../grid/board/road.js` its pages, `sailor.mjs` chooses at the stops when runs are counted. Why each thing is there: `../../reasons.md`.
+`table.mjs` holds every number, `chart.mjs` deals a chart, `road.mjs` is the rules, `../grid/board/road.js` its pages, `sailor.mjs` chooses at the stops when runs are counted. `undo.mjs` says what one press of Undo takes back outside a turn, and what it is called: every choice at a stop, until Go. Why each thing is there: `../../reasons.md`.
 
 Three acts. Each is a map of stops and an end, and each kind of stop gives in its own way. The code keeps the older names: chart is the map, quiet is Cover, yard is the Foundry, watches are hours. What everything is called on a page is in `../../names.md`.
 
