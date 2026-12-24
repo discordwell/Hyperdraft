@@ -94,7 +94,7 @@ import { Bodies } from "./numbers.tsx";
 import { AboutMark, PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
 import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDone, PhoneNotch, PhoneSheet, tabGhost, tabSpots } from "./phone/band.tsx";
-import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_ROW, TAB_SIGN, phoneHandTabs, phoneTaken, wordsBy } from "./phone/fight.tsx";
+import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_ROW, TAB_REACH, TAB_SIGN, phoneHandTabs, phoneTaken, wordsBy } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { NameBoard } from "./board.tsx";
@@ -1502,6 +1502,9 @@ export function Fight(props: Props) {
             ? { spots, cantInk: "var(--game-devil)", look: READ }
             : {
                 spots,
+                // The tab stands out of the row itself (`HandTab`).
+                lift: 0,
+                reach: TAB_REACH,
                 ghost: (_, press) => tabGhost(press),
                 draw: (c, s, on) => <HandTab card={c} spot={s} written={tabs} {...on} />,
                 look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,

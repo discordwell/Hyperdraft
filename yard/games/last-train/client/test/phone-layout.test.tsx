@@ -22,13 +22,13 @@ import { game } from "../../content/index.ts";
 import { COMES_PHONE, chipsAt, comesPlace } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
-import { boxOf, drawnAt, redraw, scripted, tagsWith } from "./page-at.tsx";
+import { attr, boxOf, drawnAt, redraw, scripted, tagsWith } from "./page-at.tsx";
 import { CAR, COUPLING, goesUnder, leverPress, leverRows, runsBeside } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, phoneIdleRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTaken, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, phoneIdleRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTaken, phoneTrainLayout, TAB_REACH, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { givesOf } from "../gives.ts";
 import { tabGhost } from "../phone/band.tsx";
 import { firstWide, standsIn } from "../ticket.tsx";
@@ -636,6 +636,34 @@ describe("what comes at Daisy, while the details are on", () => {
       }
     }
     expect(shown).toBeGreaterThan(0);
+  });
+});
+
+// Regressions (by finger at 844 by 390, 2026-12-24): a drag begun 7 px over a name took nothing and said nothing; and the first
+// card picked up stood 16 px out of the row, under the gauge, which lay on the upper half of its name.
+describe("a tab under a finger", () => {
+  it("takes one that comes down a little over it, and picked up it stands clear of the counts over the row", () => {
+    let up = 0;
+    for (const id of scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id)) {
+      const { markup, model, box: b } = drawnAt(id, PHONE_SIZES[0]!, "phone", "touch");
+      const l = layoutOfModel(model, b, aspectOf);
+      if (l === null || !isPhoneLayout(l)) continue;
+      const row = tagsWith(markup, { "data-zone": "hand" }).map(boxOf)[0]!;
+      const cards = tagsWith(markup, { "data-hand-card": null });
+      expect(tagsWith(markup, { "data-place-of": null }).length, id).toBe(cards.length);
+      for (const tag of cards) {
+        const at = boxOf(tag), uid = attr(tag, "data-hand-card")!;
+        const takes = boxOf(tagsWith(markup, { "data-place-of": uid })[0]!);
+        expect(at.y - takes.y, `${id}, card ${uid}`).toBe(TAB_REACH);
+        if (!/ data-up[=> ]/.test(tag)) continue;
+        up++;
+        const tab = tagsWith(markup, { "data-tab": null, "data-card-uid": uid })[0]!;
+        const out = Number(/translateY\(-([\d.]+)px\)/.exec(tab)?.[1]);
+        expect(out, id).toBeGreaterThan(0);
+        expect(row.y + at.y - out, id).toBeGreaterThanOrEqual(l.phone.gauge.y + l.phone.gauge.h);
+      }
+    }
+    expect(up).toBeGreaterThan(0);
   });
 });
 

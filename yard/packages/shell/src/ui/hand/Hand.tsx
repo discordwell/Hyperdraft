@@ -61,6 +61,10 @@ export type HandProps = {
   /** Where the row stands on the page, and each card in it (`layHand`). */
   readonly row: Rect;
   readonly spots: readonly HandSpot[];
+  /** How far a card that is up stands out of its row, in px, where something of the game's is nearer over the row than the usual `LIFT`. */
+  readonly lift?: number;
+  /** How far over its top edge a card takes a press all the same, in px, for a low row played by finger. What the game has there keeps its presses by standing over the hand. Absent: not at all. */
+  readonly reach?: number;
   /** The open table: everywhere a card let go is not let go over nothing. `says`: its words after "on". */
   readonly table: Pick<Place, "rect" | "says" | "line">;
   readonly places?: readonly Place[];
@@ -132,7 +136,7 @@ export type HandProps = {
 
 /** What of the hand answers a click itself while a card goes with the mouse: its cards and their places, the one read large, and the arrows at the row's ends. */
 const OF_THE_ROW = "[data-hand-card], [data-place-of], [data-raised], [data-peek], [data-own-look], [data-row-more]";
-/** How far a picked card stands out of its row. */
+/** How far a picked card stands out of its row (`HandProps.lift`). */
 const LIFT = 12;
 /** What to do next with it: as wide as it is written, or a little more. */
 const hintSize = (says: string) => ({ w: Math.min(260, 24 + 8 * says.length), h: 24 }) as const;
@@ -420,6 +424,7 @@ export function Hand(props: HandProps) {
   const blocked = shell.replayKind === "other";
   const still = levelOf(shell.settings.motion) === "off";
   const phone = useForm() === "phone";
+  const { lift: outBy = LIFT, reach: above = 0 } = props;
   const input = useInputKind();
   const root = useRef<HTMLDivElement>(null);
   const zone = useRef<HTMLDivElement>(null);
@@ -478,7 +483,7 @@ export function Hand(props: HandProps) {
   const under = raisedAt >= 0 && cards[raisedAt]!.uid === kept.on;
   /** The card at `raisedAt` as large as it is asked to be, under what stands `over` the row. */
   const raisedUnder = (over: readonly Rect[]): Raised | null =>
-    stand[raisedAt] === undefined ? null : raise(stand, raisedAt, sizeOf(stand[raisedAt]!), room, { lift: raisedIsUp ? LIFT : 0, top: roofOf(over, row), pointer: under ? (kept.x ?? undefined) : undefined });
+    stand[raisedAt] === undefined ? null : raise(stand, raisedAt, sizeOf(stand[raisedAt]!), room, { lift: raisedIsUp ? outBy : 0, top: roofOf(over, row), pointer: under ? (kept.x ?? undefined) : undefined });
   const whole = raisedUnder([]);
   // Read, it stands over whatever is there. One that is up, once the pointer has left it, stands under the places over it, so that they are seen as one of them is chosen.
   const hidden = whole === null || !raisedIsUp || under ? [] : (props.places ?? []).map((p) => p.rect).filter((r) => meets(r, { ...whole.rect, x: row.x + whole.rect.x, y: row.y + whole.rect.y }));
@@ -996,7 +1001,7 @@ export function Hand(props: HandProps) {
   const lookRect = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || tapped !== null ? row.y - 8 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
   const raisedRect: Rect | null = raised === null ? null : { ...raised.rect, x: row.x + raised.rect.x, y: row.y + raised.rect.y };
   // Over the card that is up, as it is seen: none while another one is raised beside it.
-  const hintOver = up === null || dragged ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - LIFT };
+  const hintOver = up === null || dragged ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - outBy };
   /** What to do next with it, moved along to leave the table's places in sight (`hintClear`). Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
   const next = whereItGoes(input, onlySaid(open));
   const hintAt = hintOver === null ? null : placeLook(hintOver, hintSize(next), page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
@@ -1025,7 +1030,7 @@ export function Hand(props: HandProps) {
   const seenAt = (uid: number): Rect => {
     if (raisedRect !== null && cards[raisedAt]?.uid === uid) return raisedRect;
     const r = rectOf(uid);
-    return { ...r, x: r.x - (zone.current?.scrollLeft ?? 0), y: r.y - (stands(uid) ? LIFT : 0) };
+    return { ...r, x: r.x - (zone.current?.scrollLeft ?? 0), y: r.y - (stands(uid) ? outBy : 0) };
   };
   // A card that is up and waits for a press shows its arrow to the pointer while that is on a place, or standing still to the
   // one the keys are on, and none over the open table: it would lie across the page while somebody only reads there.
@@ -1093,10 +1098,11 @@ export function Hand(props: HandProps) {
         {/* What stands over the row is the table's: only the row itself takes a finger between its cards. */}
         {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: pad, width: span, height: row.h, pointerEvents: "auto" }} />}
         {/* Under the cards the place each will have: while they glide there it answers between them, as the card it is of. At rest
-            the card covers it. Regression (2026-12-24): for the 130 ms the row closed up a press there met nothing. */}
+            the card covers it, but for what it takes over its top edge (`HandProps.reach`). Regression (2026-12-24): for the 130 ms
+            the row closed up a press there met nothing. */}
         {cards.map((c, i) => {
           const [s, hit] = [stand[i], hits[i]];
-          return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad, width: hit.w, height: s.h, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none" }} />;
+          return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad - above, width: hit.w, height: s.h + above, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none" }} />;
         })}
         {cards.map((c, i) => {
           const [s, hit] = [stand[i], hits[i]];
@@ -1125,10 +1131,10 @@ export function Hand(props: HandProps) {
               onBlur={() => setFocus((f) => (f === c.uid ? null : f))}
               onPointerDown={press(c)}
               onClick={click(c)}
-              style={{ position: "absolute", left: s.x, top: s.y + pad - (out ? LIFT : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "none", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...((drag === c.uid && aimed === null) || home === c.uid ? { opacity: 0.35 } : {}) }}
+              style={{ position: "absolute", left: s.x, top: s.y + pad - (out ? outBy : 0), width: s.w, height: s.h, zIndex: i + 1, pointerEvents: "none", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none", ...((drag === c.uid && aimed === null) || home === c.uid ? { opacity: 0.35 } : {}) }}
             >
               {/* A card that stands out of its row answers at its foot still: the press that took it up puts it back from the same point. */}
-              <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)} ringed={!isUp && !isRaised} by={() => raisedEl(c.uid)} box={{ left: hit.x - s.x, width: hit.w, height: s.h + (out && beside ? LIFT : 0), pointerEvents: "auto" }}>
+              <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)} ringed={!isUp && !isRaised} by={() => raisedEl(c.uid)} box={{ left: hit.x - s.x, width: hit.w, height: s.h + (out && beside ? outBy : 0), pointerEvents: "auto" }}>
                 <div data-aside="" style={{ position: "absolute", left: s.x - hit.x, top: 0, width: s.w, height: s.h, pointerEvents: live ? "auto" : "none", ...by(i), ...(isRaised && strip < s.w ? { clipPath: `inset(-24px ${s.w - strip}px -24px -24px)` } : {}) }}>
                   <Leaning uid={c.uid} by={s.lean === undefined ? null : straight(c.uid) ? 0 : s.lean}>
                     {faceIn(c, s, !isRaised)}

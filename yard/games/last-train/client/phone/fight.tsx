@@ -838,6 +838,17 @@ export const TAB_LAY = 15;
 export const TAB_LOW = 50;
 /** The most a tab grows past its name's need, so a short hand is not a row of wide empty tabs. */
 export const TAB_MOST = 150;
+/**
+ * How far a tab picked up stands out of its row: up to the foot of the gauge and the piles, which lie over the row while a
+ * card is held. Regression (by finger at 844 by 390, 2026-12-24): it stood 16 px out, and the gauge lay on the upper half of
+ * the first card's name.
+ */
+export const TAB_UP = GAP;
+/**
+ * How far over its top edge a tab takes a finger all the same: the empty strip to the counts' feet and a little of the open
+ * ground. Regression (by finger at 844 by 390, 2026-12-24): a drag begun 7 px over a name took nothing and said nothing.
+ */
+export const TAB_REACH = GAP + 2;
 /** What a card gives, on its tab: the signs' size and the least of it, and the row they stand in. */
 export const TAB_SIGN = { px: 14, least: 12, h: 16 } as const;
 

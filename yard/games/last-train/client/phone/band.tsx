@@ -36,7 +36,7 @@ import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Sign
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_LAY, TAB_LOW, TAB_PAD, TAB_SIGN, TAB_STUB, phoneCardSheet, sheetHolds, sheetRoom, signRoom } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_LAY, TAB_LOW, TAB_PAD, TAB_SIGN, TAB_STUB, TAB_UP, phoneCardSheet, sheetHolds, sheetRoom, signRoom } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -94,7 +94,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   // A tap on a card that can go nowhere opens its sheet to read, and the shell tells no touch of it.
   const refuses = no ? () => sayTouch("refused", { kind: "card", id: String(face.uid), zone: ZONE.hand }) : undefined;
   return (
-    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-rest={rests ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(props.flying === true ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
+    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-rest={rests ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? `translateY(${-TAB_UP}px)` : undefined, transition: "transform var(--t-fast)", ...(props.flying === true ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
@@ -270,7 +270,7 @@ export function PhoneChoice(props: { readonly r: Rect; readonly choice: { readon
   );
 }
 
-/** A count on the open ground (a pile's, the Cinders'), on a plate so it reads over the backdrop, a tap's size; a ticket raised in the hand under it stands over its foot. `over`: it lies over the places marked for a card held. */
+/** A count on the open ground (a pile's, the Cinders'), on a plate so it reads over the backdrop, a tap's size; a ticket picked up in the hand under it stands clear of its foot (`TAB_UP`). `over`: it lies over the places marked for a card held. */
 export function GroundCount(props: { readonly r: Rect; readonly over: boolean; readonly children: ReactNode }) {
   return (
     <div className="plate" style={{ ...at(props.r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, ...(props.over ? { zIndex: "calc(var(--z-live) + 2)" } : {}) }}>
