@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
+import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, EconomyField, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
 import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, fightHeal, kindPools, LAST_STOP, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -1990,24 +1990,24 @@ export function caseHp(game: Game, lead: string, route: number | null, difficult
   return hp(c.enemies) + c.waves.reduce((s, w) => s + hp(w.enemies), 0);
 }
 
-/** What work on the deck does to one card of it (core `DeckWork`), or null where it can do nothing there. */
-export function workFeatures(game: Game, obs: Observation, does: DeckWork, card: Observation["run"]["deck"][number], rates: PlayRates, shares: Record<Sym, number>): Features | null {
-  if (does === "remove") return removeFeatures(game, card.card, card.upgraded, 0, rates, shares);
+/** What work on the deck does to one card of it (core `DeckWork`), for `costs` of her money, or null where it can do nothing there. */
+export function workFeatures(game: Game, obs: Observation, does: DeckWork, card: Observation["run"]["deck"][number], rates: PlayRates, shares: Record<Sym, number>, costs = 0): Features | null {
+  if (does === "remove") return removeFeatures(game, card.card, card.upgraded, costs, rates, shares);
   if (card.type === "junk") return null;
   if (does === "copy") return gainFeatures(game, obs.run.deck.length, obs.run.day, card.card, card.upgraded, rates, shares);
   if (card.upgraded) return null;
   return scaled(cardFeatures(game, card.card, false, rates, shares), -1, { ...cardFeatures(game, card.card, true, rates, shares) });
 }
 
-/** How many cards the held relics take out of the deck for a card passed (core `Economy` "passRemoves"). */
-function passOut(game: Game, obs: Observation): number {
-  let n = 0;
-  for (const { relic } of obs.run.relics) for (const s of game.content.relics[relic]?.passives.statics ?? []) if (s.mod === "economy" && s.field === "passRemoves") n = s.set ?? n + (s.delta ?? 0);
-  return n;
+/** How many cards the held relics take out of the deck for a card passed, and the money each costs (core `Economy` "passRemoves", "passCosts"); none where she has not got it. */
+function passOut(game: Game, obs: Observation): { readonly n: number; readonly costs: number } {
+  const of = (field: EconomyField): number => obs.run.relics.flatMap(({ relic }) => game.content.relics[relic]?.passives.statics ?? []).reduce((n, s) => (s.mod === "economy" && s.field === field ? s.set ?? n + (s.delta ?? 0) : n), 0);
+  const costs = of("passCosts");
+  return { n: costs > obs.run.gold ? 0 : of("passRemoves"), costs };
 }
 
 /** What a thing of a prize stop is worth (core `PrizeThing`): its card, its gold as money saved, or the best cards of the deck its work would be done to. */
-function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>): Features {
+function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>, costs = 0): Features {
   if (thing.gives === "gold") return { price: -thing.n / 100 };
   // A relic by its own numbers; an exhibit about what a favor and a page for the last act are; which lead comes next, nothing it can tell.
   if (thing.gives === "relic") return relicFeatures(game.content.relics[thing.relic]!, obs.run.deck.length, rates, fightHeal(game.content, obs.run.act)[obs.run.difficulty], game);
@@ -2018,7 +2018,7 @@ function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPol
   // Only a card that may go is one to be rid of: priced on a Junk that never leaves, passing was worth more than any card.
   const may = thing.does === "remove" ? removableAt(game, obs.run.deck) : null;
   const each = obs.run.deck.flatMap((c, i) => {
-    const f = may?.[i] === false ? null : workFeatures(game, obs, thing.does, c, rates, shares);
+    const f = may?.[i] === false ? null : workFeatures(game, obs, thing.does, c, rates, shares, costs);
     return f === null ? [] : [{ f, v: dot(p.weights, f) }];
   });
   for (const { f, v } of each.sort((a, b) => b.v - a.v).slice(0, thing.n)) if (v > 0) scaled(f, 1, x);
@@ -2050,9 +2050,9 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           const a = legal.action;
           if (a.t === "skipCard") {
             // A held relic may take cards out for a card passed (core `Economy` "passRemoves").
-            const out = passOut(game, obs);
+            const { n, costs } = passOut(game, obs);
             const x = passFeatures(choice.pass, obs.run.maxHp);
-            return [{ legal, x: out === 0 ? x : scaled(thingFeatures(game, obs, { gives: "deck", does: "remove", n: out }, p, rates, shares), 1, x) }];
+            return [{ legal, x: n === 0 ? x : scaled(thingFeatures(game, obs, { gives: "deck", does: "remove", n }, p, rates, shares, costs), 1, x) }];
           }
           if (a.t === "mech") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];

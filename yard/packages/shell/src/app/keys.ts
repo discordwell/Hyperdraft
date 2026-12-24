@@ -1,5 +1,5 @@
-// Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Ctrl+Z
-// and Command+Z undo, with Shift or as Ctrl+Y they go forward again, D and M call up the deck and the map: app/corner.ts), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Z,
+// Ctrl+Z and Command+Z undo, those two with Shift or Ctrl+Y go forward again, D and M call up the deck and the map: app/corner.ts), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.
@@ -8,8 +8,7 @@ import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
-import type { CornerSign } from "./corner.ts";
-import { cornerKey, onTheMap, pressSign } from "./corner.ts";
+import { cornerKey, pressSign } from "./corner.ts";
 import { pageHeld } from "./held.ts";
 import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
@@ -34,10 +33,10 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
 }
 
 /**
- * Whether a key press is undo's: Ctrl+Z, or Command+Z as a Mac has it (the owner, 2026-12-22: "Command+Z"). A Mac's
+ * Whether a key press is undo's: Z, Ctrl+Z, or Command+Z as a Mac has it (the owner, 2026-12-22: "Command+Z"). A Mac's
  * browser names Command+Z's key "z", with Caps Lock on "Z".
  */
-const undoes = (e: KeyPress): boolean => e.ctrlKey !== e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
+const undoes = (e: KeyPress): boolean => !(e.ctrlKey && e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
 /** Whether it goes forward again over what was taken back: undo's own key with Shift, or Ctrl+Y as Windows has it. */
 const redoes = (e: KeyPress): boolean => !e.altKey && ((e.ctrlKey !== e.metaKey && e.shiftKey && e.key.toLowerCase() === "z") || (e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "y"));
 
@@ -70,14 +69,6 @@ export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): bo
   return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
 }
 
-const SIGN_DRAWERS = ["deck", "map"] as const;
-/** The drawer of the sign this key is for, in a game that draws the deck's and the map's signs on its own pages (game.ts `Views.ownCorner`); null for another key, a drawer it has not, and the map on the map's own page. */
-function signDrawer<G extends GameShape>(store: Store<G>, e: KeyPress): CornerSign | null {
-  const { views } = store.game;
-  const sign = views.ownCorner !== true || e.ctrlKey || e.metaKey ? null : cornerKey(e.key);
-  return sign === null || views.drawers[sign] === undefined || (sign === "map" && onTheMap(views, store.getSnapshot())) ? null : sign;
-}
-
 /** A replay the player did not start stands at its end under what a press opens over it. */
 function endReplay<G extends GameShape>(store: Store<G>): void {
   if (!store.interceptsInput()) return;
@@ -98,6 +89,15 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     e.preventDefault();
     return true;
   }
+  const said = store.lesson();
+  if (said?.shown === true) {
+    // A lost turn plays by itself ("Show me"): Escape leaves it, as the last button of its box does, and no other key is its own.
+    // Regression (2026-12-24): Ctrl+Z took back a step of it, and it went on as if one more had been made.
+    if (e.key !== "Escape") return false;
+    said.buttons.at(-1)!.go();
+    e.preventDefault();
+    return true;
+  }
   if (e.key === "Escape") {
     // The one that shuts a layer over the page is spent on it: the page under it has an Escape of its own (ui/TakeOut.tsx).
     if (now.shell.drawer !== null || now.shell.intro) e.preventDefault();
@@ -110,11 +110,11 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     e.preventDefault();
     return true;
   }
-  const taken = pageTakenBy(store), sign = signDrawer(store, e);
+  const taken = pageTakenBy(store);
   // §6.10: during a replay the player did not start, keys only skip: a letter, a number or Enter, whatever it does in the
   // player's own turn, hurries it as a press does. Regression (2026-12-23): only Space and Escape did.
   if (store.interceptsInput()) {
-    // On Regular the foes' turn goes back too, and the press on UNDO is no skip of it (Store.undoesNow).
+    // Undo takes back the step that plays where that can be, on Regular the foes' turn too, and is no skip of it (Store.undoesNow).
     if (undoes(e) && taken === null && store.undoesNow()) {
       store.send({ kind: "undo" });
       e.preventDefault();
@@ -133,12 +133,6 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (taken !== null) {
-    // Over the deck or the map that a game's own signs opened, its key puts it away, and the other's opens that one in its place.
-    if (sign !== null && SIGN_DRAWERS.some((d) => taken === `drawer:${d}`)) {
-      store.openDrawer(sign);
-      e.preventDefault();
-      return true;
-    }
     // The way back is gone by the same keys while it stands open.
     const listed = taken === "way back" && onTheWay(e);
     // What lies over the run's page with its bar on it (`Views.over`) has UNDO there, and its keys with it. Regression (2026-12-24): gone
@@ -150,18 +144,14 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
   // One taken up by a click is up as one the keys took up is.
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
-  if (e.ctrlKey || e.metaKey) {
+  if (onTheWay(e)) {
     if (undoes(e)) store.undo();
-    else if (redoes(e)) store.redo();
-    else return false;
+    else store.redo();
     e.preventDefault();
     return true;
   }
-  if (now.shell.screen !== "game") return false;
-  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) {
-    if (sign === null) return false;
-    store.openDrawer(sign);
-  }
+  if (e.ctrlKey || e.metaKey || now.shell.screen !== "game") return false;
+  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) return false;
   e.preventDefault();
   return true;
 }

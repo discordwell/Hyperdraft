@@ -13,6 +13,15 @@ export function buildAt<T>(quality: Detail, build: () => T): T {
 }
 export function fineCloth() { return detail === 'close'; }
 
+/** The light a thing is painted for: that of the pictures (cards, stories, the title), or the fight's one lamp (lamp.ts), under which a figure has its own shadows on it. */
+type Light = 'picture' | 'lamp';
+let light: Light = 'picture';
+export function paintedFor<T>(whose: Light, build: () => T): T {
+  const previous = light;
+  light = whose;
+  try { return build(); } finally { light = previous; }
+}
+
 export type Pt = [number, number, number];
 export type XY = [number, number];
 export type Paint = number | T.Material;
@@ -116,9 +125,10 @@ export function finish(root: T.Object3D, distance: number, step: Step, noon = fa
       d.uniforms['grit']!.value = soot();
       d.uniforms['distant']!.value = distance;
       d.uniforms['push']!.value = +(step === 'beyond');
-      if (noon) d.defines = { NOON: 1 };
+      const { NOON: _, ...paint } = m.defines as Record<string, unknown>;
+      d.defines = noon && look.rim === undefined ? { ...paint, NOON: 1 } : paint;
       if (look.light !== undefined) d.uniforms['light']!.value = look.light;
-      if (look.rim !== undefined) { d.defines = {}; d.uniforms['horizon']!.value = new T.Vector3(...look.rim); }
+      if (look.rim !== undefined) d.uniforms['horizon']!.value = new T.Vector3(...look.rim);
       surfaces.set(m, d);
     }
     o.material = surfaces.get(m)!;
@@ -127,11 +137,14 @@ export function finish(root: T.Object3D, distance: number, step: Step, noon = fa
 
 const metals = new Set([P.tomb, P.rubbed, P.iron, P.steel, P.nickel, P.bronze, P.brass, P.scrap, P.edge, P.pewter, P.silver]);
 const fire = new Set([P.fissure, P.violet, P.arc, P.ice, P.ion, P.flare, P.wick, P.vigil, P.blush]);
-const library = new Map<number, T.ShaderMaterial>();
+const libraries: Readonly<Record<Light, Map<number, T.ShaderMaterial>>> = { picture: new Map(), lamp: new Map() };
 export function paint(c: Paint) {
   if (typeof c !== 'number') return c;
+  const lamp = light === 'lamp', library = libraries[light];
   if (!library.has(c)) library.set(c, new T.ShaderMaterial({
+    ...(lamp ? { defines: { LAMP: 1 }, lights: true } : {}),
     uniforms: {
+      ...(lamp ? T.UniformsUtils.clone(T.UniformsLib.lights) : {}),
       porcelain: { value: +(c === P.alabaster || c === P.aged) },
       olive: { value: +[ P.green, P.darkGreen, P.lightGreen].includes(c) },
       uniformCoat: { value: +[P.drab, P.fern, P.blue, P.dusk].includes(c) },
@@ -152,7 +165,18 @@ export function paint(c: Paint) {
     #endif
     varying vec3 N,Q,site;
     varying float height;
+    #ifdef LAMP
+      #include <common>
+      #include <shadowmap_pars_vertex>
+    #endif
     void main(){
+      #ifdef LAMP
+        #include <beginnormal_vertex>
+        #include <defaultnormal_vertex>
+        #include <begin_vertex>
+        #include <worldpos_vertex>
+        #include <shadowmap_vertex>
+      #endif
       #ifdef RIGID
         tone=pigment; properties=surface; weave=fabric;
       #endif
@@ -164,6 +188,13 @@ export function paint(c: Paint) {
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
     fragmentShader: `
+    #ifdef LAMP
+      #include <common>
+      #include <packing>
+      #include <lights_pars_begin>
+      #include <shadowmap_pars_fragment>
+      #include <shadowmask_pars_fragment>
+    #endif
     ${atmosphere}
     uniform float push,distant,light;
     uniform vec3 horizon;
@@ -189,7 +220,15 @@ export function paint(c: Paint) {
       vec3 g=texture2D(grit,uv*.011).rgb-.5;
       vec3 h=texture2D(grit,uv*.064+vec2(.46,.29)).rgb-.5;
       vec3 coarse=texture2D(grit,uv*.0039).rgb-.5;
+      #ifdef LAMP
+        // One strong lamp shows a figure by its shape: what is scratched into it is kept under half. The place keeps most of its dirt.
+        float place=min(1.,distant*2.2);
+        g*=mix(.42,.85,place); h*=mix(.3,.8,place); coarse*=mix(.71,.95,place);
+      #endif
       float scar=texture2D(grit,uv*vec2(.035,.006)).g-.5;
+      #ifdef LAMP
+        scar*=mix(.62,1.,place);
+      #endif
       float rust=smoothstep(.025,.19,scar-g.b*.45+coarse.b*.67+.055*push);
       float runoff=smoothstep(.052,.168,scar+coarse.r*.5);
       float pits=smoothstep(.107,.21,h.r-g.g*.78);
@@ -199,7 +238,13 @@ export function paint(c: Paint) {
       mud*=1.-ply*.62;
       float edge=clamp(length(fwidth(n))*1.35,.0,.73);
       vec3 b=normalize(n+(.255+.41*hard+.62*mud)*(g+h*.7+coarse*.36));
-      float key=max(0.,dot(b,normalize(vec3(-.74,1.,.36))));
+      #ifdef LAMP
+        float reach=getShadowMask();
+        // On the place it falls more from above: its fronts stay dark behind the figures.
+        float key=max(0.,dot(b,normalize(vec3(-3.6,4.6,mix(4.4,1.3,place)))))*mix(.12,mix(1.1,.96,place),reach);
+      #else
+        float key=max(0.,dot(b,normalize(vec3(-.74,1.,.36))));
+      #endif
       float scuff=clamp(.85+coarse.g*1.37+g.r*.84+h.b*.55-.32*gouge-.21*pits, .24,1.21);
       // Average micro-scratches as their footprint drops below a pixel.
       float fine=1.-smoothstep(.23,1.54,length(fwidth(Q)));
@@ -207,7 +252,12 @@ export function paint(c: Paint) {
       vec3 base=dye*scuff;
       base=mix(base,vec3(.295,.212,.165)*scuff,hard*.82*rust*(1.-.68*relicMetal));
       base=mix(base,vec3(.31,.298,.273)*(.89+h.b*1.6+g.g*1.9),mud*.59*(1.-.91*relicMetal));
-      vec3 sky=vec3(.712,.882,.991);
+      #ifdef LAMP
+        // Warm where it falls on skin and cloth, less so on the place behind; metal keeps the cold of the sky.
+        vec3 sky=mix(mix(vec3(.96,.915,.85),vec3(.74,.88,.985),smoothstep(.2,.6,hard)),vec3(.77,.875,.93),place);
+      #else
+        vec3 sky=vec3(.712,.882,.991);
+      #endif
       // Pale urethane, wool and gloves take fine dust but retain highlights.
       if(dye.r>.91 && dye.b>.76 && dye.g>.88) base+=.31*vec3(.93,.86,.71)*(.54+mud*.39);
 
@@ -227,6 +277,9 @@ export function paint(c: Paint) {
       col*=1.-.17*skin*pits;
       // Slit reflections on convex metal, chalk on broken edges, rust below.
       float d=max(0.,dot(b,normalize(vec3(-.46,.64,.71))));
+      #ifdef LAMP
+        d*=mix(.45,1.,reach);
+      #endif
       float spec=pow(d,36.)*.44+pow(d,8.)*.12+(.21*salt+.19*edge)*(.33+.67*fine);
       spec+=.18*smoothstep(.94,.992,dot(b,normalize(vec3(.32,.53,.84))));
       col+=(sky+vec3(.004,.028,-.009))*spec*hard*(1.-.78*mud)*(1.-rust*.6);
@@ -279,6 +332,10 @@ export function paint(c: Paint) {
         vec3 backlight=horizon;
       #endif
       float edgePower=mix(.76,1.,hard)*(1.-.32*wool)*(1.-.68*distant);
+      #ifdef LAMP
+        // A thin edge: a side that is only turned away from the eye keeps its own colour.
+        edgePower*=.8*smoothstep(.55,.98,1.-facing);
+      #endif
       // A planar side (gauntlet, gun barrel housing, bevel) may lie
       // almost parallel to the eye. It cannot reflect the whole horizon.
       float curved=smoothstep(.00008,.0014,edge);

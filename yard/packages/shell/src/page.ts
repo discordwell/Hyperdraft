@@ -52,6 +52,8 @@ export const ATTR = {
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",
+  /** The next page's faces, set in their sizes ahead of it where nobody sees them (ui/card/FacesAhead.tsx): no cards of this page. */
+  facesAhead: "data-faces-ahead",
   /** The element a zone's cards are drawn in, by the zone's name: where a card's flight starts or lands. */
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
@@ -59,6 +61,8 @@ export const ATTR = {
   /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it is over a place that takes the card (ui/AimLayer.tsx). */
   arrow: "data-arrow",
   drop: "data-drop",
+  /** On a drop target that goes by the pointer ("pointer"), and not by the middle of what is held over it (ui/drag.ts). */
+  dropBy: "data-drop-by",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
   veil: "data-veil",
   /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */
@@ -388,6 +392,8 @@ export type MapFacts = {
    * road as one no route takes. Absent: none.
    */
   readonly shut?: readonly MapShut[];
+  /** Who waits at the end of the acts to come that the game tells ahead, nearest first (core `MapView.bosses`). */
+  readonly bosses?: readonly { readonly act: number; readonly case: string; readonly name: string }[];
 };
 
 /** A road of the map closed (`MapFacts.shut`): its stops, the word drawn across it ("BUST"), and what it means. */
@@ -413,6 +419,8 @@ export type MapStopFacts = {
   readonly been?: "taken" | "passed";
   /** What is behind it, by name, where the game names it. */
   readonly name?: string;
+  /** The case of the act's last fight, where the game tells who waits there (core `MapStopView.case`): one name may stand for two fights. */
+  readonly case?: string;
   /** What it holds and pays, in the game's words: its tooltip says it with its kind. */
   readonly says?: string;
   /** What a fight there pays, as data (core run/leads.ts `LeadPay`): the harder way's check reads it. */
@@ -605,6 +613,12 @@ export type ShellHooks = {
    * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
    */
   pressable?(at?: { readonly x: number; readonly y: number }): boolean;
+  /**
+   * Where the pointer has to be for what it holds to lie over `to`, both points of the window: a thing is put where its own
+   * middle is, not where it was taken (ui/drag.ts). `to` itself with nothing in the air. Absent on a page of before this rule,
+   * where the pointer tells the place: a script that drags asks through gfx/holding.ts.
+   */
+  holding?(to: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number };
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

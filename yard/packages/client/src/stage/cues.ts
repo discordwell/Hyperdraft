@@ -5,7 +5,7 @@
 
 import type { UnitRef } from "@yard/core";
 import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
-import { STAMP, homecomings } from "../shared/timeline/durations.ts";
+import { SHIELD_FLIGHT, STAMP, homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
 
 export type StageCue = (dir: Director, t: number, dur: number) => void;
@@ -40,7 +40,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardUpgraded: null,
   hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),
-  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, t),
+  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.from === undefined ? t : t + SHIELD_FLIGHT),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
   energy: null,
   drunk: null,

@@ -1,51 +1,52 @@
 // What she has, on the kerb of every page between fights (kerb.tsx; docs/yard/only-skating/frame.md, section 1), left to
-// right as on the drawing: her health as the page's largest number with its plasters, her coin in nuts, the deck as the
-// board it is with three of her own cards lying on it, cracked once for each debt she owes, with the debts' count and her
-// blessings after it, the map, `?` and the radio; then the act and its place, and her parts up to the tail. Each opens
-// and says what it did on the strip, and carries the same names on the page, by which what flies finds it (takings.tsx).
-//
-// The rules' and the settings' buttons are the shell's (RunBar.tsx draws both, and exports neither with a drawing of the
-// game's inside): the sheet lays the radio over the settings' sign and puts the row in its order (`kerb` in sheet.ts).
+// right: her health as the page's largest number with its plasters, her coin in nuts, what she owes the gods and what they
+// gave her, and her parts (`STANDS`). Each says itself when pointed at, and carries the same names on the page as in a
+// fight, by which what flies finds it (takings.tsx). The deck, the map, the wiki and the radio stand at the page's top
+// (corner.tsx); the act and its place are said by the map there.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { look } from "./art.tsx";
-import { ActPlace, Blessings, DebtCount, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
+import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
-import { KERB, KerbSign, KerbStone, Plasters, STENCIL, TAIL, useShellSigns } from "./kerb.tsx";
+import { Price } from "./cost.tsx";
+import { KerbSign, KerbStone, Plasters, STENCIL, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
-import type { Kind, Model, Shape, SkateObs } from "./shape.tsx";
-import { CONTROL, FIG, VALUE, pageObs } from "./shape.tsx";
-import { debtCracks } from "./skin/flat.ts";
+import type { Model, Shape, SkateObs } from "./shape.tsx";
+import { FIG, VALUE, pageObs } from "./shape.tsx";
+import { TakeBack, undoRoom } from "./take-back.tsx";
 import { Takings } from "./takings.tsx";
+import { unit, unitOf } from "./unit.ts";
+import { tailW } from "./way-on.tsx";
 
 /** The page's width the drawing's sizes hold at, and the least share of them a narrower page has. */
 const FULL = 1665;
 const LEAST = 0.68;
 
 /** The sizes of the row, in design px. */
-export type Sizes = { readonly edge: number; readonly gap: number; readonly hp: number; readonly plaster: number; readonly wide: number; readonly n: number; readonly sign: number; readonly deck: number; readonly part: number };
+export type Sizes = { readonly edge: number; readonly gap: number; readonly hp: number; readonly plaster: number; readonly wide: number; readonly n: number; readonly sign: number; readonly part: number };
 export const kerbSizes = (w: number, phone: boolean): Sizes => {
   const edge = marginOf(w, phone);
-  if (phone) return { edge, gap: 6, hp: 42, plaster: 34, wide: w < 800 ? 66 : 108, n: 24, sign: 26, deck: 58, part: 24 };
+  if (phone) return { edge, gap: 6, hp: 42, plaster: 34, wide: 108, n: 24, sign: 26, part: 24 };
   const k = Math.min(1, Math.max(LEAST, w / FULL));
-  return { edge, gap: 14 * k, hp: 73 * Math.max(0.8, k), plaster: 52 * Math.max(0.8, k), wide: 176 * k, n: 42 * Math.max(0.8, k), sign: 38 * Math.max(0.8, k), deck: 112 * Math.max(0.74, k), part: 44 * Math.max(0.86, k) };
+  return { edge, gap: 14 * k, hp: 73 * Math.max(0.8, k), plaster: 52 * Math.max(0.8, k), wide: 176 * k, n: 42 * Math.max(0.8, k), sign: 38 * Math.max(0.8, k), part: 44 * Math.max(0.86, k) };
 };
 
 export const ROW: CSSProperties = { display: "inline-flex", alignItems: "center", flex: "none", whiteSpace: "nowrap" };
 /** The room a number of `n` letters keeps, so that nothing after it moves as it changes. */
 export const room = (n: number): CSSProperties => ({ minWidth: `${n * 0.42}em`, display: "inline-block", boxSizing: "content-box" });
+
+/** A number of hers with its foot there: the letters' own room under them hangs over it. */
+const FOOT: CSSProperties = { lineHeight: 0.86, marginBottom: "-0.07em", paddingBottom: 0 };
 
 /** A thing of hers on the stone that says itself when pointed at. */
 function Said(props: { readonly tip: TipWords; readonly label: string; readonly gap: number; readonly region?: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
@@ -57,83 +58,39 @@ function Said(props: { readonly tip: TipWords; readonly label: string; readonly 
   );
 }
 
-/** A thing of hers on the stone that opens something: bare, its picture the whole of it. */
-function Opens(props: { readonly control: string; readonly tip: TipWords; readonly label: string; readonly onClick: () => void; readonly gap: number; readonly children: ReactNode; readonly style?: CSSProperties }) {
-  const tip = useTip(props.tip), phone = useForm() === "phone";
-  return (
-    <UiButton control={props.control} tip={tip} label={props.label} onClick={props.onClick} style={{ ...ROW, gap: props.gap, padding: 0, border: "none", background: "none", color: "inherit", textTransform: "none", height: "100%", minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : 0, justifyContent: "center", ...props.style }}>
-      {props.children}
-    </UiButton>
-  );
-}
-
-/** Her board as the deck's sign: up to three of the cards in it on its belly, no two alike while it has others, and a crack for each debt in its god's sign. */
-function DeckSign(props: { readonly deck: SkateObs["run"]["deck"]; readonly owed: readonly Kind[]; readonly w: number }) {
-  const { w } = props, h = w * 0.42, card = { w: w * 0.215, h: w * 0.3 };
-  const arts = [...new Set([...props.deck].reverse().map((c) => look.cardArt(c.card as string)))].filter((x): x is string => x !== null).slice(0, 3);
-  return (
-    <span aria-hidden="true" data-board={props.owed.join(" ")} style={{ position: "relative", display: "block", flex: "none", width: w, height: h }}>
-      <KerbSign of="deck" w={w} h={h} />
-      {arts.map((art, i) => (
-        <span key={art} style={{ position: "absolute", left: w * 0.5 + (i - (arts.length - 1) / 2) * card.w * 0.82 - card.w / 2, top: (h - card.h) / 2, width: card.w, height: card.h, boxSizing: "border-box", border: "2px solid var(--game-bone)", borderRadius: 4, overflow: "hidden", transform: `rotate(${[-9, 3, 11][i]}deg)`, boxShadow: "0 2px 3px var(--game-night)" }}>
-          <Art artKey={art} w={card.w} h={card.h} fit="cover" />
-        </span>
-      ))}
-      {props.owed.length > 0 && <svg width={w} height={h} viewBox="-28 -11.76 56 23.52" style={{ position: "absolute", inset: 0, overflow: "visible" }} dangerouslySetInnerHTML={{ __html: debtCracks(props.owed, false) }} />}
-    </span>
-  );
-}
-
-/** Her health: the number, and its plasters beside it. */
-function Health(props: { readonly hp: number; readonly max: number; readonly s: Sizes; readonly healed: number | undefined }) {
-  const { hp, max, s } = props, phone = useForm() === "phone";
-  return (
-    <Said region="health" label={`Health ${hp} of ${max}`} gap={s.gap * (phone ? 0.8 : 1.1)} tip={{ title: `Health ${hp}`, line: `${hp} of ${max}. At 0 the run is over.` }}>
-      <span data-value-of={valueField.hp(FIG.hero)} style={{ ...STENCIL, ...room(2), fontSize: s.hp }}>{hp}</span>
-      <Plasters hp={hp} max={max} wide={s.wide} h={s.plaster} />
-      {props.healed !== undefined && <Healed n={props.healed} px={s.n} />}
-    </Said>
-  );
-}
-
-/** Her coin and her deck, and after the deck what she owes and what she was given for it (`gods` false: they stand elsewhere). */
-export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly gods?: boolean }) {
+/** Her coin, and after it what she owes and what she was given for it (`gods` false: they stand elsewhere). */
+export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly gods?: boolean; /** Its number and its nuts have their feet on one line. */ readonly stands?: boolean; /** How much of the row what she owes may take. */ readonly wide?: number }) {
   const { o, s } = props, m: Model = props.model, phone = props.box.form === "phone";
   // The coin as the replay has folded it, as the health is: a loot takes it on the blow.
   const gold = m.view?.gold ?? o.run.gold;
-  const deck = o.run.deck.length, between = s.gap * (phone ? 0.6 : 1.4);
   return (
     <>
       <Takings
         model={m}
         purse={(waits) => (
           <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}>
-            <Said label={`Coin ${gold}`} gap={phone ? 3 : 5} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} style={{ marginLeft: between }}>
+            <Said label={`Coin ${gold}`} gap={phone ? 3 : props.stands === true ? s.sign * 0.18 : 5} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} style={{ marginLeft: s.gap * (phone ? 0.6 : 1.4), ...(props.stands === true ? { alignItems: "flex-end" } : {}) }}>
               <KerbSign of="nuts" w={s.sign} h={s.sign} />
-              <span data-value-of={VALUE.gold} style={{ ...STENCIL, ...room(phone ? 2 : 3), fontSize: s.n }}>{gold}</span>
+              <span data-value-of={VALUE.gold} style={{ ...STENCIL, ...room(phone ? 2 : 3), ...(props.stands === true ? FOOT : {}), fontSize: s.n }}>{gold}</span>
             </Said>
           </span>
         )}
       />
-      <Opens control={CONTROL.deck} label={`Deck ${deck}`} gap={phone ? 4 : 9} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} onClick={() => props.send({ kind: "drawer", open: "deck" })} style={{ marginLeft: between }}>
-        <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
-        <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{deck}</span>
-      </Opens>
-      {props.gods !== false && <Owed o={o} s={s} />}
+      {props.gods !== false && <Owed o={o} s={s} {...(props.wide === undefined ? {} : { wide: props.wide })} />}
     </>
   );
 }
 
 /** How many debts she owes, and her blessings, one mark a god. */
-export function Owed(props: { readonly o: SkateObs; readonly s: Sizes; /** The room they have; where it does not hold a mark a god, her blessings are one count. */ readonly wide?: number }) {
-  const { gods, screen } = props.o, phone = useForm() === "phone", few = godsAsOne(gods, props.wide ?? Infinity);
+export function Owed(props: { readonly o: SkateObs; readonly s: Sizes; /** How high each is, in design px: in a fight, by her numbers there. */ readonly h?: number; /** The room they have; where it does not hold a mark a god, her blessings are one count. */ readonly wide?: number }) {
+  const { gods, screen } = props.o, phone = useForm() === "phone", few = godsAsOne(gods, props.wide ?? Infinity), h = props.h ?? props.s.n * 0.8;
   // In a fight a debt is a mark on her, which what a card does to it finds by her name.
   const on = screen.view === "encounter" ? { "data-status-of": FIG.hero, "data-status": "debt" } : {};
   return (
-    <>
-      {gods.owed.length > 0 && <span style={ROW} {...on}>{phone ? <PhoneDebts gods={gods} /> : <DebtCount gods={gods} px={props.s.n * 0.72} />}</span>}
-      {phone || few ? <PhoneBlessings gods={gods} /> : <Blessings gods={gods} size={30} />}
-    </>
+    <span style={{ display: "contents", ...unit(1) }}>
+      {gods.owed.length > 0 && <span style={ROW} {...on}>{phone ? <PhoneDebts gods={gods} /> : <DebtCount gods={gods} h={h} />}</span>}
+      {phone || few ? <PhoneBlessings gods={gods} /> : <Blessings gods={gods} h={h} />}
+    </span>
   );
 }
 /** What one god's mark asks, with how many of his she has; what her blessings ask as one count; and what a debt's count does. */
@@ -143,28 +100,6 @@ const godsAsOne = (gods: SkateObs["gods"], wide: number): boolean => blessingsBy
 export function owedW(gods: SkateObs["gods"], wide: number): number {
   const by = blessingsByGod(gods).length;
   return (gods.owed.length > 0 ? DEBT_W : 0) + (by === 0 ? 0 : godsAsOne(gods, wide) ? ONE_COUNT : by * GOD_W);
-}
-
-/** Health a rest or the way between acts gave back, beside her plasters until the next step, so it is seen. */
-function Healed(props: { readonly n: number; readonly px: number }) {
-  return (
-    <span data-region="rested" role="img" aria-label={`${props.n} health back`} style={{ ...STENCIL, fontSize: props.px, color: "var(--game-verdigris)" }}>
-      +{props.n}
-    </span>
-  );
-}
-
-/** The book of her map, in sizes of the signs beside it. */
-const BOOK = { w: 1.1, h: 1.24 } as const;
-/** The map: its place stays where the page is the map itself, so nothing after it moves. */
-export function MapSign(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly map?: boolean | undefined }) {
-  const { s } = props;
-  if (props.o.run.map === undefined || props.map === false) return <span aria-hidden="true" style={{ flex: "none", width: props.box.form === "phone" ? PHONE.tap : s.sign * BOOK.w }} />;
-  return (
-    <Opens control={CONTROL.map} label="Map" gap={0} tip={{ title: "Map", line: "Every stop of the act and the roads between them." }} onClick={() => props.send({ kind: "drawer", open: "map" })}>
-      <KerbSign of="book" w={s.sign * BOOK.w} h={s.sign * BOOK.h} />
-    </Opens>
-  );
 }
 
 /** From one part of hers to the next, in `wide` px: beside each other, or laid over each other. */
@@ -177,9 +112,9 @@ export function PartsRow(props: { readonly o: SkateObs; readonly pops: NonNullab
   const parts = props.o.run.relics, n = parts.length, phone = useForm() === "phone";
   if (n === 0) return null;
   const step = partsStep(n, props.px, props.wide);
-  if (phone || step < LEAST_STEP) return <span style={{ ...ROW, order: 6 }}><PhoneParts parts={parts} /></span>;
+  if (phone || step < LEAST_STEP) return <span style={ROW}><PhoneParts parts={parts} /></span>;
   return (
-    <span data-region="parts" style={{ ...ROW, order: 6 }}>
+    <span data-region="parts" style={ROW}>
       {parts.map((p, i) => (
         <span key={p.relic} style={{ display: "inline-flex", marginLeft: i === 0 ? 0 : step - props.px }}>
           <PartHeld part={p} pops={props.pops} size={props.px} />
@@ -189,38 +124,79 @@ export function PartsRow(props: { readonly o: SkateObs; readonly pops: NonNullab
   );
 }
 
-/** How far the act and its place stand after her things, on a page with room and on a closer one, and the room their words take. */
-const ACT = { off: 90, close: 32, w: 140 } as const;
+/** The row on the stone, by the name the shell has for a run's row, with what the shell says in one: how the run is tuned, and that this browser keeps no save. */
+export function KerbRow(props: { readonly o: SkateObs; readonly style: CSSProperties; readonly children: ReactNode; readonly end?: ReactNode }) {
+  const unsaved = useSnap().shell.saveError !== null;
+  return (
+    <div data-region="run-bar" className="ink display" style={{ position: "absolute", display: "flex", alignItems: "center", boxSizing: "border-box", background: "none", ...props.style }}>
+      {props.children}
+      <VariantMark name={props.o.run.tuning?.name ?? null} named />
+      <span style={{ flex: 1 }} />
+      {props.end}
+      {unsaved && <span className="small">Not saving: this browser blocked storage.</span>}
+    </div>
+  );
+}
 
-/** What is on the kerb of every page between fights. `map` false: this page is the map. */
-export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
+/**
+ * Where each thing of hers stands on the stone between fights, in px of the page as drawn (unit.ts; on a phone in the
+ * page's own): one place on every page, all of them with their feet on one line, `foot` over the page's. The deck, the map,
+ * the wiki and the radio stand at the page's top right (corner.tsx).
+ */
+export const STANDS = {
+  desk: { foot: 20, hp: { x: 28, f: 80, gap: 14, to: 286, plaster: 56 }, nuts: { x: 367, sign: 38, f: 30 }, gods: 465, parts: { x: 868, px: 56, step: 64, clear: 14 } },
+  phone: { foot: 6, hp: { x: 10, f: 43, gap: 6, to: 140, plaster: 35 }, nuts: { x: 156, sign: 25, f: 24 }, gods: 216, parts: { x: 424, px: 24, step: 44, clear: 6 } },
+} as const;
+
+/** Its feet on that line. */
+const stood = (x: number, foot: number): CSSProperties => ({ position: "absolute", left: x, bottom: foot, display: "flex", alignItems: "flex-end" });
+/** Her health: the number, and its plasters up to where the field ends whatever the number is; `healed`: what a rest or the way between acts gave back, beside them until the next step, so it is seen (on a phone, which has no room there, over them). */
+function Health(props: { readonly hp: number; readonly max: number; readonly healed: number | undefined; readonly k: number }) {
+  const { hp, max, k, healed } = props, phone = useForm() === "phone", at = STANDS[phone ? "phone" : "desk"], z = at.hp, page = useDesignBox();
+  const tip = useTip({ title: `Health ${hp}`, line: `${hp} of ${max}. At 0 the run is over.` });
+  // As wide as her most, so that nothing moves as it changes.
+  const wide = String(Math.max(hp, max)).length * 0.4 * z.f;
+  return (
+    <>
+      <span {...tip} role="img" aria-label={`Health ${hp} of ${max}`} data-region="health" style={{ ...stood(z.x * k, at.foot * k), gap: z.gap * k }}>
+        <span data-value-of={valueField.hp(FIG.hero)} style={{ ...STENCIL, ...FOOT, fontSize: z.f * k, minWidth: wide * k, boxSizing: "content-box" }}>{hp}</span>
+        <Plasters hp={hp} max={max} wide={(z.to - z.x - wide - z.gap) * k} h={z.plaster * k} />
+      </span>
+      {healed !== undefined && (
+        <span data-region="rested" role="img" aria-label={`${healed} health back`} style={{ ...(phone ? stood((z.x + wide + z.gap) * k, page === null ? 0 : kerbH(page)) : stood((z.to + z.gap / 2) * k, at.foot * k)), ...unit(k), zIndex: 1 }}>
+          <Price comes={{ gains: healed }} h={z.plaster * 0.6} f={z.plaster * 0.5} />
+        </span>
+      )}
+    </>
+  );
+}
+
+/** What is on the kerb of every page between fights. */
+export function KerbBar(props: ViewProps<Shape>) {
   useBarStands();
   const m = props.model, o = pageObs(m);
-  const signs = useShellSigns();
   if (o === null) return null;
-  const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", s = kerbSizes(size.w, phone), kerb = KERB[form], tail = TAIL[form];
-  const h = kerb.iron + kerb.stone;
-  // A page as narrow as a tablet's leaves the act out, as a phone does (the map says it): its room is the parts'. `hers`: what her things take, down to the radio (measured in the build at 1728, 1366 and 1024 wide).
-  const narrow = !phone && size.w < 1300, k = s.gap / 14, hers = (narrow ? (640 * k) / LEAST : 75 + 717 * k) + 43 * (blessingsByGod(o.gods).length - 2) + (o.gods.owed.length > 0 ? 45 : 0);
-  const act = phone || narrow ? 0 : size.w < 1500 ? ACT.close : ACT.off;
-  const wide = Math.max(0, size.w - s.edge - hers - (act === 0 ? 0 : act + ACT.w) - tail.w - s.edge - 30);
+  const { box } = props, { size } = box, form = box.form ?? "desk", phone = form === "phone", k = phone ? 1 : unitOf(box), kerb = kerbOf(box), h = kerb.iron + kerb.stone, at = STANDS[form];
+  const end = tailW(box) + undoRoom(box) + at.parts.clear * k, owed = owedW(o.gods, Infinity);
+  // Her parts stand where they do on every page, nearer her other things only where a narrow page has no room for them there.
+  const n = o.run.relics.length, asks = at.parts.px * k + Math.max(0, n - 1) * at.parts.step * k;
+  const from = Math.max(at.gods * k + owed + 2 * at.parts.clear * k, Math.min(at.parts.x * k, size.w - end - asks)), wide = Math.max(at.parts.px * k, size.w - end - from);
+  const s: Sizes = { edge: 0, gap: 0, hp: 0, plaster: 0, wide: 0, n: at.nuts.f * k, sign: at.nuts.sign * k, part: at.parts.px * k };
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...signs, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1 }}>
       <KerbStone {...kerb} />
-      <ShellRunBar
-        style={{ position: "absolute", left: 0, top: kerb.iron, width: size.w, height: kerb.stone, minHeight: 0, boxSizing: "border-box", padding: `0 ${tail.w + s.edge + (phone ? 8 : 22)}px 0 ${s.edge}px`, gap: s.gap, border: "none", background: "none" }}
-        left={
-          <>
-            <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} s={s} healed={m.rest?.heal} />
-            <Owns {...props} o={o} s={s} />
-            <BehindItem o={o} />
-            <MapSign {...props} o={o} s={s} />
-            {act > 0 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ order: 3, marginLeft: act }} />}
-          </>
-        }
-        right={<PartsRow o={o} pops={m.pops ?? []} px={s.part} wide={wide} />}
-        variant={o.run.tuning?.name ?? null}
-      />
+      <KerbRow o={o} style={{ left: 0, top: 0, width: size.w, height: h, alignItems: "flex-end", gap: at.parts.clear * k, padding: `0 ${size.w - (n === 0 ? size.w - end : from)}px ${at.foot * k}px ${at.gods * k}px` }}>
+        <Health hp={m.view?.hp ?? o.run.hp} max={o.run.maxHp} healed={m.rest?.heal} k={k} />
+        <span style={{ ...stood(at.nuts.x * k, at.foot * k) }}><Owns {...props} o={o} s={s} gods={false} stands /></span>
+        <Owed o={o} s={s} h={42 * k} wide={from - at.gods * k} />
+        <BehindItem o={o} />
+        <span style={{ ...stood(from, at.foot * k) }}>
+          <PartsRow o={o} pops={m.pops ?? []} px={at.parts.px * k} wide={wide} />
+          {/* Where the next one she takes comes to (takings.tsx). */}
+          <span data-next-part="" aria-hidden="true" style={{ width: 0, height: at.parts.px * k, transform: `translateX(${(at.parts.px / 2 + (n === 0 ? 0 : 8)) * k}px)` }} />
+        </span>
+      </KerbRow>
+      <TakeBack />
     </div>
   );
 }

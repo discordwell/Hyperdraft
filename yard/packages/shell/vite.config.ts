@@ -16,6 +16,7 @@ import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
 import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
+import { yardFigures } from "./node/figures.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
@@ -49,9 +50,9 @@ async function iconInks(m: Manifest): Promise<IconInks & WaitingInks> {
  * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
  * in a browser has the waiting page alone, and that is the last thing its build says (a game's lead, 2026-12-23: it was
  * said half way, and two builds went up so). Not on the dev server, whose page is its source's.
- * `copies`: a painting's file in the page is its copy's (node/pictures.ts).
+ * `copies`: a painting's file in the page is its copy's (node/pictures.ts). `shows` is given the files of the pictures it draws, for what it weighs.
  */
-function titleFirst(m: Manifest, copies: Copies): Plugin {
+function titleFirst(m: Manifest, copies: Copies, shows: string[]): Plugin {
   return {
     name: "yard-title-first",
     apply: "build",
@@ -69,6 +70,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
           return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null));
         }
+        shows.push(...title.shows.flatMap((address) => urlOf(address)?.replace(/^\.\//, "") ?? []));
         return withEarlyTitle(html, title, urlOf);
       },
     },
@@ -104,10 +106,14 @@ delete process.env["VITE_YARD_COMMIT"];
 const EXAMPLES = [{ test: /[\\/]games[\\/][^\\/]+[\\/]examples[\\/]/, sideEffects: false }];
 
 const copies: Copies = new Map();
+const titleShows: string[] = [];
+
+/** A small picture is a file of its own too, asked for as it is shown: written into the script it came before the title (38 heads of foes, 80 KB of it). */
+const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? false : undefined);
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -123,5 +129,5 @@ export default defineConfig({
   preview: { port: 4318, strictPort: true },
   // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
   worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
-  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
+  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, assetsInlineLimit: ownFile, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });

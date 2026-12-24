@@ -256,9 +256,7 @@ export function FightPage(props: Props) {
   const many = Math.max(cards.length, m.view?.deals ?? 0);
   const row = on === null ? rowAt(many, w, f.lift === null && f.cage === undefined ? { piles: PILES, side: SIDE } : LIFT) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
   const k = on === null ? 1 : on.fit.k;
-  /** Over the landing a key hangs so far under the pointer, small; there its middle is, and that is what has to lie on the landing for the key to be played (BRIEF 5.148). */
-  const hangs = on === null ? { w: 96, h: 128, under: 24 } : { w: 46, h: 62, under: 24 }, low = hangs.under + hangs.h / 2;
-  const table: Rect = on === null ? { ...board, h: board.h - low } : { x: 0, y: PHONE_BAR, w, h: on.bed - PHONE_BAR - low };
+  const table: Rect = on === null ? board : { x: 0, y: PHONE_BAR, w, h: on.bed - PHONE_BAR };
   /** A push held over somebody who can't be pushed says why he can't. */
   const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
   const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
@@ -323,9 +321,8 @@ export function FightPage(props: Props) {
           const it = <Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: "var(--z-live)" }}>{it}</div>;
         }}
-        // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid; on a phone so small that it ends above what an end carries.
-        // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
-        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: hangs.w, h: hangs.h, above: -hangs.h - hangs.under }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: hangs.w, h: hangs.h, above: -hangs.h - hangs.under })}
+        // Held over the piano it is small, on a phone smaller still, and what comes of it is seen beside it.
+        heldOver={() => (on === null ? { w: 96, h: 128 } : { w: 46, h: 62 })}
         ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
       />
     </div>

@@ -2,7 +2,7 @@
 
 What a run of Mothlight can find, card by card, and the rules behind them. The words in the tables are the game's own.
 
-There are 93 cards to find: 44 common, 32 uncommon and 17 rare. Beside them stand the four starting cards, the Firefly that other cards make, six starting lanterns, 30 relics to find and seven from bosses. Each plan has a file of its own under `content/cards/`: the Wick is `glow.ts`, the Wall `guard.ts`, the Wings `wing.ts`, and the others carry their own names.
+There are 94 cards to find: 44 common, 33 uncommon and 17 rare. Beside them stand the four starting cards, the Firefly that other cards make, six starting lanterns, 30 relics to find and seven from bosses. Each plan has a file of its own under `content/cards/`: the Wick is `glow.ts`, the Wall `guard.ts`, the Wings `wing.ts`, and the others carry their own names.
 
 ## How the cards are worded
 
@@ -53,14 +53,16 @@ You hold one energy back. Landing on 1 pays in Flame, cards and damage, and some
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Lantern Spark** `pilot` | 1 | common | Deal 14 damage. With 1 energy left, gain 4 Flame. | Deal 14 damage. Gain 4 Flame for each time you came to 1 energy this turn. | Flame for landing on 1 |  | 2+ |
 | **Trim the Wick** `trim` | 1 | common | Gain 10 Block. With 1 energy left, draw 2 cards. | Gain 10 Block. With 1 or 2 energy left, draw 2 cards. | Cards for landing on 1 | the Wall |  |
+| **Moth to a Flame** `toflame` | 1 | common | Take all the Flame a foe has. Then deal 13 damage. | Take all the Flame every foe has. Then deal 13 damage to every foe. | Takes the Flame a foe has and strikes with it |  | small |
 | **Candle Stub** `stump` | 0 | common | With 0 energy left, gain 1. Counts as coming to 1 energy 2 more times. Burns. | Stays. With 0 energy left, gain 1. Counts as coming to 1 energy 2 more times. Burns. | Gets from 0 to 1, and sets off what waits for a catch |  | 2 |
+| **Leave a Light On** `leftlight` | 1 | common | Stays. Gain 10 Block. Win holding this, and each energy left is 2 Flame in your next fight. | Stays. Gain 10 Block. Win holding this: any energy left keeps your lantern lit, and each is 2 Flame in your next fight. | Block now, or held to the end as Flame for the next fight | the Wall | 1+, small |
 | **Marsh Wisp** `wisp` | 0 | common | Gain 1 energy. Put a Shadow on top of your draw pile. Burns. | Stays. Gain 1 energy. Put a Shadow on top of your draw pile. Burns. | Energy now, paid with an empty draw | the Ash, the Wings | 4 |
 | **Pilot Light** `pilotlight` (Power) | 1 | common | Gain 7 Block. Each time you come to 1 energy, deal 6 damage to every foe. | Gain 7 Block. Each time you come to 1 energy, deal 6 damage to every foe, 1 more for each Flame you have. | Makes you cross 1 more than once a turn |  | 2 |
-| **Shelter the Lamp** `cover` | 1 | common | Gain 11 Block. However you win this fight, your lantern stays lit. Burns. | Gain 11 Block. However you win this fight, your lantern gains a light. Burns. | Protects the streak for a card and an energy | the Wall | 1 |
 | **Strike a Match** `match` | 0 | common | Gain 2 Flame, or 6 while your lantern is dark. Burns. | Gain 2 Flame, or 6 Flame and 1 energy while your lantern is dark. Burns. | Flame once the streak is broken | the Wings | 1 |
 | **Spark Shower** `spark` | 1 | uncommon | Deal 11 damage, and again for each time you came to 1 energy this turn. | Deal 11 damage to every foe, and again for each time you came to 1 energy this turn. | Payoff: hits for catches |  | 2 |
 | **Pour the Oil** `pour` | 0 | uncommon | Spend all but 1 energy. For each, gain 3 Flame and 5 Block. Burns. | Spend all but 1 energy. For each, gain 3 Flame and 5 Block, and draw a card. Burns. | A whole turn turned into Flame |  | 3 |
 | **Burn Both Ends** `ends` | 0 | uncommon | Draw 2 cards. While your lantern is lit, put out a light and gain 1 energy. Burns. | Draw 3 cards. While your lantern is lit, put out a light and gain 1 energy. Burns. | A light for energy and cards | the Wings | 1, 14 |
+| **Look Over There** `lookthere` | 1 | uncommon | Give a foe 5 Flame. Until your next turn, foes hit whoever has the most Flame: you or one of them. Burns. | Give a foe 10 Flame. Until your next turn, foes hit whoever has the most Flame: you or one of them. Burns. | Foes hit one of their own |  | small |
 | **Night Watch** `vigil` (Power) | 1 | rare | Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 2 cards. | Gain 6 Block. End your turn with 1 energy: next turn, gain 2 energy and draw 2 cards. | One energy kept makes the next turn big | the Tide | small+ |
 | **Smoulder** `smoulder` (Power) | 0 | rare | 0 energy counts as 1, but not as you win. Each time you come to 0, put a Shadow on top of your draw pile. | 0 energy counts as 1, but not as you win. | Changes the one number everything reads |  | 2 |
 | **Everburning Lamp** `everlamp` (Power) | 2 | rare | Gain 3 Flame. The first time you come to 1 energy each turn, burn the top card of your draw pile for 1 energy. | Gain 3 Flame. Each time you come to 1 energy, burn the top card of your draw pile for 1 energy. | Burns the draw pile for energy | the Ash | 2, 5 |
@@ -117,7 +119,7 @@ A burned card is out of the fight, and it raises every card that counts what has
 | **St. Elmo's Fire** `elmo` | 1 | uncommon | Deal 10 damage. With 1 energy left, it burns. When this burns, deal 14 damage to every foe. Next turn, take it back. | Deal 10 damage. With 1 or 2 energy left, it burns. When this burns, deal 18 damage to every foe. Next turn, take it back. | Fuel that comes back each turn | the Tide | 5, 9 |
 | **Ash Moths** `ashmoths` | 1 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn up to 2 cards. For each, put 3 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
 | **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 12 damage to every foe, 5 more for each card burned this fight. | Burn up to 2 cards. Deal 12 damage to every foe, 5 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
-| **Burn the Boats** `boats` (Power) | 2 | rare | You have no energy. Your cards cost nothing, and all but Powers burn. When a card burns, deal 6 damage to every foe. | You have no energy. Your cards cost nothing, and all but Powers burn. When a card burns, deal 8 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
+| **Burn the Boats** `boats` (Power) | 2 | rare | You start each turn with no energy. Your cards cost nothing, and all but Powers burn. When a card burns, deal 6 damage to every foe. | You start each turn with no energy. Your cards cost nothing, and all but Powers burn. When a card burns, deal 8 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
 | **Beach Fire** `bonfire` | 0 | rare | Burn your hand. Draw as many cards and one more. Burns. | Burn your hand. Draw as many cards and one more. Gain 1 energy. Burns. | A second hand |  | 5 |
 
 ## The Brine
@@ -164,7 +166,6 @@ You give up part of this turn for a larger next one. What you have set stands in
 | **Undertow** `under` | 1 | common | Deal 14 damage, 10 more for each thing set for next turn. | Deal 14 damage, 10 more for each thing set for next turn. Next turn, deal it again. | Payoff: counts what is coming |  | 8 |
 | **Sandbar** `sandbar` | 1 | common | Gain 7 Block, 6 more for each thing set for next turn. Next turn, gain 5 Block. | Gain 7 Block, 9 more for each thing set for next turn. Next turn, gain 5 Block. | Block for what you have set | the Wall | 9 |
 | **Cold Current** `current` | 1 | common | Apply 7 Bleeding to every foe. Next turn, every foe bleeds at once. | Apply 7 Bleeding to every foe. Each of your next 2 turns, every foe bleeds at once. | Every foe bleeds once more | the Brine | 9, 13 |
-| **Deep Water** `low` | 1 | common | Deal 11 damage, 1 more for each card in your draw pile. Costs nothing while your draw pile is empty. | Deal 11 damage, 1 more for each card in your draw pile. While your draw pile is empty, costs nothing and hits twice. | Reads the size of the deck | the Ash, the Wings | 6, 11 |
 | **Open the Sluice** `sluice` | 0 | uncommon | Spend all your energy. Deal 16 damage to every foe for each energy spent. | Spend all your energy. Deal 16 damage to every foe for each energy spent. Next turn, deal it again. | Payoff: a turn of saved energy | the Wick | 3, 8+ |
 | **Moonrise** `tonight` | 1 | uncommon | Gain 6 Block. Next turn, gain 7 Flame. Burns. | Gain 6 Block. Each of your next 2 turns, gain 7 Flame. Burns. | Flame for a turn's wait | the Wick | 8+ |
 | **Comet Tail** `comet` | 1 | uncommon | Gain 9 Block. Next turn, deal 7 damage to every foe for each card you play this turn. Burns. | Stays. Gain 9 Block. Next turn, deal 7 damage to every foe for each card you play this turn. Burns. | This turn's plays strike next turn, once a fight | the Wings | 8 |
@@ -281,7 +282,7 @@ A fight can be won after your turn ends, by Bleeding or by a blow set for next t
 
 ### 1. Lights
 
-Used by Shelter the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper, Dark Lantern, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
+Used by the upgraded Leave a Light On, by Strike a Match, Burn Both Ends, White Flame, Lightkeeper, Dark Lantern, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 - The streak becomes a number in the fight that cards read, spend and add to. It starts as the run's streak.
 - The first light gives 2 Flame as a fight starts, and each after it 1 more. A light put out later does not take that Flame back.
@@ -289,13 +290,13 @@ Used by Shelter the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeep
 - When you win, the table below sets the lights for the next fight. Take the first row that applies. The North Star then lowers the number to 3.
 - Strike a Match and Porch Lamp read the lights at the moment they are used. Owl Feather reads the energy your turn ended on, lit or dark.
 - Reading Lamp upgrades every card that joins your deck while a light burns, from a reward, a shop or a choice on the road. The page shows the card upgraded before you take it.
-- A run with the Dark Lantern is not offered the cards and relics that would do nothing or cost nothing there. They are Shelter the Lamp, Lightkeeper, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
+- A run with the Dark Lantern is not offered the cards and relics that would do nothing or cost nothing there. They are Lightkeeper, Lamplighter's Fee, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 | How you win | Lights for the next fight |
 | --- | --- |
 | You hold the Dark Lantern | None |
-| Your energy counts as 1, or you played an upgraded Shelter the Lamp | One more than you have now |
-| You played Shelter the Lamp | As many as you have now |
+| Your energy counts as 1 | One more than you have now |
+| You hold an upgraded Leave a Light On and have energy left | As many as you have now |
 | You hold Lamplighter's Fee, have a light and have a button | As many as you have now, and you pay 1 button |
 | None of these | None |
 
@@ -355,7 +356,7 @@ Used by Everburning Lamp, Kindling, Moult, Paper Boat, Driftwood, Feed the Wick,
 
 ### 6. Costs that change
 
-Used by Burn the Boats, Deep Water, Groundswell, Hush, Slipstream and Porch Lamp, and by the upgraded Shellback, Mirror Bay, Daybreak and Sea Foam.
+Used by Burn the Boats, Groundswell, Hush, Slipstream and Porch Lamp, and by the upgraded Shellback, Mirror Bay, Daybreak and Sea Foam.
 
 - The card shows what it costs now, never less than 0.
 - "Costs nothing" means that you paid 0 for the card, whatever lowered it. Moth Dance and Weather Vane read what you paid.
@@ -408,10 +409,9 @@ Used by Twin Stars, Every Third Wave and Black Candle.
 
 ### 11. New counts
 
-Used by Ink Cloud, Deep Water, Dawn Chorus and Plimsoll Line, and by the upgraded Reef Knot, Razor Shells and Updraft.
+Used by Ink Cloud, Dawn Chorus and Plimsoll Line, and by the upgraded Reef Knot, Razor Shells and Updraft.
 
 - The other cards in your hand, for Ink Cloud.
-- The cards in your draw pile, for Deep Water.
 - The cards you drew this turn, the first five included, for Dawn Chorus, or the first four once it is upgraded. Each card is counted as it is drawn.
 - The cards in your deck as the fight starts, for Plimsoll Line. Cards made in the fight do not count.
 - The Bleeding on all foes together, for the upgraded Razor Shells.
@@ -455,6 +455,10 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 - The upgraded Kingfisher comes back to your hand.
 - Letters Home burns as it is played, so it pays the same played or burned by another card.
 - With Ground Lens, First Light needs no foe chosen.
+- Moth to a Flame takes the Flame before it strikes, so its own damage has it already. Afterwards the foe has none.
+- Leave a Light On counts the energy you win on, 2 Flame for each, while the card is in your hand. Two of them count as one. The page says at the lamps what would come along.
+- With Look Over There the foes choose as each of them strikes. With the same Flame on both sides they hit you. A ring on the water shows whom they would hit now.
+- Shelter the Lamp and Deep Water are found no more. A run that has one keeps it.
 - Glass Float reads the cards you played as your turn ends and pays as the next one starts. It adds no line to the list.
 - Star Chart's Soot joins the deck after the fight is won.
 

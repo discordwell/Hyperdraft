@@ -1,0 +1,185 @@
+{
+ "how": "Five pictures for one new boss, in this order: with the first two and the third he stands on the stage, the other two are his place and his end. `what` goes to the hand as it is; `keep_out` is for whoever judges the picture and is never sent; `shape_at_120px` is what must be told in black and white at 120 pixels high. The fight is in the game already with a dark cut-out of him built in code (yard/games/only-skating/client/skin/clock.ts), which has the measures: the face is 0.55 of the tower's height across, its middle at 0.68 of it, the niche from 0.07 to 0.34.",
+ "never": "For whoever judges a picture, never for the hand. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal; no round armoured shoulders, no walking gothic church. No writing, numbers, badge or emblem: the game writes the hour itself.",
+ "subjects": [
+  {
+   "key": "town-clock-hero",
+   "no": 1,
+   "name": "The Town Clock",
+   "id": "town_clock",
+   "also_ids": [],
+   "who": "A gate tower that strikes the hour for every trick she does, and takes the hour out of her.",
+   "what": "A clock tower built over the only way out of a walled town, standing by itself. It is of black stone gone blacker with chimney smoke, about three times as high as it is deep. Its foot is a plain worn step. Its shaft is square and narrow, as wide as a cart. Above the shaft it steps out on three rows of heavy stone brackets into a square head half as wide again as the shaft, flat topped, with five blunt stone teeth along the edge. The whole front of the head is one round clock face, so large that its iron rim touches both corners: pale ivory enamel, lit from behind like a full moon, crazed with fine cracks and stained brown at the rim, with twelve plain thick black strokes round it, those at the top, the bottom and the two sides longer. There is no hand on the face and nothing is written on it: at its middle is only a black iron boss as big as a cartwheel. Low in the shaft, under the face, is one arched niche as high as a man, open to the front, lit from inside by an oil lamp we do not see, warm orange, its back wall polished by the light, and it is empty but for one bronze bell the size of a bucket hung from its arch on the left. What a hand would remember: the step at its foot is hollowed by all the people who stood there and waited for it to strike. Materials: sooty ashlar with dull edges, rust running down from the rim, old enamel, one cold drainpipe. Its colour is black, and the face is the only light thing on it. The whole tower, from its step to its teeth. Seen from the front and a very little from its left, at the eye height of somebody standing in the square, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a black post with one full moon in its head, as wide as the head is, and a small lit door under it",
+   "where": "At three quarters of the stage's width, feet at about 69% of its height, looking over the square at Scuff, who stands at 16.5% of its width. It is the only one there.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": null,
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "beside_trooper": 2.1,
+   "met": null,
+   "movements": [
+    {
+     "name": "idle",
+     "ms": null,
+     "what": "nothing but the lamp's flicker: it was there before her and comes in from nowhere"
+    },
+    {
+     "name": "hour",
+     "ms": 260,
+     "what": "the hand goes on one stroke, a little past it and back, with each trick; past the top it goes on to the first stroke"
+    },
+    {
+     "name": "bell",
+     "ms": 950,
+     "what": "the iron man swings, his hammer is on the bell at 209, and what it costs her is with her at 640"
+    },
+    {
+     "name": "hit",
+     "ms": 300,
+     "what": "rocks on its foot"
+    },
+    {
+     "name": "defeat",
+     "ms": 1400,
+     "what": "its hand runs away round the face, it goes over to the right as one piece and lies there, its two knocks at 560 and 960, its face dark"
+    }
+   ],
+   "fights": [
+    "The Town Clock (Act 1's boss, in the runs that are dealt it)"
+   ],
+   "swap": null,
+   "for": "The finished picture of one figure; its sheets and its model are made after it.",
+   "keep_out": "No hand on the face, no numbers and no letters, no second face, no pointed gothic spire, no wings, no skull, no cogwheels to be seen, nobody in the niche. It is no cathedral and it does not walk.",
+   "loose": "The bell. The hand and the iron man are pictures of their own (2 and 3) and are set on it by the game."
+  },
+  {
+   "key": "town-clock-man-hero",
+   "no": 2,
+   "name": "The iron man",
+   "id": "town_clock",
+   "also_ids": [],
+   "who": "The clock's bell-striker, a man of iron plate who has had one thing to do for three hundred years.",
+   "what": "One of those iron men that stand in old town clocks and strike the bell, a little smaller than life. He is made of black iron sheet, riveted, over a frame, and is all one piece from the neck to the ground: a long plain buttoned coat like a bell itself, narrow at the shoulder and wide at the hem, with no feet to be seen under it. On his head is a flat wide-brimmed iron hat. Under the brim his face is a smooth plate with two shallow hollows for eyes and a straight groove for a mouth, worn almost flat by weather. Both his arms are held up to his right shoulder with a long-handled blacksmith's hammer in them, its square head up behind his hat, ready to come down to the left. He is not angry; he is late. What a hand would remember: the brass pin in his shoulder is bright from turning, and nothing else on him is. Materials: hammered iron sheet, rivet heads, rust in the folds, soot, one bright brass pin at the shoulder. His colour is black iron. The whole figure. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a handbell with a flat hat, and a hammer standing over it",
+   "where": "In the lit niche under the clock's face, a third of the tower's height, dark before the lamp.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": null,
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "beside_trooper": 0.55,
+   "met": null,
+   "movements": [
+    {
+     "name": "hour",
+     "ms": 260,
+     "what": "the later the hour the higher he holds the hammer: at one it hangs beside the bell, at eleven it is far back over his hat"
+    },
+    {
+     "name": "bell",
+     "ms": 950,
+     "what": "one blow to his left, on the bell at 209, and slowly back"
+    }
+   ],
+   "fights": [
+    "The Town Clock"
+   ],
+   "swap": null,
+   "for": "The finished picture of one figure; its model is made after it, with both arms and the hammer as one piece that turns at the shoulder pin.",
+   "keep_out": "No knight's helmet and no visor, no round shoulder plates, no sword, no wings, no emblem on him, no cogwheels on the outside.",
+   "loose": "Arms and hammer together, one piece, turning about the brass pin."
+  },
+  {
+   "key": "town-clock-hand",
+   "no": 3,
+   "name": "The clock's one hand",
+   "id": "town_clock",
+   "also_ids": [],
+   "who": "The hand that goes on an hour for each trick.",
+   "what": "One hour hand of a very large old tower clock, taken off its clock and lying by itself: a thick flat bar of black wrought iron, four times as long as it is wide, that opens near its far end into a broad blunt spade with a short point, and at its near end has a round disk three times as wide as the bar, flat, smooth and empty. The edges are hammered, a little uneven, with a fine line of light along them. Seen exactly from the front, flat, pointing straight up, filling the picture from its lower to its upper edge, on an even plain mid grey ground with no shadow. Nothing is written on it.",
+   "shape_at_120px": "a black spade on a thick stalk, standing on a coin",
+   "where": "On the clock's face, turning about the middle of its disk. The game writes the hour in the disk.",
+   "cut_out": true,
+   "hand": "trooper-hero",
+   "also_send": null,
+   "same_person_as": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "beside_trooper": null,
+   "met": null,
+   "movements": [],
+   "fights": [
+    "The Town Clock"
+   ],
+   "swap": null,
+   "for": "A cut-out laid on the model, and the drawing its own piece is made after.",
+   "keep_out": "No second hand, no number in the disk, no curls, no moon and sun."
+  },
+  {
+   "key": "town-clock-place",
+   "no": 4,
+   "name": "The square before the gate",
+   "id": "a1-clock",
+   "also_ids": [],
+   "who": "The way out of the town, with a clock in it.",
+   "what": "An empty square inside a town wall as the light goes, seen from the side like a stage. On the left, low and near, one long oak bar bound with iron lies over two blocks of stone: something to skate along. In the middle and on the right the town wall goes up out of the picture, black, with one arch in it as high as a church and an iron grille let down in the arch; behind the grille it is dark, with a low rose light far off. The place before the arch, at three quarters of the picture's width, is left free. A rose and plum sky behind broken roofs on the left, ash coming down slowly, wet cobbles that hold a little of the light. One torch in an iron basket on the wall. Nobody is there. Nothing is written on anything.",
+   "shape_at_120px": "a bar on the left, a high dark arch on the right, a rose sky between",
+   "where": "The fight's place: the game builds it after this picture, and the clock (picture 1) stands before the arch.",
+   "cut_out": false,
+   "hand": null,
+   "also_send": null,
+   "same_person_as": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "beside_trooper": null,
+   "met": null,
+   "movements": [],
+   "fights": [
+    "The Town Clock"
+   ],
+   "swap": null,
+   "for": "The look of the stage in this one fight: its light and its colours.",
+   "keep_out": "No people, no wagon, no chests of money, no signs, no clock."
+  },
+  {
+   "key": "town-clock-down",
+   "no": 5,
+   "name": "The clock is down",
+   "id": "a1-clock",
+   "also_ids": [],
+   "who": "She skates out over what kept the time.",
+   "what": "The same square a moment after. The black clock tower lies on its side across it, whole, from right to left, half through the broken iron grille, its head towards us. Its great round face is dark now, cracked across once, and the thick hand hangs straight down. A small woman of about twenty in a green parka and a wool cap, with a bag on her back, seen from behind and from the side, rides her skateboard along the tower's upper side as if it were a kerb, low, one hand back, towards the open arch and the pale morning over trenches and craters beyond it. Dust still stands in the air and takes the light. The iron man lies on the cobbles with his hammer still raised. Nobody else is there. Nothing is written on anything.",
+   "shape_at_120px": "a fallen post with a dark moon at its end, and a small figure riding along the top of it towards a bright arch",
+   "where": "The picture as the act is won, in the runs that met the clock.",
+   "cut_out": false,
+   "hand": null,
+   "also_send": "scuff-hero",
+   "same_person_as": "scuff",
+   "size": [
+    1536,
+    1024
+   ],
+   "beside_trooper": null,
+   "met": null,
+   "movements": [],
+   "fights": [
+    "The Town Clock"
+   ],
+   "swap": null,
+   "for": "The scene Through the Gate after this fight, in place of the one with nobody's boss in it.",
+   "keep_out": "No wagon, no colonel, no crowd, no blood, no numbers on the face."
+  }
+ ]
+}

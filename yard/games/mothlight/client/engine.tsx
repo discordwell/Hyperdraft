@@ -3,7 +3,6 @@ import type { Action, EnemyView, EventBlock, GameEvent, GameState, Observation, 
 import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
-import type { Stood as Stop } from "../../../packages/shell/src/session/stood.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
@@ -39,7 +38,7 @@ export type Paid = { readonly gold: number; readonly health: number };
  * of them. `burnt`: the cards it burned off the draw pile, so far (burnt.tsx). `flares`: how often each relic has gone
  * off, and `gust`: the last heavy blow, for the string of lights (string.tsx). `acted`: the foes who have had their turn (sign.ts).
  */
-export type Local = { /** Who still stood there as the run was lost: they stand on the last page too. */ readonly stood: Stood | null; readonly burnt: readonly number[]; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null; readonly acted: Acted };
+export type Local = { /** Who still stood there as the run was lost: they stand on the last page too. */ readonly stood: Stood | null; readonly burnt: readonly number[]; /** How many cards this step had no room for in the hand. */ readonly crowded: number; readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly scene: number; readonly locks: Locks; /** The last foe is down, and the fight is on its way out. */ readonly won: boolean; readonly played: PlayedCard | null; /** A fight comes in, or the foes have their turn: the hand is not dealt yet. */ readonly waits: boolean; /** What the last stop's answer gave and took. */ readonly got: string | null; /** The answer being told, before the chart comes. */ readonly deed: Deed | null; /** What of it has got where it goes, and has no event to say so. */ readonly landed: readonly PartKind[]; readonly comes: Comes | null; readonly flares: Flares; readonly gust: Gust | null; readonly acted: Acted };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
 
 /** Foes by their place in the fight and what they are. */
@@ -59,6 +58,7 @@ export type Model = {
   readonly paid: Paid | null;
   readonly fired: Fired | null;
   readonly burnt: readonly number[];
+  readonly crowded: number;
   readonly locks: Locks;
   readonly won: boolean;
   readonly played: PlayedCard | null;
@@ -98,23 +98,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 /**
- * What an action is called, on its own control and by Undo ("Back to turn 3: before Play Cocoon"): what a board asks for it
+ * What an action is called, on its own control and by Undo ("Back to turn 3: before you played Cocoon"): what a board asks for it
  * stands on the board, and what End turn brings on its sign.
  */
 function named(obs: MothObs, key: string): string {
   const spoken = spokenName(obs, key), choice = obs.road.choice, does = "hub" in obs.screen ? obs.screen.hub?.find((h) => (h.key as string) === key)?.name : undefined;
   if (does !== undefined) return choice !== null && does.startsWith(`${choice.name}: `) ? does.slice(choice.name.length + 2) : does;
   return key.startsWith("endTurn") ? "End turn" : key === "offDuty:study" ? "Practise" : spoken;
-}
-
-/** Where a moment of the way back stood: a turn, or the stop by the word the chart has for it. */
-export function stoodIn(obs: MothObs): Stop {
-  const { screen, road } = obs;
-  if (screen.view === "encounter") return { turn: screen.turn, fight: screen.case.name };
-  if (screen.view === "reward") return { stop: "the reward" };
-  if (screen.view === "fence") return { stop: "the shop" };
-  if (screen.view === "study" || obs.legal.some((l) => l.action.t === "offDuty")) return { stop: "the cove" };
-  return { stop: road.choice?.name ?? "the map" };
 }
 
 export const engine: Engine<Shape> = {

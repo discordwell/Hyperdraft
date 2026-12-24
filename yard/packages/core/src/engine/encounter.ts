@@ -648,10 +648,11 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  */
 export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid };
 
-/** The moves the one a slot stands for makes before his order, on this run's difficulty (content `EnemySlot.opensWith`, `hardAtIt`). */
+/** The moves the one a slot stands for makes before his order, on this run's difficulty (content `EnemySlot.opensWith`, `hardOpensWith`, `hardAtIt`). */
 export function opensWithOf(run: Pick<RunState, "difficulty">, slot: EnemySlot): Pick<Arrival, "opensWith"> {
   if (run.difficulty === "hard" && slot.hardAtIt !== undefined) return { opensWith: [slot.hardAtIt] };
-  return slot.opensWith === undefined ? {} : { opensWith: slot.opensWith };
+  const own = run.difficulty === "hard" && slot.hardOpensWith !== undefined ? slot.hardOpensWith : slot.opensWith;
+  return own === undefined || own.length === 0 ? {} : { opensWith: own };
 }
 
 /**

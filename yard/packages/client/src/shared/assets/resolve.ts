@@ -80,8 +80,8 @@ export const onLearnt = (fn: () => void): (() => void) => {
 };
 
 /** The rest of the page's tables has come (parts.ts PICTURES): what was made from the first of them is made again. */
-export function learn(rest: Tables): void {
-  add(KNOWN, rest);
+export function learn(rest: readonly Tables[]): void {
+  for (const t of rest) add(KNOWN, t);
   rows.clear();
   for (const r of buildCatalog(noir.content)) rows.set(r.key, r);
   status = carriedStatus() ?? status;

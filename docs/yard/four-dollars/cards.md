@@ -84,7 +84,7 @@ The number in brackets is the cost, where it moved. The upgrade raises what the 
 
 ## Eight that nobody took
 
-These were offered often and wanted never: each said what the card beside it said. Four of them (Theory, See Through Him, Jimmy, Called Shot) were "N damage, and again for each"; only Theory still is. Now each asks for another turn, or another deck.
+These were offered often and wanted never: each said what the card beside it said. Four of them (Hit Him with Everything, Anything Goes, Jimmy, Called Shot) were "N damage, and again for each"; only Hit Him with Everything still is. Now each asks for another turn, or another deck.
 
 | Card | It was | It is | Upgraded | Whose deck, and what it asks | Not like |
 |---|---|---|---|---|---|
@@ -93,7 +93,7 @@ These were offered often and wanted never: each said what the card beside it sai
 | Dig In | Gain Block equal to your Block. | Gain 4 Block, plus 8 for each Dig In you've played this case. | It goes on top of your draw pile. | A second copy, a thin deck and a long fight. The first is worse than Duck. | Duck, the same every time |
 | Closing In | Deal 5 damage, plus 5 for each filled step. | Deal 6 damage. Whenever a step fills, this comes back to your hand and costs nothing until you use it. | It hits all enemies. | Case workers: fill the steps one a turn, and it is a free blow each time. | Dig Up Dirt, which counts the steps once |
 | Method | Whenever you get a Hunch, gain 3 Grit. | The first time you spend each symbol, Fill 1. | And 1 Grit. | A deck with all five at the foot: a card that fits nothing still counts, once for each symbol, so it asks for the pitch you would not have made. | Double Entry, which wants pairs |
-| See Through Him | Apply 1 Exposed for each different symbol among the other cards in your hand. | Every symbol in your hand is wild this turn. | Your spend limit is 1 higher this turn. | Cards with three symbols: they fit whatever the case asks, and the Hunch is the price. | Deduce, which hands you the Hunch |
+| Anything Goes | Apply 1 Exposed for each different symbol among the other cards in your hand. | Every symbol in your hand is wild this turn. | Your spend limit is 1 higher this turn. | Cards with three symbols: they fit whatever the case asks, and the Hunch is the price. | Deduce, which hands you the Hunch |
 | Jimmy | Deal 3 damage twice, and again for each Paired card in your hand. | The cards you spent last turn come back to your hand, Paired. Your spend limit is 1 higher this turn. Once a turn. | They cost nothing until you use them. | Paired decks: pitch today what you want to play tomorrow. | Pass the Hat, which counts pairs |
 | Called Shot | Scry 2. Deal 3 damage once for each card in your window. | Next turn, deal 18 damage. | Each of your next 2 turns. | Whoever can wait. What you put on him meanwhile counts, and if he is gone it finds the man with the most health. | The Hard Way, which hits now and leaves you open |
 
@@ -106,7 +106,7 @@ These were offered often and wanted never: each said what the card beside it sai
 | Dig In | 2 of 24 | 20 of 48 |
 | Closing In | 1 of 24 | 20 of 39 |
 | Method | 0 of 14 | 11 of 32 |
-| See Through Him | 10 of 56 | 20 of 93 |
+| Anything Goes | 10 of 56 | 20 of 93 |
 | Jimmy, before he raised the spend limit | 7 of 57 | 21 of 108 |
 | Called Shot | 5 of 71 | 43 of 93 |
 

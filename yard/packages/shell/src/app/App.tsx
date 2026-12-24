@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { introScreens, lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
-import type { BoxResult, Form } from "../layout/screens.ts";
+import type { BoxResult, Fills, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
@@ -23,7 +23,7 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchSettling, wouldTake } from "../ui/settle.ts";
+import { Settling, clickSettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
@@ -81,7 +81,7 @@ tips.setWiki((page) => wiki.open(page));
  * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
  * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[], fills: boolean, bleeds: boolean): BoxResult {
+function useBox(forms: readonly Form[], fills: Fills, bleeds: boolean): BoxResult {
   const v = useViewport();
   return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
 }
@@ -516,7 +516,8 @@ export function App() {
   const snap = useSnap();
   const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true, store.game.bleeds === true);
+  const fills = store.game.fillsWindow === true;
+  const fit = useBox(store.game.forms ?? DESK_ONLY, snap.shell.screen === "game" ? fills : (store.game.titleFills ?? fills), store.game.bleeds === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   const bleeds = store.game.stage.bleeds === true;
@@ -559,6 +560,7 @@ export function App() {
   const settles = store.game.settleMs, settleMs = typeof settles === "object" ? settles[f?.form ?? "desk"] : settles;
   const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
   useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
+  useEffect(() => (settling === null ? undefined : watchKeys(window, () => (wiki.isOpen() ? "wiki" : store.getSnapshot().shell.drawer), settling)), [settling, store]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
   const heldFocus = useRef<HTMLElement | null>(null);

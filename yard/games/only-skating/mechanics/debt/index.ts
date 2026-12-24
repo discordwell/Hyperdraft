@@ -1,7 +1,7 @@
 // The debt, the risk module (docs/yard/only-skating/mechanic/synthesis.md 9.2), as the engine reaches it, wired to the
 // unit files that build each member. The T4 architect wrote this member map (round 4, 2026-12-20); the integrator
 // changes it. Every member runs under the engine's L62 comparison of the line's state (promise 27). No `endTurn` (a risk
-// module has none) and an empty `scales`: no card the debt fires grows with a count (Owe It and Pay Them Back are the
+// module has none) and an empty `scales`: no card the debt fires grows with a count (Count Your Blessings and Pay Them Back are the
 // line's readers).
 
 import type { Mechanic } from "../../../../packages/core/src/index.ts";

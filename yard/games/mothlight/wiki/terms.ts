@@ -94,7 +94,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   burn: makes(T.burn), burnUpTo: makes(T.burn), burnHand: makes(T.burn), burnTop: makes(T.burn),
   firefly: makes(T.firefly), brighter: reads(T.firefly), shadow: makes(T.shadow),
   cover: makes(T.light), putOut: reads(T.light),
-  drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
+  drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), decoy: reads(T.flame), calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
   // Drift Net gives what you had, so neither names a way of its own to come by one.
   giveAll: makes(T.mark, ...MARKS), spread: [...makes(T.mark), ...passes],
@@ -129,6 +129,7 @@ function saysOf(value: unknown): RoleOf[] {
     if (typeof v !== "object" || v === null) return;
     const o = v as Data;
     if (o["op"] === "gainEnergy" || o["mod"] === "energyPerTurn" || o["mod"] === "energyCarry") out.push(...makes(T.energy));
+    if (o["op"] === "takeGrit") out.push({ term: T.flame, role: "makes", on: "you", way: "puts" }, ...reads(T.flame));
     if (o["op"] === "changeIntent" && o["to"] === "hesitate") out.push(...makes(T.hesitate));
     if (o["op"] === "delay") out.push(...makes(T.later));
     if (o["op"] === "applyStatus" && (MARKS as readonly unknown[]).includes(o["status"])) out.push(...makes(T.mark));
@@ -157,7 +158,9 @@ function ofCard(def: CardDef, tier: number): RoleOf[] {
   const side = (def.mech?.[WICK] as unknown as CardData | undefined)?.sides[tier > 0 ? 1 : 0];
   // What it does when it burns, and what brings its cost down.
   const own = side === undefined ? [] : [...coreRoles(side.whenBurns ?? [], game, "you", T.block), ...saysOf([side.whenBurns ?? [], side.less ?? []]), ...(side.whenBurns === undefined ? [] : reads(T.burn)), ...(side.less === undefined ? [] : makes(T.free))];
-  return [...keywords, ...own, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
+  // Held as the fight is won (kinds.ts `Held`).
+  const held: RoleOf[] = side?.held === undefined ? [] : [{ term: T.flame, role: "makes", on: "you", way: "puts" }, ...reads(T.energy), ...(side.held.keeps ? makes(T.light) : [])];
+  return [...keywords, ...own, ...held, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
 }
 
 /** What of the game makes and reads a term, beside core's own statuses (packages/wiki/src/roles.ts). */
@@ -352,7 +355,7 @@ export const terms: GameTerms = {
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
         `Win at a beacon with exactly 1 energy left and gain ${WICK_TUNING.beacon} max health for each light, the new one too. Then all but one go out.`,
-        `${card("cover")} keeps it lit after any win.`,
+        `Win with an upgraded ${card("leftlight")} in your hand, and any energy but none keeps it lit.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${buttons(n)}.`),
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit, but in a fight the dark costs you nothing.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
@@ -374,8 +377,7 @@ export const terms: GameTerms = {
         "A card can put lights out in the middle of a fight. The Flame they gave you stays, but the lights are gone after the fight too, and heal nothing.",
         `When you win, the first of these that holds sets the lights of the next fight.`,
         ...each(RELICS.neverLit, (it) => `You hold the ${it}: none.`),
-        `You have exactly 1 energy left, or you played an upgraded ${card("cover")}: one more than you have now.`,
-        `You played ${card("cover")}: as many as you have now.`,
+        `You have exactly 1 energy left, or any energy at all and an upgraded ${card("leftlight")} in your hand: one more than you have now.`,
         ...each(RELICS.fee, (it, n) => `You hold ${it}, your lantern is lit and you have ${buttons(n)}: as many as you have now, for ${buttons(n)}.`),
         "None of these: none.",
         ...each(RELICS.stone, (it, n) => `Resting with a ${it} adds ${n}.`),
@@ -412,7 +414,7 @@ export const terms: GameTerms = {
         "You can't play it with 1 energy or less.",
         "Your energy has become 1, so you have come to 1 energy, once.",
         "The card itself costs nothing.",
-        "If it happens twice, you spend once and both times count it.",
+        "If it happens twice, the second time has nothing left to spend, and gives nothing for it.",
       ],
       rules: ["wick.spark"],
       glyph: "energy",
@@ -712,8 +714,9 @@ export const terms: GameTerms = {
       name: "played this turn",
       kind: "term",
       forms: ["(?<=cards? )you (?:play|played)(?: (?:this|each|in a) turn)?", "other cards this turn", "first card (?:this|each) turn", "played this turn"],
-      short: "The cards you have played since your turn started. The one you are playing doesn't count itself.",
+      short: "The cards you have played since your turn started.",
       page: [
+        `The one you are playing doesn't count itself, unless it says so. ${card("comet")} does: it counts every card of the turn, those after it too.`,
         "It counts every card, Powers and Fireflies too. A card that happens twice counts once.",
         "It starts from 0 each turn.",
         "“The fifth card”, “every third card” and “your first card” count the one you are playing.",
@@ -758,7 +761,7 @@ export const terms: GameTerms = {
         "Until then it is a line in the Next turn list. A card adds one line, even if the line does two things, and each line is one thing set for next turn.",
         "The lines happen in the order you set them.",
         `Energy comes on top of the ${eco.energy} you get, and cards on top of the ${DRAW} you draw. Block comes after your old Block has cleared.`,
-        "The number is fixed as you set it. Your Flame and the marks on a foe are read as the blow lands.",
+        `The number is fixed as you set it, and only ${card("comet")}'s grows with the cards you play after it. Your Flame and the marks on a foe are read as the blow lands.`,
         "A blow set for one foe goes to the foe with the most health if that one has fallen.",
         "“Each of your next 2 turns” is one line that comes back once.",
         "If the fight ends first, it is lost.",

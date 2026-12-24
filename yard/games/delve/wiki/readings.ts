@@ -3,6 +3,8 @@
 // written from the words and the state of the fight, and calls nothing of the rule's. A sentence whose words change has
 // no reading until it is read again here.
 
+import type { CardId } from "../../../packages/core/src/index.ts";
+import { cardId } from "../../../packages/core/src/index.ts";
 import type { ReadAt, Readings } from "../../../packages/wiki/src/own.ts";
 import type { CourseState, FoeState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -19,4 +21,9 @@ export const READINGS: Readings = {
   "It Gets Up after a turn in which something held its foot.": (at) => foeAt(at).down === true,
   // The noise of one Work alone is in no state but the foe's own record of it.
   "He Jabs after a Work with noise in it, and while two King's Miners stand.": (at) => Number(foeAt(at).own?.["noise"]) > 0 || at.enc.enemies.filter((e) => e.enemy === "delve_household").length >= 2,
+  // Its ore is the fight's own seam.
+  "With no ore left in it, it only snaps shut.": (at) => courseAt(at).seam.ore === 0,
 };
+
+/** Ten of a card that digs deep: the check's strong deck, for The Geode dug empty in one Work (packages/wiki/src/own.ts). */
+export const STRONG_DECK: readonly CardId[] = Array.from({ length: 10 }, () => cardId("delve_auger"));

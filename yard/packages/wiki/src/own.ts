@@ -64,8 +64,10 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
  * traits and its own rules stand whatever the place.
  *
  * `signs`: the pictures the fight's page shows for what the part tells, in their order, over its sentences.
+ *
+ * `painted`: paintings under its sentences, by art key, each with its caption.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[] };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[]; readonly painted?: readonly { readonly art: string; readonly says: string }[] };
 /** One picture of a game's page with its number and what it says: `glyphs`, names of the client's glyph set. */
 export type OwnSign = { readonly glyphs: readonly string[]; readonly n: string; readonly says: string };
 
@@ -88,6 +90,9 @@ export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; rea
  * turn (Delve!'s King's Miner, whose pick strikes in her Work), so its own turn does nothing more.
  */
 export type Readings = Readonly<Record<string, (at: ReadAt) => boolean | "made">>;
+
+/** What things were called before their names of today, by their ids: a card's, a relic's, a glossary entry's (`TermFacts.id`). */
+export type Was = { readonly [K in "cards" | "relics" | "terms"]?: Readonly<Record<string, string>> };
 
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
@@ -117,6 +122,8 @@ export type WikiOwn = {
    * delve's LN672: "Delve!"). Absent: in capitals, as the display face sets every other game's.
    */
   readonly titleAsWritten?: boolean;
+  /** The old names the search still finds, each answered with the new one ("Shim: now Step Up"); no page has them (2026-12-24). */
+  readonly was?: Was;
   /**
    * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
@@ -139,6 +146,8 @@ export type WikiOwn = {
    * strike for 4). Null: one that none of its fights sends has no page. Absent: the kit's, from the foe's role and its moves.
    */
   readonly foe?: (enemyId: string) => OwnFoe | null;
+  /** Cards that nothing gives any more and only a saved run still holds: no page has them (its entries leave them out by `without`). */
+  readonly gone?: readonly string[];
   /**
    * A foe's health where the game's own module sets it and its definition does not have it: in one fight, or on its own
    * page where `caseId` is null. Absent or null: the kit's, from the definition. Regression (2026-12-23, Only Skating): the

@@ -5781,3 +5781,30 @@ Of HOLD FAST's events:
   says its date.
 - Name and picture of a card, a relic and a status point at what it does, for somebody who does
   not know the trade it comes from. Last Train's Sand the Rails is Release the Brakes.
+
+### 5.148 What is picked up shows every place that takes it (2026-12-24)
+
+> I'm having trouble positioning the enemy ships so that they catch shots properly!
+
+> what I mean is that we should show highlights of the acceptable positions
+
+- Said of HOLD FAST. The reason holds in every game in which something is carried: the moment a
+  thing is picked up, every place that takes it is marked, and each of them looks different where
+  it matters there (a shot comes down, a foe hits, something is doubled). A place that would refuse
+  it is not marked.
+- The thing lies down in the place it is over before it is let go, with the numbers that would be
+  true then. Where it is put is decided by its own middle, never by the spot at which it was taken.
+- It can be taken by any part of it that is drawn.
+
+### 5.149 Request 21: caught monsters that work in your factory (2026-12-24)
+
+> I'd like a roguelike deckbuilder based around "[monster] automation" [...]
+
+> cowtrain is rapidly growing on me; it's one of my favorites overall. I like the idea of build-your-own automation system so I'd like another take on that, with [bright creature-collector] style aesthetics and [...] humor?
+
+- Working name Monster Works (`monster-works`), branch `works/main`. It is made on his Mac, by
+  workflows, not on a rented machine: his wish.
+- What he named are two feelings, bright creatures one collects and dry jokes about putting them on
+  a production line. Nothing of any other game goes into it; every creature is its own.
+- Another take on building a machine, not Last Train's: four small fights around four ideas first,
+  then he says which one is the heart.

@@ -76,7 +76,7 @@ Everything else stands as round 4 left it.
 - **The run page is a map of the place (B5.27-run-page).** The act's place drawn across the zine's double page, dark
   and worn: her pen line behind her, the ways open dotted, a way shut scribbled over, a lifted spot a square hole on a
   chain, each stop by its kind, the boss drawn big at the far edge. The key names every mark and party face it draws.
-- **One symbol for each kind of trick (LN617).** Flip is a halfpipe, spin an arrow going round, grind a rail, Hands an
+- **One symbol for each kind of trick (LN617).** Flip is a board going over, spin an arrow going round, grind a rail, Hands an
   open hand: one drawing and one ink each (pale blue, pale gold, amber, pale olive), the same on a card, in the line's
   read-out, beside a spot's name and on a skate spot of the run page. No kind wears the gods' violet or Scuff's
   verdigris.
@@ -216,7 +216,7 @@ One rig a figure, posed, so a figure is the same in every picture of it. A troop
 | **The Levy** | `trooper`, `sergeant`, `front_trooper`, `deep_trooper` | Tired young faces under mismatched dented helmets, long mud-heavy greatcoats in grey olive drab, empty sacks | Long bolt rifles with bayonets fixed, a power cell clamped on and a small lit sight |
 | **The Unbending** | `knight`, `knight_captain`, `oathless` | Giants in scarred, blackened gothic plate, 1.70 of a trooper's height and more than twice his width, a smooth bell helm with one slit lit cold, a torn bone tabard, armoured cables at the joints and neck, pistons at the elbows | A bell-headed war hammer as long as a man |
 | **The Attendants** | `attendant`, `crater_attendant`, `deep_attendant` | Tall skeletons of dark, ancient metal in long charcoal museum guards' coats, cold white points for eyes, a lit core in the chest | A tall staff ending in a long blade with a core lit cold white, a conduit up the staff |
-| **Lord Alabaster** | `lord` | The same dark metal, taller and thinner, in an alabaster-white frock coat, white gloves, a lens on a chain | Nothing: no staff |
+| **Lord Alabaster** | `lord` | A very tall, stooped old man, white and smooth as porcelain, bald, in a wide pleated ruff and a long white coat, the end of a pale blue satin train over one arm | A long thin rod with a little carved white hand at its tip |
 | **The Greedyguts** | `brute`, `cook` | Huge, hunched and green, a heavy jaw with tusks, scrap armour, a stained bib | A cleaver the size of a door, a meat hook on a chain |
 | **A Bailiff** | `bailiff` | Horned, hooved and tailed, a long dark coat, bruised violet-grey skin | Two long hooked blades edged in the gods' violet, the sign of the god owed cut into the flat of one |
 | **The Pay Wagon** | `pay_wagon` | A strongbox on tracks with a cannon on top and the gods' crack across its armour | Its cannon |
@@ -326,7 +326,7 @@ read what is on the screen.
   eight a run can hold (LN612). A page that is no fight (the run page, the home, a Rest) carries the same bar, with
   where she is in the spot's place (`RunState`, `runs` in `client/skin/ui.ts`).
 - **One symbol and one ink for each kind of trick (LN617),** the same everywhere the kind is shown: **flip** a
-  halfpipe in pale blue, **spin** an arrow going round in pale gold, **grind** a rail on two posts in amber, **Hands**
+  board going over in pale blue, **spin** an arrow going round in pale gold, **grind** a rail on two posts in amber, **Hands**
   an open hand in pale olive. A trick of no kind carries none.
 - **The four dark gods (LN624).** Spin is the Carver's, the god of slaughter; grind the Scab's, the god of rot; flip
   the Kick's, the god of excess; Hands the Catch's, the god of schemes (`godNames`; the bible's `gods` holds the
@@ -557,7 +557,7 @@ the row's `instead` (or an owner's row) gives to the trope; "Leaves off" is the 
 | xenos-13 | "a hunched green-skinned brute with a huge fanged jaw, small red eyes, long arms, ramshackle scrap weapons and armour, clan colours and crude glyphs; WWI German helmets and stick grenades in the first models; Cockney speech" | The Greedyguts: hunched, a heavy jaw with tusks, long arms, a brutish frame ("fangs and tusks, long arms, a heavy jaw, a brutish frame", the trope's); green, as the owner's rows name the brutes (LN269); plain scrap iron strapped on, a butcher's cleaver and a meat hook, for his want (LN260) | Red eyes (his are small and pale), clan colours and glyphs (no paint, mark or coloured strip anywhere on him), the helmets and grenades; Cockney is the words' to leave off |
 | xenos-29 | "skeleton-like androids with Egyptian-styled heads, glyphs and the ankh-like Ankh of the Triarch, in pyramidal tomb complexes with Monoliths and viridian gauss beams" | The Attendants: metal skeletons ("the metal skeleton (The Terminator) ... are older works' cues") of dark ancient metal in museum guards' coats, cold white eye points and blade cores | Egyptian heads, glyphs, the ankh, pyramids, monoliths, any green light |
 | xenos-66 | "a chrome-plated metal skeleton under human skin, drawn by Cameron and built by Stan Winston's team" | A metal skeleton ("metal dead are an older image") | Chrome, skin over the frame, that film's skull and frame |
-| xenos-22, LN270 | "a richly adorned skeletal metal overlord of the Necrons, carrying a staff (the Empathic Obliterator)" | Lord Alabaster: a collector of the game's own, a plain metal skeleton in a white frock coat, one lens on a chain, white gloves | Every adornment, and any staff: nothing in his hand |
+| xenos-22, LN270 | "a richly adorned skeletal metal overlord of the Necrons, carrying a staff (the Empathic Obliterator)" | Lord Alabaster: a collector of the game's own, a stooped, porcelain-white old man in a ruff, with a satin train over one arm | The metal, the skeleton, every adornment and the staff: his rod ends in a little carved hand |
 | chaos-27 | "eight arrows from one centre" | Nothing: the gods are a crack of black edged violet, and each god's mark is its kind's own symbol cut as that crack ("a sign of the game's own for its dark gods"); the four signs in the Last Park's corners are those four marks | Eight arrows, and any sign of that setting's gods |
 | chaos-60 | "an eight-pointed star of arrows from a centre, in the gods' colours" | Nothing | The star and the gods' colours |
 | chaos-61 | "a skull-like figure-eight rune in brass on red; the other gods' runes" | Four marks of the game's own ("marks of the game's own"): spin's arrow, grind's rail, flip's halfpipe and Hands's open hand, each black edged violet with a crack through it | Every rune, any skull, brass on red |
@@ -582,7 +582,7 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 
 | The look's symbol | The client's glyph | What it is |
 |---|---|---|
-| `flip` | `flip` | Flip: a halfpipe, pale blue (the client's is a board under an arc) |
+| `flip` | `flip` | Flip: a board wheels up under an arrow going over, pale blue |
 | `spin` | `spin` | Spin: an arrow going round, pale gold |
 | `grind` | `grind` | Grind: a rail on two posts, amber (the client's `rail` is a spot's shape) |
 | `hands` | `hands` | Hands: an open hand, pale olive (the art pose is `grab`) |
@@ -594,11 +594,11 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 | `shield` | `guard` | Block, on a plate and in an intent (the client's `armour`) |
 | `sack` | `hit_coin` | A hit that takes coin |
 | `jaw` | `mend` | A bite that eats: what he gets back by it |
-| `polish` | `seized` | The floor polished: a trick of hers taken |
-| `rope` | `roped` | Roped off |
+| `polish` | `seized` | A padlock: a trick of hers taken if she rides, with `ride` behind it. A card somebody keeps until he falls is `kept`, a card in a fist |
+| `rope` | `roped` | Grinds roped off: a rope wound round a rail. Whom no landing reaches is `unreached`, a man behind a wall |
 | `heave` | `heave` | The floor heaves |
 | `heart` | `health` | Health |
-| `coin` | `gold` | Coin |
+| `coin` | `gold` | Coin: two coins, one behind the other |
 | `cards` | `deck` | The deck and the piles |
 | `parts` | `relic` | Board parts |
 
@@ -678,7 +678,7 @@ skin (`client/skin.tsx` `FIGURE_INKS`): a dark silhouette with a thin rose rim a
 | `card/<id>`, 55 of the 60 cards (all but `fifty_fifty`, `five_forty`, `kickflip`, `melon`, `ollie`) | Its kind's sign on the card's dark (a plain card's shield or mark), the same sign the bar, the map and the line draw (LN617); the card face draws no picture for it (`client/art.tsx` `look.cardArt`). T7 r6: the screen kept the sign, since a small drawn Scuff read less well than the one sign a kind |
 | `relic/<id>`, the 14 board parts | The part, on the dark |
 | `panel/intro_zine` | The intro's second picture: Wheels's shop by its one lamp, the zine open on the pool with 720 in chalk |
-| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, the four gods' blots in their kinds' signs, each with DON'T and its god's name |
+| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, and under it one long black hand held out of the dark with DON'T over it |
 | Every other story picture (`panel/<id>`, `scene/<id>`) with no final | The act's place, Scuff in it |
 | `map/act1` to `map/act4` | The zine's soot-dark double page, water-stained and burnt at its edges, the act's skyline dim along its top; the stops slate discs in steel rings, the key a dark band (`client/grid.tsx`) |
 
@@ -751,7 +751,7 @@ these lines say what must not drift.
 - **One of the Unbending**: scarred blackened iron plate with a bone-coloured tabard, a smooth bell helm with one slit, a bell-headed war hammer.
 - **A brute of the Greedyguts**: dull green skin, a heavy jaw with two tusks, scrap iron, a stained bib, a chipped cleaver and a meat hook on a chain.
 - **An Attendant**: dark ancient metal, almost black, a long charcoal slate coat, two cold white points for eyes, a tall staff ending in a long blade lit cold white at its core.
-- **Lord Alabaster**: dark ancient metal, an alabaster-white frock coat, white gloves, a small lens on a chain.
+- **Lord Alabaster**: porcelain white, a white ruff and coat, a pale blue satin train, a thin rod with a small carved white hand.
 
 ## Pose words
 

@@ -17,7 +17,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vC = color; vKind = floor(aMat.x*8.0 + 0.5); if(vKind > 6.5 && vKind < 7.5) vNow.z = abs(n.x); /* how deep in an engine: 1 is its ground */ vec4 worldPosition = modelMatrix*l; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
-  fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform vec2 uEnd; uniform vec3 uBreak; uniform vec4 uBay[6]; uniform float uRun, uHush, uDark; uniform vec2 uEng[8]; ${LIT_F}${GREAT}${FLAT}
+  fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform vec2 uEnd; uniform vec3 uBreak; uniform vec4 uBay[6]; uniform float uRun, uHush, uDark, uCold; uniform vec2 uEng[8]; ${LIT_F}${GREAT}${FLAT}
     float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
     ${SCARS}
     /** which piece of plate this is, when it breaks: pieces with straight sides, each with a number of its own */
@@ -26,7 +26,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(lies), 0.0, 1.0), over = step(abs(floor(vL.x/24.5)*24.5 + 12.0 - uEnd.x), uEnd.y); vec3 line = mix(uLine, c*0.8, over); // a ship that is lost has no bright edge any more
       float row = clamp(floor((133.0 - vL.x)/98.0), 0.0, 2.0), along = abs(vL.x - 84.0 + 98.0*row), out1 = max(along - 22.0, 24.0 - abs(vL.z)); vec4 bay = uBay[int(row) + (vL.z > 0.0 ? 3 : 0)]; bool black = bay.x > 0.5; // the bay that is nearest, and how far out of it this lies
       if(k > 2.5 && k < 3.5) c = mix(c*0.3, c.g - c.b > 0.4 ? ${vec(INK.haul)} : ${vec(INK.lamp)} /* that of a freighter and of a foundry is the one yellow there is */, step(0.5, well)*(black ? 0.0 : 1.0)); // the lamps of an open bay
-      else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 || black ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 + 9.0*bay.w ? 0.40 + 0.24*bay.w : 0.20*bay.w); } // its floor, and as far as their light goes on it
+      else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0), open = uCold > 0.5 ? 1.0 - clamp(bay.w, 0.0, 1.0) : 1.0; c = well < 0.5 || black ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, open * (in1 < 8.0 + 9.0*bay.w ? 0.40 + 0.24*bay.w : 0.20*bay.w)); } // a cold bay gives no light until its lid has moved away
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, line, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
       else if(k > 7.5) c = line*(well < 0.5 && vNow.w < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies

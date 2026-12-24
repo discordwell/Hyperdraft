@@ -5,7 +5,7 @@
 export const HULL = { hard: 12, regular: 24 }
 /** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
 export const PLACES = 6
-export const REGULAR = { mended: 2, crew: 1 }
+export const REGULAR = { mended: 2, crew: 1, mends: 1 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
@@ -47,9 +47,10 @@ export const TAKEN = { steel: 1 }
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".)
  *  (The crew mended 4, and a captain takes 3 on the way: every match began whole, no hit was ever carried on, and Cover was empty. The lead, 2026-12-23.) */
 export const CAPTAIN = { steel: 3, crew: 0.5, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
-/** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+/** The captain at the end of an act: the gap is open, whoever comes up through it mends so much of what she lacks, and so no crew stays. Of the three cards the rarest of his deck come first. He holds out so many `parts`, and she takes one or none: his own, and others she has not, drawn anew in every run.
+ *  (It mended all of it: 3.1 hull behind act 1 and 2.3 behind act 2, more than anything else on the way but his crews, and no wound ever came over from one act into the next. Act 2 ended none of forty Hard runs, and 24 were won. The count of `players`, 24 December 2026.)
  *  (His own stood alone there and was taken 61 times of 61, so that every run that saw act 3 had the same two. The lead, 2026-12-23: "he holds out THREE parts and she takes one".) */
-export const END = { steel: 5, mends: 1 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
+export const END = { steel: 5, mends: 0.5 /* of what is missing */, parts: 3, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */
@@ -61,12 +62,15 @@ export const REFUSED = 2
  *  (It cost nothing and was taken 86 times of 100 where it lay beside another stop. The lead, 2026-12-23: "give a wreck a price one weighs", "about half is right". The first number is what to turn. Sixty Hard runs of the test sailor: at 2 it steers for a wreck beside another stop 42 times of 100 when it builds a plan, at 1 53 times, at 3 17 times; at 2 it leaves one thing of three there.) */
 export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }, refitted: 1, steel: 3, looks: [2, 2, 3] }
 /** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its steel, and it is out of the deck, whether she is hurt or not.
- *  (It gave what hull the ship has, more than mending did, and so the poorest ship was always the answer, and an answer that is always right is none. The lead, 2026-12-23: mending gives 3 and a ship 2, "so one mends when one is hurt and breaks up when a card is in the way, and neither does the other's work". For who wins it hardly matters.) */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
+ *  (It gave what hull the ship has, more than mending did, and so the poorest ship was always the answer, and an answer that is always right is none. The lead, 2026-12-23: mending gives 3 and a ship 2, "so one mends when one is hurt and breaks up when a card is in the way, and neither does the other's work". For who wins it hardly matters.)
+ *  `times`: so often in one Cover. (Both hours went into mending, and in act 2 she mended 10.1 hull and lost 9.6: she stood whole before every captain, and no hit was carried on. Forty Hard runs of `players`, 24 December 2026. So the other hour is for something else.) */
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 3, times: 1 }, strip: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
 /** The foundry: bought, for steel. `parts` of them, and one card of each kind, refitted, by these odds (the lead, 2026-12-23: "the foundry shows, beside the parts, three cards for steel, one of each kind"). `plates`: so much hull for so much, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
  *  (A run comes to one or two foundries and earns about 60 steel. When a part cost 6 and 9 it could buy all three every time and had 33 left at the end: nothing was a choice. A small part is cheap again for act 1, where bays are free and 4 to 8 steel are in hand; from act 2 on all six are mostly full and it only changes places.) */
 export const YARD = { parts: 3, price: { small: 6, great: 13 }, cards: { odds: { plain: 2, seldom: 3, old: 1 }, refitted: 1, price: { plain: 6, seldom: 7, old: 10 } }, plates: { price: 1, hull: 1 }, rebuild: 4, strike: 4, more: 1, dearer: 1 }
 
+/** What each kind of stop is called. */
+export const STOPS = { fight: 'Fight', captain: 'Captain', signal: 'Signal', wreck: 'Wreck', quiet: 'Cover', yard: 'Foundry' }
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
 export const NEXT = { tailed: 'one more of them, already behind her' }
 

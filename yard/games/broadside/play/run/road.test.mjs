@@ -177,6 +177,7 @@ test('in quiet water a card is refitted, hull is mended, a jam is cleared, and t
   const D = road(standIn({ ...toys[0].rules, ROAD: { ...toys[0].rules.ROAD, refitted: { [full.DECKS.first?.[0] ?? Object.values(full.DECKS)[0][0]]: Object.keys(full.ROAD.cards).at(-1) } } })), [[a, b]] = Object.entries(D.REFITTED), n = (q, c) => q.deck.filter((d) => d === c).length
   const s = { ...to(D, 'quiet', 2), hull: 5 }, t = press(D, s, `refit:${a}`), v = D.see(t); assert.equal(n(v.then, a), n(s, a) - 1); assert.equal(n(v.then, b), n(s, b) + 1); assert.equal(v.watches.left, QUIET.watches - QUIET.refit.watches); assert.equal(n(D.see(press(D, t, 'not:0')).then, a), n(s, a))
   assert.equal(D.see(press(D, s, 'mend')).then.hull, 5 + QUIET.mend.hull); const j = { ...s, deck: [...s.deck, 'jammed'] }; assert.equal(n(D.see(press(D, j, 'clear')).then, 'jammed'), 0); assert.deepEqual([...has(D, { ...s, hull: s.of }, 'mend'), ...has(D, s, 'clear')], [])
+  const once = press(D, s, 'mend'); assert.equal(QUIET.mend.times, 1); assert.deepEqual(has(D, once, 'mend'), [], 'it is mended once in one Cover'); assert.ok(has(D, once, 'refit:').length, 'and the other hour is there for something else'); assert.ok(has(D, press(D, once, 'not:0'), 'mend').length, 'taken back, it can be mended again')
 })
 test('at the last of her hull there is a way back that costs something: a ship broken up, or steel at a foundry, as much at once as one likes; and no watch goes into what turning her will cost', () => {
   const s = { ...to(R, 'quiet', 2), hull: 2 }, ship = s.deck.find(R.isShip), { then } = R.see(press(R, s, `strip:${ship}`)); assert.equal(then.hull, 2 + QUIET.strip.hull); assert.equal(then.deck.length, s.deck.length - 1); assert.ok(QUIET.strip.hull < QUIET.mend.hull)
@@ -216,9 +217,9 @@ test('what is for a later act is met in none before it', () => {
   const T = full.ROAD, late = Object.fromEntries([...Object.keys(T.cards).filter((_, i) => i % 3 === 0), Object.keys(R.PARTS)[0]].map((id) => [id, 2])), D = road({ ...full, ROAD: { ...T, from: late } })
   for (let seed = 1; seed <= 40; seed++) goes(D, D.start(seed), (v) => v.act === 1, dice(seed, 'from'), (s) => { if (s.act) return; const h = s.here ?? {}; for (const id of [...(h.offer ?? []).map(D.plain), h.part]) assert.notEqual(late[id], 2, `${id} in act 1`) })
 })
-test('behind the end of an act the next chart lies open: she is whole again, the rarest of his deck lie there, and two stops are ordered', () => {
+test('behind the end of an act the next chart lies open: half of what she lacks is mended, on Regular all of it, the rarest of his deck lie there, and two stops are ordered', () => {
   for (const act of [0, 1]) {
-    const s = to(R, 'end', 5, act), t = ends(R, s, 3); assert.equal(s.fighting, s.chart.end); assert.deepEqual([t.act, t.at, t.way, t.place, t.end], [act + 1, 0, [], 'stop', null]); assert.equal(t.hull, t.of); assert.equal(t.steel - s.steel, END.steel); assert.equal(t.chart.rows.length, ACTS[act + 1].rows)
+    const s = to(R, 'end', 5, act), t = ends(R, s, 3); assert.equal(s.fighting, s.chart.end); assert.deepEqual([t.act, t.at, t.way, t.place, t.end], [act + 1, 0, [], 'stop', null]); assert.equal(t.hull, 3 + Math.ceil((t.of - 3) * END.mends)); assert.equal(ends(R, { ...s, hard: 'regular' }, 3).hull, s.of); assert.equal(t.steel - s.steel, END.steel); assert.equal(t.chart.rows.length, ACTS[act + 1].rows)
     const him = R.captain(s.fighting); const rank = (c) => ['plain', 'seldom', 'old'].indexOf(full.ROAD.cards[R.plain(c)][1]); assert.equal(rank(t.here.offer[0]), Math.max(...him.deck.filter((c) => full.ROAD.cards[R.plain(c)]).map(rank))); assert.equal(R.see(t).asks, 'card'); assert.deepEqual(has(R, t, 'crew'), []); assert.equal(R.see(press(R, t, 'card:none', ...has(R, t, 'none'))).asks, 'course')
   }
   const last = ends(R, to(R, 'end', 5, 2), 4); assert.deepEqual([last.end, last.hull, last.log.at(-1).left], ['won', 4, 4]); assert.deepEqual(R.legal(last), [])

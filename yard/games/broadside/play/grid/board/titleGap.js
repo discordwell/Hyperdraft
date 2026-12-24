@@ -12,7 +12,7 @@ const ICE = { size: 96, thin: 1, apart: 0.56, thrown: 4, space: [4, 4], gone: [0
 const PLATE = [[[-44, -76], [4, -92], [10, -22, 1], [-10, 40, 1], [-6, 118], [-40, 106], [-50, 20]], [[4, -92], [38, -78], [50, -10], [44, 66], [28, 122], [-6, 118, 1], [-10, 40, 1], [10, -22]]]
 const HIS = { along: -306, before: 96 } // where he lies: along the wall from the gap, and before it
 const EACH = 13, FIRST = 4, PUSH = 16 // seconds from one push to the next, and how long nothing moves before it, for the picture that stood here before the game did is of that; how far the plate goes home in one
-const BITS = 11, SMALL = 36, FILE = [[-147, -90], [-195, -76], [-239, -62]] // crumbs in the gap; how long a freighter is; where they are: ahead of her middle and to her side, in her wake, and on a phone beside the words and not under them
+const BITS = 11, SMALL = 32, FILE = [[-107, -100], [-150, -84], [-191, -69]] // crumbs in the gap; how long a freighter is; where they are: ahead of her middle and to her side, in her wake, and on a phone beside the words, not under them, and none cut by the foot of the picture
 
 /** her, him: both great ships; ship: poses them. */
 export function titleGap({ her, him, ship, calm }) {

@@ -76,6 +76,8 @@ export function soon(urls: readonly (string | undefined)[]): void {
 }
 /** Who stands in the first fight there is, the tutorial's (lesson/steps.ts). */
 export const OPENS = ["hero/idle", "foe/watchman/rest"] as const;
+/** What she does in the first turn there is, and what is done to her: before how she lies, crawls or stands bare. */
+export const MOVES = ["hero/jab", "hero/crush", "hero/guard", "hero/hurt"] as const;
 /** The beasts the act has most of, as they stand: on the canvas before they are met, and left on it after. */
 let near: readonly string[] = [];
 export const stays = (pic: string): boolean => !pic.startsWith("foe/") || near.includes(pic);
@@ -87,7 +89,7 @@ export function ahead(act: number): void {
   const grounds = Object.values(GROUNDS);
   first = [...plates(drawings()), ...plates([MANNER.book?.vellum.url, PLATES["scene/open-1"]]), ...drawn([...OPENS, "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(near.slice(0, 2))];
   line = [
-    ...drawn(["hero/jab", "hero/crush", "hero/guard", "hero/hurt"]), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),
+    ...drawn(MOVES), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),
     ...drawn([...under("hero/"), "cast/stand", "cast/front", "cast/fallen"]), ...plates(grounds),
   ];
   void fetches();

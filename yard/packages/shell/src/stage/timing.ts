@@ -110,7 +110,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   // One that goes down or off stamps nothing: its plate changes and the turn goes on.
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : b.ms !== undefined ? fixed(b.ms) : b.pieces !== undefined ? { dur: CROSSES.piece + CROSSES.apart * (b.pieces - 1), gap: STAMP.gap } : { dur: (b.by === undefined ? STAMP.land : CROSSES.stamp) + STAMP.hold + STAMP.drop, gap: b.by === undefined ? STAMP.gap : CROSSES.stamp }),
-  arrive: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks)),
+  arrive: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + ("laid" in b.out ? 0 : DOORWAY.blinks))),
   defeat: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight))),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => {
@@ -118,6 +118,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     const from = b.after ?? 0;
     return b.quick === true ? { dur: from + 140, gap: from } : { dur: from + Math.min(500, b.ms ?? 500), gap: from + 140 };
   },
+  // It is off its feet beside whatever comes next.
+  trips: () => fixed(0),
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.

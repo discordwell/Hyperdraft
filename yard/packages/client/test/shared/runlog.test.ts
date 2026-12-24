@@ -119,7 +119,7 @@ describe("a run played in the client is recorded", () => {
     const key = again.obs().legal[0]!.key;
     again.act(key);
     expect(assembleLog(again.recordLines()!).actions.at(-1)?.key).toBe(key);
-    // The title's NEW RUN over the saved run: it ends as abandoned, in the history and sent.
+    // The title's REGULAR over the saved run: it ends as abandoned, in the history and sent.
     Session.newRun(noir, { seed: 3, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
     await b.flush();
     expect(b.history()).toMatchObject([{ runId, result: "abandoned" }]);
@@ -270,9 +270,9 @@ describe("a run played in the client is recorded", () => {
     expect(sent.footer).not.toBeNull();
   });
 
-  // The site tells a player once that runs are recorded (docs/yard/site/DESIGN.md 4.4): on the new-run screen of a
+  // The site tells a player once that runs are recorded (docs/yard/site/DESIGN.md 4.4): on the title of a
   // browser that never started a run, where the page records; gone once a run starts, and never with RECORD RUNS off.
-  it("the new-run screen's notice shows until this browser's first run, and only while recording is on", () => {
+  it("the title's notice shows until this browser's first run, and only while recording is on", () => {
     const store = memoryStore();
     const b = box(store, net());
     const st = new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: b });

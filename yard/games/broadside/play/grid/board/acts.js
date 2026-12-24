@@ -5,11 +5,12 @@
 //   work  { id, to, n, how, shuts }: a ship of hers does its work, and the hit it makes is in `does`; shuts: the bay it takes; same: what the one that is lost by it does in the same moment       home { id, bay }: it goes aboard
 //   ram   { id: who rams, to, by: 'both' when it is bow against bow, side, dmg, cost, with: whom it pushes }
 //   drift { way, with }: the rubble moves a space, and whoever hides in it goes along
+//   parts { id, piece }: he breaks in two, and `piece` is his back (../shadow/ends/halves.mjs)
 //   plates { at }: he has pushed ice onto these cells (../shadow/ends/shuts.mjs)
-//   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id }: a great ship is lost     order { is, text, ... }
+//   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id, then, half }: a great ship is lost; then: the half of him that is he from here on; half: it was only that, and he fights on     order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
-  const out = [], at = new Map(bodies.map((b) => [b.id, b.at])), push = (a) => { const act = { with: [], does: [], ...a }; out.push(act); return act }
+  const out = [], greats = new Set(['me', 'him', ...bodies.filter((b) => b.great).map((b) => b.id)]), at = new Map(bodies.map((b) => [b.id, b.at])), push = (a) => { const act = { with: [], does: [], ...a }; out.push(act); return act }
   let now = null
   const going = new Map() // who is on the way, for as long as nothing but going happens: her small ships go space by space with her, and each is one movement
   for (let i = 0; i < events.length; i++) {
@@ -32,7 +33,8 @@ export function acts(events, bodies) {
     } else if (e.t === 'shot') now = push({ do: 'shot', id: e.id, cells: e.cells, at: e.at, ...(e.falls ? { falls: e.falls } : {}) })
     else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 8).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
     else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ ...e, i: now.n ?? now.lines?.length ?? 0, cell: e.cell ?? at.get(e.to) }) }
-    else if (e.t === 'gone' && (e.id === 'him' || e.id === 'me') && e.why === 'destroyed') { push({ do: 'dies', id: e.id }); now = null }
+    else if (e.t === 'parts') { greats.add(e.piece.id); at.set(e.piece.id, e.piece.at); push({ do: 'parts', id: e.id, piece: e.piece }); now = null }
+    else if (e.t === 'gone' && greats.has(e.id) && ['destroyed', 'half'].includes(e.why)) { push({ do: 'dies', id: e.id, ...(e.why === 'half' ? { then: e.then } : e.id === 'him' || e.id === 'me' ? {} : { half: true }) }); now = null }
     else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id, at: e.at }); now = null }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ ...e, i: now.n ?? now.lines?.length ?? 0 }); else push({ do: 'gone', id: e.id, why: e.why }) }
     else if (e.t === 'work' && e.to === null) now = null // what a ship sends out comes next, as something new

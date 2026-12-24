@@ -73,7 +73,7 @@ export const MEN: Readonly<Record<string, Own>> = {
   // What they gather up as they go, or who comes to them, does the rest.
   soldier_dace: { hp: 1.1, hit: 1.3, meanwhile: 12 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
   // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
-  ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 }, the_other_sloane: { hit: 1.35 },
+  ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Six asleep, and she is the seventh.
@@ -172,7 +172,7 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   on_the_book: { asks: 1.35, grows: from(13000, 20000) },
   // Dear as they stand, or an act's first case.
   the_policy_writer_act2: { asks: 1.35 }, the_steward_in_the_footing: { asks: 1.35 }, going_up: { asks: 1.35 }, the_roxy: { asks: 1.35 }, section_four: { asks: 1.35 },
-  five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.35 }, lot_thirty_one: { asks: 1.35 },
+  five_chairs: { asks: 1.35 }, the_civic_improvement_ball: { asks: 1.35 }, dead_letter_office: { asks: 1.35 }, lot_thirty_one: { asks: 1.35, lastBlows: false },
   the_dead_cart_act3: { grows: from(11500, 15500) }, grudge_night: { asks: 1.6, grows: from(11500, 15500) },
   coffee_on_the_picket_line_act2: { grows: from(15000, 23000) },
   the_powder_shed: { asks: 1.2 }, one_of_each: { asks: 1.25 }, the_funhouse: { asks: 1.5, grows: from(11500, 15500) }, around_the_block: { asks: 1.4 }, the_croupier: { asks: 1.4 },
@@ -180,8 +180,11 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   stop_press: { stepsIn: false }, the_athenaeum_choir: { stepsIn: false },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
+  // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
+  the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
-  union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500) },
+  // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder on turn 2.
+  union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500), stepsIn: false, lastBlows: false },
 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */

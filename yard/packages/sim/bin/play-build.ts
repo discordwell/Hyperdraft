@@ -51,6 +51,8 @@
 //   --min-actions N    leave out a log of fewer actions
 //   --salts N          play each start N times, salts 0 to N-1: 0 is the player as the sim plays it, each other salt the
 //                      same player guessing otherwise at what it cannot see (default 1)
+//   --fights N         end each run as its Nth fight ends: what a run's first fights are like, without playing the rest. Such a
+//                      run is "capped" in its row unless it was lost by then, and rows name it
 //   --workers W        processes at once (default: the machine's worker slots)
 //   --limit MIN        give a run up after this many minutes by the clock (default 60)
 //   --minutes M        end the whole command M minutes after it began: no run starts after that, and those under way are
@@ -95,7 +97,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "fights", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -359,7 +361,8 @@ async function play(a: Args): Promise<void> {
   const pack = packOf(build.yard, game);
   const starts = await startsOf(a, game, build, pack);
   const ask: Ask = { ...(await askOf(a, { game, build, pack, player, starts })), ...(a["acts"] === true ? { acts: true } : {}) };
-  const name = nameOf(ask);
+  const fights = a["fights"] === undefined ? undefined : count(a, "fights", 0);
+  const name = `${nameOf(ask)}${fights === undefined ? "" : ` --fights ${fights}`}`;
   if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit, starts);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
@@ -391,6 +394,7 @@ async function play(a: Args): Promise<void> {
     ...(minutes === undefined ? {} : { forMs: Number(minutes) * 60_000 - performance.now() }),
     workers: count(a, "workers", capacity()),
     limitMs: count(a, "limit", 60) * 60_000,
+    ...(fights === undefined ? {} : { cut: { fights } }),
     onRow: (r, start) => {
       const row: KitRow = { v: 1, game, commit: build.commit, player: name, ...r, kit, ...(build.noClock === undefined ? {} : { noClock: true }) };
       const other = mine.find((m) => m.plays !== row.plays);

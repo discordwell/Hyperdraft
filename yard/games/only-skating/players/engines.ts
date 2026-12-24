@@ -155,7 +155,7 @@ if (process.argv[1]?.endsWith("players/engines.ts") === true) {
   const seeds = Number(arg("--seeds") ?? 6);
   const swing = arg("--swing")?.split(",");
   const at = arg("--fights");
-  const fights = at === undefined ? ACT1 : at === "bosses" ? ["a1-boss", "a2-boss", "a3-boss"] : /^act\d$/.test(at) ? Object.keys(FIGHTS).filter((k) => `act${FIGHTS[k]!.act}` === at) : at.split(",");
+  const fights = at === undefined ? ACT1 : at === "bosses" ? Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.tier === "boss" && FIGHTS[k]!.act !== 4) : /^act\d$/.test(at) ? Object.keys(FIGHTS).filter((k) => `act${FIGHTS[k]!.act}` === at) : at.split(",");
   // Each card named: the same fights with it played at once, never, and as the player would.
   for (const k of swing ?? []) {
     const has = (d: string): boolean => (ENGINES[d] ?? PLANS[d]!.cards).includes(k as CardKey);

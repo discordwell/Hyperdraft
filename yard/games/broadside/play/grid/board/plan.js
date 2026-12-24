@@ -31,8 +31,8 @@ const blaze = (low, way) => { const [a, b] = way.slice(-2), d = Math.atan2(b[1] 
 /** A flight without fuel lies there as a block of rubble from the end of this turn on: its outline is there before it. (The lead, 2026-12-23: "one must see beforehand that it will".) */
 const STONES = [[[-0.36, -0.06], [-0.2, -0.3], [0.04, -0.26], [0.1, -0.02], [-0.12, 0.14]], [[0.12, -0.2], [0.34, -0.12], [0.36, 0.12], [0.16, 0.14]], [[-0.18, 0.22], [0.06, 0.1], [0.24, 0.24], [0.06, 0.38], [-0.14, 0.36]]]
 const stones = (sc, c) => { const [x, z] = sc.flat(c); for (const p of STONES) { const q = p.map(([u, w]) => [x + u * sc.S, z + w * sc.S]); sc.low.poly(q, '#8fa6bd', 0.34, 1); sc.low.line([...q, q[0]], 2, '#cfdeee', 0.9, { y: 1.1, dash: 6 }) } }
-/** idle: hers that lie idle, by their ids. What a turn takes is told by signs.js; what stands here in words and numbers stands where one points at the ship. (The lead, 2026-12-23, letter 42.) */
-export function plan(t, f, idle = new Map()) {
+/** dim: how bright a blow of his is between these two (signs.js, dims). idle: hers that lie idle, by their ids. What a turn takes is told by signs.js; what stands here in words and numbers stands where one points at the ship. (The lead, 2026-12-23, letter 42.) */
+export function plan(t, f, idle = new Map(), dim = () => 1) {
   const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
   const at = (c) => sc.flat(c), ships = v.ships ?? [], hurts = burns(turn), body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
   const ghost = (...of) => ghosted(sc, ...of)
@@ -70,13 +70,14 @@ export function plan(t, f, idle = new Map()) {
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
     const theirs = q.mine === false, burn = theirs && w.to === 'me' ? hurts.get(q.id) : 0, own = t.seen.ships?.find((p) => p.id === q.id), twice = !theirs && w === works[0] && own?.canTwice, asked = looks(q.id) || t.focus === w.to && w.to !== 'him' && w.to !== 'me', half = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     if (burn) { blaze(low, [a, b]); continue }
-    arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (twice) t.tag(half, 4, `<button data-key="twice:${q.id}">×2</button>`, 'work twice')
+    arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95 * (theirs ? dim(q.id, w.to) : 1), { y: 1.1 }); if (twice) t.tag(half, 4, `<button data-key="twice:${q.id}">×2</button>`, 'work twice')
     if (asked && (w.n || w.how === 'shove')) t.tag(half, 4, `${['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n} ${w.n === 1 ? 'space' : 'spaces'}` /* spaces, and no damage (the phone player, 2026-12-23) */ : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */}${w.times > 1 && !twice /* while the button is pointed at it says so itself: nothing grows or moves under the pointer */ ? ` ×2${!theirs && own?.twice ? '<i>then rests</i>' : ''}` : ''}`, `work${twice ? ' over' : ''}${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
   // every space his arms pass over this turn (../shadow/ends/rake.mjs)
   if (v.him?.end?.sweeps?.length) { const cells = v.him.end.sweeps; for (const c of cells) low.hatch(sc.poly(c), THEIRS, 0.34, 0.5); t.outline(low, cells, THEIRS, 0.7, { w: 1.8, y: 0.6 }) }
+  for (const q of v.foes ?? []) if (q.great && q.next && !turn?.over && String(q.next) !== String(q.cells)) t.outline(low, q.next, THEIRS, 0.9, { w: 2.4, dash: 7, y: 0.7, wash: 0.1 }) // where the half that broke off lies when this turn is over
   // what falls toward him when the turn ends (../shadow/ends/fall.mjs): where she comes to lie by herself, and from there, bow, middle and stern, how far she falls. Her torpedoes fall at the end of their own ways
   const fell = turn.events.filter((e) => e.t === 'shove' && e.id === 'me' && e.by === 'fall'), lies = fell.length ? turn.events.slice(0, turn.events.indexOf(fell[0])).filter((e) => e.id === 'me' && ['go', 'turn', 'shove'].includes(e.t)).at(-1)?.at ?? v.me.at : null
   if (lies) { const d = fell.at(-1).at.map((n, i) => n - lies[i]); for (const c of turn.after.me.cells.filter((c) => !turn.after.me.cells.some((o) => same(o, c.map((n, i) => n + Math.sign(d[i])))))) arrow(at(c.map((n, i) => n - d[i])), at(c), 2.4, THEIRS, 0.8, { dash: 7 }) }
@@ -85,7 +86,7 @@ export function plan(t, f, idle = new Map()) {
   for (const s of turn.shots) {
     if (s.guns || s.mine) continue // a great gun has its own line (guns.js), and that of a ship of hers is there already
     const l = s.lines[0], from = body.get(s.by), hits = s.hits.filter((h) => h.to === 'me' || String(h.to)[0] === 's'), end = l.at ?? l.cells.at(-1); if (!from || !end) continue
-    const met = hits[0] ? hits[0].to : turn.gone.find((g) => ships.some((q) => q.id === g.id) && same(body.get(g.id).at, end))?.id, on = met === 'me' ? high : low, k = met ? 0.95 : 0.35
+    const met = hits[0] ? hits[0].to : turn.gone.find((g) => ships.some((q) => q.id === g.id) && same(body.get(g.id).at, end))?.id, on = met === 'me' ? high : low, k = met ? 0.95 * dim(s.by, met) : 0.35
     const a = at(from.at), b = at(end); arrow(short(a, b, 16)[0], b, met ? 5 : 2.5, HARM, k, { y: 1.2, dash: met ? 0 : 9 })
     if (met === 'me') { on.poly(sc.poly(end, 0.94), HARM, 0.25, sc.UP); on.hatch(sc.poly(end, 0.94), HARM, 0.9, sc.UP + 0.2) }
     else if (met) { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), r = sc.S * 0.42, c = [b[0] - Math.cos(d) * r, b[1] - Math.sin(d) * r]; low.line([[c[0] - Math.sin(d) * r, c[1] + Math.cos(d) * r], [c[0] + Math.sin(d) * r, c[1] - Math.cos(d) * r]], 6, PALE, 1, { y: 1.3 }) } // it stands in the way

@@ -357,17 +357,28 @@ describe("an attack", () => {
     expect(off.quakeAt(0).map(Math.abs)).toEqual([0, 0]);
   });
 
-  it("knows who passes the others: one on its way home from the blow it stepped out for, and none who stands", () => {
-    const d = stage([{ id: "e1", x: 900 }, { id: "e2", x: 1300 }]);
-    const t = ACT_LEAD.medium + d.reachMs("e2", "hero"), dur = 220 + windowPause(6, "medium");
+  // Regression (a stranger's film, 2026-12-23): the third of three went through two who stood there, and one going home and
+  // the next one coming crossed in one spot.
+  it("has one who goes by another go by: before him on the way to its blow, behind him on the way home, and in the row where it stands", () => {
+    const d = stage([{ id: "e1", x: 900 }, { id: "e2", x: 1300 }]), OVER = 60;
+    const goes = d.reachMs("e2", "hero"), t = ACT_LEAD.medium + goes, dur = 220 + windowPause(6, "medium");
     d.beat(attack("e2", ["hero"]), 0, t);
+    const [e1, e2] = [rig(d, "e1"), rig(d, "e2")], out = e2.walk!;
+    expect(d.lane(e2, out.t0 + 10, OVER), "past the one who stands before it").toBe(1);
+    expect([out.t1 - OVER / 2, t].map((at) => d.lane(e2, at, OVER)), "it is there, and strikes").toEqual([0, 0]);
+    expect(d.lane(e1, out.t0 + 10, OVER)).toBe(0);
     d.beat(hit("hero", 6, { by: "medium" }), t, dur);
-    const [e1, e2] = [rig(d, "e1"), rig(d, "e2")];
-    expect(d.passing(e2, t), "it strikes in front of them").toBe(false);
-    const back = Math.max(beat.back, walkMs(e2.approach, 1440));
-    expect([0.1, 0.5, 0.9].map((k) => d.passing(e2, t + dur + back * k))).toEqual([true, true, true]);
-    expect(d.passing(e2, t + dur + back + 1)).toBe(false);
-    expect(d.passing(e1, t + dur + back / 2)).toBe(false);
+    const back = Math.max(beat.back, walkMs(e2.approach, 1440)), home = [0.1, 0.5].map((k) => t + dur + back * k);
+    expect(home.map((at) => d.lane(e2, at, OVER))).toEqual([-1, -1]);
+    expect([t + dur + back - OVER / 2, t + dur + back + 1].map((at) => d.lane(e2, at, OVER))).toEqual([0, 0]);
+    expect(home.map((at) => d.lane(e1, at, OVER))).toEqual([0, 0]);
+  });
+
+  it("has one with nobody before it go straight to its blow", () => {
+    const d = stage([{ id: "e1", x: 900 }, { id: "e2", x: 1300 }]);
+    d.beat(attack("e1", ["hero"]), 0, ACT_LEAD.medium + d.reachMs("e1", "hero"));
+    const { t0, t1 } = rig(d, "e1").walk!;
+    expect([0.1, 0.5, 0.9].map((k) => d.lane(rig(d, "e1"), t0 + (t1 - t0) * k))).toEqual([0, 0, 0]);
   });
 
   it("throws a thing that lands on the cue", () => {

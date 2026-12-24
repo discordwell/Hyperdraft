@@ -6,7 +6,7 @@ import { pageSounds } from "../../src/audio/pages.ts";
 import { handSounds } from "../../src/audio/hand.ts";
 import { toldSounds } from "../../src/audio/told.ts";
 
-const OFFICE: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, noes: 0, read: 0, session: 1 };
+const OFFICE: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, noes: 0, read: 0, session: 1, back: 0 };
 const from = (was: Partial<Page>, now: Partial<Page>) => pageSounds({ ...OFFICE, ...was }, { ...OFFICE, ...now }).map((h) => h.sound);
 
 describe("a page", () => {
@@ -32,6 +32,8 @@ describe("a page", () => {
 
   it("refuses in a sound", () => {
     expect(from({ noes: 1 }, { noes: 2 })).toEqual(["ui.no"]);
+    // A page he goes back to by UNDO.
+    expect(from({ screen: "board" }, { screen: "reward", back: 1 })).toEqual([]);
   });
 });
 

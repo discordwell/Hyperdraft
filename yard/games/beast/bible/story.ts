@@ -15,7 +15,7 @@
 // A scene's `day` is its row on the floor's plan (6.1): 0 the foot of the stair, 6 the middle room, 10 the last guard
 // post, 12 the stair up. A pool scene's row is the lowest it can stand on. Its kind on the plan follows from its data:
 // an `elite` stands in a Hard fight room, a pool scene with a fight in a Fight room, and one without in an Unknown
-// room. Stores, Rest and Shop rooms hold no scene.
+// room. Lockers, Rest and Shop rooms hold no scene.
 //
 // 2026-12-10, beast LN7, the owner's example, loose, kept as given: "Because like half of his videos are about 'you
 // know what happens if I lock this guy in a cage for 100 days.'" The story carries it as the Beast's own count: day
@@ -236,6 +236,12 @@ const act1: Scene[] = [
     close: host("SCP-939 is in its cell. You can talk again."),
   },
   {
+    // And its third (2026-12-24).
+    key: "a1-boss-2006", act: 1, day: 12, slot: "boss", title: "Something New", fight: true,
+    opening: host("SCP-2006 is at the end of the block. It wants to be the scariest thing in the world, and it learns from you.", { when: "whispering" }),
+    close: host("SCP-2006 is in its cell."),
+  },
+  {
     // 8: the picture is the Beast chalking one mark on the Grey Man's door, his camera set on top of the cage, and Ruth
     // crossing a class out on his page. Beyond them the stair door stands open, and something enormous, all grey hide and
     // eyes, is jammed in the stairwell, trying to get up it. The Doorman has been through already.
@@ -389,6 +395,18 @@ const act2: Scene[] = [
     close: host("She's in a cell with her coat still on."),
   },
   {
+    // The act's other boss (2026-12-24): it stands there, and nobody names it before or after. No entry's title for the room.
+    key: "a2-boss-1471", act: 2, day: 12, slot: "boss", title: "In Every Picture", fight: true,
+    opening: host("SCP-1471 is at the far end of the room. It's in every picture I've taken tonight."),
+    close: host("SCP-1471 is in its cell. It isn't in the new pictures."),
+  },
+  {
+    // The third (2026-12-24), as SCP-1471: nobody names it before or after.
+    key: "a2-boss-3199", act: 2, day: 12, slot: "boss", title: "One Egg Each", fight: true,
+    opening: host("SCP-3199 is in the middle of the room, as tall as I am and wet all over. There's only one of it so far."),
+    close: host("Every SCP-3199 is in a cell, and there isn't an egg left on the floor."),
+  },
+  {
     // 8: two pictures. The Beast holds a cell door open and Ruth steps out with the binder: it is the only door he ever
     // opens, and no line says so. Then O-5 is behind bars, and Ruth has the book open before her.
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
@@ -400,6 +418,16 @@ const act2: Scene[] = [
       say("boss-2", "You can't hold me. I'm O-5."),
       say("keeper", "Anyone who has been near an anomaly is held for observation. It's your book, O-5."),
     ],
+  },
+  {
+    // The same in a run that ended on SCP-1471 (2026-12-24), which says nothing: it stands behind him in every picture he takes.
+    key: "a2-close-1471", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
+    lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "Is it still in your pictures?"), host("No. You are!")],
+  },
+  {
+    // The same in a run that ended on SCP-3199 (2026-12-24).
+    key: "a2-close-3199", act: 2, day: 13, slot: "cutscene", title: "The Only Door", fight: false,
+    lines: [say("keeper", "Thank you."), host("Don't tell anyone."), say("keeper", "How many of them were there?"), host("One, when I came in.")],
   },
 
   // Act 2's pool. No piece gives Ruth a line: she is held from the midpoint on, and a pool piece can stand on
@@ -654,7 +682,7 @@ export const story: Bible = {
     { path: "plan/key/fight", text: "Fight", story: false },
     { path: "plan/key/hard-fight", text: "Hard fight", story: false },
     { path: "plan/key/unknown", text: "Unknown", story: false },
-    { path: "plan/key/stores", text: "Stores", story: false },
+    { path: "plan/key/stores", text: "Lockers", story: false },
     { path: "plan/key/rest", text: "Rest", story: false },
     { path: "plan/key/shop", text: "Shop", story: false },
     { path: "plan/key/boss", text: "Boss", story: false },
@@ -671,15 +699,20 @@ export const story: Bible = {
     { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-939", text: "\"SCP-939\" (\"With Many Voices\") by Adam Smascher and EchoFourDelta, from the SCP Wiki, page scp-939, licensed under CC BY-SA 3.0. A boss of Act 1 is based on it.", story: false },
+    { path: "credits/entries/scp-2006", text: "\"SCP-2006\" (\"Too Spooky\") by weizhong, from the SCP Wiki, page scp-2006, licensed under CC BY-SA 3.0. A boss of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     // 2026-12-21, LN709: each famous SCP the game takes is credited as SCP-3125 is, its authors as the research read them
     // (docs/yard/beast/research/entries/entries.json). Act 2's Hard rooms (LN703).
     { path: "credits/entries/scp-914", text: "\"SCP-914\" (\"The Clockworks\") by Dr Gears, from the SCP Wiki, page scp-914, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
     { path: "credits/entries/scp-049", text: "\"SCP-049\" (\"Plague Doctor\") by Gabriel Jade, rewritten by djkaktus and Gabriel Jade, from the SCP Wiki, page scp-049, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
     { path: "credits/entries/scp-106", text: "\"SCP-106\" (\"The Old Man\") by Dr Gears, from the SCP Wiki, page scp-106, licensed under CC BY-SA 3.0. A Hard fight of Act 2 is based on it.", story: false },
+    { path: "credits/entries/scp-1471", text: "\"SCP-1471\" (\"MalO ver1.0.0\") by LurkD, from the SCP Wiki, page scp-1471, licensed under CC BY-SA 3.0. A boss of Act 2 is based on it.", story: false },
+    { path: "credits/entries/scp-3199", text: "\"SCP-3199\" (\"Humans, Refuted\") by bittermixin, from the SCP Wiki, page scp-3199, licensed under CC BY-SA 3.0. A boss of Act 2 is based on it.", story: false },
     // A4 r3, the act-three author (2026-12-21, LN709): Act 3's Hard rooms (LN703, LN738), authors as the research read them.
     { path: "credits/entries/scp-079", text: "\"SCP-079\" (\"Old AI\") by Unknown author, from the SCP Wiki, page scp-079, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-035", text: "\"SCP-035\" (\"Possessive Mask\") by Kain Pathos Crow, from the SCP Wiki, page scp-035, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
     { path: "credits/entries/scp-682", text: "\"SCP-682\" (\"Hard-to-Destroy Reptile\") by Dr Gears and Epic Phail Spy, from the SCP Wiki, page scp-682, licensed under CC BY-SA 3.0. A Hard fight of Act 3 is based on it.", story: false },
+    // 2026-12-24: one of the three ways the Doorman fights at the end (content/act3/ways.ts).
+    { path: "credits/entries/scp-2317", text: "\"SCP-2317\" (\"A Door to Another World\") by DrClef, from the SCP Wiki, page scp-2317, licensed under CC BY-SA 3.0. One of the three ways the boss of Act 3 fights is based on it.", story: false },
   ],
 };

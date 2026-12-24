@@ -38,8 +38,8 @@ import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
 import { a, dressOf, entityMatchers, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipGlyph, chipsHtml, enemyPath, enemyPicture, enemyTile, foeKind, hpSaid, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, roPlay, symbolChips, upgradeShows } from "./faces.ts";
 
-/** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
-export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string };
+/** t title, k kind, u path from the root, x the snippet shown, m more words to match, f the only words it is found by (an old name: what looks for the new one finds the thing itself). */
+export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string; readonly f?: string };
 
 export type Pages = { readonly files: Map<string, string>; readonly search: SearchEntry[] };
 
@@ -132,7 +132,13 @@ const upTab = (model: Model): string => `<button type="button" class="up-tab" ar
 
 /** A game's own parts on a page (own.ts `OwnPart`): each a heading and its sentences, its words linked. */
 function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string {
-  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}${paintedOf(p.painted ?? [])}`).join("");
+}
+
+/** A part's paintings, each whole and with its caption. */
+function paintedOf(painted: NonNullable<OwnPart["painted"]>): string {
+  if (painted.length === 0) return "";
+  return `<div class="paintings">${painted.map((p) => `<figure>${picture(p.art, p.says, "pic-painting")}<figcaption>${esc(p.says)}</figcaption></figure>`).join("")}</div>`;
 }
 
 /** The pictures of a part, each with its number and what it says. */
@@ -142,8 +148,8 @@ function signsOf(signs: readonly OwnSign[]): string {
 }
 
 /** A foe's traits as a part of its page; none for a foe with none. */
-function traitsPart(d: EnemyDef): readonly OwnPart[] {
-  const lines = traitLines(d);
+function traitsPart(model: Model, d: EnemyDef): readonly OwnPart[] {
+  const lines = traitLines(model.game, d);
   return lines.length === 0 ? [] : [{ title: "Traits", lines }];
 }
 
@@ -627,7 +633,7 @@ ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>
 `}${drawnAs(model, from, e)}
 </div></div>
-${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
+${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(model, d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,
@@ -730,7 +736,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.opens === undefined ? "" : `<br><span>${esc(s.opens)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
     )
     .join("");
   const enemyIds = [...new Set(caseSlots(d).map((s) => s.enemy))];
@@ -1212,7 +1218,9 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   BASED_ON = credited ? (extra.basedOn ?? {}) : {};
   FOLDS_FROM = model.foldsFrom;
   const files = new Map<string, string>();
-  const search: SearchEntry[] = [];
+  const search: SearchEntry[] = [], { was = {} } = model.own;
+  /** A thing of the search and, where it was called something else before, that name beside it (own.ts `Was`). */
+  const finds = (e: SearchEntry, old: string | undefined): void => void search.push(e, ...(old === undefined ? [] : [{ t: `${old}: now ${e.t}`, k: e.k, u: e.u, x: e.x, f: old }]));
   const add = (path: string, html: string) => {
     if (files.has(path)) throw new Error(`two pages at ${path}`);
     files.set(path, withSprite(html, model.art.glyphs, model.shades));
@@ -1243,12 +1251,12 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   }
   for (const c of model.cards) {
     add(cardPath(c), cardPage(model, c, extra.plan));
-    search.push({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` });
+    finds({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` }, was.cards?.[c.def.id]);
   }
   add("relics/index.html", relicsIndex(model));
   for (const r of model.relics) {
     add(relicPath(r), relicPage(model, r, extra.plan));
-    search.push({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text });
+    finds({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text }, was.relics?.[r.def.id]);
   }
   add("enemies/index.html", enemiesIndex(model));
   for (const e of model.enemies) {
@@ -1256,7 +1264,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
     if (!e.spoiler) search.push({ t: e.def.name, k: `Enemy · Act ${e.def.acts.join(", ")}`, u: enemyPath(e), x: model.own.foe?.(e.def.id)?.line ?? e.behaviour.sentences.map(plainSentence).join(" "), m: `${e.def.role} ${e.intents.map((i) => i.text).join(" ")}${(e.def.traits ?? []).map((t) => ` ${t.name}: ${t.says}`).join("")}` });
   }
   add("glossary.html", glossaryPage(model));
-  for (const t of model.terms) if (!heldTerm(model, t)) search.push({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short });
+  for (const t of model.terms) if (!heldTerm(model, t)) finds({ t: t.name, k: t.kind === "status" ? "Status" : t.kind === "symbol" ? "Symbol" : "Keyword", u: termPath(t), x: t.short }, was.terms?.[t.id]);
   add("rules/index.html", rulesIndex(model));
   for (const s of model.book.sections) {
     add(sectionPath(model.book, s.id), rulesSectionPage(model, s.id));

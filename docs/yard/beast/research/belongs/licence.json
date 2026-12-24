@@ -133,11 +133,9 @@
    "name": "SCP-3199 (Humans, Refuted)",
    "kind": "name",
    "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
-   "match": [
-    "scp 3199"
-   ],
-   "instead": "",
-   "why": "[read: licence R21] entries.json marks it not used: resized.jpg, Copyrighted (Used with permission)"
+   "match": [],
+   "instead": "the entry's name and rule from its text, credited, and a figure of the game's own, an egg on two legs; nothing of the picture",
+   "why": "[read: licence R21] entries.json marks it not used: resized.jpg, Copyrighted (Used with permission). [amended: 2026-12-24, as licence-1 was for SCP-173 and licence-34 for SCP-2006] a boss of Act 2: its text is the wiki's under CC BY-SA 3.0, so its name stands with its credit, and the picture stays out"
   },
   {
    "id": "licence-13",
@@ -347,11 +345,9 @@
    "name": "SCP-2006 (Too Spooky)",
    "kind": "name",
    "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
-   "match": [
-    "scp 2006"
-   ],
-   "instead": "an anomaly the game invents, with an idea of its own",
-   "why": "[read: licence R21] entries.json marks it not used: SCP Ro-Man.jpg, Copyrighted (Used with permission); added by the T1 integrator"
+   "match": [],
+   "instead": "the entry's name and rule from its text, credited, and a figure of the game's own, a creature under a bed sheet; nothing of the picture, a robot of a film",
+   "why": "[read: licence R21] entries.json marks it not used: SCP Ro-Man.jpg, Copyrighted (Used with permission); added by the T1 integrator. [amended: 2026-12-24, as licence-1 was for SCP-173] asked for by name as a boss of Act 1: its text is the wiki's under CC BY-SA 3.0, so its name stands with its credit, and the picture stays out"
   }
  ]
 }

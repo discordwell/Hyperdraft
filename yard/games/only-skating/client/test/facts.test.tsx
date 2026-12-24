@@ -67,7 +67,7 @@ const plateOf = (f: FrameRecord): string | null => {
 /**
  * The moments the plan's frames unit names, by frame (T4 r4 unit client, 2026-12-20: the line of four kinds; T7 r5: the
  * Last Park and the secret ending, the gods' offer at a Rest as a composed screen): the title
- * and the new run; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
+ * and the boards a run on Hard may begin with; the intro's screens; the cold open, its line of three, its landing at each motion level, its deck,
  * its map and a hand of ten; Hard's first hand; a card aimed and played at its foe; the bar of several kinds; a line
  * with Grip open and ridden; Dead Hang holding the closing-in hit; a Bailiff come in for a debt; Act 1's boss with his
  * Bailiff, the counter under the bar, the 720 before and as it lands, and the debt let go; Grabbed, Whistled, Roped;
@@ -78,7 +78,7 @@ const plateOf = (f: FrameRecord): string | null => {
 const NAMED = [
   "title",
   "title-settings",
-  "new-run",
+  "new-run-boards",
   "intro",
   "intro-2",
   "intro-3",
@@ -203,14 +203,14 @@ describe("the scripted frames", () => {
     for (const id of ["last", "last-velvet", "last-receiver"]) expect(plateOf(byId(id)), id).toBe(PLATE["last-park"]);
   });
 
-  // T7 r5 integrator: core fights the park on Act 3's map, and the run bar said "ACT 3 The Deep End" over the Last Park.
-  it("name the Last Park's act on the kerb as Act 4", () => {
+  // The act and its place are the map's to say: beside the line they told nobody anything.
+  it("say no act on a fight's kerb", () => {
     const desk = boxFor({ w: 1440, h: 900 });
     if (!desk.ok) throw new Error(desk.reason);
     const actOf = (html: string) => /data-region="act"[^>]*aria-label="([^"]+)"/.exec(html)?.[1];
     for (const id of ["last", "last-velvet"]) {
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(byId(id)) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
-      expect(actOf(html), id).toMatch(/^Act 4/);
+      expect(actOf(html), id).toBeUndefined();
     }
   });
 
@@ -314,7 +314,7 @@ describe("the facts", () => {
     expect(hero("bailiff-in")).toMatchObject({ debt: 1 });
     expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });
     const foes = client.facts.figures!(obsOf(byId("seized"))).filter((x) => x.figure !== "hero");
-    expect(foes.some((x) => (x.statuses["seized"] ?? 0) > 0)).toBe(true);
+    expect(foes.some((x) => (x.statuses["kept"] ?? 0) > 0)).toBe(true);
   });
 
   it("say who has the card her hand is short of, on her and on him", () => {
