@@ -43,8 +43,14 @@ export type Shade = {
   dims(share: number): void;
 };
 
+/**
+ * Rows no page has, for one who does not thin out. Regression (a film, 2026-12-24): they were a million and two, more than a
+ * number of 16 bits holds, which is what a phone reckons this in, and there the Devil in the moon was not to be seen.
+ */
+const NOWHERE = [30_000, 60_000] as const;
+
 export function makeShade(): Shade {
-  const fade = new Float32Array([1e6, 2e6]);
+  const fade = new Float32Array(NOWHERE);
   const filter = new Filter({
     glProgram: GlProgram.from({ vertex, fragment, name: "devil-shadow" }),
     resources: { shadow: { uInk: { value: new Float32Array(SHADOW.ink), type: "vec4<f32>" }, uFade: { value: fade, type: "vec2<f32>" }, uThere: { value: 1, type: "f32" }, uDim: { value: 1, type: "f32" } } },
