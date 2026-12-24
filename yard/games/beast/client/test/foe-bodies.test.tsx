@@ -145,7 +145,7 @@ describe("behind the door as it slams", () => {
   });
 
   it("nothing of a thing moves in there but to strike, and it goes on moving once it is out", () => {
-    const key = "enemy/beast_a2_scp_049", f = makeCast(key);
+    const key = "enemy/beast_a2_copy", f = makeCast(key);
     const limbs = (time: number): string => { f.root.position.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.root.rotation.set(0, 0, 0); f.animate(time, 0, 0); const out: string[] = []; f.root.traverse((x) => void out.push([...x.position.toArray(), x.rotation.x, x.rotation.y, x.rotation.z, ...x.scale.toArray()].map((n) => n.toFixed(4)).join())); return out.join("|"); };
     expect(limbs(1)).not.toBe(limbs(1.4));
     f.becomes!(stanced(key, shutAs(0)));

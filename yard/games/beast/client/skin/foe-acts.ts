@@ -290,7 +290,7 @@ export const STANCES = {
   // SCP-035 once whoever wore it has run in (2026-12-22): the coat goes down empty, and the mask lies on the floor with its face
   // up (elites3.ts lays it there).
   fell: (t: number): FoePose => ({ tall: 1 - 0.5 * ease(t, 40, 300) - 0.05 * swell(t, 260, 340, 460), wide: 1 + 0.12 * ease(t, 60, 320) }),
-  // SCP-049 while he writes a full slip down (2026-12-23): bowed over it, his hand going along the lines (elites2.ts).
+  // SCP-049 while he writes a full slip down (2026-12-23): bowed over it, his hand going along the lines (doctor.ts).
   writes: (t: number): FoePose => ({ tip: 0.07 * ease(t, 0, 320), tall: 1 - 0.05 * ease(t, 0, 320) }),
   // SCP-096 (2026-12-22): it sits with its back to him and its face in its hands, and shakes, until he aims a card at it; then
   // it is up and turned to him, a step nearer, its mouth open (its legs, its arms and its jaw are elites1.ts's).

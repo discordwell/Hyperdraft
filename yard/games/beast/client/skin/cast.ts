@@ -14,6 +14,7 @@ import { SCP_2006_FIGURE } from './scp_2006.ts';
 import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { doctor } from './doctor.ts';
 import { STAFF_FIGURES } from './staff.ts';
 import { UNITS_ONE } from './units1.ts';
 import { UNITS_TWO } from './units2.ts';
@@ -55,7 +56,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,
   // The Mobile Task Forces (2026-12-24).
-  ...STAFF_FIGURES, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
+  ...STAFF_FIGURES, a2_scp_049: doctor, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */

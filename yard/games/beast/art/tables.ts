@@ -406,9 +406,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "standing quite still close behind the bars with its hand held out, its blank face turned to whoever looks",
   }),
   beast_a2_scp_049: actThing({
-    name: "SCP-049", act: 2, height: 0.94, noun: "doctor",
+    name: "SCP-049", act: 2, height: 1.12, noun: "doctor",
     kind: "SCP-049, a tall figure in a plague doctor's dress who believes he cures people of the Pestilence",
-    look: "A tall plague doctor whose face is a bone-white bird mask with round dark lenses and a long hooked beak. His wide-brimmed black hat sits over a hood. A short cape, brass clasps and a luminous blue-green vial break up the deep folds of his floor-length black robe. One black glove holds a slim cane and a leather doctor's bag",
+    look: "A tall plague doctor whose face is a bone-white bird mask with round dark lenses and a long hooked beak. His wide-brimmed black hat sits over a hood. A short cape, brass clasps and a luminous blue-green vial break up the deep folds of his floor-length black robe. One black glove holds a leather doctor's bag, and one gloved finger is held out",
     idle: `tilting his head like a bird, studying the Beast over his raised glove, ${LEFT}`,
     contact: `reaching very deliberately toward screen-left with one gloved fingertip, his bag swinging behind him, ${LEFT}`,
     caged: "standing very straight in the cage with his bag at his feet, washing his gloved hands over and over",

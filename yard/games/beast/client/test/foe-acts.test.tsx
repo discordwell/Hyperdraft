@@ -349,14 +349,14 @@ describe("how a thing stands while its rule holds it so", () => {
     const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "hears", "curls", "boos", "seen_it", "huddles", "braced", "holds", "snaps", "order", "listens"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
     for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so) && !OWN_PARTS.includes(so))) {
-      const [plain, held] = ["enemy/beast_a2_scp_049", stanced("enemy/beast_a2_scp_049", name)].map((key) => makeCast(key));
+      const [plain, held] = ["enemy/beast_a2_copy", stanced("enemy/beast_a2_copy", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);
       expect(held!.root.rotation.z, name).toBeCloseTo(0, 5);
       held!.animate(0, 0, 0);
       const { rotation, scale, position } = held!.root;
       expect(Math.abs(rotation.z) + Math.abs(scale.y - 1) + Math.abs(position.x), name).toBeGreaterThan(0.03);
-      expect(castKind(stanced("enemy/beast_a2_scp_049", name))).toBe("a2_scp_049");
+      expect(castKind(stanced("enemy/beast_a2_copy", name))).toBe("a2_copy");
     }
   });
 
