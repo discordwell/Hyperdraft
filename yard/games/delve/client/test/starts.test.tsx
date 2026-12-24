@@ -1,6 +1,6 @@
-// ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the mine entrance's voxel scene
-// (skin/theatre.tsx `Descent`) and its palette, and still holds LN9: no warm or near-black lead in the scene it paints,
-// and none of its own fills over the scene orange or near-black.
+// How a run starts (title.tsx): the title's three things to press, the wagers' page a run on Hard may begin with, and the
+// ending's ways on. Both pages stand in the mine entrance's voxel scene (skin/theatre.tsx `Descent`) and hold LN9: no warm
+// or near-black lead in the scene, and no fill over it orange or near-black.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
-import { memoryStore, writeLast, writePast } from "../../../../packages/shell/src/session/save.ts";
+import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
@@ -25,84 +25,80 @@ import { nearBlack, redOrOrange, shares } from "./palette.ts";
 
 const SIZES = [[1440, 900], [1024, 768], [844, 480]] as const;
 
-function page(screen: "title" | "newRun", w: number, h: number, storage: KeyValueStore | null = null): string {
+function page(screen: "title" | "wagers", w: number, h: number, storage: KeyValueStore | null = null): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.toTitle();
-  if (screen === "newRun") store.openNewRun();
+  if (screen === "wagers") (store.openDeals(true), store.openNewRun());
   store.settleNow();
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
 
-describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
-  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
-  it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
-    const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
-    // 2026-12-23: the same in every act (content/index.ts `HARD_HEALS`).
-    expect(said).toContain("A won fight gives back 6 health, not 18.");
-    expect(said).toContain("Rubble");
-    // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
-    expect(said).toContain("Foes hit harder from Act two on.");
-    // As asked, 2026-12-23, word for word (content/second.ts).
-    expect(said).toContain("Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.");
+const HARD = "Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.";
+const saysWithoutHtml = (m: string, at: string) => new RegExp(`<button[^>]*data-control="${at}"[^>]*>(.*?)</button>`).exec(m)![1]!.replace(/<[^>]*>/g, "");
+
+describe("the title's three things to start", () => {
+  // As asked, 2026-12-24: one press begins, and no page with a second START stands behind the title.
+  it("has REGULAR, HARD and TUTORIAL on every page size, each its own button, and no page behind them", () => {
+    expect(client.views.newRun).toBeUndefined();
+    for (const [w, h] of SIZES) {
+      const m = page("title", w, h);
+      expect([...m.matchAll(/<button[^>]*class="display way"[^>]*data-control="([^"]*)"|<button[^>]*data-control="([^"]*)"[^>]*class="display way"/g)].map((x) => x[1] ?? x[2])).toEqual(["new-regular", "new-hard", "lesson"]);
+      expect(["new-regular", "new-hard", "lesson"].map((at) => saysWithoutHtml(m, at))).toEqual(["Regular", "Hard", "Tutorial"]);
+      expect(m).not.toContain('data-control="new-run"');
+      expect(m).not.toContain('data-control="start"');
+    }
   });
 
-  // 2026-12-23, as asked: "in a line of its own what Hard does ... without pointing at anything".
-  // 2026-12-24, as asked: under HARD's own button and nowhere else, whichever is picked.
-  it("says what Hard does under HARD's own button, before Hard is picked, and nothing under REGULAR", () => {
-    const says = "Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.";
+  // As asked, 2026-12-23 and 2026-12-24, word for word: under HARD's own button what Hard does, under REGULAR's how far UNDO goes back.
+  it("has one line under REGULAR and one under HARD, each once, and none under TUTORIAL", () => {
     for (const [w, h] of SIZES) {
-      const m = page("newRun", w, h);
-      expect(m).toMatch(new RegExp(`<div data-does="hard"><button[^>]*data-setting="difficulty-hard"[^>]*>HARD</button><p>${says.replaceAll(".", "\\.")}</p></div>`));
-      expect(m).toMatch(/<div data-does="regular"><button[^>]*>REGULAR<\/button><\/div>/);
-      expect(m.split(`<p>${says}`).length).toBe(2);
+      const m = page("title", w, h);
+      expect([...m.matchAll(/<p data-does="([^"]*)">([^<]*)<\/p>/g)].map((x) => [x[1], x[2]]), `${w}x${h}`).toEqual([["regular", "Undo as far back as the last boss."], ["hard", HARD]]);
+      expect(m.split(HARD).length).toBe(2);
     }
+  });
+
+  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it, as HARD is pointed at.
+  it("says the numbers of Hard to whoever points at it", () => {
+    const said = /<button[^>]*data-tip-line="([^"]*)"[^>]*data-control="new-hard"/.exec(page("title", 1440, 900))![1]!;
+    expect(said).toBe("Foes hit harder from Act two on. A won fight gives back 6 health, not 18. Your deck starts with Rubble, a card you can never lay.");
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
   it("says in the tooltip of one mark what a win on Hard opens, once a run has ended here, and draws no wall of wagers not met", () => {
     const ended = memoryStore();
     writePast(ended, client.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
-    // Hard is picked, as it was last: on Regular the mark keeps its room and is not seen.
-    writeLast(ended, client.ns, "hard");
     for (const [w, h] of SIZES)
       for (const storage of [null, ended]) {
-        const m = page("newRun", w, h, storage);
+        const m = page("title", w, h, storage);
         expect(m.includes('aria-label="Wagers. Win on Hard and your next run can take a wager."')).toBe(storage !== null);
         expect(m).not.toContain(">Win on Hard and your next run");
         expect(m).not.toContain("data-deal-mark");
       }
   });
+});
 
-  it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {
+describe("the wagers' page, the first of a run on Hard", () => {
+  it("lays them out in the title's scene under its name, with a way back, no difficulty to pick and no START", () => {
     for (const [w, h] of SIZES) {
-      const newRun = page("newRun", w, h);
-      expect(newRun).toContain('data-region="new-run"');
-      expect(newRun).toContain('class="mine-title"');
-      expect(newRun).toContain('data-cinema="title"');
-      expect(newRun).toContain('data-setting="difficulty-regular"');
-      expect(newRun).toContain('data-setting="difficulty-hard"');
-      expect(newRun).toContain(".mine-title h2{");
-      // The same scene and the same style as the title.
-      const title = page("title", w, h);
-      expect(title).toContain('data-cinema="title"');
-      expect(title).toContain(".mine-title h2{");
-    }
-  });
-
-  // 2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge", "START the yellow block NEW RUN was".
-  it("has the title's name where the title has it, and START in the title's yellow", () => {
-    for (const [w, h] of SIZES) {
-      const [title, newRun] = [page("title", w, h), page("newRun", w, h)];
+      const [title, wagers] = [page("title", w, h), page("wagers", w, h)];
+      expect([...wagers.matchAll(/data-control="deal-([^"]*)"/g)].length, `${w}x${h}`).toBeGreaterThan(1);
+      expect(wagers).toContain('data-cinema="title"');
+      expect(wagers).toContain('data-control="back"');
+      expect(wagers).not.toContain("data-setting=");
+      expect(wagers).not.toContain(">START<");
+      // 2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge".
       const name = (html: string) => /:is\(\.mine-title \[data-region=title\] h1,\.mine-title \[data-region=new-run\]>h2\)\{[^}]*\}/.exec(html)?.[0];
-      expect(name(title), `${w}x${h}`).toContain("image-rendering:pixelated");
-      expect(name(newRun), `${w}x${h}`).toBe(name(title));
-      expect(newRun).toContain("[data-region=new-run]>.row>button[data-control=start]");
+      expect(name(title)).toContain("image-rendering:pixelated");
+      expect(name(wagers)).toBe(name(title));
     }
   });
+});
 
+describe("the entrance's inks (LN9)", () => {
   it("keeps LN9 in the scene it paints at every page size, and in its own fills", () => {
     for (const [w, h] of SIZES) {
       // As skin/theatre.tsx `Scenery` paints it: 168 rows tall, as wide as the page's shape.
@@ -114,7 +110,7 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     }
     // The ground under the canvas is coal, which the scene covers. Every fill, text ink and shadow the style lays over
     // the scene is neither orange nor near-black; the buttons' 2px brass keyline is the title's accent, as LN9 lets one be.
-    const fills = [...mineStyle.matchAll(/(?<![-\w])(?:background|color|text-shadow):[^;{}]*?(#[0-9A-Fa-f]{6})\b/g)].map((m) => m[1]!.toUpperCase());
+    const fills = [...mineStyle(false).matchAll(/(?<![-\w])(?:background|color|text-shadow):[^;{}]*?(#[0-9A-Fa-f]{6})\b/g)].map((m) => m[1]!.toUpperCase());
     const over = [...new Set(fills)].filter((ink) => ink !== INK.coal.toUpperCase());
     expect(over.length).toBeGreaterThan(3);
     for (const ink of over) expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
@@ -135,12 +131,12 @@ describe("the ending of a run lost in Act 3", () => {
   };
   const wagers = (m: string): string[] => [...m.matchAll(/data-control="(deal-[^"]*)"/g)].map((x) => x[1]!);
 
-  it("lays the first wager after the ways on, which say what they said", () => {
+  it("lays the first wager after the ways on, the other difficulty among them by its name", () => {
     for (const [w, h] of SIZES) {
       const m = drawn("hard", w, h);
       expect(wagers(m)).toEqual([`deal-${Object.keys(DEALS)[0]!}`]);
       expect(m.indexOf('data-control="again"')).toBeLessThan(m.indexOf('data-control="deal-'));
-      expect(m).toContain("Choose how hard");
+      expect(m).toContain('data-control="new-regular"');
     }
     expect(wagers(drawn("regular", 1440, 900))).toEqual([]);
   });

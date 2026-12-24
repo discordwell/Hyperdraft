@@ -59,7 +59,6 @@ import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
-import { minePhoneStyle, mineStyle } from "../skin/theatre.tsx";
 import { figureAspect, look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
@@ -1050,25 +1049,16 @@ describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)"
 // ---- delve-merge: the title's style by form --------------------------------------------------------------------------
 
 describe("the title's style by form (delve-merge)", () => {
-  // Regression: the phone's rules were written into the desk's style, and the desk's title markup was no longer the
-  // lane's; on a phone a hover never lights a button a finger tapped.
-  it("keeps the desk's style the lane's, and gives a phone its own", () => {
-    expect(mineStyle).not.toContain('[data-form="phone"]');
-    expect(mineStyle).not.toContain("@media");
-    // Every button but a wager laid out, which is a slab of its own (deals.tsx).
-    expect(mineStyle).toContain(".mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{");
-    expect(minePhoneStyle).not.toContain(".mine-title button:not([data-deal]):hover,");
-    expect(minePhoneStyle).toContain("@media (hover:hover){.mine-title button:not([data-deal]):hover{");
-    expect(minePhoneStyle).toContain('[data-form="phone"] .mine-title h1{font-size:32px');
+  // Regression: on a phone a hover lit a button a finger had tapped, and left it lit.
+  it("lights a button under a pointer on a desk alone", () => {
     const title = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const at = (box: ReturnType<typeof phoneBox>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: title as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-    const phone = at(phoneBox({ w: 844, h: 390 }));
-    expect(phone).toContain("@media (hover:hover)");
     const d = boxFor({ w: 1440, h: 900 });
     if (!d.ok) throw new Error("no desk box");
-    const desk = at(d.box);
-    expect(desk).not.toContain("@media (hover:hover)");
-    expect(desk).not.toContain('[data-form="phone"]');
+    expect(at(d.box)).toMatch(/\.mine-title [^{}]*:hover/);
+    const phone = at(phoneBox({ w: 844, h: 390 }));
+    expect(phone).toContain('data-control="new-regular"');
+    expect(phone).not.toMatch(/\.mine-title [^{}]*:hover/);
   });
 });
 

@@ -52,6 +52,7 @@ describe("Delve's lesson", () => {
   it("goes board by board as each is solved, and into the run it opened over", () => {
     const store = fresh();
     store.newRun("hard");
+    store.openTutorial();
     const seen: number[] = [];
     for (const step of LESSON_STEPS) {
       const { shell } = store.getSnapshot();

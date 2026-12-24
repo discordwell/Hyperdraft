@@ -67,7 +67,7 @@ describe("the guide's place", () => {
     it("is found without telling at every place what it covers", () => {
       let asked = 0;
       const counted = things.map((x) => ({ ...x, get h() { asked++; return x.h; } }));
-      guidePlace(cards[4]!, words, skipOf, desk, cards, counted);
+      guidePlace(cards[4]!, words, desk, cards, counted);
       const places = Math.ceil((desk.w - words.w) / 8) * Math.ceil((desk.h - words.h) / 8);
       expect(asked / things.length).toBeLessThan(places / 4);
     });
