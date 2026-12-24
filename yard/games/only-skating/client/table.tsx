@@ -18,7 +18,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
-import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { FOES, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
@@ -89,20 +89,19 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 172, h: 200 } as const;
 /** The dearest reaches up to the line and not under it. */
 export const HAND_TALLEST = 222;
-/** Room over the tallest head for its intent's row, whose foot stands `foot` of it off the head. */
-const INTENT_ROOM = 72;
-/** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
-const ASKS_ROOM = 20;
 /**
  * How far along the page's top the place's sign may reach, in px of the page as drawn, with a gap after it: at the Last Park
  * it says what every kind does there, and Velvet stands under its end. How far down it hangs.
  */
 const SIGN = { to: 425, last: 551, foot: 76 } as const;
 const signTo = (place: FightPlace): number => (place === "last-park" ? SIGN.last : SIGN.to);
+/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Next in Line that stood half off the page. */
+const ROW = { high: 72, asks: 24 } as const;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
-/** The same for a foe who stands under the signs at the page's corner: his row, so high, is under them, and what a debt asks over it. */
-const ROW = { high: 72, asks: 24 } as const;
+/** Room over the tallest head for the whole of it: with less, `layoutOf` took a foe as high as the stage for one under the signs, and drew the fight a fifth smaller. */
+const INTENT_ROOM = ROW.high + OVER_HEAD;
+/** The same for a foe who stands under the signs at the page's corner. */
 const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(underCorner(W, false), Math.ceil(SIGN.foot * k)) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
@@ -433,7 +432,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ASKS_ROOM : 0));
+  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ROW.asks : 0));
   const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - roomOver(i)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
@@ -696,6 +695,14 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x:
 export const TRAVELS = { after: 120, under: 4 } as const;
 /** How far down the picture's lower edge is once the kerb has come down by `falls`, from the stage's top. */
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
+/** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
+const PERCH_HALF = 0.2;
+/** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
+function groundOf(l: FightLayout, place: FightPlace): Ground {
+  const { w, h } = l.stage, { floor, perches, hero } = SET[place];
+  const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
+  return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
+}
 /** Where her board stood, and how tall she is, in the picture come down (`StageScene.travels`: it grows from its top left corner). */
 export function herPlaceAtTheEnd(l: FightLayout, falls: number): { readonly feet: Point; readonly height: number } {
   const nearer = Math.max(1, footOf(l, falls) / l.stage.h), { feet, height } = l.hero;
@@ -737,6 +744,7 @@ export const sceneOf: SceneOf = (m, box) => {
     ],
     acting: null,
     bandTop: l.stage.y + l.stage.h,
+    ground: groundOf(l, placeIn(enc, o.run.act)),
     travels: { foot: footOf(l, kerbFalls(l.kerb, box.size.h, box.form ?? "desk")), after: TRAVELS.after },
   };
 };

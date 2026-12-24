@@ -146,6 +146,15 @@ describe("the fight's layout on a phone", () => {
         }
   });
 
+  it("keeps the Town Clock's face the largest thing there, and what it costs off it", () => {
+    for (const [w, h] of SIZES)
+      for (const beside of [[], [{ uid: 2, enemy: "bailiff_hands" }]]) {
+        const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "town_clock" }, ...beside], "gate-clock"), [tower, ...others] = l.foes, at = `${w}x${h}, ${beside.length} beside it`;
+        for (const o of others) expect(tower!.height, at).toBeGreaterThan(1.4 * o.height);
+        if (tower!.intent.y > tower!.feet.y - 0.9 * tower!.height) expect(Math.abs(tower!.intent.x - tower!.feet.x), at).toBeGreaterThanOrEqual(0.27 * tower!.height + OVER_HEAD.half);
+      }
+  });
+
   for (const [w, h] of SIZES)
     it(`stands every figure over the line's iron at ${w}x${h}, its head and its intent on the page`, () => {
       const box = phoneBox(w, h);

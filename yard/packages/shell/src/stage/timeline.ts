@@ -90,7 +90,7 @@ export const STILL_MS = 300;
 export const LIES_ON_MS = 150;
 
 /** What may stand beside a blow, or between it and the fall it brings, and not come between the two. */
-const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "sound", "pace"]);
+const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "trips", "sound", "pace"]);
 
 /** The pause a hit holds before what its force adds, as the stage holds it (director.ts `hit`). */
 const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => blowPause({ ...b, force: 0 });
