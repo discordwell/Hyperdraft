@@ -14,7 +14,8 @@ import { caseDef, enemyDef } from "./lookup.ts";
 import type { DefeatTarget, EnemyDef } from "../content.ts";
 import { dealRule } from "../content.ts";
 import { runPushed } from "./interpreter.ts";
-import { fireHook, hasStatic } from "./triggers.ts";
+import { hasStatic } from "./in-force.ts";
+import { fireHook } from "./triggers.ts";
 
 /** The most times one person goes down in a fight before he stays there. */
 export const FALLS_MOST = 12;

@@ -63,8 +63,8 @@ const TURNS = 14;
 /** The cards every run starts with. */
 const PLAIN: ReadonlySet<string> = new Set([...STARTER, "ear_tag"]);
 const trainOf = (s: GameState): TrainState => (s.screen as { readonly enc: { readonly mech: Record<string, unknown> } }).enc.mech[TRAIN] as TrainState;
-const encOf = (s: GameState) => (s.screen as Extract<GameState["screen"], { readonly screen: "encounter" }>).enc;
-const kindOf = (s: GameState, uid: number): string => { const c = s.run.deck[uid as never]!; return `${c.card as string}${(c.tier ?? 0) > 0 ? "+" : ""}`; };
+export const encOf = (s: GameState) => (s.screen as Extract<GameState["screen"], { readonly screen: "encounter" }>).enc;
+export const kindOf = (s: GameState, uid: number): string => { const c = s.run.deck[uid as never]!; return `${c.card as string}${(c.tier ?? 0) > 0 ? "+" : ""}`; };
 
 /** What two positions must share to be one: every pile by kind (the draw pile in its order), the train by kind, the foes. */
 function keyOf(s: GameState): string {
@@ -75,10 +75,10 @@ function keyOf(s: GameState): string {
   return [s.run.hp, e.turn, e.player.energy, e.player.block, names(e.piles.hand.map((h) => h.uid as number).sort((a, b) => kindOf(s, a).localeCompare(kindOf(s, b)))), names([...e.piles.discard] as number[]), names(e.piles.unseen as unknown as number[]), e.enemies.map((x) => `${x.uid}:${x.hp}:${x.block}:${JSON.stringify(x.statuses)}:${x.intent?.action}`).join(), cars, t.heat, t.drag, t.cab, JSON.stringify([Object.values(t.cows), t.alight, t.boarders, t.next, t.aim, t.turn.count])].join("|");
 }
 
-type Node = { readonly s: GameState; readonly actions: readonly Action[] };
+export type Node = { readonly s: GameState; readonly actions: readonly Action[] };
 
 /** Every position the hand's plays reach this turn, the turn not yet ended, one of each. A fight won by a play is among them. */
-function played(game: Game, from: Node): Node[] {
+export function played(game: Game, from: Node): Node[] {
   const seen = new Set([keyOf(from.s)]);
   const all: Node[] = [from];
   for (let i = 0; i < all.length; i++) {
@@ -104,13 +104,16 @@ function played(game: Game, from: Node): Node[] {
 
 const LEVER: Readonly<Record<Lever, number>> = { end: 0, highball: TRAIN_TUNING.highball, wide: TRAIN_TUNING.highball + TRAIN_TUNING.wideOpen };
 
+/** The energy a card costs to lay. */
+export const layPrice = (game: Game, s: GameState, uid: number): number => { const c = s.run.deck[uid as never]!; const d = cardDef(game.content, c.card); return d.type === "junk" ? 1 : Math.max(TRAIN_TUNING.layFloor, ((c.tier ?? 0) > 0 ? d.upgraded : d.base).cost as number); };
+
 /** Every end of the turn from a position, by kind: what is laid where, and the lever. `most` lays at the most, `least` at the least. */
-function ends(game: Game, s: GameState, most: number, least: number, levers: boolean): string[] {
+export function ends(game: Game, s: GameState, most: number, least: number, levers: boolean): string[] {
   const e = encOf(s);
   const t = trainOf(s);
   const open = Array.from({ length: t.flatcars }, (_, i) => i + 1).filter((f) => t.cars[at(f)] === undefined);
   const hand = e.piles.hand.map((h) => h.uid as number);
-  const price = (uid: number): number => { const c = s.run.deck[uid as never]!; const d = cardDef(game.content, c.card); return d.type === "junk" ? 1 : Math.max(TRAIN_TUNING.layFloor, ((c.tier ?? 0) > 0 ? d.upgraded : d.base).cost as number); };
+  const price = (uid: number): number => layPrice(game, s, uid);
   const out: string[] = [];
   const go = (i: number, lays: readonly Lay[], left: readonly number[], energy: number): void => {
     if (i === open.length || lays.length === most) {
@@ -138,7 +141,7 @@ function ends(game: Game, s: GameState, most: number, least: number, levers: boo
   return out;
 }
 
-const loaded = (s: GameState): number => Object.keys(trainOf(s).cars).length;
+export const loaded = (s: GameState): number => Object.keys(trainOf(s).cars).length;
 
 /** How well a position stands, for the beam alone: her health, less what the foes would do before the hand and the train had felled them, one after the other. */
 function standing(s: GameState): number {
@@ -196,7 +199,7 @@ export function best(game: Game, start: GameState, lays: boolean, beam: number):
 /** What a person who likes a train gives for a carriage that stands. */
 const STANDS = 4;
 /** What a turn leaves, as a person reading the page weighs it: her health against half the foes', and `stands` for each carriage loaded. */
-const looks = (s: GameState, stands = 0): number => (encOf(s).outcome === "victory" ? 1000 : 0) + s.run.hp - 0.5 * encOf(s).enemies.reduce((n, f) => n + f.hp, 0) + stands * loaded(s);
+export const looks = (s: GameState, stands = 0): number => (encOf(s).outcome === "victory" ? 1000 : 0) + s.run.hp - 0.5 * encOf(s).enemies.reduce((n, f) => n + f.hp, 0) + stands * loaded(s);
 
 /** The best end of this turn one turn ahead, laying from `least` to `most` cards. */
 function oneTurn(game: Game, from: GameState, least: number, most: number, stands = 0): { readonly actions: readonly Action[]; readonly s: GameState } | null {

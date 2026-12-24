@@ -64,6 +64,8 @@ export const traderStyle = `
 .trader-sways{position:absolute;left:0;top:0;transform-origin:0 0}
 .trader-hangs{position:absolute;transform-origin:50% 0;transition:rotate .22s,translate .22s}
 .trader-slot[data-sold] .trader-hangs{opacity:0;pointer-events:none}
+.trader-tops,.trader-halo,.trader-cloth,.trader-peg,.trader-glow,.trader-lamp,.trader-rail,.trader-layer[data-lamp]{transition:opacity .52s ease-in-out}
+.trader[data-goes] :is(.trader-tops,.trader-halo,.trader-cloth,.trader-peg,.trader-glow,.trader-lamp,.trader-rail,.trader-layer[data-lamp]),.road-flare:not([data-drawn]):is(.trader *){opacity:0!important}
 .trader-halo{position:absolute;left:-34%;right:-34%;top:-16%;bottom:-22%;background:radial-gradient(closest-side,${warm(0.62)} 48%,${warm(0.2)} 72%,transparent)}
 .trader-cloth{position:absolute;inset:0}
 .trader .trader-pick{position:absolute;display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center;font-family:var(--font-body);font-weight:500;filter:none}
@@ -76,6 +78,8 @@ export const traderStyle = `
 .trader-slot:not([data-out]) .trader-shade{opacity:0}
 .trader-price{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--font-display);line-height:1;color:${LIT.ink};pointer-events:none}
 .trader-price[data-short]{color:var(--pale);opacity:.82}
+/* Till her cloths are there the price stands on the dark. */
+.trader[data-dark] .trader-price:not([data-tag]){color:var(--pale)}
 .trader-price[data-tag]{left:auto;right:-5px;padding:0 9px 0 7px;rotate:3deg;border-radius:3px 9px 9px 3px;background:${LIT.heart};border:1.5px solid ${LIT.hem};box-shadow:0 3px 6px ${night(0.5)}}
 .trader-price[data-tag][data-short]{background:${night(1)};border-color:var(--soft);opacity:1}
 .trader-peg{position:absolute;top:-10px;width:14px;height:30px;margin-left:-7px;transform-origin:50% 9px}

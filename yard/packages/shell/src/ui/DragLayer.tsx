@@ -4,11 +4,11 @@
 // hand card's size.)
 
 import type { CSSProperties, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import type { CardFace, Rect } from "../game.ts";
 import { Card } from "./card/Card.tsx";
-import type { DragBack, DragState, DragStore } from "./drag.ts";
-import { drags, refit } from "./drag.ts";
+import type { DragBack, DragState, DragStore, HeldSize } from "./drag.ts";
+import { drags, drawnAt } from "./drag.ts";
 
 /**
  * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
@@ -34,13 +34,16 @@ const homeward = (from: DragBack, to: Rect): CSSProperties =>
  * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
  * much of it is left (0 where the page already draws what it is about to become).
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number; readonly above?: number } | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
   const store = props.store ?? drags;
   const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const size = held === null ? null : (props.sizeAt?.(held) ?? null);
-  const fit = held === null || size === null ? held : refit(held, size, held);
-  const s = fit === null || size?.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
+  const { sizeAt } = props;
+  useLayoutEffect(() => {
+    store.sizeAt = sizeAt ?? null;
+    return () => void (store.sizeAt = null);
+  }, [store, sizeAt]);
+  const s = held === null ? null : drawnAt(held, sizeAt?.(held) ?? null);
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);

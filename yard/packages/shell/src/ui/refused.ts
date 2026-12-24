@@ -24,6 +24,9 @@ export const SHUT = `button:disabled, [aria-disabled=true], [${ATTR.whyNot}]`;
 /** The mark a thing carries that takes no press now, with why in a word or two, as it is said where it is pressed. */
 export const whyNot = (words: string | null | undefined): Readonly<Record<string, string>> => (words == null || words === "" ? {} : { [ATTR.whyNot]: words });
 
+/** On the part of a thing that says what it lacks (its price): there a finger is told why, not under itself. */
+export const WHY_AT = "data-why-at";
+
 /** A card of the hand: a finger's tap on one that can go nowhere reads it, and is no press refused. */
 const IN_HAND = "[data-hand-card], [data-card-zone=hand], [data-raised]";
 /** How far over a finger the foot of what is said there stands, in design px. */
@@ -55,7 +58,8 @@ export function watchRefused(world: RefusedWorld, doc: Document = document): () 
     const why = thing.closest(`[${ATTR.whyNot}]`)?.getAttribute(ATTR.whyNot) ?? null;
     const at: Refusal = { why, x: e.clientX, y: e.clientY };
     if (!thing.dispatchEvent(new CustomEvent(REFUSES, { bubbles: true, cancelable: true, detail: at }))) return;
-    if (why !== null) world.say(why, at, finger);
+    const part = finger ? thing.querySelector(`[${WHY_AT}]`)?.getBoundingClientRect() : undefined;
+    if (why !== null) part === undefined ? world.say(why, at, finger) : world.say(why, { why, x: part.left + part.width / 2, y: part.top }, false);
     if (!world.moves()) return;
     const seen = seenOf(thing, doc);
     seen.removeAttribute(REFUSED);

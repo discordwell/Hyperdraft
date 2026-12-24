@@ -42,9 +42,9 @@ const PACKS: readonly Pack[] = [
     relics: "wedge cuirass grindstone hook token steel bed peg kettle jack bud sinkers trap broom oil irons", jars: "vinegar",
   },
   {
-    act: 3, hp: 53, maxHp: 70, gold: 3, broke: "wallfish victualler", trophies: 6,
-    cards: "already armx3 buckram+ crusher+ cutx2 door drop+ eatone+x2 eyes first four+x3 grit_in holdit+ makedo+ milk pickin+ platex3 plate+ skin+ swing teneral tryon",
-    relics: "wedge cord aniseed sinkers cover rasp kettle sledge stone splint pauldron steel trap gauge cuirass token irons shirt", jars: "blister vinegar",
+    act: 3, hp: 70, maxHp: 70, gold: 32, broke: "wallfish victualler", trophies: 6,
+    cards: "already armx3 better better+ crusher+ cutx3 door drop+ eatone+ eyes four+x3 grit_inx2 legs makedo+ milk pickin+ platex4 scab+ skin+ stick swing teneral tryon under",
+    relics: "wedge cord aniseed sinkers cover rasp kettle sledge stone splint pauldron steel trap broom hook shirt cuirass", jars: "ammonia spirit",
   },
 ];
 

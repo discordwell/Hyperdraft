@@ -1,9 +1,10 @@
-# Pelagic: the new cards and mana, 24 December 2026 (8b10f7706, the build that is out), read by 00:32 UTC
+# Pelagic: the new Gloves and the Man o' War in Act 1, 24 December 2026 (the live build be7baf7b8), read by 05:43 UTC
 
-- **A strong human should win a bit under half the runs on Hard.** Our strongest test player won 9 of 20, so 26 to 66 in 100. On the same starts it won 14 on the build before (00042733b).
-- **A player with a person's habits wins about one run in three:** 6 of 20, so 15 to 52 in 100; 12 before.
-- **Act 1 asks something now.** A hard hunt there takes 14 health, where it took next to nothing, and Broadbill takes 21.
-- **Carmine, at the end, is the hardest thing in the game.** He takes 47 health from the strongest player and ended 6 of the 15 runs that came to him.
-- **Nearly every second turn leaves one way to spend the mana, or none:** 591 of 1,207 turns from turn 3 on.
-- **What to change first:** a small step off Carmine. Then a step on for two of Act 3's hard hunts, which take less than those of Act 1: Four Ribbons and The One That Hasn't Eaten take 7 health each.
-- How: 40 whole runs on Hard from the same 20 starts, 20 by each of two test players that see only what a player sees. Regular was not played.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 9 of 20. On the build before, with the same starts, it won 12.
+- **Somebody who plays by habit wins as often:** 9 of 20. So good play earns nothing over habit here that twenty runs can show.
+- **No boss of Act 1 ends a run, but each costs something now.** From the strongest player Gloves takes 15 health (3 before), Broadbill 22, the Man o' War 30 and the Bull Sea Lion 37.
+- **Carmine ends most of the strong player's lost runs:** five of eleven. His three ways ask different things: of 16 decks, six lose to one or two of his ways and beat the rest, and two lose to all three.
+- **The player of habit loses all over Acts 2 and 3.** Mother Holdfast and Carmine end two runs each, and seven others end one each.
+- **The hard hunts of Act 3 are not all hard.** One Breath takes 30 health and Long Legs 22; Four Ribbons takes 8.
+- **What to change first:** Four Ribbons.
+- How: Hard only. Twenty whole runs by each of two test players on 48ce98491; the live build has other names for cards and keepsakes and a new title page, and the same fights. Carmine's ways were each played before the same decks on b6504c031. Both players see only what a player sees.
