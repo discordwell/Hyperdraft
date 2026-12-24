@@ -66,7 +66,7 @@ ${PLACES}
 .beast-lamp { position: absolute; border-radius: 50%; background: radial-gradient(circle, #ff3b4ae0 0%, #ff20305c 26%, #ff203000 68%); mix-blend-mode: screen; opacity: 0.5; }
 .beast-hold { position: absolute; bottom: 0; top: 0; touch-action: none; cursor: ew-resize; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .beast-hold[data-dragged] { cursor: grabbing; }
-[data-form="phone"] .beast-knob { width: 34px; height: 34px; margin: -17px; top: 58%; border-width: 2px; }
+[data-form="phone"] .beast-knob { width: 34px; height: 34px; margin: -17px; top: 42.5%; border-width: 2px; }
 [data-form="phone"] .beast-rule::before { left: -1px; width: 2px; }
 .beast-line[data-moves] .beast-body { animation: beast-breath 3800ms ease-in-out infinite; }
 .beast-line[data-moves] .beast-hangs { animation: beast-swings 3300ms ease-in-out infinite alternate; }

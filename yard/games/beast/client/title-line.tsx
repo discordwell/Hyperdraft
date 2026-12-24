@@ -102,17 +102,19 @@ export function TitlePicture({ w, h, phone, calm, line }: TitlePictureProps) {
   );
 }
 
-function Him({ box, files, style, data }: { readonly box?: RefObject<HTMLDivElement | null>; readonly files: Files; readonly style: CSSProperties; readonly data: Readonly<Record<string, string>> }) {
+function Him({ box, files, style, data }: { /** Absent: nobody drags the line, and it has no knob. */ readonly box?: RefObject<HTMLDivElement | null>; readonly files: Files; readonly style: CSSProperties; readonly data: Readonly<Record<string, string>> }) {
   return (
     <div ref={box} className="beast-line" data-line="" {...data} style={style}>
       <Side who="host" files={files} />
       <Side who="beast" files={files} />
       <div className="beast-rule" data-breathes="">
-        <i className="beast-knob">
-          <svg viewBox="0 0 46 46">
-            <path d="M18 14.5 9.5 23 18 31.5ZM28 14.5 36.5 23 28 31.5Z" fill="#fff" />
-          </svg>
-        </i>
+        {box !== undefined && (
+          <i className="beast-knob">
+            <svg viewBox="0 0 46 46">
+              <path d="M18 14.5 9.5 23 18 31.5ZM28 14.5 36.5 23 28 31.5Z" fill="#fff" />
+            </svg>
+          </i>
+        )}
       </div>
     </div>
   );

@@ -63,7 +63,7 @@ export const COVER_TIPS = {
 export const COVER_LINE = "Like & shut the door";
 
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
-const COLUMN = { share: 0.44, most: 760 } as const;
+const COLUMN = { share: 0.38, most: 760 } as const;
 
 /** The sponsors' contracts across the page's foot on the desk: how high they lie, and how far under the card. */
 const CONTRACTS = { h: 280, gap: 20 } as const;
@@ -80,10 +80,10 @@ export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.9
 /** The most words of the name take across, of its size. */
 const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
 /** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
-const WAYS_FOOT = 108;
+const WAYS_FOOT = 118;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
-const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
+const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
 /** His line across the wall under it, as his hand slopes. */
 const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 

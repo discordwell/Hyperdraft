@@ -9,7 +9,7 @@ export type Lies = { readonly x: number; readonly y: number; readonly w: number;
 /** The canvas, in its own points: his feet stand 69 over its foot, his head 40 under its head. Its height is the unit he stands in. */
 export const CANVAS = { w: 1685, h: 1348 } as const;
 /** His middle, that of his grin; the line's rest, between his eyes, a little left of it; and how far the line goes to both sides, past his hands and what hangs from them. */
-export const MIDDLE = 687, REST = 671, ENDS = { least: 20, most: 1590 } as const;
+export const MIDDLE = 687, REST = 671, ENDS = { least: 78, most: 1590 } as const;
 /** What is painted, each in a file of its own size: the two of him, what hangs from their hands. In one corner of each of him, where nothing is, lie his shut lids and the two rounds of his eyes (`SHEET`). */
 export const PIECES = {
   beast: { x: 70, y: 20, w: 1420, h: 1328 },

@@ -249,7 +249,13 @@ def him(who, one, two, shut, onto=None):
 def webp(a, to, scale, quality, alpha):
     size = (round(a.shape[1] * scale), round(a.shape[0] * scale))
     b = np.stack([np.asarray(Image.fromarray(pre(a)[..., k]).resize(size, Image.LANCZOS)) for k in range(4)], -1)
-    write(Image.fromarray((un(np.clip(b, 0, 1)) * 255 + 0.5).astype(np.uint8)), to, quality, alpha)
+    picture = Image.fromarray((un(np.clip(b, 0, 1)) * 255 + 0.5).astype(np.uint8))
+    if not to.stem.endswith("-small"):
+        # A desk with two points to a px draws them larger than they are painted: a little crisper, they stand that well.
+        crisp = picture.convert("RGB").filter(ImageFilter.UnsharpMask(1.1, 45, 2)).convert("RGBA")
+        crisp.putalpha(picture.getchannel("A"))
+        picture = crisp
+    write(picture, to, quality, alpha)
 
 
 def write(picture, to, quality, alpha=100):
