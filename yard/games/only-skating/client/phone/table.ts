@@ -56,6 +56,8 @@ export const LINE_CELL = { points: 52, count: PHONE.tap } as const;
 const LINE_TO = 0.72;
 /** What hangs from the top of the stage over Scuff, the spot's rule or a choice the hand has to answer, and what is said under it. */
 export const TOP = { edge: 8, foot: 48 } as const;
+/** How high her hair stands over her wheels where she stands tallest, as a share of what she is drawn at (measured on the page). */
+const HER_TALLEST = 1.12;
 /** A foe's part of the stone, PLATE_W wide or as wide as its chips ask, inside its own part of the width. */
 const PLATE_W = 170;
 /** The least a foe's part is wide: three figures of health and a little of its bar. */
@@ -311,6 +313,8 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
     const gaps = PHONE.gap * (foes.length + (perchedUid === null ? 0 : 1));
     u = Math.min(u, Math.max(least, (part.to - part.from - gaps) / rooms));
   }
+  // She stands up out of her crouch after a trick: her face stays out from under the place's sign then.
+  const hers = Math.min(u, (hero.y - TOP.foot) / HER_TALLEST);
   const placed = standAt(u, floor, perched, part, floorY, scale, span);
   const byUid = new Map(placed.map((p) => [p.uid, p]));
 
@@ -348,7 +352,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
     stage,
     bandTop,
     kerb: { ...kerb, joints: row.map((c, i) => (i === 0 ? part.from - PHONE.gap : (row[i - 1]!.x + row[i - 1]!.w + c.x) / 2)) },
-    hero: { feet: feetOf(hero.x, hero.y, u), height: heightOf(u), plate: { x: 0, y: stoneY, w: part.from - PHONE.gap, h: kerb.stone } },
+    hero: { feet: feetOf(hero.x, hero.y, hers), height: heightOf(hers), plate: { x: 0, y: stoneY, w: part.from - PHONE.gap, h: kerb.stone } },
     foes: foes.map((f, i) => {
       const p = byUid.get(f.uid)!, plate = places[i]!;
       const landX = clamp(p.x, plate.x + LAND_HALF, plate.x + plate.w - LAND_HALF);

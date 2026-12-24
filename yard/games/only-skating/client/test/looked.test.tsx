@@ -252,7 +252,7 @@ describe("the sticker", () => {
     expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
     for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
-    expect(t.inner.match(/−/g)).toHaveLength(1);
+    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(1);
   });
 });
 
