@@ -131,14 +131,17 @@ export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): v
   emit();
 }
 
-let unheard: (() => void) | null = null;
-
-/** Whether the game has the frame every game's wiki has, handed in with its terms. Its pages are known as its entries come, whoever asked for them. */
+let unheard: () => void = () => {};
+/**
+ * Whether the game has the frame every game's wiki has, handed in with its terms. Its pages are known as the entries come,
+ * whoever asked for them. Regression (2026-12-24): they were read only where this file had asked, and of a page of offered
+ * cards the wiki lit the money and the health and none of the cards.
+ */
 export function setFramed(on: boolean): void {
   if (on === framed) return;
   framed = on;
-  unheard?.();
-  unheard = on ? ENTRIES.subscribe(emit) : null;
+  unheard();
+  unheard = on ? ENTRIES.subscribe(emit) : () => {};
   emit();
 }
 
@@ -197,8 +200,6 @@ export const thingPageNamed = (word: string): string | null => termPageNamed(wor
 export function forgetPages(): void {
   file = null;
   framed = false;
-  unheard?.();
-  unheard = null;
   asking = false;
   terms = undefined;
   title = undefined;
