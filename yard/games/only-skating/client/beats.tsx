@@ -57,7 +57,7 @@ import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, vo
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, guards, inLine, slam, trickFor } from "./skin/plays.ts";
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, guards, inLine, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
 import { comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
@@ -652,7 +652,7 @@ function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   if (block.children.some((x) => !isBlock(x) && cardLanding(x) !== null)) return trick ? [] : [pose, hold("ms" in pose ? pose.ms * 0.8 : HOLD.line, at.level)];
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
   if (hits.length === 0) return [pose];
-  return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(block.children, at) ? { past: true } : {}) }];
+  return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(block.children, at) ? { past: true } : { rides: leavesBy(trickFor(card === null ? LAND_POSE : cardSlug(card))) }) }];
 }
 
 /**
@@ -720,22 +720,23 @@ function lastCardSlug(at: At): string | null {
  */
 function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
   const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
-  const blow: readonly Beat[] = hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(entries, at) ? { past: true } : {}) }];
+  // From the last of them she rides home, further off him where she spun on her way there.
+  const blowIn = (pose: string): readonly Beat[] => (hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(entries, at) ? { past: true } : { rides: leavesBy(trickFor(pose)) }) }]);
   const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
   if (landing !== null && landing.tally.length > 0) {
-    const p = playbackOf(landing, at.level);
+    const p = playbackOf(landing, at.level), comes = slam(landing.seven20, p.force);
     return [
       ...p.steps.flatMap((s): readonly Beat[] => (s.hour === undefined ? [{ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) }] : [{ beat: "sound", sound: "clock.strikes", gain: -5, after: s.at }])),
-      { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.counted, ...(hits.length > 0 ? {} : { ms: Math.round((p.hit - p.counted) / SLAM_LANDS) }) },
+      { beat: "pose", who: HERO, pose: comes, as: AS.trick, after: p.counted, ...(hits.length > 0 ? {} : { ms: Math.round((p.hit - p.counted) / SLAM_LANDS) }) },
       ...p.steps.flatMap((s): readonly Beat[] => (s.mark === undefined ? [] : [{ beat: "sound", sound: "case.floor", rate: 1.25 - 0.1 * Math.min(6, s.mark.on), gain: -5, after: s.at }])),
       { beat: "hold", ms: p.hit, press: "ends" },
-      ...blow,
+      ...blowIn(comes),
     ];
   }
   const bar = unpackBar(landed.n);
   const seven20 = bar.spin >= lineTuning(playedBy(at.before ?? at.obs)).seven20;
-  const pose = move(seven20 ? SEVEN_TWENTY : (lastCardSlug(at) ?? LAND_POSE), AS.trick);
-  return [pose, ...blow];
+  const slug = seven20 ? SEVEN_TWENTY : (lastCardSlug(at) ?? LAND_POSE);
+  return [move(slug, AS.trick), ...blowIn(slug)];
 }
 
 /** How much of the golden hand's moment is watched before its coin is paid: she is on her way down, both arms up. */

@@ -1,5 +1,5 @@
 import type { Pt } from './materials.ts';
-import { shaken } from '../../../../packages/shell/src/stage/weight.ts';
+import { RIDES_HOME, shaken } from '../../../../packages/shell/src/stage/weight.ts';
 import { between, blend, mix, rides, type Ride } from './poses.ts';
 
 /**
@@ -423,6 +423,28 @@ function stomp(t: Trick, u: number): Stance {
   const y = u < hitAt ? mix(top*up, chest, down) : chest*(1-off)+.88*TALL*off*(1-off);
   return { ...REST, ride, at: [0, y], turn: -full*t.turns*past(u, .1, hitAt-.03), swoosh: t.turns ? held(u, .1, .2, hitAt-.02, hitAt+.12) : 0,
     thud: u < SLAM_HOME ? 0 : 1-clamp((u-SLAM_HOME)/(1-SLAM_HOME)) };
+}
+
+/** How far this side of whom she struck she comes down off him, in her heights (the shell's `rides`): further where she has come round already on her way to him, for she leaves him with a whole turn more. */
+export const leavesBy = (t: Trick): number => Math.abs(t.turns) >= 1 ? 1.3 : .9;
+/** What of her way home is heard, by when in it: down off him and rolling, the push, up on the tail, and on to her place, softer. */
+export const HOME_HEARD = [[RIDES_HOME.down, 'board.down', 0], [RIDES_HOME.down, 'board.roll', 0], [.375, 'board.push', 0], [RIDES_HOME.pops, 'board.pop', 0], [1, 'board.down', -4]] as const;
+/**
+ * Her way home from a landing, `ms` of the `of` it takes: she kicks off his chest with both feet and turns half round, comes
+ * down on the street and rides home facing home, low over her front foot, with one push; pops up on to her place, the other half
+ * round on the way, and stands facing them. `way`: over her back (1) or over her chest (-1); `spun`: she spun on her way to him,
+ * and goes on by a whole turn more. The stage has her where she is on the way (its `rides`).
+ */
+export function ridesHome(ms: number, of: number, way: 1 | -1, spun: boolean): Stance {
+  const u = ms/of, { down, pops, stays } = RIDES_HOME, end = 1+stays/of;
+  const ride = copy(through([[0, 'stomp'], [.03, 'crouch'], [.09, 'pop'], [.17, 'tuck'], [down, 'land'], [down+.075, 'land'], [.36, 'drive'], [.43, 'drive'], [.52, 'coast'], [pops-.06, 'coast'], [pops, 'crouch'], [pops+.06, 'pop'], [pops+.14, 'tuck'], [1, 'land'], [1+.4*(end-1), 'brake'], [end, 'roll']], u));
+  // Her shoulders go before the rest of her.
+  ride[2] += .5*way*(held(u, 0, .03, .1, down)+held(u, pops, pops+.04, pops+.12, 1));
+  const off = clamp(u/down), up = clamp((u-pops)/(1-pops)), on = held(u, .32, .37, .43, .5);
+  return { ...REST, ride, at: [0, .26*TALL*(1-off*off)+.6*TALL*off*(1-off)+.72*TALL*up*(1-up)],
+    turn: way*Math.PI*((spun ? 3 : 1)*mix(off, smooth(off), .5)+smooth(up*1.06)), swoosh: spun ? held(u, 0, .04, down-.05, down+.02) : 0,
+    kicks: { on: [3-.3*TALL*past(u, .37, .5), TREADS+34*on*(1-on), 12], w: on },
+    thud: u < down ? 0 : u < 1 ? 1-clamp((u-down)/.2) : 1-clamp((u-1)/(end-1)) };
 }
 
 /** The golden hand's moment: the two hands meet at `MEET` of it and come apart at `PART`, still between (its half is what motion off shows). */

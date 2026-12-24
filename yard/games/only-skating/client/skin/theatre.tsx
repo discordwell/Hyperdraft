@@ -12,7 +12,8 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, plays, trickFor } from './play
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { ROLL, TALL, betweenStances, comesIn, glad, isFive, jarred, lies, past, reels, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
+import { HOME_HEARD, ROLL, TALL, betweenStances, comesIn, glad, isFive, jarred, lies, past, reels, ridesHome, stanceOf, under, worn, type Five, type Stance } from './tricks.ts';
+import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
@@ -128,6 +129,8 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
   let sunk = 0, then = 0, raised = 0;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
+/** And how soon nothing is left of how she stood as she sets out for home, ms. */
+const INTO_HOME = 60;
     answers: true,
     animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
@@ -141,6 +144,8 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       const rides = told?.mood?.['down'] === 1 ? lies(time) : raised > 0 ? betweenStances(ROLL, glad(time), past(raised, 0, 1)) : sunk > 0 ? worn(time, sunk) : ROLL;
       const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.shaken ? 'shaken' : struck.pulled ? 'pulled' : undefined) : null;
       if (struck) hit = 0;
+  // Her way home from a landing: from how she stood as it began, which way round she turns on it, and how much of it has been heard.
+  let homes: { readonly began: number; readonly from: Stance; readonly way: 1 | -1; readonly spun: boolean; heard: number } | null = null;
       if (!down || !struck) hurt = null;
       // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
       if (down && struck) {
@@ -154,6 +159,9 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
         if (rest) met = { five: rest.five, left: rest.left ?? rest.at, at: mix(rest.left ?? rest.at, 1, act.at) };
         else met = isFive(act.name) ? { five: act.name, at: act.at } : null;
         const own = met ? stanceOf(trickFor(met.five), met.at) : stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
+      // On from one way home to the next she turns the other way round.
+      const home = told?.home && !(act && act.began > told.home.began) ? told.home : null;
+      if (home && homes?.began !== home.began) homes = { began: home.began, from: last?.stance ?? rides, way: homes?.way === 1 ? -1 : 1, spun: !!act && Math.abs(trickFor(act.name).turns) >= 1, heard: 0 };
         stance = act.at < into && !rest ? betweenStances(from, own, act.at/into) : sunk > 0 && !rest && trick.act !== 'falls' ? betweenStances(own, rides, sunk*past(act.at, .82, 1)) : own;
         last = { stance, time };
       } else if (comes) {
@@ -161,6 +169,14 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
         last = { stance, time };
       } else if (last) {
         const since = (time-last.time)/CUT_SHORT;
+        // With her back to it, it spins her round to it.
+        stance = { ...stance, turn: betweenStances(hurt.from, down, clamp(.2+struck.ms/80)).turn };
+        last = { stance, time };
+      } else if (home && homes) {
+        const at = home.ms/home.of, own = ridesHome(home.ms, home.of, homes.way, homes.spun);
+        for (const [when, sound, gain] of HOME_HEARD) if (when > homes.heard && when <= at) heardNow([{ sound, gain }]);
+        homes.heard = Math.max(homes.heard, at);
+        stance = home.ms < INTO_HOME ? betweenStances(homes.from, own, home.ms/INTO_HOME) : sunk > 0 ? betweenStances(own, rides, sunk*past(at, .9, 1.1)) : own;
         if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, rides, since*since*(3-2*since));
         else last = null;
       }
