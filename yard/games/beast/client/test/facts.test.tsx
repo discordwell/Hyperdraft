@@ -168,7 +168,7 @@ describe("the scripted frames", () => {
     expect(cageOf("shut-ready").door.press).toBe("shut");
     expect(obsOf("shut-ready").turn!.ends.map((e) => e.payload)).toEqual(["press"]);
     expect(byId("shut").tags).toContain(`${MOMENT_TAG}:endTurn:press`);
-    expect(fightOf("caged").caged?.map((c) => c.name)).toEqual(["Hall Moth"]);
+    expect(fightOf("caged").caged?.map((c) => c.name)).toEqual(["D-Class"]);
     expect(cageOf("caged").bars).toBe(0);
     // A burst: forecast, held at the press, and the next turn with the moth loose at half its nerve and Cornered once.
     expect(cageOf("burst-forecast").door.press).toBe("burst");

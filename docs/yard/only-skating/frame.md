@@ -79,7 +79,20 @@ then, by its god's mark.
 
 **The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`views.full`, `client/map-over.tsx`), only looked at:
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
-is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on.
+is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on; on every other page the tail, which stands up over the kerb, is put away while the map is open (way-on.tsx `Tail`).
+
+**The map is paper** (2026-12-24; the owner's sheet, section 11). `client/paper-map.tsx` draws the sheet and the bases, `client/grid.tsx` lays the act out on it.
+
+- The sheet hangs on the wall that a reward hangs on, 26 px from either side of the page and 10 from the kerb. It is folded in eight, and the act's own ground is printed
+  on it in grey: `thing.map_print<act>.webp`, 21 to 43 KB, made from the act's plate by `client/skin/render/prints.ts`.
+- Each act has a paper of its own (`MAP.sheet` in `client/skin/palette.ts`): the city yellowed, the Front khaki, the Deep End a cold grey, the Last Park lilac.
+- The piece under the corner's four signs is torn out, so they stand on the dark wall as on every page.
+- Whoever stands at a stop stands on a black base. Its rim says what the stop is: bone where she can go now, verdigris where she is or was, red round a hard fight.
+  A hard fight she can go to has both. A stop she went past is grey print and its base a dashed line.
+- Every base lies whole on the paper, the boss's and the lowest row's too, with some 30 px of it (of a page 1728 wide) to be seen beside and under it. Who stands on a base may
+  reach over the edge. `test/paper-map.test.ts` measures it.
+- The roads are ink: dashes where she can go now, dots ahead, her colour cased in ink behind her, dark red down the hole. In the undercity's pocket the dots are light.
+- Nothing on it moves but who is pointed at, who is picked up by a finger, and her as she rides along a road.
 
 **Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): coins, board,
 the radio; the map and the wiki are paper, drawn (`client/corner.tsx`). The two piles by her energy are stacks of
@@ -190,8 +203,9 @@ page's foot, and the tail at the right, which is RIDE ON.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
 `client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` has the words. **LAND and RIDE ON have two sentences under the pointer:**
-what it does to them, and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
-(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's, a debt's.
+what it does to them, with the debt it lets go ("Trooper takes 6, and the Catch lets one go."), and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
+(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's.
+While one of them hides his move, RIDE ON's number is "?", and so is the one in the words of a card that counts what is coming (Duck!, Come At Me).
 `client/test/bill.test.tsx` plays many random turns of every fight, adds up the page and the splash's words, and holds the two sentences to 190 letters.
 
 | What costs or gives | Where it stands | How |
@@ -199,13 +213,14 @@ what it does to them, and what it costs her now. The splash on them says in one 
 | Their blows | over each foe | a red splash: all his blows of the turn together as a landing lets them through, before her Block |
 | What riding makes of his blow | beside that splash | the ride sign and ×2, ×0, +3 or −1; where a landing leaves nothing of it, a struck splash and the ride's number |
 | A move nobody has seen | over him, and on both controls | a splash with "?", a price of "−?" |
-| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash; beside a fall the energy her next turn is short of |
+| They close in; she falls off; what Dead Hang holds back comes down | on the tail | its sign and a small splash |
+| What falls leave of her next turn's energy | on the tail, and after the word on every LAND it is true of | the bolt and how much she begins with; where a strip has no room for it the price goes without its plaster |
 | The place, when she rides on | on the tail | the place's own thing and a small splash |
 | The place, when she lands | in the place's sign where it is the same for every landing, else on that strip | a plaster and a splash; on a strip the thing |
 | A hit back by the place or by the man she lands on | on that strip | the sign of a hit |
 | A card or a part of hers that asks for it | on the tail, or on that strip | its picture, round |
 | A blessing that asks for it | on that strip | its god's sign, in the violet it has on the kerb |
-| A Grip that keeps her on | on the tail | the fist in her mint, and how many |
+| A Grip that keeps her on | on the tail | the fist, a minus and how many |
 | Block that comes only with the end | on the tail, or on that strip | a mint shield and + |
 | Block it costs her before their blows | the same | a shield and − |
 | Health she gets back | the same | a whole plaster and +; the price is then green |
@@ -217,7 +232,7 @@ what it does to them, and what it costs her now. The splash on them says in one 
   the other end has of its own lies pale. Whoever doesn't strike by it keeps his splash, pale: no sign goes from under the pointer.
   With a card looked at, held or dragged, every number is what it would be after that card, underlined.
 - **Pale is what she does not lose.** Where her Block holds everything it meets, those splashes keep their numbers and lie at 35 %.
-- One number stands on a control once. A part that is the whole price has its sign beside the price and no number of its own.
+- One number stands on a control once. A part that is the whole price and stands there alone has its sign beside the price and no number of its own.
 - A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all that riding adds, and nothing a
   landing costs; while a landing is pointed at, all of it lies pale.
 - What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
@@ -225,8 +240,11 @@ what it does to them, and what it costs her now. The splash on them says in one 
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
-  Ditch's flood takes, the one who leaves the Play, those who go home.
+  who falls has the sign of it on his bar, with one more beside it for each other foe the same landing takes.
+- While she points at a landing the bars speak of that one alone. It goes over them in the order it comes to them: the number of its blow lies faint on each,
+  and who falls by it has an empty bar. Who keeps his red is not touched.
+- The sign on a bar says what does it: the falling skater is her blow, the place's own thing is its rule (the hole a Crawler goes with, the Ditch's flood, the one
+  who leaves the Play, those who go home), the debt is a Bailiff who is paid. Where the place only hurts him its thing stands beside his number.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow the part beside its price goes first, then it is drawn smaller; its word goes last, against five and more. No price lies
   under the next man's strip, and nothing over a foe lies on another's number.
@@ -235,7 +253,7 @@ what it does to them, and what it costs her now. The splash on them says in one 
 sign there answers in its own words, two sentences for a blow: what it takes by each end ("5 damage, 10 if you ride"), and what sizes it. What
 comes to nothing (Health for one who isn't hurt) has no sign beside what does something, and never a 0. On a phone it
 stands beside his head where the page's corner leaves no room over it. A card that stands whole over a phone's hand lies under LAND: it is lifted for
-what that says.
+what that says, and no LAND that lies on it takes a press. A desk's stands with its head under LAND's foot and reaches to the page's end (`HAND_HEAD`).
 
 ## An explanation
 
@@ -364,7 +382,10 @@ A tap does what was meant or nothing, and no tap spends a card.
 - **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
 - **The hand waits for the thumb.** For a moment after a card is played a tap means the card that stood there as it began, and the others set out
   only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
-- **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
+- **What she has skated is taken from behind her** (`client/roped.tsx`): on every map Lord Alabaster's rope stands across each stop she has ridden, his
+  card with the carved hand on it, and one stop behind her an Attendant with his broom has just done that one; as she rides off he comes on. Her line
+  stays whole, a stop she left out is grey print. Under the street the undercity bars a stop with its own red No, and he waits at the last one over it.
+- **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, going into the dark under an arrow at
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
 - **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
   goes on (the shell's `ui/Tip.tsx` `released`, `slowPress`).
@@ -388,6 +409,8 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
 - **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
   the tail. So are the opening's; SKIP and the rules lie on paper over the tail.
+  On a phone it is whole at the left, over the kerb, on a dark soft copy of itself, with the slips beside it over the way on:
+  nothing that tells of it lies under a word (`besideOf`).
 - **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
   signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
 - **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).

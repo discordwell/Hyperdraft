@@ -208,6 +208,13 @@ export function decayOf(es: EncSim, s: LineState): { readonly takes: Bar; readon
 /** What a bar has most of, the first of those it has as many of. */
 export const mostOn = (bar: BarRead): Kind => KINDS.reduce((a, k) => (bar[k] > bar[a] ? k : a));
 
+/** What came off the bar between two states, by kind. */
+export function cameOff(before: BarRead, after: BarRead): Bar {
+  const out = emptyBar();
+  for (const k of KINDS) out[k] = Math.max(0, before[k] - after[k]);
+  return out;
+}
+
 /** Applies a decay `decayOf` gave. */
 export function applyDecay(s: LineState, d: { readonly takes: Bar; readonly flipsSpent: number }): void {
   for (const k of KINDS) s.bar[k] = Math.max(0, s.bar[k] - d.takes[k]);

@@ -46,7 +46,8 @@ export function roadAfter(step: Step, was: Road): Road {
     r = { ...r, from: null };
   }
   if (a.screen.view !== "encounter" && a.screen.view !== "over" && a.run.hp * 2 > a.run.maxHp) r = { ...r, hard: null };
-  return r;
+  // The map she comes to is another's: its stops have the names of the last one's.
+  return a.run.act === b.run.act ? r : { ...r, came: [] };
 }
 
 /** "The Receiver" inside a sentence. */

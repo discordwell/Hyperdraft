@@ -10,13 +10,14 @@ import { frameCell, usePixels } from "./card.tsx";
 import { Cells } from "./painted.tsx";
 import { kingHollow } from "./skin/king-comes.ts";
 import { handTop } from "./table.tsx";
+import { kingsPage } from "./things.tsx";
 
 /** Where he stands: under the last layer, over her pack. On a phone it is as large as a finger. */
 export const kingAt = (s: Size, phone: boolean) => (phone ? { x: s.w - 44, y: s.h - 98, w: 44, h: 48 } : { x: s.w - 60, y: handTop(s) + 4, w: 60, h: 72 });
 
 /** The sign. `within`: where the press it stands in begins on the page; a tap on it is that press's. */
 export function KingSign(props: { readonly comes: KingComes; readonly size: Size; readonly within?: { readonly x: number; readonly y: number } }) {
-  const { comes, within } = props, phone = within !== undefined, r = kingAt(props.size, phone), cell = frameCell(usePixels(), phone), tip = useTip({ title: "The King", line: comes.says }, phone ? { acts: true, focusable: false } : {});
+  const { comes, within } = props, phone = within !== undefined, r = kingAt(props.size, phone), cell = frameCell(usePixels(), phone), tip = useTip({ title: "The King", line: comes.says }, { page: kingsPage(comes), ...(phone ? { acts: true, focusable: false } : {}) });
   return (
     <span {...tip} role="img" aria-label={`The King. ${comes.says}`} data-king-comes={comes.way} style={{ position: "absolute", left: r.x - (within?.x ?? 0), top: r.y - (within?.y ?? 0), width: r.w, height: r.h, display: "grid", placeItems: "end", ...(phone ? {} : { zIndex: "calc(var(--z-live) + 1)" }) }}>
       <Cells of={kingHollow(`${comes.way}:${Math.floor(r.w / cell)}:${Math.floor(r.h / cell)}`)} cell={cell} />

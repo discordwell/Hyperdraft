@@ -16,6 +16,7 @@ import { ZONE } from "./shape.tsx";
 import { nameList } from "../mechanics/cage/words.ts";
 import { CHEST, InWall, PIT, RUST, useInWall } from "./in-wall.tsx";
 import { PALETTE, READ } from "./skin.tsx";
+import { useFlyingCard } from "./strip.tsx";
 
 /** What he does at one card of the hand: he is there, he goes there next, or he would be there once the card held is played. */
 export type AtCard = "here" | "leaves" | "next" | "would";
@@ -51,9 +52,14 @@ function rim(w: number, h: number, out: number, turn: number): string {
 
 const over = (z: number): CSSProperties => ({ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none", zIndex: z });
 
-/** The rot round a card, drawn under it: `next`, a stain at its head alone. */
+/**
+ * The rot round a card, drawn under it: `next`, a stain at its head alone. It comes with the card, and not before it.
+ * Regression (his run filmed, 2026-12-24): of a new hand it stood in the empty place with his fingers over it, and the card flew into it.
+ */
 export function Rot(props: { readonly uid: number; readonly so: AtCard; readonly w: number; readonly h: number; readonly u?: number; readonly turn: number }) {
   const { so, w, h, u = 1, turn } = props;
+  const flies = useFlyingCard(props.uid);
+  if (flies) return null;
   const stain = so === "next";
   const out = (stain ? 9 : 17) * u;
   return (
@@ -76,7 +82,8 @@ const COME_UP = "@keyframes beast-fingers { from { transform: translateY(18px); 
 export function Fingers(props: { readonly uid: number; readonly so: AtCard; readonly w: number; readonly u?: number; readonly name: string }) {
   const { so, w } = props;
   const u = (props.u ?? 1) * FINGER_U;
-  if (so === "next") return null;
+  const flies = useFlyingCard(props.uid);
+  if (so === "next" || flies) return null;
   const would = so === "would";
   return (
     <svg {...{ [`data-fingers-${so}`]: String(props.uid) }} {...(would ? { "data-preview": "" } : {})} role="img" aria-label={would ? `SCP-106 would be behind ${props.name}` : `SCP-106 is behind ${props.name}`} width={w} height={20} style={{ ...over(2), top: 0, height: 20, opacity: so === "leaves" ? 0.35 : 1 }}>

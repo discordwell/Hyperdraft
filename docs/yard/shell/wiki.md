@@ -145,6 +145,7 @@ wiki is open, opens its page.
   leads to its kind. An unknown stop leads to the page with everything that can stand at one. `RunMap` does this by itself. A
   map the game draws asks for the same page: `useTip(words, { page: useStopPage(stop, map.kinds[stop.kind]!) })`, from
   `ui/RunMap.tsx`.
+  A game that hands `RunMap` its own drawing, with sentences in place of the stops' names, says each page itself: `drawn.page`.
 - A word that names a stop opens the stop's page. For that, give the stop its `word` in the entries.
 
 ### The properties

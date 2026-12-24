@@ -49,6 +49,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { foeHeight, isHeavy, type FoeRoom } from "./foe-heights.ts";
 import { figure, ownLook } from "./skin/cast.ts";
+import { bodyOf } from "./skin/bodies.ts";
 import { DEN, denW } from "./skin/den.ts";
 import { figureAspect, look } from "./art.tsx";
 import { LIES, doingArt, doingOf, KING_STANDS, kingOver, menOn, slabsUnder } from "./foe-looks.ts";
@@ -63,7 +64,7 @@ import { DROP, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import { byStruck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
-import { BELOW, DUSK } from "./plan.ts";
+import { BELOW, DUSK, RIDES } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
@@ -87,6 +88,17 @@ export function courseOf(o: DelveObs | null): CourseView | null {
   return v === undefined ? null : (v as unknown as CourseView);
 }
 
+/**
+ * The page's own turn while its Work is replayed, till the replay has begun the next: what the cards still in her hand
+ * wear. Null at any other time, a lay's replay too, when the newest page's turn speaks for them.
+ * Regression (the second half played through, 2026-12-24): a Work's step has the next turn ready from its first frame, and
+ * the hand took its widths and its shade from there, so at every press of WORK a Mattock shrank to one block, a Rubble lit
+ * up, and the cards beside them moved over, a second before any of them was thrown away.
+ */
+export function workedTurn(m: Pick<Model, "obs" | "shown" | "view">): CourseTurn | null {
+  const o = pageObs(m), now = encounterOf(o?.inner ?? null)?.turn;
+  return o === null || o === m.obs || now === encounterOf(m.obs?.inner ?? null)?.turn || m.view?.inner.encounter?.turn !== now ? null : o.turn;
+}
 /** What the foes' own rules have done to something of hers in the page's own turn, as far as its replay has come. */
 export function foesDid(m: Pick<Model, "obs" | "shown" | "view">): readonly FoeSign[] {
   const turn = encounterOf(pageObs(m)?.inner ?? null)?.turn;
@@ -170,7 +182,7 @@ export function markAt(c: CardFaceView, tier: number, o: Observation): TierMark 
 // ---- the layout ---------------------------------------------------------------------------------------------------
 
 /** A figure on the stage: its feet and height, its plate's box and the point its intent stands on, in the design box. */
-export type Placed = { readonly id: FigureId; readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly plate: Rect; readonly intent: { readonly x: number; readonly y: number } };
+export type Placed = { readonly id: FigureId; readonly feet: { readonly x: number; readonly y: number }; readonly height: number; /** It lies on another: how far its body goes over and under its feet, and how wide it is, of its height. */ readonly lies?: { readonly over: number; readonly under: number; readonly wide: number }; readonly plate: Rect; readonly intent: { readonly x: number; readonly y: number; /** Its marks end at `x`: that is not their middle. */ readonly ends?: true } };
 
 /** The course row: its first block's left edge, its top, a block's size, the gap, a cell's height and the marks above. */
 export type CourseBox = {
@@ -243,6 +255,8 @@ const FOE_GAP = 12;
 const FOE_SLOT_MAX = 400;
 /** The same of an elite or a boss who has the row to himself but for one place. */
 const LEAD_SLOT_MAX = 560;
+/** The place of an elite or a boss who stands with two ordinary foes or more, beside one of theirs. */
+const LEAD_PLACE = 1.25;
 /**
  * The narrowest place a foe stands in while the stage has room to its left: a crowded fight's foes move toward Wren
  * before their plates grow too narrow for their health (T7 r2 fixer, 2026-12-09, looker-screen 4: at 1024 by 768 a
@@ -269,6 +283,8 @@ export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: 
 
 /** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
+/** And the least of it a foe's marks stand under the page's top edge with, their foot so far down. */
+const HEAD_ROOM = 40;
 
 /** The voxel finals' figures (final/voxel/manifest.json): each one's height, as a share of its picture's ground. */
 const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefined>> = (VOXEL as { readonly characters?: Readonly<Record<string, { readonly height: number }>> }).characters ?? {};
@@ -278,12 +294,12 @@ const OWN_TALL: Readonly<Record<string, number>> = { delve_adder: 1.1 };
 
 /**
  * How tall a foe stands beside Wren, by its content id (`delve_wolf`): its final's height over hers; one that has no
- * final, as tall as it is built beside her (skin/cast.ts); or undefined for one nobody has built (a stand-in, sized as a
+ * final, or a body of its own since (skin/bodies.ts), as tall as it is built beside her; or undefined for one nobody has built (a stand-in, sized as a
  * foe is). Regression (2026-12-24): eighteen of the thirty-eight had no final and were sized as stand-ins, so the Toad,
  * the Badger and the Geode stood lower than a watchman, and a Fieldstone as tall as they.
  */
 export function tallOf(enemy: string): number | undefined {
-  const own = OWN_TALL[enemy], hero = CHARACTERS["player"]?.height, it = CHARACTERS[enemy]?.height;
+  const own = OWN_TALL[enemy], hero = CHARACTERS["player"]?.height, it = bodyOf(enemy.replace("delve_", "")) === undefined ? CHARACTERS[enemy]?.height : undefined;
   if (own !== undefined) return own;
   if (hero !== undefined && it !== undefined && hero > 0) return it / hero;
   return ownLook(`enemy/${enemy}`) ? figure(`enemy/${enemy}`).h / figure("hero").h : undefined;
@@ -445,15 +461,17 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const from = most > 3 ? rowStart : Math.max(rowStart, captionEnd);
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
-  // An elite or a boss with one ordinary foe before him, or none yet, has all the row but that one's place, which is a
-  // pack's. With half of it each, a broad boss stood lower than his folk (2026-12-24).
-  const leads = most === 2 && foes.filter((_, i) => isHeavy(shapes, i)).length === 1;
-  const places = Array.from({ length: k }, (_, i) => (!leads ? slot : isHeavy(shapes, i) ? Math.min(LEAD_SLOT_MAX, to - from - common) : common));
+  // An elite or a boss among ordinary foes has more of the row than they. With one before him, or none yet, that is all
+  // but that one's place, which is a pack's; behind more of them a place wider than theirs. With no more than theirs a
+  // broad boss stood lower than his folk (2026-12-24).
+  const leads = most > 1 && foes.filter((_, i) => isHeavy(shapes, i)).length === 1, lead = most === 2 ? 2 : LEAD_PLACE;
+  const folk = leads ? Math.min(common, (to - from) / (most - 1 + lead)) : slot;
+  const places = Array.from({ length: k }, (_, i) => (leads && isHeavy(shapes, i) ? Math.min(LEAD_SLOT_MAX, folk * lead) : folk));
   const start = from + (to - from - places.reduce((w, p) => w + p, 0)) / 2;
   const middle = (i: number): number => start + places.slice(0, i).reduce((w, p) => w + p, 0) + places[i]! / 2;
   const plateW = (i: number): number => Math.min(isHeavy(shapes, i) ? HEAVY_PLATE_W : FOE_PLATE_W, places[i]! - FOE_GAP);
   // Beside ordinary foes he stands over the gap they leave.
-  const wide = (i: number): number => (!isHeavy(shapes, i) ? common * FOE_SPREAD : places[i]! * FOE_SPREAD + (isHeavy(shapes, i - 1) || isHeavy(shapes, i + 1) ? 0 : common * (1 - FOE_SPREAD)));
+  const wide = (i: number): number => (!isHeavy(shapes, i) ? Math.min(common, folk) * FOE_SPREAD : places[i]! * FOE_SPREAD + (isHeavy(shapes, i - 1) || isHeavy(shapes, i + 1) ? 0 : common * (1 - FOE_SPREAD)));
   // A built figure stands at its height beside Wren's as the voxel finals give it (final/voxel/manifest.json
   // `characters.*.height`), so the King stands over his folk and a crawler at Wren's knee; no taller than leaves its
   // intent on the page. A stand-in stands at a foe's height as before (T7 r9 fight unit, 2026-12-11).
@@ -898,6 +916,8 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
+  const riders = ridersOn(m, l, box.form);
+  if (riders.size > 0) return { ...l, figures: l.figures.map((f) => ({ ...f, ...riders.get(f.id) })) };
   // The King's marks stand over his head, which goes up with what he stands on.
   const boss = bossSeen(m, box.form);
   if (boss?.is !== "stowe") return l;
@@ -911,6 +931,27 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 
 /** Who has climbed down onto the course as the page has it now: a Hall Miner on a block (2026-12-23, as asked: "he no longer stands in front: say which it is on his figure"). */
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
+
+/** Where a figure stands, or what is said over it, when it is not its own place. */
+type Moved = Pick<Placed, "intent" | "lies"> & Partial<Pick<Placed, "feet">>;
+/**
+ * Who sits on another's back as the page has it now, with his feet there, and that one, each with where what is said over
+ * it stands meanwhile: the Climber on the Shell-Beast, until that has fallen (2026-12-24, course/foes/rider.ts). What
+ * strikes him strikes him there, and he is pointed at there; the plates keep their places in the row.
+ */
+function ridersOn(m: Pick<Model, "obs" | "shown" | "view">, l: Pick<FightLayout, "figures">, form: DesignBox["form"]): ReadonlyMap<FigureId, Moved> {
+  const on = standing(m), riders = (courseOf(pageObs(m))?.foes ?? []).filter((f) => f.as === "rider" && on.some((e) => (e.uid as unknown as number) === f.uid));
+  const mount = riders.length === 0 ? undefined : on.find((e) => e.enemy === "delve_shell");
+  const under = mount === undefined ? undefined : l.figures.find((f) => f.id === foeFigure(mount.uid as unknown as number));
+  if (mount === undefined || under === undefined) return new Map();
+  const { up, back, says, his, lies } = RIDES, feet = { x: under.feet.x + Math.round(back * under.height * figureAspect(look.figureArt(mount.enemy))), y: under.feet.y - Math.round(up * under.height) };
+  return new Map<FigureId, Moved>([
+    [under.id, { intent: { x: under.feet.x - Math.round(says.before * under.height), y: under.feet.y - Math.round(says.up * under.height), ends: true } }],
+    // Over his own back; on a phone there is no room up there for both rows, and it is beside him, over his plate.
+    ...riders.flatMap((r) => l.figures.filter((f) => f.id === foeFigure(r.uid)).map((f): [FigureId, Moved] =>
+      [f.id, { feet, lies, intent: form === "desk" ? { x: feet.x, y: Math.max(HEAD_ROOM, feet.y - Math.round(his * f.height)) } : { x: f.plate.x + f.plate.w / 2, y: HEAD_ROOM } }])),
+  ]);
+}
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
 export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_adder: "adder", delve_badger: "badger", delve_maren: "maren", delve_toad: "toad", delve_geode: "geode", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold" };
@@ -932,7 +973,8 @@ function goldSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): GoldSeen {
 /** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
 function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
   const f = seenIn(m, he), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
-  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies: f?.down === true, up: f?.at !== undefined };
+  const lies = f?.down === true, foot = f?.at !== undefined ? "left" : f?.next !== undefined ? "right" : null;
+  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies, up: !lies && f?.at !== undefined, ...(lies && foot !== null ? { kicks: foot } : {}) };
 }
 
 /**
@@ -1034,14 +1076,14 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o) };
-  const by = mender(m), fallen = lying(m);
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), carries: m.view?.carries, fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o), stones: course?.blocks.filter((b) => b.stone === true).length ?? 0 };
+  const by = mender(m), fallen = lying(m), riders = ridersOn(m, l, box.form);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {
     const uid = e.uid as unknown as number;
     const move = o.turn?.after.foes.find((x) => x.uid === uid)?.counted ?? e.intent;
     const hits = (move?.parts ?? []).flatMap((x) => (x.part === "hit" ? [x] : []));
-    const doing = doingOf(course?.foes.find((x) => x.uid === uid), { ...told, reaches: hits.some((x) => x.flags?.includes("reach")), blows: hits.reduce((n, x) => n + x.hits, 0) });
+    const doing = doingOf(course?.foes.find((x) => x.uid === uid), { ...told, rides: riders.get(foeFigure(uid))?.feet !== undefined, reaches: hits.some((x) => x.flags?.includes("reach")), blows: hits.reduce((n, x) => n + x.hits, 0) });
     return doingArt(look.figureArt(e.enemy), doing ?? (keptFor(m, by, e.enemy, uid) ? LIES : null));
   };
   const figures: StageFigure[] = l.figures.flatMap((f): StageFigure[] => {
@@ -1065,7 +1107,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
     return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
   });
-  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], rides: [...riders].flatMap(([who, { feet }]) => (feet === undefined ? [] : [who])), hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 
@@ -1392,7 +1434,7 @@ export function markName(glyph: GlyphName): string {
 const MARK_NAMES: Partial<Record<GlyphName, string>> = {
   front: "Front", lit: "Lit", dark: "Dark", night: "Night", reach: "Reach", closing: "Closing", ore: "Ore", ring: "Rings", carried: "Yours",
   // A foe's rule (rule-signs.ts).
-  snap: "Snaps", "snap-past": "Snaps", stuck: "Sticks", hears: "Hears", stopped: "Shield", "must-hit": "Hit it", crawler: "Hangs", broken: "Digs", bolt: "Shock", called: "Calls", thrown: "Fells", topples: "Falls", boulder: "Stones", arrive: "Calls",
+  snap: "Snaps", "snap-past": "Snaps", stuck: "Sticks", halves: "Breaks", hears: "Hears", stopped: "Shield", "must-hit": "Hit it", crawler: "Hangs", broken: "Digs", bolt: "Shock", called: "Calls", thrown: "Fells", topples: "Falls", boulder: "Stones", arrive: "Calls",
   bitten: "Bites", "foe-pick": "Pick", "eats-light": "Eats", pushed: "Pushes", rolls: "Rolls", turned: "Turns", coil: "Coil", "gets-in": "One in", claim: "Takes", "got-up": "Raises", frozen: "Freezes", sack: "Sack", tolls: "Takes", spear: "Spear",
 };
 

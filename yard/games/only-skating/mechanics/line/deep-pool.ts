@@ -1,4 +1,4 @@
-// The Deep Pool: one of the ways Lord Alabaster fights (docs/yard/only-skating/bosses.md, which has the why and the
+// The Deep End: one of the ways Lord Alabaster fights (docs/yard/only-skating/bosses.md, which has the why and the
 // counts). He stands on the far side of the pool with his carts, alone, and what she is up against is how deep she has
 // gone: one number counts both her landing and his blow. So it asks how much of it her Block and her Grip will hold.
 

@@ -46,7 +46,7 @@ import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
-import { SCUFF_SHARE, TAIL, encounterOf, intentOf, layoutFor, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { LINES, SCUFF_SHARE, TAIL, encounterOf, intentOf, layoutFor, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
@@ -173,6 +173,11 @@ describe("the fight's layout", () => {
       hand.forEach((_, i) => {
         const large = lookedAtBox(l, 10, i);
         expect(large.x + large.w, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(l.hand.x + l.hand.w + 1);
+        // Regression (2026-12-24): LAND lay over its head, and a press there ended the turn. It is 50 high with its price (land.tsx).
+        for (const r of [large, lookedAtBox(l, 4, Math.min(i, 3), 2)]) {
+          expect(r.y, `its head at ${name}`).toBeGreaterThanOrEqual((LINES.land + 50) * l.u - 0.5);
+          expect(r.y + r.h, `its foot at ${name}`).toBeLessThanOrEqual(h + 0.5);
+        }
       });
     });
 

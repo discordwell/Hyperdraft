@@ -148,17 +148,19 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // loose and extra loose, folded into one tuning, 2026-12-08, BRIEF 5.19), after its schema is read as this build's.
   // Its record was kept on the old content and could not replay on this one, so it is not carried on: the session
   // records from here only what it can replay.
+  // What UNDO needs is (undo.ts): where the run done over on this one comes out as saved, all that went back goes back.
+  const end = savedEnd(state.run.difficulty, env.end);
+  const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
   const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
   if (moved !== null) {
     const now = tuningOf(gameForRun(game, moved.run));
-    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read) } };
+    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read), ...undo } };
   }
   const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
-  const end = savedEnd(state.run.difficulty, env.end);
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(env.eve === undefined ? {} : { eve: env.eve }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...savedRead(env.read), ...undo, ...(env.eve === undefined ? {} : { eve: env.eve }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }

@@ -27,7 +27,7 @@ const SHOTS = new URL("../shots/", import.meta.url).pathname;
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+    if (m.type() === "error") errors.push(`console: ${m.text()} ${m.location().url}`);
   });
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   return errors;

@@ -1,9 +1,10 @@
-# HOLD FAST: one of hers at every dock, and a better part where she drifts (live since 13:16, b8ee75648), read by 13:16 UTC on 24 December 2026
+# HOLD FAST: whole runs on Hard with the new In Tow (live since 17:13, d6fc684a9), read by 17:15 UTC on 24 December 2026
 
-- **On Hard a strong player who knows what each part is worth wins nearly every run:** 46 of 48. Who goes by looks wins 29 of 48, who takes parts by chance 31 of 44. The first hands alone win 15 of 48 and Palms alone 10.
-- **Her own parts are met more often now.** Every dock has one of hers among its three. Each of the five new ones comes before you in about one run of four or five; this morning some of them never came.
-- **Growing a part while she drifts is worth a thought.** What she grows is better already, in her own way. The game's quick player chooses it in half of the drifts, and before the change it hardly ever did.
-- **It matters which part one takes.** Choosing well saves 4 or 5 blood in every fight against choosing by chance. Going by looks still wins no more than chance: what looks good on a part is not what wins with it.
-- **A deck built on where a ship stands is a real way to play.** With Breastbone, In Tow, Cargo Vise and Dead Ahead grown, it saves 31 blood a fight, where the best deck saves 50. As plain parts they save 15, the best 42.
-- **What to change first:** nothing has to change. Whoever wants such a deck level with the best one looks at the plain parts.
-- How: counted by the game's own builder with a player that takes a ship and sets it down on purpose, on the same 48 starts on Hard before and after; the drifts with a quicker player over 100 runs. The decks were compared in 249 fights of Acts 2 and 3 on the build before. Nobody has played these parts by hand yet.
+- **Who knows what each part is worth wins nearly every run on Hard:** 92 of 96. Who fights as well and takes the parts that look good wins 55, and most of those lost runs end in Act 3.
+- **A newcomer wins none of 96, and about half of the runs end in Act 1.** This one makes the best move it sees half of the time and tries things out the other half. The first fight alone ends 17 of the runs. For somebody who plans the turn that fight is nearly free.
+- **It matters which part one takes.** What looks good on a part is not always what wins with it.
+- **In Tow is bolder now:** no hand on the ship it holds takes a place while anything stands before the bay nearest your tail. By the game's own count the Sentence costs 16 blood instead of 22.
+- **A deck built on where a ship stands is a real way to play, and In Tow made it stronger.** By the same count it now saves 40 blood a fight, where the best deck saves 54; before, it was 31 and 50. At a boss of Act 3 it loses 11 blood and the usual deck 16.
+- **Keelhaul is a fair part, and two are enough.** A third adds nothing. Keeping the wreck makes no fight easier or harder.
+- **What to change first:** the first fight, if a newcomer on Hard should see more of Act 1. Otherwise nothing.
+- How: 96 whole runs on Hard by each of three players, all of them of the game's own kind, on 36ec94f6c, whose rules are the live build's. Keelhaul and the wreck were counted on the build before, on 114 hard fights, each played again with none to three Keelhauls.

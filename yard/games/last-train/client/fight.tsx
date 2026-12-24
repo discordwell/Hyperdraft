@@ -78,13 +78,13 @@ import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import { LeaveTutorial, useTutorialEnds } from "./tutorial.tsx";
-import { carDrop, markOf, stageDrop } from "./held.ts";
+import { carDrop, markOf, onPointer, stageDrop } from "./held.ts";
 import { PlusAlone } from "./plus.tsx";
 import type { LaidPlace } from "./laid.tsx";
 import { LumpGhost, LumpPlaces, liftLump, lumpKey, lumpOf, useLumpDragged } from "./fling.tsx";
 import type { AshPanProps } from "./pan.tsx";
 import { AshPan, PAN, tipped, usePanAir } from "./pan.tsx";
-import { LaidGhost, laidHeld as laidOver, liftCoupled, liftLaid, useLaidHeld } from "./laid.tsx";
+import { ComesToPointer, LaidGhost, laidHeld as laidOver, liftCoupled, liftLaid, useLaidHeld } from "./laid.tsx";
 import type { NotchFace } from "./lever.tsx";
 import { BILL, ridersOn, trainInFight } from "./road.tsx";
 import { BILL_IS_ON, BILL_WORDS } from "./marks.tsx";
@@ -839,6 +839,8 @@ export function Fight(props: Props) {
   const [reads, setReads] = useState<Notch | null>(null);
   /** Where the arrow of an aimed card is drawn, and the mark round a phone's ground: over whoever stands there, under every plate, number and sign, and behind the hand. */
   const [arrowIn, setArrowIn] = useState<HTMLElement | null>(null);
+  /** How far the middle of the hand's card pressed last stood from the mouse. */
+  const pressedOff = useRef<Point | null>(null);
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
   const present = useContext(PresenceContext);
   const taught = useTaught();
@@ -1510,7 +1512,15 @@ export function Fight(props: Props) {
           arrow={{ ink: "var(--game-ink-bone)", on: "var(--game-ring)", in: arrowIn }}
           hintClear
           {...(tabs === null
-            ? { spots, cantInk: "var(--game-devil)", look: READ }
+            ? {
+                spots,
+                cantInk: "var(--game-devil)",
+                look: READ,
+                ghost: (card, press, seen) => {
+                  pressedOff.current = { x: seen.x + seen.w / 2 - press.x, y: seen.y + seen.h / 2 - press.y };
+                  return onPointer(press, spots[cards.findIndex((c) => c.uid === card.uid)] ?? seen);
+                },
+              }
             : {
                 spots,
                 ghost: (_, press) => tabGhost(press),
@@ -1521,6 +1531,7 @@ export function Fight(props: Props) {
         </PlaysNow.Provider>
         </CanCouple.Provider>
       </HandRests.Provider>
+      {phone === null && <ComesToPointer off={pressedOff} still={levelOf(m.shell.settings.motion) === "off"} />}
       {phone === null && <RackLip left={-(props.box.bleed?.left ?? 0)} right={-(props.box.bleed?.right ?? 0)} />}
     </div>
   );
