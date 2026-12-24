@@ -60,7 +60,7 @@ _WAITS: dict[str, tuple[str, tuple[str, ...]]] = {
                   ("ceasefire flip effects", "how much does ceasefire do", "does ceasefire count my monsters")),
     "Just Desserts": ("It counts the monsters on their side, Tokens too, so play Ojama Trio first.", ("just desserts damage", "ojama trio and just desserts")),
     "Secret Barrel": ("It counts the cards in their hand and all on their side, face-down ones too. So it does most early in the match.", ("secret barrel damage", "secret barrel how much")),
-    "Ojama Trio": ("They need three free places for monsters. The Ojamas fill them, and cannot be given up for a Tribute Summon.", ("ojama trio does not work", "what are the ojamas for", "get rid of the ojamas")),
+    "Ojama Trio": ("They need three free places for monsters. The Ojamas fill them, and cannot be given up for a Tribute Summon.", ("ojama trio does not work", "what are the ojamas for")),
     "Scapegoat": ("Best as their turn ends: on the turn you play it you can summon nothing else, and not after a monster has come. It needs four free places, and does not stop the attack that is on.",
                   ("when do i play scapegoat", "scapegoat then i cant summon", "why cant i play scapegoat")),
     "Book of Moon": ("Turned face-down, an attacker’s attack is over, a flip monster of yours can flip again, and what held the monster falls off.",
@@ -240,6 +240,8 @@ def about() -> list[Row]:
          "thousand eyes restrict cannot attack", "beat thousand eyes", "why can nobody attack", "destroy thousand eyes"),
         ("Dark Balter the Terrible", "How do I get Dark Balter?", "By Metamorphosis on a monster of level 5: Airknight Parshath, or a level 5 one you took from them. He has no effect, only his 2000 ATK. Mostly Thousand-Eyes Restrict is the better use of the card.",
          "dark balter summon", "what is dark balter for"),
+        ("Ojama Token", "How do I get rid of the Ojamas on my side?", "Give them up to Cannon Soldier or Enemy Controller. For a Tribute Summon they do not count. Or leave them there in defence: whoever attacks one hits nothing else, and it costs you 300 when it is destroyed.",
+         "get rid of the ojamas", "ojamas block my field", "the ojamas take all my places", "can i give up an ojama", "are the ojamas bad for me"),
         ("Sheep Token", "Can I give up a sheep for a Tribute Summon?", "No. But a sheep can pay for Metamorphosis, Cannon Soldier or Enemy Controller. They lie in defence with 0 DEF: whoever attacks one destroys it, and you lose no life.",
          "can i sacrifice the sheep for a monarch", "tribute sheep", "what are the sheep for", "sheep token tribute", "use the goats"),
         # ------------------------------------------------ Monarchs

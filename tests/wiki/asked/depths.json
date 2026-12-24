@@ -67,7 +67,7 @@
  "How can a boat fire twice in one turn?": ["fire twice with the same boat in one turn"],
  "Does Twin Screws double Crush-Depth Doctrine?": ["twin screws double crush depth doctrine??"],
  "Which shadow is the mine?": ["which shadow is the mine"],
- "How do I get rid of a Rubber Decoy without losing Sonar?": ["get rid of the fake sub without losing sonar"],
+ "How do I get rid of a Rubber Decoy without losing Sonar?": ["get rid of the fake sub without losing sonar", "my rubber decoy is still there is that good", "where do i put the rubber decoy"],
  "When does the light reach each depth?": ["when does the light reach the bottom"],
  "Is it safest to keep everything at Crush?": ["is it safer to put everything at crush"],
  "What helps against Deep Strike?": ["what beats deep strike"],
@@ -89,5 +89,10 @@
  "How often can Bathyscaphe guard?": ["what is the bathyscaphe for"],
  "How do I sink Hammerhead?": ["how do i kill hammerhead"],
  "What can my Flagship do?": ["can my flagship shoot"],
- "Why did I lose Sonar?": ["why did i lose sonar"]
+ "Why did I lose Sonar?": ["why did i lose sonar"],
+ "Does Charge Pattern hit boats I cannot see?": ["does charge pattern hit my own boats"],
+ "Which boat can I use for Implosion?": ["implosion which boat should i sink", "implosion does it kill the flagship"],
+ "What can I use Emergency Blow on?": ["emergency blow what for", "can i use emergency blow on my flagship"],
+ "How does Flagship Leviathan get its hull back?": ["what can i do with leviathan flagship"],
+ "Which boats does Whisper Below hide?": ["does whisper below hide boats that shot"]
 }

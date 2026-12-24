@@ -368,6 +368,12 @@ def about() -> list[Row]:
          "escape tunnel cant be blocked"),
 
         # about no one card
+        ("Promising Vein", "When should I use Promising Vein?", "When you have a card with landfall. Lay it, pay 1 and give it up: a basic land comes out of your library, tapped, and that counts as a second land this turn. By itself it gives no coloured mana.",
+         "does promising vein count as landfall", "promising vein now or later", "sacrifice promising vein"),
+        ("Agna Qel'a", "When should I use Agna Qel'a?", "When 3 more mana are left over, in their turn too: you draw a card and then throw one away, a land you do not need for example. It comes tapped unless you have a basic land, so lay an Island or a Mountain first.",
+         "why does agna qela enter tapped", "agna qela discard what", "draw a card with agna qela"),
+        ("#cards", "Are tokens real creatures?", "A creature token is: it attacks, blocks and dies like any other, and in the turn it comes it can attack only with haste. When it leaves the table it is gone for good, so sent back to a hand it is as good as dead.",
+         "do tokens count as creatures", "can i block with a token", "what is a token", "what happens to a token in my hand", "can a token attack"),
         ("#cards", "Which lands count for landfall?", "Every land that comes onto your side of the table: the one you lay, one a card fetches out of your library, and one that comes back after earthbend. "
          "So with Fabled Passage it happens twice in a turn. A land that goes to your hand does not count, and neither does one of theirs.",
          "what triggers landfall", "landfall twice in one turn", "does a fetched land count", "how do i get more landfall"),
