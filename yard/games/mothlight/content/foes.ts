@@ -15,9 +15,10 @@ const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> =
 /**
  * And on Hard again, in the last act alone. People who had never seen the game won five of six Hard runs, so every act struck harder there
  * (2026-12-22). Then 35 of a beginner's 40 runs ended in Act 1, and the strongest test player won one in five: in Acts 1 and 2 the foes of
- * Hard have more health than on Regular and strike no harder (the owner's side, 2026-12-24).
+ * Hard have more health than on Regular and strike no harder (the owner's side, 2026-12-24). The runs a strong player lost in Act 3 then ended in
+ * its ordinary rooms, 22 of 80, and 4 at the last boss: the last boss alone strikes harder there now (the same day).
  */
-const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 3: { regular: 1.1, elite: 1, boss: 1.2 } };
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 3: { regular: 1, elite: 1, boss: 1.3 } };
 /** How much more they stand. Three first players of three won on Hard and were hardly touched in Act 3, where a hand felled 270 to 400 health (2026-12-23). */
 const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.3, boss: 1.2 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
