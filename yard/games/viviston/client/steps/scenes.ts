@@ -63,8 +63,8 @@ export type Step = {
   readonly now?: { readonly [R in Role]?: "gone" | "wreck" | "here" };
   /** This hand is out of the fight by the last act, and shown so. */
   readonly lost?: Role;
-  /** The new hands that the last act brings are shown. */
-  readonly hands?: true;
+  /** The new hands that the last act brings are shown; "more": of a turn's new hands, those that the card adds. */
+  readonly hands?: true | "more";
 };
 export type Scene = { readonly cast: Cast; readonly steps: readonly [Step, Step, Step] };
 /** A way that changes what happens has a scene of its own; one that does not is played with the part's own. */
@@ -163,8 +163,8 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   gullet: {
     as: { cast: { f: [40, 3], w: 0 }, steps: [
       { says: "Catch a ship", acts: ["grab:me:f"], caught: ["f"] },
-      { says: "Pull it to an empty bay", acts: ["put:f:2", "end"], arrow: ["f", "w"], caught: ["f"] },
-      { says: "Two turns: swallowed", acts: ["end"], now: { f: "gone" } },
+      { says: "To an empty bay", acts: ["put:f:w"], caught: ["f"] },
+      { says: "Two turns: swallowed", acts: ["end", "end"], arrow: null, now: { f: "gone", box: "here", s: "here" } },
     ] },
   },
   hush: {
@@ -303,19 +303,20 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
     ] },
   },
+  // It holds the ship that strikes, for what stands in front of the bay would take of the blow, and nobody could see that the wound is half of it.
   softSpot: {
-    as: { cast: { f: [24, 9], box: 5, w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true } }, steps: [
-      { says: "Hold anything", acts: ["grab:me:box"] },
+    as: { cast: { f: [24, 9], w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true } }, steps: [
+      { says: "Hold anything", acts: ["grab:me:f"] },
       { says: "A blunt blow comes", acts: ["end"], during: true, arrow: ["f", "w"] },
       { says: "A wound of half", acts: [], arrow: null },
     ] },
-    own: { cast: { f: [24, 9], box: 5, w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true }, deck: true }, steps: [
-      { says: "A blunt blow comes", acts: ["grab:me:box", "end"], during: true, arrow: ["f", "w"] },
+    own: { cast: { f: [24, 9], w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true }, deck: true }, steps: [
+      { says: "A blunt blow comes", acts: ["grab:me:f", "end"], during: true, arrow: ["f", "w"] },
       { says: "A wound of half", acts: [], arrow: null },
-      { says: "And a new hand", acts: [], arrow: null, hands: true },
+      { says: "And one more hand", acts: [], arrow: null, hands: "more" },
     ] },
-    metal: { cast: { f: [40, 9], box: 5, w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true } }, steps: [
-      { says: "A blunt blow comes", acts: ["grab:me:box", "end"], during: true, arrow: ["f", "w"] },
+    metal: { cast: { f: [40, 9], g: [24, 9], w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true } }, steps: [
+      { says: "A blunt blow comes", acts: ["grab:me:g", "end"], during: true, arrow: ["f", "w"] },
       { says: "A wound of half", acts: [], arrow: null },
       { says: "The ship bleeds, too", acts: ["end"], during: true, arrow: null, hits: ["f"] },
     ] },
