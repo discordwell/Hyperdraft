@@ -482,10 +482,15 @@ function answers(act: Block<DelveEvent>, e: Of<"hp">, at: At): readonly Beat[] {
   const there = new Set((at.view.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
   return signsOf(act).flatMap((s): Beat[] => (s.kind === "steps" && there.has(s.foe) ? [{ beat: "own", move: KING_NOTCH, who: foeFigure(s.foe), ms: 0 }] : []));
 }
-/** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. */
+/** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. What takes the last of it in her Work, the ore dug out of the Geode, has it go down there and then. */
 function bitten(cue: EventCue, at: At): readonly Beat[] {
-  const act = cue.within.at(-1);
-  if (act?.block !== "enemyAct" || !isBite(cue.event) || act.children.find(isBite) !== cue.event) return [];
+  const act = cue.within.at(-1), e = cue.event;
+  if (!isBite(e)) return [];
+  if (act?.block !== "enemyAct") {
+    const { list, i } = placeOf(cue), foe = e.unit.uid as unknown as number;
+    return list.slice(i + 1).some((x) => isBite(x) && (x.unit.uid as unknown as number) === foe) ? [] : goesDown(cue, foe, at);
+  }
+  if (act.children.find(isBite) !== e) return [];
   const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
   return [now, ...pastNotch(cue.event, [...biteIn(act).values()].reduce((n, x) => n + x, 0), at), ...answers(act, cue.event, at), ...[...biteIn(act).keys()].flatMap((foe) => goesDown(cue, foe, at)), ...(uid === null || fallsIn(act, uid) ? [] : startsAct(act, uid, at))];
 }

@@ -471,6 +471,7 @@ describe("The Geode's fight", () => {
   });
 });
 
+const GEODE_ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!.id;
 // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"; "and his fall", of the others.
 describe("A boss's fall", () => {
   it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"], ["adder", "wolf"], ["badger", "wolf"], ["toad", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
@@ -492,6 +493,15 @@ describe("A boss's fall", () => {
     expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
+  });
+
+  // Regression (its end played, 2026-12-24): dug empty to its death, no blow fells it, and it lay there from one frame to the next.
+  it("comes to the Geode too as the ore that was its last is dug out of it", () => {
+    const f = foeFight([{ key: "geode", hp: 2 }, { key: "wolf" }], [{ kind: "pick", tier: 2 }], { lit: true, room: GEODE_ROOM, before: (_, c) => void (c.seam.ore = 1) }), boss = foeFigure(f.foes[0]!);
+    let down = Infinity;
+    const { seen } = played(lay(f), (st, t) => void (down = st.boss.down(boss) ? Math.min(down, t) : down)), over = seen.find((c) => c.beats.some((b) => b.beat === "defeat"))!;
+    expect(seen.flatMap((c) => c.beats).filter((b) => b.beat === "own" && b.move === BOSS_FALLS)).toHaveLength(1);
+    expect(down).toBeLessThanOrEqual(over.t + 2 * STEP);
   });
 });
 
