@@ -16,6 +16,7 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SORT } from "../../../packages/shell/src/ui/sort.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
@@ -132,6 +133,10 @@ function Zine(props: { readonly w: number; readonly h: number }) {
   );
 }
 
+/** A look at the draw pile (the shell's Sort.tsx) stands at a phone's top, up to `LOOK_SIDE` from its right edge, and its PEEK and DONE at the right of its first row: they end before the signs, which stand over it. */
+const LOOK_SIDE = 12;
+export const lookHead = (wide: number): string => `[data-region="${SORT.region}"] > .row:first-child { padding-right: ${Math.ceil(wide - cornerSizes(wide, true).x - LOOK_SIDE)}px; }`;
+
 /** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and nothing lies over it. */
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const { model: m, send, isMap } = props, store = useStore() as unknown as Store<Shape>, o = pageObs(m), stands = cornerStands(m);
@@ -147,6 +152,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const page = wikiPage(o);
   return (
     <div data-region="corner" className="display" style={{ position: "absolute", left: s.x, top: s.y, height: s.h, display: "flex", alignItems: "center", gap: s.gap, color: "var(--game-bone)", zIndex: open === null || RUNS.includes(open) ? "calc(var(--z-dialog) + 1)" : "var(--z-live)" }}>
+      {phone && <style>{lookHead(props.box.size.w)}</style>}
       <Opens control={CONTROL.deck} label={`Deck ${n}`} gap={s.off} lit={open === DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key(KEYS.deck)}` }} onClick={() => send({ kind: "drawer", open: DRAWER.deck })}>
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>

@@ -7,8 +7,10 @@
 
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { sortLayout } from "../../../../packages/shell/src/ui/Sort.tsx";
+import { lookHead } from "../corner.tsx";
 import { lengthOn } from "../kerb.tsx";
-import { marginOf } from "../margins.ts";
+import { cornerSizes, marginOf } from "../margins.ts";
 import { phoneCard, phoneLayoutOf, phoneRow } from "../phone/table.ts";
 import { handRoom, handRules, handScale, layoutOf } from "../table.tsx";
 import { rowOf } from "./hand-boxes.ts";
@@ -33,6 +35,13 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
       expect(first.x).toBeGreaterThanOrEqual(0);
       expect(last.x + last.w).toBeLessThanOrEqual(room);
     }
+  });
+
+  // Regression (played, 2026-12-24): the signs stood over PEEK and DONE of a look at the draw pile, where a tap on DONE opened the map.
+  it.skipIf(!phone).each([1, 3, 8, 10])("ends PEEK and DONE of a look at %i cards before the signs over it", (n) => {
+    const l = sortLayout(box, n), padding = Number(/padding-right: (\d+)px/.exec(lookHead(W))![1]);
+    expect(l.left + l.width - padding).toBeLessThanOrEqual(cornerSizes(W, true).x);
+    expect(l.width - padding, "room for its line beside them").toBeGreaterThan(400);
   });
 
   // Three men before the Pay Wagon with a Bailiff behind it had their numbers 51 to 78 px beside them (2026-12-23).
