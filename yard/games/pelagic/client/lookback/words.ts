@@ -4,9 +4,11 @@
 
 import type { Did, Words } from "../../../../packages/lookback/src/words.ts";
 import { didOf } from "../../../../packages/lookback/src/words.ts";
+import { strikesOn } from "../../mechanics/fall/block.ts";
 import { followerName } from "../../mechanics/fall/payload.ts";
 import { isRefused, parseAct } from "../../mechanics/how.ts";
 import { fallOf } from "../../mechanics/state.ts";
+import type { StrikeRef } from "../../mechanics/types.ts";
 import { VERB } from "../engine.tsx";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import type { OrderChoice } from "../shape.tsx";
@@ -36,10 +38,21 @@ const foe = (on: Looked, uid: number): string => {
   return e === undefined ? "a foe" : quiet(on.inner).game.content.enemies[e.enemy]!.name;
 };
 
+/** A strike as the page names it; of several of the hunter's, by the number that stands on it, or which it is where two have the same; and "one Pack Squid's strike" where more of them strike. */
+function strikeIs(on: Looked, ref: StrikeRef): string {
+  const nameOf = (x: StrikeRef): string => turns.name(on, KEY.order(0, { kind: "g", guards: x })).split("guards ")[1]!;
+  const es = quiet(on.inner), f = fallOf(es), name = nameOf(ref);
+  const shown = f === null ? [] : strikesOn(es, f, on.plan.orders).filter((x) => typeof x.ref === typeof ref), it = shown.find((x) => x.ref === ref);
+  if (it === undefined || shown.length < 2) return name;
+  if (typeof ref !== "string") return shown.filter((x) => nameOf(x.ref) === name).length > 1 ? `one ${name}` : name;
+  if (it.hidden !== true && shown.filter((x) => x.amount === it.amount).length === 1) return `the hunter's strike for ${it.amount}`;
+  return ref === "h" ? "the hunter's first strike" : name;
+}
+
 /** What a follower was told, as the page names the order, in one word for each: "send", "told", and what it does then. */
 function orderDid(on: Looked, id: number, order: OrderChoice, who = whoIs(on, id)): Did {
   if (order.kind === "w") return { do: `let ${who} wait`, ...same(`let ${who} wait`), who };
-  const strike = order.guards === undefined ? "" : turns.name(on, KEY.order(id, order)).split("guards ")[1]!;
+  const strike = order.guards === undefined ? "" : strikeIs(on, order.guards);
   const does = order.kind === "e" ? "eat" : order.kind === "s" ? `strike${order.at === undefined ? "" : ` at ${foe(on, order.at)}`}` : `guard against ${strike}`;
   const what = `${who} to ${does}${order.kind !== "g" && strike !== "" ? ` and guard against ${strike}` : ""}`;
   return order.kind === "e" ? { do: `tell ${what}`, ...same(`told ${what}`), who } : { do: `send ${what}`, ...same(`sent ${what}`), who };
