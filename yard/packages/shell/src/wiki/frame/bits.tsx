@@ -7,7 +7,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, wordsOfCard } from "./made.ts";
+import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -20,11 +20,11 @@ export function Plain(props: { readonly text: string }): ReactNode {
   return draw.words === undefined ? props.text : draw.words(props.text);
 }
 
-/** A link to a place of the wiki: an entry's address, or a path. */
-export function To(props: { readonly to: string; readonly className?: string | undefined; readonly title?: string; readonly n?: number | undefined; readonly children: ReactNode }) {
+/** A link to a place of the wiki: an entry's address, or a path. `opens`: it says that the place is still ahead, so a press on it is the press that opens it. */
+export function To(props: { readonly to: string; readonly className?: string | undefined; readonly title?: string; readonly n?: number | undefined; readonly opens?: boolean; readonly children: ReactNode }) {
   const { w } = useFrame();
   return (
-    <a href={addressOf(w, props.to)} data-to={props.to} draggable={false} {...(props.className === undefined ? {} : { className: props.className })} {...(props.title === undefined ? {} : { title: props.title })} {...(props.n === undefined ? {} : { "data-n": props.n })}>
+    <a href={addressOf(w, props.to)} data-to={props.to} draggable={false} {...(props.className === undefined ? {} : { className: props.className })} {...(props.title === undefined ? {} : { title: props.title })} {...(props.n === undefined ? {} : { "data-n": props.n })} {...(props.opens === true ? { "data-opens": "" } : {})}>
       {props.children}
     </a>
   );
@@ -86,7 +86,7 @@ export function Pic(props: { readonly pic: PicKey | null; readonly w: number; re
 export function Wide(props: { readonly pic: PicKey; readonly alt?: string }) {
   const { draw } = useFrame();
   return (
-    <span className="wk-wide">
+    <span className="wk-scenic">
       <draw.Pic pic={props.pic} w={640} h={360} fit="cover" {...(props.alt === undefined ? {} : { alt: props.alt })} />
     </span>
   );
@@ -178,13 +178,13 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
 }
 
 /** A card that leads to its page. `hold`: with the button that holds it to be compared. */
-export function CardBox(props: { readonly id: string; readonly tier?: number; readonly at: CardPlace; readonly hold?: boolean; readonly still?: boolean }) {
+export function CardBox(props: { readonly id: string; readonly tier?: number; readonly at: CardPlace; /** Its own width, where its place has none for it. */ readonly wide?: number; readonly hold?: boolean; readonly still?: boolean }) {
   const { w, form, draw } = useFrame();
   const { held } = useReading();
   const c = entry(w, "c", props.id);
   if (c === null) return null;
   const tier = Math.min(props.tier ?? 0, Math.max(draw.tiers(props.id), c.tiers.length) - 1);
-  const wide = CARD_W[form][props.at], high = Math.round(wide / draw.shape);
+  const wide = props.wide ?? CARD_W[form][props.at], high = Math.round(wide / draw.shape);
   const holds = held.includes(props.id);
   return (
     <div className="wk-cardbox" data-to={`c:${props.id}`} {...(props.still === true ? {} : { role: "link", tabIndex: 0 })} aria-label={`${c.name}${tier > 0 ? `, ${(w.e.say.upgraded ?? "Upgraded").toLowerCase()}` : ""}`} style={{ width: wide, height: high }}>
@@ -419,8 +419,10 @@ export function Friends(props: { readonly rows: readonly { readonly head: string
 
 /** Any entries beside each other: cards as cards, the others by picture and name. */
 export function Things(props: { readonly of: readonly string[] }) {
-  const { w } = useFrame();
-  const cards = props.of.filter((to) => to.startsWith("c:")), rest = props.of.filter((to) => !to.startsWith("c:"));
+  const { w, reached } = useFrame();
+  const shut = useShut();
+  const of = props.of.filter((to) => !untold(w.at.get(to), reached));
+  const cards = of.filter((to) => to.startsWith("c:")), rest = of.filter((to) => !to.startsWith("c:"));
   return (
     <>
       {cards.length > 0 && <Cards ids={cards.map((to) => to.slice(2))} />}
@@ -428,10 +430,12 @@ export function Things(props: { readonly of: readonly string[] }) {
         <div className="wk-rl">
           {rest.map((to) => {
             const x = w.at.get(to);
-            return x === undefined ? null : (
-              <To key={to} to={to}>
-                <Pic pic={picOf(w, to)} w={56} h={56} />
-                {cap(x.it.name)}
+            if (x === undefined) return null;
+            const hidden = shut(x) !== null;
+            return (
+              <To key={to} to={to} opens={hidden}>
+                <Pic pic={hidden ? null : picOf(w, to)} w={56} h={56} />
+                {hidden ? "Something still ahead" : cap(x.it.name)}
               </To>
             );
           })}
@@ -472,7 +476,7 @@ export function Row(props: { readonly to: string; readonly n?: number | undefine
   const hidden = shut(x);
   const wide = props.to.startsWith("c:") || props.to.startsWith("v:");
   return (
-    <To to={props.to} n={props.n} className={cls("wk-row", props.on === true && "wk-on")}>
+    <To to={props.to} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
         <b>{hidden === "met" ? "Something you have not met yet" : cap(x.it.name)}</b>

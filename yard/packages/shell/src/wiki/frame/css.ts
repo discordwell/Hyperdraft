@@ -74,7 +74,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 
 /* the page one was on, with the light down */
 .wk-table { position: absolute; z-index: 1; }
-.wk-table > svg { position: absolute; inset: 0; animation: wk-in .18s .1s both; }
+.wk-table > svg { position: absolute; inset: 0; border-radius: 10px; animation: wk-in .18s .1s both; }
 .wk-veil { fill: var(--w-veil); opacity: var(--w-veil-o); }
 .wk-lit { position: absolute; display: block; animation: wk-in .16s .14s both; transition: box-shadow .1s; cursor: pointer; }
 .wk-root .wk-lit { border-radius: 12px; }
@@ -315,13 +315,13 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-hs { align-self: center; color: var(--w-hot); }
 .wk-eg { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 .wk-evt { position: relative; display: block; overflow: hidden; border-radius: 8px; text-decoration: none; background: var(--w-raise); }
-.wk-evt .wk-wide { aspect-ratio: 16 / 9; transition: transform .2s; }
+.wk-evt .wk-scenic { aspect-ratio: 16 / 9; transition: transform .2s; }
 .wk-evt b { display: block; padding: 10px 12px 11px; font-size: 22px; line-height: 1; }
 .wk-evt p { padding: 0 12px 12px; margin-top: -4px; font-size: 16px; line-height: 1.28; }
 .wk-one-event { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 8px; }
 .wk-one-event.wk-bare { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
-.wk-one-event .wk-wide { aspect-ratio: 16 / 9; border-radius: 10px; background: var(--w-raise); }
-.wk-wide { display: block; position: relative; overflow: hidden; }
+.wk-one-event .wk-scenic { aspect-ratio: 16 / 9; border-radius: 10px; background: var(--w-raise); }
+.wk-scenic { display: block; position: relative; overflow: hidden; }
 .wk-root blockquote { margin: 0 0 20px; font-size: 25px; line-height: 1.3; font-style: italic; }
 .wk-root blockquote cite { display: block; margin-top: 4px; font-size: 17px; font-style: normal; color: var(--w-ink-2); }
 .wk-waysof { display: grid; gap: 12px; }
@@ -331,7 +331,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-asks { float: right; margin-left: 12px; padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-shown .wk-way { background: var(--w-paper-2); }
 .wk-also { margin-top: 40px; }
-@media (hover: hover) { .wk-relic:hover { background: var(--w-raise); } .wk-evt:hover .wk-wide { transform: scale(1.05); } .wk-stop:hover b, .wk-rl a:hover { color: var(--w-hot); } }
+@media (hover: hover) { .wk-relic:hover { background: var(--w-raise); } .wk-evt:hover .wk-scenic { transform: scale(1.05); } .wk-stop:hover b, .wk-rl a:hover { color: var(--w-hot); } }
 
 /* words */
 .wk-firsts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 30px; }

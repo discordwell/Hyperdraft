@@ -344,7 +344,7 @@ export function sweep<G extends GameShape>(of: GameClient<G>, game: Game, opts: 
         for (const l of engine.legal(o0)) {
           if (taken >= expand) break;
           const r = engine.step(s0, l.key);
-          if (!r.ok || !engine.undoable(r.action, r.log)) continue;
+          if (!r.ok || !engine.undoable(r.action, r.log, s0)) continue;
           const o1 = engine.observe(r.state);
           const fp = JSON.stringify(o1);
           if (seen.has(fp)) continue;

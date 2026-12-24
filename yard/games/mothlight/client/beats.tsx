@@ -226,12 +226,15 @@ function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
   return fell !== undefined && !("children" in fell) && fell.e === "defeated" ? beakOf(enemyId(fell.enemy)) : undefined;
 }
 
+/** How long what a Power sends is on its way from Pip, in ms (from film, 2026-12-24: Moth Dance struck every foe and nobody had thrown it). */
+const SENT_MS = 170;
+
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
   const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null, there = at.view.encounter?.enemies ?? [], all = there.length > 1 && foes.length % there.length === 0 && there.every((x) => foes.includes(enemyId(x.uid)));
-  // As a turn ends or starts there is time to see a wall come down; what goes off at every card must hold nothing up.
+  // As a turn ends or starts there is time to see a wall come down; what goes off at every card is short.
   if ((e.on === "turnEnd" || e.on === "turnStart") && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
-  return [{ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "idle", quick: true }];
+  return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "idle", quick: true }, foes.length > 0 && card !== null ? wait(SENT_MS, at) : null);
 }
 
 /**

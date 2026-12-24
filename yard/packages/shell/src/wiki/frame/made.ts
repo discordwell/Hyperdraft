@@ -62,6 +62,16 @@ export function madeOf(e: Entries): Wiki {
 /** The entry of one kind with this id. */
 export const entry = <K extends Kind>(w: Wiki, kind: K, id: string): OfKind<K> | null => (w.at.get(`${kind}:${id}`)?.it as OfKind<K> | undefined) ?? null;
 
+// ---- the sections ----------------------------------------------------------------------------------------------------
+
+/** What a section is called where the game has no name of its own for it, on the shelf and over its page. */
+const NAMES: Readonly<Record<SectionId, readonly [tab: string, head: string]>> = {
+  how: ["How to play", "How to play"], cards: ["Cards", "Cards"], decks: ["Decks", "Decks"], foes: ["Foes", "Foes"], relics: ["Relics", "Relics"],
+  events: ["Events", "Events"], words: ["Words", "Words and signs"], hints: ["Hints", "Hints"], plan: ["Plan", "Plan a run"],
+};
+export const headOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.name ?? NAMES[s][1];
+export const tabOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.short ?? w.e.sections[s]?.name ?? NAMES[s][0];
+
 // ---- places ----------------------------------------------------------------------------------------------------------
 
 /** A place in the wiki: what its state's last page says (wiki/store.ts), read. */
@@ -186,6 +196,9 @@ export const shutBy = (x: { readonly waits?: { readonly act?: number; readonly m
   return w.unsaid === true || w.met !== undefined || w.secret === true ? "met" : "act";
 };
 
+/** What nobody is told of yet: no list, no search and no link says that it exists. */
+export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.waits?.unsaid === true && !isOpen(x.it.waits, at);
+
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
 
 export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -194,6 +207,11 @@ export const leadsOf = (w: Wiki, text: string): readonly string[] => linksOf(tex
 export const wordsOfCard = (w: Wiki, ids: readonly string[] | undefined): readonly WordEntry[] => (ids ?? []).flatMap((id) => entry(w, "t", id) ?? []);
 /** Whether so many cards use a word that it tells none from another: what one plays, where it lies. */
 export const everywhere = (w: Wiki, word: string): boolean => w.speaking(word).cards.length > w.e.cards.length * 0.4;
+/** The rarities in the order they are met; a game's own after them. */
+const RARER = ["starter", "common", "uncommon", "rare", "boss", "special"];
+export const rarer = (id: string | undefined): number => (id === undefined ? RARER.length + 1 : RARER.includes(id) ? RARER.indexOf(id) : RARER.length);
+/** Each once, in the order they come. */
+export const once = <T>(xs: readonly T[]): readonly T[] => [...new Set(xs)];
 export const stopOf = (w: Wiki, id: string | undefined): StopEntry | null => (id === undefined ? null : entry(w, "s", id));
 /** A share as it is said: "<1", "38". */
 export const pct = (x: number): string => (x === 0 ? "0" : x < 0.01 ? "<1" : x > 0.99 && x < 1 ? ">99" : String(Math.round(x * 100)));

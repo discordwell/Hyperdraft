@@ -18,10 +18,11 @@ import { behind, behindTitle } from "./app/later.ts";
 import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
+import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
-import { clientRefusal } from "./game.ts";
+import { KEY, clientRefusal, storageKey } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
 import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
@@ -265,26 +266,46 @@ watchRefused({
 });
 // A run the page before this one left it to begin is this build's, and its record says so.
 const next = () => nextRun(tab, game.ns, Date.now());
+// The page before it stopped, and he pressed to go on (app/stopped.tsx).
+const back = takeBack(tab, game.ns, Date.now());
+/** Opens the run where it was saved; one that will not open leaves the title, which says what it offers. */
+const goOn = (): boolean => {
+  try {
+    return store.continueRun();
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+};
+const load = (into: "run" | "title"): void => {
+  if (into === "run") leaveBack(tab, game.ns, Date.now());
+  location.reload();
+};
+/** What a check that listens for a page's errors hears, though the page now says so itself. */
+const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
 void Promise.all([ready, next() === null ? null : named]).then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
   const left = takeEarly(root);
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+  const inRun = run !== null || (back && goOn());
   // React listens for every event there is. Each round of an endless animation would wake the page for one that nobody hears.
   const listen = root.addEventListener.bind(root) as (type: string, ...rest: unknown[]) => void;
   root.addEventListener = ((type: string, ...rest: unknown[]) => (type === "animationiteration" ? undefined : listen(type, ...rest))) as typeof root.addEventListener;
   flushSync(() =>
-    createRoot(root).render(
-      <StoreContext.Provider value={store}>
-        <PartsContext.Provider value={{ Stage, load: loadFigures }}>
-          <App />
-        </PartsContext.Provider>
-      </StoreContext.Provider>,
+    createRoot(root, { onCaughtError: (error, { errorBoundary }) => (errorBoundary instanceof Stopped ? report(error) : console.error(error)) }).render(
+      <Stopped back={back} saved={() => storage !== null && storage.getItem(storageKey(game.ns, KEY.save)) !== null} load={load} now={() => performance.now()}>
+        <StoreContext.Provider value={store}>
+          <PartsContext.Provider value={{ Stage, load: loadFigures }}>
+            <App />
+          </PartsContext.Provider>
+        </StoreContext.Provider>
+      </Stopped>,
     ),
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
-  if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
+  if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.

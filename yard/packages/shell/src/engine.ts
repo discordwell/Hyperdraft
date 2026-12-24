@@ -141,8 +141,8 @@ export type Engine<G extends GameShape> = {
   narrate(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly string[];
   /** Whether a step's replay is the player's own (their play): a press during it finishes it; any other replay a press skips. */
   own(action: ActionOf<G>): boolean;
-  /** Whether undo may take a step back: one that showed nothing hidden before it. */
-  undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
+  /** Whether undo may take a step back: one that showed nothing hidden before it. `before`: the state it was taken from (a game on packages/core asks its `takesBack`). */
+  undoable(action: ActionOf<G>, log: Log<EventOf<G>>, before: StateOf<G>): boolean;
   /**
    * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
    * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:

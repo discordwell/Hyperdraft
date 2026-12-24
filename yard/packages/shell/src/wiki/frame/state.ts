@@ -2,6 +2,7 @@
 // compared, what was pressed open. It lasts as long as the page does, however often the wiki is opened; only the
 // difficulty is the run's again each time.
 
+import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
@@ -84,6 +85,8 @@ export type Frame = {
   readonly reached: Reached;
   /** The page a link stands at when it is sent to somebody: the game's own address without what follows its `#`. */
   readonly home: string;
+  /** The last fight, where it was lost and the game can say why (lookback/): which it was, null where nobody knows, and the button that asks. */
+  readonly lost?: { readonly fight: string | null; readonly Button: ComponentType } | null;
 };
 export const FrameContext = createContext<Frame | null>(null);
 export function useFrame(): Frame {

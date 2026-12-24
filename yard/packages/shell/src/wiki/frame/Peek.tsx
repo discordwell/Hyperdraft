@@ -116,7 +116,7 @@ export function Short(props: { readonly to: string; readonly thing: LitThing | n
   if (hidden !== null)
     return (
       <>
-        <h4>{props.thing === null ? "Still ahead" : cap(x.it.name)}</h4>
+        <h4>{props.thing?.title || "Still ahead"}</h4>
         <p>{hidden === "act" ? `Still ahead, in Act ${x.it.waits?.act}.` : "You have not met it yet."}</p>
         {go}
       </>
