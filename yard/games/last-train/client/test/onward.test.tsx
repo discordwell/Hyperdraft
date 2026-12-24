@@ -12,14 +12,19 @@ import { game } from "../../content/index.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, shownNow } from "../going.ts";
+import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, opensFor, shownNow } from "../going.ts";
+import { NEAR_CSS } from "../near-css.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
 import { slice } from "../slice.tsx";
+import { LIT } from "../stop.tsx";
+import { LEVER, leverPlace } from "../layout.tsx";
+import { phoneLeverPlace } from "../phone/fight.tsx";
+import LIES from "../rail/lies.json" with { type: "json" };
 import { TURNS, TURNS_CSS, turn } from "../turn.tsx";
-import { drawnAt } from "./page-at.tsx";
+import { boxAt, drawnAt } from "./page-at.tsx";
 
 /** The run played by the sim's player to the step that wins its first fight, the states before and after it, and the fight as it began. */
 function won(): { readonly step: Committed<Shape>; readonly from: LtState; readonly state: LtState; readonly fight: LtState } {
@@ -67,6 +72,25 @@ describe("the last blow", () => {
     expect(page.legal.some((l) => (l.key as string).startsWith("takeCard:"))).toBe(true);
     // The train and the ground are the fight's own.
     expect(page.land?.obs).toBe(WON.step.before);
+  });
+
+  // Regression (the look at the wagon, 2026-12-23): they were set down on the lowest part of the picture, a boot or a hat, and
+  // hung over their own shadows.
+  it.each(Object.entries(LIES).flatMap(([kind, row]) => (row.length > 6 ? [kind] : [])))("lays who fell on the ground, the middle of him on his shadow and all of him clear of the lever: %s", (kind) => {
+    const stood = engine.present(WON.fight);
+    const view = { ...stood, inner: { ...stood.inner, encounter: { ...stood.inner.encounter!, enemies: [] } } };
+    const page = { ...pageAfter(fall + 1), land: { obs: WON.step.before, view, fallen: [{ uid: 99, kind }], fell: 99 } } as Model;
+    for (const [form, size, lever] of [["desk", { w: 1728, h: 934 }, leverPlace], ["phone", { w: 844, h: 390 }, phoneLeverPlace]] as const) {
+      const box = boxAt(size, form);
+      const lain = stageScene(page, box, "reward")!.figures.find((f) => f.lies !== undefined)!;
+      const { nearer } = lain.lies!;
+      const tall = LIES[kind as keyof typeof LIES][4]!;
+      expect(lain.art).toContain(kind);
+      // The line he lies on goes through him, his lowest part past it.
+      if (kind === "yard_bull" || kind === "fence_rider") expect([Math.abs(lain.lies!.foot) < 0.35, nearer! > 0.2]).toEqual([true, true]);
+      const { hub, k } = lever(size);
+      expect(lain.feet.y + nearer! * tall * lain.height).toBeLessThanOrEqual(hub.y - LEVER.press * k);
+    }
   });
 
   // Regression (a film of a won fight, 2026-12-23): only the last foe of a fight came up out of the blow that felled him,
@@ -250,6 +274,23 @@ describe("the page that goes", () => {
     const goes = named.filter((rule) => !rule.startsWith(stays));
     expect(goes).toHaveLength(9);
     for (const rule of goes) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
+  });
+});
+
+describe("the page she leaves by the lever", () => {
+  // Regression (the look at the wagon, 2026-12-23): the chart was over the lever before the arm had come to its stop.
+  it("shows the arm at its stop before the chart comes over it, and has the chart whole no later than ever", () => {
+    const [pulled, pressed] = [opensFor(true), opensFor(false)];
+    expect(pulled.waits).toBeGreaterThanOrEqual(GOES.pulls * ARM_LANDS);
+    expect(pressed.waits).toBe(0);
+    for (const x of [pulled, pressed]) expect(x.waits + x.ms).toBe(GOES.opens);
+  });
+
+  // Regression (the same look): what she left lit up again as she left it. The copy that goes keeps none of a control's names.
+  it("keeps dim what she leaves: no rule that dims it reads a name the copy of the page is without", () => {
+    const dims = `${LIT}${NEAR_CSS}`.split("\n").filter((rule) => /^\[[^{]*data-(leaves|dropped)\b/.test(rule));
+    expect(dims.length).toBeGreaterThan(2);
+    for (const rule of dims) for (const name of NAMES) expect(rule.slice(0, rule.indexOf("{")), name).not.toMatch(new RegExp(`\\[${name}[\\]=]`));
   });
 });
 

@@ -3,8 +3,11 @@
 
 import type { Lies } from "../game.ts";
 
-/** How deep its shadow is, how much of that is behind the line it lies on, and how much shorter it is at each end than what casts it, as shares of the drawing's height. */
-const SHADOW = { deep: 0.13, behind: 0.22, in: 0.03 } as const;
+/**
+ * How deep its shadow is, how much of that is behind the line it lies on, how much shorter it is at each end than what
+ * casts it, all as shares of the drawing's height, and how far it goes under what of it lies nearer, as a share of that.
+ */
+const SHADOW = { deep: 0.13, behind: 0.22, in: 0.03, nearer: 0.35 } as const;
 
 export type Lying = {
   /** The turn about its feet, clockwise in radians, and how far its feet are then from where it lies. */
@@ -25,10 +28,11 @@ export function lyingAt(lies: Lies & { readonly over: number }, side: 1 | -1, dr
   const cos = Math.cos(turn), sin = Math.sin(turn);
   const middle = { x: -drawn.x * (1 - u), y: -(drawn.y * (1 - u) + lies.foot * drawn.h * u) };
   const across = -side * (lies.from + lies.to) * 0.5;
+  const nearer = SHADOW.nearer * (lies.nearer ?? 0);
   return {
     turn,
     x: middle.x + cos * drawn.x - sin * drawn.y,
     y: middle.y + sin * drawn.x + cos * drawn.y,
-    shadow: { x: across * drawn.h, y: -SHADOW.behind * SHADOW.deep * drawn.h, wide: ((lies.to - lies.from) / 2 - SHADOW.in) * drawn.h, deep: (SHADOW.deep / 2) * drawn.h },
+    shadow: { x: across * drawn.h, y: (nearer / 2 - SHADOW.behind * SHADOW.deep) * drawn.h, wide: ((lies.to - lies.from) / 2 - SHADOW.in) * drawn.h, deep: ((SHADOW.deep + nearer) / 2) * drawn.h },
   };
 }
