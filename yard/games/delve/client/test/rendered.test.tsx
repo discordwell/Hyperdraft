@@ -1925,6 +1925,27 @@ describe("a reward whose choice opens the next fight at once", () => {
     expect(mark).toHaveLength(1);
     expect(mark[0]).toContain(`aria-label="${html(nextTip(o.next!).line)}"`);
   });
+
+  // 2026-12-24, as asked: on Hard the boss of Act 2 gives back a part of what she has lost, by one plain rule, "true on the
+  // page where she gets it". The boss of Act 1, and every boss on Regular, says what it said.
+  it.each([["hard", 2, ", half of what you have lost"], ["hard", 1, ""], ["regular", 2, ""]] as const)("says on %s how much of what she has lost the boss of act %i gives back", (difficulty, act, rule) => {
+    const s = frame(act === 1 ? "encounter-delve_fight_7" : "encounter-delve_fight_14");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    let x: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, act, difficulty, hp: 41, day: game.content.economy.daysPerAct }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    for (let i = 0; i < 6 && x.inner.screen.screen === "encounter"; i++) {
+      const lay = engine.observe(x).legal.find((l) => l.action.t === "lay");
+      const r = engine.step(x, lay === undefined ? KEY.work : x.row.length === 0 ? lay.key : KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      x = r.state;
+    }
+    x = pastKeepsakes(x);
+    const { next } = engine.observe(x), left = x.inner.run.hp;
+    const back = difficulty === "regular" ? 70 - left : Math.floor(((70 - left) * (act === 2 ? 5 : 9)) / 10);
+    expect(next!.heal).toBe(back);
+    expect(nextTip(next!).line).toBe(`It starts as soon as you take a card or skip, and you get back ${back} more health${rule}.`);
+    expect(render(x)).toContain(html(nextTip(next!).line));
+  });
 });
 
 describe("a card that hits for the ore dug this fight", () => {

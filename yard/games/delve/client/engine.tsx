@@ -16,6 +16,7 @@ import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
 import { pieceOf } from "../content/kit.ts";
+import { shareWords } from "../content/statuses.ts";
 import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
@@ -310,6 +311,9 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
   return out;
 }
 
+/** The whole of what she has lost, in core's basis points. */
+const ALL = 10000;
+
 /**
  * On the reward, the fight its choice opens at once, by name: an act's first, which opens as the act does (T7 r6 fixer,
  * 2026-12-09, looker-first-timer F2). Null anywhere else, and where the map comes next, as it does before every other stop
@@ -325,7 +329,8 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (next.view !== "encounter") return null;
   if (r.state.run.act === state.run.act) return { name: next.case.name, act: null };
   // A card taken changes no health, so what the step gives back is the heal between the acts.
-  return { name: next.case.name, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
+  const { act, difficulty } = r.state.run, share = g.content.acts.find((a) => a.act === act)?.healsIn?.[difficulty] ?? ALL;
+  return { name: next.case.name, act, heal: Math.max(0, r.state.run.hp - state.run.hp), ...(share < ALL ? { share: shareWords(share / ALL) } : {}) };
 }
 
 /** On the page after a fight won, what its winning Work made of him who waits with the act's boss. */
