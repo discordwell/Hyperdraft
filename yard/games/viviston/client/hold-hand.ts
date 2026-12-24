@@ -63,17 +63,18 @@ export const otherHand = (id: string | null, left: boolean): boolean => { const 
 const IN = 0.22;
 const EYE = 48, edges = new Map<string, readonly [number, number]>();
 /** Where the hand has a thing: at the edge that is seen, low enough that the fingers do not hide it (asked for so, 2026-12-23). */
-export function takenBy(id: string | null, pic: HTMLImageElement | null, other: boolean): readonly [number, number] {
+/** `block`: it is of stone, as high as her hand is long. It is taken at its very edge: farther in all of the hand is behind it, and the end of its thumb lay alone on the stone, like a hole in that (asked for so, 2026-12-24). */
+export function takenBy(id: string | null, pic: HTMLImageElement | null, other: boolean, block = false): readonly [number, number] {
   const own = TAKEN[id ?? ""];
   if (own !== undefined) return own;
   // Without the new look low at its side, so that all of it is seen.
   if (!wanted) return [other ? 0.71 : 0.29, id === null ? 0.62 : 0.72];
   if (pic === null || pic.naturalWidth === 0) return [other ? 0.8 : 0.2, 0.64];
-  const key = `${pic.src} ${other}`, had = edges.get(key);
+  const key = `${pic.src} ${other} ${block}`, had = edges.get(key);
   if (had !== undefined) return had;
   const g = Object.assign(document.createElement("canvas"), { width: EYE, height: EYE }).getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
   g.drawImage(pic, 0, 0, EYE, EYE);
-  const seen = g.getImageData(0, 0, EYE, EYE).data, there = (x: number, y: number): boolean => (seen[(y * EYE + x) * 4 + 3] as number) > 128, more = IN * (pic.naturalHeight / pic.naturalWidth);
+  const seen = g.getImageData(0, 0, EYE, EYE).data, there = (x: number, y: number): boolean => (seen[(y * EYE + x) * 4 + 3] as number) > 128, more = block ? 0 : IN * (pic.naturalHeight / pic.naturalWidth);
   // The row where most of it lies beyond the hand, of those a hand comes to from below.
   let best: readonly [number, number] = [other ? 0.8 : 0.2, 0.64], most = 0;
   for (let y = Math.round(EYE * 0.56); y < EYE * 0.78; y++) {

@@ -99,12 +99,12 @@ export const SHIPS_TOLD = {
     asks: "Whose trouble is it?",
   },
   oyster: {
-    looks: "A block without a window, and one hair line where the two halves part.",
+    looks: "A cube of pale stone in two halves, with light only between them, and no door.",
     does: "Shut, it can't be hurt. It opens to strike, and stays open while there's a hand on it.",
     asks: "Do you wait for it, or leave a hand there?",
   },
   relief: {
-    looks: "A smooth block with one empty frame where a weapon would be. It keeps its distance and waits.",
+    looks: "A broad block of pale stone with a hollow cut right through it. The hollow is empty for as long as it waits.",
     does: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
     asks: "What order do you do them in?",
   },
@@ -124,7 +124,7 @@ export const SHIPS_TOLD = {
     asks: "What are you saving, if not for this?",
   },
   duellist: {
-    looks: "A narrow keep with one long lance, held level.",
+    looks: "A narrow keep of pale stone with a channel of light across it, and beside it the bar that fits the channel.",
     does: "Lets one hand near it a turn, to take hold or to throw, caught or not. Once only Champions are left, they leave a turn later.",
     asks: "How much can one hand do?",
   },
@@ -173,7 +173,7 @@ export const HARD_TOLD = {
     asks: "When do you change hands?",
   },
   wipeYourFeet: {
-    looks: "One straight upright blade, a kilometre wide, with a block behind it.",
+    looks: "A long low bed of pale stone with one groove of light in it, and a tall slab that stands upright over its left end.",
     does: "Every second turn it passes over us: every hand lets go, and our containers go back. Each hand that did makes its next blow larger.",
     asks: "What can you finish in two turns?",
   },

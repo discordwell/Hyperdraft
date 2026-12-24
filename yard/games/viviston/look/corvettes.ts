@@ -8,7 +8,7 @@ import { clamp, hash, herBack, picture, url } from './art.ts';
 import { chains } from './chain.ts';
 import { drinks, rubs } from './feeds.ts';
 import { lights } from './light.ts';
-import { fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, standing, type Stands, turnedBy } from './hull.ts';
+import { deepOf, fitsIn, leftOf, paintBelow, paintFront, paintShip, paintWreck, QUIET, sagAt, slidOver, standing, type Stands, turnedBy } from './hull.ts';
 import { paintMassed } from './massed.ts';
 import { HAULED, hauledTo, HAULS, STANDS, TEARS } from './hauled.ts';
 import { sealed } from './moves.ts';
@@ -141,10 +141,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     return { at: takes != null && takes.p.out > 0.02 ? own(q, takes.at) : null, hand: takes == null && hasHand(q) ? 1 : 0, size: (0.62 * q.r) / 390 / size(q), turn: 0.72 - turned(q) };
   }
   /** What it has of ours: as large as in her hands at first, and smaller as it comes to hang where it is kept. */
+  /** The middle of a wreck in its hollow, in dots of the ship: it stands there on its foot, `large` as it is by now. */
+  const inHollow = (q: Hull, [x, y]: P, wreck: string | null, large: number): P => [x, y - (wreck !== null && ready.has(wreck) ? deepOf(art, shipOf(wreck, 0)!) : 0.4) * 1.7 * q.r * large / size(q)];
   function load(q: Hull): NonNullable<Stands['load']> | null {
     const { hangs } = ship(q), had = q.load, takes = q.takes != null && q.takes.t >= 0 ? q.takes : null; if (had == null || (hangs === undefined && takes === null)) return null;
     const k = size(q), in_ = stowed.get(q.id) ?? 1, of = had.wreck === null ? null : shipOf(had.wreck, 0); if (had.wreck !== null) void brings(had.wreck);
-    return { at: hangs === undefined && takes !== null ? own(q, takes.at) : null, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: (1 - (1 - (hangs?.size ?? 0.35)) * in_) / k, draw: (c) => { if (of === null) had.draw(c); else if (ready.has(had.wreck!)) paintWreck(c, art, of, 1.7 * q.r); } };
+    const large = 1 - (1 - (hangs?.size ?? 0.35)) * in_, long = 1.7 * q.r, stands = hangs?.stands === true ? inHollow(q, hangs.at, had.wreck, large) : null;
+    return { at: hangs === undefined && takes !== null ? own(q, takes.at) : stands, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: large / k, draw: (c) => { if (of === null) had.draw(c); else if (ready.has(had.wreck!)) paintWreck(c, art, of, long); } };
   }
   /** What flies off where steel works in her. */
   function flecks(at: Spot, how: number, way: number, now: number, z: number): void {
@@ -259,7 +262,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   }
   /** It comes apart, from where it is in the last picture. */
   function leaves(id: string, hot: boolean, kept = false): Parting | null {
-    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), { made } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, held = (q.hands?.length ?? 0) > 0, /* its empty frame still stands before that gives too; any other hull of plates or spars hangs there bent */ holds = hot ? 0 : made.t === 'panes' ? 0.5 : made.t === 'stone' && made.holds !== undefined && held ? /* they haul it off, all of it */ HAULED : typeof left === 'string' || isBeaten(left) || left.painted !== undefined || ship(q).stiff === true ? 0 : held ? TEARS.held : TEARS.loose, alone = ![...seen.values()].some((o) => o.id !== id && !o.wreck), /* the last of the twelve */ coughs = q.kind === 'muster' && alone, p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, holds, held, bent: holds === 0 ? 0 : buckles(q, ship(q)), open: jaws.get(id) ?? 0, ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : (ship(q).glass !== undefined ? BREAKS : made.t === 'stone' ? /* the others go on in its place, and it is not to lie over them */ (holds > 0 ? 0.4 : alone ? 1 : 0.5) * CRACKS : 1.9) + holds, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
+    const q = seen.get(id); if (q === undefined || q.wreck || (hot && ship(q).tanks === undefined)) return null; const { left } = ship(q), { made } = ship(q), goes = isBeaten(left) ? left : null, large = q.blow?.p.large ?? 1, held = (q.hands?.length ?? 0) > 0, /* its empty frame still stands before that gives too; any other hull of plates or spars hangs there bent */ holds = hot ? 0 : made.t === 'panes' ? 0.5 : made.t === 'stone' && made.holds !== undefined && held ? /* they haul it off, all of it */ HAULED : typeof left === 'string' || isBeaten(left) || left.painted !== undefined || ship(q).stiff === true ? 0 : held ? TEARS.held : TEARS.loose, alone = ![...seen.values()].some((o) => o.id !== id && !o.wreck), /* the last of the twelve */ coughs = q.kind === 'muster' && alone, p: Parting = { s: ship(q), hot, at: q.at, turn: turned(q), k: size(q) * large, t: clock, holds, held, bent: holds === 0 ? 0 : buckles(q, ship(q)), open: jaws.get(id) ?? 0, pieces: pieces(q, clock), ...(coughs ? { coughs } : {}), lasts: hot ? 2.2 : coughs ? COUGHS : goes !== null ? (goes.drifts === true ? DRIFTS : SINKS) : (ship(q).glass !== undefined ? BREAKS : made.t === 'stone' ? /* the others go on in its place, and it is not to lie over them */ (holds > 0 ? 0.4 : alone ? 1 : 0.5) * CRACKS : 1.9) + holds, seed: hash(id), kept, flown: roosts.get(id)?.flown ?? [] }; parting.push(p);
     // What is still in its frames goes first.
     if (made.t === 'panes') for (const [i, pane] of made.at.entries()) if ((glazed.get(id)?.[i] ?? 1) >= 0.25) parting.push({ ...p, pane, lasts: BURSTS, seed: hash(`${id} ${i}`) }); return p;
   }
@@ -287,8 +290,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Whoever strikes this turn has its bow a little open. What it does as it strikes is said to the moment; what it has it has shut on.
         const s = ship(q), opens = s.made.t === 'reel' ? heat : (q.blow?.p.open ?? q.rears?.open), want = s.tanks !== undefined ? /* nearer by the turn, and it is seen to breathe */ 0.75 * (q.how ?? 0) * (calm ? 1 : 0.86 + 0.14 * Math.sin(now * (3 + 6 * (q.how ?? 0)))) : s.hauls !== undefined ? 0.35 + 0.95 * (q.how ?? 0) : s.made.t === 'noose' ? (q.takes != null ? 1 - q.takes.p.open : hasHand(q) ? 1 : 0) : s.hangs !== undefined ? /* it shuts on what it takes, and is pushed open again by that */ (q.load != null && (stowed.get(q.id) ?? 1) < 0.8 ? 1 : 0) : s.great !== undefined && (q.gapes ?? 0) > 0 ? /* it stands open along its whole length, and breathes */ 0.8 + (calm ? 0 : 0.07 * Math.sin(now * 2.1)) : q.has === true ? 1 : s.made.t !== 'jaws' || s.way.blunt === true || q.aims === null ? 0 : 0.35, jaw = jaws.get(q.id) ?? want;
         panes(q, now, dt, calm);
-        if (s.made.t === 'stone') { sends(q, s.made, before, now, calm); const to = q.gripped >= 1 && s.made.always !== true ? 0 : 1, had = kindled.get(q.id); kindled.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * (to === 0 ? 7 : 1.8)))); }
-        if (q.load == null) stowed.set(q.id, 0); else { const to = q.takes != null && q.takes.t >= 0 && s.made.t === 'tool' ? 1 - q.takes.p.out : 1, had = stowed.get(q.id); stowed.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * 9))); }
+        if (s.made.t === 'stone') { sends(q, s.made, before, now, calm); const to = (q.gripped >= 1 && s.made.always !== true) || /* what it has lies on its light, or it has work without that */ (s.hangs !== undefined && (q.load != null || (q.how ?? 0) > 0)) ? 0 : 1, had = kindled.get(q.id); kindled.set(q.id, had === undefined || calm ? to : had + (to - had) * (1 - Math.exp(-dt * (to === 0 ? 7 : 1.8)))); }
+        if (q.load == null) stowed.set(q.id, 0); else { const to = q.takes != null && q.takes.t >= 0 && s.made.t === 'tool' ? 1 - q.takes.p.out : 1, had = stowed.get(q.id); stowed.set(q.id, had === undefined || calm || q.load.lies ? to : had + (to - had) * (1 - Math.exp(-dt * 9))); }
         if (s.made.t === 'drinks') { const to = clamp((q.how ?? 0) + (q.blow != null && q.blow.t > 0 ? 0.06 * soft(0, 0.5, q.blow.t) : 0)), had = drunk.get(q.id) ?? to; drunk.set(q.id, calm ? to : had + (to - had) * (1 - Math.exp(-dt * 2.6))); }
         jaws.set(q.id, opens !== undefined ? (s.tanks !== undefined ? Math.max(opens, jaw) : s.made.t === 'noose' && hasHand(q) ? 1 : opens) : (calm ? want : jaw + (want - jaw) * (1 - Math.exp(-dt * 12))));
       }
@@ -302,10 +305,10 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
         // Its empty frame still stands.
         const broke = born.get(q.id); if (broke !== undefined && !calm && now - broke.t < broke.holds) continue;
         // What is left of it lies at first where it lay in the ship, and comes away from the rest.
-        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5) + /* a slab lies on its long side, as every other piece does: upright, it was hidden under the hand that has it (asked for so, 2026-12-24) */ (standing(s) ? Math.PI / 2 : 0), lies = hangs + (/* a block of stone has no bow, and stands there level (asked for so, 2026-12-24) */ (s.level === true ? 0 : DOWN) - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
+        const s = ship(q), p = born.get(q.id), on = p === undefined || calm ? 1 : isBeaten(s.left) ? soft(0.1, 1.2, now - p.t) : soft(0, 0.55, now - p.t - p.holds), { w } = leftOf(s), hangs = TURN + q.lean + 0.5 * (hash(q.id) - 0.5) + /* a slab lies on its long side, as every other piece does: upright, it was hidden under the hand that has it (asked for so, 2026-12-24) */ (standing(s) ? Math.PI / 2 : 0), lies = hangs + (/* a block of stone has no bow, and stands there level (asked for so, 2026-12-24) */ (s.level === true ? 0 : DOWN) - hangs) * soft(0.1, 0.9, q.into?.way ?? 0), nests = soft(0, 1, q.nests?.way ?? 0), k = ((q.r * s.long.far) / s.w) * (typeof s.left === 'string' ? CRUSHED : s.left.kept ?? BOW);
         // As it tore its bow hung down; where that was `breaks` has said.
         const was = p === undefined ? { turn: lies, k } : { turn: p.turn - bends(p), k: p.k };
-        g.save(); if (q.into !== undefined) opening(q.into); g.setTransform(d, 0, 0, d, q.at.x * d, q.at.y * d); g.rotate(was.turn + (lies - was.turn) * on); g.globalAlpha = q.alpha; paintWreck(g, art, s, w * (was.k + (k - was.k) * on)); g.restore();
+        g.save(); if (q.into !== undefined) opening(q.into); g.setTransform(d, 0, 0, d, q.at.x * d, q.at.y * d); g.rotate((was.turn + (lies - was.turn) * on) * (1 - nests)); g.globalAlpha = q.alpha + (1 - q.alpha) * nests; const long = w * (was.k + (k - was.k) * on); paintWreck(g, art, s, long + ((q.nests?.long ?? long) - long) * nests); g.restore();
       }
       const hanging = [...seen.values()].filter((q) => !q.wreck && (q.late?.plate ?? 0) > 0), one = hanging[0], gang = one === undefined ? undefined : ship(one).gang;
       if (one !== undefined && gang !== undefined) paintMassed(g, art, d, gang, { at: { x: hanging.reduce((n, q) => n + q.at.x, 0) / hanging.length, y: hanging.reduce((n, q) => n + q.at.y, 0) / hanging.length }, r: one.r, turn: TURN, plate: one.late!.plate! }, now, calm);
@@ -321,6 +324,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     },
     landed: () => { const all = landed; landed = []; return all; },
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
+    hollow(id, wreck) { const q = seen.get(id), hangs = q === undefined || q.wreck ? undefined : ship(q).hangs; return q === undefined || hangs === undefined ? null : { ...put(q, hangs.stands === true ? inHollow(q, hangs.at, wreck, hangs.size) : hangs.at), long: 1.7 * q.r * hangs.size }; },
     bears(id) { const q = seen.get(id); if (q === undefined || q.wreck) return []; const s = ship(q), down = sags(q, s), back = buckles(q, s); return (s.bears ?? []).map(([x, y]) => put(q, [x, y + down * sagAt(s, x) + back * (s.mid[0] - x)])); },
     plates(id, from, way) {
       const q = seen.get(id); if (q === undefined || q.wreck || !mine(q)) return null; const s = ship(q), k = size(q), it = outlined(s), a = way - turned({ ...q, lean: 0 }), [x, y] = own({ ...q, lean: 0 }, { x: q.at.x + from.x, y: q.at.y + from.y }), c = Math.cos(a), z = Math.sin(a);
