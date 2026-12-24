@@ -33,7 +33,7 @@ test("each turn another fruit is ripe: a container, grip, blood; and whoever pic
 test("one that is left feeds the ship, caught or not; one that is picked does not", () => {
   const box = at(1), fist = at(2);
   expect(strikes(end(at(1))) - strikes(end(press(box, `grab:a0:${ripe(box).id}`)))).toBe(1);
-  expect(ship(end(fist)).pull - ship(fist).pull).toBe(n["fist2"]);
+  expect(ship(end(fist)).pull - ship(fist).pull).toBe(n["tougher"]);
   const drop = at(3), hurt = { ...drop, blood: drop.max, foes: drop.foes.map((f) => ({ ...f, hull: f.max - 5, kept: 99 })) };
   expect(ship(end(hurt)).hull).toBe(ship(hurt).max);
 });
