@@ -31,7 +31,7 @@ export const Iron = () => (
 
 export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; who: Who; size: [number, number] }) {
   const { card: find, preview, board } = usePlay<Hearthstone>();
-  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
+  const found = useSettled(find(id), useLate(`as:${id}`)), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
   const hurt = useSettled(known(found) ? (found.max_health ?? 0) - (found.health ?? 0) : 0, late);
   const light = ghost || (known(found) && board.active === who && (who === 'you' ? !!found.can_attack : found.can_attack || !found.new)), lit = useSettled(light, acts);
   const cold = useSettled(known(found) && !!found.frozen, late); // white when what freezes it is there
