@@ -29,7 +29,7 @@ export type Part = Piece | Ground | Letter | Bar;
  * `columns`: how wide the sentence of a choice and what it takes are there; what it gives has the rest.
  */
 export type Words = { readonly x: number; readonly w: number; readonly tale?: number; readonly under?: number; readonly low?: number; readonly begun?: true; readonly apart?: { readonly x: number; readonly w: number; readonly y?: number }; readonly leave?: "under"; readonly columns?: readonly [says: number, pays: number] };
-export type Lay = { readonly words: Words; /** What lies on the leaf, the furthest back first. */ readonly parts: readonly Part[] };
+export type Lay = { readonly words: Words; /** What lies on the leaf, the furthest back first. */ readonly parts: readonly Part[]; /** What is set down from the left goes with the right edge where a phone's leaf is wider than it was drawn for. */ readonly goes?: true; /** On a window lower than this the words need the whole leaf, and have it. */ readonly alone?: number };
 
 /** The same things set down elsewhere, `k` times as large: `x` and `f` are where the corner of the desk's leaf comes to lie. */
 const set = (parts: readonly (Piece & { readonly x: number; readonly f: number })[], k: number, x: number, f: number): readonly Piece[] => parts.map((p) => ({ ...p, x: x + k * p.x, f: f + k * p.f, h: k * p.h }));
@@ -38,7 +38,7 @@ const COLUMN: Words = { x: 72, w: 896 };
 const PHONE: Words = { x: 16, w: 566 }, PHONE_IN: Words = { x: 156, w: 566 };
 /** On a leaf 597 wide up to its tabs. Where the words fill it (`FULL`), there is no picture. */
 const small = (x: number, w: number, says = 150, pays = 74): Words => ({ x, w, columns: [says, pays] }), under = (words: Words): Words => ({ ...words, leave: "under" });
-const FULL: Words = small(16, 566, 134, 164);
+export const FULL: Words = small(16, 566, 134, 164);
 
 /** She on her heap, and how it runs out into single shells. */
 const HEAP: readonly (Piece & { readonly x: number; readonly f: number })[] = [
@@ -49,13 +49,13 @@ const HEAP: readonly (Piece & { readonly x: number; readonly f: number })[] = [
   { piece: "heap-curl", x: 292, f: 6, h: 66 }, { piece: "heap-wing", x: 176, f: 10, h: 44 }, { piece: "heap-shell", x: 72, f: 8, h: 72, turned: true },
 ];
 
-export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phone: Lay; /** On a phone whose leaf is under 640 wide. */ readonly small: Lay }>> = {
+export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phone: Lay; /** On a phone whose leaf is narrower than that; where.tsx `between` fits it to the room. */ readonly small: Lay }>> = {
   // ---- Hanger Wood ----
   /** It runs down along the foot of the leaf, and she lies on the top of it. */
   heap: {
     desk: { words: COLUMN, parts: set(HEAP, 1, 0, 0) },
     phone: { words: { ...PHONE, w: 500, leave: "under" }, parts: set(HEAP, 0.396, 120, 0) },
-    small: { words: under(small(16, 412, 140, 166)), parts: set(HEAP, 0.33, 100, 0) },
+    small: { words: under(small(16, 412, 140, 166)), parts: set(HEAP, 0.33, 100, 0), goes: true },
   },
   /** Too large for the leaf: he leans in at the gutter, and his balance hangs beside what he pays. */
   scales: {
@@ -110,7 +110,7 @@ export const LEAVES: Readonly<Record<string, { readonly desk: Lay; readonly phon
   yard: {
     desk: { words: COLUMN, parts: [{ ground: "open", r: 164, y: 90, w: 262, h: 640 }, { piece: "yard", r: 22, y: 0, h: 906 }] },
     phone: { words: PHONE, parts: [{ ground: "open", r: 60, y: 40, w: 86, h: 210 }, { piece: "yard", r: 10, y: 10, h: 300 }] },
-    small: { words: small(16, 470, 156, 60), parts: [{ ground: "open", r: 42, y: 62, w: 66, h: 164 }, { piece: "yard", r: 2, y: 40, h: 232 }] },
+    small: { words: small(16, 470, 156, 60), parts: [{ ground: "open", r: 42, y: 62, w: 66, h: 164 }, { piece: "yard", r: 2, y: 40, h: 232 }], alone: 372 },
   },
   /** The bed lies across the foot. */
   dent: {

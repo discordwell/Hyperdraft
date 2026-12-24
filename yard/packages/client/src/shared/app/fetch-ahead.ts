@@ -9,7 +9,7 @@ import { relicsOffered } from "@yard/core";
 import type { Errand } from "../assets/ahead.ts";
 import { ahead, pictureErrand } from "../assets/ahead.ts";
 import type { Here } from "../assets/next.ts";
-import { actCardKeys, filesOf, nextFrom, receiptHead } from "../assets/next.ts";
+import { actCardKeys, beatKeys, filesOf, inHand, nextFrom, receiptHead } from "../assets/next.ts";
 import { makeReady } from "../assets/ready.ts";
 import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
@@ -17,6 +17,8 @@ import type { Cutscene } from "./seam.ts";
 import type { Session } from "../session/session.ts";
 import { afterRun } from "../../run/end/after.ts";
 import { firstTime } from "../../run/starts.ts";
+import { slowLine } from "../../../../shell/src/art/line.ts";
+import { openingErrands, openingFirst, openingTold, untilTold } from "./opening-first.ts";
 import { peopleFirst } from "./people-first.ts";
 import { BETWEEN, END_PEOPLE, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -56,7 +58,7 @@ export function hereOf(s: Snapshot): Here {
   return {
     screen: s.screen,
     profile: s.profile,
-    lesson: s.mode === "guided" || firstTime(s),
+    lesson: s.mode === "guided" || (s.screen !== "encounter" && s.coming === null && firstTime(s)),
     prologue: s.prologue,
     act: obs?.run.act ?? 1,
     // The snapshot keeps the last fight's names after it is over; the page he is on is not that fight's any more.
@@ -73,12 +75,14 @@ export function hereOf(s: Snapshot): Here {
 export function installFetchAhead(store: Store): void {
   let was = "";
   let unheard = () => {};
+  /** What the opening that is told now is told with; null while none is. */
+  let story: readonly Errand[] | null = null;
   const follow = () => {
     const snap = store.getSnapshot();
     const tomorrow = store.currentSession()?.tomorrowsRoom() ?? undefined;
     const stock = stockNext(store.currentSession());
     const here = { ...hereOf(snap), stock, ...(tomorrow === undefined ? {} : { tomorrow }) };
-    const now = [timesLearnt(), tomorrow, ...stock, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, here.dayOff, ...here.seam, ...here.offered, ...here.leads].join(" ");
+    const now = [timesLearnt(), tomorrow, ...stock, here.screen, snap.coming, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, here.dayOff, ...here.seam, ...here.offered, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();
@@ -89,10 +93,23 @@ export function installFetchAhead(store: Store): void {
     const title = code("the title's picture", TITLE_PICTURE);
     const pictures = filesOf(next.near, here.act).map(pictureErrand);
     const far = [code("the run's screens", BETWEEN), code("the wiki", WIKI), title, code("a run's end", END_PEOPLE), ...filesOf(next.far, here.act).map(pictureErrand)];
-    // Before a run the first scene's place has the line to itself, then each part of the code; in one, the code of what is
-    // on screen has, and the rest of the deck waits.
-    const place = here.encounter === null ? pictures.splice(0, 1).map((p) => ({ ...p, alone: true })) : [];
-    ahead.want([...first, ...place, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures], here.encounter === null || here.prologue !== null ? [code("the opening", OPENING), ...far] : far, [...pictured, ...(here.encounter === null ? [] : [code("the run's screens", BETWEEN)]), ...filesOf(next.soon, here.act).map(pictureErrand)]);
+    // A run's opening: on a slow line that has not brought the stage yet, before everything of the fight under it; else as
+    // soon as the fight stands, which its first beat takes a picture of.
+    if (here.prologue === null) {
+      story = null;
+      openingTold();
+    } else story ??= openingErrands(filesOf(next.story ?? [], here.act), STAGE.got() === null && slowLine());
+    const tells = story === null ? [] : [{ ...code("the opening", OPENING), alone: false }, ...story];
+    // Before a run the first scene's place has the line to itself, then what every run opens on, then each part of the code;
+    // one that is asked for already opens before its place is seen. In a fight whose page is still to come its place has it,
+    // for that is all he sees until then, and with it the hand he is dealt there, 8 KB a card; then the code of what is on screen, and the rest of the deck waits.
+    const [enc, awaited] = [here.encounter, here.prologue === null && FIGHT.got() === null];
+    const scenes = (keys: readonly string[]): Errand[] => filesOf(keys, here.act).map(pictureErrand);
+    const seen = enc !== null ? (awaited ? [{ name: `the place of ${enc.case.id} and its hand`, go: () => Promise.all(scenes([enc.stage.place.plate, ...inHand(enc.hand.map((c) => c.card))]).map((p) => p.go())) }] : []) : snap.coming === null ? pictures.splice(0, 1) : [];
+    const place = seen.map((p) => ({ ...p, alone: true }));
+    const opens = here.encounter !== null ? [] : [{ name: "a run's first words", alone: true, go: () => Promise.all([OPENING.load(), ...filesOf(beatKeys({ phase: "black" }), here.act).map((url) => pictureErrand(url).go())]) }];
+    const scene = [...opens, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures];
+    ahead.want([...first, ...place, ...(openingFirst() ? tells : []), ...scene], far, [...tells, ...pictured, ...(here.encounter === null ? [] : [code("the run's screens", BETWEEN)]), ...filesOf(next.soon, here.act).map(pictureErrand)]);
     // What he is offered next is a second away and holds the page up: it waits behind nothing. Nor do the pictures between
     // two acts, which come one after another.
     if (typeof Image !== "undefined") {
@@ -104,12 +121,15 @@ export function installFetchAhead(store: Store): void {
       const errands = (keys: readonly string[]) => filesOf(keys, here.act).map(pictureErrand);
       const [bodies, rest] = [errands(next.now.filter((k) => k.startsWith("bodies/"))), errands(next.now.filter((k) => !k.startsWith("bodies/")))];
       // The stage is asked for first, then the bodies it draws: together they are what the scene waits for (people-first.ts).
-      const go = () => {
+      let over = false;
+      const go = () => void (openingFirst() ? untilTold() : Promise.resolve()).then(() => {
+        if (over) return;
         void peopleFirst().then(() => { for (const p of rest) void p.go(); });
         for (const p of bodies) void p.go();
-      };
-      if (FIGHT.got() !== null) go();
-      else unheard = FIGHT.heard(() => { unheard(); go(); });
+      });
+      const deaf = FIGHT.heard(() => { deaf(); go(); });
+      unheard = () => { deaf(); over = true; };
+      if (FIGHT.got() !== null) { deaf(); go(); }
     }
   };
   store.subscribe(follow);
