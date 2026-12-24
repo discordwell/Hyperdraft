@@ -14,7 +14,7 @@
 
 import type { Form } from "../layout/screens.ts";
 import { ATTR } from "../page.ts";
-import type { LitThing, Stands } from "./lit-thing.ts";
+import type { LitThing, Part, Stands } from "./lit-thing.ts";
 
 /** What a client's page says of a thing on it. */
 export type LitOn = {
@@ -63,16 +63,19 @@ const whoseIs = (el: Element): string | null => {
 /** The stop of the run's map it is, or stands on. */
 const stopOf = (el: Element): string | null => el.closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null;
 
-/** What one reads on it as it stands there: the words that are drawn, each part's apart from the next one's. */
-function readOn(el: Element): string {
-  const words: string[] = [], walk = (at: Element): void =>
+/** The words that can be read on it as it stands there: what is drawn, and no label that comes only under the pointer. */
+function textsOn(el: Element): readonly Text[] {
+  const found: Text[] = [], walk = (at: Element): void =>
     at.childNodes.forEach((n) => {
-      if (n.nodeType === 1) walk(n as Element);
-      else if (n.nodeType === 3 && at.getBoundingClientRect().width >= 2) words.push(n.textContent ?? "");
+      if (n.nodeType === 1 && getComputedStyle(n as Element).opacity !== "0") walk(n as Element);
+      else if (n.nodeType === 3 && n.textContent!.trim() !== "" && at.getBoundingClientRect().width >= 2) found.push(n as Text);
     });
   walk(el);
-  return words.join(" ").replace(/\s+/g, " ").trim();
+  return found;
 }
+
+/** Those words in one line, each part's apart from the next one's: a cost and a name beside it are two words. */
+export const readOn = (el: Element): string => textsOn(el).map((t) => t.textContent!).join(" ").replace(/\s+/g, " ").trim();
 
 const mid = (r: Pick<DOMRect, "left" | "width">): number => r.left + r.width / 2;
 const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.height;
@@ -100,6 +103,15 @@ export function cardsIn(obs: unknown): ReadonlyMap<string, CardAt> {
   };
   look(obs);
   return found;
+}
+
+/** Where words and numbers can be read on it, in shares of `box`. */
+function readsOn(els: readonly Element[], box: Pick<DOMRect, "left" | "top" | "width" | "height">): readonly Part[] {
+  return els.flatMap(textsOn).flatMap((text) => {
+    const range = text.ownerDocument.createRange();
+    range.selectNodeContents(text);
+    return [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1).map((r) => ({ x: (r.left - box.left) / box.width, y: (r.top - box.top) / box.height, w: r.width / box.width, h: r.height / box.height }));
+  });
 }
 
 /**
@@ -168,21 +180,24 @@ export function litOn(root: HTMLElement, on: LitOn, form: Form = "desk", cards: 
   const under = (r: DOMRect): string | null =>
     plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR.plate * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
   return things.map(({ main, parts }): LitThing => {
-    const w = (Math.max(...parts.map((p) => p.r.right)) - Math.min(...parts.map((p) => p.r.left))) / scale;
-    const h = (Math.max(...parts.map((p) => p.r.bottom)) - Math.min(...parts.map((p) => p.r.top))) / scale;
+    const left = Math.min(...parts.map((p) => p.r.left)), top = Math.min(...parts.map((p) => p.r.top));
+    const box = { left, top, width: Math.max(...parts.map((p) => p.r.right)) - left, height: Math.max(...parts.map((p) => p.r.bottom)) - top };
+    const w = box.width / scale, h = box.height / scale;
     const card = main.card ?? parts.find((p) => p.card !== null)?.card ?? null;
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
     const who = ownerOf(parts) ?? (main.to.startsWith("e:") ? under(main.r) : null);
+    const kind = card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing";
     return {
       to: main.to,
-      kind: card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing",
+      kind,
       // A card in its button: the button's box and the card's are one part.
       parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
       title: says.title || (card?.face.title ?? ""),
       says: says.says,
       // A foe's plate that says the name itself says it for the figure too.
       wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who).map((p) => p.el)])].map(readOn).join(" ").slice(0, 300),
+      ...(kind === "card" || kind === "sign" ? {} : { reads: readsOn(parts.map((p) => p.el), box) }),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
