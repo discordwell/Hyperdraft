@@ -300,7 +300,7 @@
 .clk-lies .clk-under { position: absolute; inset: 0; opacity: .4; translate: 3% 7%; }
 .clk-lies .clk-cut { position: relative; }
 .clk-lies .clk-under { position: absolute; }
-.clk-print-box { --print: calc(var(--s) * 13px); width: calc(var(--s) * 142px); height: calc(var(--s) * 142px); }
+.clk-print-box { --print: calc(var(--s) * 13px); width: min(calc(var(--s) * 142px), var(--t-card-w) * 1.04); height: calc(var(--s) * 142px); }
 .clk-item[data-off] .clk-lies { filter: brightness(.86) saturate(.7); }
 .clk-item > .clk-price { position: absolute; left: 3%; top: 1%; font-size: calc(var(--s) * 21px); }
 .clk-item > .clk-duo { right: 1%; bottom: 0; transform: none; font-size: calc(var(--s) * 18px); }
@@ -403,7 +403,7 @@
 @keyframes clk-swing { 0% { rotate: -3deg; } 50% { rotate: 2deg; } }
 
 @media (max-width: 700px) and (min-height: 501px) {
-  .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
+  .clk-bench .clk-hand { right: calc(var(--s) * 6px); left: calc(var(--s) * 6px); bottom: calc(var(--s) * 92px); }
   .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
   .clk-core[data-side=foe] .clk-if { left: -1.16em; }
@@ -415,9 +415,9 @@
   .clk-core .clk-will[data-gone].t-then { scale: 1; }
   .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-.98em, -1.42em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
-  .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
+  .clk-item > .clk-duo { right: auto; left: 0; font-size: var(--tag); } /* the next card lies over its right side */
   .clk-item .clk-does { right: auto; left: 0; }
-  .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }
+  .clk-print-box { --print: calc(var(--s) * 9px); width: min(calc(var(--s) * 84px), var(--t-card-w) * 1.04); height: calc(var(--s) * 84px); }
   .clk-gauge { right: auto; left: calc(var(--s) * 10px); top: auto; bottom: calc(var(--s) * 24px); }
   .clk-gauge small { font-size: calc(var(--s) * 13px); }
   .clk-left { right: auto; left: calc(var(--s) * 86px); bottom: calc(var(--s) * 34px); }

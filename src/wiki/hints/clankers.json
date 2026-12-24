@@ -1,7 +1,7 @@
 {
  "play": [
   "Each side has a workshop that starts at 40. You build robots, attack theirs, and win when it is at nothing. A robot is a chassis with parts welded on its mounts. Weapons mostly add power, which is how hard it hits, and armour adds body, which is how much it takes.",
-  "When your turn begins, your robots are ready again, you draw until you hold six cards, and you get compute: 2 at first, one more every turn. Spend it on robots, parts and programs. Once a turn, before or after building, you may attack with any number of ready robots.",
+  "When your turn begins, your robots are ready again, you draw until you hold six cards, and at least one, and you get compute: 2 at first, one more every turn. Spend it on robots, parts and programs. Once a turn, before or after building, you may attack with any number of ready robots.",
   "A new robot cannot attack until your next turn, but it can already block in theirs. A part works immediately, so a gun welded on a ready robot counts in this turn's attack.",
   "They may block each attacker with one ready robot, and the two hit each other. A hit takes the outermost part first, the one welded on last, and the chassis at the end. Damage stays. What the blocker's body does not stop hits the workshop, and so does every attacker nobody blocks.",
   "Two things make it hard. A robot that has attacked cannot block in their next turn. And a part with no body left falls into the yard, where either side can weld it on in its own turn for 1 compute.",
