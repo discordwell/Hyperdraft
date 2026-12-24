@@ -51,9 +51,6 @@ function standsOn(page: HTMLElement, [el]: readonly Element[]): { x: number; y: 
   return right - x < 4 || foot - y < 4 ? null : { x: (x - at.left) / k, y: (y - at.top) / k, w: (right - x) / k, h: (foot - y) / k };
 }
 
-/** The numbers on a thing (`data-numbers`: each of what it holds), which its name must not cover: on the hulls of Depths it lay over them (2026-12-24). */
-const numbersOn = (page: HTMLElement, part: readonly Element[]) => part.flatMap((el) => [...el.querySelectorAll('[data-numbers] > *')].flatMap((n) => standsOn(page, [n]) ?? []));
-
 export default function Over({ game, trail, walk, table, points }: {
   game: GameModule; trail: readonly Step[]; walk: Pick<Walk, 'on' | 'back' | 'out'>; table: RefObject<HTMLElement>; points: { current: () => Pointed[] };
 }) {
@@ -65,13 +62,7 @@ export default function Over({ game, trail, walk, table, points }: {
     const things = litOf(points.current(), entries);
     return {
       ...NOTHING_LIT, things, at: stands('table', room),
-      stands: () => things.map((t) => {
-        for (const part of t.parts) {
-          const at = standsOn(page, part);
-          if (at) return { ...at, signs: numbersOn(page, part) };
-        }
-        return null;
-      }),
+      stands: () => things.map((t) => t.parts.reduce<ReturnType<typeof standsOn>>((found, part) => found ?? standsOn(page, part), null)),
     };
   }, [entries, room, table, points]);
   return (
