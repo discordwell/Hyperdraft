@@ -3,6 +3,7 @@
  "about": {
   "made": "2026-12-23",
   "by": "the table of 2026-12-22 brought to what a player who chooses by trial fights took (packages/sim/src/trial-draft.ts): 2,331 choices of 200 Hard runs (yard/playtests/boards/delve-trials on branch players/boards). A card's weight moves by what the trials took and what they passed, held to the weight it had by a ridge chosen on starts left out. Six cards that are another card since 2a30fb78f (Rocking Stone, Edge on Edge, Turf Wall, Swinging Gate, Rob the Walls, Fault Line) are read from the later 80 runs alone.",
+  "byHandBlocks": "2026-12-24: Keld's Mark, Drill the Line, Look for Flaws and Freeze and Thaw are other cards since that day and hold a weight set by hand beside cards that do the like (Hone, Wedge, Dazzle, Rock Drill), until a count reads them.",
   "none": "take: the worth below which a card is passed. The trials passed 31 of 100 rewards, this table 29 of the same; it passed 6. They passed as often with 12 cards in the deck as with 26, so takeDeck stands. buyCard moved as far as take.",
   "openings": "with.<opening>.<opening>: a second opening beside a held one is weighed lower and no longer refused, since the trials took 105 of 485. Each opening's own weight holds 40 that these pair weights take back, so that the first morning, when none is held, is never left.",
   "with": "with.<held>.<card> is added when <card> is offered to a deck that holds <held> (packages/sim/src/run-policy.ts deckWorth). Each of the six openings weighs its road's cards and the bridge cards up, and refuses the other five openings. A pair of the first morning is scored as both its cards, the second with the first held.",
@@ -154,6 +155,10 @@
   "card.delve_featherplug": 58.33,
   "card.delve_wedge": 20.91,
   "card.delve_drill": 31.11,
+  "card.delve_mark": 22,
+  "card.delve_drillline": 22,
+  "card.delve_flaws": 22,
+  "card.delve_freezethaw": 30,
   "card.delve_bar": -26.55,
   "card.delve_brittle": -22.02,
   "card.delve_split": 66.55,
