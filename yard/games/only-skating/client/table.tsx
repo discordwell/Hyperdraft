@@ -93,11 +93,17 @@ export const HAND_TALLEST = 222;
 const INTENT_ROOM = 72;
 /** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
 const ASKS_ROOM = 20;
+/**
+ * How far along the page's top the place's sign may reach, in px of the page as drawn, with a gap after it: at the Last Park
+ * it says what every kind does there, and Velvet stands under its end. How far down it hangs.
+ */
+const SIGN = { to: 425, last: 551, foot: 76 } as const;
+const signTo = (place: FightPlace): number => (place === "last-park" ? SIGN.last : SIGN.to);
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
 /** The same for a foe who stands under the signs at the page's corner: his row, so high, is under them, and what a debt asks over it. */
 const ROW = { high: 72, asks: 24 } as const;
-const roomUnder = (W: number, asks: boolean): number => underCorner(W, false) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
+const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(underCorner(W, false), Math.ceil(SIGN.foot * k)) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
@@ -427,7 +433,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true) : INTENT_ROOM + (foes[i]!.asks === true ? ASKS_ROOM : 0));
+  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ASKS_ROOM : 0));
   const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - roomOver(i)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
@@ -470,8 +476,12 @@ function pinsOf(foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightP
  */
 export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) => {
   const { x, foot } = cornerSizes(box.size.w, false);
-  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.x + INTENT_HALF > x - kept && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < foot);
+  // Whoever's head is under the signs at the corner, or under the place's own.
+  const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? foot : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
+  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
 };
+/** Where the middle of what stands over a foe is, `wide` px across: over his head, or as far to the right of that as keeps it clear of the place's sign. */
+export const overHead = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace, wide: number): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? Math.max(f.intent.x, signTo(place) * l.u + wide / 2) : f.intent.x);
 
 /**
  * A layout whose foes keep their intents out from under the signs at the page's corner: laid again with whoever stands
@@ -543,7 +553,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },
         height,
         plate,
-        intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + (low.has(f.uid) ? roomUnder(W, f.asks === true) : INTENT_ROOM) - OVER_HEAD, head - OVER_HEAD)), f.asks === true) },
+        intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + (low.has(f.uid) ? roomUnder(W, f.asks === true, u) : INTENT_ROOM) - OVER_HEAD, head - OVER_HEAD)), f.asks === true) },
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
         ...(f.asks === true ? { asks: true as const } : {}),
       };

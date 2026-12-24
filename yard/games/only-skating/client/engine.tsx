@@ -79,7 +79,7 @@ export const engine: Engine<Shape> = {
     if (l === null) return { ok: false, reason: "That is no longer possible." };
     const r = step(g, state, l.action);
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
-    const chance = r.state.screen.screen === "over" ? chanceOf(g, state, key) : null;
+    const chance = r.state.screen.screen === "over" && r.state.screen.result !== "won" ? chanceOf(g, state, key) : null;
     if (chance !== null) lost.set(r.state, chance);
     return { ok: true, state: r.state, action: l.action, log: r.events };
   },

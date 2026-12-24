@@ -75,7 +75,7 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
       attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
       style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...arrivedStyle(arrived) }}
     >
-      <LandFace look={look} cannot={aimed || gone} price={props.price} star={uid + 2} part={aimed || gone || LOOKS[look].part === 0 ? null : firstPart(props.parts)} mark={aimed || gone || LOOKS[look].part === 0 || then?.trick === false ? undefined : markOf(e, then)} thing={props.thing} brings={e.brings} goesOn={e.goesOn === true} />
+      <LandFace look={look} cannot={aimed || gone} price={props.price} star={uid + 2} part={aimed || gone || LOOKS[look].part === 0 ? null : firstPart(props.parts)} mark={aimed || gone || LOOKS[look].part === 0 || then?.trick === false ? undefined : markOf(e, then)} thing={props.thing} brings={e.brings} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} />
       {claimsOf(e).map((s, i) => (
         <Claim key={i} says={s} />
       ))}
@@ -99,21 +99,23 @@ const BARE: CSSProperties = { transform: "translateX(-50%)", display: "inline-fl
 export function LandComes(props: { readonly then: EndNumbers; readonly at: { readonly x: number; readonly y: number }; readonly look: LandLook; readonly uid: number; readonly price: Priced }) {
   return (
     <span aria-hidden="true" data-would-land="" data-tip-clear="" style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none" }}>
-      <LandFace look={props.look} cannot={false} price={{ ...props.price, would: true }} star={props.uid + 2} part={null} thing={null} brings={false} goesOn={props.then.goesOn === true} />
+      <LandFace look={props.look} cannot={false} price={{ ...props.price, would: true }} star={props.uid + 2} part={null} thing={null} brings={false} goesOn={props.then.goesOn === true} wins={props.then.wins === true} />
     </span>
   );
 }
 
-export function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly part: SeenPart | null; readonly thing: string | null; readonly mark?: LandMarked | undefined; readonly brings: boolean; readonly goesOn: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
+export function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; readonly price: Priced; readonly star: number; readonly part: SeenPart | null; readonly thing: string | null; readonly mark?: LandMarked | undefined; readonly brings: boolean; readonly goesOn: boolean; /** The fight is won with it. */ readonly wins: boolean; /** What it is landed on, where that is no foe. */ readonly on?: ReactNode }) {
   const z = LOOKS[props.look], { part: p, mark } = props;
   const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
-  // What it does to the turn, or to him, that no number says: her turn goes on after it, or what is in him comes out.
+  // What it does that no number says: her turn goes on after it, what is in him comes out, or it wins the fight.
   const does = props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={small(props.look) ? 18 : 30} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * 0.9), height: u(z.f * 0.9) }} /> : null;
+  const flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(2)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(z.pad[0] * 0.6)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
   return (
     <>
       <Strip h={z.h} f={z.f} cannot={props.cannot} pad={`0 ${u(props.cannot ? z.pad[0] : z.pad[1])} 0 ${u(z.pad[0])}`}>
+        {flag}
         {does}
-        {props.look === "crowd" || props.look === "crowdPhone" ? <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
+        {props.look === "crowd" || props.look === "crowdPhone" ? !props.wins && <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
         {props.on}
         {p !== null ? <span style={beside}><PartSign part={p} h={z.part} thing={props.thing} /></span> : mark !== undefined && (
           <span data-land-asks={mark.does} style={{ ...beside, gap: u(3), color: COSTS.bone, fontSize: u(z.part * 0.86) }}>
@@ -138,7 +140,7 @@ export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: "var(--z-live)", pointerEvents: "auto" }}>
-        <LandFace look={look} cannot={then === null} price={props.price} star={2} part={firstPart(props.parts)} thing={props.thing} brings={false} goesOn={e.goesOn === true} on={
+        <LandFace look={look} cannot={then === null} price={props.price} star={2} part={firstPart(props.parts)} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
             {e.took.length > 0 && `×${e.took.length}`}
@@ -165,13 +167,15 @@ export function Asked(props: { readonly onAsk: (on: boolean) => void; readonly c
   );
 }
 
+/** How high "Skate with her" is on a desk. */
+export const SKATE_H = 50;
 /**
- * Skate with her (LN621, LN622): over Velvet's head at the Last Park while it is listed (she stands at 1, and the run has
+ * Skate with her (LN621, LN622): under Velvet's board at the Last Park while it is listed (she stands at 1, and the run has
  * earned it); it takes the place of the last hit and ends the run. A strip of ink with a violet end, in what the gods are
  * written in: no landing, and nothing of her health.
  */
 export function SkateMark(props: { readonly end: End; readonly h?: number; readonly style?: CSSProperties }) {
-  const h = props.h ?? 50, tip = useTip({ title: SKATE_WITH_HER, line: "Instead of the last hit. It ends the fight." });
+  const h = props.h ?? SKATE_H, tip = useTip({ title: SKATE_WITH_HER, line: "Instead of the last hit. It ends the fight." });
   return (
     <ActionButton actionKey={props.end.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(props.end.foe ?? 0), "data-own-touch": "" }} style={{ display: "inline-flex", alignItems: "stretch", minWidth: 0, minHeight: 0, height: u(h), padding: 0, border: "none", borderRadius: 0, background: COSTS.ink, color: COSTS.gods, clipPath: "polygon(0 5%,99% 0,100% 95%,1% 100%)", fontFamily: "var(--font-display)", fontSize: u(h * 0.66), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ display: "flex", alignItems: "center", padding: `0 ${u(h * 0.26)}` }}>{SKATE_WITH_HER}</span>

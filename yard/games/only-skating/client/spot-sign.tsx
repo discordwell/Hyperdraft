@@ -326,7 +326,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: u(z.x), top: u(z.y), zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
       <div {...tip} role="note" aria-label={says === null ? `${props.place}. ${spotLine(spot)}` : `${props.place}. ${says.says}`} style={{ position: "relative", display: "inline-flex", pointerEvents: "auto", ...(p ? { margin: `${u(-REACH.up)} 0 0 ${u(-z.x)}`, padding: `${u(REACH.up)} 0 ${u(REACH.down)} ${u(z.x)}` } : {}) }}>
         <span data-sign="" style={{ position: "relative", display: "inline-flex" }}>
-          <Strip h={z.h} f={z.n} endPad={end} pad={`0 ${u(z.pad)}`} end={
+          <Strip h={z.h} f={z.n} endPad={end} pad={`0 ${u(z.pad)}`} end={thing === null && over === null && paper ? undefined : (
             <>
               {thing !== null && <span data-sign-thing={row!.thing} style={{ ...inRow(z.near), color: ink }}><Thing {...thing} thingPx={z.thing} px={z.n} /></span>}
               {over !== null && (
@@ -336,7 +336,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 </span>
               )}
             </>
-          }>
+          )}>
             {paper ? (
               <>
                 <Costs marks={marks} size={z} price={props.price} />

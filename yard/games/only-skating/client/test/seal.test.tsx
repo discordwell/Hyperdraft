@@ -16,6 +16,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { bringBailiff } from "../../mechanics/debt/bailiff.ts";
+import { stepsIn } from "../../mechanics/line/spot-verbs.ts";
 import type { Kind } from "../../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
@@ -161,6 +162,29 @@ describe("a landing's button", () => {
     // Whoever was coming doesn't, so nothing is said of what he'd do.
     expect(e.words).toContain("nobody else comes");
     expect(e.words).not.toContain("steps in");
+  });
+
+  // Regression (2026-12-24, on the page with five of them planted): health was on the button, and a landing that costs coin or
+  // cards said so in a corner of the page alone.
+  it("says what clearing a room of Private View costs, by the head, in what it is paid in", () => {
+    const five = edit(game, unhurt(fightOf(game, fight("a3-private"), DECK, { difficulty: "hard", act: 3 } as never)), (es) => {
+      while (es.enc.enemies.length < 5) stepsIn(es, "deep_attendant");
+      for (const e of es.enc.enemies) Object.assign(e, { hp: 60, block: 0 });
+      es.run.gold = 300;
+    });
+    const paid = (kind: Kind, points: number): readonly unknown[] => {
+      const s = tricksFor(five, [[points, kind], [points, kind], [points, kind], [points, kind === "hands" ? "spin" : "hands"]]);
+      return lands(s).map((e) => {
+        const asks = /data-land-asks="(\w+)".*?>([^<]*)<\/span><\/span>/.exec(strip(s, e));
+        return [drawn(s, e), ...(asks === null ? [""] : [asks[1]!, asks[2]!])];
+      });
+    };
+    const all = (x: readonly unknown[]): readonly unknown[] => Array.from({ length: 5 }, () => x);
+    expect(paid("spin", 900)).toEqual(all([40, ""]));
+    expect(paid("hands", 900)).toEqual(all([0, "coin", "125"]));
+    expect(paid("flip", 900)).toEqual(all([0, "short", "5"]));
+    // One left standing, and it costs nothing.
+    for (const kind of ["spin", "hands", "flip"] as const) for (const [i, x] of paid(kind, 1).entries()) expect([kind, i, (x as readonly unknown[]).slice(1)]).toEqual([kind, i, [""]]);
   });
 
   it("says it on every landing of the kept fights", () => {
