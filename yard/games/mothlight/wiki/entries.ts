@@ -281,7 +281,7 @@ export const entries: OwnEntries = {
     examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
   },
   sections: {
-    how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/sea" }, words: { pic: "glyph:lantern" },
+    how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/dark-cat" }, words: { pic: "glyph:lantern" },
     hints: { line: "None of them wins alone. Take the best card on offer, and mix.", pic: "panel/harbour" }, plan: { pic: "glyph:map" },
   },
   how: HOW,
