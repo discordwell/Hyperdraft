@@ -21,7 +21,7 @@ import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, inOrder } from "./deck.tsx";
 import { Face } from "./large.tsx";
 import { DRAWINGS } from "./later.tsx";
-import { useCardTip } from "./meant.ts";
+import { called, useCardTip } from "./meant.ts";
 import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
 
@@ -29,8 +29,6 @@ import { Figure } from "./stays.tsx";
 
 /** One kind of card in a place, and every one of it there. */
 export type Kind = { readonly key: string; readonly cards: readonly CardView[] };
-/** What one is called: with its + once it is practised, as its card has it. */
-export const called = (c: CardView): string => (c.tier > 0 ? `${c.name}+` : c.name);
 /** The kinds among `cards`, in the order her cards stand in everywhere. One that differs from its like (a shark grown for the run) is a kind of its own. */
 export function kindsIn(cards: readonly CardView[]): readonly Kind[] {
   const kinds = new Map<string, CardView[]>();

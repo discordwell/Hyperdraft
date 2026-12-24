@@ -473,13 +473,65 @@ const HELPED: Readonly<Record<string, Proof>> = {
     expect(third).toBeLessThan(first!);
     expect(bled(both, [["fry", "g>h3"], ["krill", "g>h3"]])).toBe(first! + second! - 2);
   },
+  "boss-3": (hard) => {
+    const at = { ...hard, hunt: "boss-3" };
+    // His own have 2 power and are smaller than the giant; the ghost is smaller than they are.
+    const [his, ghost] = [on({ ...at, floor: ["sperm-whale^9"] }), on({ ...at, floor: ["sperm-whale^9", "ghost"] })];
+    expect(shown(his).map((n) => n - 2)).toEqual(shown(ghost));
+    // Felled with two of them there, and with none.
+    const rises = (sinks: boolean): number => {
+      const w = on({ ...at, health: 1, floor: ["sperm-whale^9"] });
+      if (sinks) for (const e of w.es.enc.enemies.slice(1)) e.hp = 0;
+      w.es.enc.enemies = w.es.enc.enemies.filter((e) => e.hp > 0);
+      return fallView(w.es, w.s).hunter!.second!.now;
+    };
+    expect(rises(false) - rises(true)).toBe(10 * on(at).kin.length);
+  },
+  "boss-3b": (hard) => {
+    const at = { ...hard, hunt: "boss-3b", food: 20 };
+    const four = ["grouper", "rockfish", "goatfish", "moray"];
+    const grown = (w: Water): number => fallView(w.es, w.s).hunter!.growth;
+    const gets = (w: Water, orders: Orders = []): number => ((was) => (w.end(orders), grown(w) - was))(grown(w));
+    expect([gets(on(at)) > 0, gets(on({ ...at, floor: four }), four.map((k) => [k, "e"] as const))]).toEqual([true, 0]);
+    const vents = on({ ...at, sources: ["source-heat"], hand: ["boil-up"] }).cast("boil-up");
+    expect(gets(vents)).toBeLessThan(gets(on(at)));
+    const bare = on({ ...at, food: 4 }).end();
+    expect(fallView(bare.es, bare.s).hunter!.stage).toBe(3);
+    // One of his that sinks on a guard.
+    const w = on({ ...at, floor: ["sperm-whale^9"] });
+    const left = w.food;
+    w.end([["sperm-whale", `g>${w.kin[0]!.split(" ")[0]}`]]);
+    expect(left - w.food).toBeLessThan(8);
+  },
+  "boss-3c": (hard) => {
+    const at = { ...hard, hunt: "boss-3c", deck: Array<string>(20).fill("krill") };
+    const covered = (w: Water): readonly number[] => fallView(w.es, w.s).covered.map((c) => c.card);
+    const gone = (w: Water): readonly number[] => fallView(w.es, w.s).inked.map((c) => c.card);
+    for (const [grown, saved] of [[0, 0], [21, 1], [51, 2]] as const) {
+      const w = on({ ...at, floor: [`sperm-whale^${grown}`] }).end();
+      const two = covered(w);
+      const before = gone(w);
+      expect([two.length, hurts(w, [["sperm-whale", "s"]])]).toEqual([2, 9 + grown]);
+      expect(gone(w).filter((c) => !before.includes(c))).toEqual(two.slice(saved));
+    }
+    const drawn = on({ ...at, hand: ["nine-brains"] }).end();
+    const [first, second] = covered(drawn);
+    expect([covered(drawn.cast("nine-brains")), gone(drawn.end()).includes(first!), gone(drawn).includes(second!)]).toEqual([[second], false, true]);
+    // The turn he frenzies on, with nobody doing anything.
+    const comes = (n: number): number => {
+      const w = on({ ...at, deck: Array<string>(n).fill("krill") });
+      while (fallView(w.es, w.s).hunter!.stage < 3) w.end();
+      return turn(w);
+    };
+    expect(comes(30)).toBeGreaterThan(comes(12));
+  },
 };
 
 /**
  * Bosses whose line is still to be written, by whoever makes the boss and knows it best. Whoever writes one in wiki/helps.ts
  * plays it in HELPED above and takes its key out here.
  */
-const OWED: readonly FightKey[] = ["boss-3", "boss-3b", "boss-3c"];
+const OWED: readonly FightKey[] = [];
 
 describe("what helps against each hunter", () => {
   it("is written for every hunter a run can meet, but for those still owed, and each line has a proof", () => {

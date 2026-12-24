@@ -124,7 +124,7 @@ export type What =
  */
 export type Ev = { readonly what: What; readonly who: Who | null; readonly n: number; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly blocked?: true; readonly raked?: true };
 /** A creature as it last stood, for the lines that read one that has sunk or left ("its power", "all it had grown"). */
-export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonly power: number; readonly toughness: number; readonly growth: number; readonly card: number | null };
+export type Was = { readonly key: string; /** Of one of hers whose card is practised. */ readonly tier?: number; readonly side: "mine" | "kin"; readonly power: number; readonly toughness: number; readonly growth: number; readonly card: number | null };
 
 /** What the ledger counts. A turn's counts are since that turn of hers started; a fight's never go back. */
 export type TurnCount =

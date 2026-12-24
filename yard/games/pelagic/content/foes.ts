@@ -405,10 +405,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(4)], [light(12), light(10), light(5)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
     frenzy: [[light(13), heavy(15), light(9)]], second: { health: 115, each: 10 },
     turned: { turns: [[light(12), light(11), light(10)], [heavy(15), heavy(14), heavy(13)]], frenzy: false } },
-  // Six arms at the whale, and one of hers that eats empties two of them. A share of three was gone each turn before he came
-  // to it: a deck that wins a run has two that eat to spare on any turn, and he never was a bit stronger.
+  // Eight arms at the whale, and one of hers that eats empties two of them. A share of three was gone each turn before he
+  // came to it, for a deck that wins a run has two that eat to spare on any turn; one of six in three turns of four.
   "boss-3b": { name: "Carmine", health: 420, how: "reach",
-    own: { word: "whale", each: 6, per: 2, says: "Each turn he eats 6 of the whale, and every 2 make each strike of his 1 stronger for the rest of the fight. What your animals eat this turn comes off his 6." },
+    own: { word: "whale", each: 8, per: 2, says: "Each turn he eats 8 of the whale, and every 2 make each strike of his 1 stronger for the rest of the fight. What your animals eat this turn comes off his 8." },
     turns: [[rest("Feed")], [light(12), light(11), light(5)], [heavy(20), light(12), light(10)], [light(16), light(14), light(11)], [heavy(22), light(15), light(12)], [light(17), light(16), light(13)], [heavy(24), light(16), light(14)]],
     frenzy: [[light(19), light(17), light(14)], [heavy(26), light(17), light(15)]],
     turned: { turns: [[light(19), light(17), light(14)], [heavy(26), light(17), light(15)]], frenzy: true } },

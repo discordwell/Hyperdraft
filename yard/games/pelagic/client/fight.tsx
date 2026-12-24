@@ -58,6 +58,7 @@ import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
+import { called } from "./meant.ts";
 import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
@@ -516,7 +517,7 @@ function Hunt(props: Props) {
       {/* ---- the right column */}
       <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} room={laysRoom} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       {l.verdict !== null && !board.playing && <Verdict board={board} rect={l.verdict} />}
-      <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
+      <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.filter((x) => x.uid === m.local.arms.at(-1)?.card).map(called)[0] ?? null) : null} />
       <div
         className="row"
         onClickCapture={() => {

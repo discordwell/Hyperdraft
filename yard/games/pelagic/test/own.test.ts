@@ -1240,9 +1240,9 @@ describe("Carmine at the whale", () => {
   const eat = (w: Water): Order[] => w.s.followers.map((f) => ({ follower: f.id, kind: "e" as const }));
   const told = (o: readonly Order[]): string => o.map((x) => `${x.follower}:${x.kind}`).join(",");
 
-  it("eats six of it and is stronger for good for every two, in the strikes of the same turn; what hers eat first he does not get", () => {
-    for (const [eaters, his] of [[0, 6], [1, 4], [2, 2], [3, 0]] as const) {
-      const w = eater(["grouper^3", "rockfish^3", "goatfish^3"]);
+  it("eats eight of it and is stronger for good for every two, in the strikes of the same turn; what hers eat first he does not get", () => {
+    for (const [eaters, his] of [[0, 8], [1, 6], [2, 4], [4, 0]] as const) {
+      const w = eater(["grouper^3", "rockfish^3", "goatfish^3", "moray^3"]);
       const orders = eat(w).slice(0, eaters);
       // On turn 1 he has had his first.
       const had = growth(w);
@@ -1250,9 +1250,9 @@ describe("Carmine at the whale", () => {
       const end = endAhead(w.es, told(orders))!;
       expect([comes(w, orders), end.eats.map((x) => x.n), end.left]).toEqual([strikes, [his], 20 - 2 * eaters - his]);
       w.take({ t: "endTurn", payload: told(orders) });
-      expect([had, w.food, growth(w)]).toEqual([3, 20 - 2 * eaters - his, had + his / 2]);
+      expect([had, w.food, growth(w)]).toEqual([4, 20 - 2 * eaters - his, had + his / 2]);
       // It stays in every strike of the next turn, with its own meal on top.
-      expect(comes(w)).toEqual(written(turns[2]!).map((n) => n + had + his / 2 + 3));
+      expect(comes(w)).toEqual(written(turns[2]!).map((n) => n + had + his / 2 + 4));
     }
   });
 
@@ -1273,7 +1273,7 @@ describe("Carmine at the whale", () => {
 
   it("with Blot he eats nothing on a turn she inks", () => {
     const w = alone(new Water({ hunt: "boss-3b", floor: ["grouper^3"], hand: ["krill"], keepsakes: ["blot"], health: 200, food: 20 }));
-    expect(endAhead(w.es, "")!.left).toBe(14);
+    expect(endAhead(w.es, "")!.left).toBe(12);
     w.ink("krill");
     const [had, { left, eats }] = [growth(w), endAhead(w.es, "")!];
     expect([left, eats.map((x) => [x.n, x.kept])]).toEqual([20, [[0, true]]]);

@@ -547,13 +547,13 @@ He is the last fight of every run, and fought in one way only: whoever came a th
 
 ### Carmine at the whale (`boss-3b`)
 
-**Each turn he eats of the whale and strikes harder for the rest of the fight. What your animals eat of it, he does not get.** 30 food lie in the fall as it opens, and he reaches for 6 a turn: every 2 he gets are 1 on each of his strikes.
+**Each turn he eats of the whale and strikes harder for the rest of the fight. What your animals eat of it, he does not get.** 30 food lie in the fall as it opens, and he reaches for 8 a turn: every 2 he gets are 1 on each of his strikes.
 
-- **What it asks.** Who eats and who strikes. An eater takes 2, so each of hers that eats is 1 off all his strikes from now on, and three leave him nothing that turn. But what hers eat is gone as well, and with the last of it he frenzies: her meals and his are one clock.
+- **What it asks.** Who eats and who strikes. An eater takes 2, so each of hers that eats is 1 off all his strikes from now on, and four leave him nothing that turn. But what hers eat is gone as well, and with the last of it he frenzies: her meals and his are one clock.
 - **Who shines.** Decks that eat, and Vent, which burns the food from under him. Hard for tricks and ink, whose floor is too small to eat.
-- **What is seen.** Six of his arms reach down to the heap and hold what he will take this turn, with what it gives him written on them; an eater she sends takes hers out of his arms, and the number and all his strikes fall. The heap grows small. He reddens with each meal.
+- **What is seen.** All eight of his arms reach down to the heap and hold what he will take this turn, with what it gives him written on them; an eater she sends takes hers out of his arms, and the number and all his strikes fall. The heap grows small. He reddens with each meal.
 - **Left out.** That finishing the whale wins: Maren needs it for her eggs. A second body as in his first way: the frenzy is the turn of this one, and it comes by the whale and not by his health.
-- **In the tries.** Reaching for 3, with strikes as in his first way, he cost the strongest nothing: two eaters are on every floor by Act 3. Three are not.
+- **In the tries.** Reaching for 3, with strikes as in his first way, he cost the strongest nothing: two eaters are on every floor by Act 3. Reaching for 6 he had something to eat in one hunt of four, for 8 in more than one of three, and at the same cost.
 
 ### Carmine inks (`boss-3c`)
 

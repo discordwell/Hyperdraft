@@ -30,7 +30,7 @@ import type { Count } from "./scales.ts";
 import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
 import { deedDone, deedHas, fightDeeds } from "./run.ts";
-import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
+import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid, withPlus } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { SAILS } from "./verbs/index.ts";
 import { grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
@@ -394,7 +394,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
   return {
     id: f.id,
     kind: f.key,
-    name: creatureName(game, f.key),
+    name: creatureName(game, f.key, f.tier),
     card: f.card,
     tier: f.tier,
     text: face?.text ?? "",
@@ -402,7 +402,7 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
     counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule, (when) => !AS_IT_CAME.has(when)), f.card, f),
     holds: [
       ...swallowed(es, s, f).map((k) => `${enemyDef(game.content, k.enemy).name} ${bodyWord({ power: k.power + k.growth, toughness: k.toughness + k.growth })}`),
-      ...f.held.map((uid) => game.content.cards[es.run.deck[uid as CardUid]!.card]!.name),
+      ...f.held.map((uid) => cardNamed(es, uid)),
     ],
   };
 }
@@ -591,7 +591,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const { game } = es;
   const inst = es.run.deck[uid];
   if (inst === undefined) return null;
-  const name = game.content.cards[inst.card]?.name ?? inst.card;
+  const name = cardNamed(es, Number(uid));
   const fc = cardOf(game, inst.card);
   if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), places: [], room: [], counts: [] };
   const face = faceAt(fc, inst.tier);
@@ -692,12 +692,12 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   const known = new Set((fallOf(es)?.followers ?? []).flatMap((f) => [f, ...f.guests]).map((f) => f.id));
   const held = new Set<number>(es.enc.piles.hand.map((h) => h.uid));
   const names = [
-    ...a.told.flatMap((t) => (t.who !== undefined && "f" in t.who && t.was !== undefined ? [[t.who.f, t.was.key] as const] : [])),
-    ...[...after.followers, ...(after.mouth ?? [])].flatMap((f) => [f, ...f.guests]).map((f) => [f.id, f.key] as const),
+    ...a.told.flatMap((t) => (t.who !== undefined && "f" in t.who && t.was !== undefined ? [[t.who.f, t.was] as const] : [])),
+    ...[...after.followers, ...(after.mouth ?? [])].flatMap((f) => [f, ...f.guests]).map((f) => [f.id, f] as const),
   ];
   return {
     crowded: a.told.flatMap((t) => (t.ev === FALL_EV.room ? hers(t.who) : [])),
-    names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, key]) => [id, creatureName(es.game, key)])),
+    names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, it]) => [id, creatureName(es.game, it.key, it.tier)])),
     eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     counted: a.told.find((t) => t.ev === FALL_EV.smells || t.ev === FALL_EV.crowds)?.n ?? null,
     met: (a.whole ?? a).told.flatMap((t) => (t.ev === FALL_EV.guard && t.strike !== undefined ? hers(t.who).map((follower) => ({ follower, ref: t.strike!.ref })) : [])),
@@ -751,7 +751,7 @@ export function standOf(es: EncSim, s: FallState): Stand {
 
 function cardNamed(es: EncSim, uid: number): string {
   const inst = es.run.deck[uid as CardUid];
-  return inst === undefined ? `card #${uid}` : (es.game.content.cards[inst.card]?.name ?? inst.card);
+  return inst === undefined ? `card #${uid}` : withPlus(es.game.content.cards[inst.card]?.name ?? inst.card, inst.tier);
 }
 
 export function fallView(es: EncSim, s: FallState): FallView {
@@ -813,7 +813,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     crosses: end?.crosses ?? [],
     bitten: end?.bitten ?? [],
     pack: end?.pack ?? [],
-    mouth: (s.mouth ?? []).map((f) => ({ id: f.id, kind: f.key, name: creatureName(game, f.key), body: { power: powerOf(es, s, f), toughness: toughnessOf(es, s, f) }, stays: !willSwimOut(s).includes(f) })),
+    mouth: (s.mouth ?? []).map((f) => ({ id: f.id, kind: f.key, name: creatureName(game, f.key, f.tier), body: { power: powerOf(es, s, f), toughness: toughnessOf(es, s, f) }, stays: !willSwimOut(s).includes(f) })),
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
     covered: underInk(es, s).flatMap(lies),

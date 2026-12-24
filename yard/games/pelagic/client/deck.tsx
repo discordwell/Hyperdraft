@@ -25,6 +25,7 @@ import { COLOUR_WORD } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { Bank } from "./bank.tsx";
 import { byHerCards } from "./frame.ts";
+import { called } from "./meant.ts";
 import type { Model, PgObs } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
 
@@ -200,10 +201,10 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
     <div key={`${uids(out)}:${uids(back)}:${uids(grew)}`} role="status" data-region="went" style={{ position: "absolute", bottom: 0, height: high, minWidth: wide, boxSizing: "border-box", zIndex: 4, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "flex-start" : "stretch", gap: phone ? 12 : 4, color: "var(--ink)", fontFamily: "var(--font-display)", pointerEvents: "none", animation: `pg-bank .36s cubic-bezier(.2,.8,.3,1) ${after}ms backwards`, ...place }}>
       <style>{"@keyframes pg-bank{from{transform:translateY(110%)}}@keyframes pg-swim{from{translate:-110% 0;opacity:0}}"}</style>
       <Bank o={o} w={wide} h={high} open={map} />
-      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck!.least)}</span>}
+      {back.length > 0 && <span style={word}>{DECK_WORDS.back(back.map(called), o.run.act, o.deck!.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
-        return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
+        return body == null ? null : <span key={c.uid} style={word}>{DECK_WORDS.grew(called(c), bodyWord(body))}</span>;
       })}
       {out.map((c) => (
         <OneOut key={c.uid} c={c} phone={phone} after={after} />
@@ -215,7 +216,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
 /** One card that stays home: its picture swimming in, its name, and PUT BACK. */
 function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly after: number }) {
   const { c, phone, after } = props;
-  const tip = useTip(DECK_WORDS.putBackTip(c.name));
+  const tip = useTip(DECK_WORDS.putBackTip(called(c)));
   const pic = { w: 46, h: 32 };
   return (
     <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", minHeight: 38, pointerEvents: "auto" }}>
@@ -225,7 +226,7 @@ function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly
             <Art artKey={ART.card(c.card)} w={pic.w} h={pic.h} fit="cover" />
           </span>
         </span>
-        <span style={{ fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: "nowrap" }}>{DECK_WORDS.stays([c.name])}</span>
+        <span style={{ fontSize: NOTE_WORDS, lineHeight: 1.25, whiteSpace: "nowrap" }}>{DECK_WORDS.stays([called(c)])}</span>
       </span>
       <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 36, padding: "0 14px", fontSize: phone ? 16 : NOTE_WORDS }}>
         {DECK_WORDS.putBack}
