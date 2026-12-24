@@ -114,7 +114,7 @@ function Points({ phone }: { readonly phone: boolean }) {
   if (it === undefined) return null;
   // On a phone the words lie on the piano's front, and go aside for the black keys once a step speaks of them.
   const pays = phone && it.hides?.includes("[data-breath]") !== true;
-  const hides = `${it.hides === undefined ? "" : `:is(${it.hides}) { visibility: hidden; }`}${pays ? `[data-region="lesson"][data-form="phone"] { left: 56px !important; }` : ""}`;
+  const hides = `${it.hides === undefined ? "" : `:is(${it.hides}) { visibility: hidden; } [data-control="end-turn"] :is(${it.hides}) { display: none !important; }`}${pays ? `[data-region="lesson"][data-form="phone"] { left: 56px !important; }` : ""}`;
   if (said!.waits === null) return <style>{hides}</style>;
   const s = said!.waits === "end" ? '[data-control="end-turn"]' : it.points;
   const go = it.pull === "down" ? 1 : -1;
