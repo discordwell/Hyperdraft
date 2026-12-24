@@ -14,7 +14,7 @@ import { Craft } from "../craft.tsx";
 import { Mark } from "../marks.tsx";
 import { ARM_IDS, Exactly } from "./people.tsx";
 import { Shut } from "./stops.tsx";
-import { CHARTS, Chance, Crew, Far, Leaf, PersonArt, Say, To, StopSign, useWaters } from "./bits.tsx";
+import { Asked, CHARTS, Chance, Crew, Far, Leaf, PersonArt, Say, To, StopSign, useWaters } from "./bits.tsx";
 
 const { foes, groups, numbers } = book;
 const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
@@ -108,6 +108,7 @@ function WholeShip({ id }: { readonly id: string }) {
         <div><span className="hb-on-chart"><StopSign kind={rank} size={46} /><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${rank === "boss" ? SHIPS_SAY.across(endOf(acts[0] ?? 1)) : SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p></div>
       </header>
       <Does id={id} />
+      <Asked of={`e:${id}`} inFight />
       <section>
         <h2>{SHIPS_SAY.carries}</h2>
         <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank), percents(shown))} />}</p>
