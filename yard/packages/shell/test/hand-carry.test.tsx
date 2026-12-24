@@ -313,6 +313,21 @@ describe("a control of the page pressed while a card is up", () => {
     expect([h.pressed, sent()]).toEqual([[], ["play:2:stage"]]);
   });
 
+  // Regression (a player's look at Last Train, 2026-12-24): the card lay whole over END TURN and its price, and a click there
+  // ends the turn.
+  it("is seen through the card that goes with the mouse, which is whole beside it and over the table", async () => {
+    const h = await hand("both"), rules = h.page.pressable().find((k) => k.attrs.get("data-control") === "rules")!;
+    vi.spyOn(rules, "getBoundingClientRect").mockReturnValue({ x: 600, y: 10, left: 600, top: 10, right: 680, bottom: 40, width: 80, height: 30 });
+    const asked = vi.spyOn(Knot.prototype, "querySelectorAll").mockImplementation(((what: string) => (what.startsWith("button") ? [rules] : [])) as never);
+    const left = () => Number(h.page.styles("data-drag-ghost")[0]?.["opacity"]);
+    await h.takes();
+    await h.moves({ x: 640, y: 25 });
+    expect(left()).toBeLessThan(0.5);
+    await h.moves({ x: 340, y: 150 });
+    expect(left()).toBe(1);
+    asked.mockRestore();
+  });
+
   it("is cut out of the open table's place, each once, and nothing is where none is under it", () => {
     const table = { x: 0, y: 40, w: 700, h: 500 };
     const bar = { x: 600, y: 50, w: 80, h: 30 }, end = { x: 500, y: 500, w: 150, h: 80 };
