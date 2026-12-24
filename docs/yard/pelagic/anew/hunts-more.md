@@ -424,7 +424,7 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 **The same two a step up, 2026-12-24**, when Carmine came down one, so that the act's cost lies less in its last fight.
 
 - **Four Ribbons.** Its light strikes are 10 and 9, and its last arm 9.
-- **The One That Hasn't Eaten.** Its last strike is 1 harder on turns 2 and 3, and a light one in its frenzy.
+- **The One That Hasn't Eaten.** Its last strike is 1 harder on every turn, and both light ones in its frenzy.
 
 ### They Can Smell It (`a3-rattails`, plain)
 
