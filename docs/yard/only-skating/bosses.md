@@ -319,7 +319,7 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-  On the page after he lies so beside his name.
+  On the page after a picture of that hangs beside his name (`felled.giant.webp`: his two heaps before the gate as it is painted).
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
@@ -555,9 +555,9 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **Some of the sand gets past her Block:** 4 health a step. Nobody goes down there for nothing.
 - **On turn 1 he tips it only if she rides on.** Nothing falls on her there that she didn't choose, and riding at once is
   still worth something: it is one of the two steps.
-- **What she sees as she plays:** ×2 on the sign and on the wall, his blow as it stands over him, already with the step it
-  will come from, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and one
-  step's blow, RIDE ON with ×3 and the blow of that step.
+- **What she sees as she plays:** ×2 on the sign and on the wall, which turn together, over him what he hits for if she
+  rides, on every turn, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and
+  its price with the hit and the sand it is made of, RIDE ON with ×3 and the price of that step.
 - **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
 - **It asks a small deck** to put two or three small lines together before it lands them once.
 - **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing

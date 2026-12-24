@@ -29,7 +29,9 @@ function cornersOf(root: Object3D): { readonly low: number; readonly z: number }
   return { low: Math.min(...lows), z: root.getWorldPosition(at).z };
 }
 
-it("lays one who goes down on the ground he stood on, and the one who stands there before him", async () => {
+// Regression (Only Skating, filmed 2026-12-24): one as deep as a cupboard, his whole flat side to the one who plays, was laid as far up the
+// ground as a man, and hung a hand's width over its front edge.
+it.each([["one who goes down on the ground he stood on", undefined, 0.4], ["one who is as deep as he is broad on that from its front edge back", { knocks: [{ at: 300, hard: 1 }], deep: true as const }, 0.2]])("lays %s, and the one who stands there before him", async (_, falls, over) => {
   const roots = new Map<string, Object3D>(), clock = new ManualClock();
   let cueNow: ((cue: Cue<never>) => void) | null = null;
   const replay = { progress: () => null, subscribe: (on: typeof cueNow) => ((cueNow = on), () => {}), setReach() {}, setGoing() {}, setPlaced() {} };
@@ -41,7 +43,7 @@ it("lays one who goes down on the ground he stood on, and the one who stands the
       const root = new Group(), body = new Mesh(new BoxGeometry(0.5, 1, 0.3), new MeshStandardMaterial());
       root.add(body);
       roots.set(key, root);
-      return { root, animate() {} };
+      return { root, animate() {}, ...(falls === undefined ? {} : { falls }) };
     },
     rim: 0, key: 0, accent: 0,
   } satisfies Cinema;
@@ -58,7 +60,7 @@ it("lays one who goes down on the ground he stood on, and the one who stands the
     const line = (h / 2 - floor) * (5 / h), { low, z } = cornersOf(roots.get("blob")!);
     if (ms >= 300) expect(low, `${ms} ms`).toBeGreaterThan(line);
     if (ms >= 1000) {
-      expect(low - line, `${ms} ms`).toBeLessThan(0.4);
+      expect(low - line, `${ms} ms`).toBeLessThan(over);
       expect(z, `${ms} ms`).toBeLessThan(cornersOf(roots.get("brute")!).z);
     }
   }

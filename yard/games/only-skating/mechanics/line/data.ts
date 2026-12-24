@@ -9,7 +9,7 @@ import { parties } from "../../bible/story.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
 import { debtRunOf } from "../state.ts";
-import type { Bar, BarRead, Brings, CardFx, CardLine, CaseLine, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
+import type { Bar, BarRead, Brings, CardFx, CardLine, CaseLine, Clause, FoeLine, Kind, LineTuning, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { countedLine, countsOver, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
@@ -220,11 +220,14 @@ export function heavyPoints(t: LineTuning, key: string, tier: number): number {
 }
 
 /**
- * What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and one of that kind has more points; any trick has more under Heavy Wheels, and any card for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`), all of it at the share it counts for in this line (`stale.ts`), and what it brings to the line with what the fight makes of that now (`brings.ts`). Its words and its icons both read it.
+ * What a plain card's clauses still do where every plain card is a trick already: that their damage is multiplied is no news then, and is not said. */
+const asTricks = (fx: readonly Clause[]): readonly Clause[] => fx.map((c) => ({ ...c, do: c.do.filter((d) => d.act !== "plainTimes") })).filter((c) => c.do.length > 0);
+
+/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and one of that kind has more points; any trick has more under Heavy Wheels, and any card for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`), all of it at the share it counts for in this line (`stale.ts`), and what it brings to the line with what the fight makes of that now (`brings.ts`). Its words and its icons both read it.
  */
 export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
   const { spot, relics } = her;
-  const d = countedLine(game, spot !== null && isPlain(printed, tier) && relics.includes("locals_only") ? { ...printed, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : printed);
+  const d = countedLine(game, spot !== null && isPlain(printed, tier) && relics.includes("locals_only") ? { ...printed, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const, ...(printed.fx === undefined ? {} : { fx: [asTricks(printed.fx[0]), asTricks(printed.fx[1])] as const }) } : printed);
   const notch = uid === undefined ? 0 : (her.notches[uid] ?? 0);
   const share = uid === undefined ? 1 : (her.worn?.[uid] ?? 1);
   const now = uid === undefined ? undefined : her.brings?.[uid];
