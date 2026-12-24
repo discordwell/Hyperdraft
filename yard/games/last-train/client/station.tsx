@@ -18,6 +18,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { fitting } from "../content/keys.ts";
+import { TrainSaid } from "./train-said.tsx";
 import { LOGO } from "./art.tsx";
 import { HERO, TrainBar } from "./chart.tsx";
 import { CARD_ASPECT, Clopper, Drawn } from "./clopper.tsx";
@@ -77,6 +78,7 @@ export function Station(props: Props) {
     <>
       <div ref={page} data-region="station" style={{ position: "absolute", inset: 0 }}>
         <div data-rolls="" style={{ position: "absolute", inset: 0 }}>
+          <TrainSaid count={lt.count} />
           <Platform lay={L} box={props.box} />
           <div data-aside="" style={placed(L.at.shelter)}>
             <Drawn cut={SHELTER} />

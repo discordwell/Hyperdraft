@@ -60,7 +60,8 @@ import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/t
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
-import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
+import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
+import { berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
@@ -657,7 +658,7 @@ export const engine: Engine<Shape> = {
     const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

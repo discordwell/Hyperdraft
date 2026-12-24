@@ -221,9 +221,10 @@ describe("the act's chart", () => {
     for (const n of [4, 0]) {
       const html = draw(modelOf(ways, { picked: n }));
       expect(html).toContain('data-region="picked"');
-      expect(unescape(html)).toContain(`aria-label="${pickedWords(n).title}"`);
+      expect(unescape(html)).toContain(`aria-label="${pickedWords(n, { has: n, most: 8, full: n === 0, why: [] }).title}"`);
     }
-    expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
+    expect(pickedWords(4, { has: 4, most: 8, full: false, why: [] })).toEqual({ title: "A carriage picked up: 4 now", line: "Your train has one more place for a card.\n4 of 8 carriages." });
+    expect(pickedWords(0, { has: 8, most: 8, full: true, why: [] })).toEqual({ title: "No room for a carriage", line: "Your train is full, 8 of 8: you got 15 money instead." });
   });
 
   it("says on that board what the way to a new act healed her, and the carriage the Hangman took, with how many are left", () => {
@@ -232,8 +233,9 @@ describe("the act's chart", () => {
     const html = draw({ ...at, obs: { ...at.obs!, road: { ...road, healed: 31 } } });
     expect(html).toContain('aria-label="Healed 31"');
     expect(html).toContain("+31");
-    const lost = draw({ ...at, obs: { ...at.obs!, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
+    const lost = draw({ ...at, obs: { ...at.obs!, count: { has: 3, most: 8, full: false, why: [{ by: "hangman" }] }, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
     expect(lost).toContain('aria-label="A carriage taken: 3 now"');
+    expect(lost).toContain("3 of 8 carriages. The Hangman has one of yours until you beat him.");
   });
 
   it("says nothing a player reads in the workshop's words", () => {

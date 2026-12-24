@@ -164,7 +164,7 @@ describe("a stop on its page", () => {
 
   it("the signs on a choice add up to what it does to her health, money and train", () => {
     let held = 0;
-    for (const [name, s] of stops({ ...PLAY, hp: 40 })) {
+    for (const [name, s] of [...stops({ ...PLAY, hp: 40 }), ...[7, 8].map((n) => [`pickup at ${n}`, standing("pickup", { ...PLAY, hp: 40, train: { flatcars: n } })] as const)]) {
       const { markup } = at(s, "desk", BOXES[0]![1]);
       for (const w of waysOf(asks(s)).choices) {
         const after = choose(s, w.payload.slice("road:".length)).state;
@@ -174,7 +174,7 @@ describe("a stop on its page", () => {
         const asked = askedMark(w.asks);
         const all = [...(asked === null ? [] : [asked]), ...marks];
         for (const m of all) expect(told(markup), `${name} ${w.name}`).toContain(m.text);
-        const sum = (glyph: string): number => all.filter((m) => m.glyph === glyph).reduce((n, m) => n + (/^One/.test(m.text) ? 1 : Number(/[−+]?\d+/.exec(m.text)![0].replace("−", "-"))), 0);
+        const sum = (glyph: string): number => all.filter((m) => m.glyph === glyph).reduce((n, m) => n + (m.text.includes("/") ? 0 : Number(/[−+]?\d+/.exec(m.text)![0].replace("−", "-"))), 0);
         const did = changed(s, after);
         // Health for good is felt only by one at full health; a heal to full has no sign but its words.
         const words = `${w.asks} ${w.gives}`;
