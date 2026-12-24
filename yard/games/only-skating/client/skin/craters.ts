@@ -205,7 +205,7 @@ export function fire(s:Stage,his=true) {
   poolOfLight(p,P.fill,-1.71,.77,-3.35,5.73,4.79,.43);
   poolOfLight(p,P.wick,-1.74,-.04,-3.28,4.35,3.94,.28);
   if(his) {
-    const cook=stand(s,'cook',1.86,-1.27,.11,2.78);
+    const cook=stand(s,'cook',1.7,-1.27,.11,2.78);
     reach(cook,-1,[-38,46,8],[-56,37,22]);
     poolOfLight(limbs(cook).hand(-1),P.violet,-4,26,-9,62,70,.63);
   }
@@ -213,8 +213,8 @@ export function fire(s:Stage,his=true) {
   hover(v,-1.29,.042);
   reach(v,1,[26,57,7],[49,63,17]);
   reach(v,-1,[-16,62,9],[-26,82,11]);
-  joint(v,'fist-1').rotation.z=-.17;
-  joint(v,'crown').rotation.y=-1.07;
+  // She has given him what he paid for and speaks to who is watching.
+  limbs(v).turn('crown',0,-.12,0);
   wallShadow(s,v,-1.64,.039,-3.14,1.45,-.24,true);
   poolOfLight(p,P.violet,.23,.89,.69,2.09,2.35,.39);
   const coals=group(p,-1.58,-1.28,-.28), r=random(611);
