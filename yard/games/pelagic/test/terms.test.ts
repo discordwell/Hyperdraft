@@ -23,7 +23,13 @@ const said = (text: string): string[] => findTerms(compiled, text).map((h) => h.
 describe("the game's words", () => {
   it("have a page each, and each question stands on a page there is", () => {
     expect(termsShapeFaults(terms)).toEqual([]);
-    const ids = new Set([...terms.terms.map((t) => `t:${t.id}`), ...Object.keys(game.content.cards).map((id) => `c:${id}`), ...Object.keys(game.content.relics).map((id) => `r:${id}`)]);
+    const { cards, relics, enemies } = game.content;
+    const rules = modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => r.id));
+    const ids = new Set([
+      ...terms.terms.map((t) => `t:${t.id}`),
+      ...Object.entries({ c: cards, r: relics, e: enemies }).flatMap(([kind, things]) => Object.keys(things).map((id) => `${kind}:${id}`)),
+      ...[...rules, ...(terms.pages ?? []).map((p) => p.id)].map((id) => `u:${id}`),
+    ]);
     expect(Object.keys(terms.questions ?? {}).filter((p) => !ids.has(p))).toEqual([]);
   });
 

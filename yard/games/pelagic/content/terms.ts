@@ -154,6 +154,11 @@ export const reading: RoleReading = {
 const printed = (g: Game, kw: KeywordName): boolean =>
   Object.keys(g.content.cards).some((id) => cardOf(g, id)?.faces.some((f) => f.keywords.some((k) => k.kw === kw)) === true);
 
+type Asked = NonNullable<GameTerms["questions"]>;
+/** Several lists of questions as one: a page that more than one has answers all of theirs, the first list's first. */
+const byPage = (...lists: readonly Asked[]): Asked =>
+  Object.fromEntries([...new Set(lists.flatMap((l) => Object.keys(l)))].map((page) => [page, lists.flatMap((l) => l[page] ?? [])]));
+
 /** The game's words, from its own data and tuning. */
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
@@ -368,7 +373,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.kit, "Friends", "term", ["friends"], "Those you met on the way. They stand with you in the last fight.", ["Your friends join as the last fight opens, as many as your floor has places for.", "The rest of your friends join as places come free."], ""),
   ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: [...OWN_PAGES, ...UNKNOWN_PAGES], names: thingNames(g), questions: byPage(QUESTIONS, cardQuestions(DECK_CARDS), keepsakeQuestions(g)) };
 }
 
 /** Pelagic's terms, read from the pack. */
