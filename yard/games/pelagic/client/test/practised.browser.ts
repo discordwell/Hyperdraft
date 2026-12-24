@@ -7,7 +7,6 @@ import { parseArgs } from "node:util";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { Water } from "../../test/helpers/water.ts";
-import { NO_DRAFT } from "../turn.tsx";
 
 const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" } } });
 type Win = { __yard: ShellHooks };
@@ -20,7 +19,7 @@ page.on("pageerror", (e) => (faults++, console.log("FAULT page error", String(e)
 await page.goto(`${o.url}index.html?hooks=1`);
 await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 });
 await page.evaluate(() => (window as unknown as Win).__yard.ready());
-await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), { inner: water.state, draft: NO_DRAFT, spending: false } as unknown);
+await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x), { inner: water.state, draft: { orders: [], spend: [] }, spending: false } as unknown);
 
 /** Opens the wiki, points at the thing `at` on the page under it, and reads the name on the card it shows. */
 async function shows(at: string, want: string): Promise<void> {

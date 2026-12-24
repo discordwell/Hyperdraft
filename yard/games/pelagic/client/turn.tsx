@@ -68,6 +68,18 @@ export function orderOf(d: FallPayload, follower: number): OrderChoice {
 
 export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind === b.kind && (a.guards ?? null) === (b.guards ?? null) && (a.at ?? null) === (b.at ?? null);
 
+/**
+ * What a step told a follower, by the order it had before: of one that strikes or eats and still guards, the half that is
+ * new, and to wait where a half was only taken from it. Regression (the lead, 2026-12-24): Bosun struck, then guarded
+ * besides, and UNDO wore the fin, though its press took the guard back.
+ */
+export function toldNow(was: OrderChoice, now: OrderChoice): OrderChoice {
+  const { guards, ...does } = now;
+  const guardsNew = guards !== undefined && guards !== was.guards;
+  const doesNew = (now.kind === "s" || now.kind === "e") && (now.kind !== was.kind || now.at !== was.at);
+  return guardsNew ? (doesNew ? now : { kind: "g", guards }) : doesNew ? does : { kind: "w" };
+}
+
 /** The draft with one follower's order set: put before a strike, it stands behind the guards already there. */
 export function withOrder(d: FallPayload, follower: number, o: OrderChoice): FallPayload {
   return { ...d, orders: inPlace([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
