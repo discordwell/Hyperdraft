@@ -174,6 +174,8 @@ export const FELLED = "felled";
 export const WREN_FALLS = "wren-falls";
 /** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
 export const ROW_LANDS = "row-lands";
+/** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */
+export const JOB_DONE = "job-done";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
 export const LAST_BLOW = "last-blow";
 export const FIGHT_WON = "fight-won";

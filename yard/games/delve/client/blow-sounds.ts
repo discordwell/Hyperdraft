@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -31,6 +31,8 @@ import { FALL as KING_GOLD_FALL } from "./skin/king-gold.ts";
 import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
+import { PATS } from "./skin/motions.ts";
+import { LEANS } from "./skin/pieces.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
@@ -67,14 +69,20 @@ const HOLE_LANDS = 470;
 const loud = (n: number): number => Math.round(Math.max(-8, Math.min(0, 8 * Math.log10(Math.max(1, n) / 20))) * 10) / 10;
 const pitch = (n: number): number => Math.round((1.12 - 0.2 * Math.min(1, n / 30)) * 100) / 100;
 
-/** What one of her cards lands with: a thing of light, a thing that comes down or is thrown, or her pick's iron. */
-export type Lands = "edge" | "light" | "flung";
+/** What one of her cards lands with: a thing of light, a thing that comes down or is thrown, her pick's iron, or a pick in each hand. */
+export type Lands = "edge" | "light" | "flung" | "pair";
 export function landsWith(card: string | null): Lands {
   const { motion, pieces: all } = card === null ? { motion: "", pieces: [] } : moveOf(card), pieces = all.map((p) => p.of);
+  if (motion === "both") return "pair";
   // A thing of iron that sets off a gleam is iron still.
   return pieces.includes("beam") || (pieces.includes("glow") && (motion === "light" || motion === "flash")) ? "light" : pieces.some((p) => p === "throw" || p === "fall" || p === "roof" || p === "roll" || p === "ore") ? "flung" : "edge";
 }
-const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
+const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung", pair: "hit.foe" };
+/**
+ * Both Hands (2026-12-24, as asked: "two picks one right after the other"): the lower one, and the other a third higher so
+ * soon after it that the eye has them land as one, which is how they are drawn.
+ */
+const PAIR = { after: 30, low: 0.92, high: 1.16 } as const;
 
 /** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
 export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || e.e === "encounterEnded" || (e.e === "mech" && e.by === COURSE);
@@ -115,7 +123,8 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
   const made = hero ? null : madeOf(h.foe(b.who));
   // Nobody struck it: the stone in it gives, low, and as loud as what it takes.
   if (h.cracks === true) return [ask("course.broke", { gain, rate: 0.7 * rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain: gain - 3, rate })]), ...deep];
-  return [ask(hero ? "hit.wren" : CONTACT[h.lands], { gain, rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain, rate })]), ...wall, ...deep];
+  const own = !hero && h.lands === "pair" ? [ask("hit.foe", { gain, rate: rate * PAIR.low }), ask("hit.foe", { after: PAIR.after, gain: gain - 0.5, rate: rate * PAIR.high })] : [ask(hero ? "hit.wren" : CONTACT[h.lands], { gain, rate })];
+  return [...own, ...(made === null ? [] : [ask(`body.${made}`, { gain, rate })]), ...wall, ...deep];
 }
 
 /** Somebody winds up to strike. A blow struck from where one stands comes sooner than one he goes to her for. */
@@ -206,7 +215,10 @@ const HANGS = (many: number, gain: number): readonly Ask[] => Array.from({ lengt
 /** The house goes on its great feet: each heard where it comes down (ms), and nearer than the last. */
 const treads = (at: readonly number[]): readonly Ask[] => at.map((after, i) => ask("blow.deep", { after: Math.round(after), rate: i % 2 === 0 ? 0.8 : 0.72, gain: i - at.length - 3 }));
 
-/** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
+/** When the first of her two rubs of the grease is done, as a share of the time it takes her (skin/motions.ts `rub`), and how long that is in its sound (audio/patches.ts), ms. */
+const RUBBED = 0.33, RUB_MS = 75;
+
+/** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. What her One Last Job lies on does its own there too. */
 const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
   [DIGS_SEAM]: (ms) => [ask("course.dug", { after: Math.max(0, ms - 40) })],
@@ -226,6 +238,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],
   [ROUNDS]: () => [ask("move.drag", { gain: -5, rate: 0.85 })],
+  // It leans at them, grinding, and goes over: under the heaviest blows, for it strikes nobody.
+  [JOB_DONE]: () => [ask("move.drag", { rate: 1.2, gain: -5 }), ask("course.toppled", { after: LEANS, gain: -2.5 })],
   [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
@@ -367,6 +381,9 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
       const sound = h.lands === "light" ? "swing.light" : "swing.pick";
       out.push(ask(sound, { after: Math.max(0, plan.lead - PEAK[sound]) }));
     }
+    // Her two pats on the thing that stands (One Last Job), and the grease rubbed in before she sets out (Elbow Grease), each as it is seen.
+    if (plan?.thing !== undefined) out.push(...PATS.map((share, n) => ask("pat.stone", { after: Math.round(plan.lead * share), rate: 1 + 0.07 * n })));
+    if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
     if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
     if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
@@ -376,10 +393,12 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   if (sign !== null) out.push(...(SIGNS[sign.kind] ?? []).filter((a) => !out.some((o) => o.sound === a.sound)));
   // A stamp is heard as it slams on.
   const stamped = beats.some((b) => b.beat === "status") && !h.off ? STAMP.land : 0;
+  // With the grease to rub in first, the block is heard to light as she sets out: it lay over the first rub.
+  const rubs = h.off ? 0 : (beats.map(planOf).find((p) => p !== null)?.by?.ms ?? 0);
   const e = h.event;
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
   const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
-  if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped > 0 ? { ...a, after: h.after + stamped } : a)));
+  if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped + rubs > 0 ? { ...a, after: h.after + stamped + rubs } : a)));
   return out;
 }

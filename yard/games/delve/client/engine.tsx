@@ -749,7 +749,7 @@ export const engine: Engine<Shape> = {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, loud: _loud, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
     }
     // A move lost is none: nobody makes it.
@@ -762,6 +762,9 @@ export const engine: Engine<Shape> = {
     if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {
       const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
       return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };
+    }
+    if (e.e === "mech" && e.by === COURSE && e.ev === "downed" && e.about?.card !== undefined) {
+      return { ...v, downed: { turn: turnIn(v), uids: [...(v.downed?.turn === turnIn(v) ? v.downed.uids : []), e.about.card as unknown as number] } };
     }
     const mends = wallMendedBy(e as GameEvent);
     if (mends !== null) {

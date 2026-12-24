@@ -234,7 +234,9 @@ function thingsOf(source: PlanSource, own: OwnPlan, pooled: ReadonlySet<string>)
  */
 export function unplanned(source: PlanSource, plan: RunPlan): string[] {
   const said = new Set(plan.things.map((t) => t.id));
-  const cards = Object.values(source.game.content.cards).filter((c) => c.type !== "junk");
+  // One the game offers nowhere any more is met by no run.
+  const gone = new Set(source.game.content.notOffered);
+  const cards = Object.values(source.game.content.cards).filter((c) => c.type !== "junk" && !gone.has(c.id));
   const relics = Object.values(source.game.content.relics).filter((r) => r.place?.at !== "none");
   return [...cards.map((c) => cardId(c.id)), ...relics.map((r) => relicId(r.id))].filter((id) => !said.has(id));
 }

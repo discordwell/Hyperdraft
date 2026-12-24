@@ -71,7 +71,7 @@ describe("the cards left in the hand", () => {
   it("Set Aside laid: the cards that will stay wear it, with the tier they gain, at the desk and on a phone, and they stay", () => {
     const { s, uids } = dealt(["aside", "brace", "pick", "wall", "pick", "brace"], [[0, 0], [1, 1]]);
     const stays = [uids[2]!, uids[3]!];
-    expect(turnOf(s).left).toEqual({ stay: stays.map((uid) => ({ uid, up: 1 })), fires: [], gone: [] });
+    expect(turnOf(s).left).toEqual({ stay: stays.map((uid) => ({ uid, up: 1 })), fires: [], gone: [], works: [] });
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(uids.slice(2).map((u) => marks(page, u).length)).toEqual([1, 1, 0, 0]);
@@ -151,7 +151,7 @@ describe("the cards left in the hand", () => {
   });
 
   it("a card both kept and thrown wears both, its throw first; the order is said as a person says it", () => {
-    expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }], gone: [] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["fires", "1st"], ["kept", "+2"]]);
+    expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }], gone: [], works: [] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["fires", "1st"], ["kept", "+2"]]);
     expect([1, 2, 3, 4, 11, 12, 21].map(nth)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "21st"]);
   });
 });

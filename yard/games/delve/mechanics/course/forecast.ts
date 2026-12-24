@@ -28,7 +28,7 @@ import { COURSE, FOE_KINDS } from "../types.ts";
  * does after this Work (2026-12-22; work.ts, "After this Work"), in its own place in the order, so the hits it deals are
  * its own and the page lights the card's block again as it comes.
  */
-export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true };
+export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true; /** With `after`: the card in the hand by which a card that dug does what it does elsewhere too, within its own fire (Elbow Grease). */ readonly by?: number };
 
 /** The course's events that begin the entries of `Preview.fires`, one each, in order: what a replay counts to know which is on. */
 export const startsFire = (ev: string): boolean => ev === "fired" || ev === "acted";
@@ -42,6 +42,9 @@ export type Dealt = { readonly card: number; readonly foe: number; readonly amou
 
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
+
+/** The two cards beside `by` that it has go again, the left one first: Both Hands. */
+export type Pair = { readonly by: number; readonly twins: readonly [number, number] };
 
 /**
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
@@ -82,6 +85,8 @@ export type Preview = {
   readonly stopped: readonly Dealt[];
   /** The tiers each card or thing gives another in it (2026-12-23), one entry a pair. */
   readonly lifts: readonly Lift[];
+  /** The two cards beside one that has them go again for being the same (2026-12-24, Both Hands), by all three uids. */
+  readonly pairs: readonly Pair[];
   readonly dug: readonly Dug[];
   /**
    * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
@@ -114,7 +119,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const row = rowOf(payload);
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
-  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [];
+  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [], pairs: Pair[] = [];
   const signs: FoeSign[] = [];
   let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
@@ -155,15 +160,16 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times });
       },
-      acts: (at, uid, tier, times) => {
+      acts: (at, uid, tier, times, by) => {
         settle();
-        fires.push({ at, uid, tier, times, after: true });
+        fires.push({ at, uid, tier, times, after: true, ...(by === undefined ? {} : { by }) });
       },
       lifts: (by, to, n) => {
         const has = lifts.find((l) => l.by === by && l.to === to);
         if (has === undefined) lifts.push({ by, to, n });
         else has.n += n;
       },
+      pairs: (by, twins) => void pairs.push({ by, twins }),
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal, piece) => {
         striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }) };
@@ -193,7 +199,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, stopped, lifts, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts, pairs, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**

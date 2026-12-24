@@ -456,6 +456,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     part: "P-counts",
     fields: { count: is.feed },
     fire: () => undefined,
+    holds: true,
     words: (op) => `every ${FED_WORDS[op.count][0]} counts twice`,
     // Its worth is in what its partners read: every count of its kind at the leaf is doubled while it stands (`fedCount`),
     // so the things standing that read the kind (Light the Room) are priced higher, and pricing it again would count it twice.

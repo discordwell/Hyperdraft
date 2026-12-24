@@ -109,7 +109,10 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
   // The Geode as it has shut again says how full it is.
   const full = foesDid(m).findLast((s) => s.kind === "fills")?.n;
   const ore = full ?? Math.max(0, course.seam.ore - out);
-  const blocks = course.blocks.map((was) => {
+  const down = m.view?.downed?.turn === turn ? m.view!.downed!.uids : [];
+  const blocks = course.blocks.map((had) => {
+    // Regression (2026-12-24, seen on the page): the wall One Last Job had thrown down stood on its block, whole and with all its health, as the foes hit her past it.
+    const was = had.stands !== null && down.includes(had.stands.uid) ? { ...had, stands: null } : had;
     // The ore is out of the block as it is dug. Regression (a stranger's round, 2026-12-23): all of it dug, it stayed drawn there until the foes were done.
     const b = was.face && ore === 0 ? { ...was, face: false } : was;
     const now = b.stands === null || !b.stands.wall ? undefined : by[b.stands.uid];

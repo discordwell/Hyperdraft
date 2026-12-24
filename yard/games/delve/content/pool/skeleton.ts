@@ -28,7 +28,7 @@ export type PoolTag = DelveArchetype | "starter" | "neutral";
 export type DeckTag = DelveArchetype | "any" | "ahead" | "answer" | "dark" | "rise";
 
 /** A card field beyond its ops that its shape holds (types.ts `CourseCardData`, `WallData`). */
-export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "fall" | "bites" | "guards" | "byWall" | "healthPer";
+export type CardField = "feedsAs" | "onBuild" | "deep" | "onFace" | "forgeStep" | "edgesAs" | "comesBack" | "on" | "unlaid" | "fall" | "bites" | "guards" | "byWall" | "healthPer";
 
 /** One card of the decided pool. */
 export type CardSkeleton = {
@@ -195,6 +195,10 @@ export const POOL = {
   commission: { name: "Keld's Favour", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["guard", "forgeFree"], usedUp: true, for: ["any", "ahead"], decided: "forgeFree; used up. 2026-12-22: and guard(M); the first raise after this fight, a yes or no, so firing it again gives none more." },
   crust: { name: "Crust of Bread", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "attack", shape: ["mend", "hitPer"], usedUp: true, for: ["any"], decided: "mend(2M), of what she lost last turn, and hit the front foe for what it took from her and her walls; used up (2026-12-22)." },
   clear: { name: "Clear the Rubble", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hitPer", "exhaustJunk"], for: ["any", "answer"], decided: "hitPer(every, hand, D); exhaustJunk (2026-12-22)." },
+  // 2026-12-24: three cards that each ask something the row did not ask yet: when to break what stands, which turn to dig in, two copies in one row.
+  lastjob: { name: "One Last Job", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["lastJob"], fields: ["on"], for: ["any", "cairn", "mason"], decided: "lastJob(3/3/4/5/7): laid on a thing that stands, which fires that often this Work and is thrown down after it." },
+  grease: { name: "Elbow Grease", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["digHits"], fields: ["unlaid"], for: ["any", "lode"], decided: "digHits(1/1/2/3/4): never laid; while it is in the hand a card that digs does its own ops too, that often." },
+  bothhands: { name: "Both Hands", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hit", "pair"], for: ["any"], decided: "hit(front, M); pair(1/1/2/3/4): the same card on both sides of it, and both fire that often more, once a Work." },
   // ADDENDUM-12 part 2 (2026-12-19; LN538, LN541, LN546): Tansy's own cards, the trader's second shelf (content/pool/
   // trader.ts): each joins two roads no card of the pool joined, at a fifth over a card's price.
   throughstone: { name: "Cairn Wall", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: [], feeds: "cairn", wall: true, fenceOnly: true, for: ["any", "cairn", "mason"], decided: "wall(2M, M), breaks; feeds cairn: a wall that is a Cairn too (the cards round, 2026-12-22)." },

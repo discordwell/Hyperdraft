@@ -61,10 +61,18 @@ function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
   return { first, rest: first === printed || n === undefined || !MORE.test(open) ? rest : [`${n}${/^(?:then|\d)/.test(open) ? "," : ""} ${open}`, ...more] };
 }
 
-/** The hits of the Work as laid, on the foe, or the piece of one, that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
+const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);
+/** Of some hits, those on the foe, or the piece of one, that takes the most of them. */
+const mostOf = (dealt: readonly Struck[]): readonly Struck[] => byStruck(dealt).reduce((a, b) => (sum(b) > sum(a) ? b : a), []);
+/** Hits by themselves, on the one that takes the most of them: "12", "5\u00d73", what they come to where they differ, and "0" for none. */
+export function hitsSay(dealt: readonly Struck[]): string {
+  const most = mostOf(dealt), n = most[0]?.amount ?? 0;
+  return most.length < 2 || most.some((d) => d.amount !== n) ? `${sum(most)}` : `${n}\u00d7${most.length}`;
+}
+
+/** The hits of the Work as laid, on the one that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
 function hits(dealt: readonly Struck[], { first, rest }: FaceWords): string {
-  const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);
-  const most = byStruck(dealt).reduce((a, b) => (sum(b) > sum(a) ? b : a)), n = most[0]!.amount;
+  const most = mostOf(dealt), n = most[0]!.amount;
   if (most.some((d) => d.amount !== n)) return `${sum(most)}`;
   // Hammer's words say "twice"; how often Landslide hits goes by its Cairns, and its words say the rule.
   const fires = new Set(most.map((d) => d.fire)).size, says = first !== "" && !first.includes("\u00d7") && !/\bwith (?:one|two)\b/.test(rest[0] ?? "");
