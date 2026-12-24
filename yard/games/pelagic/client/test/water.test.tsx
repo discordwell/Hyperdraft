@@ -373,7 +373,6 @@ describe("a fish held where it may not act", () => {
       live.carry(to);
       expect(live.drop()?.order).toEqual({ kind: "w" });
       expect(live.said()?.text).toBe(why);
-      live.leave();
     }
     for (const [id, key, why] of [[rockfish, "r", REFUSED.stays], [moray, "r", tired], [moray, "a", REFUSED.tired], [moray, "e", REFUSED.tired], [moray, "g", REFUSED.tired], [rockfish, "a", undefined]] as const) {
       live.hush();
