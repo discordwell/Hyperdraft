@@ -362,9 +362,9 @@ describe("a held explanation taller than its window", () => {
     expect([at(0), at(120), at(167), at(166.4), at(0, 370)]).toEqual([true, true, false, false, false]);
   });
 
-  // Regression (2026-12-24, "6 of 8 carriages." held at 844 by 390): the room round a word for a finger stands 5 px past the
-  // foot of an explanation whose last line has the word, and the fade lay over that line with nothing under it.
-  it("has nothing more under a last line that has a word to press", () => {
-    expect(moreUnder({ scrollHeight: 86, scrollTop: 0, clientHeight: 81 })).toBe(false);
+  // Regression (Delve! on a phone, 2026-12-24): a bare block's one sentence lay under the fade, 80 px of 74 with nothing below.
+  it("has none where only a marked word's reach for a finger is past its foot, and some where a line is", () => {
+    const at = (scrollHeight: number) => moreUnder({ scrollHeight, scrollTop: 0, clientHeight: 74 });
+    expect([at(80), at(74 + 17)]).toEqual([false, true]);
   });
 });

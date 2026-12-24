@@ -17,7 +17,6 @@ import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { cardText } from "../mechanics/course/words.ts";
-import { TIER_NAMES } from "../mechanics/types.ts";
 import { Card } from "./card.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { cardPage, termOfName } from "./things.tsx";
@@ -33,10 +32,12 @@ const NAMES: readonly NamedThing[] = [
 ];
 
 const STARTS = game.content.tuning.starterTier ?? 0;
-/** The tier of the metal said right before `start`, the starter's where none is. */
-function metalBefore(text: string, start: number): number {
-  const at = TIER_NAMES.findIndex((m) => text.slice(0, start).endsWith(`${m} `));
-  return at < 0 ? STARTS : at;
+/** The pluses right behind a name that ends at `end` ("Pick++"), a part of it. */
+const plusesAt = (text: string, end: number): number => /^\+*/.exec(text.slice(end))![0].length;
+/** The level a name says, by its pluses or right before it ("a level 3 Cairn"), the starter's where neither does. */
+function levelAt(text: string, start: number, end: number): number {
+  const said = /\blevel (\d+) $/.exec(text.slice(0, start));
+  return said === null ? STARTS + plusesAt(text, end) : Number(said[1]);
 }
 
 /** A card named, at its tier, as the keepsakes `held` leave it. */
@@ -47,7 +48,7 @@ export const heldBy = (o: DelveObs): readonly string[] => o.inner.run.relics.map
 
 /** The cards `text` names, each where it does. */
 export const cardsIn = (text: string): readonly (Which & { readonly start: number; readonly end: number })[] =>
-  findHits(NAMES, text).flatMap(({ term, start, end }) => (term.card === null ? [] : [{ card: term.card, tier: metalBefore(text, start), start, end }]));
+  findHits(NAMES, text).flatMap(({ term, start, end }) => (term.card === null ? [] : [{ card: term.card, tier: levelAt(text, start, end), start, end: end + plusesAt(text, end) }]));
 
 const nameOf = (card: string): string => cards[card as keyof typeof cards]!.name;
 

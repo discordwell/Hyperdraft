@@ -84,11 +84,11 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // 2 ore dug, 2 heard.
       expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
       work("{Swing}@0,{Room}@1,{Brace10}@3"),
-      // Light the Room fires twice and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
+      // Light the Room fires twice, lifts the Brace after it each time and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
       // mark at 3 and 1 toward the next. The course's own count stands as it was. It goes beside the course after its
       // Work (the integrator, 2026-12-12: LN167 R2, P-lamplight's measure).
       expect(
-        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@3/Brace10", "beside:1@1/Room"] },
+        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:3@3/Brace10", "beside:1@1/Room"] },
         noiseSaid("marked:1", "arrived:1"),
         heard("heard", 1),
         heard("level", 1),
@@ -123,17 +123,17 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       work("{Door}@0,{Brace1}@1,{Mattock}@2"),
       expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }),
-      // The front Digger's 9 met Guard, and the other's 9 came past it, from the dark. Just in, the wolf sits the next
-      // foes' turn out too: the Diggers alone strike, 4 twice each.
-      expect({ check: "hp", is: 61 }),
+      // Both Diggers' 9 met Guard. Just in, the wolf sits the next foes' turn out too: the Diggers alone strike, 4 twice
+      // each.
+      expect({ check: "hp", is: 70 }),
       work(""),
-      expect({ check: "hp", is: 45 }),
+      expect({ check: "hp", is: 54 }),
     ],
   },
   {
     // noise.mark. Two Works of a stone Pick on the face, 2 ore each.
     id: "noise-mark",
-    title: "At 3 noise the dark hears you: a mark, and the fight's noise level is one higher",
+    title: "At 3 noise the dark hears you, and in Act 1 that wakes what sleeps by the seam",
     teaches: [],
     setup: fight(4, [card("PickA", "pick"), ...cards("Brace", "brace", 5, 1, 4), card("PickB", "pick"), ...cards("Brace", "brace", 5, 6, 4)], { enemies: { Bear: 1 } }),
     script: [
@@ -148,7 +148,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // noise.bill; promise 8. A Mattock digs 4 ore on turn 1 and wakes the wolf that sleeps by the seam.
     id: "noise-bill",
-    title: "The Work that passes a mark brings in who sleeps by the seam, in front of the rest, and he first acts in the next turn's foes' turn",
+    title: "The Work that passes a mark brings in who sleeps by the seam, in front of the rest, and he does not act that turn",
     teaches: [],
     setup: fight(3, [card("Mattock", "mattock"), ...cards("Brace", "brace", 11)], {
       enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 },
@@ -157,12 +157,11 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       expect(heard("next.name", "Starving Wolf"), heard("next.level", 1)),
       work(`${braces(1, 2)},{Mattock}@2`),
-      // He came in as the Work ended, and the Diggers alone struck, 9 each. The one that stood in front is in her lamplight
-      // for this turn yet, so its 9 met Guard; the other's 9 came past it, from the dark.
-      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 61 }),
+      // He came in as the Work ended, and the Diggers alone struck, 9 each, which met Guard.
+      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 70 }),
       // His bite for 8, and theirs, 4 twice each.
       work(""),
-      expect({ check: "hp", is: 37 }),
+      expect({ check: "hp", is: 46 }),
     ],
   },
   {
@@ -191,7 +190,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     // noise.one-a-work; promise 9. On the meadow a stone Mattock digs the seam's 4 ore, and Swing Through fires Raise
     // the Fold twice, which rings twice: 6 noise in one Work. The spike rings once with each Work after.
     id: "one-a-work",
-    title: "One Work that passes two marks wakes one thing, at the level both marks reach, and after it a mark wakes nothing",
+    title: "One Work that passes two marks wakes one thing, one size bigger for the second, and after it a mark wakes nothing",
     teaches: [],
     setup: fight(3, [card("Swing", "swing"), card("Fold", "fold"), card("Mattock", "mattock"), ...cards("Brace", "brace", 27)], { enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 } }),
     script: [
@@ -237,7 +236,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     // is a level heavier. A bluesilver Mattock digs 6 ore and Swing Through rings the spike twice, two marks; its ring
     // with the next Work is the third.
     id: "noise-level",
-    title: "It comes at the fight's noise level: each level above the first gives it 30% more health and 2 more on each hit",
+    title: "Each size above the first gives what wakes 30% more health and 2 more on each hit",
     teaches: [],
     setup: fight(11, [card("Swing", "swing"), card("Room", "lightroom"), card("Mattock", "mattock", 2), ...cards("Brace", "brace", 18)], {
       act: 2,

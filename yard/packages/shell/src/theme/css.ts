@@ -162,6 +162,7 @@ body {
 #root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .mono { font-family: var(--font-mono); }
+input, textarea { font-family: inherit; }
 button {
   font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
@@ -179,16 +180,17 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 [data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
-[inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+[inert]:not([data-away]) button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
 /* A way to begin on a title (app/Starts.tsx): its word, and a smaller line under it. The question a press asks has its room there before it is asked, two lines of it, so the button neither grows nor moves. */
 :where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
 :where([data-start-line] > *) { grid-area: 1 / 1; }
 :where([data-start-line="asks"]) { min-height: 2.5em; }
-/* The one to press: ringed as what is picked is, in the page's own ink. */
-:where(button[data-lit]) { background: var(--paper); color: var(--on-paper); }
-:where(button[data-asking]) { background: var(--hot); color: var(--on-hot); }
+/* The one to press, and the one that asks: over a button's own ground, under any rule of the game's. */
+button:where([data-lit]) { background: var(--paper); color: var(--on-paper); }
+button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
+:where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }

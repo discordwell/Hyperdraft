@@ -270,6 +270,8 @@ export class Store<G extends GameShape> {
   /** The run last started, until its first step: how it comes to where it begins (Engine.begins). */
   private opens: { readonly session: Session<G>; readonly begins: () => Opening<G> } | null = null;
   private clearing = false;
+  /** Whether the run on the page is one he took up again. */
+  private resumed = false;
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
   /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
@@ -664,6 +666,11 @@ export class Store<G extends GameShape> {
 
   isLegal(key: string): boolean {
     return this.session?.isLegal(key) ?? false;
+  }
+
+  /** Whether UNDO could take this action back, were it taken now (a finger's slow press asks: ui/Tip.tsx). */
+  takesBack(key: string): boolean {
+    return this.session?.takesBack(key) ?? false;
   }
 
   /** The run's seed, once the run is over (§7.8). */
@@ -1611,11 +1618,16 @@ export class Store<G extends GameShape> {
     return this.clearing;
   }
 
+  /** The run was taken up where he left it, and nothing has been done in it since: whoever is on the page has been there all along (game.ts `StageProps.stands`). */
+  takenUp(): boolean {
+    return this.resumed && this.lastCommitted === null;
+  }
+
   continueRun(): boolean {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
     this.recallSoon(this.session!);
     return true;
   }
@@ -1707,7 +1719,7 @@ export class Store<G extends GameShape> {
   }
 
   /** `on`: the lesson's board, or step, that the session is; or how a run nobody has seen yet comes to where it stands, and whether a lesson's things leave the page first. */
-  private begin(session: Session<G>, local: LocalOf<G>, on: { readonly board?: OnBoards; readonly coached?: NonNullable<Store<G>["coached"]>; readonly opens?: Opening<G> | undefined; readonly clears?: boolean } = {}): void {
+  private begin(session: Session<G>, local: LocalOf<G>, on: { readonly board?: OnBoards; readonly coached?: NonNullable<Store<G>["coached"]>; readonly opens?: Opening<G> | undefined; readonly clears?: boolean; readonly resumed?: true } = {}): void {
     this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
     this.board = on.board ?? null;
@@ -1719,6 +1731,7 @@ export class Store<G extends GameShape> {
     this.coached = on.coached ?? null;
     this.sessions++;
     this.lastCommitted = null;
+    this.resumed = on.resumed === true;
     this.keptOn = null;
     this.back = false;
     this.screen = "game";

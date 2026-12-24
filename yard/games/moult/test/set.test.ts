@@ -1,4 +1,4 @@
-// Stay Soft: no hit takes more than 2 health the turn it is played, and 1 more each turn after that. What the card
+// Don't Let It Set: no hit takes more than 2 health the turn it is played, and 1 more each turn after that. What the card
 // says while it is in play, what her tag shows and what a blow takes are one number.
 
 import { expect, it } from "vitest";

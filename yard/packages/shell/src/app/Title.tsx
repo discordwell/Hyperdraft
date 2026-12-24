@@ -11,7 +11,7 @@ import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { SETTINGS_TIP, rulesTip, rulesWord } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { useForm } from "./box.ts";
@@ -73,8 +73,8 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         SETTINGS
       </TipButton>
       {words.terms !== undefined && (
-        <TipButton words={RULES_TIP} data-control="rules" style={SMALL} onClick={() => openWiki()}>
-          RULES
+        <TipButton words={rulesTip(store.game)} data-control="rules" style={SMALL} onClick={() => openWiki()}>
+          {rulesWord(store.game)}
         </TipButton>
       )}
       {(words.credits ?? []).length > 0 && (
@@ -85,7 +85,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
       {props.more}
     </div>
   );
-  // Read before the first run begins, for a browser that has recorded none (as Ponderous has it).
+  // Read before the first run begins, for a browser that has recorded none (as one game had it first).
   const notice = startsHere(store) && <RecordNotice holds style={phone ? { textAlign: "left" } : undefined} />;
   const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
   // On a phone, held landscape: the title, its hook and any word on the save at the left, the controls in a column at

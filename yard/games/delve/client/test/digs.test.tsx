@@ -6,7 +6,7 @@ import type { Stamp } from "../skin/batch.ts";
 import { DIG, DigScene } from "../skin/digs.ts";
 import { METAL } from "../skin.tsx";
 import { look } from "../art.tsx";
-import { liesAcross } from "../skin/rock.ts";
+import { drawLies, liesAcross } from "../skin/rock.ts";
 import { wonPlaces } from "../slabs.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 
@@ -38,13 +38,29 @@ describe("the room a fight was won in", () => {
 
   // Found 2026-12-23 on both sizes: the third slab cut the one she felled in two, and the bar cut the crown off a phone's dark way.
   it.each([[1024, 768], [1280, 720], [1440, 900]])("on %i by %i has the one she felled lie clear of the slabs, of the hole and of him who waits by it", (w, h) => {
-    for (const enemy of ["delve_wolf", "delve_noonman", "delve_thaw", "delve_tor", "delve_eel"]) {
+    for (const enemy of ["delve_wolf", "delve_noonman", "delve_thaw", "delve_tor", "delve_badger", "delve_eel"]) {
       const p = placesOf(w, h, 3, enemy), body = liesAcross(look.figureArt(enemy), Math.round(p.lies.tall / p.unit)), wide = body.w * p.unit, tall = body.h * p.unit;
       expect(p.lies.y - tall, enemy).toBeGreaterThanOrEqual(p.offers[0]!.y + p.offers[0]!.h);
       expect(apart({ x: p.lies.x - wide / 2, y: p.lies.y - tall, w: wide, h: tall }, p.pit!), enemy).toBe(true);
       // He stands on the control's right part and rises over it (digon.tsx).
       expect(p.lies.x - wide / 2, enemy).toBeGreaterThan(p.pit!.x + p.pit!.w - 40);
     }
+  });
+
+  // Regression (a run filmed, 2026-12-23): the Great Tor came apart into stones, and on the next page it lay there whole, on its side.
+  it("has the Great Tor lie in the pieces it came apart into, low and wide about the hole it stood in, and the small one off its head by her", () => {
+    const tall = 104, lies = liesAcross(look.figureArt("delve_tor"), tall), wolf = liesAcross(look.figureArt("delve_wolf"), tall);
+    expect(lies.w).toBeGreaterThan(2 * tall);
+    expect(lies.h).toBeLessThan(tall / 2);
+    const drawn = (enemy: string) => {
+      const at: { readonly x: number; readonly w: number }[] = [];
+      drawLies((_, x, _y, w) => void at.push({ x, w }), { art: look.figureArt(enemy), x: 300, y: 100, tall }, { x: 60, y: 100 });
+      return at;
+    };
+    const by = (at: { readonly x: number; readonly w: number }[]) => at.filter((d) => d.x + d.w / 2 < 200);
+    expect(by(drawn("delve_tor"))).toHaveLength(1);
+    expect(by(drawn("delve_wolf"))).toHaveLength(0);
+    expect(wolf.w).toBeLessThan(lies.w);
   });
 
   it("opens the rock as her blow lands, and is still soon after", () => {

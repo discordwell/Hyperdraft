@@ -16,17 +16,20 @@ import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
 import { inQuiet } from "./quiet.ts";
 import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
-import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
+import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
+import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { LAST_TURN } from "../content/act3/script.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor } from "./last-door.ts";
+import { stepsOf } from "./from-far.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { standOf } from "./table.tsx";
-import { wonModel } from "./room-behind.tsx";
+import { cageOf, hisLamps, standOf, turnShown } from "./table.tsx";
+import { tapeNow } from "./rewind.tsx";
+import { justPaid, wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -80,6 +83,17 @@ const theyThin = (m: Model): boolean => {
   const o = m.shown ?? m.obs;
   return m.told?.script?.turn === LAST_TURN && m.told.script.over === true && o?.screen.view === "encounter" && o.screen.enemies.some((e) => e.enemy === BOSSES_LATER.enemies.spider && standOf(m, e.uid as unknown as number) === "loose");
 };
+
+/** The steps SCP-1471 still has to go, as the page shows it; null where it is not, or not loose. */
+const stepsLeft = (m: Model): number | null => (turnShown(m)?.cage ?? cageOf(m.shown ?? m.obs))?.things.map(stepsOf).find((n) => n !== null) ?? null;
+/**
+ * The step it has just taken, heard as it is seen to take it (2026-12-24). Nothing as it stands there at first, as a step is
+ * taken back, or as it has struck and is far away again: that is silent, as asked.
+ */
+function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const [was, now] = [stepsLeft(from), stepsLeft(to)];
+  return was === null || now === null || now >= was || (was === FAR && now === 1) ? [] : follows(now);
+}
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -144,6 +158,12 @@ const FIELD_BED: AudioBed = {
 /** The beds of a floor, not of his cell or the ending. */
 const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
 
+/** Whether the Grey Man has the hum of the lamps stopped (his-lights.tsx): till his first blow lands, and as long as they are down for Wipe It Clean. */
+const hisHush = (m: Model): boolean => {
+  const lamps = hisLamps(m);
+  return lamps === "sunk" || lamps === "out" || (lamps === "lays" && m.told?.strikes !== undefined);
+};
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   /** When the pointer last ticked. */
   let ticked = -Infinity;
@@ -179,8 +199,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     mix: { gain: { master: 6.2, music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
-    // A run that is won ends in one sound, its own (`run.won`).
-    page: (from, to, o) => (o?.screen.view === "over" && o.screen.result === "won" && from === "fight" ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
+    // A run that is won ends in one sound, its own (`run.won`), and one lost to a blow stops at the fight's own picture: his desk fell in that (beats.tsx `fallsBeats`).
+    page: (from, to, o, m) => (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null)) ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
     over: (from, to, o) => {
       // The opening's first picture comes as its page does, and is heard with it.
       if (to === "intro:0") return null;
@@ -188,16 +208,17 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return turnSound(from ?? page, to ?? page);
     },
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
-    // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
+    // the door that wins a fight until its pay has been counted, so the slam and the prices are heard alone (asked for so, 2026-12-23);
     // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts), and before
-    // the other bosses there is his tape alone (quiet.ts). As the lamps come up over what he does for a won fight, the hall's
+    // the other bosses there is his tape alone (quiet.ts); it drops out too while he takes a card (palm.tsx), and with the lamps till his first blow lands, and all the turn he is to wipe it clean. As the lamps come up over what he does for a won fight, the hall's
     // hum comes back, low; and the picture that stops then cuts it off, as a paused video does, until he goes on (as asked,
     // 2026-12-23: "the hall's hum is cut off as a paused video is, and comes back as he goes on").
     hush: (page, _obs, m) => {
       if (m === null) return 0;
-      if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m)))) return 80;
+      if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m) || m.told?.palm !== undefined || hisHush(m)))) return 80;
       if (page === "fight" && runIsWon(m)) return 80;
-      if (page === "reward") return wonModel(m) !== null ? 80 : 0;
+      // Regression (filmed, 2026-12-23): it stayed quiet for as long as the won fight's picture stood there, till a card was taken.
+      if (page === "reward") return justPaid(m) && m.won?.counted !== true && wonModel(m) !== null ? 80 : 0;
       if (page !== "fight" || !lastShut(m)) return 0;
       return lastDoor(m.won?.shown) === "boss" ? 80 : m.told?.won === true ? HUM : 20;
     },
@@ -205,12 +226,15 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
       if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
-      return modelSound(from, to);
+      const own = modelSound(from, to), step = stepHeard(from, to);
+      return step.length === 0 ? own : own === null ? step : [own, ...step];
     },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
     loads: "wanted",
+    // The bed of the fight behind START is fetched while the run is set up, and nothing on the title (asked for so, 2026-12-23).
+    fetches: (page) => (page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
   };
 }
 

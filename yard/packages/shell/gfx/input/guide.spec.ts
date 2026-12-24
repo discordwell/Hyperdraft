@@ -1,73 +1,82 @@
-// The first fight's guide (wiki/Tutorial.tsx; the YARD kit's design 2.5), on the game served, for a game that gives one
-// (skipped for one that gives none): it runs in the first fight of a new run on a fresh browser and never comes back
-// unasked, whichever way its fight is left.
+// The Tutorial that is one whole fight with the guide's words beside it (wiki/Tutorial.tsx; game.ts `GameClient.guided`), on
+// the game served, for a game that has one (skipped for one that teaches another way): it opens by a press and never in a
+// run's own fight, says its first step, and is left at any moment for where it was opened.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { begin, wayTo } from "../drive.ts";
 import type { Win } from "./finger.ts";
-import { opened, pressable, towardFight } from "./finger.ts";
+import { opened, towardFight } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
-const guide = (page: Page) => page.evaluate(() => document.querySelector("[data-region=guide]")?.getAttribute("data-guide-step") ?? null);
+const GUIDED = '[data-region="lesson"][data-guided]';
+const LEAVE = `${GUIDED} [data-control="lesson-skip"]`;
 const pageKind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
-/** Whether this browser holds the guide's flag (wiki/Tutorial.tsx `guideKey`), as a game with a guide writes it in its first fight. */
-const guided = (page: Page) => page.evaluate(() => Object.keys(localStorage).some((k) => /^yard\..+\.guide$/.test(k)));
+const saved = (page: Page) => page.evaluate(() => Object.entries(localStorage).find(([k]) => /^yard\..+\.save$/.test(k))?.[1] ?? null);
 
-/** From the shell's title, a new run on Regular: START, once the page of it takes a press (`GameClient.settleMs`). */
-async function begin(page: Page): Promise<void> {
-  await page.click('[data-control="new-run"]');
-  await page.click('[data-setting="difficulty-regular"]');
-  await pressable(page);
-  await page.click('[data-control="start"]');
+/** Opens the Tutorial from the title by a press; skips a game whose Tutorial is another kind. */
+async function tutorial(page: Page): Promise<void> {
+  await page.locator(wayTo("regular")).or(page.locator('[data-control="new-run"]')).first().waitFor();
+  const way = page.locator(wayTo("tutorial")).first();
+  test.skip((await way.count()) === 0, "the game has no Tutorial");
+  await way.click();
+  await page.locator('[data-region="lesson"], [data-lesson-step]').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+  test.skip((await page.locator(GUIDED).count()) === 0, "the game's Tutorial is no guided fight");
 }
 
-/** A new run (`begin`), past its introduction, to its first fight; false where none is reached. */
-async function firstFight(page: Page): Promise<boolean> {
-  await begin(page);
-  for (let i = 0; i < 30; i++) {
-    await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    if ((await page.locator("[data-region=intro]").count()) > 0) {
-      await page.click('[data-region=intro] [data-control="intro-continue"]');
-      continue;
-    }
-    if ((await pageKind(page)) === "fight") return true;
-    if (!(await towardFight(page))) return false;
-  }
-  return false;
-}
-
-// Regression (shell-wiki verify, round 2): the guide was drawn while the run's introduction covered its fight, its ring
-// round a slot under the introduction and its words beside it; on a phone its SKIP lay over CONTINUE.
-test("the guide waits while the run's introduction covers the first fight, and comes once it is gone", async ({ page }) => {
+// The owner, 2026-12-24: "as well as a tutorial that you can click on".
+test("a new run's first fight on a fresh browser has no guide in it", async ({ page }) => {
   await opened(page);
-  test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
   await begin(page);
-  const up = await page.waitForSelector("[data-region=intro]", { timeout: 5_000 }).catch(() => null);
-  test.skip(up === null, "the game's run opens with no introduction");
-  test.skip((await pageKind(page)) !== "fight", "the introduction covers no fight");
-  // A while for the guide to be drawn, as it is at once where nothing holds it back.
+  for (let i = 0; i < 30 && (await pageKind(page)) !== "fight"; i++) {
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    if ((await page.locator("[data-region=intro]").count()) > 0) await page.click('[data-region=intro] [data-control="intro-continue"]');
+    else if (!(await towardFight(page))) break;
+  }
+  expect(await pageKind(page)).toBe("fight");
+  // A while for the guide to be drawn, as it would be at once.
   await page.waitForTimeout(600);
-  expect(await guide(page), "no guide over the introduction").toBeNull();
-  expect(await page.locator("[data-guide-ring]").count()).toBe(0);
-  for (let i = 0; i < 12 && (await page.locator("[data-region=intro]").count()) > 0; i++) await page.click('[data-region=intro] [data-control="intro-continue"]');
-  test.skip(!(await guided(page)), "the game gives no guide");
-  await expect(page.locator("[data-region=guide]"), "the guide comes once the introduction is gone").toHaveCount(1);
+  expect(await page.locator("[data-region=guide], [data-region=lesson]").count()).toBe(0);
 });
 
-// Regression (shell-wiki verify, round 1): its fight left by Settings' BACK TO THE TITLE, the guide's flag stayed at its
-// step, since the guide was drawn on the game's screen alone and was gone before it saw the fight left; the next run's
-// first fight showed it again.
-test("the guide of a first fight left for the title does not come back in the next run", async ({ page }) => {
+test("the Tutorial opens from the title with its first words, and Leave and Escape lead back to the title, with nothing saved", async ({ page }) => {
   await opened(page);
-  test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
-  expect(await firstFight(page)).toBe(true);
-  const first = await page.waitForSelector("[data-region=guide]", { timeout: 5_000 }).catch(() => null);
-  test.skip(first === null, "the game gives no guide");
-  await page.click('[data-control="settings"]');
-  await page.click('[data-control="to-title"]');
-  await expect(page.locator('[data-control="new-run"]')).toHaveCount(1);
-  expect(await firstFight(page)).toBe(true);
-  await page.waitForTimeout(600);
-  expect(await guide(page)).toBeNull();
+  for (const way of ["Leave", "Escape"] as const) {
+    await tutorial(page);
+    expect(await pageKind(page)).toBe("fight");
+    // A game that says its steps on its own page has none for the shell to say.
+    await expect(page.locator("[data-region=guide]")).toHaveCount((await page.locator(GUIDED).getAttribute("data-guided")) === "0" ? 0 : 1);
+    if (way === "Leave") await page.click(LEAVE);
+    else await page.keyboard.press("Escape");
+    await expect.poll(() => pageKind(page), { message: way }).toBe("title");
+    expect(await saved(page), way).toBeNull();
+  }
+});
+
+test("over a saved run it leaves the save byte for byte, played in or not, and gives the run back", async ({ page }) => {
+  await opened(page);
+  await begin(page);
+  await expect.poll(() => saved(page)).not.toBeNull();
+  for (let i = 0; i < 12 && (await page.locator("[data-region=intro]").count()) > 0; i++) await page.click('[data-region=intro] [data-control="intro-continue"]');
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  const [save, kind] = [await saved(page), await pageKind(page)];
+  await page.reload();
+  await page.waitForFunction(() => "__yard" in window);
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  await tutorial(page);
+  await page.evaluate(() => {
+    const y = (window as unknown as Win).__yard;
+    y.setSpeed("instant");
+    for (let i = 0; i < 5; i++) {
+      const next = y.legal()[0];
+      if (next !== undefined) y.act(next.key);
+    }
+  });
+  expect(await saved(page)).toBe(save);
+  await page.click(LEAVE);
+  await expect.poll(() => pageKind(page)).toBe("title");
+  expect(await saved(page)).toBe(save);
+  await page.locator(wayTo("continue")).first().click();
+  await expect.poll(() => pageKind(page)).toBe(kind);
 });

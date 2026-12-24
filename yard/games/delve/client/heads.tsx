@@ -13,6 +13,7 @@ type Frame = { readonly x: number; readonly y: number; readonly side: number };
 const FRAMES: Readonly<Record<string, Frame>> = {
   delve_thaw: { x: 0.4, y: -0.02, side: 0.86 },
   delve_serpent: { x: 0.27, y: -0.05, side: 0.56 },
+  delve_adder: { x: 0.93, y: -0.08, side: 1.2 },
   delve_foreman: { x: 0.36, y: -0.02, side: 0.6 },
   delve_thief: { x: 0.35, y: 0.1, side: 0.74 },
 };
@@ -34,3 +35,6 @@ export function FoeHead(props: { readonly foe: string; readonly h: number }) {
 
 /** The heads the shell's map draws in its stops, from who waits there. */
 export const mapWho = (heads: MapHeads | undefined): Readonly<Record<string, StopWho>> => Object.fromEntries(Object.entries(heads ?? {}).map(([id, { foe, name }]) => [id, { name, head: (size) => <FoeHead foe={foe} h={size} /> }]));
+
+/** Who waits at a stop, in its words: his name, or how The King comes this time. */
+export const whoSaid = (who: MapHeads[string] | undefined): string | undefined => who?.comes?.says ?? who?.name;

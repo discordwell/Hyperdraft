@@ -14,6 +14,7 @@ import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
 import { CardAlso, framePath, useFlying } from "../card/Card.tsx";
 import { setCardFace } from "../card/faces.ts";
+import { titleOf } from "../card/name.ts";
 import { RarityCorner, rarityFrame } from "../card/rarity.tsx";
 
 /** The name's sizes, the largest that stands whole first; the last is the smallest word a hand shows. */
@@ -72,7 +73,7 @@ export function NarrowFace(props: {
   const radius = Math.min(10, w / 12);
   const room = Math.max(DISC, Math.min(w, props.inSight) - 2 * PAD);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
-  const title = `${f.title}${f.upgraded ? "+" : ""}`;
+  const title = titleOf(f);
   const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
       {f.cost}
@@ -92,6 +93,7 @@ export function NarrowFace(props: {
       data-tier={f.tier}
       data-thing={f.id === undefined ? undefined : `c:${f.id}`}
       data-selected={props.selected === true ? "true" : undefined}
+      data-flying={flying ? "" : undefined}
       onPointerDown={props.onPointerDown}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >

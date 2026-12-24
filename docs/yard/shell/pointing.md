@@ -47,7 +47,7 @@ the wiki" (LN537).
 - **A press still down as the page changes** is put down with the page it was made on, and lets go over nothing. A layer of a
   game's own that comes over its page is in its route (`views.over`), so that the shell sees it come.
 - **A press made while the page turns**, on the page that goes, is a press of the page that comes, once that stands there: a
-  quick player's START after NEW RUN (`src/ui/kept-press.ts`). Not where the page turned by itself, where it is the second of
+  quick player's second press (`src/ui/kept-press.ts`). Not where the page turned by itself, where it is the second of
   two quick ones, or where it came down on another control of the page that goes. `settleMs` holds for it as for any press.
 - **What a page's words are**: read, never selected, but in a field and, by mouse, in the rules. No finger calls up the
   browser's menu but in a field, and a finger scrolls only a list that has more than it shows (`src/theme/touch.ts`).
