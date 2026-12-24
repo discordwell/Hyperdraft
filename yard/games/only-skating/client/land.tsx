@@ -35,7 +35,7 @@ import type { EndNumbers } from "./would.ts";
 const LOOKS = {
   wide: { h: 46, f: 35, pad: [15, 58], price: 50, priceF: 35, over: 56, out: 26, part: 30, lead: [9, 11] },
   tight: { h: 40, f: 28, pad: [10, 54], price: 50, priceF: 35, over: 53, out: 26, part: 26, lead: [6, 11] },
-  phone: { h: 29, f: 23, pad: [8, 37], price: 32, priceF: 23, over: 36, out: 16, part: 18, lead: [4, 6] },
+  phone: { h: 29, f: 23, pad: [8, 37], price: 32, priceF: 23, over: 36, out: 16, part: 18, lead: [3, 4] },
   /** Four of them on a phone: the same drawn narrower, so that each price ends before the next man's strip. */
   phoneTight: { h: 27, f: 20, pad: [6, 30], price: 28, priceF: 20, over: 29, out: 13, part: 16, lead: [1.8, 1.5] },
   /** Where he has no room for the word: its sign. */
