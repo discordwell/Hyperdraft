@@ -388,9 +388,9 @@ const NO_CUT: readonly Kind[] = [];
 const FELLED = { desk: 240, phone: 84 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round it hangs on the wall as a print. On a desk it is larger, so high as a share of that, and hangs so much of itself up from the row its name is in, clear of what is offered under it. */
+/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
 const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
-const PRINT = { tall: 0.84, up: 0.13 } as const;
+const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 1.08, up: 0.24 } } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
@@ -400,7 +400,7 @@ const PRINT = { tall: 0.84, up: 0.13 } as const;
 function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   const px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${props.enemy}`);
   if (painted !== null && PRINTS.has(props.enemy)) {
-    const tall = Math.round(px * (props.phone ? PAINTED : PRINT.tall)), over = (tall - px * 0.44) / 2, up = props.phone ? 0 : tall * PRINT.up;
+    const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
         <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.max(2, Math.round(px * 0.022))}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
