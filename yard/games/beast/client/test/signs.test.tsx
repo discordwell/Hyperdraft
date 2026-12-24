@@ -217,25 +217,25 @@ describe("the Thing from the Bottom in the way", () => {
 // Regression (the fresh player, 2026-12-22): under the Grey Man every second card takes one from the hand, and nothing on
 // him or on the hand said that the next card was the one that costs.
 describe("a field's price of the next card", () => {
-  const price = (markup: string): readonly string[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="discard"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1] ?? "none");
+  const price = (markup: string): readonly string[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="takes(?:None)?"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1] ?? "none");
   const taken = (f: FoeFight, g: FoeFight): number => [f, g].map((x) => (x.s.screen.screen === "encounter" ? x.s.screen.enc.piles.hand.length : Number.NaN)).reduce((a, b) => a - b) - 1;
 
-  it("stands on the Grey Man's sign from his first card of the turn to his second, with a card held too", () => {
+  it("stands on the Grey Man's sign before each card, 1 from his first card of the turn to his second, with a card held too", () => {
     const f = foeFight(["grey"], ["duck", "duck", "duck", "duck"], { bars: 12 });
-    expect([price(page(f)), price(page(f, 0))]).toEqual([[], []]);
+    expect([price(page(f)), price(page(f, 0))]).toEqual([["none"], ["none"]]);
     const g = playIn(f, 0);
     expect(taken(f, g)).toBe(0);
     expect([price(page(g)), price(page(g, 1))]).toEqual([["1"], ["1"]]);
     const h = playIn(g, 1);
     expect(taken(g, h)).toBe(1);
-    expect(price(page(h))).toEqual([]);
+    expect(price(page(h))).toEqual(["none"]);
   });
 
-  it("stands on SCP-3125's sign with every card, and not over a last card, which costs none", () => {
+  it("is 1 on SCP-3125's sign with every card, and none over a last card", () => {
     const f = foeFight(["scp_3125"], ["duck", "duck"], { bars: 12 });
     expect([price(page(f)), price(page(f, 0))]).toEqual([["1"], ["1"]]);
     const last = foeFight(["scp_3125"], ["duck"], { bars: 12 });
-    expect([price(page(last)), price(page(last, 0))]).toEqual([[], []]);
+    expect([price(page(last)), price(page(last, 0))]).toEqual([["none"], ["none"]]);
   });
 
   it("says beside the card SCP-3125 takes the 5 Block it gives, which the Grey Man's does not", () => {

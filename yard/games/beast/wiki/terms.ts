@@ -729,6 +729,7 @@ export const terms: GameTerms = {
       page: [
         "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does.",
         "While that thing is on the board, each such card discards a random card from your hand once it is done.",
+        "The palm over that thing says which card it is: with a card in it, the next card you play costs you one, and empty, it costs you none.",
         "A field ends when its thing is shut in.",
       ],
       rules: ["cage.field"],
