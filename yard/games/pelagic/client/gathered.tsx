@@ -19,11 +19,11 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, inOrder } from "./deck.tsx";
+import { Face } from "./large.tsx";
 import { DRAWINGS } from "./later.tsx";
 import { useCardTip } from "./meant.ts";
 import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
-import { Face } from "./yard.tsx";
 
 // ---- the kinds ------------------------------------------------------------------------------------------------------------
 
@@ -146,10 +146,9 @@ export type Side = {
   readonly kinds: readonly Kind[];
   readonly head: string;
   readonly count: number;
-  /** Beside the count and under it, and what stands where nobody is. */
+  /** Beside the count and under it. */
   readonly beside?: ReactNode;
   readonly under: ReactNode;
-  readonly none: string | null;
   /** They hang in the water; else each kind lies on its stone. */
   readonly swims: boolean;
   readonly drop?: string;
@@ -212,7 +211,6 @@ export function Gathered(props: Page) {
           <List room={{ ...room, x: room.x - place.x }} name={s.name} phone={phone}>
             <div style={{ minHeight: "100%", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: `${l.between.y}px ${l.between.x}px`, justifyContent: s.kinds.length === 0 ? "center" : "flex-start", alignItems: s.swims ? "center" : "flex-end", alignContent: s.kinds.length === 0 ? "center" : s.swims ? "flex-start" : "flex-end" }}>
               {s.kinds.map((k) => one(s, k, cells[where]))}
-              {s.kinds.length === 0 && s.none !== null && <span className="gathered-word" style={{ fontSize: phone ? 14 : 20 }}>{s.none}</span>}
               {apart.length > 0 && <hr style={{ flex: "0 0 100%", height: 0, margin: `${(l.apart - 2) / 2 - l.between.y}px 0`, border: "none", borderTop: "2px dashed color-mix(in srgb, var(--paper) 60%, transparent)" }} />}
               {apart.map((k) => one(s, k, cells[where]))}
             </div>

@@ -615,22 +615,23 @@ export function Hand(props: HandProps) {
     if (solid) kept.reads(uid, x, -aside(i));
     else kept.reads(e.target instanceof Element && e.target.closest("[data-raised]") !== null ? uid : kept.whose(uid, x), x);
   };
-  const leave = (e: Press<HTMLDivElement>): void => void (e.pointerType === "mouse" && kept.left());
-  // Where what was under the mouse has left the page the browser says no leave: the next move elsewhere on the page is one.
+  const leave = (e: Press<HTMLDivElement>): void => void (e.pointerType === "mouse" && (kept.on === null || moved(e)) && kept.left());
+  // Where what was under the mouse has left the page the browser says no leave, and where that has only moved from under it
+  // none is meant: the next move elsewhere on the page is one.
   const reading = useRef(kept);
   useLayoutEffect(() => {
     reading.current = kept;
   });
-  const reads = kept.on !== null;
+  const keeps = kept.line !== null;
   useEffect(() => {
-    if (!reads) return;
+    if (!keeps) return;
     const gone = (e: PointerEvent): void => {
       const at = e.target instanceof Element ? e.target : null;
       if (e.pointerType === "mouse" && moved(e) && at !== null && zone.current?.contains(at) !== true && at.closest("[data-raised]") === null) reading.current.left();
     };
     window.addEventListener("pointermove", gone, { capture: true, passive: true });
     return () => window.removeEventListener("pointermove", gone, { capture: true });
-  }, [reads]);
+  }, [keeps]);
   // A card taken off the row by the pointer is read no more, and the row is laid anew at once.
   useLayoutEffect(() => {
     if (drag !== null) reading.current.left(true);

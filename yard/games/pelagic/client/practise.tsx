@@ -21,8 +21,7 @@ export const PRACTISE_WORDS = {
   practise: "PRACTISE",
   title: "Practise a card",
   tip: (n: number, can: boolean) => ({ title: `Practise a card: ${n} catch`, line: can ? "Shows each card beside what it becomes." : `You need ${n} catch.` }),
-  poor: (n: number) => `You need ${n} catch.`,
-  next: (n: number) => `The next one costs ${n}.`,
+  costs: (n: number, next: number | undefined) => ({ title: `${n} catch`, line: `One card practised costs this.${next === undefined ? "" : ` The next one costs ${next}.`}` }),
   back: "BACK",
   backTip: { title: "Back", line: "Back to the stock. Nothing is paid." },
 } as const;
@@ -63,7 +62,6 @@ export function PractiseButton(props: ViewProps<Shape>) {
         <span>{PRACTISE_WORDS.practise}</span>
         <Cost n={price} on={cards.map((c) => c.key)} />
       </UiButton>
-      {!can && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.poor(price)}</span>}
     </div>
   );
 }
@@ -79,16 +77,12 @@ export function Practise(props: ViewProps<Shape>) {
       {PRACTISE_WORDS.back}
     </UiButton>
   );
-  const said = (
-    <span className="row" style={{ gap: "2px 16px", alignItems: "center", justifyContent: "center" }}>
-      <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
-      <span style={{ fontSize: "var(--fs-md)" }}>{STOP_WORDS.practiseLeft(1)}</span>
-      {o.deck !== null && <span style={{ fontSize: "var(--fs-md)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
-    </span>
-  );
+  const asks = STOP_WORDS.practiseNow(1);
+  const price = o.deck?.practice ?? 0;
+  const costs = useTip(PRACTISE_WORDS.costs(price, o.deck?.dearer));
   const title = (
-    <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
-      {said}
+    <Title word={asks.title} line={asks.line} thing={THING.term(TERM.practised)} box={props.box}>
+      <span {...costs} style={{ fontSize: "var(--fs-lg)" }}><Cost n={price} on={cards.map((c) => c.key)} /></span>
     </Title>
   );
   return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={26} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;

@@ -3,7 +3,8 @@
 // of a card that was up let a press through to the table behind it, which played the card; Enter played a card pressed
 // earlier in the place of the one a number had picked up; Space, which skips an animation, played a card that had been put
 // back (on 2026-12-23 also in three games that draw their own hand); two quick presses picked two cards for a question; a
-// foe stood lit for a card that nothing aimed at it; and a card pointed at after any key was not shown.
+// foe stood lit for a card that nothing aimed at it; and a card pointed at after any key was not shown. On 2026-12-23 a
+// press that came with the pointer, before the card under it was drawn whole, picked nothing up.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -19,9 +20,9 @@ test.use({ viewport: { width: 1728, height: 934 } });
 // A sea drawn in WebGL without a GPU takes a second a frame, and each test loads several fights.
 test.slow();
 
-/** Opens the first of these scripted frames the game has, or skips the test. */
-async function open(page: Page, ids: readonly string[]): Promise<() => Promise<void>> {
-  await page.goto("index.html?hooks=1&motion=off");
+/** Opens the first of these scripted frames the game has, or skips the test; `flat`: without the 3D stage, for a test of the hand alone. */
+async function open(page: Page, ids: readonly string[], flat = false): Promise<() => Promise<void>> {
+  await page.goto(`index.html?hooks=1&motion=off${flat ? "&nowebgl=1" : ""}`);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   const frames = await pageFrames(page);
   const f = ids.flatMap((id) => frames.filter((x) => x.id === id))[0];
@@ -109,6 +110,51 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
       await settle(page);
       expect(await uids(page)).toEqual(before);
     }
+});
+
+/** A point where this card is the one seen, or null. */
+const seen = (page: Page, uid: number): Promise<At | null> =>
+  page.evaluate((uid) => {
+    for (const e of document.querySelectorAll(`[data-zone="hand"] [data-card-uid="${uid}"]`)) {
+      const b = e.getBoundingClientRect(), y = b.y + b.height * 0.6;
+      const on = Array.from({ length: Math.ceil(b.width / 4) }, (_, i) => b.x + 4 * i + 2).filter((x) => document.elementFromPoint(x, y)?.closest("[data-card-uid]") === e);
+      if (on.length > 0) return { x: on[Math.floor(on.length / 2)]!, y };
+    }
+    return null;
+  }, uid);
+
+/** The pointer goes to the page's corner, and the row lies as it does with nothing pointed at. */
+async function leaves(page: Page): Promise<void> {
+  await page.mouse.move(4, 4);
+  await page.waitForTimeout(250);
+}
+
+/** A press as quick as the pointer that brings it: it is down before the page has drawn that the pointer came, and up a moment later. */
+async function pressOnArrival(page: Page, at: At): Promise<void> {
+  await Promise.all([page.mouse.move(at.x, at.y), page.mouse.down()]);
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+}
+
+test("a press made as the pointer comes picks up the card it is on, with none up and with another up", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, FULL, true);
+  const all = await uids(page), can = (await liftable(page)).map((i) => all[i]!);
+  for (const uid of can) {
+    await page.keyboard.press("Escape");
+    await expect.poll(() => up(page)).toBeNull();
+    await leaves(page);
+    await pressOnArrival(page, (await seen(page, uid))!);
+    await expect.poll(() => up(page), `card ${all.indexOf(uid) + 1}`).toBe(uid);
+  }
+  // Each again while another is up, for which the others stand aside or behind it.
+  for (const uid of can) {
+    await leaves(page);
+    const at = await seen(page, uid);
+    if (at === null) continue;
+    await pressOnArrival(page, at);
+    await expect.poll(() => up(page), `card ${all.indexOf(uid) + 1}, with another up`).toBe(uid);
+  }
 });
 
 test("a number picks a card up and Enter plays that one, whichever was pressed before", async ({ page }) => {

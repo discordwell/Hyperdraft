@@ -114,9 +114,9 @@ def figures(font, source):
     """The figures and the signs that stand beside them, from the heaviest the face has, and heavier."""
     heaviest = instantiateVariableFont(TTFont(source), {"wght": 700})
     names, by = heaviest.getBestCmap(), 13
-    for sign in "0123456789+−/≤":
+    for sign in "0123456789+−/≤≥½":
         glyph = flat(heaviest, names[ord(sign)])
-        if sign == "≤":
+        if sign in "≤≥":
             # As tall as five sevenths of a figure: at the face's own size it was lost beside one.
             glyph.coordinates.scale((1.22, 1.22))
             glyph.coordinates.translate((0, round(MIDDLE - 1.22 * 334)))

@@ -40,14 +40,14 @@ export function RoadPage(props: Props) {
   return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? moves(props) && o.run.map.at !== null ? null : model.got : `+${model.rest.heal} health`} />;
 }
 
-/** The chart held open over a fight or another page. */
+/** The chart held open over a fight or another page. A press on the open water puts it away; what says something under the pointer stays to be read. */
 export function ChartOver(props: Props) {
-  const o = obsOf(props);
+  const o = obsOf(props), close = () => props.send({ kind: "local", msg: { t: "chart", open: false } });
   if (o?.run.map === undefined) return null;
-  return <>
+  return <div onClick={e => e.target instanceof Element && e.target.closest('button, [role="img"]') === null && close()}>
     <Chart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} />
-    <Quiet name="Back" control="chart-close" onClick={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} style={{ position: "absolute", right: 236, top: 84 }} />
-  </>;
+    <Quiet name="Back" control="chart-close" onClick={close} style={{ position: "absolute", right: 14, top: 78 }} />
+  </div>;
 }
 
 export function Shop(props: Props) {

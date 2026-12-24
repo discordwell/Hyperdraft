@@ -240,7 +240,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Sounding Line** `line` | rare | On turn 1, apply 1 Shaken to every foe. For each kind of mark a card puts on a foe, gain 2 Flame. | Many small marks | the Brine, the Wick | 13 |
 | **Moon Dial** `dial` | rare | On turns 1 and 2, gain 1 energy. Each turn, the first thing you set for next turn happens now as well. | Set something every turn | the Tide | 8 |
 | **Firefly Jar** `fireflyjar` | rare | Each turn starts with a Firefly in your hand. | One free play every turn | the Wings, the Ash | 4 |
-| **Plimsoll Line** `plimsoll` | rare | With fewer than 18 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards. | Go thin or go thick | the Ash, the Tide | 11 |
+| **Plimsoll Line** `plimsoll` | rare | With fewer than 15 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards. | Go thin or go thick | the Ash, the Tide | 11 |
 
 
 ## Relics from bosses

@@ -36,6 +36,7 @@ import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
+import { showsTricks, sumOf } from "./line.tsx";
 import { bibleScene, seamFromContent } from "./slice.tsx";
 import { bailiffGod, intentOf, markChips } from "./table.tsx";
 
@@ -82,8 +83,8 @@ export const facts: FactsTable<Shape> = {
   },
   // Every number a page draws, by its field. The run bar's on every page of a run (health, coin, deck, the debts it
   // shows as cracks, the blessings in the gods' eight places, what the route left behind); a fight's plates (her health and Block, each foe's health
-  // and Block) and counters (Energy, the piles); the line under her feet (its points, each kind on the bar, Grip, the
-  // closing-in hit, what Dead Hang holds, the sand) and what it lands for on each foe it can land on (the line's own
+  // and Block) and counters (Energy, the piles); the line under her feet (its points, each kind on the bar, Grip,
+  // what Dead Hang holds, the sand) and what it lands for on each foe it can land on (the line's own
   // `lands`, promise 3); the rest's heal.
   truth: (o) => {
     const run = o.run;
@@ -109,9 +110,10 @@ export const facts: FactsTable<Shape> = {
     const mech = mechOf(o);
     if (mech === null) return t;
     const l = mech.line;
-    Object.assign(t, { [VALUE.line]: l.points.tricks + l.points.plain, [VALUE.grip]: l.grip, [VALUE.closing]: l.closing.next, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
-    // Where a multiplier raises the tricks' points, the plain cards' are written after it, on their own.
-    if (l.points.plain > 0 && l.times.n !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
+    Object.assign(t, { [VALUE.grip]: l.grip, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
+    // The multiplier raises the tricks' points; the plain cards' are written after it, on their own.
+    if (showsTricks(sumOf(l))) t[VALUE.line] = l.points.tricks;
+    if (l.points.plain > 0) t[VALUE.linePlain] = l.points.plain;
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     if (l.thing !== null) t[VALUE.landsThing] = l.thing.each;

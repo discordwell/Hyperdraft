@@ -120,7 +120,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         <Painted of={picture} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x - out.x}px ${pip.y - out.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
       </div>
-      <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onClick={(e) => (lit ? props.onLit!() : e.target instanceof Element && e.target.closest("button") === null && setPicked(null))}>
+      <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onClick={(e) => (lit ? props.onLit!() : e.target instanceof Element && e.target.closest("button") === null && (picked === null ? props.close?.() : setPicked(null)))}>
         {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 10 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={box.size.w} height={box.size.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter((s) => s.row === 0 && (map.at === null || taken.includes(s.id))).map((s) => (

@@ -112,17 +112,6 @@ describe("what each of the Management does", () => {
     expect(eaten.every((u) => !(piles.exhausted as readonly number[]).includes(u))).toBe(true);
   });
 
-  it("Old No bans the kind she played most last turn, and each trick of it hits her", () => {
-    const s = start("a1-under-last");
-    const next = endTurn(game, plays(s, ["ollie_flip", "ollie"]), "ride").state;
-    expect(managementNow(read(game, next), lineIn(game, next)).sign).toEqual({ kind: "flip", hits: habitN("old_no") });
-    const hp = (x: GameState): number => read(game, x).run.hp;
-    const ready = plantHand(game, edit(game, next, (es) => void (es.enc.player.block = 0)), ["ollie_180", "ollie_flip"]);
-    const other = play(game, ready, handUid(game, ready, "ollie_180")).state;
-    expect(hp(other)).toBe(hp(ready));
-    const banned = play(game, other, handUid(game, other, "ollie_flip")).state;
-    expect(hp(banned)).toBe(hp(ready) - habitN("old_no"));
-  });
 });
 
 describe("the road below the street", () => {

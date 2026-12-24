@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Stage } from './stage.ts';
+import { standBack, type Stage } from './stage.ts';
 import { P, random } from './palette.ts';
 import { box, both, canvas, cord, egg, group, mesh, plate, ring, rod, weather, type Pt } from './materials.ts';
 import { ground, poolOfLight, underSheet } from './pictures.ts';
@@ -219,13 +219,15 @@ export function exhibits(s:Stage) {
 
 // Cut the pale bowl in courses. All the courses and the coping use the
 // same half-ellipse. The bottom curls away from the wall into shade.
-function bowl(s:Stage) {
+// `k` is how near the far wall is, and `bow` how far its lip falls to the sides: below nought it rises, as it does to an eye in the bottom of the pool.
+function bowl(s:Stage,k=1,bow=.85) {
   hall(s);
-  const p=s.actors;
+  const p=group(s.actors);
+  p.scale.setScalar(k);
   const shell=group(p,0,0,-4.76);
   const edge=(t:number,v:number):Pt=>{
     const q=1-Math.cos(v*Math.PI/2);
-    return [(4.84-q*.92)*Math.sin(t),.51+(.85*Math.cos(t)-.85)-2.37*Math.sin(v*Math.PI/2),q];
+    return [(4.84-q*.92)*Math.sin(t),.51+bow*(Math.cos(t)-1)-2.37*Math.sin(v*Math.PI/2),q];
   };
   const geo=new T.PlaneGeometry(1,1,100,30);
   const pos=geo.getAttribute('position');
@@ -270,27 +272,27 @@ function handcart(p:T.Object3D,x:number,y:number,z:number) {
   box(g,P.nickel,0,.46,0,.84,.041,.43,.011);
   egg(g,P.gum,0,.46,0,.37,.166,.154);
   weather(g,.57);
+  return g;
 }
 
 export function pool(s:Stage) {
-  bowl(s);
-  const p=s.actors;
+  // From the bottom of the empty pool: his wall is the picture, and everyone who talks over it is small on its lip.
+  bowl(s,1.72,-.62);
+  standBack(s,1,-.35);
+  const p=s.actors, lip=.9;
+  poolOfLight(p,P.fill,0,1.5,-11.5,13,2.2,.5);
   for(const d of both) {
-    const a=stand(s,'attendant',2.48*d,.413,-2.87,1.28,'idle',.063,d<0);
+    const a=player(s,'attendant',1.22*d,lip,-10,.88,'idle',.063,d<0);
     joint(a,'weapon').rotation.z=.21;
-    handcart(p,1.55*d,.51,-2.49);
-    handcart(p,3.63*d,.23,-2.38);
+    handcart(p,.68*d,lip,-9.8).scale.setScalar(.72);
   }
-  const lord=stand(s,'lord',.09,.55,-2.37,1.56,'idle',.24);
-  joint(lord,'crown').rotation.x=.24;
-  for(const d of both) ledge(p,3.31*d,-1.12,-.76,3.41,1.9);
-  const w=stand(s,'wheels',-2.81,-1.11,.16,1.68,'idle',.13);
-  joint(w,'crown').rotation.x=-.06;
-  stand(s,'hero',-1.86,-1.13,1.13,1.63,'idle',.24);
-  const velvet=stand(s,'velvet',2.86,-1.12,.49,2.31,'idle',-.03,true);
-  joint(velvet,'crown').rotation.y=.53;
-  hover(velvet,-1.12,.047);
-  poolOfLight(p,P.violet,2.86,-1.02,.23,2.13,.367,.37);
+  player(s,'lord',0,lip,-10,.94,'idle',.24);
+  player(s,'wheels',-2.85,lip+.07,-10,.78,'idle',.13);
+  player(s,'hero',-2.05,lip+.05,-9.9,.86,'idle',.24);
+  const velvet=player(s,'velvet',2.4,lip,-10,.86,'idle',-.03,true);
+  hover(velvet,lip+.05,.04);
+  poolOfLight(p,P.dusk,0,1.35,-8.2,13,1.7,.6,true);
+  poolOfLight(p,P.violet,2.4,lip+.08,-8.1,1.2,.22,.5);
 }
 
 export function session(s:Stage) {

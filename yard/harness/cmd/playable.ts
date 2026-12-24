@@ -48,7 +48,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const reads = () => playAdvice(manifest, () => gameRefOf(manifest));
   // Beside the build it would slow it. A game whose page is not drawn here has nothing later to go beside.
   let plays = clientOf(manifest)?.kind === "shell" ? null : reads();
-  const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, sound: true, say: (l) => console.log(`  ${l}`), drawing: () => void (plays ??= reads()) });
+  const p = await playable({ manifest, changed, commit: commitOf(YARD), cards: values.cards, sound: true, hand: true, say: (l) => console.log(`  ${l}`), drawing: () => void (plays ??= reads()) });
   if (values.out !== undefined) writePlayable(values.out, p);
   for (const f of p.findings) console.log(`  ${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}\n    see it: ${f.again}`);
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);

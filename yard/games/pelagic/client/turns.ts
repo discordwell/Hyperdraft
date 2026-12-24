@@ -89,6 +89,9 @@ const SHEET = [
   each("down", ' [data-strip]', "animation:pelagic-words 320ms 160ms cubic-bezier(.2,.8,.3,1) both"),
   each("up", OLD, "animation:pelagic-down-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
   each("up", WATER, "animation:pelagic-from-above var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
+  // The lesson is over and no run waits: she goes on down, to the page where one begins (lesson/look.tsx).
+  each("up", `:has([data-region="new-run"])${OLD}`, "animation:pelagic-up-past var(--turn-ms) cubic-bezier(.3,.5,.3,1) both"),
+  each("up", `:has([data-region="new-run"])${WATER}`, "animation:pelagic-from-below var(--turn-ms) cubic-bezier(.22,.7,.3,1) both"),
   // Into a stop: she darts to it, ahead of the slope, which comes up to the glass about the place he pressed and is gone.
   // She is gone before it: she is in the page that comes, too.
   "@keyframes pelagic-nears{54%{opacity:1}to{opacity:0;transform:scale(2.6)}}",

@@ -5553,3 +5553,126 @@ the reason holds in this one alone:
 > Probably should not go in the full every-game harness: spreading damage. The reasoning for this particular game is that it makes the strategy of capturing a ship and using it to block its fellows a little bit weaker. More significantly it makes it actually viable to block with cargo containers [...]
 >
 > I'm asking for this game specifically because how damage is distributed does matter in a way that it doesn't for, say, Beast. For Beast it's basically just a thematic variety. [...] 90% of the time a 10-hit is the same as two 5-hits. Here it's not because if you have another ship it can block one 10-hit but it can't block two 5-hits.
+
+### 5.133 Several bosses an act, and agents may invent (2026-12-23)
+
+On a list of what our stories lacked, the first line of which was that nobody says why
+this boss stands at this place:
+
+> FWIW bosses are often just kinda there, especially when I'm going to have us start building multiple act bosses to give players some variety!
+
+After two versions of one wrestling game, one of them written by an agent that was told to
+work out first what lies under the game, and which had turned "the crowd is your energy"
+into a giant who hoards every chair in town:
+
+> in this particular case I *like* the one with instructions!
+>
+> so this is a good test; I don't want you to take away the incorrect principle--I think giving agents creativity for this is a good thing and I'm going to say yes instead of "even if it 'diverges' from the task." I'm going to go ahead and say, "Just do it."
+
+- A boss needs no reason in the story. It must fit the place.
+- An act has several bosses, one drawn for each run, on the map from the first step. The
+  bosses of an act ask different things, so that no deck walks over all of them. Nothing
+  in a game (map, sound, picture, lesson, ending) needs one particular boss. HOLD FAST and
+  Last Train began with two more for each act on 2026-12-24.
+- An agent that invents may lead away from what was asked. No rule pulls it back.
+
+### 5.134 Say how it plays (2026-12-23)
+
+On three pairs of short game ideas, written by us for the owner to choose from:
+
+> 1A, clear winner: of thetwo. I like the 12-foot holiday skeleton boss. Loudspeaker messages just aren't landing. I do like the idea of having your raccoon family acting like your actual members of society (or at least, this is their normal shpping expedition)
+>
+> 1B. This and a lot of the other ones, I'm going to describe as Claude slop because I don't know how that's supposed to play. I have no idea what this looks like mechanically. It feels like you're trying too hard to compress too much and some of the other ones have the same issue or similar issues.
+>
+> [...] why would your winchman be aboard a dead tug? I have no idea. [...] Some of the numbers are arbitrary, I don't know, not necessary for a story, like a 12-foot holiday skeleton it's fine because that's an actual thing. You can buy that in Home Depot. 340 people give me some idea of the station so it's okay but 11 loads: I don't care if it's 11 or 100 or 2.
+>
+> [...] I don't know what the fuck town shoes are. Like the emphasis is that they weren't wearing hiking boots. You, there's a simpler way to describe it, which is that a surprise storm came and a bunch of hikers were unprepared. With that it becomes better. This one, I actually have an idea of how the game kind of works. [...] I like "each run is one emergency call." This is concise. I don't care about the lamp. What does that add to anything?
+
+- Of an idea, a card, a boss or a page: first what one does in a turn and what makes it
+  hard, in plain sentences, as one tells it to a friend.
+- The plain fact, not an odd detail that has to be decoded. No number that tells nothing.
+  Of each detail: what does it add? What nobody would miss goes out.
+- It was the telling and not the ideas. Two readers who were asked "what do I do in a turn?"
+  could not say it for five of the six texts. Told again in this way, both could for all
+  six. A judge of ideas is asked that question first.
+
+### 5.135 One villain, there from the start (2026-12-24)
+
+> I actually think the boss story connection has been strong for pretty much all the games. Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for one major villain. The secondary ones can kind of tie in and for each area we can reference the boss of that area but I think it's fine. For Cowtrain we don't care about the company town until we get to Act Two. It just doesn't exist before Act Two. It doesn't exist after Act Two And I don't think that we need a whole story about how the company town is doing bad things.
+>
+> Last Train, you fight the devil. Pelagic, you see the squid at the beginning, Carmine, who's like, "I'm going to eat the whole whale." [Harrow] is kind of its own thing but you start trying to find Dot and in the end she's going to be sacrificed. You have to save her. [...] only skating. [...] it's really about redeeming [Velvet]. so there's a sort of motivating final boss [...] who stole the Great skatepark, and then there's a story element where it's basically about showing that you're too cool for chaos.
+>
+> Delve Mothlight are much more basic. Something has caused you a problem and you have to go deal with it. Everybody Back In is kind of the same; the doorman let everyone out and you want them all in. [...] Holdfast is kind of the same Something has happened. You have to fight your way to the big bad and resolve it. The basic story is okay but I think that in this case the actual final boss doesn't really matter. The story emphasis is on getting to Viviston and the light timer plays into it.
+
+- A game has one villain. The villain is there from the first minute and is the last fight
+  of every run. What is drawn for a run in the last act is HOW the villain fights: three
+  ways, told on the map from the first step of that act.
+- The bosses of the other acts vary (5.133) and exist in their own act only. Nobody names
+  one before or after it, and nobody explains what it did wrong.
+- HOLD FAST is the exception: its story is getting there while lights still burn, so its
+  last ship may be another one each run.
+
+HOLD FAST, the lights of Viviston:
+
+> By the way it would actually be cool to, instead of having the sort of row of lights, have it be the actual picture, have a number, and then show them going out one by one. Every day it becomes a slightly different picture for the lights.
+
+What makes a small boss, from two games about raccoons who rob a store at night:
+
+> The mini bosses: you're kind of struggling because it's hard to find what a good mini boss for a raccoon robbing a convenient 24-hour store would be. which is why I love the 12-foot skeleton. That's actually just funny.
+
+- Do not invent one. Ask what really stands in such a place and is already strange, funny
+  or frightening there.
+- What somebody in the story wants must be something one does in the game, or it goes out.
+
+### 5.136 Does the deck matter? And what a model's praise is worth (2026-12-24)
+
+On Put It Down, after a fresh test player had called it "very good, funny and unlike any
+deckbuilder I know":
+
+> Using Claude as a reviewer, I have mixed thoughts about it. Put it down. Maybe I just don't get it. I like the concept. I found playing it to be frustrating. What's the strategy? There are cards but they're just slightly better ways of moving your guys up and down and I don't know.
+
+- Every report of a test player said "good" or better and wanted another run. A verdict that
+  is always the same tells nothing: it is neither asked for nor quoted any more. What a
+  player DID counts: turns in which nothing could be done to a foe, moves taken back, turns
+  ended with cards that could have been played (`yard read-runs`).
+- One number for every game: the starting deck alone, picks at random, and the deck a strong
+  player builds, on the same starts. Where they lie close together the cards do not matter.
+- A card does what the player's hand cannot do by itself. When a turn begins there is
+  somebody to do it to.
+
+### 5.137 The held attack is an arrow (2026-12-24)
+
+> I actively don't like the last train, where the card is kind of jerking around and by the enemy. It could be like a targeting arrow pointing to the enemy but sort of moving the card around. I see why that decision was made but I just do not like it. It feels very jerky.
+
+- A card that needs a target stays raised in the hand, and one arrow, drawn in the hand of
+  the game, runs from it to the pointer and takes hold on the foe. A card without a target
+  may follow the pointer. Nothing leaps by itself under a player's hand.
+
+### 5.138 The same corner in every game: deck, map, wiki, menu (2026-12-24)
+
+> Every game should have a wiki button and help so figure out a good consistent interface for that: every game wiki. The wikis are kind of weak. I like search features. But it should be organized so you can I don't know what the best way to do that is. Probably next to the menu, just have a wiki button. The wiki does need sections, like a how-to-play, card lists, event lists, that sort of thing. If it provides gameplay hints I think that's actually good.
+>
+> Similar logic with a wiki button. You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map.
+
+- On every page of a run the same four signs at the same place in the same order. Each opens
+  over the page, changes nothing, and goes away with the same press.
+- One frame for the wikis of all games: search, the same sections, every term a link. Hints
+  are welcome (this takes back "no strategy", 5.103); they point at a door and do not walk
+  through it ("I don't want to destroy the magic").
+
+### 5.139 Last Train: engines, Heat, and a Highball for every train (2026-12-24)
+
+> having played through Last Train and seen just the raw power of getting your automation setup going I do think it's going to be a bit hard to balance. maybe it's just a game where the point is you set up some crazy engine and just surge your way to victory, which is fine. But I feel like the drawing cards for every Cinder becomes very, very powerful. [...] ideally what I want is: for every available engine sometimes you want to highball when you have a deck that isn't really set up for it (because it's worth it to get your carriages back). [...] I want to have sort of multiple paths to automation victory, maybe like cards again, cards, and artifacts that let you splash. [...] I felt I saw a lot of cards that consumed heat or used heat and I did not see very much that generated heat.
+
+- Counted: 10 cards made Heat and 20 used it, and a rule hid the makers from every deck that
+  had nothing to spend it on. In every game: what makes a thing is offered before and more
+  often than what uses it, and also where nobody uses it yet.
+- For each engine a few cards and one artifact that are good alone and better with it, so
+  that one can splash.
+
+### 5.140 The front page (2026-12-24)
+
+> I would like you to go ahead and put the new versions and battleship onto discordwell.com They should be smaller near the end because I haven't had as much chance to play them. [...] I think that you should sort of figure out which games are really good, which ones are the most polished, and those should sort of be at the top and then a bit of a long tail
+
+- The order stands in `frontend/src/shelf/order.ts`: large the best finished, small the
+  newest, one that is in no list last.

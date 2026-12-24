@@ -16,10 +16,12 @@ type Row = { readonly [uid: string]: { readonly weeps: ActionId; readonly up: nu
 
 const RARITIES = ["starter", "common", "uncommon", "rare"];
 
+/** How good a card of yours is by its look: the rarer, then the better made. */
+export const worth = (es: EncSim, uid: CardUid): number => 2 * RARITIES.indexOf(defOf(es.game, es.run, uid).rarity) + ((es.run.deck[uid]?.tier ?? 0) > 0 ? 1 : 0);
+
 /** Your deck, the dearest first; of two at one price the rarer, then the better made. */
 function best(es: EncSim): CardUid[] {
-  const worth = (uid: CardUid): number => 2 * RARITIES.indexOf(defOf(es.game, es.run, uid).rarity) + ((es.run.deck[uid]?.tier ?? 0) > 0 ? 1 : 0);
-  return dearestFirst(es, [...es.enc.piles.window, ...es.enc.piles.unseen].sort((a, b) => worth(b) - worth(a) || a - b));
+  return dearestFirst(es, [...es.enc.piles.window, ...es.enc.piles.unseen].sort((a, b) => worth(es, b) - worth(es, a) || a - b));
 }
 
 export const wakeRule: RoomRule = {
