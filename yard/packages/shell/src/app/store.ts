@@ -327,7 +327,7 @@ export class Store<G extends GameShape> {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
-      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits }),
+      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits, strikes: handMoves?.strikes ?? HAND_MOVES.strikes }),
       ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
       ...(stamps === undefined ? {} : { stamps }),
     });

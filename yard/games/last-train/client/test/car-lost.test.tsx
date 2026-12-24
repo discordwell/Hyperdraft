@@ -347,8 +347,8 @@ describe("a foe's word to the train", () => {
     }));
     expect([...drawn.values()].filter((d) => d.glyph === "act")).toEqual([]);
     expect([drawn.get("kick"), drawn.get("call")]).toEqual([{ glyph: "kick", n: null }, { glyph: "arrive", n: null }]);
-    // Those three deal the same thing: a hit, for each of something or for what the carriages dealt.
-    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack" && w !== "copies").map(([, d]) => d.glyph);
+    // Those four deal the same thing: a hit, for each of something or for what the carriages dealt.
+    const apart = [...drawn].filter(([w]) => !["bill", "pack", "copies", "serve"].includes(w)).map(([, d]) => d.glyph);
     expect(new Set(apart).size).toBe(apart.length);
   });
 });

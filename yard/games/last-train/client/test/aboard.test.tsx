@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyView, GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -12,29 +13,31 @@ import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { aspectOf } from "../art.tsx";
 import client from "../index.tsx";
+import { BAR_H, INTENT } from "../layout.tsx";
 import { sceneOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { FIG, pageObs } from "../shape.tsx";
+import { ART, FIG, pageObs } from "../shape.tsx";
 import { carsNumbered, enemyPlate } from "../table.tsx";
 import { attr, boxOf, redraw, tagsWith } from "./page-at.tsx";
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 
-/** A fight with a Buckshot on carriage 1 and a Steam Hammer in the hand, his bill on both, and these riders. */
-function fought(riders: readonly string[], billed: boolean, taken = false): Store<Shape> {
-  const s = between({ cards: ["buckshot", "steam_hammer"] });
+/** A fight with a Buckshot on carriage 1 and a Steam Hammer in the hand, or other `cards`, his bill on both, and these riders; the Devil is about to fall from his horse. */
+function fought(riders: readonly string[], billed: boolean, taken = false, fight: "a1_rustlers" | "a3_devil" = "a1_rustlers", cards: readonly ["buckshot" | "steam_hammer", "steam_hammer" | "headbutt"] = ["buckshot", "steam_hammer"]): Store<Shape> {
+  const s = between({ cards });
   const uid = (key: string): number => Number(Object.entries(s.run.deck).find(([, c]) => String(c!.card) === key)![0]);
-  const [buckshot, hammer] = [uid("buckshot"), uid("steam_hammer")];
+  const [laid, held] = [uid(cards[0]), uid(cards[1])];
   const train = runTrain(s);
-  s.run.mech = { ...s.run.mech, [TRAIN]: { ...train, ...(taken ? { backCar: "taken" as const } : {}), riders: riders as never, road: { ...train.road, bills: billed ? [buckshot, hammer] : [] } } };
-  const inner: GameState = edit(inFight(s, "a1_rustlers"), (es, t) => {
+  s.run.mech = { ...s.run.mech, [TRAIN]: { ...train, ...(taken ? { backCar: "taken" as const } : {}), riders: riders as never, road: { ...train.road, bills: billed ? [laid, held] : [] } } };
+  const inner: GameState = edit(inFight(s, fight), (es, t) => {
     const { piles } = es.enc;
-    piles.hand = [{ uid: hammer as never, paired: false }];
+    piles.hand = [{ uid: held as never, paired: false }];
     piles.unseen = [];
     piles.window = [];
-    piles.exhausted = [buckshot as never];
-    t.cars = { [at(1)]: buckshot };
-    t.order = [buckshot];
+    piles.exhausted = [laid as never];
+    t.cars = { [at(1)]: laid };
+    t.order = [laid];
+    if (fight === "a3_devil") es.enc.enemies[0]!.hp = 3;
   }, game);
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -73,6 +76,18 @@ describe("the train as it fights", () => {
       const at = new Set(said.map((t) => JSON.stringify(boxOf(t))));
       expect(at.size, form).toBe(3);
     }
+  });
+
+  // Regression (played, 2026-12-24): the Devil on a Steam Hammer's carriage wore his hourglass half under the bar.
+  it("keeps the hourglass of one who came aboard this turn clear of the bar, on the tallest carriage", () => {
+    const store = fought([], false, false, "a3_devil", ["steam_hammer", "headbutt"]);
+    const play = store.getSnapshot().legal.find((l) => String(l.key).startsWith("play:"))!;
+    store.press(play.key as ActionKey);
+    store.settleNow();
+    const { markup, model, box } = redraw(store, SIZES[0][1], "desk");
+    expect(sceneOf(model as Model, box, aspectOf)!.figures.filter((f) => f.rides === FIG.car(1)).map((f) => f.art)).toEqual([ART.foe("devil_aboard")]);
+    const [foot] = [...markup.matchAll(/<div style="([^"]*)"><span[^>]*data-later=""/g)].map((x) => Number(/top:([\d.]+)px/.exec(x[1]!)![1]));
+    expect(foot! - INTENT.h - 22).toBeGreaterThanOrEqual(BAR_H);
   });
 
   it("shows each foe's move after the next one while the Lookout rides with her, and only then", () => {

@@ -1,11 +1,12 @@
 // The foes and fights of Act 3, Over the Moon: every foe's numbers written out for each difficulty (Regular's are 15% less
 // health and 15% less on each hit, the boss has a share of its own), so a number that drifts in content/foes/act3.ts fails here by name; how the fights with
 // several foes open; that what a foe shows, number and carriage, is what it then does, on a train that is whole, short,
-// burning or not there; the Devil's two halves; and, for each fight, the question it asks: a line of play that answers it
+// burning or not there; the Devil's two halves, and his three ways to fight; and, for each fight, the question it asks: a line of play that answers it
 // and one that does not, over the same shuffles.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossCase, newRun, profileAfterRun, seed } from "../../../../packages/core/src/index.ts";
 import { ACT3_FIGHTS } from "../../content/fights/act3.ts";
 import { ACT3_FOES } from "../../content/foes/act3.ts";
 import { game } from "../../content/index.ts";
@@ -44,6 +45,8 @@ describe("Act 3's foes", () => {
     her_hook: { at: "alongside", hard: ["70", "hook:rear", "hit 8, +1"], regular: ["60", "hook:rear", "hit 7, +1"] },
     devil: { at: "alongside", hard: ["440", "hit 42, +3", "drag 1", "pull, hit 44, +3", "block 20"], regular: ["330", "hit 29, +3", "drag 1", "pull, hit 31, +3", "block 20"] },
     devil_aboard: { at: "aboard", hard: ["670", "hit 34, +4", "again", "block 20", "kick 32, hit 19x2, +4", "drag 1", "kick 32, hit 33, +4"], regular: ["503", "hit 24, +4", "again", "block 20", "kick 22, hit 13x2, +4", "drag 1", "kick 22, hit 23, +4"] },
+    devil_table: { at: "alongside", hard: ["1000", "serve 16, +3", "car:beside 40, +3", "hit 30, +3"], regular: ["750", "serve 11, +3", "car:beside 28, +3", "hit 21, +3"] },
+    devil_moon: { at: "alongside", hard: ["1600", "car:rear 22, +3", "hit 40, +3", "hit 54, +3"], regular: ["1200", "car:rear 15, +3", "hit 28, +3", "hit 38, +3"] },
   });
 
   it("starts foes of a kind a move apart, but the Coyotes, the Hounds, the Night Riders and the Sawyers move together", () => {
@@ -125,6 +128,11 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_veil", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_devil", 0, 1, same("42; 1 Drag")],
       ["a3_devil", 0, 2, { whole: "takes 1, 47", short: "takes 2, 47", burning: "takes 2, 47", none: "47" }],
+      // One place is beside him by then.
+      ["a3_devil_table", 0, 1, same("16")],
+      ["a3_devil_table", 0, 2, { whole: "43 on 1", short: "43", burning: "43", none: "43" }],
+      ["a3_devil_moon", 0, 1, { whole: "22 on 5", short: "22 on 2", burning: "22 on 4", none: "22" }],
+      ["a3_devil_moon", 0, 2, same("43")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
@@ -253,7 +261,36 @@ const ASKS: readonly Asks[] = [
     answers: { ...WHOLE, lever: pulls((t) => t % 2 === 0) },
     not: { lays: ["coal_shovel@1", "steam_hammer@2"], plays: HITS, lever: pulls((t) => t % 2 === 0) },
   },
+  {
+    fight: "a3_devil_table", asks: "Only the carriages beside his table hit him, and his dinner hits for each: how near do you want to be this turn?", deck: GUNS, tier: 1,
+    answers: { ...WHOLE, lever: pulls((t) => t % 3 !== 1) },
+    not: { ...WHOLE, lever: pulls((t) => t % 3 === 1) },
+  },
+  {
+    fight: "a3_devil_moon", asks: "Hits count twice at full moon and nothing in the dark, and what you keep is yours next turn: have you a Highball for the full moon?", deck: GUNS, tier: 1,
+    answers: { ...WHOLE, lever: pulls((t) => t % 3 === 0) },
+    not: { ...WHOLE, lever: pulls((t) => t % 3 === 1) },
+  },
 ];
+
+describe("the Devil's three ways to fight", () => {
+  it("wait at the end of Act 3 each for some, and never the same twice running", () => {
+    const waited: string[] = [];
+    let profile = NEW_PROFILE;
+    for (let i = 0; i < 24; i++) {
+      const s = newRun(game, { seed: seed(i), difficulty: "regular", profile });
+      const run = { ...s.run, act: 3 as const };
+      waited.push(bossCase(game, run));
+      profile = profileAfterRun(profile, { ...s, run });
+    }
+    expect([...new Set(waited)].sort()).toEqual(["a3_devil", "a3_devil_moon", "a3_devil_table"]);
+    expect(waited.filter((k, i) => k === waited[i - 1])).toEqual([]);
+  });
+
+  it("are told on the map each by its own name", () => {
+    expect((["a3_devil", "a3_devil_table", "a3_devil_moon"] as const).map((k) => game.content.cases[fight(k)]!.name)).toEqual(["The Devil Himself", "The Devil on the Midnight Special", "The Devil in the Moon"]);
+  });
+});
 
 describe("what each fight of Act 3 asks", () => {
   it("asks something in every fight", () => expect([...new Set(ASKS.map((a) => a.fight))].sort()).toEqual([...ACT3].sort()));

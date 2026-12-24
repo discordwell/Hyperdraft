@@ -109,6 +109,30 @@ describe("a fall the game's own drawing does something for", () => {
   });
 });
 
+// Regression (films of Last Train, 2026-12-24): a boss goes by a move of his own, which waited for its own cue, so he stood
+// whole again for a third of a second under the number that had felled him.
+describe("a fall by a move of its own", () => {
+  const cues: CueTable<FxShape> = {
+    ...fixtureCues,
+    beats: (cue, at) => fixtureCues.beats(cue, at).flatMap((b): readonly Beat[] => (b.beat === "defeat" ? [{ ...b, by: { pose: "hit", ms: 900 } }, { ...b, who: "e2", by: { pose: "hit", ms: 900 } }] : [b])),
+  };
+
+  it("begins with its blow, and whoever was his goes from that moment too", () => {
+    const m = mount(FOES, { cues });
+    m.play([...act(strikes(["e1"]), ...blow("e1"), falls("e1")), { e: "hp", who: "e2", hp: 0 }, { e: "mark", who: "hero", glyph: "x", n: 1 }]);
+    m.settle();
+    const at = (e: FxEvent["e"]) => m.cues.findLast((c) => c.d.cue.t === "event" && c.d.cue.event.e === e)!.t;
+    const begins = at("hurt") + PAUSE + KILL_GAP;
+    for (const who of ["e1", "e2"]) {
+      const r = m.driver.director.rigs.get(who)!;
+      expect([who, r.acts.find((a) => a.name === "hit")?.t0, r.leaveAt]).toEqual([who, begins, begins + 900]);
+    }
+    // What is seen next waits for them; what is only told does not, so nobody who has gone is on the page's board.
+    expect(at("mark")).toBeCloseTo(begins + 900, 5);
+    expect(at("hp")).toBeLessThan(begins + 400);
+  });
+});
+
 describe("the sound of such a fall", () => {
   const audio = { sounds: {}, beds: {}, bed: () => null } as unknown as GameAudio<FxShape>;
   const heard = (table: Partial<GameAudio<FxShape>>, cues: readonly Delivered<FxEvent>[]) => cues.map((d) => soundsOf<FxShape>({ ...audio, ...table }, d).map((a) => [a.sound, Math.round(a.after ?? 0)]));

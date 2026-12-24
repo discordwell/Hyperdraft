@@ -1,0 +1,262 @@
+// The Devil in the moon (content/foes/act3.ts `devil_moon`, mechanics/train/foe-words/moon.ts): dark, half, full, a turn
+// each, and what hits him counts nothing, once and twice; what she does not use, energy and cards, she keeps. Every end of a
+// turn here is held to what the page said before it (helpers/ahead.ts), at the notch it is made at.
+
+import { describe, expect, it } from "vitest";
+import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
+import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, step } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { CINDER, card, fight, fitting } from "../../content/keys.ts";
+import type { CardKey, FittingKey } from "../../content/keys.ts";
+import { asNow, foeTraitsSay } from "../../mechanics/train/foe-words/table.ts";
+import { ctxOf, trainIn as trainOf } from "../../mechanics/train/port.ts";
+import type { FoeData } from "../../mechanics/types.ts";
+import { at } from "../../mechanics/types.ts";
+import { fightStart } from "../../players/record.ts";
+import { encOf, endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
+import { act, edit, trainIn } from "../helpers/train-fixture.ts";
+
+const HIGHBALL = ":hb";
+const WIDE = ":wo";
+/** His three hits on Hard, and the Strength each move brings him. */
+const [BITE, SHADOW, HIGH, GROWS] = [22, 40, 54, 3];
+/** What a Headbutt deals played and coupled, and a carriage as it burns up. */
+const [BUTT, CAR] = [6, 2];
+
+type Set = { readonly hand?: readonly CardKey[]; readonly difficulty?: Difficulty; readonly foeHp?: number; readonly fittings?: readonly FittingKey[]; readonly energy?: number; readonly turns?: number };
+
+/**
+ * His fight as turn 1 opens, or that many turns ended with nothing done in them later: those carriages coupled from the
+ * front, that hand and that energy, and Braces to draw.
+ */
+function night(cars: readonly CardKey[], { hand = [], difficulty = "hard", foeHp, fittings = [], energy = 3, turns = 0 }: Set = {}): GameState {
+  const deck = [...hand, ...cars, ...Array.from({ length: 40 }, () => "brace" as const)];
+  let s = fightStart(game, { caseId: fight("a3_devil_moon"), deck: deck.map((c) => ({ card: card(c), tier: 0 })), relics: fittings.map((f) => fitting(f)), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty });
+  for (let t = 0; t < turns; t++) s = act(edit(s, (es) => void (es.enc.piles.hand = []), game), "endTurn:", game).state;
+  return edit(s, (es, t) => {
+    const all = Object.values(es.run.deck).map((c) => c.uid);
+    const [held, on, rest] = [all.slice(0, hand.length), all.slice(hand.length, hand.length + cars.length), all.slice(hand.length + cars.length)];
+    Object.assign(es.enc.piles, { hand: held.map((uid) => ({ uid, paired: false })), exhausted: [...on], discard: [], unseen: [], window: rest });
+    t.cars = Object.fromEntries(on.map((uid, i) => [at(i + 1), uid]));
+    t.order = [...on];
+    if (foeHp !== undefined) es.enc.enemies[0]!.hp = foeHp;
+    es.enc.player.energy = energy;
+  }, game);
+}
+
+const end = (s: GameState, payload = "") => {
+  const { said, state } = endsAsSaid(game, s, payload);
+  return { act: said.acts[0], said, state };
+};
+/** The fight after so many turns only ended. */
+const later = (s: GameState, turns: number): GameState => (turns === 0 ? s : later(end(s).state, turns - 1));
+const him = (s: GameState) => encOf(s)!.enemies[0]!;
+const hits = (t: ReturnType<typeof end>): number[] => t.act?.hits.map((h) => h.amount) ?? [];
+/** What he has of his own as the page shows it now. */
+const own = (s: GameState): FoeData => {
+  const es = encSim({ state: cloneState(s), log: createLog(false), game });
+  return asNow(ctxOf(es, trainOf(es)!), "devil_moon", him(s).uid as number)!;
+};
+/** What a hit on him counts by, as his sign says it. */
+const light = (s: GameState): number | undefined => own(s).moon?.now;
+const signSays = (s: GameState): readonly string[] => foeTraitsSay(own(s), String);
+const energy = (s: GameState): number => encOf(s)!.player.energy;
+const held = (s: GameState): readonly number[] => encOf(s)!.piles.hand.map((h) => h.uid as number);
+const plays = (s: GameState, k: string): string => legalActions(game, s).find((l) => l.key.startsWith("play:") && s.run.deck[Number(l.key.split(":")[1]) as never]?.card === k)!.key;
+/** What playing the first such card in her hand deals him. */
+const deals = (s: GameState, k: CardKey): number => him(s).hp - him(playsAsSaid(game, s, plays(s, k))).hp;
+/** Turn 1, 2 or 3 of his: a dark one, a half and a full. */
+const under = (turns: number, cars: readonly CardKey[], set: Set = {}): GameState => night(cars, { ...set, turns });
+
+describe("the moon's light", () => {
+  it("is dark, half and full, a turn each, and round again, and his plate says which", () => {
+    let s = night([]);
+    const all: (number | undefined)[] = [];
+    for (let i = 0; i < 7; i++) {
+      all.push(light(s));
+      s = end(s).state;
+    }
+    expect(all).toEqual([0, 1, 2, 0, 1, 2, 0]);
+  });
+
+  it("counts a played card nothing, once and twice, and says so before it is played", () => {
+    expect([0, 1, 2].map((t) => deals(under(t, [], { hand: ["headbutt"] }), "headbutt"))).toEqual([0, BUTT, 2 * BUTT]);
+  });
+
+  it("counts the train's Highball by the light of its turn, and its opening pass by the next one, at every notch of the lever", () => {
+    // Turn by turn: what the lever's pass deals under this light, and what the pass that opens the next turn deals under that.
+    const rows = [0, 1, 2].map((t) => ["", HIGHBALL].map((lever) => {
+      // The last is for his bite.
+      const s = under(t, ["headbutt", "headbutt", "headbutt", "brace"]);
+      const x = end(s, lever);
+      return him(s).hp - him(x.state).hp;
+    }));
+    const pass = 3 * CAR;
+    expect(rows).toEqual([[pass, pass], [2 * pass, pass + 2 * pass], [0, 2 * pass]]);
+  });
+
+  it("Wide open under the half moon hits once now and double as the next turn opens, and is gone after it", () => {
+    const s = under(1, ["headbutt", "headbutt"]);
+    const wide = end(s, WIDE);
+    // One alight activates twice in a pass.
+    expect(him(s).hp - him(wide.state).hp).toBe(2 * 2 * CAR + 2 * 2 * 2 * CAR);
+    const before = him(wide.state).hp;
+    const up = end(wide.state);
+    const burnUps = up.said.fire?.gone.length ?? 0;
+    expect(trainIn(up.state, game).order).toEqual([]);
+    expect(before - him(up.state).hp).toBeGreaterThan(0);
+    expect(burnUps).toBe(2);
+  });
+
+  it("counts what is not a card or a carriage too: a fitting's hit", () => {
+    const scuttle = (t: number): number => {
+      const s = under(t, [], { fittings: ["coal_scuttle"], energy: 3 });
+      return him(s).hp - him(end(s).state).hp;
+    };
+    const one = scuttle(1);
+    expect(one).toBeGreaterThan(0);
+    expect([scuttle(0), scuttle(2)]).toEqual([0, 2 * one]);
+  });
+
+  it("comes before Flagged, which sticks in the dark, and so does Rattled", () => {
+    const open = night([], { hand: ["semaphore", "rattle_the_rails", "headbutt"] });
+    const s = playsAsSaid(game, open, plays(open, "semaphore"));
+    expect(him(s).statuses.exposed).toBe(2);
+    const shook = playsAsSaid(game, s, plays(s, "rattle_the_rails"));
+    expect([him(shook).statuses.shaken, him(shook).hp, deals(shook, "headbutt")]).toEqual([1, 1600, 0]);
+    // Rattled, his bite is a quarter lower.
+    expect(hits(end(shook))).toEqual([Math.floor(BITE * 0.75)]);
+    const full = edit(under(2, [], { hand: ["headbutt"] }), (es) => void (es.enc.enemies[0]!.statuses["exposed" as never] = 1 as never), game);
+    expect(deals(full, "headbutt")).toBe(Math.floor(2 * BUTT * 1.5));
+  });
+
+  it("in the dark nothing has dealt damage: he can't be felled, however little he has left", () => {
+    const s = night(["headbutt", "brace"], { hand: ["headbutt"], foeHp: 1 });
+    const t = playsAsSaid(game, s, plays(s, "headbutt"));
+    expect([him(t).hp, end(t, HIGHBALL).said.cars.filter((c) => c.when === "highball").flatMap((c) => c.deals.map((d) => d.n))]).toEqual([1, []]);
+    // The turn after it opens at half moon, and there he falls before his second move.
+    expect(encOf(end(t).state)).toBeNull();
+  });
+});
+
+describe("a carriage moved, destroyed, or doing its card's Play line is under the same light", () => {
+  /** An act of hers in the turn. */
+  const does = (s: GameState, payload: string): GameState => {
+    const r = step(game, s, legalAction(game, s, `mech:train:${payload}`)!.action);
+    if (!r.ok) throw new Error(`the train refuses ${payload}`);
+    return r.state;
+  };
+  const uidOn = (s: GameState, place: number): number => trainIn(s, game).cars[at(place)]!;
+  /** What the Play lines of an end came to. */
+  const lines = (t: ReturnType<typeof end>): number[] => t.said.cars.flatMap((c) => (c.line === true ? [c.deals.reduce((n, d) => n + d.n, 0)] : []));
+
+  it("a card laid that does its Play line too deals by the light of the turn she lays it in", () => {
+    const laid = (turns: number): readonly number[] => {
+      const s = under(turns, [], { hand: ["milk_it", "headbutt"] });
+      const milk = playsAsSaid(game, s, plays(s, "milk_it"));
+      return lines(end(does(milk, `lay:${held(milk).find((uid) => milk.run.deck[uid as never]!.card === card("headbutt"))}@1`)));
+    };
+    expect([0, 1, 2].map(laid)).toEqual([[0], [BUTT], [2 * BUTT]]);
+  });
+
+  it("the back carriage he bites off in the dark does its Play line for nothing against him, and its Block counts", () => {
+    const s = night(["go_down_swinging", "headbutt"]);
+    expect(lines(end(s))).toEqual([0]);
+    const swings = (turns: number): number => deals(under(turns, ["headbutt"], { hand: ["go_down_swinging"] }), "go_down_swinging");
+    expect([0, 1, 2].map(swings)).toEqual([0, 2 * BUTT, 4 * BUTT]);
+  });
+
+  it("moved off the back of the train, another is the one he bites", () => {
+    const s = night(["moove_over", "headbutt", "brace"]);
+    const bitten = (x: GameState): readonly number[] => end(x).act!.hits.flatMap((h) => h.cars.map((c) => c.card));
+    const [second, third] = [uidOn(s, 2), uidOn(s, 3)];
+    expect([bitten(s), bitten(does(s, `move:${third}@1`)), bitten(does(s, `move:${second}@4`))]).toEqual([[third], [uidOn(s, 1)], [second]]);
+  });
+});
+
+describe("what she does not use, she keeps", () => {
+  it("adds the energy left after the lever to the next turn's, with no cap", () => {
+    const s = night(["headbutt"]);
+    expect(energy(s)).toBe(3);
+    expect([energy(end(s).state), energy(end(s, HIGHBALL).state)]).toEqual([6, 5]);
+    expect([1, 2, 3, 4].map((n) => energy(later(night([]), n)))).toEqual([6, 9, 12, 15]);
+  });
+
+  it("keeps the hand, and draws on top of it up to ten", () => {
+    const s = night([], { hand: ["headbutt", "headbutt"] });
+    const two = end(s).state;
+    expect([held(two).length, held(two).slice(0, 2)]).toEqual([7, held(s)]);
+    const three = end(two).state;
+    expect([held(three).length, encOf(three)!.piles.discard.length]).toEqual([10, 0]);
+    expect(held(end(three).state)).toEqual(held(three));
+  });
+
+  it("burns her with the Cinders in her hand as every fight does", () => {
+    const s = edit(night([]), (es) => void es.enc.piles.hand.push({ uid: createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), paired: false }), game);
+    expect(s.run.hp - end(s).state.run.hp).toBeGreaterThan(night([]).run.hp - end(night([])).state.run.hp);
+  });
+
+  it("leaves Coal Scuttle what it counts: the energy hits, and is kept all the same", () => {
+    const s = under(1, [], { fittings: ["coal_scuttle"], energy: 2 });
+    expect(energy(end(s).state)).toBe(5);
+  });
+
+  it("ends with him: the next fight keeps nothing", () => {
+    const s = under(1, ["headbutt"], { foeHp: 1 });
+    expect(end(s, HIGHBALL).said.won).toBe(true);
+  });
+});
+
+describe("his three moves", () => {
+  it("each hits harder than the last, and he grows by 3 Strength and 1 more for each 6 he has", () => {
+    let s = night([]);
+    const all: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const t = end(s);
+      all.push(hits(t)[0]!);
+      s = t.state;
+    }
+    expect(all).toEqual([BITE, SHADOW + GROWS, HIGH + 2 * GROWS, BITE + 10, SHADOW + 14, HIGH + 19]);
+  });
+
+  it("the bite in the dark is the back carriage's, one coupled this turn too, and Daisy's where there is none", () => {
+    const struck = (t: ReturnType<typeof end>): readonly (number | undefined)[] => t.act!.hits.map((h) => h.cars[0]?.flatcar);
+    const s = night(["brace", "brace"], { hand: ["brace"] });
+    expect([struck(end(s)), struck(end(s, `${held(s)[0]}@3`)), struck(end(night(["brace"]))), struck(end(night([])))]).toEqual([[2], [3], [1], [undefined]]);
+    expect(end(night([])).act!.hits[0]!.reached).toBe(BITE);
+  });
+
+  it("begins lower on Regular", () => {
+    const s = night([], { difficulty: "regular" });
+    expect([him(s).hp, hits(end(s)), hits(end(end(s).state))]).toEqual([1200, [15], [28 + GROWS]]);
+  });
+
+  it("ends with the blow that fells him: he does not move after it, and nothing of him comes back", () => {
+    const t = end(under(2, ["headbutt"], { foeHp: 2 * CAR }), HIGHBALL);
+    expect([t.said.won, t.act, encOf(t.state)]).toEqual([true, undefined, null]);
+  });
+});
+
+describe("a fight of any length has to do with it", () => {
+  // 2026-12-24: what is a boss's own is seen by turn 2, and a train that ends him in three turns has had to do with it once.
+  it("a train that could fell him on turn 1 can't, and one that fells him by turn 3 has kept its energy over the dark", () => {
+    const s = night(["headbutt", "headbutt", "brace"], { hand: ["headbutt"], foeHp: 14 });
+    const first = end(playsAsSaid(game, s, plays(s, "headbutt")), HIGHBALL);
+    // What the next turn opens with counts once, under the half moon.
+    expect([him(first.state).hp, hits(first)]).toEqual([14 - 2 * CAR, [BITE]]);
+    const slow = end(night([])).state;
+    expect([light(slow), energy(slow)]).toEqual([1, 6]);
+  });
+});
+
+describe("what his sign says", () => {
+  it("is the moon as it stands and the one that comes, and what she keeps", () => {
+    const s = night([]);
+    expect([0, 1, 2].map((n) => signSays(later(s, n)).join("\n").split("\n")[0])).toEqual([
+      "The moon is dark: nothing can hurt him this turn. Next turn it is half full.",
+      "Half moon: he takes your damage as it is. Next turn it is full, and he takes double.",
+      "Full moon: he takes double damage. Next turn it is dark, and nothing can hurt him.",
+    ]);
+    expect(signSays(s).join("\n")).toContain("You keep the energy and the cards you don't use for your next turn.");
+  });
+});

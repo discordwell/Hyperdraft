@@ -15,7 +15,7 @@ import { levelOf } from "./level.ts";
 import { actsOn, isBack, isPile, playedIn, sentFrom } from "./played.ts";
 import type { TimingCtx } from "./timing.ts";
 import { HOME_MS, MOVE_MS, PRESS_LEAD_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
-import { KILL_GAP, blowPause, defeatMs } from "./weight.ts";
+import { KILL_GAP, blowPause } from "./weight.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
 export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G>; readonly blows?: Readonly<Record<string, readonly BlowAhead[]>>; readonly plays?: CardPlayed; readonly falls?: readonly FallAhead<EventOf<G>>[]; readonly fell?: true };
@@ -242,6 +242,7 @@ function besideOf(beats: readonly Beat[]): number | null {
 }
 
 type SceneryBeat = Extract<Beat, { readonly beat: "scenery" }>;
+type FallBeat = Extract<Beat, { readonly beat: "defeat" }>;
 
 /**
  * Lays a fall with the blow it is from, or answers null for one that keeps its own moment. The engine says the blow, the
@@ -249,25 +250,29 @@ type SceneryBeat = Extract<Beat, { readonly beat: "scenery" }>;
  * second before it fell (the polish of every game, 2026-12-23). The fall's beat goes on the blow's cue, where the stage
  * makes the blow a killing one's and has the figure fall as its pause ends; the fall's own cue keeps its time and changes
  * the page as it did, so a plate stands while its bar runs out. What the game's own drawing does for the fall
- * (`scenery` that holds nothing) goes with it.
+ * (`scenery` that holds nothing) goes with it. One who goes by a move of his own begins it then, and with him whoever the
+ * game has go in the same cue.
  */
 function withItsBlow<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, beats: readonly Beat[], d: LayoutDeps<G>): MutLaid<G> | null {
   const beside = beats.filter((b): b is SceneryBeat => b.beat === "scenery" && (b.ms ?? 0) === 0);
-  const [fall, ...more] = beats.filter((b) => b.beat !== "sound" && !(beside as readonly Beat[]).includes(b));
-  if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || fall.by !== undefined || more.length > 0 || d.timing.level === "off") return null;
+  const falls = beats.filter((b) => b.beat !== "sound" && !(beside as readonly Beat[]).includes(b));
+  if (d.timing.level === "off" || !falls.every((b): b is FallBeat => b.beat === "defeat" && b.how === "fall" && b.late !== true && b.by?.behind !== true)) return null;
+  const [fall, ...his] = falls;
+  if (fall === undefined || (his.length > 0 && fall.by === undefined)) return null;
   const from = s.struck.get(fall.who);
   if (from === undefined) return null;
   // Only on a stage that runs a fall by its blow, which is then as much longer.
   const going = d.timing.going?.(fall.who, fall.how, from.after - KILL_GAP) ?? 0;
   if (going <= (d.timing.going?.(fall.who, fall.how, null) ?? 0)) return null;
-  const { by, after } = from, dur = defeatMs(fall.how, fall.weight);
+  const { by, after } = from, dur = cueTiming(falls, d.timing).gap;
   // A scenery's `after` is the page's own clock, the fall's is the replay's.
-  by.beats = [...by.beats, { ...fall, after }, ...beside.map((b) => ({ ...b, after: (b.after ?? 0) + after * (d.timing.factor ?? 1) }))];
+  by.beats = [...by.beats, ...falls.map((b) => ({ ...b, after })), ...beside.map((b) => ({ ...b, after: (b.after ?? 0) + after * (d.timing.factor ?? 1) }))];
   by.falls = [...(by.falls ?? []), { cue, beats, after, dur }];
   s.struck.delete(fall.who);
   s.falls = Math.max(s.falls, by.at + after + dur);
-  s.busy = Math.max(s.busy, s.falls);
-  s.gone = Math.max(s.gone, by.at + going + STILL_MS);
+  // One who goes by a move of his own holds up what is seen after him, and not what is only told: what was his leaves the board with him.
+  if (fall.by === undefined) s.busy = Math.max(s.busy, s.falls);
+  s.gone = Math.max(s.gone, (fall.by === undefined ? by.at + going : s.falls) + STILL_MS);
   const laid: MutLaid<G> = { cue, beats: [], at: s.t, dur: 0, seq: s.cues.length, view: s.view, fell: true };
   s.anchor = s.t;
   s.cues.push(laid);
@@ -335,7 +340,7 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
   }
   if (replay.after !== undefined) s.t = s.busy = replay.after;
   layLog(replay.shown, [], s, d);
-  const total = Math.max(s.t, s.busy, s.home) * f;
+  const total = Math.max(s.t, s.busy, s.falls, s.home) * f;
   const sped = (blows: Readonly<Record<string, readonly BlowAhead[]>>) => Object.fromEntries(Object.entries(blows).map(([who, on]) => [who, on.map((b) => ({ ...b, at: b.at * f, dur: b.dur * f, pause: b.pause * f }))]));
   return { cues: s.cues.map(({ blows, plays, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }), ...(plays === undefined ? {} : { plays: { ...plays, there: plays.there * f, acts: plays.acts && { ...plays.acts, at: plays.acts.at * f }, leaves: plays.leaves * f } }) })), total };
 }

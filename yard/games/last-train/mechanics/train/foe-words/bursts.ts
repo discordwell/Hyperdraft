@@ -23,12 +23,6 @@ export const burstsNow = (own: Bursts, notes: Readonly<Record<string, number>>, 
 /** The foe that has burst in this fight, by its notes, or null. */
 export const burstIn = (foes: readonly number[], notes: Readonly<Record<string, number>>): number | null => foes.find((foe) => (notes[NOTE.burst(foe)] ?? 0) > 0) ?? null;
 
-/** What a foe has of its own, with the numbers that change in a fight as they are now. */
-export function asNow(ctx: TrainCtx, kind: string, foe: number): FoeData | null {
-  const own = ctx.foe(kind);
-  return own?.bursts === undefined ? own : { ...own, bursts: burstsNow(own.bursts, ctx.s.fight.notes, foe) };
-}
-
 /** Each foe that bursts has 1 Strength for every Cinder in the ash pan. */
 export function feed(ctx: TrainCtx): void {
   const { notes } = ctx.s.fight;
@@ -44,8 +38,9 @@ export function feed(ctx: TrainCtx): void {
 /** Its turn has come: whether it bursts in place of its move, and if so what comes of it. */
 export function burst(ctx: TrainCtx, foe: number): boolean {
   const view = ctx.port.foes().find((f) => f.uid === foe);
-  const own = view === undefined ? undefined : asNow(ctx, view.key, foe)?.bursts;
-  if (own === undefined) return false;
+  const kind = view === undefined ? undefined : ctx.foe(view.key)?.bursts;
+  if (kind === undefined) return false;
+  const own = burstsNow(kind, ctx.s.fight.notes, foe);
   feed(ctx);
   const pan = ctx.port.pan();
   if (pan < own.at) return false;
@@ -67,6 +62,7 @@ export const BURST_WORDS: Readonly<Record<Extract<FoeWord, "ash">, FoeWordRow>> 
 
 export const BURST_TRAITS: Readonly<Record<Extract<FoeTrait, "bursts">, FoeTraitRow>> = {
   bursts: {
+    now: (ctx, own, foe) => ({ ...own, bursts: burstsNow(own.bursts!, ctx.s.fight.notes, foe) }),
     says: ({ bursts }) => `It has 1 Strength for each Cinder in your ash pan.\nWith ${bursts!.at} or more there on its turn, it bursts instead of attacking. It loses ${bursts!.per} health for each, and they are gone.`,
     more: ({ bursts }) => `Each time it bursts, it takes ${bursts!.step} more Cinders to burst again.`,
   },

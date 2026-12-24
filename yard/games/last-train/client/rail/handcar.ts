@@ -22,8 +22,8 @@ const FOLLOWS = { him: 45, home: 150 } as const;
 const EMPTY = { slows: 260, fades: 200 } as const;
 
 export type Parts = Readonly<Record<"plank" | "lamp" | "flange" | "silver", Texture>>;
-/** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span. */
-export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number };
+/** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span; `behind`: how far the car has yet to roll to be under him, px. */
+export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number; readonly behind?: number };
 
 class Handcar {
   readonly root = new Container();
@@ -73,13 +73,14 @@ class Handcar {
     this.seen = true;
     this.boots = man.boots ?? this.boots;
     const along = man.x - at.x;
-    const on = at.y - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
+    const { behind = 0 } = man;
+    const on = behind < 1 && at.y - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
     if (on !== this.manned) this.dipped = g.clock;
     this.manned = on;
     const to = on ? Math.max(-OFF.pushed, Math.min(OFF.pushed, along)) : 0;
     this.off += (to - this.off) * (1 - Math.exp(-g.dt / (on ? FOLLOWS.him : FOLLOWS.home)));
-    this.at = { x: at.x + this.boots + this.off, y: at.y };
-    this.draw(g, this.off);
+    this.at = { x: at.x + this.boots + this.off + behind, y: at.y };
+    this.draw(g, this.off + behind);
   }
 
   /** Nobody stands on it. False once it is gone. */
