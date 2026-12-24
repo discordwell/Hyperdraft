@@ -406,7 +406,7 @@ function JoinedHead(props: { readonly figure: FigureId; readonly intent: HeadPro
 export function headMarks(intent: HeadProps["intent"], names: boolean): HeadMark[] {
   if (intent === null) return [];
   if (intent.unread) return [{ digits: 0, hits: 0, name: names ? glyphTitle("unread").length : 0 }];
-  return intent.chips.map((c) => ({ digits: digitsOf(c.n), hits: c.times > 1 ? digitsOf(c.times) : 0, name: names ? glyphTitle(c.glyph).length : 0, ...(c.ends === undefined ? {} : { ends: true as const }) }));
+  return intent.chips.map((c) => ({ digits: digitsOf(c.n) + (c.plus === true ? 1 : 0), hits: c.times > 1 ? digitsOf(c.times) : 0, name: names ? glyphTitle(c.glyph).length : 0, ...(c.ends === undefined ? {} : { ends: true as const }) }));
 }
 
 /**
