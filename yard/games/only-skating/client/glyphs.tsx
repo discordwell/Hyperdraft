@@ -243,10 +243,12 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
  * the graphics lane's): `grab` for Hands (the art pose keeps the word), and the look's `rattled` and `slowed` chips,
  * which no status of the pack wears since T4 r4 (the next screen stage brings the look's chips to the pack's).
  */
-const MORE: Readonly<Record<"unread" | "left" | "turns" | "grab" | "rattled" | "slowed", G>> = {
+const MORE: Readonly<Record<"unread" | "left" | "turns" | "grab" | "rattled" | "slowed" | "coin_less", G>> = {
   unread: { svg: UNKNOWN, title: "Hidden" },
   left: { svg: cut("M1.5 14.5L9.5 7.5 7 5l9-2-2 9-2.3-2.3L4.5 18.5ZM18.5 2h4v20h-4Z"), title: "Left behind" },
   turns: { svg: cut(DISC + "M10.3 5v7.8l5.3 3.7 1.9-2.8-3.8-2.6V5Z"), title: "Turns to wait" },
+  // Beside the blow that takes it (does.tsx). Coin alone over him was read as what she gets for him.
+  coin_less: { svg: `<g transform="translate(-.1 4.6) scale(.62)">${look("coin")}</g>` + LESS, title: "Takes coin" },
   grab: { svg: kind("hands"), title: "Hands" },
   rattled: { svg: look("rattled"), title: "Rattled" },
   slowed: { svg: look("slowed"), title: "Slowed" },

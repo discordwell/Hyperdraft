@@ -101,8 +101,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   // Whose turn is the next doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
   const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
-    // Coin alone over him was read as what she gets for him.
-    ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", says: "−", tip: hit.tip }] : []),
+    ...(hit?.glyph === "hit_coin" ? [{ glyph: "coin_less", says: "", tip: hit.tip }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
     // Nothing in her line, and the Mummer has nothing to double yet.
     ...(hit?.glyph === "cue" && hit.later === true && ride === undefined ? [{ glyph: "ride", says: "×2", tip: hit.tip, pale: true }] : []),
