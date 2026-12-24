@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { BADGER } from "../content/act1/foes.ts";
 import { fightsIn } from "../content/act2/fights.ts";
 import { GOLD, MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
@@ -65,6 +66,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   thief: { Snatch: (n, rise, on) => onEither(THIEF.most, on) * (n + rise) },
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
+  // Woken at each of his notches: his Claw harder for all of them, and from below for the last, straight away.
+  badger: { Claw: (n, rise) => n + rise + (BADGER.parts - 1) * BADGER.angrier, "Burst Up": (n, rise) => n + rise + (BADGER.parts - 2) * BADGER.deeper },
   // From under a wall of hers, 12 more in all (`FROM_UNDER`).
   hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
