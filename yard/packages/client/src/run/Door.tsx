@@ -56,7 +56,7 @@ export function Door(props: { readonly facts: Omit<TitleFacts, "press">; readonl
   const [pressed, setPressed] = useState<Press | null>(null);
   if (!fit.ok) return <AskLayer ask={fit.reason} over={false} past={past} />;
   return (
-    <DesignBox frame={fit.frame} ask={null} past={past}>
+    <DesignBox frame={fit.frame} ask={null} past={past} open>
       <TitlePage {...props.facts} still behind={<TitleStill />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
     </DesignBox>
   );

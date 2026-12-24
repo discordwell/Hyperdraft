@@ -397,7 +397,7 @@ export function App() {
     },
   };
   return (
-    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on}>
+    <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on} open={snap.screen === "title" || snap.screen === "tellers"}>
       <div inert={wikiOpen} data-opening={snap.prologue === null ? undefined : "true"} style={{ display: "contents" }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
