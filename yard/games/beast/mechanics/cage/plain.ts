@@ -166,7 +166,7 @@ export function plainSaid(k: keyof typeof PLAIN): string {
   switch (u.on) {
     case "fight":
       if (u.loud !== undefined) return `Each fight starts with Loud ${u.loud}.`;
-      if (u.spook !== undefined) return "Each fight starts with one thing Spooked.";
+      if (u.spook !== undefined) return "Each fight starts with one thing Jumpy.";
       if (u.creep !== undefined) return `Each fight starts with ${u.creep} ${u.creep === 1 ? "Chill" : "Chills"} on every thing.`;
       if (u.hype !== undefined) return `Each fight starts with ${u.block} Block, ${u.bars} bars and ${u.hype} Hype.`;
       return `Each fight starts with ${u.block} Block${u.each === "loose" ? " for each loose thing" : ""}.`;
@@ -207,7 +207,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   if (u.heal !== undefined) return `${name}: you heal ${n} health.`;
   if (u.calm !== undefined) return `${name}: ${it} runs in with ${n} extra push less.`;
   if (u.money !== undefined) return `${name}: ${n} prize money more.`;
-  if (u.spook !== undefined) return `${name}: ${it} is Spooked.`;
+  if (u.spook !== undefined) return `${name}: ${it} is Jumpy.`;
   if (u.loud !== undefined) return `${name}: Loud ${n}.`;
   if (u.fright !== undefined) return u.to === "it" ? `${name}: ${it} takes ${n} Fright more.` : `${name}: every loose thing takes ${n} Fright.`;
   return null;

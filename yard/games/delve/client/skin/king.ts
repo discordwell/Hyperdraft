@@ -7,8 +7,8 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
-import { Boss, at, both, burst, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
-import { plain } from "./cast.ts";
+import { Boss, at, both, burst, clamp, corner, fall, flights, goes, laid, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Laid, type Stands, type Thrown } from "./boss.ts";
+import { modelOf, plain } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
@@ -54,9 +54,16 @@ const slabs = cached(24, key => {
   return stood(m);
 });
 /** His crown and his staff by themselves, each about its own middle, turned by so many degrees. */
+const thing = (what: string, degrees: number): Model => turned(degrees, b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal")));
 const loose = cached(40, key => {
-  const [what, degrees, k] = key.split(":"), m = turned(Number(degrees), b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal")));
-  return sprite(m, Number(k));
+  const [what, degrees, k] = key.split(":");
+  return sprite(thing(what!, Number(degrees)), Number(k));
+});
+/** As his fall leaves him, for the pictures of a run (cut.ts), `k` cells to one of his own: on one knee and bareheaded, his staff on the floor before him and his crown by his knee. */
+export const kneeling = cached(4, key => {
+  const k = Number(key), art = "enemy/delve_stowe", foot = corner(art, k), h = 50*k;
+  const beside = (what: string, x: number, up: number): Laid => ({ ...thing(what, what === "crown" ? 90 : -90).stand(false, k), u: Math.round(x*h), v: Math.round(up*h) });
+  return laid([{ ...modelOf(`${art}+bare`, "empty", poseAt(KNEEL, 1, 0, STILL)).stand(false, k), u: foot.x, v: foot.up }, beside("staff", .16, .02), beside("crown", -.46, .11)]).raster;
 });
 const paver = cached(6, key => {
   const [ink, k] = key.split(":"), m = new Model(), w = Math.max(3, Math.round(9*Number(k)));

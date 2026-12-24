@@ -5,7 +5,7 @@
 
 import type { FigureId } from "../../../packages/shell/src/game.ts";
 import { useArrived } from "../../../packages/shell/src/ui/presence.ts";
-import { BOSSES_LATER } from "./acts.ts";
+import { BOSSES_LATER, isRisen } from "./acts.ts";
 import { HERO, thingFigure } from "./shape.tsx";
 import type { Model } from "./shape.tsx";
 
@@ -22,7 +22,7 @@ export const quietOf = (kase: string | null | undefined): Quiet | null => (kase 
 
 /** Whether the page's own beds are out: from the fight's start until the boss walks in. */
 export const inQuiet = (m: Pick<Model, "told">): boolean => m.told?.quiet !== undefined;
-const isBoss = (enemy: string): boolean => [BOSSES_LATER.enemies.director, BOSSES_LATER.enemies.doorman, BOSSES_LATER.enemies.unlocked].some((x) => x === enemy);
+const isBoss = (enemy: string): boolean => enemy === BOSSES_LATER.enemies.director || enemy === BOSSES_LATER.enemies.doorman || isRisen(enemy);
 /**
  * Whom what END TURN costs waits for, so that nothing of a boss's is on the page before he is in the room (asked for so,
  * 2026-12-23): nobody has come yet in the quiet, and then it is him, till he stands in his place. Null: for no one.

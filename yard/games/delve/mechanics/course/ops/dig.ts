@@ -1,19 +1,19 @@
 // Family `dig` (A3 r1; part P-lode): the seam's face and its dig (2.9), and the lode road's new ops (synthesis 12.2 S25
 // to S31). The contract seat moved the dig here from work.ts (2026-12-12) with its behaviour unchanged; P-lode widened it
-// (2026-12-12): S25 a card after Follow the Vein digs as if on the face (`WorkScratch.faceAt`), S26 Hammer and Gad digs
-// the seam out, S27 Claim Cairn adds ore to the seam, S28 Ore Cart and S29 Mother Lode change what a dig puts in the pack and
+// (2026-12-12): S25 a card after Follow the Vein digs as if on the face (`WorkScratch.faceAt`), S26 Strip the Seam digs
+// the seam out, S27 Digging Cairn adds ore to the seam, S28 Ore Cart and S29 Mother Lode change what a dig puts in the pack and
 // counts, S30 a `deep` digger digs a seam of any metal, S31 a digger's `onFace` ops fire as it digs (the Work fires them:
 // `faceOps`). Muffle, Struck Lode's loose ore and its ore hits stay in work.ts (P-roads).
 //
 // The ore's books (LN167 R5: the lode's count is ore beyond the seam's own, so the starter's Picks on the face feed none
-// of it; synthesis 10.1 names what does: Claim Cairn, Mother Lode's second count, Hammer and Gad, loose ore). Every dig goes
+// of it; synthesis 10.1 names what does: Digging Cairn, Mother Lode's second count, Strip the Seam, loose ore). Every dig goes
 // through `take`, so each is kept one way:
-//   - `dug`: the seam's ore dug this fight, Claim Cairn's with it, since it lies in the seam; paid as the fight is won, and
+//   - `dug`: the seam's ore dug this fight, Digging Cairn's with it, since it lies in the seam; paid as the fight is won, and
 //     what `progress` reads;
 //   - `loose`: ore shaken loose (Struck Lode, Shake Loose; work.ts); paid;
-//   - `beyond` (the count `oreBeyond`): the loose ore; all the ore Hammer and Gad digs, and all a digger digs along Follow
+//   - `beyond` (the count `oreBeyond`): the loose ore; all the ore Strip the Seam digs, and all a digger digs along Follow
 //     the Vein (P-lode, 2026-12-12: Follow's retune, below); the seam's ore any other dig takes past
-//     what the seam held as the fight opened (Claim Cairn's, once the seam's own is out); and one count more for every seam
+//     what the seam held as the fight opened (Digging Cairn's, once the seam's own is out); and one count more for every seam
 //     ore dug for each Mother Lode standing;
 //   - `extra`: Ore Cart's ore, paid as the fight closes and read by no count.
 // The count `oreDug` is the seam's ore dug and the loose (`oreDugOf`); `oreBeyond` is `beyond` (`oreBeyondOf`), and while a
@@ -41,7 +41,7 @@ import { digAt, reachesSeam, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 export const oreBeyondOf = (c: CourseState): number => c.beyond ?? 0;
 
 /**
- * The count `oreDug`: the ore dug this fight, the seam's and the loose (Tailings Heap's). Mother Lode's second count is
+ * The count `oreDug`: the ore dug this fight, the seam's and the loose (Dirt Heap's). Mother Lode's second count is
  * the ore beyond's alone: the books keep no field of it apart (types.ts `CourseState`, the contract's), and its words
  * say only that.
  */
@@ -90,20 +90,21 @@ export function canDig(data: CourseCardData, tier: Tier, t: CourseTuning, metal:
 
 /**
  * Whether the firing card digs in place of its ops (2.9): it digs, its last block is the face (or Follow the Vein to its
- * left has it dig as if there, S25, while the seam holds ore, whatever covers the face), and it reaches the seam's metal.
+ * left has it dig as if there, S25, while the seam holds ore, whatever covers the face; or every block is the face, as the
+ * Geode has it), and it reaches the seam's metal.
  */
 export function digsHere(x: Pick<FireCtx, "s" | "b" | "end" | "tier" | "face" | "w" | "c" | "r">): boolean {
-  const there = x.end === x.face() || (x.b >= 0 && x.w.faceAt[x.b] === true && x.c.seam.ore > 0);
+  const there = x.end === x.face() || (x.b >= 0 && x.c.seam.ore > 0 && (x.w.faceAt[x.b] === true || x.c.seam.all === true));
   return there && canDig(x.s.data, x.tier, x.r.t, x.c.seam.metal, digsOf(x.s.card, x.s.data, heldBy(x.r)));
 }
 
-/** Whether an op is a dig of its own, face or no face (Hammer and Gad, Claim Cairn): with the face's dig, all a card does under a foe's shield. */
+/** Whether an op is a dig of its own, face or no face (Strip the Seam, Digging Cairn): with the face's dig, all a card does under a foe's shield. */
 export const digsAnywhere = (op: CourseOp): boolean => op.op === "digAll" || op.op === "digSeam";
 
 /** Whether a card is one that digs, wherever it lies and whatever the seam: what breaks a foe's stone and still fires. */
 export const isDigger = (card: string, data: CourseCardData, r: WorkRules): boolean => digsOf(card, data, heldBy(r)) > 0;
 
-/** The ops a digger fires as it digs (S31: Plug Drill's), after its dig; the Work fires them as a card's ops. */
+/** The ops a digger fires as it digs (S31: Rock Drill's), after its dig; the Work fires them as a card's ops. */
 export const faceOps = (data: CourseCardData): readonly CourseOp[] => data.onFace ?? [];
 
 /** Whether a Muffle to its left quiets the firing card's digs this Work (`muffle`, work.ts). */
@@ -117,7 +118,7 @@ export function packOre(x: FireCtx, n: number, about: About): void {
 }
 
 /**
- * Takes `got` ore from the seam for the card firing (a dig on the face or along Follow the Vein, Hammer and Gad), and
+ * Takes `got` ore from the seam for the card firing (a dig on the face or along Follow the Vein, Strip the Seam), and
  * keeps the books: the seam's dug; the ore beyond it (all of it with `along`, else what passes the seam's own; Mother
  * Lode's counts); Ore Cart's ore; heard, or quiet under a Muffle; and while a thing with `oreHits` stands, each ore hits.
  * Then the Guard the card before it owes for the dig (Brace).
@@ -125,6 +126,7 @@ export function packOre(x: FireCtx, n: number, about: About): void {
 function take(x: FireCtx, got: number, along: boolean): void {
   const { c, port } = x;
   if (got <= 0) return;
+  if (x.b >= 0) port.foesAsk?.swings({ card: x.s.uid, block: x.b, width: x.s.width });
   const past = (dug: number): number => Math.max(0, dug - c.seam.start);
   const before = c.dug;
   c.seam.ore -= got;
@@ -135,6 +137,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
   c.beyond = oreBeyondOf(c) + (along ? got : past(c.dug) - past(before)) + again * got;
   x.w.ore += got + again * got;
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
+  port.foesAsk?.dug({ card: x.s.uid, block: x.b, width: x.s.width }, got);
   for (const cart of standing) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, standingTier(cart)) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of standing)
     for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });
@@ -146,7 +149,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
 }
 
 /**
- * Shakes `n` ore loose for the card firing (Struck Lode, Shake Loose, Hammer and Gad, Pick Strap): ore dug, not the
+ * Shakes `n` ore loose for the card firing (Struck Lode, Shake Loose, Strip the Seam, Pick Strap): ore dug, not the
  * seam's, and so beyond the seam's own, whose falling is the card's ring. Regression (2026-12-22, LN563): a Muffle quieted
  * it, so Muffle beside Shake Loose dug ore for as long as a slow foe let them. Ore shaken loose is no dig: it is heard.
  */
@@ -250,7 +253,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     worth: () => 0,
     scales: () => [],
   },
-  // S26, Hammer and Gad: the seam's every ore, whatever its metal, beyond the seam's own (synthesis 10.1); each heard as
+  // S26, Strip the Seam: the seam's every ore, whatever its metal, beyond the seam's own (synthesis 10.1); each heard as
   // dug ore is (or quiet under a Muffle).
   digAll: {
     part: "P-lode",
@@ -260,7 +263,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     worth: () => 0,
     scales: () => [],
   },
-  // Claim Cairn (2026-12-22): it digs from wherever it stands, covered face or open, at every Work; heard as any dig is.
+  // Digging Cairn (2026-12-22): it digs from wherever it stands, covered face or open, at every Work; heard as any dig is.
   digSeam: {
     part: "P-lode",
     fields: { d: is.count },
@@ -270,7 +273,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     scales: () => [],
   },
   // S27: the seam gains `d` times D ore at the card's tier, and the face opens again on a seam dug out. No card of the pool
-  // has it since Claim Cairn digs instead (2026-12-22).
+  // has it since Digging Cairn digs instead (2026-12-22).
   seamAdd: {
     part: "P-lode",
     fields: { d: is.count },

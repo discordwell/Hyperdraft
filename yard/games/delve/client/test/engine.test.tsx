@@ -164,7 +164,7 @@ describe("a run's keys", () => {
   });
 
   // LN109 (2026-12-11, the maintainer): a new run deals the plain starter (kinds.ts STARTER), with Drive Home, the
-  // Cairn, Read the Grain and Swing Through gone to the rewards; the run's keys are recorded and replayed on it.
+  // Cairn, Staircase and Once More gone to the rewards; the run's keys are recorded and replayed on it.
   it("a whole run on each difficulty from a new run on LN109's starter, by the sim's player: every step folds to its state's view, and the keys replay it", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const fresh = start(1, difficulty);
@@ -274,13 +274,14 @@ describe("the row", () => {
 
 describe("the names a player hears", () => {
   // The pages unit's open item 2 (T7 integrator, 2026-12-09): the protocol's names carry a card's number and a "+" for
-  // any tier above the first ("take Sledge+", "Forge Mattock #3 to bluesilver"), and a control's name is its aria-label
+  // any tier above the first ("take Sledgehammer+", "Forge Mattock #3 to bluesilver"), and a control's name is its aria-label
   // and the live region's line (WORDS.md rule 7). The way on was the first game's "let the day pass".
   //
   // T7 r1 fixer, 2026-12-09 (the verifier's finding 2): the protocol's words come back capitalised ("Let the day pass",
   // "Follow The Bread Store"), so a lower-case pattern never met them. The words are matched in any case, and a lead is
   // named by its title alone.
-  const FIRST_GAME = /#\d|\w\+|\[|let the day pass|^follow /i;
+  // As asked, 2026-12-24, a raised card's name has a + behind it for each raise, here as on its face.
+  const FIRST_GAME = /#\d|\w\+\d|\[|let the day pass|^follow /i;
 
   it("names every action of a run with no card number, tier mark or key", () => {
     const names = new Set<string>();
@@ -439,7 +440,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     }
   });
 
-  it("counts the cards to the right of a fire that changes none of them: a Temper before a Swing Through and a Drive Home (ask T5-alone-line)", () => {
+  it("counts the cards to the right of a fire that changes none of them: a Temper before a Once More and a Drive Home (ask T5-alone-line)", () => {
     const s = fightWith(1, ["temper", "swing", "drive", "pick", "brace"]);
     const [temper, swing, drive] = [uidsOf(s, "temper")[0]!, uidsOf(s, "swing")[0]!, uidsOf(s, "drive")[0]!];
     const t = engine.observe(layRow(s, [[temper, 0], [swing, 1], [drive, 2]])).turn!;
@@ -463,7 +464,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     expect(engine.observe(layRow(s, [[a!, 0]])).turn!.scales[drive]).toBeUndefined();
   });
 
-  it("reads Raise the Fold's walls and step, and with two Folds both count (ask T5-fold-chip; A3 r1 cap 5)", () => {
+  it("reads Ring Wall's walls and step, and with two Folds both count (ask T5-fold-chip; A3 r1 cap 5)", () => {
     const one = fightWith(1, ["wall", "wall", "fold", "pick", "brace"]);
     const [w1, w2] = uidsOf(one, "wall");
     const fold = uidsOf(one, "fold")[0]!;

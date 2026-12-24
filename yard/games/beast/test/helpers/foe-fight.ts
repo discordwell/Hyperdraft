@@ -12,7 +12,7 @@ import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { signIn, signsAhead } from "../../mechanics/cage/foes/forecast.ts";
-import { foesEnter, keyOf } from "../../mechanics/cage/foes/index.ts";
+import { foesEnter, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { at as points } from "../../mechanics/cage/ops/index.ts";
 import { pointOf } from "../../mechanics/cage/point.ts";
 import type { CageThing, CageView, DoorForecast } from "../../mechanics/cage/words.ts";
@@ -185,7 +185,9 @@ export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & T
   const { state, events } = act(f.s, `endTurn:${payload}`, f.game);
   const evs = flat(events).flatMap((e) => (e.e === "mech" && e.by === "cage" ? [e] : []));
   const [shut, burst] = [evs.find((e) => e.ev === "shut"), evs.find((e) => e.ev === "burst")];
-  const does = burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : "none";
+  // What stays in the cage is held by its bars with no door shut on it.
+  const stays = read(f.s, f.game).enc.enemies.some((e) => staysIn(e.enemy) && cageIn(f.s, f.game).inCage.includes(e.uid));
+  const does = burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
   return { ...toldIn(thisTurn(events)), does, heads: (shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
 }
 

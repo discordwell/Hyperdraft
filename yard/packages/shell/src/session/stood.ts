@@ -11,7 +11,7 @@ import { chassisOf } from "../ui/sort.ts";
  */
 export type Stood = ({ readonly turn: number; readonly fight: string } | { readonly stop: string; readonly before?: string; readonly chart?: true }) & { readonly sign?: string };
 
-/** Where one press of UNDO leads: the place, where the game can say it, and the name of the step it stands before. */
+/** Where one press of UNDO leads: the place, where the game can say it, and what the player did from there ("you played Brace"). */
 export type Leads = { readonly to: Stood | null; readonly before: string };
 
 /** The part of the chassis's observation this reads (packages/core `Observation`), whatever a game adds to it. */
@@ -37,4 +37,11 @@ export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | 
   if (o?.legal !== undefined && o.legal.length > 0 && o.legal.every((l) => l.action.t === "travel")) return { stop: "the map", chart: true };
   if (here === undefined) return { stop: "the start" };
   return { stop: here.name ?? `the ${(map!.kinds[here.kind] ?? "stop").toLowerCase()}`, ...sign };
+}
+
+/** The fight or the stop a moment stands in, by a name that is another's in the next one; null on the map between two, and where the game says none. */
+export function placeOf<G extends GameShape>(game: Parameters<typeof stoodAt<G>>[0], obs: ObsOf<G>): string | null {
+  const s = stoodAt(game, obs);
+  if (s === null) return null;
+  return "turn" in s ? `fight ${s.fight}` : s.chart === true ? null : s.stop;
 }

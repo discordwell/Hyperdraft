@@ -64,6 +64,8 @@ export type OwnEntries = {
   readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
   /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
   readonly without?: Readonly<Record<Address, string>>;
+  /** Where a rule's old address leads that a sign of the game's still names, if not to the word with the fewest rules that has it (made/moved.ts). */
+  readonly moved?: Readonly<Partial<Record<Address, Address>>>;
   /** Things that are called by a word of every day, "More": a text that opens a sentence with it does not mean them. */
   readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */

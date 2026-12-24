@@ -2,13 +2,13 @@
 // pool's `volume` words (types.ts `POOL_WORDS.volume`), each with its act, its words, its worth and what it grows with.
 // Make Some Noise!'s and Louder!'s copies (B2, B3) and Party Popper (B8) are the probe's words, P-rules' in rules.ts.
 //
-// - `mosh n` (Mosh Pit): the cage is calmed, and every loose thing takes n percent of the panic taken off as Fright. What
+// - `mosh n` (Shake It Off): the cage is calmed, and every loose thing takes n percent of the panic taken off as Fright. What
 //   that Fright runs in comes in after it, as it is. A converter: it spends what it reads, the panic loud cards put on
 //   the cage.
 // - `aimByNoise n` (Stage Dive, aimed): frighten its thing n for each Loud this turn (`CageState.noise`).
 // - `stack n` (Speaker Stack, a power): for the rest of the fight, every card of Loud 3 or more puts up n percent
 //   of its Loud, as it landed, as bars. Copies add their percent (the fixer's F4).
-// - `loudUp n` (Up to Eleven): every card played after it this turn is Loud n more, quiet cards too. Its own Loud is not lifted: the lift is armed by its word and starts once its card's Loud step is done.
+// - `loudUp n` (Turn It Up): every card played after it this turn is Loud n more, quiet cards too. Its own Loud is not lifted: the lift is armed by its word and starts once its card's Loud step is done.
 // - `loudAsTop n` (Encore's better face, 2026-12-22): the card is n times as loud as the highest Loud number printed on a card he has
 //   played this turn (`CageState.loudest`), and at least its own printed one. As printed, so one Encore never reads what
 //   another read.
@@ -34,9 +34,9 @@ import { famOf } from "./index.ts";
 export type VolumeState = {
   /** Speaker Stack's percent down for the fight, every copy's added (F4); 0 with none down. */
   stack: number;
-  /** Up to Eleven's Loud more on every card played this turn from here; 0 at each turn's start. */
+  /** Turn It Up's Loud more on every card played this turn from here; 0 at each turn's start. */
   loudUp: number;
-  /** Up to Eleven's Loud armed by the card being played, which lifts the cards after it once that card's Loud step is done. */
+  /** Turn It Up's Loud armed by the card being played, which lifts the cards after it once that card's Loud step is done. */
   armed: number;
   /** `calmAfter`'s calms waiting for their card's Loud step to end. */
   calm: number;
@@ -119,7 +119,7 @@ const at: Points = {
     v.armed = 0;
     v.calm = 0;
   },
-  // Up to Eleven's lift names itself where it changes a card's Loud (T5 r7, looker-screen S3), before the noise lands.
+  // Turn It Up's lift names itself where it changes a card's Loud (T5 r7, looker-screen S3), before the noise lands.
   beforeLoud: ({ s, port }) => {
     const up = peek(s)?.loudUp ?? 0;
     if (up > 0) port.emit("volume:lifted", up);
@@ -159,8 +159,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "stack":
       return `this fight, each Loud of ${said.bigLoud} or more puts up ${k === 150 ? "1½ times the" : timesOf(k, "as many")} bars`;
     case "loudUp":
-      // Synthesis 10, the authors' words.
-      return `this turn, cards after this one get Loud +${num}`;
+      // Exact wording asked for, 2026-12-24.
+      return `this turn, every card after this one gets Loud +${num}, quiet ones too`;
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
       return "after its noise, calm the cage";
@@ -177,9 +177,9 @@ function line(ev: string, n: number): string | null {
     case "volume:noNoise":
       return "You have made no noise this turn yet.";
     case "volume:loudUp":
-      return `This turn, cards after this one get Loud +${n}.`;
+      return `This turn, every card after this one gets Loud +${n}, quiet ones too.`;
     case "volume:lifted":
-      return `Up to Eleven: this card is Loud ${n} more.`;
+      return `Turn It Up: this card is Loud ${n} more.`;
     case "volume:stack":
       return "Speaker Stack turns the noise into bars.";
     default:
@@ -219,7 +219,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // The panic in the cage as it lands, and what its own noise and Fright put there (value.ts `panicMet`), taken off.
     case "calmAfter":
       return BAR * k.panic;
-    // A deck built for loud cards plays a big one first in half its hands, a Lights Out as often as a smaller
+    // A deck built for loud cards plays a big one first in half its hands, a Scream in the Dark as often as a smaller
     // one: about a point and a half of Loud over its own.
     case "loudAsTop":
       return n * LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
@@ -228,7 +228,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   }
 }
 
-/** Whether a card of the fight's deck still to play is big as printed, or lifts the cards after it (Up to Eleven). */
+/** Whether a card of the fight's deck still to play is big as printed, or lifts the cards after it (Turn It Up). */
 function deckMakesBig(es: EncSim, bigLoud: number): boolean {
   const p = es.enc.piles;
   return [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard].some((uid) =>
@@ -236,7 +236,7 @@ function deckMakesBig(es: EncSim, bigLoud: number): boolean {
   );
 }
 
-/** Speaker Stack down, while anything is loose and the deck still makes a big card; Up to Eleven's lift dies with the turn. */
+/** Speaker Stack down, while anything is loose and the deck still makes a big card; Turn It Up's lift dies with the turn. */
 function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const stack = peek(s)?.stack ?? 0;
   if (stack <= 0) return 0;
@@ -261,7 +261,7 @@ export const volume: Family = {
   worth,
   now,
   grows,
-  // Mosh Pit's calm, and then its floor of Fright with what the calm adds to it.
+  // Shake It Off's calm, and then its floor of Fright with what the calm adds to it.
   joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `calm the cage. ${last.text.charAt(0).toUpperCase()}${last.text.slice(1)}, plus ${timesOf(k, "the push calmed")}` : null),
   line,
   counts: (): readonly CountDef[] => [],

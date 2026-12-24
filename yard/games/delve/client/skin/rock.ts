@@ -10,7 +10,8 @@ import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BLOW, STILL, fallsBy } from "./foes.ts";
 import { poseAt } from "./motions.ts";
 import { shadow, surface } from "./paint.ts";
-import { APART, BY_HER, lastOfIt, remains } from "./tor.ts";
+import { partsOf, remainsOf, type Edge, type Left } from "./remains.ts";
+import { APART, BY_HER, lastOfIt } from "./tor.ts";
 import { Raster, cached, noise } from "./voxels.ts";
 
 /** A place in the room, in its cells from its left and its top. */
@@ -120,31 +121,34 @@ function hollow(fill: Fill, { x, y, w, h }: Cells, lip: string, stone: string, p
 
 /** One that lies is so many cells down in the grass. */
 const SUNK = 2;
-/** One that fell, as it lies: its feet's place at `x`, `y`, as tall as it stood. */
-export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number };
-const bodies = cached(8, key => {
-  const [art, tall] = JSON.parse(key) as [string, number], k = Math.max(1, Math.round(tall))/tallOf(art);
-  if (plain(art) === APART) return remains(String(k));
-  const s = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k);
-  return s.raster;
+/** One that fell, as it lies: its feet's place at `x`, `y`, as tall as it stood; and where the ground is cut off before it, where there is room under that. */
+export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number; readonly edge?: Edge };
+const bodies = cached(8, (key): Left => {
+  const [art, tall, edge] = JSON.parse(key) as [string, number, Edge?], k = Math.max(1, Math.round(tall))/tallOf(art), own = remainsOf(art, k, edge);
+  if (own !== null) return own;
+  const raster = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k).raster;
+  return { raster, x: raster.w/2, foot: 0 };
 });
 /** How wide about its middle and how high up from its feet one lies, in cells: its picture's own, with no empty rim. */
 export function liesAcross(art: string, tall: number): { readonly w: number; readonly h: number } {
-  const { w, h, pixels } = bodies(JSON.stringify([art, tall]));
+  const { raster: { w, h, pixels }, x, foot } = bodies(JSON.stringify([art, tall]));
   let top = h, half = 0;
   pixels.forEach((ink, i) => {
     if (!ink) return;
     top = Math.min(top, Math.floor(i/w));
-    half = Math.max(half, Math.abs(i%w+.5-w/2));
+    half = Math.max(half, Math.abs(i%w+.5-x));
   });
-  return { w: Math.ceil(2*half), h: h-top-SUNK };
+  return { w: Math.ceil(2*half), h: h-top-foot-SUNK };
 }
 /** `her`: where Wren stood as it fell, and the floor there. */
-export function drawLies(stamp: Stamp, { art, x, y, tall }: Lies, her: { readonly x: number; readonly y: number }) {
-  const body = surface(bodies(JSON.stringify([art, tall])), -1), floor = shadow(String(Math.round(tall*figureAspect(art)*.8)));
+export function drawLies(stamp: Stamp, { art, x, y, tall, edge }: Lies, her: { readonly x: number; readonly y: number }) {
+  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, -1);
   if (plain(art) === APART) {
     const small = surface(lastOfIt(String(Math.max(1, Math.round(tall))/tallOf(art))));
     stamp(small, Math.round(her.x+tall*BY_HER-small.width/2), Math.round(her.y+tall*.05-small.height), small.width, small.height);
-  } else stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
-  stamp(body, Math.round(x-body.width/2), Math.round(y-body.height+SUNK), body.width, body.height);
+  } else for (const p of partsOf(art, left.raster) ?? [{ x: left.x, up: 0, w: tall*figureAspect(art) }]) {
+    const floor = shadow(String(Math.round(p.w*.8)));
+    stamp(floor, Math.round(x-left.x+p.x-floor.width/2), Math.round(y-p.up-floor.height*.7), floor.width, floor.height, .54);
+  }
+  stamp(body, Math.round(x-left.x), Math.round(y-body.height+left.foot+SUNK), body.width, body.height);
 }

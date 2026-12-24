@@ -193,7 +193,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const first = fight([["surprise", 4], ["put_up_bars", 3], ["duck", 2], ["hello", 1]]);
   const short = shortCage();
   const burst = stepped(short, { t: "endTurn", payload: "press" } as Action);
-  // The Unboxing reads Hype: since T5 r5 the cage shows Hype only in a deck that holds a card which reads it (words.ts
+  // Worth the Hype reads Hype: since T5 r5 the cage shows Hype only in a deck that holds a card which reads it (words.ts
   // `hypeShown`), and Hype Man alone makes it.
   const show = fightWithHand([["hype_man", 3], ["air_horn", 3], ["last_to_leave", 2], ["unboxing", 2]], { hype_man: 1, last_to_leave: 1 });
   const shown = play(play(show, "hype_man"), "last_to_leave");
@@ -208,7 +208,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
     { name: "after a burst", state: burst },
     { name: "Hype, this turn's Loud and a dare", state: shown },
     { name: "Last One In held", state: picked, card: kindId("last_one") as string },
-    { name: "Starstruck and Spooked", state: marked },
+    { name: "Starstruck and Jumpy", state: marked },
   ];
 }
 
@@ -261,11 +261,12 @@ describe("the cage's parts on a fight", () => {
   });
 
   // Regression (T7 r10 p1, looker-screen 5, 2026-12-15): the two ends' rows stood side by side as one line of numbers.
-  it("draw each end's row under it on a pill of its own, the hold's numbers apart from the press's", () => {
+  // Since 2026-12-24 a row has no frame, for it is only read, and stands under a key with one.
+  it("draw each end's row under its own key, the hold's numbers apart from the press's", () => {
     const short = parts(shortCage());
     const rows = walk(short.markup).elements.filter((a) => a["data-end-under"] !== undefined);
     expect(rows.map((a) => a["data-end-under"])).toEqual(["press", "hold"]);
-    for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/border:[^;]*solid/);
+    for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).not.toMatch(/border/);
     // Regression (the first player, shot 0102, 2026-12-22): END TURN's row ran out of its column, and its "2 get out" stood
     // under HOLD DOOR. A long row breaks in two inside its own column.
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/flex-wrap:wrap.*max-width:100%/);
@@ -326,7 +327,7 @@ describe("the cage's parts on a fight", () => {
   });
 
   it("draw a status and a mark of the cage as chips under their thing, each with its hover (T4-cage-marks)", () => {
-    const s = all.find((x) => x.name === "Starstruck and Spooked")!;
+    const s = all.find((x) => x.name === "Starstruck and Jumpy")!;
     const { markup, t } = parts(s.state);
     const [m1, m2] = t.cage.things;
     expect(m2!.marks.map((m) => m.id)).toContain("spooked");

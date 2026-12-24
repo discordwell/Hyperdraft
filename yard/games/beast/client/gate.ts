@@ -1,17 +1,19 @@
 // A way to set out at the last fight (2026-12-23, asked for so): the page of `?variant=gate` lays out three decks
 // (content/gate-decks.ts), and a press on one stands him before the Front Gate with it, on Hard, with 66 of his 70
-// health; `gate-chains` and `gate-fire` do so before the other two ways the Doorman fights there, and `boss-939` before
-// SCP-939 at the end of Act 1, with decks that came to that act's end (2026-12-24). It is
+// health; `gate-chains` and `gate-fire` do so before the other two ways the Doorman fights there, `boss-939` and
+// `boss-2006` before the other two bosses of Act 1, and `boss-1471` and `boss-3199` before the other two of Act 2, with
+// decks that came to that act's end (2026-12-24). It is
 // one of the shell's starts (`Engine.starts`): for looking and trying, it counts in no row of wins, it is written nowhere,
 // and the run he has under way stays as he left it. A reload opens the same start again.
 
 import type { ActNo, CaseId, FlagId, GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, cardId, createLog, dealOnEntry, ensureMap, flagId, newRun, relicId, seed } from "../../../packages/core/src/index.ts";
 import { ACT_ONE, pieceCaseId } from "../content/act1/index.ts";
+import { ACT_TWO } from "../content/act2/index.ts";
 import { ACT_THREE } from "../content/act3/index.ts";
 import { LOOSE } from "../content/fights.ts";
 import type { GateDeck } from "../content/gate-decks.ts";
-import { ACT_ONE_DECKS, GATE_DECKS } from "../content/gate-decks.ts";
+import { ACT_ONE_DECKS, ACT_TWO_DECKS, GATE_DECKS } from "../content/gate-decks.ts";
 import { game } from "../content/index.ts";
 import type { GateWay } from "../mechanics/types.ts";
 import { BOSSES_LATER, endsOn, gameOf } from "./acts.ts";
@@ -20,23 +22,26 @@ import { BOSSES_LATER, endsOn, gameOf } from "./acts.ts";
 export const GATE_HEALTH = 66;
 
 /** The last fight of an act he may set out at: the Front Gate in each of its ways, or another act's boss. */
-type ActOneBoss = keyof typeof ACT_ONE_DECKS;
-export type LastFight = GateWay | ActOneBoss;
-/** Its page's name in the address (`?variant=gate`) and at its head, whom a press stands him before, and with what. */
-type Stand = { readonly page: string; readonly title: string; readonly before: string; readonly act: ActNo; readonly boss: CaseId; readonly health: number; readonly decks: readonly GateDeck[] };
+export type LastFight = GateWay | keyof typeof ACT_ONE_DECKS | keyof typeof ACT_TWO_DECKS;
+/** Its page's name in the address (`?variant=gate`) and at its head, whom a press stands him before, and with what. `won`: its decks' runs won this very fight, with the health they have `left`. */
+type Stand = { readonly won: boolean; readonly page: string; readonly title: string; readonly before: string; readonly act: ActNo; readonly boss: CaseId; readonly health: number; readonly decks: readonly GateDeck[] };
 const gateBy = (way: GateWay, page: string): Stand => {
   const boss = BOSSES_LATER.cases.gates[way];
-  return { page, title: game.content.cases[boss]!.name, before: "the Front Gate", act: ACT_THREE.act.act, boss, health: GATE_HEALTH, decks: GATE_DECKS };
+  return { won: way === "queue", page, title: game.content.cases[boss]!.name, before: "the Front Gate", act: ACT_THREE.act.act, boss, health: GATE_HEALTH, decks: GATE_DECKS };
 };
-const actOneBy = (key: ActOneBoss): Stand => {
-  const boss = pieceCaseId({ key }), name = game.content.enemies[game.content.cases[boss]!.enemies[0]!.enemy]!.name;
-  return { page: key.replaceAll("_", "-"), title: name, before: name, act: ACT_ONE.act.act, boss, health: 70, decks: ACT_ONE_DECKS[key] };
+/** An act's boss by the key of the room he is in. */
+const bossBy = (act: ActNo, room: string, page: string, decks: readonly GateDeck[]): Stand => {
+  const boss = pieceCaseId({ key: room }), name = game.content.enemies[game.content.cases[boss]!.enemies[0]!.enemy]!.name;
+  return { won: true, page, title: name, before: name, act, boss, health: 70, decks };
 };
 export const LAST_FIGHTS: Readonly<Record<LastFight, Stand>> = {
   queue: gateBy("queue", "gate"),
   chains: gateBy("chains", "gate-chains"),
   fire: gateBy("fire", "gate-fire"),
-  boss_939: actOneBy("boss_939"),
+  boss_939: bossBy(ACT_ONE.act.act, "boss_939", "boss-939", ACT_ONE_DECKS.boss_939),
+  boss_2006: bossBy(ACT_ONE.act.act, "boss_2006", "boss-2006", ACT_ONE_DECKS.boss_2006),
+  boss_1471: bossBy(ACT_TWO.act.act, "a2_boss_1471", "boss-1471", ACT_TWO_DECKS.boss_1471),
+  boss_3199: bossBy(ACT_TWO.act.act, "a2_boss_3199", "boss-3199", ACT_TWO_DECKS.boss_3199),
 };
 const FIGHTS = Object.keys(LAST_FIGHTS) as readonly LastFight[];
 const startOf = (d: GateDeck, at: LastFight): string => `${LAST_FIGHTS[at].page}-${d.id}`;

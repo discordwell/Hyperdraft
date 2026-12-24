@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeLevel, placeOff, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeLevel, placeOff, placeOffered, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -307,5 +307,43 @@ describe("a tooltip among things weighed against each other", () => {
 
   it("stands where any tooltip does on a page that names no part to spare", () => {
     expect(placeSparing(stops[0]!, tip, room, [], [])).toEqual(placeTip(stops[0]!, tip, room));
+  });
+});
+
+// Regression (the Beast's reward, 2026-12-24): the words of a sign on the third of three offered cards lay over its picture
+// and over the second card; and as a card that is pointed at grows into the row above it, they lay over that too.
+describe("the words of one of several things offered", () => {
+  const room = { w: 1728, h: 934 };
+  const cards = [404, 716, 1027].map((x) => ({ x, y: 352, w: 297, h: 421 }));
+  const row = { x: 404, y: 219, w: 920, h: 126 }, pay = { x: 958, y: 253, w: 366, h: 56 };
+  type Box = typeof row;
+  const covers = (at: { x: number; y: number }, tip: { w: number; h: number }, c: Box) => at.x < c.x + c.w && c.x < at.x + tip.w && at.y < c.y + c.h && c.y < at.y + tip.h;
+  const grown = (c: Box): Box => ({ x: c.x - 6, y: c.y - 17, w: c.w + 12, h: c.h + 17 });
+
+  it("lie on none of them and on nothing over them, above the card they are of or at the row's end", () => {
+    for (const tip of [{ w: 331, h: 95 }, { w: 356, h: 163 }])
+      for (const [i, card] of cards.entries()) {
+        const at = placeOffered(grown(card), tip, room, cards, [[row], [pay]]);
+        expect([...cards, grown(card), row].filter((c) => covers(at, tip, c)), `card ${i + 1}`).toEqual([]);
+        expect(at.y + tip.h, `card ${i + 1}, not under it`).toBeLessThanOrEqual(card.y + card.h);
+        const middle = at.x + tip.w / 2;
+        expect(i === 0 ? middle < card.x : i === 2 ? middle > card.x + card.w : Math.abs(middle - card.x - card.w / 2) < 1, `card ${i + 1} at ${at.x}, ${at.y}`).toBe(true);
+      }
+  });
+
+  it("take the nearest free place, however far, before they lie on one in another row", () => {
+    const wares = [[139, 121], [332, 121], [566, 121], [759, 121], [992, 121], [1185, 121], [139, 439], [332, 439], [566, 439], [759, 439]].map(([x, y]) => ({ x: x!, y: y!, w: 185, h: 266 }));
+    const tip = { w: 356, h: 185 };
+    for (const [i, ware] of wares.entries()) expect(wares.filter((c) => covers(placeOffered(ware, tip, room, wares, []), tip, c)), `ware ${i + 1}`).toEqual([]);
+  });
+
+  it("lie over the row above before they lie on a card, on a page with no room over it", () => {
+    const low = { w: 1280, h: 720 }, tip = { w: 321, h: 200 };
+    const three = [225, 506, 787].map((x) => ({ x, y: 248, w: 268, h: 381 }));
+    for (const card of three) {
+      const at = placeOffered(card, tip, low, three, [[{ x: 225, y: 137, w: 830, h: 104 }]]);
+      expect(three.filter((c) => covers(at, tip, c))).toEqual([]);
+      expect(at.x >= 8 && at.y >= 8 && at.x + tip.w <= low.w - 8 && at.y + tip.h <= low.h - 8).toBe(true);
+    }
   });
 });

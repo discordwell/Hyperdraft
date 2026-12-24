@@ -191,8 +191,8 @@ describe("the reward page's sum is what the purse gained", () => {
   });
 
   // Regression (photographs of a whole run, 2026-12-22): a bonus taken in place of the prize money left its loss on the run
-  // until the next fight, so the Stores' trophy, two stops on, stood beside "BONUS -5 = +-5".
-  it("stands on the fight's own pages alone: the Stores' trophy after it says nothing of it", () => {
+  // until the next fight, so the Lockers' trophy, two stops on, stood beside "BONUS -5 = +-5".
+  it("stands on the fight's own pages alone: the Lockers' trophy after it says nothing of it", () => {
     const won = wonIn("barricade");
     const offer = engine.legal(engine.observe(won as BeastState)).find((l) => (l.key as string).includes("step:"))!;
     const r = engine.step(won as BeastState, offer.key);
@@ -203,7 +203,7 @@ describe("the reward page's sum is what the purse gained", () => {
     const o = engine.observe(state as BeastState);
     expect([o.wonLast, o.paid]).toEqual([null, undefined]);
     const markup = page(state);
-    expect(markup).toContain("The Stores");
+    expect(markup).toContain("The Lockers");
     expect(markup).not.toContain("data-paid");
   });
 

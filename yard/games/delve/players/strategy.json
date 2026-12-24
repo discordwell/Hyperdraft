@@ -2446,7 +2446,7 @@
    "name": "The Stone Ring",
    "tier": "elite",
    "act": 1,
-   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Shim and Brace for 100 turns.",
+   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Step Up and Brace for 100 turns.",
    "foes": "three Leaning Stones (30 HP each): Face In (6 block, Rise 1), Lean 8, Topple 10 that batters walls",
    "itsTurns": "health taken 116, set-up that came due 42, Block spent 32, answered (bare it took health, a card or money) 18, set-up that never came due 12, a card lost 2",
    "reference": {
@@ -2489,7 +2489,7 @@
    "tier": "boss",
    "act": 1,
    "beats": "Damage a Work enough to cut through Gather's block (its turns spend Block more than anything else); guard Slam with a Brace, since Batter strikes walls twice as hard.",
-   "foes": "The Great Tor (123 HP): Slam 22, Gather (10 block, Rise 2), Batter 14 that batters walls, Hail 11 x2",
+   "foes": "The Great Tor (123 HP): Slam 22, Gather (10 block, Rise 2), Batter 14 that batters walls, Hail 8 x2 that passes walls",
    "itsTurns": "Block spent 162, set-up that came due 75, health taken 72, a card lost 48, answered (bare it took health, a card or money) 38, set-up that never came due 19, nothing 2",
    "reference": {
     "met": 258,
@@ -2524,6 +2524,20 @@
      "runs": 91
     }
    ]
+  },
+  {
+   "case": "delve_a1_boss_adder",
+   "name": "The Adder",
+   "tier": "boss",
+   "act": 1,
+   "beats": "A piece of it lies over each block, thin at the tail and thick at the neck, and a card strikes only the piece over its own block; what is too much for that piece is lost. Lay the weak hits under the tail and the hard ones under the neck; a hit on every foe strikes every piece. It bites once for each piece left, and each bite is 3 harder every turn, so fell pieces from the first turn on."
+  },
+  {
+   "case": "delve_a1_boss_badger",
+   "name": "The Badger",
+   "tier": "boss",
+   "act": 1,
+   "beats": "At each quarter of his bar he digs in instead of striking and falls asleep. A hit or any noise wakes him in the same Work, and he strikes then, 4 harder from there on: lay a wall and the heaviest hits in one Work. Left asleep he heals 10 a turn and is up by himself after three."
   },
   {
    "case": "delve_fight_13",
@@ -2650,6 +2664,20 @@
      "runs": 70
     }
    ]
+  },
+  {
+   "case": "delve_a2_air",
+   "name": "Bad Air",
+   "tier": "boss",
+   "act": 2,
+   "beats": "Its gas takes one more of the blocks each turn, the last one first. Setting it off (a card that hits or digs there) hits it for twice what it hits Wren for, and spares her the breath that turn. Let it grow for a turn or two while walls and Cairns go up in it, then lay Guard and a wall to the left of the card that sets it off. Its breath passes walls, so hold Guard for the turns between."
+  },
+  {
+   "case": "delve_a2_geode",
+   "name": "The Geode",
+   "tier": "boss",
+   "act": 2,
+   "beats": "Shut while there is ore in it. Lay what digs and the small hits on the left, so that its last ore goes before the biggest hit lands. Each ore left in it flies over the walls, and only Guard meets it. Its Snap batters walls and is harder each turn, so do not wait."
   },
   {
    "case": "delve_fight_306",
