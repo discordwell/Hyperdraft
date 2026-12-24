@@ -34,7 +34,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Sleeping lands pay first, so awake ones can attack', at: '2026-12-24T13:55:16Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Press Attack once, even when a creature asks first', at: '2026-12-24T14:21:44Z' } },
+    news: { said: 'Share out Verdurous Gearhulk’s four counters in one go', at: '2026-12-24T16:20:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'One click turns a face-down monster up', at: '2026-12-24T15:32:47Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
