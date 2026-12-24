@@ -76,7 +76,7 @@ export const beasts1: EnemyDef[] = [
   beast("slater", "The Slater", {
     hp: 180, role: "elite",
     moves: [
-      move("back", "Casts the back half", "club", strikes(14), does("back", 0)), move("front", "Casts the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
+      move("back", "Sheds the back half", "club", strikes(14), does("back", 0)), move("front", "Sheds the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
       move("grows", "Grows plate", null, plates(25)), move("leans", "Leans on you", "club", strikes(19)),
     ],
     lunge: move("lunge", "Walks over you", "club", strikes(19)),

@@ -1,5 +1,5 @@
-// No turn goes on for ever at no price. A player found one with two pieces (2026-12-23): Already Split, to moult for
-// nothing as often as she likes, and Stomach Stone, 8 Shell after every moult. So the turn is played with every pair of a
+// No turn goes on for ever at no price. A player found one with two pieces (2026-12-23): Comes Off Easy, to moult for
+// nothing as often as she likes, and Spare Shell, 8 Shell after every moult. So the turn is played with every pair of a
 // card, a relic and a jar, and none may come back to where it was, or better, with nothing spent on the way: from there it
 // could be done again and again. Damage to foes is not asked about: it is what such a turn would be for.
 //
@@ -131,11 +131,11 @@ describe("a turn has an end or a price", () => {
   }, 120_000);
   // Of two in a thin deck each brought the other back into her hand, by what it played, and played it: thirty cards for one
   // press (the search for turns without end, 2026-12-23).
-  it("Clear the Slab plays another, and that one does not play the first again", () => {
+  it("All of It, Now plays another, and that one does not play the first again", () => {
     const start = begin([{ is: "card", id: "slab", up: true }, ...Array.from({ length: 3 }, () => ({ is: "card", id: "better", up: true }) as const), { is: "card", id: "slab" }], 0)!;
     const slab = legalActions(game, start).find(({ action: a }) => a.t === "play" && start.run.deck[a.card]!.card === "slab")!;
     const done = step(game, start, slab.action);
-    if (!done.ok || encOf(done.state) === null) throw new Error("no Clear the Slab");
+    if (!done.ok || encOf(done.state) === null) throw new Error("no All of It, Now");
     const played = done.events.flatMap(flat).flatMap((e) => (e.e === "cardMoved" && e.to === "resolving" ? [done.state.run.deck[e.card]!.card as string] : []));
     expect(played.filter((c) => c === "slab")).toHaveLength(2);
     // It is on the discard again, to be shuffled in like any other card.
@@ -143,7 +143,7 @@ describe("a turn has an end or a price", () => {
   });
   // Each hit gave Shell, each Shell hit everybody, and nothing held the Shell down: one Cut did 367 to Number Nine (a run
   // by hand, 2026-12-23).
-  it.each([["Rivets Going", false], ["Rivets Going+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
+  it.each([["Flying Rivets", false], ["Flying Rivets+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
     const start = begin([{ is: "card", id: "rivets", up }, { is: "card", id: "bigger", up }, { is: "relic", id: "rasp" }], 4)!;
     const cut = legalActions(game, start).find(({ action: a }) => a.t === "play" && start.run.deck[a.card]!.card === "cut")!;
     const done = step(game, start, cut.action);

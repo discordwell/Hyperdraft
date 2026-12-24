@@ -1,6 +1,6 @@
 // What a foe with no Shell and no rule of its own loses to a card is the number on that card times the times it says, with
 // every relic, every jar and every lasting card there is. Two players could trust only the sign over the foe (2026-12-23):
-// with the Long Sledge, Clout Him With It read 11 on a phone and took 21, and Hold of a Leg read 12 and took 24.
+// with the Sledgehammer, Clout Him With It read 11 on a phone and took 21, and Hold of a Leg read 12 and took 24.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
@@ -137,8 +137,8 @@ describe("a blow that comes later is the number on the card", () => {
   });
 });
 
-// Let Them Do It paid three times its words with the Camp Bed, which speaks of a moult and of nothing else (a run by hand,
-// 2026-12-23). Can't Keep a Thing On did not see the Shell of three cards that give it in a way of their own.
+// Let Them Do It paid three times its words with the Bed to Grow In, which speaks of a moult and of nothing else (a run by hand,
+// 2026-12-23). On and Straight Off did not see the Shell of three cards that give it in a way of their own.
 describe("a word means what it says and no more", () => {
   const might = (state: GameState): number => encOf(state).player.statuses.grit;
   const done = (state: GameState, what: string): GameState => {
@@ -147,7 +147,7 @@ describe("a word means what it says and no more", () => {
     if (!went.ok) throw new Error(what);
     return went.state;
   };
-  it("the Camp Bed makes more of a moult, not of other Might for Shell", () => {
+  it("the Bed to Grow In makes more of a moult, not of other Might for Shell", () => {
     const [plain, abed] = [[], ["bed"]].map((relics) => {
       const at = (hand: string): GameState => { const s = begin("a1_stag", hand, relics, []); Object.assign(encOf(s).player, { block: 30 }); return s; };
       return { moult: might(done(at("cut"), "mech")), broken: might(done(done(at("letthem cut"), "letthem"), "endTurn")), half: might(done(at("half cut"), "half")) };
@@ -155,7 +155,7 @@ describe("a word means what it says and no more", () => {
     expect(plain!.broken).toBeGreaterThan(0);
     expect(abed).toEqual({ ...plain!, moult: 2 * plain!.moult });
   });
-  it.each(["buckram", "takedoor", "climb"])("Can't Keep a Thing On sees the Shell of %s, plain and upgraded", (id) => {
+  it.each(["buckram", "takedoor", "climb"])("On and Straight Off sees the Shell of %s, plain and upgraded", (id) => {
     for (const card of [id, `${id}+`]) {
       const state = done(begin("t_idle", `cant ${card} cut`, [], []), "cant");
       (encOf(state).mech!["moult"] as { cast: number }).cast = 12;

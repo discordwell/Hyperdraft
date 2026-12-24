@@ -462,7 +462,7 @@ export function passing(parts: readonly PartView[], stands: boolean): Intent["ch
   const has = (...flags: readonly string[]): boolean => parts.some((p) => p.part === "hit" && p.flags?.some((f) => flags.includes(f)) === true);
   return [
     ...(has(PAST, FALL) ? [{ glyph: "past", n: null, times: 1, tip: "Your Shell stops nothing of this blow." }] : []),
-    ...(stands && has(OVER) ? [{ glyph: "over", n: null, times: 1, tip: "The cast in front of you takes nothing of this blow." }] : []),
+    ...(stands && has(OVER) ? [{ glyph: "over", n: null, times: 1, tip: "The old shell in front of you takes nothing of this blow." }] : []),
   ];
 }
 /** A part's sign beside those before it; one of which nothing will come is said with them. */
@@ -522,7 +522,7 @@ function makers(e: EnemyView, enc: EncounterView, times: number, all: Intent["ch
   const ruled = e.intent?.parts.some((p) => p.part === "hit" && p.text !== undefined) === true;
   return [
     ...(ruled ? [] : [...(grit > 0 ? [`Its ${grit} Might is in ${times > 1 ? "each of them" : "it"}.`] : []), ...(shaken > 0 ? ["It is Numb: that is a third less."] : []), ...(exposed > 0 ? ["You are Cracked: that is half as much again."] : [])]),
-    ...(stand !== null && !all.some((c) => c.glyph === "over") ? [`The cast in front of you takes the first ${stand.hp}.`] : []),
+    ...(stand !== null && !all.some((c) => c.glyph === "over") ? [`The old shell in front of you takes the first ${stand.hp}.`] : []),
   ];
 }
 /**
@@ -535,7 +535,7 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0], she = enc === null ? null : viewOf(enc);
   if (i === null || hit === undefined || hit.n === null || enc === null) return i;
   // It goes to another than her, by a rule of hers or since the way is shut.
-  const elsewhere = she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid)), halved = "the Wattle Hurdle halves it this once, as long as you stay Soft";
+  const elsewhere = she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid)), halved = "the Bit of Fence halves it this once, as long as you stay Soft";
   // The Headsman's cut has its own number, beside the blow's, and the hurdle halves that too: 14 stood there for 7.
   const cut = beastsIn(enc)?.cuts?.on === "her" ? i.chips.find((c) => c.glyph === "cutsOther") : undefined, deep = cut?.n ?? 0, cutsHer = !elsewhere && she.halved ? Math.floor(deep / 2) : deep;
   const { n, times } = hit, swings = blowOf(n, times), name = hit.tip.slice(0, hit.tip.indexOf(": ") + 2), rest = hit.tip.slice(name.length + swings.length + 1).trim();

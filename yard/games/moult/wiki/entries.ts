@@ -84,7 +84,7 @@ const GROUPS: OwnEntries["groups"] = [
   { id: "junk", name: "What gets into your deck", chip: "Junk", line: "You don't want these. Some choices and some foes put them there." },
 ];
 /** What a card of the game's own mechanic does, by its text, as one looks for it. */
-const DOES: readonly (readonly [string, RegExp])[] = [["damage", /\bdeals? |as damage|damage to/i], ["every foe", /every foe/i], ["shell", /\bgain[^.]*Shell/i], ["might", /Might/], ["moult", /\bmoult/i], ["draw", /\bdraw/i], ["energy", /energy/i], ["limbs", /\blimb/i], ["the cast", /\bcast/i], ["soft", /\bSoft\b/], ["heal", /\bheal/i]];
+const DOES: readonly (readonly [string, RegExp])[] = [["damage", /\bdeals? |as damage|damage to/i], ["every foe", /every foe/i], ["shell", /\bgain[^.]*Shell/i], ["might", /Might/], ["moult", /\bmoult/i], ["draw", /\bdraw/i], ["energy", /energy/i], ["limbs", /\blimb/i], ["the old shell", /\bold shell/i], ["soft", /\bSoft\b/], ["heal", /\bheal/i]];
 const textOf = (id: string): string => { const c = content.cards[id as never] as CardDef; return `${cardTextAt({ game, combat: null }, c, 0)} ${c.type === "junk" ? "" : cardTextAt({ game, combat: null }, c, 1)}`; };
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
@@ -180,7 +180,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "moult-cannot", on: "t:moult", q: "Why can't I moult?", a: "With no [[t:holds|Shell]] on there is nothing to climb out of. Put some on first.", also: ["moult button does nothing", "moult is greyed out"] },
   { id: "limb-back", on: "t:limb", q: "How do I get a limb back?", a: "The first [[t:moult|moult]] of a turn grows them all back.", also: ["I lost an arm", "grow back a limb", "regrow limbs"] },
   { id: "limb-cards", on: "t:limb", q: "Why do I draw fewer cards?", a: "You lost a limb. You draw one card fewer each turn for every one that is gone.", also: ["why is my hand smaller", "only four cards"] },
-  { id: "cast-for", on: "t:cast", q: "What is the old shell for?", a: "It lies there until a card uses it. Stood up, it takes the hits before you do.", also: ["what does the cast do", "empty shell"] },
+  { id: "cast-for", on: "t:cast", q: "What is the old shell for?", a: "It lies there until a card uses it. Stood up, it takes the hits before you do.", also: ["what does the old shell do", "empty shell"] },
 ];
 
 /** The way to win (hints.ts) that each kind of deck is, by what the cards themselves say they serve. */

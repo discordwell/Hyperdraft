@@ -117,7 +117,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
 }
 /**
  * The rest of the blow that broke his shell is lost, whatever he is in by then, but for a card that says where it goes; the next card's is not.
- * Nothing goes on into hers: one Crusher with the Two Collars broke the Wallfish and that one, and he never had a turn in it (2026-12-23, by hand).
+ * Nothing goes on into hers: one Crusher with the Chained Collars broke the Wallfish and that one, and he never had a turn in it (2026-12-23, by hand).
  */
 const lost = (a: At): boolean => isRest(a) && (a.s.broke?.on !== true || (a.e.enemy as string) === SHELLS.hers);
 
@@ -220,7 +220,7 @@ export const LOY: Table<LoyRule> = {
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell. A cast of yours, standing or lying, comes first." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell. An old shell of yours, standing or lying, comes first." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
@@ -243,18 +243,18 @@ export const LOY: Table<LoyRule> = {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
       // Four of five who played him by hand ran into the quarter, and nothing on him said so (2026-12-23).
-      // He does not smell her: he sees a shell lying there, and comes past the Horn of the Stag and Squid Guts, which say that nobody smells it.
+      // He does not smell her: he sees a shell lying there, and comes past the Stag-Horn Splitter and Squid Ink, which say that nobody smells it.
       const always = [
         left(a),
         notBelow(a, `No hit takes it below ${quarterOf(a.e)}: no shell begins with less than a quarter of its health.`),
       ];
-      const wants = { id: "wantsCast", name: "Wants a shell", says: `Leave a cast while Loy is not attacking, and Loy comes for it: Boathook, ${a.hits("takes_cast").n}.` };
+      const wants = { id: "wantsCast", name: "Wants a shell", says: `Leave an old shell while Loy is not attacking, and Loy comes for it: Boathook, ${a.hits("takes_cast").n}.` };
       const when = `Loy gets into it as ${["this turn", "your next turn", "the turn after your next"][Number(waits(a)) + Number(comesDown(loy) === "tumbles_king")]!} ends`;
       // A sign and the Shell he will have, the same as over his head; the sentence is its note (the lead, 2026-12-23).
       const cast = goesFor(a), now = a.s.stand?.hp ?? 0;
       if (cast === null) return [...always, wants, ...nextTurn(a), { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: `${when}.` }];
       const less = cast.stands && cast.n !== now ? ` Of the ${now} in it now, Loy's own blow takes ${now - cast.n} first.` : "";
-      return [...always, ...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the cast in front of you" : cast.n > a.s.cast ? "the biggest cast you left" : "your cast"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
+      return [...always, ...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the old shell in front of you" : cast.n > a.s.cast ? "the biggest old shell you left" : "your old shell"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
@@ -375,7 +375,7 @@ export const LOY_DEEDS = {
   /** Shell for each card of hers this turn that was no attack (`follows`). */
   dons: { says: (n) => `gains ${n} Shell`, now: (a, n) => n * a.mine.more, does: (a, now) => plates(a.es, a.e, now, "follows") },
   runs: { says: () => "pulls on the next shell" },
-  takes_cast: { says: (n) => (n > 0 ? "pulls on your cast" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
+  takes_cast: { says: (n) => (n > 0 ? "pulls on your old shell" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
   // 2026-12-23, the lead's words.
   sits: { says: () => "He has nothing left." },
   goes: { says: () => "Loy leaves as you end your turn." },
