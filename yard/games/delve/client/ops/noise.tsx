@@ -21,5 +21,5 @@ export const NOISE_LINES: Lines<"repeat" | "noise" | "hush" | "braceDoor" | "bon
   hush: (op) => `−${op.n}${g("noise")}`,
   braceDoor: (op, tier, t) => `${g("guard")}${sizeAt(t, op.size, tier)}×${g("fight")} ${g("waits")}+1`,
   bone: (op) => `${g("waits")}→${g("hit")}${op.times === 1 ? "" : `×${op.times}`}`,
-  drop: (op) => `${g("front")}→${g("fight")} ${g("health")}${op.parts === 1 ? "" : `÷${op.parts}`}`,
+  drop: (op) => `${g("front")}→${g("fight")} ${op.parts === 1 ? "" : `1/${op.parts} `}${g("health")}`,
 };
