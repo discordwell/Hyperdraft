@@ -3260,10 +3260,10 @@ export class Stage {
     const guns = v.city ?? 0;
     // When the last ship is gone the city answers, for some seconds as bright as it can (asked for so by the lead, 2026-12-22).
     const open = this.o.rules.over(v) === "in";
-    this.opened = open ? (this.opened ?? this.now) : null;
+    /* and Sentence is gone when its last block is off her */ this.opened = open && this.won ? (this.opened ?? this.now) : null;
     const since = this.opened === null ? null : this.now - this.opened;
     if (!this.watches(v)) return;
-    city(t, this.window, this.z, fine(this.phone, this.z, 16), v.lights ?? 0, guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.o.city ?? null, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
+    city(t, this.window, this.z, fine(this.phone, this.z, 16), v.lights ?? 0, open ? 0 : guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.o.city ?? null, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
   }
   /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
