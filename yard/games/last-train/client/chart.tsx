@@ -529,7 +529,9 @@ export function runParts(m: Model): RunParts {
     if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
-  return { stops: stopsOpen(m.legal), berth, plain };
+  // The cards for the Berth stand as they do in her deck, as everywhere she picks one of them (bench.tsx `kindsOf`).
+  const place = (b: BerthItem): number => (b.flatcar === null ? (pageObs(m)?.inner.run.deck.findIndex((c) => (c.uid as unknown as number) === b.card) ?? -1) : -1);
+  return { stops: stopsOpen(m.legal), berth: berth.sort((a, b) => place(a) - place(b)), plain };
 }
 
 /** A control on the board beside her: lit as a stop she can go to is, the board wide. */

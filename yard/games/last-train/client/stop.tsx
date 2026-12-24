@@ -505,6 +505,9 @@ export const givenUid = (it: string): number => (/^\d+$/.test(it) ? Number(it) :
 /** Said of a card with one of his bills on it, as it is about to leave the deck. */
 export const HIS_BILL = "The Devil's bill of sale goes on another card.";
 
+/** What the page has shown already once the card is picked, and would say as if it were done (mechanics/road/ask.ts `repent`). */
+const LEAVES = /^[^.]+ leaves your deck\./;
+
 /** On the button that gives the one picked: what is sold stands over it, and pays what the button says beside. */
 const takeWord = (name: string): string => (name.startsWith("Sell ") ? "Sell it" : name);
 
@@ -517,6 +520,8 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
     const asked = askedMark(g.way.asks);
     const pays = marks.find((m) => m.glyph === "gold")?.text;
     const billed = bills.includes(uid);
+    // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
+    const comes = [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" ");
     return {
       uid,
       n,
@@ -525,8 +530,7 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
       berth,
       billed,
       ...(pays === undefined ? {} : { foot: <PaysTag text={pays} /> }),
-      // A bill whose card leaves the deck goes on another (mechanics/road/bills.ts `rehang`).
-      take: { word: takeWord(g.way.name), gone: [text, billed ? HIS_BILL : ""].filter((x) => x !== "").join(" "), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
+      take: { word: takeWord(g.way.name), gone: comes, also: comes.replace(LEAVES, "").trim(), price: [...(asked === null ? [] : [asked]), ...marks].map((m) => <MarkSaid key={m.glyph + m.text} mark={m} px={18} />) },
     };
   };
   const deck = o.inner.run.deck.map((c) => c.uid as unknown as number);
