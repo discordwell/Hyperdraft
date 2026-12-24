@@ -18,13 +18,14 @@ import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
 import { hurried } from "../hurry.ts";
-import { kingAt } from "../king-sign.tsx";
+import { KingSign, kingAt } from "../king-sign.tsx";
 import { usePace } from "../lively.ts";
 import { namedIn } from "../named.tsx";
 import { Cells } from "../painted.tsx";
 import { PHONE_CSS } from "../phone/css.ts";
 import { ListedRows, listedKey, type Listed } from "../phone/hand.tsx";
 import { useSpent } from "../raise.tsx";
+import type { KingComes } from "../../content/act3/ways.ts";
 import type { DelveObs, FrameProps, Model, PaidNow } from "../shape.tsx";
 import { CONTROL, DRAWER, VALUE, keepsakeArt } from "../shape.tsx";
 import { INK } from "../skin.tsx";
@@ -231,8 +232,8 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
   );
 }
 
-/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
-export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
+/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. `king`: on a phone's map who waits under them stands in the same press (2026-12-24, as asked: from under UNDO's stone to the foot of the edge is one press. At 667 by 331 that stone and the King left 26 px of it to a finger). */
+export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly king?: KingComes | undefined; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
   const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
@@ -253,6 +254,7 @@ export function Depth(props: { readonly o: DelveObs; readonly size: Size; readon
   return (
     <button type="button" {...tip} {...OPENS_ONLY} {...at} data-control={CONTROL.stats} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ ...style, cursor: "pointer" }}>
       {drawn}
+      {props.king !== undefined && <KingSign comes={props.king} size={props.size} within={{ x: W - pressed, y: top + under }} />}
     </button>
   );
 }
@@ -287,7 +289,7 @@ function useHung(model: Model, o: DelveObs | null) {
 }
 
 /** The belt, the rock at the right edge and the stones on it, over any page of a run. */
-export function Frame({ model, send, size, depthTo = size.h }: FrameProps): ReactNode {
+export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps): ReactNode {
   const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
@@ -300,7 +302,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
       <style>{`${STILL_CSS}\n${phone ? PHONE_CSS : HANGS_CSS}`}</style>
       <Flights model={model} />
       {won.air}
-      <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
+      <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} king={king} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Lip w={w} rock={PLACE[run.act - 1]!} phone={phone} feet={[]} />
