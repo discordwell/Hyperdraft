@@ -151,7 +151,7 @@ export function collecting(o: LtObs): Staging | null {
 // ---- a choice's words ----------------------------------------------------------------------------------------------------
 
 /** What a choice takes or gives that has a sign of the game's own: its glyph, the number, and what comes after it. */
-type Mark = { readonly glyph: string; readonly text: string };
+export type Mark = { readonly glyph: string; readonly text: string };
 
 /**
  * What it asks, as signs: "5 health", "30 money", "12 health for good", "all your money, 200"; null for one said in words.

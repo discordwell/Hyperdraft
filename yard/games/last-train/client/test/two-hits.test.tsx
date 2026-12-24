@@ -6,7 +6,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { flat } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
-import { card, fight, foe } from "../../content/keys.ts";
+import { fight, foe } from "../../content/keys.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
@@ -24,7 +24,7 @@ const modelOf = (s: LtState): Model => {
 describe("the Notice Man's bill", () => {
   // Regression (a stranger's look, 2026-12-24): his second blow showed the number of the first, 9 and 9 where 9 and 4 landed.
   it("shows each of its two hits at the number it lands for", () => {
-    const start = fightStart(game, { caseId: fight("a1_notice"), deck: Array.from({ length: 24 }, () => ({ card: card("cinder"), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
+    const start = fightStart(game, { caseId: fight("a1_notice"), deck: Array.from({ length: 24 }, () => ({ card: "cinder" as never, tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
     const step = (s: LtState) => {
       const r = client.engine.step(s, endsOf(modelOf(s).legal).endTurn!);
       if (!r.ok) throw new Error(r.reason);

@@ -226,7 +226,6 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       signs.push(sign);
     },
     strikeFlat: strikeHim,
-    lands: (_uid: number, amount: number) => amount,
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
     firstCard: () => turn.first,
@@ -277,7 +276,6 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     deck: () => [],
     take: () => void (hero.hand -= 1),
     remake: () => true,
-    biggestOn: () => 0,
     give: (cards) => void (hero.hand += cards.length),
     letOut: () => [],
   };
