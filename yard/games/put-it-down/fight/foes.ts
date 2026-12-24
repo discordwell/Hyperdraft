@@ -68,8 +68,8 @@ export const LATER: Readonly<Record<string, readonly string[]>> = {
   rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: ["sitter"],
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
 };
-/** How many of them there are on a floor, counted from 0: none on the first two, where one learns whom one has before one. */
-export const laterOn = (floor: number): number => (floor < 2 ? 0 : floor < 5 ? 1 : floor < 9 ? 2 : 3);
+/** How many of them there are on a floor, counted from 0: none on the first, where one learns whom one has before one. On the second there was none either, and it was over in one turn (a stranger, 12-24). */
+export const laterOn = (floor: number): number => (floor < 1 ? 0 : floor < 5 ? 1 : floor < 9 ? 2 : 3);
 
 /** One trip of the lift: how many squares its sign has, one for each weight, who comes with it, and who gets out of it later, one after the other. */
 export type Trip = { readonly takes: number; readonly lets: readonly string[]; readonly then: readonly string[] };

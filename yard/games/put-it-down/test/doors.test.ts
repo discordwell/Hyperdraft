@@ -14,9 +14,9 @@ const strong = (f: Fight): Fight => ({ ...f, hold: [30, 30] });
 /** The first of them wants next to nothing more, and is thrown. */
 const sent = (f: Fight): Fight => act({ ...f, who: f.who.map((w) => ({ ...w, want: 1 })) }, "lift:1=1");
 
-test("nobody waits on the first two floors, and more of them the higher one gets", () => {
-  expect([0, 1, 2, 5, 9, 12].map(laterOn)).toEqual([0, 0, 1, 2, 3, 3]);
-  expect(begun("rules", 1).waits).toEqual([]);
+test("nobody waits on the first floor, and more of them the higher one gets", () => {
+  expect([0, 1, 2, 5, 9, 12].map(laterOn)).toEqual([0, 1, 1, 2, 3, 3]);
+  expect(begun("rules", 0).waits).toEqual([]);
   expect(begun("rules", 9).waits.map((w) => w.id)).toEqual(LATER["rules"]);
 });
 test("when all who are on it have gone home the floor is not won while somebody waits, and the next ones are on it when the turn has ended", () => {

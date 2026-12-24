@@ -356,7 +356,19 @@ function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
 }
 
 /** What stands under the middle of the piano, for it is both ends': one plate beside the other. */
-const Middle = ({ l, fit, children }: { readonly l: Lay; readonly fit: Fit; readonly children: ReactNode }) => <div style={{ position: "absolute", left: (l.x[0] + l.x[1]) / 2, top: l.floor + 41, transform: `translateX(-50%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", display: "flex", gap: 8, zIndex: 1 }}>{children}</div>;
+/**
+ * How far in what is said under an end reaches (`Scale`): with eleven weights on hers and the sign of the next turn before them it lay over the count in the middle, and
+ * neither was to be read (12-24).
+ */
+const reaches = (l: Lay, e: End, weigh: Then["weigh"], f: Fight, owes: number): number => {
+  const heavy = weigh?.heavy[e] ?? 0, held = weigh?.held[e] ?? f.arms[e], full = f.rules[e === 0 ? "his" : "hers"]!;
+  const sign = Math.max(breaksOf(f, heavy - held) > 0 ? 84 : 0, owes === 0 ? 0 : 18 * Math.max(full, full - owes) + 50), wide = 26 * Math.max(heavy, held, full) + 20 + (sign === 0 ? 0 : sign + 16);
+  return e === 0 ? l.x[0] - 132 + wide : l.x[1] + 132 - wide;
+};
+/** `between`: where what is said under his end and under hers leaves off. It stands in the middle, or as near it as there is room. */
+const Middle = ({ l, fit, many, between: [from, to], children }: { readonly l: Lay; readonly fit: Fit; readonly many: number; readonly between: readonly [number, number]; readonly children: ReactNode }) => ((half) => (
+  <div style={{ position: "absolute", left: from + 2 * half > to ? (from + to) / 2 : Math.min(to - half, Math.max(from + half, (l.x[0] + l.x[1]) / 2)), top: l.floor + 41, transform: `translateX(-50%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", display: "flex", gap: 8, zIndex: 1 }}>{children}</div>
+))(35 * many * fit.q);
 /** How much there was in this fight of what a key of the deck counts: its sign and the number (counts.ts). */
 function CountPlate({ c }: { readonly c: Counted }) {
   const tip = useTip({ title: c.title, line: c.line });
@@ -501,7 +513,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} now={now} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} />)}
       <Behind f={now} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
-      {f.lesson !== true && <Middle l={l} fit={fit}>{countedIn(now).map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
+      {f.lesson !== true && <Middle l={l} fit={fit} many={countedIn(now).length} between={[reaches(l, 0, then?.weigh ?? null, now, (then === null ? f : end).owe[0]), reaches(l, 1, then?.weigh ?? null, now, (then === null ? f : end).owe[1])]}>{countedIn(now).map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 && <Pale key={w.uid} w={x} pose={to} />)(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
