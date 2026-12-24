@@ -173,7 +173,7 @@ describe("what the foes have on the course", () => {
 });
 
 describe("what a foe holds or does on the stage", () => {
-  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false } } as const;
+  const told = { will: [], done: [], reaches: false, blows: 0, ore: { left: 0, goes: 0, open: false }, stones: 0 } as const;
   const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
   const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
 
@@ -189,7 +189,20 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "shell" }, { done: [sign("stops")] })).toBe("shut");
   });
 
-  it("puts the horn to his lips only while the row as laid lets him call", () => {
+  // 2026-12-24, as asked: "takes the stone off his own tower and the tower gets lower".
+  it("takes a stone off the Hod-carrier's tower for each that lies on the course, and for each as he drops it", () => {
+    expect([does({ ask: "hod" }), does({ ask: "hod" }, { stones: 3 }), does({ ask: "hod" }, { stones: 3, done: [sign("stone"), sign("stone", 8), sign("stone")] }), does({ ask: "hod" }, { stones: 12 })]).toEqual([null, "tower-7", "tower-5", "tower-0"]);
+    const high = [0, 1, 5, 9].map((left) => modelOf(`enemy/delve_hod+tower-${left}`, "idle").project().h);
+    expect(high.every((h, i) => i === 0 || h >= high[i - 1]!)).toBe(true);
+    expect(high[3]!).toBeGreaterThan(high[1]! + 10);
+    expect(modelOf("enemy/delve_hod", "idle").project().h).toBeGreaterThanOrEqual(high[3]!);
+  });
+
+  it("has the King's Miner's hand empty while his pick lies on her block, and the next one in it as that strikes", () => {
+    expect([does({ ask: "household" }), does({ ask: "household", at: 3 }), does({ ask: "household" }, { done: [sign("pick")] })]).toEqual([null, "laid", "drew"]);
+  });
+
+  it("has the Horn-blower at his horn only while the row as laid lets him call", () => {
     expect(does({ ask: "hornblower" }, { will: [sign("calls")] })).toBe("horn");
     expect(does({ ask: "hornblower" }, { will: [sign("calls", 8)] })).toBeNull();
   });

@@ -106,6 +106,18 @@ describe("a control that has just come up", () => {
     expect([s.takes(goOn, "go-on", 1200, true, true), s.takes(goOn, "go-on", 1310, true, true)], "a press that went nowhere is no first of two").toEqual([false, true]);
   });
 
+  it("and a key's press the same: Enter on CONTINUE made twice leaves the page that is only read, and the next puts it away", () => {
+    const [s, on, goOn] = [new Settling(MS), inside(null), inside(null)];
+    expect(s.keys(on, 1000, false)).toBe(true);
+    s.came(goOn, Infinity, 1016);
+    expect(s.keys(goOn, 1400, true), "not drawn yet").toBe(false);
+    s.came(goOn, 1050, 1016);
+    expect([s.keys(goOn, 1200, true), s.keys(goOn, 1310, true)]).toEqual([false, true]);
+    s.pressed(2000, false);
+    expect(s.keys(goOn, 2200, true), "nor right after a press by hand").toBe(false);
+    expect(s.keys(on, 2210, false), "any other control the focus is on takes every one").toBe(true);
+  });
+
   it("nor after a card of his hand, nor what was there before his press", () => {
     const s = new Settling(MS);
     const end = inside(null);

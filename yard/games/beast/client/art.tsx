@@ -40,7 +40,7 @@ import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn } from "./framing.ts";
 import type { Wholes } from "./whole.ts";
-import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
+import { DAY_ONE, wholeOf, wholesIn, withPainting } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { heldByTheBook, onEveryScreenLoose } from "./skin/leaving.ts";
 import type { Round } from "./skin/cast-drawn.ts";
@@ -585,16 +585,18 @@ const viewOf = (key: string, size: Size): View => {
 };
 
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
-const framed = (key: string, page: string): Drawn => (size) => {
+const framed = (key: string, page: string, onIt: (drawn: string) => string = (drawn) => drawn): Drawn => (size) => {
   const view = viewOf(key, size);
-  return svg(size, carriedOn(page, PLATE, view, size) + onHisLens(sceneOf(key), view, LENS_LEFT[key]), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
+  return svg(size, carriedOn(page, PLATE, view, size) + onIt(onHisLens(sceneOf(key), view, LENS_LEFT[key])), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
 };
 
 /** A page of the story: painted whole (whole.ts), drawn over a painting (`REDRAWN`), or its dark ground alone where the style's pictures are not there. */
 function panel(key: string, wholes: Wholes): Drawn {
+  const page = wholeOf(key, wholes, PLATE);
+  if (page !== null) return framed(key, page, withPainting);
   const on = REDRAWN[key], under = on === undefined ? undefined : FINALS[on.painting];
-  const page = wholeOf(key, wholes, PLATE) ?? (under === undefined ? null : on!.on(under, PLATE, himIn, othersIn));
-  return page === null ? (size) => svg(size, flat(box(0, 0, size.w, size.h), PALETTE.wallDark), `0 0 ${n(size.w)} ${n(size.h)}`, "none") : framed(key, page);
+  if (under !== undefined) return framed(key, on!.on(under, PLATE, himIn, othersIn));
+  return (size) => svg(size, flat(box(0, 0, size.w, size.h), PALETTE.wallDark), `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 }
 
 /** Where the shut cell of the lesson's last picture stands in a frame of it, in the painting's own measure first (`PLATE`). */
