@@ -37,6 +37,7 @@
 .mc-body:is([data-aimed], [data-struck], :hover) > .mc-hit { z-index: 3; }
 .mc-body > .mc-plate { z-index: 4; pointer-events: auto; }
 .mc-body:is([data-aimed], [data-struck], :hover) > .mc-plate { z-index: 5; }
+.mc-body[data-lit] > .mc-plate { z-index: 5; filter: brightness(1.12) drop-shadow(0 0 5px #fff6d8) drop-shadow(0 0 2px #fff6d8); scale: 1.14; }
 .mc-body[data-ghost] > * { pointer-events: none; }
 .mc-body > :is(.t-fate, .t-gathered, .t-chosen) { z-index: 6; }
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
@@ -82,6 +83,21 @@
 .mc-life-n.t-stat .t-then { top: calc(100% - 1px); bottom: auto; } /* in the tip of the heart */
 .mc .t-stat[data-change=good] .t-then { background: #1f8f4d; }
 .mc .t-stat[data-change=bad] .t-then { background: #b3162f; }
+
+/* ---- a card torn out of a hand: up to whoever tears it, held there, and in two along the squares */
+.mc-torn { position: absolute; z-index: 60; pointer-events: none; animation: mc-taken var(--ms) linear both; }
+.mc-torn > span { position: absolute; inset: 0; animation: mc-tears 440ms calc(var(--ms) * .58) cubic-bezier(.3, .1, .7, 1) both; }
+.mc-torn > [data-half=left] { --off: -34%; --turn: -21deg; clip-path: polygon(0 0, 56% 0, 56% 10%, 46% 10%, 46% 22%, 54% 22%, 54% 36%, 44% 36%, 44% 48%, 56% 48%, 56% 60%, 47% 60%, 47% 74%, 55% 74%, 55% 87%, 45% 87%, 45% 100%, 0 100%); }
+.mc-torn > [data-half=right] { --off: 34%; --turn: 21deg; clip-path: polygon(100% 0, 56% 0, 56% 10%, 46% 10%, 46% 22%, 54% 22%, 54% 36%, 44% 36%, 44% 48%, 56% 48%, 56% 60%, 47% 60%, 47% 74%, 55% 74%, 55% 87%, 45% 87%, 45% 100%, 100% 100%); }
+@keyframes mc-taken {
+  0% { transform: translate(var(--x), var(--y)) scale(var(--was)); animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  14% { transform: translate(var(--x), calc(var(--y) - 34px)) scale(var(--was)) rotate(-3deg); animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  44% { transform: scale(.72) rotate(4deg); }
+  50% { transform: scale(.72) rotate(-3deg) translateX(-4px); }
+  54% { transform: scale(.74) rotate(3deg) translateX(4px); }
+  58%, 100% { transform: scale(.72); }
+}
+@keyframes mc-tears { 0% { transform: none; opacity: 1; } 22% { transform: translate(calc(var(--off) * .6), -5%) rotate(calc(var(--turn) * .5)); opacity: 1; } 100% { transform: translate(var(--off), 62%) rotate(var(--turn)); opacity: 0; } }
 
 /* ---- materials */
 .mc-bit { display: block; width: 1em; height: 1em; object-fit: contain; }
