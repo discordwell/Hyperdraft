@@ -25,9 +25,9 @@ export function widthOf(line: string): number {
 }
 
 /** How far each point of a shape is from its edge, in pixels (Felzenszwalb and Huttenlocher, one row or column after another). */
-export function depthOf(alpha: Uint8ClampedArray, w: number, h: number): Float32Array {
+export function depthOf(inside: (i: number) => boolean, w: number, h: number): Float32Array {
   const FAR = 1e9, far = new Float32Array(w * h), n = Math.max(w, h);
-  for (let i = 0; i < w * h; i++) far[i] = alpha[i * 4 + 3] > 127 ? FAR : 0;
+  for (let i = 0; i < w * h; i++) far[i] = inside(i) ? FAR : 0;
   const f = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1);
   const pass = (at: number, step: number, count: number) => {
     let k = 0, any = false;
@@ -60,7 +60,7 @@ function chisel(lines: readonly string[], cap: number, gap: number, cut: Cut): H
   pen.font = `${cap / CAP}px Nib, sans-serif`;
   pen.textAlign = 'center';
   lines.forEach((line, i) => pen.fillText(line, w / 2, edge + cap + i * (cap + gap)));
-  const sheet = pen.getImageData(0, 0, w, h), px = sheet.data, d = depthOf(px, w, h), walls = WALLS[cut], n = walls.length - 1, soft = cap * 0.018;
+  const sheet = pen.getImageData(0, 0, w, h), px = sheet.data, d = depthOf((i) => px[i * 4 + 3] > 127, w, h), walls = WALLS[cut], n = walls.length - 1, soft = cap * 0.018;
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x, a = px[i * 4 + 3];
