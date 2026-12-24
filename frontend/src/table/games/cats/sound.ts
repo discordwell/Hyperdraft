@@ -257,6 +257,19 @@ export default {
       bell(s, 0.1, note('A7'), 0.5, 0.45);
       purrs(s, 0.16, 0.85, 0.4);
     }, 2),
+    // The end of a match is a count (last-count.ts): a plate is set down on the sill, or has all it gets; and in the house that lost somebody turns the lamp off, two clicks of its switch, and the dark after it.
+    stands: voice(260, -11, (s) => {
+      wood(s, 0, 262, 0.8, 0.09);
+      struck(s, { at: 0.002, f: s.vary(1180, 0.02), ring: 0.16, peak: 0.34, dull: 1.3 });
+    }),
+    dark: voice(900, -6, (s) => s.hall(0.6, 900, -14, () => {
+      knock(s, 0, 2100, 0.9);
+      wood(s, 0.002, 392, 0.6, 0.05);
+      knock(s, 0.06, 1500, 0.7);
+      wood(s, 0.062, 294, 0.8, 0.07);
+      thud(s, 0.066, 82, 0.4, 0.9);
+      s.tone({ type: 'triangle', freq: 220, to: 104, at: 0.07, dur: 0.62, attack: 0.02, peak: 0.42 }); // what hummed runs down
+    }), 1),
     lost: voice(340, -14, (s) => notes(s, [['E4', 0], ['C4', 0.1]], 0.2), 1),
     sick: voice(820, -9, (s) => {
       for (const [at, dur, f] of [[0, 0.17, 210], [0.25, 0.18, 225], [0.5, 0.24, 260]] as const) meow(s, at, dur, [[0, f], [0.5, f * 1.25], [1, f * 0.9]], { open: 0.55, rough: 1 });

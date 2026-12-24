@@ -191,6 +191,18 @@ def test_a_sunk_flagship_ends_the_match():
     assert s.winner == 0 and C.moves(s) == [] and PORT.outcome(DepthsGame(s)).winner == "p1"
 
 
+def test_a_flagship_sinks_once_whatever_still_stands_in_line():
+    """Two Black Sea Doctrines at the end of a turn: the first sank the Flagship, then it lay there whole, was struck and broke in
+    two again (a critic, 2026-12-24)."""
+    s = sea({"Stalker": DEEP})
+    s.sides[0].standing = [Held(f"o{i}", CARDS["Black Sea Doctrine"]) for i in range(2)]
+    s.boats["f1"].damage = 24
+    s.events = []
+    C.do(s, Move("end"))
+    assert s.winner == 0 and s.cause == "Black Sea Doctrine"
+    assert [e["kind"] for e in s.events] == ["hurt", "sunk"]
+
+
 def test_twin_screws_do_what_a_dive_does_twice():
     s = sea({"Pressure Probe": MID}, hand=("Twin Screws",), torpedoes=2, sonar=2)
     C.do(s, Move("play", "Twin Screws"))

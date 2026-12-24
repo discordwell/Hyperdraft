@@ -48,7 +48,8 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     if (by && told) {
       if (by > 0) say('heal');
       else if (side === 'you') say('hurt', { gain: (hard - 1) * 9, pan: -0.4 });
-      if (Math.abs(by) >= 300) say('counts', { after: 0.06, pan: -0.5 });
+      if (!life && !(table.beats[table.beats.length - 2] as { rams?: boolean } | undefined)?.rams) say('slam', { gain: side === 'you' ? -4 : 0, pan: -0.5 }); // one that rams it is heard by itself
+      else if (life && Math.abs(by) >= 300) say('counts', { after: 0.06, pan: -0.5 });
     }
     if (!by || !told || !now || still()) {
       was.current.shown = life;
@@ -56,9 +57,9 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     }
     setTaken((last) => ({ by, n: (last?.n ?? 0) + 1 }));
     let frame = 0;
-    const began = performance.now(), ms = Math.min(COUNTS, 200 + Math.abs(by) * 0.13);
+    const began = performance.now(), ms = life ? Math.min(COUNTS, 200 + Math.abs(by) * 0.13) : 0; // the last of it is gone at once
     const count = () => {
-      const t = Math.min(1, (performance.now() - began) / ms);
+      const t = ms ? Math.min(1, (performance.now() - began) / ms) : 1;
       now.textContent = String(was.current.shown = t === 1 ? life : Math.round((from + (life - from) * (1 - (1 - t) ** 2)) / 10) * 10);
       if (t < 1) frame = requestAnimationFrame(count);
     };
@@ -66,7 +67,8 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     const box = digits.current!;
     if (by < 0) {
       const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
-      box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * (6 + hard * 16)}px`, scale: '.94', offset: 0.18 }, { translate: `0 ${way * (3 + hard * 8)}px`, scale: '.97', offset: 0.36 }, { translate: `0 ${-way * 2}px`, scale: '1.01', offset: 0.7 }, { translate: '0 0', scale: '1' }], { duration: 240 + hard * 160, easing: 'ease-out' });
+      if (!life) box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * 14}px`, scale: '.94', offset: 0.1 }, { translate: `0 ${way * 14}px`, scale: '.94' }], { duration: 600, easing: 'ease-out' }); // it is driven in, and stays so until the floor breaks
+      else box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * (6 + hard * 16)}px`, scale: '.94', offset: 0.18 }, { translate: `0 ${way * (3 + hard * 8)}px`, scale: '.97', offset: 0.36 }, { translate: `0 ${-way * 2}px`, scale: '1.01', offset: 0.7 }, { translate: '0 0', scale: '1' }], { duration: 240 + hard * 160, easing: 'ease-out' });
       jolt([0, Math.sign(way)], side === 'you' ? 3 + hard * 9 : 2 + hard * 5);
     }
     return () => cancelAnimationFrame(frame);

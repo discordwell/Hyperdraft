@@ -72,7 +72,7 @@ const onTime = (drawn: SVGSVGElement | null) => drawn?.getAnimations?.({ subtree
 export function Blow() {
   const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), back = useBack(), [now, setNow] = useState<Struck | null>(null);
   const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number; last?: boolean; rams?: boolean } | null;
-  const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
+  const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<{ undo: () => void; goOn: () => void }>();
   // It has been sent to strike and has not struck: it waits before its target for whoever may still answer.
   const struck = useRef(false), attacks = fight && (!aimed || sent) ? fight.a : null;
   if (!fight) struck.current = false;
@@ -93,17 +93,15 @@ export function Blow() {
       return much ? [{ x, y, much: Math.min(1, much / 2400) }] : [];
     };
     if (!still()) setNow({ key, kind, light, x: target[0], y: target[1], u, up, d: Math.max(40, Math.abs(at[1] - target[1]) / u), meets, hard, meet: Math.abs(meet.y - target[1]) / u });
-    ends.current?.();
-    const undo = strike({
-      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, pan: panOf(court, meet.x), life: to ? undefined : face, takes: [...(to ? life(other, beat!.to_target) : []), ...life(side, beat!.to_attacker)],
+    ends.current?.undo();
+    const { undo, goOn } = strike({
+      kind, way: up, whole, hard, from: body(fight.a), to: body(fight.t), falls: { from: a, to: t }, at: meet, light, pan: panOf(court, meet.x), life: to ? undefined : face, ends: !to && !!beat!.last, takes: [...(to ? life(other, beat!.to_target) : []), ...life(side, beat!.to_attacker)],
       colours: { from: STONE[toneOf(undefined, side)], to: to ? STONE[toneOf(undefined, other)] : COURT[other] },
     }), gone = setTimeout(() => setNow(null), whole + 160);
-    ends.current = () => {
-      undo();
-      clearTimeout(gone);
-    };
+    ends.current = { goOn, undo: () => { undo(); clearTimeout(gone); } };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => ends.current?.(), []);
+  useEffect(() => { if (table.over) ends.current?.goOn(); }, [table.over]);
+  useEffect(() => () => ends.current?.undo(), []);
   if (!now) return null;
   return (
     <svg key={now.key} ref={onTime} className="yg-blow" data-kind={now.kind} aria-hidden style={{ '--light': now.light, '--meets': `${now.meets}ms` } as CSSProperties}>
