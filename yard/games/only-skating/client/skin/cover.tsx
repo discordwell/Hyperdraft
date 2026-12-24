@@ -40,7 +40,7 @@ export const SHOW = ['kickflip', 'long_rail', 'three_sixty', 'indy', 'laser_flip
 /** How long she rolls before each, in ms. */
 const ROLLS = 1300;
 
-/** How long the picture takes to come up over the still of her, in ms. */
+/** How long the picture takes to come up over the still of her, in ms; she stands in the still's own stride until all of it is seen, and the still goes only then. */
 export const FADE = 160;
 
 /** The trick she is in the middle of, so long into the show; null while she rolls. */
@@ -100,13 +100,12 @@ export function CoverPicture(props: {
     const build = (): void => {
       let scene: ReturnType<typeof world>;
       try { scene = world(canvas, set, 'title', true); } catch { return; }
-      const start = clock.now();
-      let on = true, last = -100, doing: string | null = null;
+      let on = true, last = -100, doing: string | null = null, start: number | null = null;
       const draw = (): void => {
-        const { scale, form, at, leaves } = laid.current, ms = still ? 0 : clock.now() - start, tall = 5 * at.tall;
+        const { scale, form, at, leaves } = laid.current, ms = still || start === null ? 0 : clock.now() - start, tall = 5 * at.tall;
         // She goes when she is asked to, whatever she was in the middle of (theatre.tsx `skating` takes her from there).
         const gone = leaves === null ? null : Math.min(LEAVES.ms, (clock.now() - leaves.began) / leaves.pace);
-        const act = still ? null : gone === null ? showAt(ms) : { name: LEAVES.by, began: leaves!.began - start, at: .5 * gone / LEAVES.ms, to: null, blows: { landed: 0, of: 0, next: 0 } };
+        const act = still ? null : gone === null ? showAt(ms) : { name: LEAVES.by, began: leaves!.began - (start ?? leaves!.began), at: .5 * gone / LEAVES.ms, to: null, blows: { landed: 0, of: 0, next: 0 } };
         const x = at.x + (1.3 - at.x) * (gone === null ? 0 : outAt(gone));
         scene.size(scale, form);
         scene.place('hero', 'hero', scene.camera.right * (2 * x - 1), 2.5 - 5 * at.wheels + tall * .5, tall, ms / 1000, 0, 0, 0, 1, 1, act);
@@ -117,7 +116,15 @@ export function CoverPicture(props: {
       };
       draw();
       setUp(true);
-      laid.current.onUp?.();
+      // Regression (the owner, 2026-12-24): the still went as this came up out of nothing, and for as long as a slow page took for that nobody stood there.
+      const seen = (frames: number): void => {
+        wait = requestAnimationFrame(() => {
+          if (frames < 2 || getComputedStyle(canvas).opacity !== '1') return seen(frames + 1);
+          start = clock.now();
+          laid.current.onUp?.();
+        });
+      };
+      seen(0);
       again.current = draw;
       const sized = new ResizeObserver(draw);
       sized.observe(canvas);

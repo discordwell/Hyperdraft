@@ -6,7 +6,7 @@ import { andList } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { COLLECTION, DOWN, LOOSE, PIECE, UP, bringsDown } from "../mechanics/line/spots-bosses.ts";
+import { COLLECTION, DOWN, HAULS, LOOSE, PIECE, UP, bringsDown } from "../mechanics/line/spots-bosses.ts";
 import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { FLOOR, PIECES, SAYS, STANDS_TALL, TALL } from "./hung-at.ts";
@@ -41,14 +41,14 @@ export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partia
 export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numbers["spot"] | undefined; readonly stage: Rect; readonly paid: { readonly thing: string | null } | null; readonly named?: boolean; readonly phone?: boolean }) {
   const { trick, stage } = props;
   if (spotOfFight(trick.key) !== ID) return null;
-  // As the first comes down none of them hangs over her any more.
-  const n = hitsFor(trick), then = props.then?.on, fall = props.paid?.thing?.startsWith("fall-") === true;
+  // As the first comes down none of them hangs over her any more, and as he has them hauled up none stands where it was.
+  const n = hitsFor(trick), then = props.then?.on, moves = props.paid?.thing ?? "", fall = moves.startsWith("fall-");
   return (
     <>
       <style>{"@keyframes hung-arrives { from { opacity: 0; } }"}</style>
       {KINDS.map((k, i) => {
         const now = trick.on[i] ?? UP;
-        if (now === LOOSE && fall) return null;
+        if ((now === LOOSE && fall) || (now !== UP && moves === HAULS)) return null;
         return <Label key={`${k}${now}`} kind={k} n={n} now={now} comes={now === UP && then !== undefined && then !== UNSURE && then[i] === LOOSE} stage={stage} named={props.named === true} phone={props.phone === true} />;
       })}
     </>
