@@ -80,6 +80,7 @@ export const tabOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.short ?
 /** A place in the wiki: what its state's last page says (wiki/store.ts), read. */
 export type Place =
   | { readonly on: "table" }
+  | { readonly on: "now" }
   | { readonly on: "entry"; readonly to: Address; readonly ask: string | null }
   | { readonly on: "section"; readonly id: SectionId; readonly query: URLSearchParams }
   | { readonly on: "side"; readonly cards: readonly string[] }
@@ -90,6 +91,8 @@ export type Place =
 /** Where a page stands now that has moved, a page of the game's own that another entry says as well (entries.ts `moved`); any other as it is. */
 export const nowAt = <P extends string | null>(w: Wiki, page: P): P | string => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
 
+/** The place where what stands on the page the player was on is gathered to be read. */
+export const NOW = "/now";
 const SIDE = "/side/";
 /** The place where these cards lie side by side. */
 export const sideOf = (cards: readonly string[]): string => `${SIDE}${cards.map((id) => pathOf(`c:${id}`).slice("/cards/".length)).join(",")}`;
@@ -104,6 +107,7 @@ export function placeFrom(w: Wiki, asked: string | null): Place {
   if (w.at.has(page)) return { on: "entry", to: page as Address, ask: null };
   const [path = "", query = ""] = page.split("?");
   const with_ = new URLSearchParams(query);
+  if (path === NOW) return { on: "now" };
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
@@ -136,7 +140,8 @@ export function picOf(w: Wiki, to: string): Pic | null {
   if (x === undefined) return null;
   switch (x.kind) {
     case "c": case "e": case "r": return x.to;
-    case "t": return x.it.sign === undefined ? null : `glyph:${x.it.sign}`;
+    // A word that says what a stop is has the stop's sign.
+    case "t": return x.it.sign === undefined ? (w.e.stops.find((s) => s.word === x.it.id)?.pic ?? null) : `glyph:${x.it.sign}`;
     case "s": return x.it.pic ?? null;
     case "d": return x.it.pic ?? null;
     case "v": {

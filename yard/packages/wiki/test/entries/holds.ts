@@ -107,7 +107,7 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     expect((e.say.examples ?? []).filter((line) => {
       const found = find(index, line);
       const shown = found === null ? null : shownOf(found);
-      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => open(h.doc.to))));
+      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => h.doc.entry === null || open(h.doc.entry.to))));
     })).toEqual([]);
   });
 

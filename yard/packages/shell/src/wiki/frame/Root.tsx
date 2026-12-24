@@ -14,14 +14,14 @@ import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
 import type { WhyBody } from "../ask-site.ts";
 import { QUESTION } from "../places.ts";
-import { ROOM, holeOf } from "../room.ts";
+import { ROOM, holeOf, holeWide, wikiForm } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
 import { Head, Pic, To, cls } from "./bits.tsx";
 import { FRAME_CSS } from "./css.ts";
 import type { Draw } from "./draw.ts";
 import { Found, leadsTo, useResults } from "./Found.tsx";
 import type { Place, Wiki } from "./made.ts";
-import { placeFrom, sectionOf, shutBy, tabOf } from "./made.ts";
+import { NOW, placeFrom, sectionOf, shutBy, tabOf } from "./made.ts";
 import type { Near, PeekOf } from "./Peek.tsx";
 import { Peek, Said } from "./Peek.tsx";
 import { QuestionPage, WhyPage } from "./pages/answer.tsx";
@@ -30,6 +30,7 @@ import { EventPage, EventsPage, StopPage } from "./pages/events.tsx";
 import { Ahead, FoePage, FoesPage } from "./pages/foes.tsx";
 import { DeckPage, DecksPage, HintsPage } from "./pages/hints.tsx";
 import { HowPage, OwnPage } from "./pages/how.tsx";
+import { NowPage } from "./pages/now.tsx";
 import { RelicPage, RelicsPage } from "./pages/relics.tsx";
 import { WordPage, WordsPage } from "./pages/words.tsx";
 import type { Frame, LitPage } from "./state.ts";
@@ -60,6 +61,7 @@ export type WikiRootProps = {
   /** How hard the run is. */
   readonly hard: boolean;
   readonly reached: Reached;
+  /** The form of the client's own pages; a phone held upright has one of the wiki's (room.ts `wikiForm`). */
   readonly form: Form;
   readonly box: Size;
   readonly home: string;
@@ -101,7 +103,7 @@ function chooseBy(w: Wiki, page: string | null): void {
 }
 
 export function WikiRoot(props: WikiRootProps) {
-  const { w, draw, stack, lit, reached, form, box, home, nav, lost } = props;
+  const { w, draw, stack, lit, reached, box, home, nav, lost } = props, form = wikiForm(box, props.form);
   useState(() => chooseBy(w, stack.at(-1) ?? null));
   const { hard: asked, held } = useReading();
   const hard = asked ?? props.hard;
@@ -218,8 +220,9 @@ export function WikiRoot(props: WikiRootProps) {
   // ---- what is asked ----
   const found = useResults(lists ? line : "", frame);
   useEffect(() => (pick(null), choose(0)), [line]);
-  /** Asks what is typed: the lists come with it. */
+  /** Asks what is typed: the lists come with it, and what was pointed at goes. */
   const ask = (q: string): void => {
+    clear();
     setLine(q);
     setLists(true);
   };
@@ -388,6 +391,8 @@ export function WikiRoot(props: WikiRootProps) {
     if (says !== null && !pressed.current.finger) setSaid({ text: says.dataset["wkSay"]!, near: nearOf(says) });
   };
 
+  // The place over the shelf leads out to the page the player was on, and from its list and back to it as it stands.
+  const over: Over = table ? { list: lit.things.length === 0 ? null : () => go(NOW) } : { back: place.on !== "now" ? nav.close : stack.at(-2) === null ? nav.back : () => go(null) };
   const tray = held.length > 0 && !table && place.on !== "side";
   const asks = props.answers ? (q: string) => <AskWhole q={q} /> : undefined;
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.
@@ -412,15 +417,15 @@ export function WikiRoot(props: WikiRootProps) {
         onPointerLeave={(e) => (e.pointerType === "touch" ? undefined : (setSaid(null), leaves(0)))}
         onFocus={onFocus}
       >
-        <Shelf on={sectionOf(w, place)} home={!table} />
+        {form === "tall" ? <Foot on={sectionOf(w, place)} over={over} /> : <Shelf form={form} on={sectionOf(w, place)} over={over} />}
         <div className="wk-line">
           <label className="wk-ask">
             {stack.length > 1 ? (
               <button type="button" className="wk-prev" data-wk-prev="" aria-label="Back a page" onClick={nav.back}>
-                <FrameSign name="back" size={form === "phone" ? 20 : 25} />
+                <FrameSign name="back" size={form !== "desk" ? 20 : 25} />
               </button>
             ) : (
-              <FrameSign name="find" size={form === "phone" ? 20 : 25} />
+              <FrameSign name="find" size={form !== "desk" ? 20 : 25} />
             )}
             <input ref={input} className="wk-q" type="text" value={line} aria-label="Search the wiki" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go" onChange={(e) => ask(e.currentTarget.value)} onFocus={() => line !== "" && setLists(true)} />
             {line === "" && <Ghost />}
@@ -460,6 +465,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
   const { place, Plan } = props;
   switch (place.on) {
     case "table": return null;
+    case "now": return <NowPage lit={props.lit} />;
     case "side": return <SidePage cards={place.cards} />;
     case "question": return <QuestionPage q={place.q} lit={props.lit} />;
     case "why": return props.why == null ? <Nothing /> : <WhyPage reason={props.why.reason} state={props.why.state} />;
@@ -514,6 +520,8 @@ const AskWhole = (props: { readonly q: string }) => (
 
 /** The letters of a tab under its picture, and the way back over the shelf with its word, in the frame's px. `px`: how large its letters are at the most, `bare` where they stand alone, and `edge` how far from the shelf's edges they keep. */
 const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 }, phone: { word: 17, back: 19, most: 30, px: 13, bare: 15, edge: 4 } } as const;
+/** How high a picture is over its word along the foot. */
+const FOOT_PIC = 30;
 /** A picture smaller than this says nothing: the tab is its word. */
 const LEAST_PIC = 24;
 
@@ -538,28 +546,104 @@ function useTabWords(px: number, edge: number, anew: readonly unknown[]) {
   return tabs;
 }
 
-/** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), and under it a tab for each section. */
-function Shelf(props: { readonly on: SectionId | null; readonly home: boolean }) {
-  const { w, form, box, close } = useFrame();
+/** A row that slides where it has no room: the chosen tab comes into sight, and the row says at which of its ends there is more of it. */
+function useSlides(on: SectionId | null, anew: readonly unknown[]) {
+  const row = useRef<HTMLDivElement>(null);
+  const look = (): void => {
+    const el = row.current;
+    if (el === null) return;
+    el.toggleAttribute("data-wk-before", el.scrollLeft > 2);
+    el.toggleAttribute("data-wk-after", el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+  useLayoutEffect(() => {
+    let live = true;
+    const show = (): void => {
+      const el = row.current, tab = el?.querySelector<HTMLElement>(".wk-on");
+      if (!live || el === null) return;
+      if (tab != null) el.scrollLeft = tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2;
+      look();
+    };
+    show();
+    void document.fonts?.ready.then(show);
+    return () => void (live = false);
+  }, [on, ...anew]);
+  return { row, look };
+}
+
+function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high its picture is; null: it has its word alone. */ readonly pic: number | null }) {
+  const { w } = useFrame();
+  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
+  return (
+    <To to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", props.on && "wk-on")}>
+      {pic !== null && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}
+      <b>{tabOf(w, s)}</b>
+    </To>
+  );
+}
+
+/** What the place over the shelf does: on the lit page it leads to its list, where there is anything on it, and elsewhere back. */
+type Over = { readonly list: (() => void) | null } | { readonly back: () => void };
+
+/** The way from the lit page to its list, for whoever would rather read than point. */
+const AsList = (props: { readonly onClick: () => void; readonly children: ReactNode }) => (
+  <button type="button" className="wk-back wk-aslist" data-wk-aslist="" onClick={props.onClick}>
+    {props.children}
+    <span className="wk-lab">As a list</span>
+  </button>
+);
+
+/** The shelf of a phone held upright: a row along the foot, the page the player was on small at its beginning. */
+function Foot(props: { readonly on: SectionId | null; readonly over: Over }) {
+  const { w, form, box } = useFrame(), { over } = props;
+  const { row, look } = useSlides(props.on, [w, box.w, "back" in over]);
+  return (
+    <nav className="wk-rail" aria-label="Sections of the wiki">
+      {"back" in over ? (
+        <button type="button" className="wk-back" data-wk-home="" aria-label="Back" onClick={over.back}>
+          <span className="wk-hole" style={{ width: holeWide(box, form), height: holeOf(box, form) }} />
+        </button>
+      ) : (
+        over.list !== null && (
+          <AsList onClick={over.list}>
+            <FrameSign name="list" size={FOOT_PIC} />
+          </AsList>
+        )
+      )}
+      <div className="wk-tabs" ref={row} onScroll={look}>
+        {w.sections.map((s) => (
+          <Tab key={s} s={s} on={s === props.on} pic={FOOT_PIC} />
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), or on that page the way to its list, and under it a tab for each section. */
+function Shelf(props: { readonly form: Form; readonly on: SectionId | null; readonly over: Over }) {
+  const { w, box } = useFrame(), { form, over } = props;
   const hole = holeOf(box, form), t = TAB[form];
   const pic = Math.min(t.most, Math.floor((box.h - ROOM[form].back.y - hole - t.back) / Math.max(1, w.sections.length) - t.word)), drawn = pic >= LEAST_PIC;
   const tabs = useTabWords(drawn ? t.px : t.bare, t.edge, [w]);
   return (
     <nav className="wk-rail" aria-label="Sections of the wiki">
-      <button type="button" className="wk-back" data-wk-home="" onClick={close} style={props.home ? {} : { visibility: "hidden" }}>
-        <span className="wk-hole" style={{ height: hole }} />
-        <span className="wk-lab">Back</span>
-      </button>
+      {"back" in over ? (
+        <button type="button" className="wk-back" data-wk-home="" onClick={over.back}>
+          <span className="wk-hole" style={{ height: hole }} />
+          <span className="wk-lab">Back</span>
+        </button>
+      ) : over.list !== null ? (
+        <AsList onClick={over.list}>
+          <span className="wk-hole" style={{ height: hole }}>
+            <FrameSign name="list" size={Math.round(hole * 0.7)} />
+          </span>
+        </AsList>
+      ) : (
+        <span className="wk-back" style={{ height: hole + t.back }} />
+      )}
       <div className="wk-tabs" ref={tabs}>
-        {w.sections.map((s) => {
-          const own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
-          return (
-            <To key={s} to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", s === props.on && "wk-on")}>
-              {drawn && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}
-              <b>{tabOf(w, s)}</b>
-            </To>
-          );
-        })}
+        {w.sections.map((s) => (
+          <Tab key={s} s={s} on={s === props.on} pic={drawn ? pic : null} />
+        ))}
       </div>
     </nav>
   );
