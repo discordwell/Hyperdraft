@@ -1,0 +1,65 @@
+✘ [ERROR] Could not resolve "@kit/shell/src/wiki/room"
+
+    src/wiki/room.ts:2:34:
+      2 │ import { holeOf, stoodBack } from '@kit/shell/src/wiki/room';
+        ╵                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@kit/shell/src/wiki/room" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@kit/shell/src/wiki/frame/Root"
+
+    src/wiki/frame.ts:6:35:
+      6 │ export { WikiRoot, type Nav } from '@kit/shell/src/wiki/frame/Root';
+        ╵                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@kit/shell/src/wiki/frame/Root" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@kit/shell/src/wiki/frame/state"
+
+    src/wiki/frame.ts:8:38:
+      8 │ ...t { reading, type LitPage } from '@kit/shell/src/wiki/frame/state';
+        ╵                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@kit/shell/src/wiki/frame/state" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@kit/shell/src/wiki/frame/made"
+
+    src/wiki/frame.ts:10:45:
+      10 │ ...ressOf, madeOf, type Wiki } from '@kit/shell/src/wiki/frame/made';
+         ╵                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@kit/shell/src/wiki/frame/made" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+✘ [ERROR] Could not resolve "@kit/wiki/src/entries"
+
+    src/wiki/entries.ts:2:94:
+      2 │ ...dress, type CardEntry, type Entries } from '@kit/wiki/src/entries';
+        ╵                                               ~~~~~~~~~~~~~~~~~~~~~~~
+
+  You can mark the path "@kit/wiki/src/entries" as external to exclude it from the bundle, which will remove this error and leave the unresolved path in the bundle.
+
+~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:1472
+  let error = new Error(text);
+              ^
+
+Error: Build failed with 5 errors:
+src/wiki/entries.ts:2:94: ERROR: Could not resolve "@kit/wiki/src/entries"
+src/wiki/frame.ts:6:35: ERROR: Could not resolve "@kit/shell/src/wiki/frame/Root"
+src/wiki/frame.ts:8:38: ERROR: Could not resolve "@kit/shell/src/wiki/frame/state"
+src/wiki/frame.ts:10:45: ERROR: Could not resolve "@kit/shell/src/wiki/frame/made"
+src/wiki/room.ts:2:34: ERROR: Could not resolve "@kit/shell/src/wiki/room"
+    at failureErrorWithLog (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:1472:15)
+    at ~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:945:25
+    at ~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:897:52
+    at buildResponseToResult (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:943:7)
+    at ~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:970:16
+    at responseCallbacks.<computed> (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:622:9)
+    at handleIncomingPacket (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:677:12)
+    at Socket.readFromStdout (~/Hyperdraft/frontend/node_modules/esbuild/lib/main.js:600:7)
+    at Socket.emit (node:events:514:28)
+    at addChunk (node:internal/streams/readable:575:12) {
+  errors: [Getter/Setter],
+  warnings: [Getter/Setter]
+}
+
+Node.js v24.24.0

@@ -1,6 +1,0 @@
-type check: exit 0
- Test Files  85 passed (85)
-      Tests  788 passed (788)
-   Duration  87.06s (transform 10.79s, setup 8.76s, collect 18.55s, tests 137.24s, environment 18.33s, prepare 5.68s)
-tests: exit 0
-whole output: /tmp/client-tests-YgMygm

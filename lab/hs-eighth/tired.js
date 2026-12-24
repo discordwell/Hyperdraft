@@ -1,3 +1,0 @@
-const st0=async()=>page.evaluate(async()=>{const id=location.pathname.split('/').pop(); const p=await (await fetch('/api/table/'+id+'?since=-1')).json(); return {b:p.steps.at(-1).board,last:p.last}});
-let {b}=await st0(); const a=await thingAt(b.you.minions[0]); const f=await thingAt(b.foe.minions[2]); await down(a.x,a.y); await wait(60); await slide(a.x,a.y,f.x,f.y); await wait(300); await up(); await wait(3500);
-({b}=await st0()); const m=await thingAt(b.you.minions[0]); await tap(m.x,m.y); await wait(300); await shot('tired'); return await page.evaluate(()=>document.querySelector('.t-note')?.textContent+' '+JSON.stringify(document.querySelector('.t-note')?.getBoundingClientRect()))

@@ -1,0 +1,4 @@
+FAILED tests/table/test_lessons.py::test_magic_tells_only_what_is_so - StopIt...
+3564 tests dealt:
+1782 passed in 129.42s (0:02:09)
+1 failed, 1780 passed, 1 skipped in 240.12s (0:04:00)

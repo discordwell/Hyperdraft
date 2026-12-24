@@ -1,1 +1,8 @@
 far: three heavy things run on machine 1, yours waits for a place
+✓ built in 17.36s
+StreamableHTTP session manager started
+left running on worker1 for three hours at most, log /tmp/far-evening-frame.log there
+
+real	14m2.718s
+user	0m1.254s
+sys	0m0.586s
