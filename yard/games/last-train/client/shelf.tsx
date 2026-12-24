@@ -187,7 +187,7 @@ const CABOOSE: Put = { of: ART.caboose, x: -9, w: 99 };
 const COW: Cut = { card: "headbutt", at: [0.45, 0.21], near: 1.75 };
 const CRATE: Cut = { card: "brace", at: [0.24, 0.3], near: 1.9 };
 const FIREBOX: Cut = { card: "bellows", at: [0.96, 0.4], near: 1.3 };
-const BELL = "relic/brass_bell", GAUGE = "relic/pressure_gauge", LANTERN = "relic/cab_lantern", CLINKER = "stoker";
+const BELL = "relic/brass_bell", MAGNET = "relic/cow_magnet", CLOCK = "relic/company_time", LANTERN = "relic/cab_lantern", CLINKER = "stoker";
 
 export const SHELF: Readonly<Record<string, Vehicle>> = {
   how: { load: ENGINE, coupled: { from: 60 } },
@@ -208,8 +208,8 @@ export const SHELF: Readonly<Record<string, Vehicle>> = {
   },
   foes: { load: [{ of: "yard_bull", x: -4, w: 84, foot: 46.5, top: 0.56 }, FLAT] },
   relics: {
-    load: [FLAT, { of: GAUGE, x: -1, w: 28, foot: 42 }, { of: "relic/asbestos_gloves", x: 53, w: 32, foot: 42 }, { of: BELL, x: 19, w: 40, foot: 42 }],
-    small: [FLAT, { of: GAUGE, x: 0, w: 33, foot: 43 }, { of: BELL, x: 35, w: 38, foot: 43 }],
+    load: [FLAT, { of: MAGNET, x: -6, w: 33, foot: 42 }, { of: CLOCK, x: 61, w: 21, foot: 42 }, { of: BELL, x: 22, w: 40, foot: 42 }],
+    small: [FLAT, { of: MAGNET, x: -6, w: 37, foot: 43 }, { of: BELL, x: 37, w: 39, foot: 43 }],
   },
   events: { load: [{ id: "hill", drawn: Hill }] },
   words: { load: [GOODS, { id: "letters", drawn: <Letters size={29} /> }], small: [GOODS, { id: "letters", drawn: <Letters size={38} /> }] },
