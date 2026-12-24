@@ -20,7 +20,12 @@ try {
   const page = await browser.newPage();
   await page.goto(new URL("index.html", values.at).href);
   const file = `/@fs${join(SKIN, "title-shots.ts")}`;
-  const names = positionals.length > 0 ? positionals : await page.evaluate(async (f) => [...((await import(f)) as { TITLE_STILLS: readonly string[] }).TITLE_STILLS], file);
+  const all = () => page.evaluate(async (f) => [...((await import(f)) as { TITLE_STILLS: readonly string[] }).TITLE_STILLS], file);
+  // A page server that meets the file for the first time makes three.js ready and loads the page anew, in the middle of this.
+  await all().catch(() => undefined);
+  await page.waitForTimeout(4000);
+  await page.waitForLoadState();
+  const names = positionals.length > 0 ? positionals : await all();
   mkdirSync(join(SKIN, "title"), { recursive: true });
   for (const name of names) {
     const url = await page.evaluate(async ({ file, name, scale, most }) => ((await import(file)) as { titleStill(name: string, scale: number, most: number): string }).titleStill(name, scale, most), { file, name, scale: SCALE, most: MOST });

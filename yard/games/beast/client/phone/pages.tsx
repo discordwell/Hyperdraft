@@ -528,7 +528,7 @@ export function phoneTitleLayout(
 ): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow" } {
   const { small, hook, line } = TITLE_LINES, W = TITLE_WAYS;
   const x = SIDE, wordsW = Math.round(size.w * 0.44);
-  const notice = need.notice == null ? 0 : wrap(need.notice, small, size.w - 2 * SIDE).lines * Math.ceil(small * 1.25);
+  const notice = need.notice == null ? 0 : wrap(need.notice, small, size.w - 2 * SIDE).lines * Math.ceil(small * 1.25) + 4;
   // The ways: one of three, or one beside CONTINUE, which is `wider`. A still is twice as wide as it is high.
   const gaps = (need.saved ? 3 : 2) * WAYS.gap, shares = need.saved ? WAYS.wider + 3 : 3;
   const most = need.saved ? W.saved : W.row;
@@ -596,7 +596,7 @@ export function phoneTitleLayout(
     if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: WAYS.says }));
     at += ww + WAYS.gap;
   }
-  if (notice > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice, w: size.w - 2 * SIDE, h: notice }, { px: small }));
+  if (notice > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice + 4, w: size.w - 2 * SIDE, h: notice - 4 }, { px: small }));
   return { size, parts, titlePx, linePx, wordsW, keysW, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow" };
 }
 

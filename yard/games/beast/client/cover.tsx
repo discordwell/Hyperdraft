@@ -204,7 +204,7 @@ export function Cover(props: ViewProps<Shape>) {
   const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
   // A low window's gives some of its size to what stands under it, a narrow one's leaves the sign over his door free.
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, (aroundHim - H * 0.02) / longest));
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, (aroundHim - H * 0.035) / longest));
   // The gate's heading on its one line keeps left of his raised hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
@@ -234,7 +234,7 @@ export function Cover(props: ViewProps<Shape>) {
               <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
                 {words.title}
               </h1>
-              <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: phone!.linePx, lineHeight: 1.1 }) }}>
+              <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.52)) } : { fontSize: phone!.linePx, lineHeight: 1.1 }) }}>
                 {COVER_LINE}
               </p>
               {words.hook !== null && phone?.hooked !== false && (
