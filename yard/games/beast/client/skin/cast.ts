@@ -472,8 +472,10 @@ export function makeCast(key: string, close = false): Figure {
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
-  // And one more, so that whoever measures it as it was built finds a skinned one as it stands (2026-12-24).
-  root.updateMatrixWorld(true);
+  // And one more to a skinned one, so that whoever measures it as it was built finds its bones where they are (2026-12-24).
+  let skinned = false;
+  root.traverse(x => { skinned ||= x instanceof THREE.SkinnedMesh; });
+  if (skinned) root.updateMatrixWorld(true);
   measured = true;
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
