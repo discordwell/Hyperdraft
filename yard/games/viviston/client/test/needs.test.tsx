@@ -25,7 +25,7 @@ vi.mock("../fights.tsx", () => ({}));
 const LITTLE = /^seat-/;
 const comes = (src: string): void => { line.here.add(src); for (const done of line.wait.get(src) ?? []) done(); };
 
-const { needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
+const { needsOf, needs } = await import("../needs.ts"), { needsFirst, ofKind } = await import("../../look/needs.ts"), { comesNext, nearest, needsAt } = await import("../../look/needs-behind.ts"), { seen } = await import("../../look/softly.ts");
 const begun = (seed: number): Observation => engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "hard" : "regular", variant: null } as never, engine.profiles.fresh));
 /** The same run in a fight with these, and with these hands. */
 const fights = (kinds: readonly string[], arms: readonly string[] = begun(1).deck.slice(0, 5).map((c) => c.id)): Observation => ({ ...begun(1), page: { at: "fight", fight: { foes: kinds.map((kind) => ({ kind })), arms: arms.map((card) => ({ card })) } } }) as unknown as Observation;
@@ -68,6 +68,11 @@ describe("the list of a page", () => {
 });
 
 describe("what is fetched while a chart is read", () => {
+  // Regression (2026-12-24): the wiki waits for these, and as the file that knows them landed nobody had asked it yet: it knew none, and all of the wiki had the line before the ships of the next fight. This one stands first here: nobody has asked it yet.
+  it("is known as soon as the file is here that knows it, for whoever waits behind it", () => {
+    const obs = begun(4), near = names(nearest(obs)), open = obs.chart.stops.filter((s) => s.open).flatMap((s) => s.foes.flatMap((f) => ofKind(f.id)));
+    expect(open.length).toBeGreaterThan(0); expect(near).toEqual(expect.arrayContaining(open));
+  });
   // Regression (2026-12-24): of five of the nine that end an act a picture came behind all others there are, 25 MB later: a stone wall of the last ones, and a ship of other people than the first on that chart.
   it("is who ends the act with the first stops of that act, whole and with the wall it has, before whatever only another act shows", () => {
     const bosses = Object.keys(GROUPS).filter((g) => GROUPS[g]!.rank === "boss"); expect(bosses.length).toBeGreaterThan(8);
