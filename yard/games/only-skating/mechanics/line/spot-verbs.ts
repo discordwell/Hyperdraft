@@ -371,8 +371,13 @@ export function theirs(es: EncSim): number[] {
 /** What stands on one the place's rule passes over: the page has him stand clear of the others for it, with the place's thing struck out over him (client/table.tsx). */
 export const NO_PART = "no_part";
 
+/** Whether an end of the turn leaves one of them down: a landing fells him, and he does not get up again (everybody does once under Encore). */
+export const leavesDown = (end: SpotEnd, uid: number): boolean => end.t !== "ride" && end.landing.fells.includes(uid) && !end.landing.up.includes(uid);
 /** Those of them left standing by an end of the turn, left to right. */
-export const leftUp = (es: EncSim, end: SpotEnd): number[] => theirs(es).filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid) || end.landing.up.includes(uid));
+export const leftUp = (es: EncSim, end: SpotEnd): number[] => theirs(es).filter((uid) => !leavesDown(end, uid));
+
+/** Whether an end of the turn leaves nobody standing at all, a Bailiff no more than one of them. */
+export const nobodyUp = (es: EncSim, end: SpotEnd): boolean => es.enc.enemies.every((e) => e.hp <= 0 || leavesDown(end, e.uid));
 
 /** Those of them of one kind, left to right. */
 export const kindOf = (es: EncSim, k: FoeKey): number[] => theirs(es).filter((uid) => enemyByUid(es, uid as EnemyUid)!.enemy === foe(k));

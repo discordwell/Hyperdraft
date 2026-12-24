@@ -171,8 +171,8 @@ export type End = {
   readonly fixes?: { readonly of: readonly number[]; readonly says: string };
   /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
   readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
-  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing. */
-  readonly rides?: { readonly more: readonly string[] };
+  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `decays`: what Decay then takes off the bar, where it takes any. */
+  readonly rides?: { readonly more: readonly string[]; readonly decays?: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
@@ -843,5 +843,9 @@ export type Look = {
 /** A reward or shop card's face as the shell's frame draws it (table.tsx `faceOf`). */
 export type FaceOf = (c: CardFaceView & { readonly uid?: number }, uid?: number) => CardFace;
 
-/** The plan a priced end is read beside (core `endTurnPlan`): whether any intent of their turn is hidden. */
-export const planHides = (p: EndTurnPlan | null): boolean => p !== null && p.unknown.length > 0;
+/**
+ * The plan a priced end is read beside (core `endTurnPlan`): whether any intent of their turn is hidden. Core also counts a card taken
+ * out of the draw pile, and here none is drawn before her next turn: the Stamp of Approval, a Collector's hook and a bouncer take one they
+ * name. LAND then said "Their next moves are hidden" beside a blow of 40 in plain sight (2026-12-24).
+ */
+export const planHides = (p: EndTurnPlan | null): boolean => p !== null && p.unknown.some((u) => u.why === "hiddenIntents");
