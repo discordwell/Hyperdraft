@@ -217,6 +217,19 @@ describe("what stands on a notch", () => {
     expect(done(game, s.inner, "").damage).toBeGreaterThan(pulled);
     expect(said(s).highball.gives).toEqual({ hit: String(pulled) });
   });
+
+  // Regression (a look, 2026-12-24): with the Herd Bull ("You can't go Wide open.") WIDE OPEN said 0 damage beside a full train.
+  it("has no number on a pull that a rule forbids", () => {
+    const heads = Array.from({ length: 10 }, () => "headbutt" as const);
+    const coupled = (relics: readonly FittingKey[]) => {
+      const s = start("a1_gate", heads, 5, relics);
+      const laid = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
+      return said(press(laid, keysOf(laid).find((k) => k.startsWith("endTurn"))!));
+    };
+    expect(coupled(["herd_bull"]).wide.gives).toEqual({});
+    expect(coupled(["herd_bull"]).highball.gives["hit"]).toMatch(/^[1-9]/);
+    expect(coupled([]).wide.gives["hit"]).toMatch(/^[1-9]/);
+  });
 });
 
 /** What each notch says while the hand holds that. */

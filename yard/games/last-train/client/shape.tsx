@@ -132,9 +132,9 @@ export type Pull = Exclude<Lever, "end">;
 /**
  * What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled
  * there now, as a player reads it (null: it can). `would`: what it does, or would do were there the energy for it; null
- * for a pull that does nothing, and off a turn.
+ * for a pull that does nothing, and off a turn. `barred`: something she has bolted on forbids it.
  */
-export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null };
+export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null; readonly barred?: true };
 
 /** A fight as the screen reads it beside the pack's encounter view. */
 export type FightObs = {

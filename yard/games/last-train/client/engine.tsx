@@ -60,7 +60,7 @@ import { asNow, burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
-import { holding } from "../mechanics/train/holds.ts";
+import { holding, holdsNow } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
@@ -139,7 +139,8 @@ const dropsOf = (ctx: TrainCtx, lever: Pull, would: TurnAhead | null): number =>
 function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
   const energy = leverCost(ctx, lever);
   const would = pulled ?? wereItPaid(g, s, lever, energy);
-  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, lever), would };
+  const barred = lever === "wide" && holdsNow(ctx, "noWideOpen");
+  return { energy, cinders: dropsOf(ctx, lever, would), why: pullRefused(g, s, lever), would, ...(barred ? { barred } : {}) };
 }
 
 /** What each card of the hand would do played now, for those whose words do not say it by themselves. */
