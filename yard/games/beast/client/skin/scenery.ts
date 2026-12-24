@@ -11,6 +11,16 @@ const { PI } = Math;
 const board = (p: Piece, color: number, x: number, y: number, z: number, wide: number, high: number, thick: number): void => p.shape(color, new THREE.BoxGeometry(wide, high, thick), x, y, z);
 const post = (p: Piece, color: number, x: number, y: number, z: number, thick: number, high: number): void => p.shape(color, new THREE.CylinderGeometry(thick, thick, high, 20), x, y, z);
 
+/** Rope through these, its strands wound round it. */
+const roped = (p: Piece, thick: number, through: readonly (readonly [number, number, number])[]): void => {
+  const line = new THREE.CatmullRomCurve3(through.map((at) => new THREE.Vector3(...at))), many = Math.round(line.getLength() / (thick * 1.25));
+  p.shape(hemp, new THREE.TubeGeometry(line, Math.max(8, many >> 1), thick, 10), 0, 0, 0);
+  for (let k = 1; k < many; k++) {
+    const at = line.getPointAt(k / many), on = line.getTangentAt(k / many), wound = new THREE.TorusGeometry(thick * 1.02, thick * .15, 5, 14);
+    p.shape(shade, wound.rotateX(.6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), on)), at.x, at.y, at.z);
+  }
+};
+
 /** A star of five points, `thick` from its back to its face. */
 const starred = (far: number, near: number, thick: number): THREE.BufferGeometry => {
   const at: number[] = [], normal: number[] = [];
@@ -435,51 +445,24 @@ const BUILDS = {
     p.cord(ink, 8, [-34, 14, 0], [-30, -8, 8], [18, -4, 12]); p.cord(ink, 8, [34, 14, 0], [30, -8, 6], [-18, 2, 16]);
     p.ball(paper, 24, -3, 12, 8); p.ball(paper, -24, 4, 16, 8);
   },
-  /** One finger of his from behind it, as he has it before him: its tip away from us, his hand below and near. */
-  poke: (p) => {
-    const bone = (color: number, from: number, to: number, ...at: readonly (readonly [number, number, number])[]): void => {
-      const line = new THREE.CatmullRomCurve3(at.map((one) => new THREE.Vector3(...one))), tube = new THREE.TubeGeometry(line, 24, 1, 28), place = tube.getAttribute("position"), v = new THREE.Vector3();
-      for (let k = 0; k < place.count; k++) { const u = Math.floor(k / 29) / 24, mid = line.getPointAt(u); v.fromBufferAttribute(place, k).sub(mid).multiplyScalar(from + (to - from) * u).add(mid); place.setXYZ(k, v.x, v.y, v.z); }
-      p.shape(color, tube, 0, 0, 0);
-    };
-    bone(plum, 13.4, 14.6, [0, 0, 9], [2, 1, 22], [6, -1, 36]);
-    p.ball(chalk, 0, 0, 8, 14.6, 14.4, 11.5);
-    p.ball(plum, 6, -.6, 37, 16.6, 16.4, 16.6);
-    bone(plum, 15, 18, [6, -1, 38], [11, -9, 54], [18, -22, 72]);
-    p.ball(lilac, -3, 11, 14, 10.4, 5.6, 11.4, .12);
-    // The rest of his hand, three fingers shut with the thumb over them, and its hair.
-    p.ball(plum, 34, -38, 92, 36, 30, 28); p.ball(plum, 19, -24, 74, 21, 20, 19);
-    for (const [x, y, z] of [[4, -46, 66], [10, -70, 72], [20, -92, 80]] as const) { p.cord(plum, 12.4, [x + 30, y + 14, z + 10], [x + 4, y + 8, z - 12], [x - 14, y, z - 4], [x - 6, y - 4, z + 14]); p.ball(lilac, x - 16, y - 1, z - 8, 7, 7, 7); }
-    p.cord(plum, 24, [40, -44, 104], [70, -78, 140], [110, -120, 190]);
-    for (let k = 0; k < 9; k++) p.tuft(k % 2 === 0 ? plum : 0x934387, 34 + (k % 3) * 14, -14 - (k % 3) * 9, 96 + Math.floor(k / 3) * 18, 9, 26, -.4 - (k % 3) * .3);
+  /** The rope of the tug, taut from the teeth at its near end to those at its far one, and the rag at its middle. */
+  tug_rope: (p) => { roped(p, 3.4, [[-54, -32, 18], [-35, -36, 9], [22, -39, -42], [80, -39, -92], [97, -40, -109]]); p.ball(red, 22, -39, -42, 6, 6, 6); p.box(red, 22, -51, -41, 9, 20, 2.4, .12); },
+  /** A loop of rope round something long, drawn shut: its knot on top, and the rest of it taut off to the upper left. */
+  noose: (p) => {
+    const ring = Array.from({ length: 13 }, (_, k) => [Math.sin(k * PI / 6) * 15, Math.cos(k * PI / 6) * 13, 0] as const);
+    roped(p, 3.6, ring); roped(p, 3.6, ring.map(([x, y]) => [x * 1.03, y * 1.03, 6.4]));
+    p.ball(hemp, 0, 15, 4, 7, 6, 7);
+    roped(p, 3.6, [[0, 15, 4], [-30, 34, 26], [-90, 72, 70], [-170, 122, 130]]);
   },
-  /** The rope of the tug: from what hauls at its far end, taut, to the last of those at its near one, and its end on the floor. */
-  tug_rope: (p) => {
-    const line = new THREE.CatmullRomCurve3([[116, -39, -172], [80, -38, -114], [38, -35, -50], [0, -32, 6], [-44, -29, 70], [-86, -25, 132], [-104, -34, 150], [-108, -54, 150]].map((at) => new THREE.Vector3(...at)));
-    p.shape(hemp, new THREE.TubeGeometry(line, 90, 3.2, 10), 0, 0, 0);
-    for (let k = 0; k < 90; k++) { const at = line.getPointAt(k / 90), on = line.getTangentAt(k / 90), it = new THREE.TorusGeometry(3.3, .8, 6, 14).rotateY(Math.atan2(on.x, on.z)); p.shape(shade, it.rotateZ(.35), at.x, at.y, at.z); }
-    // The rag at its middle, which one side has to get over the line.
-    p.ball(red, 26, -34, -32, 5.8, 5.8, 5.8); p.box(red, 26, -45, -31, 9, 19, 2.4, .12);
-  },
-  /** The door of the cage from inside it, open: its two posts and what is over it. */
-  way_out: (p) => {
-    for (const k of [-1, 1]) { post(p, steel, k * 78, 0, 0, 7, 190); post(p, steel, k * 104, 0, 0, 4.4, 190); post(p, steel, k * 126, 0, 0, 4.4, 190); }
-    p.box(steel, 0, 84, 0, 290, 13, 13);
-  },
-  /** A whistle, its mouthpiece to the back. */
-  whistle: (p) => { p.ball(gilt, 0, -3, 6, 7, 7, 7); p.box(gilt, 0, 1, -2, 6.4, 5, 13); p.ball(dark, 0, 2.4, 8, 3, 2.4, 3); p.ring(red, 0, -10, 5, 3, 1); },
-  /** Fur in a spin: from its point on the floor up to where he comes out of it, in rounds that thin out behind them. */
-  whirl: (p) => {
-    const round = (color: number, y: number, far: number, thick: number, from: number, long: number, tilt: number): void => {
-      const at = Array.from({ length: 15 }, (_, k) => { const a = from + (long * k) / 14; return new THREE.Vector3(Math.sin(a) * far, y + Math.sin(a) * far * tilt + k * .5, Math.cos(a) * far * .8); });
-      const line = new THREE.CatmullRomCurve3(at), tube = new THREE.TubeGeometry(line, 30, 1, 10), place = tube.getAttribute("position"), v = new THREE.Vector3();
-      for (let k = 0; k < place.count; k++) { const u = Math.floor(k / 11) / 30, mid = line.getPointAt(u); v.fromBufferAttribute(place, k).sub(mid).multiplyScalar(.2 + thick * Math.sin(PI * u ** .6)).add(mid); place.setXYZ(k, v.x, v.y, v.z); }
-      p.shape(color, tube, 0, 0, 0);
-    };
-    for (let k = 0; k < 9; k++) round([plum, 0x934387, plum, grape][k % 4]!, -64 + k * 7.6, 12 + k * 5.4, 7.4 + k * .5, k * 2.1 - 2.2, 5, k % 2 === 0 ? .12 : -.1);
-    for (let k = 0; k < 5; k++) round([lilac, 0x934387][k % 2]!, -58 + k * 14, 24 + k * 10, 2.4 + k * .3, k * 1.3 - 1.6, 2.4, k % 2 === 0 ? .1 : -.08);
-    // What stands off it, all swept the one way.
-    for (let k = 0; k < 14; k++) { const up = Math.floor(k / 2), side = k % 2 === 0 ? 1 : -1; p.tuft(k % 3 === 0 ? 0x934387 : plum, side * (20 + up * 6.4), -60 + up * 9 + side * 3, 8, 6.5, 24, side > 0 ? -1.15 : 2.0); }
+  /** The cage's door, wide open: its two posts and what is over it. */
+  way_out: (p) => { for (const k of [-1, 1]) post(p, steel, k * 78, 0, 0, 7, 190); p.box(steel, 0, 84, 0, 176, 13, 13); },
+  /** One side of the cage that turns about its own middle, half round, on a plate in the floor. */
+  turn_gate: (p) => {
+    for (const k of [-1, 1]) post(p, steel, k * 84, 0, 0, 6.4, 150);
+    p.box(steel, 0, 78, 0, 182, 12, 12);
+    p.shape(slate, new THREE.CylinderGeometry(76, 76, 5, 48), 0, -74, 0);
+    for (let k = -3; k <= 3; k++) post(p, steel, k * 22 * Math.cos(.7), -2, k * 22 * Math.sin(.7), k === 0 ? 5.4 : 3.8, 142);
+    for (const y of [-66, 66]) p.cord(steel, 5, [-70 * Math.cos(.7), y, -70 * Math.sin(.7)], [0, y, 0], [70 * Math.cos(.7), y, 70 * Math.sin(.7)]);
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 

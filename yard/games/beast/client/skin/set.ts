@@ -24,7 +24,6 @@ export type Set = {
   readonly thing: ReturnType<typeof makeCast>;
   readonly lids: THREE.Object3D;
   readonly gasp: THREE.Object3D;
-  readonly squint: THREE.Object3D;
   /** The hair on the back of his head, which no fight sees and so he is built without. */
   readonly mane: THREE.Object3D;
   readonly crowd: THREE.Group;
@@ -50,13 +49,11 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   // Always there, so that no shader is made anew for a picture that lights it.
   const spark = new THREE.PointLight(0xffffff, 0, 0, 1.6);
   // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
-  const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece(), squint = new Piece();
+  const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
   for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
   gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);
   gasp.ball(0xb64c80, 0, -5, 23.4, 3.8, 3, 1.4);
-  for (const side of [-1, 1]) { squint.ball(ink, side * 10.5, 14, 19.4, 10.6, 11.6, 9); squint.ball(white, side * 10.5, 14, 21, 9.2, 10.2, 9); squint.ball(ink, side * 4.8, 9.6, 28.4, 4, 4.6, 2.6); squint.ball(white, side * 4.8 - 1.2, 11.2, 30.6, 1.3); }
-  squint.ball(0xff9fbe, 0, 2.6, 25, 8.4, 6.2, 3);
-  for (const one of [lids, gasp, squint]) { one.finish(material); body.add(one); }
+  for (const one of [lids, gasp]) { one.finish(material); body.add(one); }
   // On his own head (hero.ts), row over row, the way his ruff goes.
   const mane = new Piece();
   for (let row = 0; row < 4; row++) for (let k = -4 + (row % 2) / 2; k <= 4; k++) {
@@ -70,7 +67,7 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   plain.visible = false;
   scene.add(him.root, crowd, spark, plain);
   return {
-    scene, him, thing, lids, gasp, squint, mane, crowd, material, built: new Map(), cast: new Map(),
+    scene, him, thing, lids, gasp, mane, crowd, material, built: new Map(), cast: new Map(),
     flat: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), eye: new THREE.PerspectiveCamera(40, WIDE / HIGH, .02, 60),
     lamps: { sky, rim, key, spark, own: { sky: sky.intensity, rim: rim.intensity, key: key.intensity, from: key.position.clone() } },
   };
@@ -133,7 +130,6 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
   thing.animate(scared ? .12 : 1.2, scared ? 1 : 0, 0);
   set.lids.visible = false;
   set.gasp.visible = shot.kind !== "block";
-  set.squint.visible = false;
   shot.things.forEach((at, k) => {
     const one = thing.root.clone();
     put(one, at, head.z - .9 - .1 * k);
@@ -225,7 +221,6 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
     thing.animate(moth.beat ?? .5, 0, moth.thrown ?? 0);
     set.lids.visible = moth.sleeps === true;
     set.gasp.visible = moth.gasps === true;
-    set.squint.visible = moth.squints === true;
     const one = thing.root.clone();
     stood(one, moth.at, moth.tall, moth.turn, moth.shade);
     crowd.add(one);
