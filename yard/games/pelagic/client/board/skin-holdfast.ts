@@ -338,7 +338,7 @@ export function paintHoldWater(g: G, s: Scene): void {
   g.fillRect(-20, -20, m.W + 40, m.H + 40);
   g.fillStyle = LIGHT.cold(0.46 * cold);
   g.fillRect(-20, -20, m.W + 40, m.H + 40);
-  // The dark stands round the two of them, and once she squeezes it is nearer with every turn.
+  // The dark stands round the two of them, nearer in a turn she squeezes, and once she has let go of Whisk with every turn.
   const mid = { x: lerp(m.W * 0.5, m.maren.x + 240, tight), y: m.H * 0.52 };
   const far = lerp(1.02, 0.62, clamp(tight)) * m.W * 0.62;
   g.save();

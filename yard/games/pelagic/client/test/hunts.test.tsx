@@ -323,7 +323,7 @@ describe("a hunter's own rule on the page", () => {
     expect(out.was.ghosts.length).toBeGreaterThan(0);
   });
 
-  it("each arm of Mother Holdfast's that will hold on is round Maren the turn after; with five she lets go of Whisk, and from then on she squeezes", () => {
+  it("each arm of Mother Holdfast's that will hold on is round Maren the turn after; with five she lets go of Whisk, and from then on she squeezes every turn", () => {
     const held = (b: Board) => (b.hunter!.fate?.word === "clasp" ? b.hunter!.fate : null)!;
     const seen = turns({ hunt: "boss-2b", floor: ["krill"] }, 6, none, { kind: "s" }, 400);
     let last = 0;
@@ -333,9 +333,10 @@ describe("a hunter's own rule on the page", () => {
       // Everyone strikes one harder for each arm that is round her, hers and Maren's own.
       expect(then.harder).toBe(then.arms);
       expect([next.turned, next.has === null, next.of]).toEqual(then.turned || was.hunter!.own!.turns ? [true, true, 8] : [false, false, 5]);
+      if (!then.turned) continue;
       const squeeze = was.lanes.filter((l) => l.flags.includes("squeeze"));
-      expect(squeeze.map((l) => l.reaches > last)).toEqual(then.turned ? [true] : []);
-      last = squeeze[0]?.reaches ?? 0;
+      expect(squeeze.map((l) => l.reaches > last)).toEqual([true]);
+      last = squeeze[0]!.reaches;
     }
     const turned = seen.find(({ was }) => was.hunter!.own!.turns)!;
     expect([held(turned.was).soon >= 5, turned.now!.fish.filter((f) => f.name === held(turned.was).has!.name).length]).toEqual([true, 1]);

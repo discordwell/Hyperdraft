@@ -21,7 +21,7 @@ const times = (fight: string, text: string): number => {
   return each === null ? 1 : Math.ceil(game.content.enemies[idOf(hunterOf(fight)) as keyof typeof game.content.enemies]!.hp / Number(each[1]));
 };
 /** What the strikes a page's words name come to: "two light strikes for 4 each and a heavy strike for 6" is 14. */
-const sum = (fight: string, text: string): number => times(fight, text) * [...text.matchAll(/(a|two|three|four) (?:light|heavy) strikes? for (\d+)/gi)].reduce((n, [, many, each]) => n + NUMBER[many!.toLowerCase()]! * Number(each), 0);
+const sum = (fight: string, text: string): number => times(fight, text) * [...text.matchAll(/(a|two|three|four) (?:light strike|heavy strike|squeeze)s? for (\d+)/gi)].reduce((n, [, many, each]) => n + NUMBER[many!.toLowerCase()]! * Number(each), 0);
 const linesOf = (fight: string, title: string): readonly string[] => enemyParts(idOf(hunterOf(fight))).find((p) => p.title === title)?.lines ?? [];
 
 /** What the page says Maren loses on a turn if nothing stands in the way. */
@@ -35,7 +35,7 @@ function told(fight: string, turn: number): number {
   const two = /Turn \d+ is (.*), turn \d+ is (.*), (?:and so on|\d+ stronger)/.exec(frenzy);
   const each = two === null ? [frenzy] : [two[1]!, two[2]!];
   const step = (turn - from) % each.length;
-  const strikes = [...each[step]!.matchAll(/(a|two|three|four) (?:light|heavy) strikes?/gi)].reduce((n, [, many]) => n + NUMBER[many!.toLowerCase()]!, 0);
+  const strikes = [...each[step]!.matchAll(/(a|two|three|four) (?:light strike|heavy strike|squeeze)s?/gi)].reduce((n, [, many]) => n + NUMBER[many!.toLowerCase()]!, 0);
   return sum(fight, each[step]!) + (turn - from - step) * grows * strikes * times(fight, each[step]!);
 }
 

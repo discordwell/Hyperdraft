@@ -1,8 +1,8 @@
 // What moves of Mother Holdfast's rule besides the animals. Each strike of hers is one of her arms, and one that reaches
 // Maren does not go back: it closes on a ring that stood open round one of Maren's arms from the first turn, and stays
-// there across the water. The fifth ring is the wide one round Maren's middle. With that shut she lets go of Whisk, the
-// jelly drifts off with its light, and that ring draws tighter every turn. State and motion only, as boss.ts is; what it
-// looks like is skin-holdfast.ts's.
+// there across the water. The fifth ring is the wide one round Maren's middle, and it draws in when she squeezes. With that
+// shut she lets go of Whisk, the jelly drifts off with its light, and it is tighter every turn. State and motion only, as
+// boss.ts is; what it looks like is skin-holdfast.ts's.
 
 import type { StrikeRef } from "../../mechanics/types.ts";
 import { FIG } from "../shape.tsx";
@@ -129,7 +129,9 @@ export function stepHold(s: Scene, dt: number): void {
   const down = H.gone || s.past.dead.has(H.id);
   follow(now, "turn", now.let ? 1 : 0, now.let ? 9 : 20, dt);
   follow(now, "cold", now.let ? 1 : 0, now.let ? 2.2 : 20, dt);
-  follow(now, "tight", now.let && !down ? tightness(squeezeOf(s) ?? 0) : 0, 4, dt);
+  // Open or shut, it draws in for a squeeze that is shown; once she has let go of him it never opens out again.
+  const squeeze = squeezeOf(s);
+  follow(now, "tight", !down && (now.let || squeeze !== null) ? tightness(squeeze ?? 0) : 0, 4, dt);
 
   // Each shut ring has its arm; when she is beaten all of them let go but the first.
   for (let i = 0; i < now.arms; i++) if (!now.reach.some((q) => q.ring === i)) sprout(s, H, { ref: null, ring: i });
