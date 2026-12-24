@@ -7,3 +7,5 @@
 - 16:04 point 2 by mouse: deck/wiki/menu in the foes' turn, deck/map/wiki/menu 0.5 and 1 s after the won hunt: each opens its own, what went on goes on. Left: finger, phone pictures, landing.
 - 16:13 point 2 by finger good; wiki at a won hunt lights no empty place (fight.tsx WINS/gone). Merged screen 399c99f10f; tests next, then wait for link 83
 - 16:21 search's stones at Largest mended, screen 139cb7cb1a merged; building, then tests' result
+- 16:43 LANDED 7a166cc0fb on pelagic/screen, trunk 48ae4e0abe in. Left: suites on worker 1 (/tmp/looks24-t2.txt), close browser, last message
+- 17:02 DONE 48a3a9a2c4 on pelagic/screen
