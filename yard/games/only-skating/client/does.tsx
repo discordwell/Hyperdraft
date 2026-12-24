@@ -116,7 +116,11 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
 /** All of it in words, where it is one thing to touch. */
 export const overSays = (i: Intent | null, stops: boolean): string => (i === null ? "" : i.unread ? UNREAD_TIP.line : [...i.chips.map((c) => c.tip), ...(stops ? [STOPS] : [])].join(" "));
 const between = (h: number): number => (h > 50 ? 8 : 5);
-/** How wide all of it stands, in the px it is drawn in. */
+/**
+ * How wide all of it stands, in the px it is drawn in. Regression (2026-12-24, three Troopers on a phone, five against her at a
+ * desk): a small deed was reckoned narrower than it is and the turns somebody waits not at all, so a blow lay on the last sign
+ * of the one before him.
+ */
 export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
@@ -134,7 +138,7 @@ export function rowsApart(rows: readonly Row[], to: number, gap: number): Readon
   const off = (i: number, j: number): number => (row[i]!.wide + row[j]!.wide) / 2 + gap;
   for (let j = 1; j < row.length; j++) for (let i = 0; i < j; i++) if (meet(row[i]!, row[j]!)) at[j] = Math.max(at[j]!, at[i]! + off(i, j));
   for (let i = row.length - 1; i >= 0; i--) {
-    at[i] = Math.min(at[i]!, Math.max(row[i]!.x, to - row[i]!.wide / 2));
+    at[i] = Math.min(at[i]!, to - row[i]!.wide / 2);
     for (let j = i + 1; j < row.length; j++) if (meet(row[i]!, row[j]!)) at[i] = Math.min(at[i]!, at[j]! - off(i, j));
   }
   return new Map(row.map((r, i) => [r.uid, at[i]!]));

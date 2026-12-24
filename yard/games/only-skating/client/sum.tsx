@@ -19,11 +19,13 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { CardPicture } from "./card-plus.tsx";
+import { Splash } from "./cost.tsx";
 import { type Playback, type PlayedStep, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
+import { unit } from "./unit.ts";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
 const BIG = ["million", "billion", "trillion", "quadrillion", "quintillion"] as const;
@@ -60,11 +62,11 @@ export function said(x: number): string {
 export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US") : said(x));
 
 /** What adds to the multiplier and is no symbol of the bar, by its sign. */
-const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
+const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd", closing: "closing", plain: "plain" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
 /** What cards of hers add by their own words, and nothing on the bar does: it is told by the card, and not by what it counts. */
 type OfCards = "cards" | "styles" | "hand";
 const ofCards = (what: TimesPart["what"]): what is OfCards => what === "cards" || what === "styles" || what === "hand";
-const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" } };
+const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" }, closing: { one: "closing in", many: "closing in" }, plain: { one: "plain card", many: "plain cards" } };
 
 /** The multiplier's parts in words, what a card or a part of hers gives by its name: "1, four tricks +1, two spins +0.5, three kinds +1, Steeze +14". */
 export const partsSaid = (parts: readonly TimesPart[]): string =>
@@ -106,6 +108,14 @@ function Giver(props: { readonly by: Gives; readonly size: number }) {
   const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
   return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><CardPicture of={{ art, fixed: props.by.fixed === true }} w={w} h={h} /></span>;
 }
+
+/** The hit they close in with, where it is on her side for once: the number and the burst it has where riding on is priced (cost.tsx), so that they are one number. */
+export const ClosingHit = (props: { readonly n: number; readonly h: number; /** How many times over it is added, said where that is more than once. */ readonly by?: number }) => (
+  <span data-closing-adds={props.n} style={{ ...unit(1), display: "inline-flex", alignItems: "center" }}>
+    <Splash w={props.h * (props.n > 99 ? 1.5 : 38 / 34)} h={props.h} f={props.h * (25 / 34)} star={1}>{figure(props.n)}</Splash>
+    {(props.by ?? 1) > 1 && <span style={{ fontSize: props.h * 0.62, color: "var(--game-spin)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink)" }}>×{props.by}</span>}
+  </span>
+);
 
 /** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */
 const SIGNS = 4;
@@ -168,7 +178,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what as keyof typeof PART_GLYPH]} size={size} />
-          <span>{figure(p.n)}</span>
+          {p.what === "closing" ? <ClosingHit n={p.n} h={size * 1.5} {...(p.n > 0 ? { by: p.adds / p.n } : {})} /> : <span>{figure(p.n)}</span>}
           {adds(p.adds, was?.rest.find((x) => x.what === p.what)?.adds)}
         </span>
       ))}
