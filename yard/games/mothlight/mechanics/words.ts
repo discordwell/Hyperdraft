@@ -8,6 +8,7 @@
 //   #0      its number alone; @0 when a line comes: "Next turn", "Each of your next 2 turns"
 //   $1.0    the first thing inside the second (a condition, a line, a repeat); $1!0 the first of its other branch
 //   $t0.0   the first thing its first trigger does; $b0 the first thing it does when it burns
+//   {each}  the Flame each energy left is worth to the next fight, for one that is held as a fight is won
 //   {kept}  of a Power in play: " (12 now)", the Block the foes would leave you
 //   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands;
 //   ~again  only how often it lands once more: "hit 3 more times"
@@ -46,7 +47,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", words.replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  return [has(face, "pocket") ? "Stays." : "", words.replace("{each}", () => String(data.sides[side].held?.each)).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
 /** Of a Power in play, the Block the foes would leave you. It plays the turn's end on in a copy, so no other card may ask. */
 function keptNow(card: CardDef, now: CardNow | undefined): string {

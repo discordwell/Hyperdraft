@@ -660,6 +660,14 @@ export function firstBlows(es: EncSim): { readonly least: number; readonly most:
   return { least: Math.min(...blows), most: Math.max(...blows) };
 }
 
+/** Whoever takes the first card you aim, while that is still to come. */
+const guardNow = (es: EncSim, s: Fight): EnemyState | undefined => (s.aimed ? undefined : es.enc.enemies.find((e) => traitOf(es, e, "guard") !== undefined));
+/** Whether a card can be aimed at this foe: at nobody but a guard while it takes the first. */
+export function canAimAt(es: EncSim, uid: EnemyUid): boolean {
+  const s = mechState(es, foes) as unknown as Fight, e = enemyByUid(es, uid);
+  return e !== null && (guardNow(es, s) === undefined || traitOf(es, e, "guard") !== undefined);
+}
+
 /** A locked card that has gone from the hand is out of the lock's reach. */
 const unlocked = (_es: EncSim, s: Fight, card: CardUid): void => { s.locked = s.locked.filter((uid) => uid !== card); };
 
@@ -677,9 +685,8 @@ const mechanic: Mechanic<Fight & Json> = {
   },
 
   aimed(es, s, _card, target) {
-    if (s.aimed) return target;
-    const guard = es.enc.enemies.find((e) => traitOf(es, e, "guard") !== undefined);
-    if (guard === undefined || guard.uid === target || traitOf(es, enemyByUid(es, target)!, "guard") !== undefined) return target;
+    const guard = guardNow(es, s);
+    if (guard === undefined || traitOf(es, enemyByUid(es, target)!, "guard") !== undefined) return target;
     emitMech(es, "foes", "guards", 1, () => `${nameOf(es, guard.enemy)} steps in front.`, { foe: guard.uid });
     return guard.uid;
   },

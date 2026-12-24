@@ -2,7 +2,7 @@
 
 import type { ActionCardDef, Amount, CardFace, Condition, Count, HabitCardDef, HabitFace, Json, Keyword, MechData, MechOp, Op, StaticMod, Trigger } from "../../../../packages/core/src/index.ts";
 import { cardId, opsIn } from "../../../../packages/core/src/index.ts";
-import type { CardData, CountOf, Does, Happened, Less, Need, Rule, Side } from "../../mechanics/kinds.ts";
+import type { CardData, CountOf, Does, Happened, Held, Less, Need, Rule, Side } from "../../mechanics/kinds.ts";
 import { MARKS, WICK } from "../../mechanics/kinds.ts";
 
 export const cardKey = (key: string) => cardId(`moth_${key}`);
@@ -15,8 +15,10 @@ export const oil = (n: Amount): Op => ({ op: "gainEnergy", n });
 export const grit = (n: Amount): Op => ({ op: "gainGrit", n });
 export const status = (status: "shaken" | "exposed" | "bleeding", stacks: Amount, sel: "chosen" | "allEnemies" = "chosen"): Op =>
   ({ op: "applyStatus", status, stacks, target: { sel } });
-/** Flame for every foe. */
-export const feeds = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "allEnemies" } });
+/** Flame for every foe, or for one. */
+export const feeds = (stacks: number, sel: "chosen" | "allEnemies" = "allEnemies"): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel } });
+/** All the Flame a foe has, or every foe: it is yours. */
+export const takeFlame = (sel: "chosen" | "allEnemies"): Op => ({ op: "takeGrit", target: { sel } });
 export const pause = (sel: "chosen" | "allEnemies"): Op => ({ op: "changeIntent", to: "hesitate", target: { sel } });
 export const onTop = (n: number): Op => ({ op: "topdeck", n });
 /** What the lantern's own rules do (mechanics/wick.ts). `aimed`: the card needs a foe chosen for it. */
@@ -57,6 +59,7 @@ type More = {
   readonly less?: (up: number) => Less | null;
   readonly whenBurns?: (up: number) => Op[];
   readonly needs?: (up: number) => Need;
+  readonly held?: (up: number) => Held;
   /** It would do nothing in a run whose lantern is never lit. */
   readonly light?: true;
 };
@@ -80,7 +83,7 @@ export function card(key: string, name: string, rarity: ActionCardDef["rarity"],
   };
   const side = (up: number): Side => {
     const less = more.less?.(up) ?? null;
-    return { ...(less === null ? {} : { less }), ...(more.whenBurns ? { whenBurns: more.whenBurns(up) } : {}), ...(more.needs ? { needs: more.needs(up) } : {}) };
+    return { ...(less === null ? {} : { less }), ...(more.whenBurns ? { whenBurns: more.whenBurns(up) } : {}), ...(more.needs ? { needs: more.needs(up) } : {}), ...(more.held ? { held: more.held(up) } : {}) };
   };
   const base = face(0);
   return { id: cardKey(key), name, rarity, archetype: rarity === "starter" ? "starter" : "neutral", symbols: [],

@@ -31,6 +31,8 @@ export type Does =
   | "bleed" | "bleedAll"
   /** Every mark on you to the foe, or to every foe; the foe's marks to every other; Bleeding for the damage this card did. */
   | "giveAll" | "spread" | "sting"
+  /** Until your next turn, foes hit whoever has the most Flame: you or one of them. */
+  | "decoy"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
   /** This card burns once it is done; burned, it comes back to the hand. */
@@ -78,6 +80,8 @@ export type Rule =
 export type Less = { readonly by: Amount } | { readonly free: Condition };
 /** What must hold for the card to be played, and what it says where it does not. */
 export type Need = { readonly is: Condition; readonly why: string };
-export type Side = { readonly less?: Less; readonly whenBurns?: Effect; readonly needs?: Need };
+/** What a card does for a fight won with it in the hand: the next one starts with `each` Flame for each energy left; `keeps`: any energy left keeps the lantern lit. */
+export type Held = { readonly each: number; readonly keeps?: true };
+export type Side = { readonly less?: Less; readonly whenBurns?: Effect; readonly needs?: Need; readonly held?: Held };
 /** A card's own data under `mech.wick`: each side of it with its words (words.ts), and whether it is no use to a lantern that is never lit. */
 export type CardData = { readonly sides: readonly [Side, Side]; readonly says: readonly [string, string]; readonly light?: true };

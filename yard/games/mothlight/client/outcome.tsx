@@ -8,6 +8,7 @@ import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import { LEFT_ON } from "../mechanics/road.ts";
 import type { Placed } from "./table.tsx";
 import { HERO } from "./table.tsx";
 import { played } from "./played.ts";
@@ -133,8 +134,8 @@ function ended(state: GameState, key: string): After | null {
 }
 
 function leftBy(state: GameState): Outcome["won"] {
-  const { lit, last, gave = 0, healed = 0 } = lanternOf(state.run);
-  return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
+  const { lit, last, gave = 0, healed = 0, road } = lanternOf(state.run);
+  return last === null ? null : { lit, last, pays: 0, gave, heals: healed, left: (road?.omens ?? []).reduce((n, omen) => n + (omen.from === LEFT_ON ? omen.you?.flame ?? 0 : 0), 0) };
 }
 
 /** How large what a play would do to one is, about: a line of numbers. */

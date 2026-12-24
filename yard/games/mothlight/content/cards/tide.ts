@@ -32,7 +32,8 @@ export const tideCards: CardDef[] = [
     "Gain $0. @1, gain $1.0."),
   card("current", "Cold Current", "common", 1, (up) => [status("bleeding", 7, "allEnemies"), nextTurns(1 + up, does("bleedAll"))],
     "Apply $0. @1, every foe bleeds at once."),
-  card("low", "Deep Water", "common", 1, (up) => [hit(scale(own("pile"), 11), up ? scale(own("pileEmpty"), 1) : 1)],
+  // Off every page since 2026-12-24 (Moth to a Flame is in its place), and still played by a saved run that holds it. To be deleted some days after.
+  card("low", "Deep Water", "special", 1, (up) => [hit(scale(own("pile"), 11), up ? scale(own("pileEmpty"), 1) : 1)],
     ["Deal $0. Costs nothing while your draw pile is empty.",
     "Deal $0~once. While your draw pile is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
   card("sluice", "Open the Sluice", "uncommon", 0, (up) => [does("spend", 0), sweep(poured), ...(up ? [next(sweep(poured))] : [])],
