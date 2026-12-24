@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, WAIT_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
+import { EARLY } from "../src/app/early.ts";
 import { TITLE_STOOD, behind, fetchBehind, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { installTurns } from "../src/app/turn.ts";
@@ -227,6 +228,16 @@ describe("a fight he comes to before its stage", () => {
     const passing = (store: Store<GameShape>) => (store.closeIntro(), (store.passing = true));
     expect(built(passing)).toBe(0);
     expect(built((store) => (passing(store), store.stay()))).toBe(1);
+  });
+
+  // Regression (filmed 2026-12-24): a game lets a copy of its title fall away as a run begins, and it showed the ways he had
+  // not pressed lit up again: until then he had looked at the title before the script, on which only his own was.
+  it("draws a title that is only gone through as the one before the script stands over it, and as its own once he stays", () => {
+    const looks = (then: (store: Store<GameShape>) => void) => tagsWith(page(then), { "data-region": "app", [EARLY]: "" }).length;
+    expect(looks(() => {})).toBe(0);
+    expect(looks((store) => (store.passing = true))).toBe(1);
+    expect(looks((store) => ((store.passing = true), store.stay()))).toBe(0);
+    expect(looks((store) => ((store.passing = true), store.newRun("regular", { seed: 1 })))).toBe(0);
   });
 
   // Regression (a first visit at 75 KB a second, 2026-12-23): the page under a story the game draws over all of it asked

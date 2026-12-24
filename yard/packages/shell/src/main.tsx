@@ -11,7 +11,7 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { beginsRun, doLeft, leaves, leftBuild, leftPictures, leftStills, pressedSoFar, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, giveOver, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { fetchBehind } from "./app/later.ts";
@@ -299,10 +299,10 @@ const load = (into: "run" | "title"): void => {
 };
 /** What a check that listens for a page's errors hears, though the page now says so itself. */
 const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
-/** Draws the app in place of the page that stood before the script, in one draw, and does what he pressed there. */
-const takeOver = (): void => {
-  for (const img of [...root.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
-  const left = takeEarly(root);
+/** Draws the app under the page that stood before the script, in one draw, and does what he pressed there. */
+const takeOver = (page: HTMLElement): void => {
+  for (const img of [...page.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
+  const left = takeEarly(root, page);
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
@@ -326,11 +326,8 @@ const takeOver = (): void => {
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
 };
-void Promise.all([ready, next() === null ? null : named]).then(async () => {
-  // Where he has asked for a page already, the title stands as he left it, his button lit, until that page is whole. Drawn
-  // anew for a moment, it lost that light. Else the script's title is the one that stood there, and nothing is seen of it.
-  if (next() !== null || back || leaves(pressedSoFar())) await atOnce.first(takeOver);
-  else takeOver();
+const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver));
+void taken.then(() => {
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
   // While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.
   const still = () => quiet(() => (store.passing || store.waits || store.turning === "goes" ? ["the page he asked for"] : awaited()));
