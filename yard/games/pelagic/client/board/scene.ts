@@ -187,6 +187,8 @@ export type RunNow = Moving & {
   seen: number;
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
+/** How many food are counted out in a row for the card that takes them. */
+const COUNTED = 8;
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
@@ -3513,7 +3515,9 @@ export class Scene {
       if (p.falls !== null && dt < 1) rising(this, p, p.paid);
       else p.gone = true;
     }
-    const takes = new Set(b.playing ? [] : this.top(this.offers.food));
+    // The food the card in the hand would take is counted out over the heap, in rows.
+    const takes = this.offers.food === 0 || b.playing ? [] : this.top(b.food.paid ?? this.offers.food);
+    const under = Math.max(0, stay - takes.length);
     for (const p of this.pearls) if (p.by !== null) {
       const e = this.actor(p.by);
       if (e === undefined) continue;
@@ -3546,7 +3550,12 @@ export class Scene {
           x += ((pull.x - x) / d) * s;
           y += ((pull.y - y) / d) * s + this.mood.hold * 3 * Math.sin(this.clock * 4 + i * 1.7);
         }
-        to = { x, y: y - 7 * p.lit };
+        if (takes.includes(p)) {
+          const j = i - under, row = Math.floor(j / COUNTED), here = Math.min(COUNTED, takes.length - row * COUNTED);
+          x = m.food.x + (j - row * COUNTED - (here - 1) / 2) * 27;
+          y = m.food.y + (under === 0 ? 11 : heapAt(under - 1, under, 11).y) - 29 - row * 27;
+        }
+        to = { x, y };
       } else {
         const c = claims[loose.length - 1 - i]!;
         const e = this.actor(c.id);
@@ -3563,7 +3572,7 @@ export class Scene {
       }
       follow(p, "r", 11, 10, dt, 0.6);
       follow(p, "heat", p.hot ? 1 : 0, 6, dt);
-      follow(p, "lit", takes.has(p) ? 1 : 0, 14, dt);
+      follow(p, "lit", takes.includes(p) ? 1 : 0, 14, dt);
     });
     for (const p of this.pearls) if (p.gone) {
       p.alpha -= dt * 7;

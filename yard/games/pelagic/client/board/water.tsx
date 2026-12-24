@@ -1169,9 +1169,9 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
         )}
         {/* What a dark strike kills falls here too. */}
         {b.doubt && !b.playing && <Doubt size={size * 0.8} way="+" />}
-        {/* It is money too: so much of the mana that has no colour. */}
-        {worth > 0 && <span data-food-pays={worth} style={{ marginLeft: Math.round(size * 0.35), display: "inline-flex", alignItems: "center", gap: 2 }}><Glyph name="generic" size={Math.round(size * 0.8)} />{worth}</span>}
       </Tag>
+      {/* It is money too: so much of the mana that has no colour. */}
+      {worth > 0 && <span data-food-pays={worth} style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Tag size={Math.round(size * 0.86)} tone="plain"><Glyph name="generic" size={Math.round(size * 0.72)} />{worth}</Tag></span>}
       {!b.playing && <span style={{ position: "absolute", left: "calc(100% + 3px)", top: "50%", translate: "0 -50%" }}><Bait n={b.bait.comes} size={Math.round(size * 0.86)} of="heap" /></span>}
       {/* Its working stands over the heap, between those that eat of it: two abreast, and up as it needs. A phone has room for one, clear of her life. */}
       {props.math && b.food.parts.length > 0 && (

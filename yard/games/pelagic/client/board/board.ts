@@ -186,7 +186,7 @@ export type Board = {
   /** What all the hunt's strikes of a turn come to, by the turn, from this one to the first of its frenzy; nothing where it strikes in the dark. */
   readonly hard: ReadonlyMap<number, number>;
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
-  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** What each pays of a cost, and what is left of the last that did (Paid in Fish). */ readonly pays: FallView["foodPays"]; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
+  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** What each pays of a cost, and what is left of the last that did (Paid in Fish). */ readonly pays: FallView["foodPays"]; /** How many the key in the hand pays, or null where there is none to ask. */ readonly paid: number | null; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
   /** What falls as her next turn starts for the health that goes in this one: so much for each, and all of it by the orders shown (Chum). */
@@ -499,7 +499,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     lanes,
     next: soon,
     hard,
-    food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, pays: fall.foodPays, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
+    food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, pays: fall.foodPays, paid: key === null ? null : (key.told ?? []).reduce((n, x) => (x.ev === FALL_EV.paid ? n + x.n : n), 0), parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
     bait: out === null || out.after.hp === 0 || over ? { each: 0, comes: 0 } : out.bait,
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },

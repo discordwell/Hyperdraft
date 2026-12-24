@@ -22,6 +22,7 @@ import { payProblem } from "../mechanics/fall/mana.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
+import { LINE_MOST } from "../mechanics/types.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
 import { Water, played } from "./helpers/water.ts";
@@ -1072,6 +1073,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["no-vacancy"], shut: [2, 3, 4, 5, 6] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("your last place stays open") }],
       // Twice: the second time it finds them closed, closes no others, and draws for none.
       [{ hand: ["same-again", "no-vacancy"] }, (w) => w.cast("same-again").cast("no-vacancy", { name: ["place 5", "place 6"] }), { hand: HAND(2), also: (w) => expect(floorNow(w.es, w.s)).toBe(4) }],
+      // Two practised cucumbers that make room for one another, with Whale Ribs to pay and False Bottom to hit: as on any full floor it stops by itself, short of a hundred.
+      [{ hand: ["no-vacancy", "false-bottom", "swimming-cucumber+", "swimming-cucumber+"], floor: [], sources: ["whale-ribs"], deck: ["nip", "scraps", "grouper", "rockfish", "krill", "moray", "settle", "goatfish"] }, (w) => { w.cast("no-vacancy", { name: ["place 2", "place 3", "place 4", "place 5", "place 6"] }).cast("false-bottom").cast("swimming-cucumber+"); expect(() => { for (let i = 0; i < LINE_MOST; i++) w.cast("swimming-cucumber+", { on: "swimming-cucumber+" }); }).toThrow("refused"); }, { floor: ["swimming-cucumber 2/1"], also: (w) => expect(w.dealt).toBeLessThan(LINE_MOST) }],
     ],
     // Close one or more of your empty places for this fight and the next. Draw a card for each closed so far.
     practised: [
