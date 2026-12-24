@@ -353,7 +353,8 @@ def _piggy_break(f, me, aims):
 
 
 _fixture("Piggy Bank", 1, "Cash you do not spend goes in, up to 6. Break it: a Trader of yours gets +1/+1 for each, for good.",
-         CAT, turn_end=_piggy_save, use=_piggy_break, use_aim=lambda f, seat, me: _aim("mine")(f, seat) if me.mark else [])
+         CAT, turn_end=_piggy_save, use=_piggy_break, use_aim=lambda f, seat, me: _aim("mine")(f, seat) if me.mark else [],
+        across="Cash they do not spend goes in, up to 6. They can break it: a Trader of theirs gets +1/+1 for each, for good.")
 _trader("Cash Cow", 3, 2, 5, 1, "When your turn starts, you get 1 more Cash.", CAT,
         turn_start=lambda f, me: f.cash(me.seat, 1))
 _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, draw a card.", CAT,
@@ -575,7 +576,7 @@ def _split(f, me, aims):
         f.indebt(q, half)
 
 
-_order("Stock Split", 2, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
+_order("Stock Split", 2, "A Trader of yours becomes two of the same. The two share its Debt.", _split, HARE,
        aim=lambda f, seat: _aim("mine")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
 
 
@@ -699,12 +700,12 @@ def deck(name: str) -> list[Card]:
 assert all(sum(d.values()) == 30 for d in DECKS.values())
 
 DECK_LINE = {
-    "Bull Run": "Borrow everything today and win before the bill comes.",
-    "Bear Raid": "Lend them money, then call it in.",
-    "Old Money": "Owe nothing, draw more, and own the place in the end.",
-    "Vulture Fund": "Your dead pay, and somebody else covers their Debt.",
-    "Quick Money": "One fast attacker and a handful of tricks.",
-    "The Deep End": "Orders lie face down in the water until they come too close.",
+    "Bull Run": "Borrow on every Trader: each Debt gives you Cash and 1 Attack now. You pay for it every turn, so win fast.",
+    "Bear Raid": "Put Debt on their Traders, so that they pay for it every turn. Then destroy the Traders that have it.",
+    "Old Money": "Do not borrow. While you have no Debt your Traders grow, draw cards and bring you Capital.",
+    "Vulture Fund": "Let your small Traders die. Their deaths draw you cards, make others stronger and cost them Capital.",
+    "Quick Money": "Attack from your first turns. Cheap orders make a Trader hit harder, attack twice or get past theirs.",
+    "The Deep End": "Lay orders face down. They go off when the enemy attacks, borrows or plays a Trader.",
 }
 DECK_FACE = {"Bull Run": "charging-bull", "Bear Raid": "grizzly", "Old Money": "fat-cat", "Vulture Fund": "vulture",
              "Quick Money": "cheetah", "The Deep End": "loan-shark"}

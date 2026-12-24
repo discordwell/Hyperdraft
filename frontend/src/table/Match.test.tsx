@@ -789,7 +789,7 @@ describe('a match in the page', () => {
   // Most of a full table said nothing under a held finger (2026-12-23).
   describe('a sign that is no card', () => {
     const rung = vi.fn(), sheet = () => document.querySelector<HTMLElement>('.t-read');
-    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
+    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.wick') ? new DOMRect(300, 400, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
     const hold = async (el: Element, x: number, y: number, pointerType = 'touch') => {
       under(el);
       point('pointerdown', el, x, y, pointerType);
@@ -802,20 +802,31 @@ describe('a match in the page', () => {
         <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
         <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
         <i className="cloud" />
+        <span className="wick" aria-label="Two wicks burn oil" />
         <span className="door" data-say="Costs 5, and you have 2."><button type="button" onClick={rung}>Break in</button></span>
         <Small />
       </> });
     });
     afterEach(() => { vi.restoreAllMocks(); });
 
+    it('that has only a name is explained by the words in it', async () => {
+      await sit();
+      await hold(document.querySelector('.wick')!, 320, 420);
+      expect(sheet()).toHaveTextContent('Two wicks burn oil');
+      expect(sheet()).toHaveTextContent('What a lamp burns.');
+    });
+
     it('says under a held finger what it is and what it means, each word of it in turn, and letting go does nothing more', async () => {
       await sit();
       await hold(screen.getByText('3'), 320, 120);
-      expect(sheet()).toHaveTextContent('Lamp 3');
-      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      expect(sheet()!.querySelector('.t-read-text')).toHaveTextContent('3 lamp. It goes out without oil.');
+      expect(sheet()).not.toHaveTextContent('What a lamp burns.'); // the list speaks when a word is touched
       point('pointerup', window, 320, 120, 'touch');
       expect(sheet()).not.toBeNull();
-      fireEvent.click(within(sheet()!).getByRole('button', { name: 'oil' }));
+      const oil = within(sheet()!).getByRole('button', { name: 'oil' });
+      point('pointerdown', oil, 330, 60, 'touch');
+      point('pointerup', oil, 330, 60, 'touch');
+      fireEvent.click(oil);
       expect(sheet()).toHaveTextContent('What a lamp burns.');
       const bell = document.querySelector('.bell')!;
       await hold(bell, 320, 220);
@@ -891,6 +902,56 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['end']));
     });
 
+    // "Day next" told of the table that lies under it, and a mob's number of the one beside it (a critic, 2026-12-23).
+    describe('of what lies on each other the uppermost is told, also where it lets the pointer through', () => {
+      const drawn = (...all: Element[]) => { document.elementsFromPoint = () => all; };
+      afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); });
+
+      it('a sign over a card, to a finger and to a mouse, and the card again beside it', async () => {
+        await sit();
+        const imp = screen.getByLabelText('Imp'), lamp = document.querySelector('.lamp')!, read = () => sheet()?.getAttribute('aria-label') ?? sheet()?.textContent;
+        drawn(lamp, imp);
+        await hold(imp, 320, 120);
+        expect(sheet()).toHaveTextContent('It goes out without oil.');
+        point('pointerup', imp, 320, 120, 'touch');
+        fireEvent.click(within(sheet()!).getByRole('button', { name: 'Close' }));
+        expect(sheet()).toBeNull();
+        point('pointerover', imp, 321, 121);
+        point('pointermove', imp, 321, 121);
+        await waitFor(() => expect(sheet()).toHaveTextContent('It goes out without oil.'));
+        drawn(imp);
+        point('pointermove', imp, 520, 121);
+        await waitFor(() => expect(read()).toBe('Imp'));
+      });
+
+      it('the sign on a card first and then the card, to a finger and to a mouse, and beside the sign the card with all it wears', async () => {
+        await sit();
+        const imp = screen.getByLabelText('Imp'), health = imp.querySelector('.t-stat')!;
+        health.setAttribute('data-say', 'At 0 it dies.');
+        health.setAttribute('aria-label', 'Health 2');
+        drawn(health, imp);
+        point('pointerover', health, 520, 121);
+        point('pointermove', health, 520, 121);
+        const first = () => sheet()?.querySelector('.t-read-text')?.textContent;
+        await waitFor(() => expect(first()).toBe('2 health. At 0 it dies.'));
+        expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+        drawn(imp);
+        point('pointermove', imp, 600, 240);
+        await waitFor(() => expect(first()).toBe('At 0 it dies.')); // one of the signs it wears
+        drawn(health, imp);
+        await hold(health, 520, 120);
+        expect(first()).toBe('2 health. At 0 it dies.');
+      });
+
+      it('what a card wears outside of itself is the card', async () => {
+        await sit();
+        const floor = document.querySelector('.t-board')!, health = screen.getByLabelText('Imp').querySelector('.t-stat')!;
+        drawn(health, floor);
+        await hold(floor, 20, 20);
+        expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+      });
+    });
+
     it('says the same under a mouse that rests on it, in place of the slip of the browser, and is gone with it', async () => {
       await sit();
       const bell = document.querySelector('.bell')!;
@@ -902,6 +963,10 @@ describe('a match in the page', () => {
       to(document.querySelector('.t-board')!, 20, 20);
       expect(sheet()).toBeNull();
       expect(bell).toHaveAttribute('title', 'Ends your turn');
+      to(document.querySelector('.lamp')!, 320, 120);
+      fireEvent.contextMenu(document.querySelector('.lamp')!, { clientX: 320, clientY: 120 }); // held open, as a card is
+      fireEvent.click(within(sheet()!).getByRole('button', { name: 'oil' }));
+      expect(sheet()).toHaveTextContent('What a lamp burns.');
     });
   });
 

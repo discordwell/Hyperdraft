@@ -53,6 +53,11 @@ export function measure(W: number, H: number): Metrics {
   return { W, H, phone, lies, answer: 56, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 206, purse: { right: 400, top: H - 108 } };
 }
 
+/** The marks of the depths on the lead line, from Periscope down: the colour, where each of its flags hangs, and how high it is. Before 2026-12-23 nothing said what they are. */
+export const PENNANTS: Readonly<Record<number, readonly [string, readonly number[], number]>> = {
+  1: ['#d8cba4', [-6], 11], 2: ['#d6d8cc', [-13, 1], 10], 3: ['#8f3a2a', [-20, -6, 8], 10], 4: ['#4a6c86', [-26, -13, 0, 13], 9],
+};
+
 /** The light's lower edge on the screen, when it has come to this depth. */
 export const lightEdge = (m: Metrics, light: number): number => (light >= 4 ? m.H : m.band[light] + (light === 0 ? 0.42 : 0.5) * m.pitch);
 

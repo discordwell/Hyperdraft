@@ -81,7 +81,7 @@ MANUAL = (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
-        "You are asked when you hold something that can answer. With the pause sign beside the big button you are asked after your own spells too.",
+        "You are asked when you hold something that can answer. With the open hand beside the big button you are asked after your own spells too.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
@@ -121,7 +121,7 @@ WORDS = (
     ("Surveil", "Look at the top cards of your library, and leave each there or put it into your graveyard."),
     ("Mill", "Put cards from the top of a library into the graveyard."),
     ("Spree", "Choose one or more of its lines, and pay for each."),
-    ("Warp", "Cast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn."),
+    ("Warp", "Cast it for this, and it leaves at the end of the turn. Later you may cast it again from exile."),
     ("Harmonize", "Can be cast once more from your graveyard, for this cost. A creature you tap for it pays as much as its power."),
     ("Collect evidence", "Exile cards from your graveyard whose mana values add up to this much."),
     ("Renew", "From your graveyard: pay this and exile the card, and it does what stands here."),

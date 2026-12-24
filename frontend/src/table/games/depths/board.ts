@@ -30,6 +30,7 @@ export interface Card {
   kind: 'boat' | 'order' | 'standing' | 'mine' | 'dark';
   art?: string;
   text?: string;
+  across?: string; // on a card of theirs: its words turned to whoever reads them (`kit/sides.ts`)
   keys?: string[];
   power?: number;
   hull?: number;
@@ -40,7 +41,7 @@ export interface Card {
   /** In a hand: Torpedoes and Sonar. */
   price?: [number, number];
   /** Of a boat in a hand: what it will be at each depth, by the rules; null where it cannot go. */
-  there?: ({ power: number; left: number; loaded: boolean } | null)[];
+  there?: ({ power: number; left: number; loaded: boolean; seen: boolean } | null)[];
   // in the water
   depth?: number;
   seen?: boolean;

@@ -13,7 +13,7 @@ const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 interface Heap { id: string; n: number; ghost: boolean; picked: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind, board, looking, pointer, table: { moves, step: last } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, looking, pointer, preview, table: { moves, step: last } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, card: 0, read: 0 });
   useLayoutEffect(() => {
@@ -49,9 +49,15 @@ export function PokemonHand() {
         if (named.has(s.id) && !named.has(heap.id)) heap.id = s.id;
       }
     }
+    // As many backs as come are ghosts. Where cards go in the same move the hand grows by fewer: then one back stands for all that are drawn, with their number. (Nobody can say of a hand that is not dealt yet.)
+    const later: unknown = preview?.board.you.hand, drawn = Array.isArray(later) ? later.filter((c) => typeof c !== 'string').length : 0, backs = [...by.entries()].filter(([, h]) => h.ghost && !h.card);
+    if (drawn > backs.length) {
+      for (const [key] of backs) by.delete(key);
+      by.set('drawn', { id: backs[0]?.[1].id ?? '?drawn', n: drawn, ghost: true, picked: false, card: undefined });
+    }
     const rank = (h: Heap) => (h.card ? ORDER[h.card.kind] * 10 + (h.card.stage ? STAGES[h.card.stage] : 0) : 99);
     return [...by.values()].sort((a, b) => rank(a) - rank(b));
-  }, [shown, card, moves, board.ask]);
+  }, [shown, card, moves, board.ask, preview]);
 
   const n = heaps.length;
   const step = n > 1 ? Math.min(size.card + 8, (size.width - size.card - 12) / (n - 1)) : 0;

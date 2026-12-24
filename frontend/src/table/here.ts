@@ -23,6 +23,8 @@ export interface Look {
   pinned: boolean;
   /** What it stands beside. Default: the thing of this id. */
   at?: HTMLElement;
+  /** The sign on it that was pointed at: what that means is told first. */
+  on?: Element | null;
 }
 
 /** Where a note stands that is about what the pointer just did. */
