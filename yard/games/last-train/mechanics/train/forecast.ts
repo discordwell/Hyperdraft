@@ -143,7 +143,7 @@ export type TurnAhead = {
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
   /** The Cinders the turn's end throws, and those a carriage throws in the foes' turn and the pass. */
-  readonly cinders: number;
+  readonly cinders: Left;
   /** The Cinders in the ash pan then. `tips`: a draw by then shuffles, and what is in the pan goes into the draw pile with it. */
   readonly pan: Left & { readonly tips: boolean };
   /**
@@ -618,7 +618,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (block === "enemyAct") act = null;
   };
   endTurn(es, payload);
-  const returned = es.enc.outcome === null ? (s.turn.returned ?? []) : [];
+  // They are in the hand before the pass, so a fight won in it had them back too.
+  const returned = beforeDraw === null ? [] : (s.turn.returned ?? []);
   for (const g of gone) g.back = returned.includes(g.card);
 
   const blind = s.blind ?? [];
@@ -804,7 +805,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     daisy: { ...r.daisy, ...daisy, unseen: r.unseen },
     heat: { n: r.heat, sure: !r.unseen && r.blinded === null && same((x) => x.heat) },
     burned: r.burned,
-    cinders: r.cinders,
+    cinders: { n: r.cinders, sure: !r.unseen && r.blinded === null && same((x) => x.cinders) },
     pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
     next: r.next,
     fromPile: r.fromPile,
@@ -919,8 +920,9 @@ function taken(game: Game, state: GameState, draw: Draw, act: string, least = 0)
   const next = a === null ? null : step(game, copy, a.action);
   if (next === null || !next.ok) return null;
   const events = flat(next.events);
-  const blind = trainOn(next.state)?.blind ?? [];
-  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && blind.includes(e.about?.card as number));
+  // Read off the events and not the train's own `blind`, for a play that ends the fight leaves no train.
+  const offPile = new Set(events.flatMap((e) => (e.e === "cardMoved" && (e.from === "window" || e.from === "unseen") ? [e.card as number] : [])));
+  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && offPile.has(e.about?.card as number));
   const known = at < 0 ? events : events.slice(0, at);
   if (next.state.screen.screen === "encounter") next.state.screen.enc.player.energy = Math.max(least, next.state.screen.enc.player.energy);
   return {
@@ -930,7 +932,7 @@ function taken(game: Game, state: GameState, draw: Draw, act: string, least = 0)
       guess: at < 0 ? null : healthAfter(state, known),
       mixed: events.some((e) => e.e === "shuffled" && hidesCinder(next.state, e)),
     },
-    drew: events.some((e) => e.e === "cardMoved" && (e.from === "window" || e.from === "unseen")),
+    drew: offPile.size > 0,
   };
 }
 
@@ -963,7 +965,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, stands: null, unseen: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
-    cinders: 0,
+    cinders: { n: 0, sure: true },
     pan: { n: panIn(state), sure: true, tips: false },
     next: { draw: 0, energy: 0, block: 0, back: 0 },
     fromPile: [],
@@ -1072,6 +1074,11 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const hers = most((x) => x.daisy, state.run.hp);
   const spared = chance ? { n: Math.max(hers.n, standsUpWith(game, state.run), ...all.map((x) => x.daisy.n + x.daisy.cinders)), sure: false } : hers;
   const { fire } = t;
+  /** A carriage that burns up, off every draw: this turn's is sure where each has it go alike. Its card comes back where the fight goes on, though a draw that wins first has no turn for it to come back in. */
+  const burnsOn = (g: Gone): Gone => {
+    const on = all.map((x) => x.fire?.gone.find((o) => o.at === g.at && o.card === g.card));
+    return { ...g, back: on.some((o) => o?.back === true), sure: g.at === "this" && g.sure && on.every((o) => String(o?.fells) === String(g.fells)) };
+  };
   return {
     ...t,
     // Each draw of the play with every draw of the end after it, so that two ends are held against each other on the same ones.
@@ -1082,8 +1089,9 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     foes: Object.fromEntries(Object.entries(t.foes).map(([uid, f]) => [uid, same((x) => x.foes[uid]?.falls) ? { ...f, ...most((x) => x.foes[uid], hpOf(uid)) } : { ...most((x) => x.foes[uid], hpOf(uid)), sure: false, falls: null }])),
     daisy: { ...t.daisy, ...spared, falls: t.daisy.falls && !chance && same((x) => x.daisy.falls) },
     heat: { ...t.heat, sure: t.heat.sure && same((x) => x.heat.n) },
+    cinders: { ...t.cinders, sure: t.cinders.sure && same((x) => x.cinders.n) },
     pan: { ...t.pan, sure: t.pan.sure && same((x) => x.pan.n) },
-    fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map((g) => (g.at === "this" ? g : { ...g, sure: false })), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
+    fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map(burnsOn), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
     now: {
       // One hit on some draws alone is among them, for it may be. Not sure, it is hit for this much or more.
       foes: Object.fromEntries([...new Set(all.flatMap((x) => Object.keys(x.now.foes)))].map((uid) => {
