@@ -6,7 +6,7 @@
 import type { AimDraw } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { atHead } from "../../../packages/shell/src/ui/AimLayer.tsx";
 
-const LINE = "var(--game-ink-plum-deep)", BONE = "var(--game-ink-bone)";
+const LINE = "var(--game-ink-plum)", BONE = "var(--game-ink-bone)";
 
 /** The grapnel, its point at 0 0 and going right: a crisp point, two horns that thin toward their ends `wide` to each side and `back` behind it, and the shank between them; and the light along one horn. */
 function grapnel(wide: number, back: number): { readonly body: string; readonly light: string } {
