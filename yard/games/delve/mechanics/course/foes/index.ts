@@ -34,6 +34,7 @@ import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
+import { grazer } from "./grazer.ts";
 import { hallminer } from "./hallminer.ts";
 import { hod } from "./hod.ts";
 import { hornblower } from "./hornblower.ts";
@@ -102,6 +103,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
   coiled,
   flood,
+  grazer,
   rider,
   veined,
 };
@@ -413,6 +415,12 @@ export function asItStrikes(es: EncSim, c: CourseState, foe: FoeRef): CourseStat
   takeLight(then, a!.x.data, then.built.find((b) => b.uid === light.uid)!);
   return then;
 }
+
+/** The walls of hers that do not meet a foe's blow now, by its own rule (foe.ts `unmet`). */
+export const wallsUnmet = (es: EncSim, c: CourseState, foe: FoeRef): readonly number[] => {
+  const a = asked(es, c, foe);
+  return a?.foe.unmet?.(a.x) ?? [];
+};
 
 /** Whether any foe stops this hit, whichever foe it was for. */
 const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>

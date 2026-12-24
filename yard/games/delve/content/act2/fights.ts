@@ -157,7 +157,8 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
   // 2026-12-22 (the first turn): the second bites from turn 2, as in Crawlers. Both at once were 38 on Hard with nothing laid.
-  { key: "a2.moss", id: own("moss"), slot: "pool", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler", "crawler"], sends: "crawler" },
+  // On Hard where her wall stands is its question (2026-12-24; mechanics/course/foes/grazer.ts).
+  { key: "a2.moss", id: own("moss"), slot: "pool", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler", "crawler"], asks: { crawler: "grazer" }, sends: "crawler" },
   // Story 7.4: the one piece of the King's kit an earlier act carries in. The King's horn-blower, with a Stair Watch in
   // front of him (2026-12-22, the foes' round: to be loud she digs, and on turn 1 his friend's lamp is on the face). He
   // calls a miner after a quiet Work; fell him and the horn is Wren's, and fewer come when the King calls. The seam is a

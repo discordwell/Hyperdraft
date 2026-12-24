@@ -187,6 +187,8 @@ export type Foe = {
   readonly past?: (x: FoeCtx) => boolean;
   /** The blow of its move goes past every wall by its own rule now, whatever its move says: it carries the word of one that reaches past them. */
   readonly over?: (x: FoeCtx) => boolean;
+  /** The walls of hers that do not meet a blow of its now, by their uids. */
+  readonly unmet?: (x: FoeCtx) => readonly number[];
   /** The light of hers it is to put out as its turn comes, before its blow: that lands in the light there is then (2026-12-24). */
   readonly snuffs?: (x: FoeCtx) => Built | undefined;
   /** Its turn has come: its question before its move, or in place of it (true). */
