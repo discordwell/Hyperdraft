@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -26,6 +26,7 @@ import { game } from "../content/index.ts";
 import { placeNow } from "./bar.tsx";
 import { KERB_H, Tail } from "./kerb.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
+import { MapOver, mapRoom } from "./map-over.tsx";
 import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "./page-card.ts";
 import { PageCard } from "./pick.tsx";
@@ -39,16 +40,15 @@ import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./gri
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
-import type { ShelfCard, Size } from "./shop.tsx";
+import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
-import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
+import { Costs, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
-import type { Figure } from "./quits.tsx";
-import { QuitsHead, Standing } from "./quits.tsx";
+import { QuitsHead } from "./quits.tsx";
 import { RestPlace, restThings } from "./rest.tsx";
-import { HOME_PEOPLE, PERSON_CANVAS, FirstParts, PrizeTray } from "./sellers.tsx";
+import { PERSON_CANVAS, FirstParts, PrizeTray } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
@@ -56,6 +56,7 @@ import { TurnedUp } from "./trace.tsx";
 import { faceOf } from "./table.tsx";
 import { PAD, overPictures, under } from "./over.tsx";
 import { offTo } from "./ways.ts";
+import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 import { marginOf } from "./margins.ts";
 
 type Props = ViewProps<Shape>;
@@ -96,7 +97,7 @@ function BandOffer(props: Props & { readonly o: SkateObs | null; /** The page ha
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
   const { walk } = offerParts(props.offer);
   return walk === null ? null : (
-    <Tail small>
+    <Tail>
       <WalkOn k={walk} row={false} />
     </Tail>
   );
@@ -125,7 +126,7 @@ function ActionWay(props: { readonly l: Legal<Shape>; readonly moveOn: string | 
   const word = WORD[props.l.action.t] ?? name.charAt(0).toUpperCase() + name.slice(1);
   const tip = useTip({ title: word, line: said === undefined ? `${name.charAt(0).toUpperCase()}${name.slice(1)}.` : `${said}${props.offerOpen ? ` ${OFFER_STAYS}` : ""}` });
   return (
-    <ActionButton actionKey={props.l.key} moveOn={props.moveOn} tip={tip} style={{ textTransform: "none" }}>
+    <ActionButton actionKey={props.l.key} moveOn={props.moveOn} tip={tip}>
       <ActionName k={props.l.key} t={props.l.action.t} />
     </ActionButton>
   );
@@ -171,7 +172,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
   if (c.at !== undefined && props.onLook !== undefined)
     return (
       <span className="col" onPointerEnter={(e) => e.pointerType === "mouse" && point()} onFocus={point} style={{ alignItems: "center", gap: 4 }}>
-        <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
+        <LookAt at={c.at} label={cardLabel(c.face)} tip={c.tip ?? { title: cardLabel(c.face), line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
           <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} {...(props.onPoint === undefined ? {} : { words: LISTED.desk.words })} />
         </LookAt>
         {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
@@ -188,8 +189,8 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
 /** The empty place a card bought leaves on the shelf: a dashed outline the card's size, and its price's room under it. */
 function SoldPlace(props: { readonly size: { readonly w: number; readonly h: number } }) {
   return (
-    <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 4 }}>
-      <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+    <span className="col" style={{ alignItems: "center", gap: 4 }}>
+      <Sold style={{ width: props.size.w, height: props.size.h }} />
       <span style={{ height: 22 }} />
     </span>
   );
@@ -203,11 +204,11 @@ function Run(props: Props) {
   const o = pageObs(m);
   const map = layerOf(m).map;
   const band = bandOf(o);
-  const r = under(props, band === undefined ? {} : { bottom: band });
+  const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
   return (
     <>
-      <KerbBar {...props} map={false} />
-      <div data-region="run" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }}>
+      <KerbBar {...props} />
+      <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
         {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 16, top: 12 }}>
@@ -220,13 +221,9 @@ function Run(props: Props) {
   );
 }
 
-/** The act's page, opened over any page (the map drawer): looked at, nothing taken from it. */
+/** The act's page over any page of the run (map-over.tsx). */
 function MapDrawer(props: Props) {
-  const o = pageObs(props.model);
-  const map = layerOf(props.model).map;
-  if (o === null || map === undefined) return null;
-  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the act runs down it.
-  return <ZineMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
+  return <MapOver {...props}>{({ room, ...map }) => <ZineMap {...map} w={room.w} h={room.h} />}</MapOver>;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------
@@ -389,13 +386,33 @@ const NO_CUT: readonly Kind[] = [];
 
 /** How large a beaten boss lies beside its name. */
 const FELLED = { desk: 240, phone: 84 } as const;
+/** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
+const PAINTED = 0.62;
+/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
+const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
+const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 1.08, up: 0.24 } } as const;
 
 /**
- * A beaten boss, tipped over. A picture, never a control. It is the figure's standing pose, which the fight has already
- * brought: the pose for a blow is a second large file that a slow line may still be fetching here.
+ * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
+ * over, which the fight has already brought: the pose for a blow is a second large file that a slow line may still be
+ * fetching here.
  */
-function Felled(props: { readonly enemy: string; readonly px: number }) {
-  const { px } = props;
+function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
+  const px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${props.enemy}`);
+  if (painted !== null && PRINTS.has(props.enemy)) {
+    const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
+    return (
+      <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
+        <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.max(2, Math.round(px * 0.022))}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
+      </span>
+    );
+  }
+  if (painted !== null)
+    return (
+      <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, display: "flex", alignItems: "center" }}>
+        <img src={painted} alt="" draggable={false} style={{ height: px * PAINTED, width: "auto", maxWidth: "none", margin: `${-px * (PAINTED - 0.44) / 2}px 0` }} />
+      </span>
+    );
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
@@ -420,7 +437,7 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
     );
   return (
     <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, color: "var(--game-brass)", rotate: "-5deg", ...props.at } : {}) }}>
-      {boss !== null && <Felled enemy={boss.enemy} px={props.phone === true ? FELLED.phone : FELLED.desk} />}
+      {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} is down`}
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -440,15 +457,16 @@ const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26 } as cons
 const SHOP_CARD = { reads: 140, beside: [230, 300], least: 120, tall: 1.5 } as const;
 /**
  * The Shop's cards as large as two shelves of them, their words and prices, and the parts' shelf fit in the page's room;
- * and how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it.
+ * how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it; and how high
+ * the parts' shelf is, which gives where the cards are at their least, so that the first shelf begins under the page's signs.
  */
-export function shopCard(r: Size): Size & { readonly beside: number } {
+export function shopCard(r: Size): Size & { readonly beside: number; readonly parts: number } {
   const h = Math.floor(Math.min(cardMost(r.h), (r.h - SHELF.parts - 2 * SHELF.gap) / 2 - SHELF.label - SHELF.price));
   const across = (room: number) => Math.min(Math.floor((h * CARD.w) / CARD.h), Math.floor((room - SHELF.between - 6 * CARD_GAP) / 7));
   const beside = Math.round(Math.max(SHOP_CARD.beside[0], Math.min(SHOP_CARD.beside[1], r.w * 0.18))), w = across(r.w - beside - SHELF.between);
-  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside };
-  const alone = Math.max(SHOP_CARD.least, across(r.w));
-  return { w: alone, h: Math.round((alone * CARD.h) / CARD.w), beside: 0 };
+  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside, parts: SHELF.parts };
+  const alone = Math.max(SHOP_CARD.least, across(r.w)), high = Math.round((alone * CARD.h) / CARD.w);
+  return { w: alone, h: high, beside: 0, parts: Math.min(SHELF.parts, Math.floor(r.h) - 2 * (SHELF.gap + SHELF.label + high + SHELF.price)) };
 }
 
 /**
@@ -463,6 +481,7 @@ function Shop(props: Props) {
   const r = under(props);
   const size = shopCard(r), shelves = size.beside === 0 ? r : { ...r, w: r.w - size.beside - SHELF.between };
   const [on, setOn] = useState<number | null>(null);
+  const [dear, setDear] = useState(false);
   const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
   // She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768.
   const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3);
@@ -476,13 +495,14 @@ function Shop(props: Props) {
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - KERB_H} region="fence" />
-      <WheelsAtTheCart tall={wheels} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
+      <WheelsAtTheCart shop={shop} tall={wheels} dear={dear} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
           shop={shop}
           room={props.box.size}
           foot={KERB_H}
+          onDear={setDear}
           page={(open, look) => (
             <>
             {/* Over her, beside the shelves and on none of them. */}
@@ -492,7 +512,7 @@ function Shop(props: Props) {
               </div>
             )}
             <Body region="fence" rect={shelves} style={{ gap: SHELF.gap }}>
-              <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
+              <PartsForSale parts={shop.parts} h={size.parts} onLook={look} />
               {shop.offered.length + shop.only.length > 0 && (
                 <Shelf>
                   {cards(shop.offered, look, "offered")}
@@ -519,18 +539,18 @@ function Shop(props: Props) {
   );
 }
 
-/** Wheels's picture with her cart behind her (char.mentor.idle): what of its canvas they fill. */
-const WHEELS: Figure = { art: "char/mentor/idle", tall: 0.591, wide: 976 / 1200, broad: 0.869, mid: 0.5, foot: 0.059 };
-/** Wheels, whose cart the Shop is, by it and turned to what she sells; nowhere on a page with no room for her. */
-export function WheelsAtTheCart(props: { readonly tall: number; readonly style?: CSSProperties }) {
-  const person = HOME_PEOPLE.wheels;
-  const tip = useTip({ title: story.cast.find((c) => c.id === person.id)?.name ?? person.id, line: person.who }, { focusable: false });
-  if (props.tall < 80) return null;
-  return (
-    <div {...tip} data-person={person.id} style={{ transform: "scaleX(-1)", ...props.style }}>
-      <Standing figure={WHEELS} tall={props.tall} />
-    </div>
-  );
+/** Wheels, whose cart the Shop is, by it and turned to what she sells: glad as something is bought, worried while a thing too dear is looked at (`dear`) and as it is put down. Nowhere on a page with no room for her. */
+export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; readonly style?: CSSProperties }) {
+  const { shop, dear } = props, [mood, says] = useWheelsMood();
+  const bought = shop === null ? 0 : [...shop.offered, ...shop.only, ...shop.fixed, ...shop.parts].filter((x) => x.sold).length + (shop.takesOut && shop.takeOut === null ? 1 : 0);
+  const had = useRef({ bought, dear });
+  useEffect(() => {
+    const was = had.current;
+    had.current = { bought, dear };
+    if (bought > was.bought) says("glad");
+    else if (dear !== was.dear) says("worried", dear);
+  }, [bought, dear, says]);
+  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} {...(props.style === undefined ? {} : { style: props.style })} />;
 }
 
 /** A shelf of the cart: its groups side by side, each under its word. */
@@ -608,6 +628,7 @@ export function WorkAsked(props: { readonly study: StudyView; /** Whose pay it i
     <h2 data-region="work-asked" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, margin: 0, fontSize: props.phone === true ? "var(--fs-lg)" : "var(--fs-xl)", flexShrink: 0 }}>
       <Glyph name={work.glyph} size={props.phone === true ? 20 : 28} />
       {work.ask(study.left)}
+      {study.costs !== undefined && <Costs n={study.costs} />}
       {props.paid !== null && <PlacePays paid={props.paid} phone={props.phone === true} />}
     </h2>
   );
@@ -638,10 +659,12 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
+    free: does !== "remove" && o.screen.costs === undefined,
     take: (
       <>
         <Glyph name={WORK[does].glyph} size={24} />
         <span className="display">{WORK[does].take}</span>
+        {o.screen.costs !== undefined && <Costs n={o.screen.costs} />}
       </>
     ),
   };
@@ -652,12 +675,12 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
  * (first-timer 12): the Fix page drew the upgraded faces alone, and its tip said only "UPGRADE KICK TURN", so Long Rail+
  * read as Long Rail but for its cost, with nothing to say what changed.
  */
-export function fixWords(was: Pick<CardFaceView, "name" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "cost" | "text">): { readonly title: string; readonly line: string } {
-  const title = `Fix ${was?.name ?? now.name}`;
-  if (was === null) return { title, line: `It becomes ${now.name}: ${now.text}` };
+export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | "text"> | null, now: Pick<CardFaceView, "name" | "tierMark" | "cost" | "text">): { readonly title: string; readonly line: string } {
+  const title = `Fix ${cardLabel(was ?? now)}`;
+  if (was === null) return { title, line: `It becomes ${cardLabel(now)}: ${now.text}` };
   const cost = was.cost !== now.cost && was.cost !== null && now.cost !== null ? `It costs ${now.cost} energy, not ${was.cost}.` : "";
   const words = was.text !== now.text ? `Now: ${now.text} Before: ${was.text}` : "";
-  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${now.name}.` };
+  return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
 }
 
 // ---- the end of the run -----------------------------------------------------------------------------------------------------

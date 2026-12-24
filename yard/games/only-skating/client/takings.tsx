@@ -11,12 +11,16 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { CURVE, PACE, paceOf } from "./pace.ts";
+import { RAISES, TAB } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
 import { DEALS_MS, HOLDS } from "./turns.ts";
 
 /** The copy of a thing, and where it stood. */
 type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
+
+/** Her deck's sign (corner.tsx): where a card she takes goes. */
+const DECK = `[data-region="corner"] [${ATTR.control}="${CONTROL.deck}"]`;
 
 /** Marks a page reads its controls by, which a picture of one must not have. */
 const MARKS = /^(id|tabindex|role|aria-.*|data-(action-key|control|zone|thing|region|tip.*|value.*|card-uid|page))$/;
@@ -26,6 +30,17 @@ export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
   for (const x of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of x.getAttributeNames()) if (MARKS.test(name)) x.removeAttribute(name);
   return copy;
+}
+
+/** The same of what is taken, at the size it stands there: one raised to be read (raise.tsx) is larger than it is laid out. */
+function pictureOf(thing: HTMLElement): HTMLElement {
+  const copy = copyOf(thing), grown = thing.offsetWidth === 0 ? 1 : designRect(thing).w / thing.offsetWidth;
+  copy.querySelector(`[${TAB}]`)?.remove();
+  if (thing.closest(`[${RAISES}]`) === null) return copy;
+  Object.assign(copy.style, { width: `${thing.offsetWidth}px`, height: `${thing.offsetHeight}px`, transform: `scale(${grown})`, transformOrigin: "0 0" });
+  const at = document.createElement("div");
+  at.append(copy);
+  return at;
 }
 
 /** The picture of what a press takes: the card or the part pressed itself, or the one a closer look shows. */
@@ -40,8 +55,8 @@ function lift(pressed: Element): Lifted | null {
   // Bought out of a closer look, it is gone from the shelf it lay on.
   const from = closer === null ? control : (document.querySelector<HTMLElement>(`[${ATTR.control}="closer:${CSS.escape(key)}"]`) ?? thing);
   // Of the things one may be taken of, the others are left lying.
-  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"]`)].filter((x) => x !== control);
-  return { copy: copyOf(thing), at: designRect(thing), from, rest };
+  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"], [${RAISES}^="${verb}:"]`)].filter((x) => !x.contains(control));
+  return { copy: pictureOf(thing), at: designRect(thing), from, rest };
 }
 
 /** Where the page a stop opens comes out of: that stop's middle in the window (turns.ts), or, off any other page, the pointer's own place. */
@@ -104,7 +119,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
     const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
-    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : bar);
+    const goal = sticks ?? (gives === "card" ? document.querySelector(DECK) : bar);
     if (goal === null) return;
     const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
     // Her parts end where the bar's own room does, the newest last.
@@ -166,7 +181,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   // It is there: the deck knocks as it counts, and a part as it is on.
   useLayoutEffect(() => {
     const bar = layer.current?.closest('[data-region="run-bar"]');
-    if (had !== null && deck > had.deck && pace > 0) knock(bar?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
+    if (had !== null && deck > had.deck && pace > 0) knock(document.querySelector(DECK), PACE.letGo * pace);
     if (had !== null && parts > had.parts && pace > 0) knock(bar?.querySelector('[data-region="parts"] > :last-child'), PACE.letGo * pace);
     if (shown !== null) had = { deck, parts, place };
   }, [deck, parts, place]);
@@ -227,7 +242,7 @@ function deal(pace: number, after: number): () => void {
     removeEventListener("keydown", all, true);
   };
   const all = (e: Event): void => {
-    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
+    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"], [data-region="corner"]') !== null) return;
     e.preventDefault();
     e.stopPropagation();
     end();

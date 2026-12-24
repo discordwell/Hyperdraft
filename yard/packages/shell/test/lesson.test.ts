@@ -149,10 +149,10 @@ describe.each([["the stage's", createReplayer], ["the tests' own", fakeReplayer]
   });
 });
 
-describe("who is met by it unasked", () => {
+describe("who has played", () => {
   const played = (storage: ReturnType<typeof memoryStore>): boolean => hasPlayed(testStore({ storage }).store as unknown as Store<GameShape>);
 
-  it("is somebody new, and nobody with a run behind him or the guide beside a fight", () => {
+  it("is whoever has a run behind him, or the guide beside a fight, and nobody new", () => {
     expect(played(memoryStore())).toBe(false);
     const lost = memoryStore();
     writePast(lost, tiny.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);

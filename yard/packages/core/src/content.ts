@@ -649,6 +649,8 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** On Hard, those in place of `opensWith`; empty, his order from its start (only-skating, 2026-12-24). Absent, the same on both. */
+  readonly hardOpensWith?: readonly ActionId[];
   /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
   readonly hp?: number;
   /**
@@ -1439,8 +1441,12 @@ export type MapSpacing = {
 export type MapRules = {
   /** The game's kinds of stop, by its ids. `LAST_STOP` is the core's and is not listed here. */
   readonly kinds: Readonly<Record<StopKind, StopKindDef>>;
-  /** The act's last fight in the game's words: its label and tooltip ("The gate"). */
-  readonly last: { readonly word: string };
+  /**
+   * The act's last fight in the game's words: its label and tooltip ("The gate"). `told`: who this run was dealt stands on
+   * the act's map from its first step, by name and by case (`MapStopView.case`), so a deck can be built towards him; and
+   * who ends each act of `ahead` stands on the maps before it too (`MapView.bosses`). Absent: the stop is unnamed.
+   */
+  readonly last: { readonly word: string; readonly told?: { readonly ahead: readonly ActNo[] } };
   /** The word a stop hidden on purpose says. Absent: "Unknown". */
   readonly unknown?: string;
   /** Rows of stops before the last fight. */
@@ -1514,12 +1520,14 @@ export type MapRules = {
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
    * "acts": the first stop of an act a run comes to from the one before, so a new act opens on its map (last-train,
    * 2026-12-23); the run's own first stop is still taken as it opens, in whichever act that is.
+   * "start": the run's own first stop as well, for a player who has started a run before (`RunSetup.profile`), so who waits
+   * is seen before the first fight; the very first run, and one started with no profile, still opens in its fight.
    * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
    * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted" | "start")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals

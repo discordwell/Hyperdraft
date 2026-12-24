@@ -16,6 +16,7 @@ import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
 import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
+import { yardFigures } from "./node/figures.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
@@ -105,9 +106,12 @@ const EXAMPLES = [{ test: /[\\/]games[\\/][^\\/]+[\\/]examples[\\/]/, sideEffect
 
 const copies: Copies = new Map();
 
+/** A small picture is a file of its own too, asked for as it is shown: written into the script it came before the title (38 heads of foes, 80 KB of it). */
+const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? false : undefined);
+
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -123,5 +127,5 @@ export default defineConfig({
   preview: { port: 4318, strictPort: true },
   // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
   worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
-  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
+  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, assetsInlineLimit: ownFile, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });

@@ -13,7 +13,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Step } from "../../../../packages/shell/src/lesson/lead.ts";
 import { opens, played, told } from "../../../../packages/shell/src/lesson/lead.ts";
-import { lessonDue, lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
+import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
@@ -111,12 +111,12 @@ describe("the first lesson on the page", () => {
 
   // The owner, 2026-12-24: a tutorial "that you can click on". It came by itself until then.
   it("comes to nobody unasked: a first run begins at its lanterns, and no water lies over its first fight", async () => {
-    const { store, any, press, draw } = begun(memoryStore(), passLesson);
+    const { store, press, draw } = begun(memoryStore(), passLesson);
     expect(draw()).toContain("Take one with you");
     await press(/^takeRelic:/);
     await press(/^travel:/);
     expect(store.obs()?.screen.view).toBe("encounter");
-    expect([lessonDue(any, store.obs()!), store.lesson()]).toEqual([false, null]);
+    expect(store.lesson()).toBeNull();
   });
 
   it("goes through its waters, gives one back that went wrong, and leaves the run as it stood", async () => {

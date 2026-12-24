@@ -6,6 +6,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { waysIn } from "./begin.ts";
 import type { Finger, Point, Win } from "./finger.ts";
 import { centre, finger, opened, pressable, towardFight } from "./finger.ts";
 
@@ -47,7 +48,7 @@ const centreOf = (page: Page, selector: string) =>
 
 /** A new run on Regular, past its introduction, to its first fight, by the way given; false where none is reached. */
 async function firstFight(page: Page, way: Way): Promise<boolean> {
-  for (const s of ['[data-control="new-run"]', '[data-setting="difficulty-regular"]', '[data-control="start"]']) {
+  for (const s of await waysIn(page)) {
     await page.waitForSelector(s);
     await pressable(page);
     await press(page, way, (await centreOf(page, s))!);
@@ -145,7 +146,7 @@ async function playFromHand(page: Page, way: Way): Promise<boolean> {
 }
 
 async function walk(page: Page, way: Way): Promise<void> {
-  test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
+  test.skip((await waysIn(page)).length === 0, "the game draws its own title");
   expect(await firstFight(page, way)).toBe(true);
   const first = await page.waitForSelector("[data-region=guide]", { timeout: 5_000 }).catch(() => null);
   test.skip(first === null, "the game gives no guide");

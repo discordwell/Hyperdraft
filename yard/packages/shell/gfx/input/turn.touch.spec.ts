@@ -5,6 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
+import { isDirect } from "./begin.ts";
 import { finger, tap } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
@@ -15,6 +16,7 @@ test("the page that goes fades over the one that comes, which takes a press at o
   await page.goto("index.html?hooks=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  test.skip(await isDirect(page), "the title leads to no page before a run");
   test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
   await page.addStyleTag({ content: ":root { --turn-ms: 4000ms !important; }" });
   const f = await finger(page, browserName);
@@ -45,6 +47,7 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
   await page.goto("index.html?hooks=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  test.skip(await isDirect(page), "the title leads to no page before a run");
   test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
   const left = await page.evaluate(async () => {
     const root = document.documentElement;
@@ -68,6 +71,7 @@ test("what a turn moves on the page that comes leaves the page that goes alone, 
   await page.goto("index.html?hooks=1");
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  test.skip(await isDirect(page), "the title leads to no page before a run");
   test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
   const saw = await page.evaluate(async () => {
     const root = document.documentElement;

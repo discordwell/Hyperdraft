@@ -16,8 +16,9 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
+import { useEscape } from "./escape.ts";
 import { TAIL, Tail, useKerbH } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PAGE_CARD } from "./page-card.ts";
@@ -46,6 +47,8 @@ export type CloseUp = {
   readonly says?: string;
   /** The button's words, its price among them. */
   readonly take: ReactNode;
+  /** It costs her nothing: on a phone it comes up under the thumb that tapped it, and a second tap there takes it as the button does. */
+  readonly free?: boolean;
   /** Who made it: the dark gods' things stand in their ink. */
   readonly look?: CSSProperties;
   /** It stays up once taken, until the page turns (ways.ts keeps the page for as long as that is to be seen): `turns`, the card turns over into the better one. */
@@ -93,6 +96,29 @@ function useComesUp(box: { readonly current: HTMLElement | null }, name: string,
   }, [box, name, leaves, pace]);
 }
 
+type Span = { readonly from: number; readonly to: number };
+/** How far what has come up is moved to lie over all of what was tapped, no farther than its room lets it. */
+export function overIt(up: Span, tapped: Span, room: Span): number {
+  const by = tapped.from < up.from ? tapped.from - up.from : tapped.to > up.to ? tapped.to - up.to : 0;
+  return Math.max(room.from - up.from, Math.min(room.to - up.to, by));
+}
+
+/**
+ * On a phone, what a second tap takes lies under the thumb that has just tapped it, clear of the buttons at the page's right
+ * end. Regression (played by thumb at 844 by 390, 2026-12-24): it came up in the page's middle, and the second tap on the
+ * same card, beside it now, put it back with nothing fixed.
+ */
+function useUnderThumb(box: { readonly current: HTMLElement | null }, name: string, on: boolean): void {
+  useLayoutEffect(() => {
+    const over = box.current, row = over?.querySelector<HTMLElement>('[data-region="closer-row"]'), from = document.querySelector<HTMLElement>(`[data-control="${CSS.escape(name)}"]`);
+    if (!on || over === null || row == null || from === null) return;
+    const all = [...row.children].map(designRect), home = designRect(over), tapped = designRect(from), pad = PHONE.edge;
+    const x = overIt({ from: Math.min(...all.map((r) => r.x)), to: Math.max(...all.map((r) => r.x + r.w)) }, { from: tapped.x, to: tapped.x + tapped.w }, { from: home.x + pad, to: home.x + home.w - TAIL.phone.w - 2 * pad });
+    const y = overIt({ from: Math.min(...all.map((r) => r.y)), to: Math.max(...all.map((r) => r.y + r.h)) }, { from: tapped.y, to: tapped.y + tapped.h }, { from: home.y + pad, to: home.y + home.h - pad });
+    row.style.translate = `${x}px ${y}px`;
+  }, [box, name, on]);
+}
+
 /** How it goes: put down, or taken. */
 type Leaves = "back" | "taken";
 
@@ -104,19 +130,12 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const foot = useKerbH();
   const pad = phone ? PHONE.edge : 32;
   const box = useRef<HTMLDivElement>(null);
+  const again = phone && up.free === true && up.key !== null;
+  useUnderThumb(box, props.name, again);
   useComesUp(box, props.name, leaves, paceOf(useSnap().shell.settings));
   // What stays up once it is taken does so until the page turns.
   const back = useCallback(() => (taken || leaves !== null ? undefined : onLeave("back")), [leaves, onLeave, taken]);
-  useEffect(() => {
-    if (leaves !== null) return;
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      back();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, [back, leaves]);
+  useEscape(leaves === null, back);
   // Brought up by the keys, the next press is on the button that takes it.
   useEffect(() => {
     if (document.activeElement?.matches(":focus-visible") === true || document.activeElement === document.body) box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.focus({ preventScroll: true });
@@ -130,17 +149,18 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const beside = (e: { readonly target: EventTarget; readonly currentTarget: EventTarget }): void => {
     if (e.target === e.currentTarget) back();
   };
+  const shown = !("cards" in up.show) ? <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} /> : up.stays === "turns" ? <FixCards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} taken={taken} /> : <Cards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} />;
   // What takes it lies over the page's own way on, where every way on is (kerb.tsx), and the way back in bare letters over that.
   const ways = !taken && leaves === null && (
     <>
       <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
         {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
-        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap" }}>
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap" }}>
           {up.take}
         </ActionButton>
       </Tail>
       <div className="row" style={{ position: "absolute", right: marginOf(props.room.w, phone), bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
-        <UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ textTransform: "none" }}>
+        <UiButton control={WAY_BACK} tip={tip} onClick={back}>
           Back
         </UiButton>
       </div>
@@ -157,8 +177,12 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     <div ref={box} data-region="closer" role="dialog" aria-label="A closer look" onClick={beside} style={over}>
       <style>{`@keyframes closer-comes { from { opacity: 0; } }`}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", ...fades }} />
-      <div onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", ...fades }}>
-        {!("cards" in up.show) ? <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} /> : up.stays === "turns" ? <FixCards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} taken={taken} /> : <Cards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} />}
+      <div data-region="closer-row" onClick={beside} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", ...fades }}>
+        {!again ? shown : (
+          <div data-control={CLOSER.again} {...{ [TAP_WHOLE]: "" }} onClick={() => box.current?.querySelector<HTMLElement>(`[data-control="${CLOSER.take}"]`)?.click()} style={{ display: "flex", minWidth: 0, maxHeight: "100%" }}>
+            {shown}
+          </div>
+        )}
         {up.says !== undefined && (
           <p data-words="rules" style={{ flex: `0 0 ${at.side}px`, margin: 0, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.35, transition: "opacity var(--grab) linear", ...(taken ? { opacity: 0 } : {}) }}>
             <RulesText text={up.says} size={phone ? 13 : 16} tips />
@@ -354,7 +378,12 @@ export function WithCloser(props: { readonly room: Pick<Rect, "w" | "h">; readon
     const t = setTimeout(() => setAt(null), goes);
     return () => clearTimeout(t);
   }, [goes, leaving]);
-  const up = at === null || at.shown !== shown ? null : props.find(at.key);
+  // Its page has gone on, so it is down for good: an undo that brings the page back does not bring it up again.
+  const past = at !== null && at.shown !== shown;
+  useEffect(() => {
+    if (past) setAt(null);
+  }, [past]);
+  const up = at === null || past ? null : props.find(at.key);
   return (
     <>
       <div inert={up !== null && !leaving} style={{ display: "contents" }}>

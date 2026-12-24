@@ -702,9 +702,10 @@ export type StaticMod =
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
  * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
- * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study.
+ * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
+ * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

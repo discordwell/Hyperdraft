@@ -197,6 +197,10 @@ describe("where its fights have a foe start", () => {
     expect(page(met({ first: [top] }, { first: [{ opensWith: [w], opensOn: b }] }))).toBe(`${ROUND} In some fights it opens with W 1, then goes straight to B.`);
     // Its first move made once more before its order (the Beast's Fence Walker).
     expect(page(met({ first: [{ opensWith: [a] }, { skip: 1 }] }))).toBe(`${ROUND} In some fights it opens with A twice. Of two together, one starts with B.`);
+    // Many such beginnings are not listed, unless one has a move that is told nowhere else.
+    const many = [{ first: [{ opensWith: [b] }] }, { first: [{ opensWith: [c, b] }] }, { first: [{ opensWith: [a, c] }] }];
+    expect(page(met({ first: [top] }, ...many))).toBe(`${ROUND} In some fights it begins in another order.`);
+    expect(page(met({ first: [top] }, ...many, { first: [{ opensWith: [w] }] }))).toContain("or with W 1");
   });
 
   // Regression (2026-12-24): "In some fights it opens with Roll Up His Sleeves: winds up, and hits for 15 next turn, then

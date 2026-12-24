@@ -6,6 +6,7 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/ride-on.test.tsx
 
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -17,25 +18,27 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
 import { edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fight.ts";
 import { lineFor, unhurt } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
-import { LandMark, Sticker, rideHurts, rideLines } from "../line.tsx";
+import { costsOf, leftsOf } from "../costs.ts";
+import { LandMark } from "../land.tsx";
+import { rideLines } from "../line.tsx";
 import type { End, Shape } from "../shape.tsx";
+import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-const drawnFor = (s: GameState): string =>
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Sticker, { turn: turnOf(s), foes: read(gameOf(s), s).enc.enemies.map((e) => ({ uid: e.uid as number, name: "him", foe: String(e.enemy) })), open: true, hp: s.run.hp })));
-/** The button on the page for a state: its number and signs, as she reads them. */
-function face(s: GameState): { readonly said: string } {
-  const m = drawnFor(s);
-  const at = m.indexOf("data-ride-takes");
-  const row = m.slice(m.indexOf(">", at) + 1).split(/<span[^>]*(?:data-does-trick| hidden)/)[0]!;
-  return { said: row.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
+const inPage = (what: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what));
+/** The tail on the page for a state: its price, and the parts beside it, as she reads them. */
+function face(s: GameState): { readonly price: string; readonly parts: readonly string[]; /** Written under the price. */ readonly numbers: readonly string[] } {
+  const turn = turnOf(s), c = costsOf(turn, null, null, { hp: s.run.hp, block: read(gameOf(s), s).enc.player.block }, null);
+  const m = inPage(createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get(turn!.sticker!), parts: c.tail, thing: null, anyway: false, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp }));
+  return { price: /data-price="([^"]*)"/.exec(m)![1]!, parts: [...m.matchAll(/data-part="(\w+)" data-part-n="([^"]*)"/g)].map((x) => `${x[1]} ${x[2]}`), numbers: (/data-ride-parts=""[^>]*>(.*)$/s.exec(m)?.[1] ?? "").replace(/<[^>]*>/g, " ").split(/\s+/).filter((x) => x !== "") };
 }
 const gameOf = (s: GameState) => gameForRun(game, s.run);
 const endTurn = (s: GameState): GameState => endTurnIn(gameOf(s), s).state;
@@ -63,27 +66,20 @@ function* rides(): Generator<{ readonly at: string; readonly s: GameState }> {
 }
 
 describe("what RIDE ON does to them", () => {
-  /** What the button says it takes off them: each kind of foe, how much, how many of them and how many it puts down. */
-  const theirs = (s: GameState): readonly string[] => [...drawnFor(s).matchAll(/data-hurts="([^"]*)"/g)].map((m) => m[1]!);
   const hold = (hp: number): GameState =>
     edit(game, lineFor(unhurt(fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 })), 60), (es) => void (es.enc.enemies.find((e) => (e.enemy as string) === "brute")!.hp = hp));
 
-  // Regression (2026-12-23, a player at Scouts, in hand): the sticker said what the ride takes off her, and that it takes half the
+  // Regression (2026-12-23, a player at Scouts, in hand): the way on said what the ride takes off her, and that it takes half the
   // line off him who holds her, and may fell him, stood in its tooltip alone.
-  it("says how much the drag takes off him who has hold of her, and that he falls when he does", () => {
-    const s = hold(200), him = read(game, s).enc.enemies.find((e) => (e.enemy as string) === "brute")!;
-    const lost = 200 - read(game, endTurn(s)).enc.enemies.find((e) => e.uid === him.uid)!.hp;
-    expect(lost).toBeGreaterThan(0);
-    expect(theirs(s)).toEqual([`brute:${lost}:1:0`]);
-    expect(theirs(hold(5))).toEqual([expect.stringMatching(/^brute:\d+:1:1$/)]);
-    expect(drawnFor(hold(5))).toContain("Goes Down");
-    expect(drawnFor(s)).not.toContain("Goes Down");
-  });
-
-  it("says it once for all of a kind that take the same, and nothing where it takes nothing", () => {
-    const took = [1, 2, 3, 4].map((uid) => ({ uid, hp: uid === 4 ? 9 : 6, falls: uid === 2 }));
-    expect(rideHurts({ took }, (uid) => (uid === 3 ? "brute" : "trooper"))).toEqual([{ foe: "trooper", n: 6, of: 2, down: 1 }, { foe: "brute", n: 6, of: 1, down: 0 }, { foe: "trooper", n: 9, of: 1, down: 0 }]);
-    expect(theirs(fightOf(game, fight("a1-example"), STARTER))).toEqual([]);
+  it("is on their bars while it is pointed at: how much the drag leaves him who has hold of her, and that he falls when he does", () => {
+    for (const hp of [200, 5]) {
+      const s = hold(hp), turn = turnOf(s)!, foes = read(game, s).enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
+      const him = read(game, s).enc.enemies.find((e) => (e.enemy as string) === "brute")!, after = read(game, endTurn(s)).enc.enemies.find((e) => e.uid === him.uid)?.hp ?? 0;
+      const lefts = leftsOf(turn, null, turn.sticker, foes);
+      expect(after).toBeLessThan(hp);
+      expect(lefts.get(him.uid as number)).toMatchObject({ leaves: after, falls: after === 0 });
+      expect([...lefts.keys()]).toEqual([him.uid]);
+    }
   });
 });
 
@@ -91,18 +87,20 @@ describe("RIDE ON's number", () => {
   it("is the health riding on takes, over a run's fights, and what it is made of adds up to it", () => {
     let known = 0;
     for (const { at, s } of rides()) {
-      const ride = rideOf(s)!, after = endTurn(s), lost = s.run.hp - after.run.hp, { said } = face(s);
+      const ride = rideOf(s)!, after = endTurn(s), lost = s.run.hp - after.run.hp, { price } = face(s);
       if (ride.after === null) {
-        // A move of theirs is hidden: it takes health, and how much past what is sure nobody knows.
-        expect(said, at).toMatch(/^−(\d+ − )?\?$/);
+        // A move of theirs is hidden: it takes health, and how much nobody knows.
+        expect(price, at).toBe("−?");
         continue;
       }
       known += 1;
       if (ride.after.bail !== undefined) {
-        expect(said, at).toBe(`0 → ${after.run.hp}`);
+        expect(price, at).toBe(`0 → ${after.run.hp}`);
         continue;
       }
-      expect(said, at).toBe(lost >= s.run.hp ? `${s.run.hp} → 0` : lost <= 0 ? "0" : `−${lost}`);
+      // Where it is all she has it says the whole of it, and so how much Block she is short of.
+      if (lost >= s.run.hp) expect(-Number(price.replace("−", "-")), at).toBeGreaterThanOrEqual(lost);
+      else expect(price, at).toBe(lost < 0 ? `+${-lost}` : lost === 0 ? "0" : `−${lost}`);
       const made = (ride.made ?? []).reduce((n, x) => n + (x.why === "mends" ? -x.n : x.n), 0);
       expect(made, at).toBe(lost);
       expect((ride.made ?? []).filter((x) => x.why === "asks" && x.name === undefined), at).toEqual([]);
@@ -131,25 +129,47 @@ describe("RIDE ON's number", () => {
     expect(of("closes")).toBeGreaterThan(0);
     expect(of("falls")).toBeGreaterThan(0);
     expect(of("hits") + of("closes") + of("falls")).toBe(lost);
-    expect(face(s).said).toBe(`−${lost}`);
+    // The hits stand over whoever deals them, and what riding adds beside the price.
+    expect(face(s)).toMatchObject({ price: `−${lost}`, parts: [`closes ${of("closes")}`, `falls ${of("falls")}`] });
     const said = rideLines(ride, s.run.hp);
     expect(said.filter((x) => /^Hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
     expect(said.join(" ")).toContain(`They close in for ${of("closes")}`);
+  });
+
+  // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
+  it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
+    const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
+      es.enc.turn = 2;
+      es.enc.player.block = block;
+    });
+    const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
+    expect(n).toBeGreaterThan(0);
+    expect([face(held).price, face(held).numbers.filter((x) => x === String(n))]).toEqual([`−${n}`, []]);
+    expect(face(held).parts).toContain(`place ${n}`);
+    expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
+    expect(face(open).numbers).toContain(String(n));
   });
 });
 
 // Regression (2026-12-23, seen on a phone at the Last Park): the row of what the Receiver takes stood under a narrow LAND and
 // pushed it up over the line's counts, so that neither was read.
 describe("LAND on a phone", () => {
-  const s = lineFor(fightOf(game, fight("a1-example"), STARTER), 12);
-  const land = { ...turnOf(s)!.ends.find((e) => e.kind === "land")!, collects: { n: 78, blow: { n: 46, times: 1 } } };
-  const drawn = (w: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(LandMark, { end: land, rect: { x: 0, y: 100, w, h: 32 }, foeHp: 40, name: () => "him", phone: true })));
+  it("is one row at one height, whatever the Receiver would take", () => {
+    const s = lineFor(fightOf(game, fight("a1-example"), STARTER), 12), turn = turnOf(s)!, end = turn.ends.find((e) => e.kind === "land")!;
+    const price = costsOf(turn, null, null, { hp: s.run.hp, block: 0 }, null).prices.get(end.key)!;
+    const [plain, collected] = [end, { ...end, collects: { n: 78, blow: { n: 46, times: 1 } } }].map((e) => inPage(createElement(LandMark, { end: e, price, at: { x: 40, y: 100 }, look: { size: "phone", parts: true }, name: () => "him", hp: s.run.hp, points: false, aimed: false, parts: [], thing: null, taken: false })));
+    const strip = (m: string): string => /<span data-strip.*$/s.exec(m)![0];
+    expect(collected).toMatch(/<button[^>]*top:100px/);
+    expect(strip(collected!)).toBe(strip(plain!));
+  });
+});
 
-  it("stands where its foe's stone does, with what the Receiver takes on it only where that has room", () => {
-    for (const [w, takes] of [[72, false], [96, false], [130, true]] as const) {
-      const m = drawn(w);
-      expect(m, `${w}`).toMatch(/<button[^>]*top:100px[^>]*height:32px/);
-      expect(m.includes("data-land-collects"), `${w}`).toBe(takes);
-    }
+describe("a gift of the gods that a landing pays for", () => {
+  // Regression (2026-12-24, seen on the page): Blood In takes 1 as she lands, wherever she is, and it stood in the place's sign as the place's.
+  it("stands on the strip under the gift's name, and not in the place's sign", () => {
+    const id = "bloodIn", s = lineFor(unhurt(fightOf(game, fight("a1-example"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id, god: blessingDef(id).god, act: 1, debt: 1 }] }) })), 12);
+    const turn = turnOf(s)!, c = costsOf(turn, null, null, { hp: s.run.hp, block: read(game, s).enc.player.block }, null), landing = turn.ends.find((e) => e.kind === "land")!;
+    expect(c.place).toBeNull();
+    expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, god: blessingDef(id).god, n: 1 }));
   });
 });

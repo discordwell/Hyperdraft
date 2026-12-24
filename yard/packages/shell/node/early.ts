@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
+import { WAY } from "../src/app/begins.ts";
 import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
-import type { Form } from "../src/layout/screens.ts";
+import type { Fills, Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import type { ShellClient } from "./load.ts";
@@ -26,14 +27,14 @@ type Draw = typeof import("../src/app/early-draw.tsx");
 /**
  * The boxes a title is drawn at, form by form: layout/screens.ts `boxOf` gives every window one between them, and those
  * a player's window most often gives are among them, for a layout bends between any two. `fills`: a desk page that fills
- * the window's width. Such a game may lay its page out another way from the desk's wide size on, so the width just under
- * it is drawn too: between two ways there is nothing to go by (2026-12-24: at 1280 by 692, a box 1420 wide, one title was
- * drawn 1440 wide and moved by 17 px as the script came).
+ * the window's width, and how far where that is past the pages'. Such a game may lay its page out another way from the
+ * desk's wide size on, so the width just under it is drawn too: between two ways there is nothing to go by (2026-12-24:
+ * at 1280 by 692, a box 1420 wide, one title was drawn 1440 wide and moved by 17 px as the script came).
  */
-export const gridOf = (form: Form, fills: boolean): Grid =>
+export const gridOf = (form: Form, fills: Fills): Grid =>
   form === "phone"
     ? { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] }
-    : { w: [1024, 1152, 1280, 1366, ...(fills ? [1439, 1440, 1512, 1665, 1800] : [1440])], h: [768, 800, 860, 900] };
+    : { w: [1024, 1152, 1280, 1366, ...(fills === false ? [1440] : [1439, 1440, 1512, 1665, 1800]), ...(typeof fills === "number" ? [fills] : [])], h: [768, 800, 860, 900] };
 
 /** The boxes a drawing that follows its box is drawn at, at the height most windows give: it stands a moment, and is stretched to its place. */
 const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665, 1800], h: [900] }, phone: { w: [712, 844, 932], h: [340] } };
@@ -144,8 +145,11 @@ export function toldOf(rows: readonly Row[], grid: Grid): readonly Told[] {
   });
 }
 
+/** How wide a game's title is drawn (src/app/App.tsx). */
+const titleFills = (game: Client): Fills => game.titleFills ?? game.fillsWindow === true;
+
 /** The boxes a form's titles are drawn at, row by row. */
-const boxesOf = (form: Form, fills: boolean) =>
+const boxesOf = (form: Form, fills: Fills) =>
   gridOf(form, fills).h.flatMap((h) =>
     gridOf(form, fills).w.map((w) => {
       const fit = boxOf({ w, h }, [form], undefined, fills);
@@ -165,7 +169,7 @@ const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, 
 
 /** The small copies of the pictures a game's title and new-run page show, and of the scenes they paint in code, by their addresses and names there. */
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
-  const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true));
+  const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, titleFills(game)));
   const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), draw.newRunOf(game, NEW_RUN)], boxes);
   const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
@@ -188,7 +192,7 @@ export type Built = {
 export function titlesOf(game: Client, draw: Draw, title: string, { planned = false, records = false, urlOf = () => null }: Built = {}, stills: Readonly<Record<string, string>> = {}): EarlyTitles {
   draw.keepStills(stills);
   const forms = game.forms ?? (["desk"] as const);
-  const fills = game.fillsWindow === true;
+  const fills = titleFills(game);
   const devices = game.slice.device?.titles ?? [];
   const pages: EarlyPage[] = [];
   const rows: Partial<Record<Form, readonly Told[]>> = {};
@@ -200,6 +204,8 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   const runs: Partial<Record<Form, readonly number[]>> = {};
   const drawn: Partial<Record<Form, number[][]>> = {};
   const kept = (known: Partial<Kept>): Kept => ({ ...NEW_TITLE, ...known });
+  // A title that begins a run itself leads to no page behind it.
+  const direct = draw.titleOf(game, NEW_TITLE, planned)(boxesOf(forms[0]!, fills)[0]!).includes(` ${WAY}="regular"`);
   for (const form of forms) {
     const g = gridOf(form, fills);
     const lines: Row[] = [];
@@ -235,7 +241,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     // A run that is won is the last he finished, so there is a line on his wins beside it.
     for (const device of [null, ...devices.keys()]) for (const n of counts) put(kept({ save: "won", device, runs: n, streak: true }));
     try {
-      for (const hard of [false, true])
+      for (const hard of direct ? [] : [false, true])
         for (const some of ASKED) {
           const asked = { ...NEW_RUN, ...some, hard };
           if (records || !asked.notice) at[`${form} ${askedName(asked)}`] = pageAt(drawnAs(draw.newRunOf(game, asked, planned)));
@@ -260,7 +266,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), direct, deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**

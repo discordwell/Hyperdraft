@@ -1,5 +1,5 @@
 import { group, egg, rod, box, loft, cord, ring, weather, crack, type Pt } from './materials.ts';
-import { dinner, bunker, fire, road, journey, pumpRoom } from './craters.ts';
+import { crater, bunker, dome, fire, road, journey, pumpRoom } from './craters.ts';
 import { lastPage } from './workshop.ts';
 import { threshold, names, exhibits, pool, session, lastPark } from './gallery.ts';
 import { down, rolling, free, air, kiss } from './endings.ts';
@@ -62,23 +62,26 @@ function stash(s:Stage) {
   hover(velvet,y+.008,.063);
   wallShadow(s,velvet,3.42,.674,-3.13,1.32,.19);
   poolOfLight(p,P.violet,1.83,y+.13,-1.92,3.16,.68,.61);
-  const wheels=stand(s,'wheels',-2.3,-1.32,1,2.26);
+  const wheels=stand(s,'wheels',-2.42,-1.26,1,2.26);
   joint(wheels,'crown').rotation.x=-.13;
-  const scuff=stand(s,'hero',-.43,-1.45,2,1.98,'idle',.07);
+  const scuff=stand(s,'hero',-.86,-1.29,2,1.98,'idle',.07);
   joint(scuff,'crown').rotation.x=-.27;
 }
 
 // These keys name the run's full-bleed pictures. The shell supplies the
 // current pair of lines separately, including the closing beats at a seam.
+// `-any`: the same place for a run that was dealt another boss, without him (bible/story.ts `his`).
 export const runScenes:Record<string,(s:Stage)=>void>={
   'a1-home':stash,
-  'a1-mid':lift, 'a1-late':gate, 'a1-close':through,
-  'a2-open':dinner, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
+  'a1-late':gate, 'a1-close':through, 'a1-close-any':s=>through(s,false),
+  'a2-open':crater, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
+  'a2-mid-any':s=>fire(s,false), 'a2-close-any':s=>journey(s,false),
   'a3-open':threshold, 'a3-home':names, 'a3-mid':exhibits, 'a3-late':pool, 'a3-close':session,
   'a4-rest':pumpRoom, 'a4-open':lastPark, 'a4-down':down, 'a4-down-2':rolling, 'a4-free':free, 'a4-free-2':air, 'a4-free-3':kiss, 'a4-free-4':pilot, 'a4-free-5':disembark, 'a4-page':lastPage,
 };
 
-function lift(s:Stage) {
+// The opening's second picture: the ground goes up with her on it, and he stands in front, as tall as he is.
+export function lift(s:Stage) {
   ground(s,'procession');
   const p=s.actors;
   // The pit below, the exposed joists overhead and two ranks of hangers
@@ -101,25 +104,24 @@ function lift(s:Stage) {
   box(block,P.slate,0,.231,-1,6.12,.69,.026).rotation.x=-.73;
   ledge(p,1.44,.23,-1.55,4.54,.41);
   for(let i=0;i<5;i++) {
-    const x=.69+i*.638;
-    stand(s,'knight',x,.247,-1.04,.802,'idle',.23,false,i+1);
+    const x=.4+i*.7;
+    stand(s,'knight',x,.247,-1.04,.92,'idle',.23,false,i+1);
   }
   for(const [x,y,z,r] of [[-2.12,-.48,-.28,.11],[3.51,-.48,-.24,.103],[-1.72,.16,-2,.066],[3.37,.16,-2,.061]] as const) {
     chain(p,x,y,z,25,r);
     ring(p,P.brass,x,y,z,.18,.04);
     egg(p,P.iron,x,y,z,.084);
   }
-  const gallery=ledge(p,2.54,1.45,-3.2,4.03,.215);
-  rail(gallery,[-2, .25,.06],[2,.25,.06],.25,.016,16);
-  player(s,'lord',1.42,1.46,-2.92,.807,'idle');
-  poolOfLight(p,P.fill,1.41,1.96,-3.6,3.17,1.82,.47);
+  const lord=stand(s,'lord',2.3,-2.16,2.1,4.05,'idle',-.2);
+  reach(lord,-1,[-31,67,12],[-57,72,19]);
+  joint(lord,'fist-1').rotation.z=-1.15;
+  poolOfLight(p,P.fill,2.05,1.72,-3.6,3.2,2.6,1);
+  poolOfLight(p,P.fill,1.5,.3,-3.6,3.4,2.4,.6);
   rope(p,.05,-.218,.15,2.98,.72,2);
-  const a=stand(s,'attendant',-.61,-.213,.13,1.55,'idle',.18);
-  reach(a,1,[23,53,15],[41,41,9]);
-  const scuff=player(s,'hero',-3.12,-.45,.9,1.92,'pop',-.34,true);
-  scuff.rotation.z=.095;
-  joint(scuff,'crown').rotation.y=.96;
-  poolOfLight(p,P.blush,-2.79,.51,-1.8,3.6,2.72,.41);
+  stand(s,'attendant',-.42,-.213,.13,1.75,'idle',.18);
+  const scuff=player(s,'hero',-2.06,-.44,.9,1.86,'pop',.16);
+  scuff.rotation.z=.06;
+  poolOfLight(p,P.blush,-2.1,.51,-1.8,3.6,2.72,.41);
   poolOfLight(p,P.fill,.28,-1.04,-2.1,6.99,.71,.33);
 }
 
@@ -176,18 +178,18 @@ function gate(s:Stage) {
   grimshaw(s,-.21,1.1,.63,1.13);
   poolOfLight(p,P.blush,-.47,1.87,-1.68,2.04,1.41,.36);
   contact(s,-.36,-1.16,-.42,4.6);
-  const v=stand(s,'velvet',1.86,-1.12,.61,1.37,'roll',2.83,true);
-  hover(v,-1.12,.033);
-  poolOfLight(p,P.violet,1.84,-1.01,.54,1.63,.37,.4);
+  const v=stand(s,'velvet',1.36,-1.02,.61,1.5,'roll',2.83,true);
+  hover(v,-1.02,.033);
+  poolOfLight(p,P.violet,1.34,-.91,.54,1.63,.37,.4);
   for(let i=0;i<11;i++) {
-    const troop=player(s,'levy',-4.07+i*.81,-1.97,1.96,1.06,'idle',2.94+.08*Math.sin(i*4),false,i);
+    const troop=player(s,'levy',-4.07+i*.81,-1.7,1.96,1.06,'idle',2.94+.08*Math.sin(i*4),false,i);
     joint(troop,'weapon').rotation.z=.31;
   }
-  player(s,'wheels',-2.13,-2.61,3.5,2.25,'idle',2.91,true);
-  player(s,'hero',2.66,-2.53,3.46,2.06,'idle',3.22);
+  stand(s,'wheels',-2.13,-2.33,3.5,2.25,'idle',2.91,true);
+  stand(s,'hero',2.5,-2.1,3.3,1.9,'idle',.12,true);
 }
 
-function through(s:Stage) {
+function through(s:Stage,his=true) {
   ground(s,'bg.front.trench');
   gateway(s);
   const p=s.actors;
@@ -204,6 +206,10 @@ function through(s:Stage) {
     for(let i=0;i<5;i++) rod(slab,P.nickel,[.29-.11*i,-.04,0],[.41-.12*i,-.22-.05*i,.1],.011);
   }
   weather(bridge,1.42);
+  // His dome, small and lit on the horizon, its foot in the haze.
+  poolOfLight(p,P.fill,-1.2,.2,-5.9,2.6,1.4,.62);
+  dome(p,-1.2,-.04,-5.6,1.1);
+  for(const [x,w] of [[-1.55,1.5],[-.85,1.5],[-1.2,2.3]] as const) poolOfLight(p,0x2c3547,x,-.07,-5.3,w,.42,.95,true);
   for(let i=0;i<3;i++) {
     const x=-1.09+.46*i;
     egg(p,P.wick,x,-.36,-5,.038,.049);
@@ -211,16 +217,18 @@ function through(s:Stage) {
     for(let j=0;j<7;j++)
       poolOfLight(p,P.steel,x-.023*j*j,-.31+j*.115,-4.83,.29+j*.086,.52,.26);
   }
-  const wagon=payWagon(p);
-  wagon.position.set(-2.27,-.38,-.33);
-  wagon.rotation.set(0,.28,1.43);
-  wagon.scale.setScalar(.0109);
-  grimshaw(s,-3.21,.63,1.04,1.27,true);
-  const w=stand(s,'wheels',1.46,-1.17,.18,1.52,'idle',3.3);
+  if(his) {
+    const wagon=payWagon(p);
+    wagon.position.set(-1.9,-.38,-.33);
+    wagon.rotation.set(0,.28,1.43);
+    wagon.scale.setScalar(.0109);
+    grimshaw(s,-2.72,.63,1.04,1.27,true);
+  }
+  const w=stand(s,'wheels',1.16,-1.17,.18,1.52,'idle',3.3);
   w.scale.x*=.94;
-  stand(s,'hero',.09,-.96,-.72,1.24,'roll',3.45);
-  stand(s,'sergeant',3.53,-1.45,1.4,1.92,'march',-.14);
-  for(let i=0;i<3;i++) emptySack(p,2.84+i*.26,-1.42-.17*i,1.72,1.17);
-  for(let i=0;i<4;i++) player(s,'levy',-4.1+i*.65,-2.56,2.66,1.33,'march',2.75,false,i);
+  stand(s,'hero',-.2,-.96,-.72,1.24,'roll',3.45);
+  stand(s,'sergeant',2.55,-1.3,1.4,1.92,'march',-.14);
+  for(let i=0;i<3;i++) emptySack(p,3.24+i*.26,-1.42-.17*i,1.72,1.17);
+  for(let i=0;i<4;i++) player(s,'levy',-4.1+i*.65,-2.1,2.66,1.33,'march',2.75,false,i);
   poolOfLight(p,P.ion,.24,.22,-4,4.74,2.83,.239);
 }
