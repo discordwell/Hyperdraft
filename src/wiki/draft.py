@@ -161,7 +161,7 @@ MANUAL = (
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
         "You are asked when you hold something that can answer: when they attack, at the end of their turn, and when an answer would do less afterwards. "
-        "With “Ask me” beside the big button you are asked every time.",
+        "“More buttons” in the menu puts “Ask me” beside the big one: with it you are asked every time.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),

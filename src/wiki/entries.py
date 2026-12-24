@@ -165,7 +165,8 @@ def meaning(look: str) -> str:
 
 
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
-    """A sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
+    """What a sign looks like is said of the sign, and is asked for as a question too, because the search reads it there more surely:
+    a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
     The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
     any_number = lambda sign: re.sub(r"\d+", "3", sign)
     by, out = {f"t:{w['id']}": w for w in words}, []
@@ -174,6 +175,7 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
         sign = to.get(any_number(key))
         if not sign:  # `tests/wiki/test_asked.py` says so
             continue
+        sign["looks"] = ", ".join([*filter(None, [sign.get("looks")]), *looks])
         if not says:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks), f"{looks[0]} icon symbol sign picture"]
@@ -263,6 +265,8 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
         if isinstance(by, str):  # its manual asks that already, in its own words
             same = next(a for a in out if a["q"] == by)
             same["also"] = [ask["q"], *ask["also"], *same.get("also", [])]
+            if same["id"] not in QUESTIONS["asks"]:
+                same["id"] = id  # by its name the table finds it in every game: it says there why not now (frontend/src/wiki/Over.tsx)
             at[id] = same["on"]
             continue
         page, *lines = by

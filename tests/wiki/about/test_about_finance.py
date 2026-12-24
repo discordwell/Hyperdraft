@@ -5,10 +5,12 @@ import re
 
 import pytest
 
+from src.ai.finance.port import SEATS
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
 from src.wiki import about, finance
 from src.wiki.about.finance import NEEDS, RULES, SERVED
+from src.table.game import table_game
 from tests.finance.table import at, attack, do, table
 from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
@@ -461,3 +463,113 @@ def test_an_attack():
         over = f.attack(me) - f.health(there)
         attack(f, name, blocks={name: "Day Trader"})
         assert me.damage > 0 and capital(f)[1] == 30 - (0 if name == "Hare" else over)
+
+
+@plays("finance", "Does Bull Calf lose Health when I pay back its Debt?", "What if I cannot pay the bill?", "Can I pay back only a part of the Debt?", "How much can I borrow on one Trader?")
+def test_what_debt_does_and_how_much_there_can_be():
+    f = table([("Bull Calf", 2)], ["Lone Wolf"])
+    attack(f, "Bull Calf", blocks={"Bull Calf": "Lone Wolf"})
+    do(f, "repay", "Bull Calf", 1)
+    assert at(f, "Bull Calf") is None, "hurt by 4, with 4 Health left of the 5"
+    f = table([("Bull Calf", 2)], [])
+    do(f, "repay", "Bull Calf", 1)
+    assert (f.attack(at(f, "Bull Calf")), f.health(at(f, "Bull Calf"))) == (2, 4)
+    f = table([("Unicorn", 2)], [], cash=0)
+    do(f, "end")
+    assert capital(f) == (28, 30), "the bill is Capital, whatever the Cash"
+    f = table([("Unicorn", 3)], [], capital=(2, 30))
+    do(f, "end")
+    assert f.phase == "over" and capital(f)[0] <= 0
+    f = table([("Stag", 1)], [], ["Overdraft"])
+    do(f, "borrow", "Stag", 1)
+    assert at(f, "Stag").debt == 2 and [m[2] for m, _ in C.legal(f) if m[0] == "repay"] == [1], "one of the two is of this turn"
+    assert {c.credit for c in SERVED if c.kind == C.TRADER} == {*range(5), 6, 8} and (CARDS["Unicorn"].credit, CARDS["Day Trader"].credit, CARDS["Hare"].credit) == (8, 1, 0)
+    do(f, "play", "Overdraft", "Stag")
+    assert at(f, "Stag").debt == 5 > at(f, "Stag").credit
+
+
+@plays("finance", "Can I put Debt on their Traders?", "Why did their Trader get stronger?")
+def test_debt_on_theirs():
+    f = table([], ["Pike", "Stag"], ["Toxic Loan"])
+    do(f, "play", "Toxic Loan", "Pike")
+    assert at(f, "Pike").debt == 3 and f.attack(at(f, "Pike")) == 6 and f.seats[1].cash == 0
+    f = table(["Compound Interest"], ["Pike"])
+    next_turn(f)
+    assert at(f, "Pike").debt == 2
+    f = table(["Jellyfish"], ["Lone Wolf"])
+    do(f, "end"), do(f, "send", "Lone Wolf"), do(f, "fight"), do(f, "block", "Jellyfish", "Lone Wolf"), do(f, "done")
+    assert at(f, "Lone Wolf").debt == 2 and f.attack(at(f, "Lone Wolf")) == 4 + 3 + 2
+    f = table(["Stag", "Lone Wolf"], hidden=["Poison Pill"])
+    attack(f, "Stag", "Lone Wolf")
+    assert [p.debt for p in f.seats[0].floor] == [3, 3]
+    f = table([("Fox", 0)], [], ["Hot Tip"])
+    do(f, "play", "Hot Tip"), do(f, "pick", "Day Trader")
+    assert f.attack(at(f, "Fox")) == 4
+
+
+@plays("finance", "Can a Trader attack and then block in their turn?", "Can they attack a certain Trader of mine?")
+def test_who_blocks_and_whom_one_attacks():
+    f = table(["Stag", "Hare"], ["Fox"])
+    attack(f, "Stag")
+    do(f, "end"), do(f, "send", "Fox")
+    assert all(len(m) == 2 for m, _ in C.legal(f) if m[0] in ("send", "fight")) or ("fight",) in [m for m, _ in C.legal(f)], "nobody is named"
+    do(f, "fight")
+    assert f.phase == "block" and {m[1] for m, _ in C.legal(f) if m[0] == "block"} == {at(f, "Hare").id}
+
+
+@plays("finance", "Do I get to see their face-down order?", "Do they see what Anglerfish draws?")
+def test_what_the_other_side_sees():
+    game, (me, they) = table_game("finance"), SEATS
+    f = table(["Stag"], hidden=["Riptide"])
+    assert "Riptide" not in repr(game.board(f, me)) and "Riptide" in repr(game.at_end(f, me))
+    attack(f, "Stag")
+    assert [c.name for _, c in f.seats[1].discard] == ["Riptide"] and "Riptide" in repr(game.board(f, me))
+    f = table([], hand=["Audit"], hidden=["Riptide"])
+    do(f, "play", "Audit", "Riptide")
+    assert "Riptide" in repr(game.board(f, me))
+    f = table([], hand=["Anglerfish"], library=("Hare", "Fox", "Undertow", "Stag"))
+    before = f.copy()
+    do(f, "play", "Anglerfish")
+    assert [c.name for _, c in f.seats[0].hand] == ["Undertow"]
+    assert "Undertow" not in repr(game.board(f, they)) and "Undertow" not in repr(game.beats(before, f, None, they))
+    f = table([], hand=["Anglerfish"], library=("Hare", "Fox"))
+    do(f, "play", "Anglerfish")
+    assert not f.seats[0].hand
+
+
+@plays("finance", "Do I pay for Phoenix again when it comes back?", "What if two Lone Wolves attack together?", "Do Magpie and Estate Sale both draw?", "Can I sell or give up a Trader of my own?")
+def test_traders_of_my_own_that_die():
+    f = table([("Phoenix", 2)], [], ["Pump and Dump"], cash=7)
+    do(f, "play", "Pump and Dump", "Phoenix")
+    assert [c.name for _, c in f.seats[0].hand] == ["Phoenix"] and capital(f) == (28, 30 - 6)
+    do(f, "play", "Phoenix")
+    assert f.seats[0].cash == 0 and at(f, "Phoenix").debt == 0
+    f = table(["Lone Wolf", "Lone Wolf"])
+    for wolf in f.seats[0].floor:
+        assert C.apply(f, ("send", wolf.id)) is None
+    do(f, "fight")
+    assert capital(f) == (30, 22)
+    f = table(["Magpie", "Hare", "Hare", "Estate Sale"], [], ["Default"])
+    do(f, "use", "Magpie", "Hare")
+    assert len(f.seats[0].hand) == 1 + 2
+    do(f, "play", "Default", "Hare")
+    assert len(f.seats[0].hand) == 2, "the second death of the turn draws nothing"
+    assert {c.name for c in SERVED if re.search(r"[Aa](nother)? Trader of yours dies( and|\. They)", c.text)} == {"Magpie", "Default", "Pump and Dump"}
+
+
+@plays("finance", "Does Debt on another Trader stop Fat Cat and Golden Goose?", "Why did my card do nothing?")
+def test_what_gives_only_without_debt():
+    for debt, cat, goose in ((1, 29, 0), (0, 33, 1)):
+        f = table(["Fat Cat", "Golden Goose", "Cash Cow", ("Stag", debt)])
+        do(f, "end")
+        assert capital(f)[0] == cat and len(f.seats[0].hand) == goose
+        do(f, "end")
+        assert f.seats[0].cash == C.CASH_MOST + 1, "the cow gives all the same"
+    f = table(["Squirrel", ("Stag", 1)])
+    next_turn(f)
+    assert f.attack(at(f, "Squirrel")) == 1
+    f = table(["Compound Interest"], [("Pike", 1)])
+    next_turn(f)
+    assert at(f, "Pike").debt == 1
+    f = table(["Hare"], ["Hare"], ["Bailout", "Margin Call", "Foreclose", "To the Moon", "Merger"])
+    assert not any(m[0] == "play" for m, _ in C.legal(f)), "none of them has anything to work on"

@@ -155,7 +155,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {trade && <span className="scp-meant scp-tape scp-trade"><By card={trade} /><Sign is="swap" /></span>}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
-        {lock && !hold && !(meant && aimed?.kind === 'heat') && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
+        {lock && !hold && !(meant && aimed?.kind === 'heat') && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}

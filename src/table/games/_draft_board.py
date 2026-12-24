@@ -201,8 +201,9 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     waits = D.being_aimed(g, a.seat) if a.window == "trigger" else None        # its targets are asked for one after another
     prompt = a.prompt if a.kind != "mulligan" else BEGINS[g.active == me]
     return {"kind": "divide" if a.window == "order" else kind, "prompt": prompt, "source": show(source) if source else None,
-            "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [], "least": int(None not in a.options),
-            "most": len(waits.specs) if waits else 1}
+            "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [] if a.again else list(a.got),
+            "least": int(None not in a.options), "most": len(waits.specs) if waits else 1,
+            **({"lay": {"of": a.of, "got": list(a.got), "again": a.again, "more": D.one_more(g, me)}} if a.of > 1 else {})}
 
 
 def came_of(was: dict[str, Any], now: dict[str, Any], thrown: Any) -> str:

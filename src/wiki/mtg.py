@@ -100,10 +100,13 @@ MANUAL = (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
-        "You are asked when you hold something that can answer. With the open hand beside the big button you are asked after your own spells too.",
+        "You are asked when you hold something that can answer.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
+        ("What are the “More buttons” in the menu?", "“To combat”, to go to the fight before you say who attacks, and the open hand: with it you are asked after "
+         "your own spells too. They stand beside the big button once they are on.",
+         "what does the open hand do", "where is the button to go to combat", "how am i asked every time", "stop after my own spells"),
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
         ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came. You can counter only while a spell of theirs waits to happen, and you are asked then.",
          "why cant i cast my counterspell", "how do i counter a spell", "when can i counter", "how do counterspells work"),

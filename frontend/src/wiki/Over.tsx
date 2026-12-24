@@ -26,7 +26,7 @@ function litOf(points: readonly Pointed[], entries: Entries): LitThing[] {
     const parts = el ? [[el]] : [];
     if (had) had.parts.push(...parts);
     else things.set(id, {
-      to, kind, parts, title: name, says: '', wears: el?.textContent ?? '', ...(kind === 'thing' && el && { reads: numbersOn(el) }), ...(hand ? { zone: 'hand' } : under !== null && { under }),
+      to, kind, parts, title: name, says: '', wears: el ? wornOn(el) : '', ...(kind === 'thing' && el && { reads: numbersOn(el) }), ...(hand ? { zone: 'hand' } : under !== null && { under }),
     });
   }
   return [...things.values()];
@@ -40,12 +40,23 @@ export function reasonsOf(whys: OnPage['whys'], entries: Entries): { entries: En
   const own: Ask[] = [], reasons: Reason[] = [];
   for (const { asks, of, says } of whys) {
     const rule = entries.asks.find((a) => a.id === asks), on = of && (of.wiki ? entryAt(entries, of.wiki) : null);
-    if (!rule || (of && !on)) continue;
+    if (!rule || !/^why can/i.test(rule.q) || (of && !on)) continue; // "Can my cats attack?" has another answer
     let ask = of ? [...entries.asks, ...own].find((a) => a.on === on && OF_CARD[asks].test(a.q)) : rule;
     if (!ask) own.push(ask = { id: `${asks}-${on!.slice(2)}`, on: on as Address, q: asks === 'pay' ? `Why can’t I play ${of!.name}?` : `Why can’t ${of!.name} ${/\bfire\b/.test(rule.q) ? 'fire' : 'attack'}?`, a: rule.a });
     if (!reasons.some((r) => r.ask === ask.id && r.says === says)) reasons.push({ ask: ask.id, says });
   }
   return { entries: own.length ? { ...entries, asks: [...entries.asks, ...own] } : entries, reasons };
+}
+
+const textsIn = (el: HTMLElement): ChildNode[] => [el, ...el.querySelectorAll('*')].flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE));
+
+/** The words one reads on a thing, and its number behind them where it says by itself what it is: the only one there, or attack and health, which are
+ *  the kit's own two (`.t-now`), as "3 / 2". Of others beside each other, and of how many lie in a pile, the list would not say what they count. */
+export function wornOn(el: HTMLElement): string {
+  const texts = textsIn(el).map((t) => t.nodeValue!.trim());
+  const stats = [...el.querySelectorAll('.t-now')].map((n) => n.textContent!), numbers = stats.length ? stats : texts.filter((t) => /^[^\p{L}]*\d[^\p{L}]*$/u.test(t));
+  const said = !el.closest('[data-pile]') && numbers.length <= (stats.length ? 2 : 1);
+  return [...texts.filter((t) => /\p{L}/u.test(t)), ...(said ? [numbers.join(' / ')] : [])].join(' ');
 }
 
 /** Where the numbers stand on a thing, in shares of it: no name is written over one (2026-12-24: they lay on the hulls in Depths).
@@ -54,14 +65,12 @@ export function numbersOn(el: HTMLElement): Part[] {
   const at = el.getBoundingClientRect(), out: Part[] = [];
   if (at.width < 1 || at.height < 1) return out;
   const add = (r: DOMRect) => { if (r.width > 0 && r.height > 0) out.push({ x: (r.left - at.left) / at.width, y: (r.top - at.top) / at.height, w: r.width / at.width, h: r.height / at.height }); };
-  for (const e of [el, ...el.querySelectorAll('*')]) {
-    if (e !== el && e.matches('[role=img]') && /\d/.test(e.getAttribute('aria-label') ?? '') && !/\d/.test(e.textContent ?? '')) add(e.getBoundingClientRect());
-    for (const text of e.childNodes) {
-      if (text.nodeType !== Node.TEXT_NODE || !/\d/.test(text.nodeValue ?? '')) continue;
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      add(range.getBoundingClientRect());
-    }
+  for (const e of el.querySelectorAll('[role=img]')) if (/\d/.test(e.getAttribute('aria-label') ?? '') && !/\d/.test(e.textContent ?? '')) add(e.getBoundingClientRect());
+  for (const text of textsIn(el)) {
+    if (!/\d/.test(text.nodeValue!)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    add(range.getBoundingClientRect());
   }
   return out;
 }

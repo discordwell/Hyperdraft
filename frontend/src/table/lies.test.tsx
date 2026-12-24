@@ -28,7 +28,7 @@ async function told(load: () => Promise<Page>) {
   markIntro(page.game);
   render(<MemoryRouter initialEntries={[`/play/${page.id}`]}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
   await screen.findByLabelText('Wiki', {}, { timeout: 9000 });
-  return { board, game, ...onTable(game, board) };
+  return { board, game, ...onTable(game, board, { yours: true, over: null, lookingBack: false, moves: page.moves }) };
 }
 
 /** The words that stand over each part of the list, beside "Yours", "Theirs" and the hand. */
@@ -44,7 +44,7 @@ const HEADS: Record<string, string[]> = {
   mtg: ['Their graveyard', 'Your graveyard'],
   pokemon: ['Their discard pile', 'Your Prize cards', 'Your discard pile'],
   scp: ['Locked up', 'Stolen', 'Their thrown-away cards', 'Your cell 1', 'Your cell 2', 'Your cell 3', 'Your cell 4', 'Your office', 'Your thrown-away cards'],
-  yugioh: ['Their banished cards', 'Their graveyard', 'Your extra deck', 'Your graveyard'],
+  yugioh: ['Their graveyard', 'Your extra deck', 'Your graveyard'],
 };
 
 it('has every game', () => expect(recorded.map(([game]) => game).sort()).toEqual(Object.keys(HEADS)));

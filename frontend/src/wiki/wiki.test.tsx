@@ -7,7 +7,7 @@ import MatchPage from '../table/Match';
 import { markIntro } from '../table/memory';
 import { defineGame, loadGame } from '../table/module';
 import type { Board, Move, Page } from '../table/types';
-import { numbersOn } from './Over';
+import { numbersOn, wornOn } from './Over';
 import WikiPage from './Page';
 
 vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -30,12 +30,16 @@ const ENTRIES = {
   cards: [card('bolt', 'Bolt', '2 damage to a creature.'), card('imp', 'Imp', 'It bites.'), card('rock', 'Rock', 'It lies there.')],
   words: [{ id: 'bite', name: 'Bite', short: 'Damage without a card.' }],
   pages: [{ id: 'start', name: 'The start', text: ['You draw 4 cards.'] }],
-  asks: [{ id: 'start', on: 'u:start', q: 'How does a match begin?', a: 'You draw 4 cards.', also: ['mulligan'] }],
+  asks: [
+    { id: 'start', on: 'u:start', q: 'How does a match begin?', a: 'You draw 4 cards.', also: ['mulligan'] },
+    { id: 'pay', on: 'u:start', q: 'Why can’t I play this card?', a: 'A card costs what its corner says.' },
+  ],
 };
 const board = { turn: 3, you: { hand: ['bolt', 'rock'], graveyard: ['bolt2', 'hidden', 'imp2'] }, foe: { units: ['imp'] }, cards: { bolt: { name: 'Bolt' }, bolt2: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp' }, imp2: { name: 'Imp' }, hidden: { name: 'Face down', hidden: true } } } as unknown as Board;
 const end = { id: 'end', label: 'End turn', kind: 'end_turn', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] } as Move;
+const dear = { ...end, id: 'rock', label: 'Play Rock', kind: 'play', source: 'rock', why_not: 'You need 1 more coin' } as Move;
 const match = {
-  id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: 0, turn: 'you', ask: 'main', moves: [end], undo: { can: false, why: 'Nothing to undo' },
+  id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: 0, turn: 'you', ask: 'main', moves: [end, dear], undo: { can: false, why: 'Nothing to undo' },
   over: null, watch: false, moving: 'you', guest: null, steps: [{ n: 0, by: null, kind: 'deal', label: '', source: null, targets: [], placement: null, board, beats: [], undoes: null }],
 } as unknown as Page;
 
@@ -116,11 +120,18 @@ describe('over a match', () => {
       expect(all.length).toBeGreaterThan(0);
       return all;
     });
-    expect([...ways].sort()).toEqual(['c:bolt', 'c:imp', 'c:rock']);
+    expect([...ways].sort()).toEqual(['c:bolt', 'c:imp', 'c:imp', 'c:rock']); // theirs, and the one on top of your graveyard
     fireEvent.click(screen.getByText('As a list'));
     await waitFor(() => expect(document.querySelector('.wk-nowpage')).not.toBeNull());
     const parts = [...document.querySelectorAll('.wk-nowpage section')].map((part) => [part.querySelector('h2 span')?.textContent, [...part.querySelectorAll('[data-wk-to]')].map((el) => el.getAttribute('data-wk-to'))]);
     expect(parts).toEqual([['Your hand', ['c:bolt', 'c:rock']], ['Theirs', ['c:imp']], ['Your graveyard', ['c:imp', 'c:bolt']]]);
+  });
+
+  it.each(['why can’t I play Rock', 'why can’t I play this card'])('says why it cannot be done now over the rule: %s', async (line) => {
+    await sit();
+    fireEvent.change(document.querySelector('.wk-q')!, { target: { value: line } });
+    await waitFor(() => expect(document.querySelector('.wk-reasons')?.textContent).toContain('Rock: You need 1 more coin.'));
+    expect(document.querySelector('.wk-hits')?.textContent).toContain('A card costs what its corner says.');
   });
 
   it('knows where the numbers stand on a thing, so that no name is written over one', () => {
@@ -138,6 +149,17 @@ describe('over a match', () => {
   });
 
   // The browser goes back a moment after it is told to: two quick presses went back twice, and off the match.
+  it.each([
+    ['<b class="t-now">9</b><b class="t-now">8</b><p>Vulture</p>', 'Vulture 9 / 8'],
+    ['<b>70</b>', '70'],
+    ['<b>12</b><b>2</b>', ''], // a hull and its Sonar: "Flagship Fenris 122"
+    ['<span data-pile="you.graveyard"><b>7</b></span>', ''],
+  ])('says of a thing the numbers that say themselves what they are: %s', (html, worn) => { // 2026-12-24: "Vulture 98"
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    expect(wornOn(el.querySelector<HTMLElement>('[data-pile] b') ?? el)).toBe(worn);
+  });
+
   it('is left by the way back, and by two quick presses of Escape no further than the match', async () => {
     await sit();
     act(() => go(-1));

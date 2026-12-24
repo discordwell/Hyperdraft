@@ -45,17 +45,15 @@ def refused(game: Any, seat: str, kind: str, made: Iterable[Action]) -> list[Act
 
 
 def kept_home(game: Any, seat: str) -> list[Action]:
-    """The creatures of ``seat`` that cannot attack now, where it could be said who does: each with the reason that stays the longest. One that
-    is kept from it by a card is not listed: its reason is not known here."""
+    """The creatures of ``seat`` that cannot attack now, where it could be said who does: each with the reason that stays the longest."""
     state, able, out = game.state, set(game.combat_manager._get_legal_attackers(seat)), []
     for oid in state.zones["battlefield"].objects:
         o = state.objects[oid]
         if o.controller != seat or oid in able or not is_creature(o, state):
             continue
         stays = has_ability(o, "defender", state) and not getattr(o.state, "can_attack_despite_defender", False)
-        why = N.DEFENDS if stays else N.TAPPED if o.state.tapped else N.CAME if summoning_sick(o, state) else None
-        if why is not None:
-            out.append(Action(f"send:{oid}", f"Attack with {o.name}", "send", source=oid, placement="front", disabled_reason=why))
+        why = N.DEFENDS if stays else N.TAPPED if o.state.tapped else N.CAME if summoning_sick(o, state) else N.FORBIDDEN
+        out.append(Action(f"send:{oid}", f"Attack with {o.name}", "send", source=oid, placement="front", disabled_reason=why))
     return out
 
 

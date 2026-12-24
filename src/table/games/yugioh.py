@@ -18,6 +18,7 @@ from src.engine.yugioh_strike import strike
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.keep import names_of
 
 
 LINES = 8  # looked at for one glance
@@ -72,7 +73,7 @@ def _seen_from(d: Duel, me: int) -> tuple[Any, ...]:
                 return called(v) if v in d.name else v
             on = tuple(sorted(str(called(b.id)) for s in (0, 1) for b in d.backs(s) if b.on == v))
             marks = tuple(sorted((k[0], n) for k, n in d.flags.items() if k[1] == v))
-            state = [n for n in x.__slots__ if n not in ("id", "card", "on")]
+            state = [n for n in names_of(type(x)) if n not in ("id", "card", "on")]
             return (d.side(v), called(v), on, called(x.on) if isinstance(x, Y.Back) and x.on in stand else "", marks, *(getattr(x, n) for n in state))
         return tuple([what(x) for x in v]) if isinstance(v, (list, tuple)) else v
 

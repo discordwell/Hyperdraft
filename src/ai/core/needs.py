@@ -15,6 +15,7 @@ MAIN = "Only in your main phase"
 ATTACK_FIRST, BLOCK_FIRST = "First say who attacks", "First say who blocks"
 NO_AIM = "Nothing to aim it at"
 DEFENDS, TAPPED, CAME = "It has defender", "It is tapped", "It came this turn"  # why a creature on the table cannot attack
+FORBIDDEN = "A card says it cannot attack"
 
 COLOURS = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green", "C": "colorless"}
 _NUMBER = {1: "One land", 2: "Two lands", 3: "Three lands"}
