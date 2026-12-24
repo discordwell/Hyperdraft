@@ -125,7 +125,8 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? (low ? 5 : LIP) : low ? 2 : 3);
   const sunk = front === undefined && !playable;
-  const back = Math.round((h - (front?.h ?? 0)) * share);
+  /** A key held small over the piano on a phone is its picture and its price: its name would be cut off. */
+  const bare = zone !== "hand" && w < 56, back = bare ? h - lip : Math.round((h - (front?.h ?? 0)) * share);
   const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.min(phone && !low ? back : h, Math.round((h - (front?.h ?? 0)) * (low ? 0.36 : BLACK))) };
   return (
     <div
@@ -152,7 +153,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
       {now !== undefined && <Comes now={now} left={CARDS[face.id ?? ""]?.by === "hers"} right={w - seen} foot={back} low={low} />}
       {face.upgraded && narrow && (now === undefined || CARDS[face.id ?? ""]?.by === "hers") && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
-      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+      {!bare && <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The owner, 12-24: "cards should show if they have an upgrade or not. Little + next to the card title!" It stays by the last word, and the fork behind it where there is room. */}
           {face.upgraded ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<span data-plus="true" style={{ marginLeft: "0.08em", color: INK.rust, fontSize: `max(1.15em, ${low ? 14 : 17}px)`, lineHeight: 0, letterSpacing: "-0.05em" }}>{"+".repeat(face.tier ?? 1)}</span>{forked && <Fork />}</span></> : title}
@@ -160,7 +161,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
         {sight === undefined && (
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: phone && size < 14 ? 1.15 : 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
         )}
-      </div>
+      </div>}
       {hints && <div data-says-drag="" style={{ position: "absolute", left: 6, right: 6, bottom: lip + 5, padding: "3px 4px", borderRadius: 6, background: INK.lacquer, color: INK.lamp, fontSize: 13, lineHeight: 1.15, textWrap: "balance" }}>Drag it to where it goes</div>}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: lip, background: `linear-gradient(180deg, ${INK.bone}, #b9ac93)`, borderTop: `1px solid ${INK.ivory}`, display: "flex", alignItems: "center", justifyContent: "center" }}>{front?.says}</div>
       {selected && <div aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: `inset 0 0 0 4px ${INK.ochre}` }} />}
