@@ -43,7 +43,7 @@ import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
 import { comesIn, gloomAt, isOver, looms } from "./looms.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
-import { FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, smooth, straight, swimway } from "./measure.ts";
+import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, smooth, straight, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
@@ -187,8 +187,6 @@ export type RunNow = Moving & {
   seen: number;
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
-/** How many food are counted out in a row for the card that takes them. */
-const COUNTED = 8;
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
@@ -3551,9 +3549,9 @@ export class Scene {
           y += ((pull.y - y) / d) * s + this.mood.hold * 3 * Math.sin(this.clock * 4 + i * 1.7);
         }
         if (takes.includes(p)) {
-          const j = i - under, row = Math.floor(j / COUNTED), here = Math.min(COUNTED, takes.length - row * COUNTED);
-          x = m.food.x + (j - row * COUNTED - (here - 1) / 2) * 27;
-          y = m.food.y + (under === 0 ? 11 : heapAt(under - 1, under, 11).y) - 29 - row * 27;
+          const j = i - under, row = Math.floor(j / COUNTED.n), here = Math.min(COUNTED.n, takes.length - row * COUNTED.n);
+          x = m.food.x + (j - row * COUNTED.n - (here - 1) / 2) * COUNTED.step;
+          y = m.food.y + (under === 0 ? 11 : heapAt(under - 1, under, 11).y) - 29 - row * COUNTED.step;
         }
         to = { x, y };
       } else {

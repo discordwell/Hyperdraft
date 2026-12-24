@@ -196,7 +196,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   });
   // The two ways in, or young alone beside those it would name whole.
   const ways = (["whole", "young"] as const).filter((w) => held !== null && offers(held.plays, DROP.way(w)));
-  const wayAt = wayRects(stage, u.phone, ways);
+  const wayAt = wayRects(u, stage, ways, b.food.pays.each > 0);
   const named = new Set(view?.aims.followers ?? []);
   // The empty places, for a card that closes them. The last of all takes no sign, and says so.
   const could = new Set(held?.plays.any?.of ?? []);
