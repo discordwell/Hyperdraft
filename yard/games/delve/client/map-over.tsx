@@ -20,7 +20,7 @@ import { HillPicture, deskPlaces, phonePlaces } from "./hillmap.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { usePace } from "./lively.ts";
 import { PhoneMap, acrossCentres } from "./phone/map.tsx";
-import type { Model, Shape } from "./shape.tsx";
+import type { DelveObs, Model, Shape } from "./shape.tsx";
 import { DRAWER } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { RunHead, pageObs } from "./views.tsx";
@@ -32,9 +32,15 @@ const ROUND = { head: 52, foot: 10, out: 34, side: 12 } as const;
 
 type Box = ViewProps<Shape>["box"];
 
-/** What the map over a page is drawn from, and whether a stop's pay has room under its sign; null where the run stands on no map. */
+/** The page a map opens over, with the map's signs; on a run's first page, those of the map its first day will make. */
+const under = (m: Model): DelveObs | null => {
+  const o = pageObs(m);
+  return o?.ahead === undefined ? o : { ...o, ...o.ahead };
+};
+
+/** What the map over a page is drawn from, and whether a stop's pay has room under its sign; null where there is no map to draw. */
 export function mapOver(m: Model, box: { readonly size: Size; readonly form?: Box["form"] | undefined }): { readonly rock: Rock; readonly tags: boolean } | null {
-  const o = pageObs(m), { map } = layerOf(m);
+  const o = under(m), map = o?.ahead?.map ?? layerOf(m).map;
   if (o === null || map === undefined) return null;
   const phone = box.form === "phone", over = overBelt(box.size, phone ? "phone" : "desk");
   const room: Size = { w: phone ? over.w : Math.round(Math.max(WIDE.least, Math.min(WIDE.most, over.w * WIDE.share))), h: over.h };
@@ -55,7 +61,7 @@ const HELD_OUT = '[data-region="reward"] :is([data-zone="reward"] [data-card-uid
 
 export function MapOver({ box, model }: ViewProps<Shape>) {
   const store = useStore(), phone = box.form === "phone", ref = useRef<HTMLDivElement>(null), pace = usePace(), px = usePixels(), tip = useTip(CLOSE_TIP);
-  const o = pageObs(model), drawn = mapOver(model, box);
+  const o = under(model), drawn = mapOver(model, box);
   const { w: W, h: H } = box.size, room = drawn?.rock.room ?? { w: 0, h: 0 }, right = W - WALL.desk - room.w;
   // The cards she is choosing between stay in sight (as asked, 2026-12-24): where the map at the right would lie on them, in a
   // window narrow for its height, it comes in at the left, over her.

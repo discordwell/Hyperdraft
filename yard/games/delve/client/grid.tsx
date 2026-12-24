@@ -24,7 +24,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
-import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
+import type { AtBoss, AtNext, DelveObs, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
 import { mapWho, whoSaid } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
@@ -53,6 +53,9 @@ export function layerOf(m: Model): RunLayer<string> {
   const map = mapOf((m.shown ?? m.obs)?.inner ?? null);
   return map === null ? { passed: [], open: [] } : { passed: [], open: [], map };
 }
+
+/** Whether there is a map to open over a page: over every page of a run, and not over the lesson's boards, which belong to none. */
+export const mapStands = (o: DelveObs | null): boolean => o?.ahead !== undefined || mapOf(o?.inner ?? null) !== null;
 
 /** The ways on from where she stands, by their stops: what is lit on the map where no way is taken from it (map-over.tsx). */
 export function waysAhead(map: MapFacts): Readonly<Record<string, true>> {

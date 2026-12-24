@@ -13,7 +13,9 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { type OwnButton, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { frameCell, usePixels } from "../card.tsx";
+import { mapStands } from "../grid.tsx";
 import { Cells } from "../painted.tsx";
+import type { Model } from "../shape.tsx";
 import { DRAWER } from "../shape.tsx";
 import { INK } from "../skin.tsx";
 import { stone } from "./draw.ts";
@@ -38,16 +40,18 @@ const SIGNS: { readonly [K in CornerSign]: { readonly sign: (phone: boolean) => 
 /** The settings' stone over her open workbench: a second press shuts it (as asked, 2026-12-23). */
 const Shuts = ({ shuts, ...props }: OwnButton & { readonly shuts: () => void }) => <button type="button" {...useTip(CLOSE_TIP)} data-control="settings-close" aria-label="Settings" aria-expanded="true" {...props} onClick={shuts} />;
 
-/** The four stones. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
+/** The four stones; the map's only where there is a map to open, and the others where they always are. `shuts`: they stand on her open workbench (bench.tsx), and what shuts it. */
 export function Stones(props: { readonly shuts?: () => void }) {
   const store = useStore(), snap = useSnap(), phone = useForm() === "phone", form = phone ? "phone" : "desk";
   const cell = frameCell(usePixels(), phone), { w, h } = STONE[form], cells = (d: number) => Math.round(d / cell);
   const open: CornerSign | null = props.shuts !== undefined ? "menu" : snap.shell.drawer === DRAWER.deck ? "deck" : snap.shell.drawer === DRAWER.map || (snap.shell.drawer === null && onTheMap(store.game.views, snap)) ? "map" : null;
+  const { shown, obs } = snap.model as unknown as Model, stands = mapStands(shown ?? obs);
   const look: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
   return (
     // Its first lesson, which the shell hides a bar on top for, leaves this one in sight.
     <div style={{ position: "relative", width: w, height: cornerFoot(form), visibility: "visible" }}>
       {CORNER.map((name, i) => {
+        if (name === "map" && !stands) return null;
         const { sign, Button } = SIGNS[name], lit = open === name;
         return (
           <span key={name} data-region="stone" style={{ position: "absolute", right: i % 2 === 0 && !phone ? 5 : 0, top: cornerFoot(form) - (CORNER.length - i) * h, width: w, height: h }}>
