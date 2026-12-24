@@ -142,7 +142,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
-  const pressedAt = useRef({ x: -999, y: -999 });
+  const pressedAt = useRef<{ x: number; y: number; at?: number }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
   const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
@@ -829,6 +829,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
+    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now() }; };
     const down = (e: PointerEvent) => {
       const s = live.current;
       if (s.by === 'drag' && s.table.yours && !s.sent) {
@@ -838,7 +839,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const touch = e.pointerType !== 'mouse', beside = besideRead(e), target = beside ?? (e.target as Element);
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
-      pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
       const read = s.looking;
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
@@ -936,6 +936,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (another(e)) return;
       clearTimeout(timer);
       belated(e);
+      opened = null; // a finger that comes later pulls along what it is on itself
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;
@@ -1041,6 +1042,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
+    window.addEventListener('pointerdown', pressing, true); // wherever it is, a sheet over the table too
     table.addEventListener('pointerdown', down as EventListener);
     mount.addEventListener('focusin', focus);
     window.addEventListener('pointermove', move);
@@ -1050,6 +1052,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     pull(pointer.current.x, pointer.current.y); // pulled before the last move had come back: it comes along now
     return () => {
       clearTimeout(timer);
+      window.removeEventListener('pointerdown', pressing, true);
       table.removeEventListener('pointerdown', down as EventListener);
       mount.removeEventListener('focusin', focus);
       window.removeEventListener('pointermove', move);
