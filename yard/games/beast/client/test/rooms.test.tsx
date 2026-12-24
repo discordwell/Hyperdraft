@@ -340,7 +340,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
       expect(hard).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS.lost}, on Hard<`));
     }
     expect(last).not.toContain(WON_WORDS);
-    expect(draw(over("lost", [], []), 0)).not.toContain("ending-block");
+    expect(draw(over("lost", [], []), 0)).not.toMatch(/<\w+[^>]*\sdata-region="ending-block"/);
   });
 
   // The coordinator, 2026-12-23: door after door lights up with whom he shut in, then the line on the wall.

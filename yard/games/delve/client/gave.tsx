@@ -1,6 +1,6 @@
 // What an event, a night at the bunk or a trade gives: shown where it is given as the reward page shows it (a keepsake's
 // picture, name and words, a card's face, so much gold or ore by its glyph), and then seen on its way to where it is kept,
-// the keepsakes or the deck on the run bar, or Wren's pack where Tansy's page shows it.
+// the keepsakes or the pack on her belt, or Wren's pack where Tansy's page shows it.
 //
 // 2026-12-23, a fresh player at Tansy's Cups: a bet of 80 gold won "her best piece", and the page never said what it was;
 // the one sign of it was a new small picture on the run bar.
@@ -174,11 +174,10 @@ function flights(given: GivenNow, o: DelveObs, host: HTMLElement, pace: number):
     return [{ key, thing, from: { ...at, y: at.y + (at.h - h) / 2, h }, to: boxOf(into), into, own: into === own, wait: wait * pace, ms: ms * pace }];
   };
   return [
-    // A phone's bar shows only the first of the keepsakes, for them all: where there is one, that is its own place.
-    ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(`${is("data-relic", r)}, ${is("data-keepsakes", "1")}`), document.querySelector("[data-relic-more], [data-keepsakes]"))),
+    ...given.relics.flatMap((r) => flight(r, { relic: r }, first(FROM.relic(r)), document.querySelector(is("data-relic", r)), document.querySelector("[data-keepsakes]"))),
     ...given.cards.flatMap((uid) => {
       const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-      return card === undefined ? [] : flight(String(uid), { card }, first(FROM.card(card)), document.querySelector(`[data-pack-card~="${uid}"]`), document.querySelector(is("data-control", CONTROL.deck)));
+      return card === undefined ? [] : flight(String(uid), { card }, first(FROM.card(card)), document.querySelector(`[data-pack-card~="${uid}"]`), document.querySelector(is("data-control", CONTROL.pack)));
     }),
   ];
 }
@@ -232,7 +231,7 @@ function Flying(props: { readonly f: Flight; readonly o: DelveObs; readonly over
 /** What has been seen on its way, so that a page drawn again does not send it a second time. */
 const flown = new WeakSet<GivenNow>();
 
-/** What the last step gave, on its way over the page. The run bar draws it, so every page has it. Nothing moves where the player lets nothing move. */
+/** What the last step gave, on its way over the page. The frame draws it, so every page has it. Nothing moves where the player lets nothing move. */
 export function Flights(props: { readonly model: Model }): ReactNode {
   const given = props.model.given ?? null;
   const o = pageObs(props.model);

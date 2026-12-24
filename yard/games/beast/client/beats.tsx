@@ -54,15 +54,15 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFO
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, WIPES, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
-import { GREY_MAN } from "./all-along.ts";
+import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
-import { LANDS } from "./skin/motions.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { DESK } from "./hang.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -973,7 +973,6 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   spareKey: () => [],
   // The till, once the win is heard (`PAYS`).
   paid: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.register", after: PAYS.till }]),
-  paidMixed: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.double", after: PAYS.till }]),
   paidRungs: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.register", after: PAYS.till }]),
   idle: () => [],
 };
@@ -1024,6 +1023,12 @@ function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
 /** Where the chassis's zones are drawn (`ZONE` in shape.tsx). A card played leaves the hand into `resolving`: `played`. */
 const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unseen: ZONE.draw, window: ZONE.draw, discard: ZONE.discard, exhausted: ZONE.exhausted, deck: ZONE.deck, resolving: ZONE.played };
 
+/** The Grey Man in the room or the open cage as the step opens. */
+const greyMan = (at: At): FigureId | null => {
+  const him = enemiesIn(at.before).find((x) => x.enemy === GREY_MAN);
+  return him === undefined ? null : thingFigure(him.uid as number);
+};
+
 /** Whether a thing is SCP-106, whose cards are in the hole in his chest (behind.tsx `Sunk`; 2026-12-23). */
 const isInWall = (uid: number, at: At): boolean => at.before?.turn?.cage.things.find((x) => x.uid === uid)?.foe?.ask === "scp_106";
 
@@ -1045,9 +1050,11 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
   if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
   const next = list[i + 1];
-  // One SCP-3125's field takes goes into it (skin/field.tsx); any other thing's field only empties his hand.
-  const taken = next !== undefined && isCage(next, "field") && enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125);
-  if (taken) return { from: ZONE_OF[e.from], to: ZONE.field };
+  // One SCP-3125's field takes goes into it (skin/field.tsx), and one the Grey Man's takes into his palm (palm.tsx).
+  if (next !== undefined && isCage(next, "field")) {
+    if (enemiesIn(at.before).some((x) => x.enemy === BOSSES_LATER.enemies.scp3125)) return { from: ZONE_OF[e.from], to: ZONE.field };
+    if (at.level !== "off" && greyMan(at) !== null) return { from: ZONE_OF[e.from], to: ZONE.palm };
+  }
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
@@ -1060,6 +1067,10 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   if (e.from === "resolving" && e.to === "discard") return [];
   const { from, to } = boxFlight(e, cue, at);
   if (from === undefined || to === undefined || from === to) return [];
+  // The lamps' hum drops out as he lifts his hand, and nothing is heard till the wipe: the field's own word, the next cue.
+  if (to === ZONE.palm) {
+    return [{ beat: "card", uid: e.card, from, to }, { beat: "pose", who: greyMan(at)!, pose: "palms", ms: ROOM_ACTS.palms.ms, quick: true, as: "attack" }, { beat: "sound", sound: "lamps.out", instead: true }, hold(PALM.wipes, at)];
+  }
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
@@ -1074,6 +1085,28 @@ function turnEndBeats(at: At): readonly Beat[] {
   return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
+/**
+ * The Grey Man's first blow of the fight, before he has counted any, from where he stands loose (2026-12-23, asked for so): no
+ * walk and no rush. The lamps go out, one contact brings them back with his palm on the Beast's face, and then it lands
+ * (his-lights.tsx). His Wipe It Clean lands in the dark, and no contact is heard. Null for any other blow.
+ */
+function inHisDark(uid: number, hits: number, at: At): readonly Beat[] | null {
+  const him = enemiesIn(at.before).find((x) => (x.uid as number) === uid);
+  if (at.level === "off" || hits !== 1 || him?.enemy !== GREY_MAN) return null;
+  const wipes = him.intent?.name === WIPE_IT_CLEAN;
+  if (!wipes && (him.statuses[COUNTED] ?? 0) > 0) return null;
+  if (at.before?.turn?.cage.things.find((x) => x.uid === uid)?.inCage === true) return null;
+  const who = thingFigure(uid), pose = wipes ? "wipesClean" : "laysHand";
+  return [
+    { beat: "pose", who, pose, ms: ROOM_ACTS[pose].ms, at: [HERO], quick: true, as: "attack" },
+    // From where he stands: the stage gives a blow that is brought to the Beast the time of a walk.
+    { beat: "attack", who, at: [HERO], hits, swing: "sweep", weight: weightOf(who, at) },
+    { beat: "sound", sound: "lamps.out", instead: true },
+    ...(wipes ? [] : [{ beat: "sound", sound: "lamps.contact", after: LAYS.on } as const]),
+    hold(wipes ? WIPES.hit : LAYS.hit, at),
+  ];
+}
+
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
 function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
@@ -1084,6 +1117,8 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   // Of several, one that breaks his Block lands twice (`BREAKS`), so the last of them is still the thing's own.
   const hits = blows.length + (blows.length > 1 ? blows.filter((e) => e.e === "hit" && heldOf(e) > 0).length : 0);
   const turn: Beat = { beat: "turn", who };
+  const his = inHisDark(uid, hits, at);
+  if (his !== null) return [turn, ...his];
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
@@ -1136,8 +1171,14 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
 /** A card's art slug: its picture's key (`card/<id>`, art.tsx) without `card/`. */
 const artSlug = (card: string): string => card;
 
-/** How long after the blow that ends the run he goes over (it is seen on him first), how long after it he is on the floor, and the breath before the page. */
-const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS, LIES = 550;
+/** The breath before the page, once he is on the floor. */
+const LIES = 550;
+/**
+ * How long after the blow that ends the run whoever struck it sets out for home, in ms at Normal: he is there before the
+ * page turns, the longest way too. Regression (filmed, 2026-12-24): he set out as the breath was over, and hung before the
+ * cage, halfway home, in the picture that stands.
+ */
+const STRUCK_HOME = 340;
 
 /** Whether the hit a cue tells takes his last health: his next health in its block, before another hit on him. (The price of a held door never does: rules.ts `holdRefused`.) */
 function lastBlow(cue: EventCue): boolean {
@@ -1150,12 +1191,13 @@ function lastBlow(cue: EventCue): boolean {
 /**
  * The blow that ends the run, as the coordinator asked for it (2026-12-23): "the last blow, his fall, a breath, the
  * page". He stood grinning at 0 health. All in the blow's own cue, so his health is gone on its frame. The breath, once
- * he is down, is held here too: the shell adds none where a game holds the page itself (stage/timeline.ts `held`).
+ * he is down, is held here too: the shell adds none where a game holds the page itself (stage/timeline.ts `held`). In it
+ * his hand and desk come down, and are heard to (rail.tsx `comesDown`).
  */
 const fallsBeats = (cue: EventCue, at: At): readonly Beat[] =>
   at.level === "off" || !lastBlow(cue)
     ? []
-    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, hold(FLOOR_AFTER + LIES, at)];
+    : [{ beat: "pose", who: HERO, pose: FALLS, as: "defeat", ms: FALLS_MS, after: FALLS_AFTER }, { beat: "sound", sound: "cell.sits", rate: 0.7, gain: 4, after: FLOOR_AFTER, dip: 8 }, { beat: "sound", sound: "turn.falls", after: FLOOR_AFTER + DESK.after }, hold(FLOOR_AFTER + LIES, at)];
 
 /** How long after his Block gives way what came through it lands on him, in ms; and what it held of a blow that broke it. */
 const BREAKS = 120;
@@ -1195,7 +1237,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       const breaks: readonly Beat[] = held > 0 ? [{ beat: "hit", who: HERO, amount: held, blocked: true, by: null }, { beat: "sound", sound: "block.breaks", instead: true }] : [];
       const colour = force > 0 && e.attack ? landsAs(cue, at) : null;
       const heard: readonly Beat[] = force === 0 ? [] : [...lands("hit.beast", force, true, after), ...(colour === null ? [] : [{ beat: "sound", sound: colour, gain: 4 * (force - 1), ...(after === 0 ? {} : { after }) } as const])];
-      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
+      return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }), ...(his && lastBlow(cue) ? { home: STRUCK_HOME } : {}) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

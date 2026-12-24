@@ -16,7 +16,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
-import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
+import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
+import { focusQuietly, TIP_PRESS_MS } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ART, type Shape } from "./shape.tsx";
 import { PALETTE, speakerSvg } from "./skin.tsx";
 
@@ -174,6 +175,7 @@ function Choices({ row, says, phone }: { readonly row: SettingRow; readonly says
               if (!on) row.pick(o.v);
             }}
             onFocus={() => says(words)}
+            onPointerDown={() => says(words)}
             onBlur={() => says(null)}
             onPointerEnter={(e) => e.pointerType === "mouse" && says(words)}
             onPointerLeave={(e) => e.pointerType === "mouse" && says(null)}
@@ -316,6 +318,8 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
   const line = (id: string) => ({ "data-line": id, "data-lit": id === lit ? "" : undefined, onFocus: (e: FocusEvent) => e.target !== root.current && setLit(id), onPointerMove: () => id !== lit && setLit(id), onPointerDown: () => setLit(id) });
   // A press beside the lines shuts it, and the end of a drag that began on one does not.
   const beside = useRef(false);
+  /** When the press under way began. A finger held on a value or a way out reads its words and lets go of it: until 2026-12-23 its lift set the value. */
+  const began = useRef(0);
   const record = rows.find((r) => r.id === "record"), last = form.ways.at(-1), low = phone ? 60 : size.h - (form.ways[0]?.y ?? size.h) + 14;
   const vars = Object.fromEntries(Object.entries({ sign: form.sign, title: form.title, bars: form.bars, tall: form.tall, pitch: form.rows[0]!.h, edge: form.rows[0]!.x + form.rows[0]!.w, low }).map(([k, v]) => [`--${k}`, `${v}px`]));
   return (
@@ -329,7 +333,11 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
       className="cam display"
       data-phone={phone ? "" : undefined}
       onKeyDown={keys}
-      onPointerDown={(e) => void (beside.current = e.target === e.currentTarget)}
+      onPointerDown={(e) => {
+        beside.current = e.target === e.currentTarget;
+        began.current = e.timeStamp;
+      }}
+      onPointerUp={(e) => e.pointerType !== "mouse" && e.timeStamp - began.current >= TIP_PRESS_MS && (e.target as Element).closest("[role=radio], .cam-way") !== null && swallowReleaseClick()}
       onClick={(e) => beside.current && e.target === e.currentTarget && close()}
       style={vars as CSSProperties}
     >

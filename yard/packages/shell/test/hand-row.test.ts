@@ -199,6 +199,10 @@ describe("a raised card", () => {
     expect([Math.round(x), w]).toEqual([90, 120]);
     // The last one lies under nobody, so it cannot show less: it stands whole at the row's end.
     expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 210, 300]);
+    // Unless a game needs it wider, for its words: then they give that much more, alike still.
+    const words = goAside(row, 1, 160, within(400), undefined, 160);
+    expect([Math.round(words.x), words.w]).toEqual([70, 160]);
+    expect(row.map((s, i) => Math.round(s.x + words.by[i]!))).toEqual([0, 100, 230, 300]);
   });
 });
 

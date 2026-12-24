@@ -105,6 +105,24 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
     expect(page).not.toContain(html(`so it comes in then, with ${waiting[0]!.hp} health.`));
   });
 
+  // As asked, 2026-12-23: "Announced from turn 1 like every newcomer."
+  it("each who joins on Hard is on the page from turn one with his own turn, and nobody twice", () => {
+    const on = (caseId: string, change: (s: ReturnType<typeof encounterState>) => void = () => {}) => {
+      const inner = encounterState(game, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: [{ card: kindId("pick") as never, upgraded: false }], relics: [], flags: [], hp: 90 }, 5);
+      change(inner);
+      return { inner, row: [] } as DelveState;
+    };
+    const said = (s: DelveState) => waitingOf({ obs: engine.observe(s), shown: null, view: null } as never).map((w) => [w.name, w.from, w.second?.turn ?? null, w.second?.opens ?? null]);
+    const thief = on("delve_fight_306");
+    expect(said(thief)).toEqual([["Stone Hound", "wave", 2, "Bite"], ["Lamp-eater", "wave", 3, "Creep In"]]);
+    const page = render(thief), sign = page.slice(page.indexOf('data-waiting="wave1"')).replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    expect(sign).toMatch(/^[^>]*> Lamp-eater turn 3 \d+/);
+    // The Crawlers' third comes on turn four; the fight's own second wave waits for a cleared room, and once it has come in he waits alone.
+    const crawlers = Object.values(game.content.cases).find((c) => c.name === "Crawlers")!.id;
+    expect(said(on(crawlers))).toEqual([["Crawler", "wave", 4, "Bite"], ["Crawler", "cleared", null, null]]);
+    expect(said(on(crawlers, (s) => void (s.screen.screen === "encounter" && (s.screen.enc.waves[0]!.came = 1))))).toEqual([["Crawler", "wave", 4, "Bite"]]);
+  });
+
   // Regression (the same notes): "Nothing had said the fight has a second wave."
   it("says a wave waits before the last foe falls, by a sign and its health, and how many come on the foe whose fall brings them", () => {
     const { s } = theCase();

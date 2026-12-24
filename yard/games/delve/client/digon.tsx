@@ -2,9 +2,11 @@
 // fight's room (slabs.tsx), pressed whole, and beside it the one she feeds by it.
 // 2026-12-23, as asked, after a stranger ("'+1, 4 this fight, 16, 24, 34, 46' on one yellow board. I had to point at it to
 // understand it."): "one look says what a press gives and what it feeds": in the hole its two words and the one thing it
-// gives now, and beside it he who waits with the act's boss, "his own size and his teeth growing with each press, with one
-// number on him, the one that hurts". What it goes by, and what each press to come makes of him, is its tooltip's.
-// A press is seen: Wren digs a course out of the ground at her feet (skin/digs.ts), its ore flies up to the pack, and what
+// gives now, and beside it he who waits with the act's boss, "his own size and his teeth growing with each press". What it
+// goes by, and what each press to come makes of him, is its tooltip's. As asked the same evening, after another ("Only the
+// hover says the wolf at the boss grows from 34 to 50 to 68 health. I pressed twice first."): on him stands what grows, his
+// health and what the next press makes of it, and his blow only where that press changes it.
+// A press is seen: Wren digs a course out of the ground at her feet (skin/digs.ts), its ore flies to her tin, and what
 // the noise wakes hears it; only then does he who waits grow.
 
 import type { CSSProperties } from "react";
@@ -28,12 +30,13 @@ import { useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { doingArt } from "./foe-looks.ts";
-import { INK, METAL } from "./skin.tsx";
+import { INK, METAL, tone } from "./skin.tsx";
 import { MOST_FED } from "./skin/cast.ts";
 import { DIG } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
 import { GrowingFigure, grewWords, useGrowing } from "./waits.tsx";
+import { PRESS, enamel } from "./enamel.ts";
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
@@ -65,7 +68,7 @@ const listed = (ns: readonly number[]): string => `${ns.slice(0, -1).join(", ")}
 export function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This seam is dug out.";
   const { who, was } = f.more;
-  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game))}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.`;
+  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which joins ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game))}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
   return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the seam.`;
 }
@@ -73,10 +76,10 @@ export function digOnWords(f: OpenFace): string {
 /** What Skip's tooltip adds while she may still dig on and the choice is the page's last (2026-12-23: a first-time player lost the face to it, and nothing had said so). */
 export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined && f.left > 0 && f.last === true ? " You leave the seam, so you can't dig on." : "");
 
-/** How long its ore flies to the bar, in slow moves of the shell's (320 ms). */
+/** How long its ore flies to her tin, in slow moves of the shell's (320 ms). */
 const ORE_FLIES = 2.4;
 const slowMs = (): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
-/** When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes, comes out of its hole and goes on ahead, and the ore is on the bar. */
+/** When, in ms from its press, a dig on's blow lands, what it wakes opens its eyes, comes out of its hole and goes on ahead, and the ore is in her tin. */
 export function digBeats(): { readonly blow: number; readonly eyes: number; readonly out: number; readonly goes: number; readonly lands: number } {
   const slow = slowMs();
   return { blow: DIG.blow * slow, eyes: DIG.heard * slow, out: DIG.comes * slow, goes: DIG.turns * slow, lands: (DIG.blow + ORE_FLIES) * slow };
@@ -85,7 +88,7 @@ const DUG_CSS = `
 @keyframes delve-dig-ore{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:translate(0,-60%) scale(1.25)}30%{opacity:1;transform:translate(0,-75%) scale(1.25)}92%{opacity:1}100%{opacity:0;transform:translate(var(--ox),var(--oy)) scale(.8)}}
 @keyframes delve-dig-grows{0%{transform:scale(var(--was))}45%{transform:scale(1.18)}100%{transform:none}}`;
 
-/** The ore of the dig on just pressed, touching nothing: out of the ground where her pick struck, and up to the pack's count on the bar. */
+/** The ore of the dig on just pressed, touching nothing: out of the ground where her pick struck, and up to the count in her tin. */
 function OreFlies(props: { readonly h: number; readonly metal: number }) {
   const { h } = props, ref = useRef<HTMLSpanElement>(null);
   const [from, setFrom] = useState<{ readonly x: number; readonly y: number; readonly ox: number; readonly oy: number } | null>(null);
@@ -150,22 +153,35 @@ export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readon
 }
 
 /**
- * He whom the digs feed, by the hole: as large as his health makes him, and "one number on him, the one that hurts" (asked
- * for, 2026-12-23): his blow, under the sign it has over his head in the fight. Before anybody waits he is a shade, as he
- * comes. `was`: the health he had, as he takes in a dig.
+ * He whom the digs feed, by the hole: as large as his health makes him, and on him his health and what the next press makes
+ * of it (`next`; null once the seam is dug out), under the sign the act's map has it by. His blow stands under it only where
+ * the press changes that too. Before anybody waits he is a shade, as he comes, with what the press gives him alone. `was`:
+ * the health he had, as he takes in a dig.
  */
-function Fed(props: { readonly who: ArrivalView; readonly own: number; readonly form: "desk" | "phone"; readonly shade: boolean; readonly was: number | null }) {
-  const { who, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), { px } = TALL[form];
+function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | null; readonly own: number; readonly form: "desk" | "phone"; readonly shade: boolean; readonly was: number | null }) {
+  const { who, next, own, form, shade, was } = props, { h, teeth } = fedOn(who.hp, own, form), { px } = TALL[form];
   const art = look.figureArt(who.kind), w = Math.round(h * figureAspect(art));
   return (
     <span data-fed={who.hp} data-fed-teeth={teeth} data-fed-shade={shade ? "" : undefined} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", transformOrigin: "50% 80%", ...(was === null ? {} : { "--was": fedOn(was, own, form).h / h, animation: "delve-dig-grows calc(var(--t-slow) * 1.4) ease-out" }) } as CSSProperties}>
       <span style={{ display: "block", width: w, height: h, ...(shade ? { filter: "brightness(0) drop-shadow(0 0 1px var(--paper))", opacity: 0.75 } : {}) }}>
         <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={w} h={h} fit="contain" />
       </span>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", background: "var(--plate)", color: "var(--paper)", borderRadius: 4, fontSize: px, lineHeight: 1 }}>
-        <Glyph name="hit" size={px} />
-        {who.hit}
+      <span className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", ...enamel("iron"), fontSize: px, lineHeight: 1 }}>
+        <Grows sign="health" now={shade ? null : who.hp} next={next?.hp ?? null} px={px} />
+        {!shade && next !== null && next.hit !== who.hit && <Grows sign="hit" now={who.hit} next={next.hit} px={px} />}
       </span>
+    </span>
+  );
+}
+
+/** A number of his by its sign, and what the next press makes of it: "34 → 50". */
+function Grows(props: { readonly sign: "health" | "hit"; readonly now: number | null; readonly next: number | null; readonly px: number }) {
+  const { sign, now, next, px } = props;
+  return (
+    <span data-grows={sign} style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}>
+      <Glyph name={sign} size={px} />
+      {now !== null && <span>{now}</span>}
+      {next !== null && <span style={{ color: tone(INK.rose, 2) }}>{`→ ${next}`}</span>}
     </span>
   );
 }
@@ -192,7 +208,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       >
         {open && (
           <span style={{ ...at(hole), display: "flex", flexDirection: phone ? "column-reverse" : "row", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 20, whiteSpace: "nowrap" }}>
-            <span className="display" style={{ padding: phone ? "3px 7px" : "5px 10px", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", fontSize: phone ? 13 : 20, lineHeight: 1.1 }}>Dig on</span>
+            <span {...PRESS} className="display" style={{ paddingInline: phone ? 7 : 10, paddingTop: phone ? 3 : 5, fontSize: phone ? 13 : 20, lineHeight: 1.1 }}>Dig on</span>
             <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, fontSize: px, lineHeight: 1 }}>
               {`+${f.ore}`}
               <Glyph name="ore" size={px + 4} />
@@ -201,7 +217,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
         )}
         <span data-waits-for={f.boss} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: hole.w, right: 0, bottom: 0, display: "flex", justifyContent: "center" }}>
           <GrowingFigure key={dug !== null && heard ? dug : "before"} g={g} h={fedOn((g.who ?? f.more.who).hp, f.own, form).h} bare>
-            <Fed who={g.who ?? f.more.was ?? f.more.who} own={f.own} form={form} shade={f.grew === undefined && more.was === null} was={before !== null && heard ? (before.more.was ?? before.more.who).hp : null} />
+            <Fed who={g.who ?? f.more.was ?? f.more.who} next={open ? more.who : null} own={f.own} form={form} shade={f.grew === undefined && more.was === null} was={before !== null && heard ? (before.more.was ?? before.more.who).hp : null} />
           </GrowingFigure>
         </span>
       </ActionButton>

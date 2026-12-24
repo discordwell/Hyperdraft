@@ -43,7 +43,7 @@ export function CanvasStage(props: StageProps) {
     const p = latest.current;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: wide, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, holding: () => latest.current.holding?.() ?? false, under: () => latest.current.under === true, clears: () => latest.current.clears === true, jump: () => latest.current.jump ?? null, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids), ...(p.onAway === undefined ? {} : { onAway: (away) => latest.current.onAway?.(away) }), onFail: () => setFailed(true) }).then((a) => {
+    void StageApp.create(canvas.current, { width: wide, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, holding: () => latest.current.holding?.() ?? false, under: () => latest.current.under === true, clears: () => latest.current.clears === true, jump: () => latest.current.jump ?? null, stands: p.stands?.() === true, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids), ...(p.onAway === undefined ? {} : { onAway: (away) => latest.current.onAway?.(away) }), onFail: () => setFailed(true) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
