@@ -845,7 +845,7 @@ export function Fight(props: Props) {
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={{ x: f.land.x, y: f.land.y + LAND_OVER_FEET }} wide={AIM_RING * l.u} takes={taking} />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
             {plate.hp > 0 && !walksOff(m.said, uid) && (
-              <span data-goes="out" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+              <span data-goes="out" data-tip-clear="others" style={{ position: "absolute", left: rows.get(uid)!, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <OverHim figure={plate.figure} uid={uid} intent={does.get(uid)!} over={costs.blows.get(uid)} stops={stops.has(uid)} h={BLOW_H} deed={deed} />
                 <PaysHere traits={e.traits} />
@@ -868,7 +868,7 @@ export function Fight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} />}
-      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
