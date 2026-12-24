@@ -1,4 +1,4 @@
-// What a page's first scripts weigh as the site sends them, said at the end of a build, with what grew since the numbers
+// What a page's title and its first scripts weigh as the site sends them, said at the end of a build, with what grew since the numbers
 // kept beside the game (games/<id>/first-page.json; `YARD_KEEP_WEIGHT=yes pnpm client:build --game <id>` writes them
 // anew). Advice: the build stands. One game's came to 650 KB, nine seconds of its player's line, a few KB at a time and
 // nobody saw it (2026-12-23).
@@ -13,6 +13,19 @@ export type Weights = Readonly<Record<string, number>>;
 
 /** From how many KB more a folder is worth a word. */
 const WORD_KB = 3;
+
+/** From how many KB a title is told that it is heavy: over three seconds of the line a hotel or a train gives anybody (`LINE_KB` a second), before anything of it can be pressed or is whole. */
+export const TITLE_KB = 1000;
+const LINE_KB = 300;
+
+/** What to say of all a title is drawn with: `parts` by kind, `pictures` each by its file's name. */
+export function titleSaid(parts: Weights, pictures: Weights): string {
+  const heavy = (w: Weights): readonly string[] => Object.entries(w).filter(([, kb]) => kb >= 0.5).sort((a, b) => b[1] - a[1]).map(([n, kb]) => `${n} ${Math.round(kb)}`);
+  const total = sum(Object.values(parts));
+  const all = `Its title is drawn with ${Math.round(total)} KB: ${heavy(parts).join(", ")}.`;
+  if (total <= TITLE_KB) return all;
+  return `${all} That is ${(total / LINE_KB).toFixed(1)} s on a line of ${LINE_KB} KB a second; ${TITLE_KB} KB is what a title should keep to.${heavy(pictures).length === 0 ? "" : ` Its largest pictures: ${heavy(pictures).slice(0, 5).join(", ")}.`}`;
+}
 
 /** The page's first script and whatever it takes with it. */
 export function firstScripts(bundle: Rolldown.OutputBundle): readonly Rolldown.OutputChunk[] {
@@ -45,7 +58,8 @@ export function said(scripts: Weights, folders: Weights, kept: Weights | null, f
   return [`${all} ${Math.round(was)} when it was last kept. What grew, and what is largest there (a part nobody needs before the first fight can come behind it: src/app/later.ts):`, ...more.map(([f, kb]) => `  ${f} +${Math.round(kb)} KB: ${(files.get(f) ?? []).slice(0, 4).map(([n, k]) => `${n} ${k.toFixed(1)}`).join(", ")}`)].join("\n");
 }
 
-export function weighsFirstPage(yard: string, keptAt: string): Plugin {
+/** `shows`: the files of the title's pictures (vite.config.ts `titleFirst`), empty for a title not drawn in Node. */
+export function weighsFirstPage(yard: string, keptAt: string, shows: readonly string[]): Plugin {
   return {
     name: "yard-first-page",
     apply: "build",
@@ -66,7 +80,12 @@ export function weighsFirstPage(yard: string, keptAt: string): Plugin {
       for (const list of files.values()) list.sort((a, b) => b[1] - a[1]);
       if (process.env["YARD_KEEP_WEIGHT"] === "yes") writeFileSync(keptAt, `${JSON.stringify(Object.fromEntries(Object.entries(folders).filter(([, kb]) => kb >= 0.05).sort(([a], [b]) => (a < b ? -1 : 1)).map(([f, kb]) => [f, Number(kb.toFixed(1))])), null, 1)}\n`);
       const kept = existsSync(keptAt) ? (JSON.parse(readFileSync(keptAt, "utf8")) as Weights) : null;
-      const text = said(scripts, folders, kept, files);
+      const assets = new Map(Object.values(bundle).flatMap((f) => (f.type === "asset" ? [[f.fileName, Buffer.from(f.source)] as const] : [])));
+      const page = assets.get("index.html") ?? Buffer.alloc(0);
+      const kbOf = (names: readonly string[]): Weights => Object.fromEntries([...new Set(names)].map((n) => [basename(n), (assets.get(n)?.length ?? 0) / 1024]));
+      const pictures = kbOf(shows), letters = kbOf(page.toString().match(/assets\/[\w.-]+\.woff2/g) ?? []);
+      const title = titleSaid({ scripts: sum(Object.values(scripts)), pictures: sum(Object.values(pictures)), letters: sum(Object.values(letters)), "the page": brotliCompressSync(page).length / 1024 }, pictures);
+      const text = `${said(scripts, folders, kept, files)}\n${title}`;
       // The last thing a build says, or the list of its files stands after it.
       process.once("exit", () => console.log(text));
     },

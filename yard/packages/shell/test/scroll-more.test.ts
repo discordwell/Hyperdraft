@@ -8,7 +8,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
-import { PHONE_STRIP, ScrollMore, footGiven, onToWhole, onwards, stripStands } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, ScrollMore, footGiven, onToWhole, onwards, seenWhole, stripStands } from "../src/ui/ScrollMore.tsx";
 import { boxAt, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
@@ -191,6 +191,36 @@ describe("the strip under a list where a thing moves", () => {
     const short = await list(300);
     await short.tells("transitionend", 310);
     expect(short.strip()).toBe("none");
+  });
+});
+
+describe("a list whose pieces are seen whole", () => {
+  // Regression (a stall by finger, 2026-12-24, at 667 by 331): the list of her cards ended in the middle of a card's sentence.
+  it("shows none of them cut wherever it rests, and its arrow goes to each in turn until the last is seen", () => {
+    for (const talls of [[94, 110, 92, 128, 74], [60, 110, 60, 110], [92, 92, 92, 92, 92], [92]]) {
+      const lies = talls.reduce<{ top: number; foot: number }[]>((all, tall) => [...all, { top: (all.at(-1)?.foot ?? -6) + 6, foot: (all.at(-1)?.foot ?? -6) + 6 + tall }], []);
+      const end = lies.at(-1)!.foot;
+      for (let room = 130; room <= end; room++) {
+        const seen = new Set<number>();
+        for (let at = 0, presses = 0; ; presses++) {
+          const { top, foot, next } = seenWhole(lies, at, room), from = at + top, to = at + room - foot;
+          lies.forEach((l, i) => {
+            const shown = Math.min(l.foot, to) - Math.max(l.top, from);
+            expect(shown <= 1 || shown >= l.foot - l.top - 1, `${talls.join()} in ${room} at ${at}: piece ${i} shows ${shown}`).toBe(true);
+            if (shown > 1) seen.add(i);
+          });
+          if (next === null) break;
+          expect(next, `${talls.join()} in ${room} at ${at}`).toBeGreaterThan(at);
+          expect(presses).toBeLessThan(lies.length);
+          at = Math.min(next, end - room);
+        }
+        expect([...seen].sort(), `${talls.join()} in ${room}`).toEqual(lies.map((_, i) => i));
+      }
+    }
+  });
+
+  it("shows a piece taller than the room as far as it goes", () => {
+    expect(seenWhole([{ top: 0, foot: 200 }, { top: 206, foot: 300 }], 0, 150)).toEqual({ top: 0, foot: 0, next: null });
   });
 });
 

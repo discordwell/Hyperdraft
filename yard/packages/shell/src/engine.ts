@@ -11,6 +11,9 @@ import type { ClientInfo, RunMark } from "@yard/protocol";
 /** An action's canonical key: the one thing a press sends. A control's key is read from the legal actions, never built. */
 export type ActionKey = string & { readonly __actionKey: true };
 
+/** A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you). */
+export type Did = { readonly do: string; readonly did: string; readonly done: string };
+
 /** A game's event, tagged by its kind. A game event never has a `children` field: that marks a block. */
 export type GameEvent = { readonly e: string };
 
@@ -137,8 +140,11 @@ export type Engine<G extends GameShape> = {
   shown(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): Log<EventOf<G>>;
   /** An action's name, for a control's label or tooltip and for the log. */
   name(obs: ObsOf<G>, key: ActionKey): string;
-  /** An act as one tells it, for the way back on Hard after "Before" (session/lines.ts): "you buy Brace". Absent: its name. */
-  tells?(obs: ObsOf<G>, key: ActionKey): string;
+  /**
+   * What a player did by it, for what is told of a step gone by ("before you pulled the lever to HIGHBALL"), where the name
+   * does not turn into that by itself (session/did.ts `didOf`): one that begins with no verb, or with what is no order. Null for any other.
+   */
+  did?(obs: ObsOf<G>, key: ActionKey): Did | null;
   /** The step told in lines, for the log drawer and the live region. */
   narrate(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly string[];
   /** Whether a step's replay is the player's own (their play): a press during it finishes it; any other replay a press skips. */

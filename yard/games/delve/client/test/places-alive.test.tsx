@@ -19,7 +19,7 @@ import { hourAt } from "../table.tsx";
 const SECOND = Math.round(1000 / STEP), SIZES = [[417, 98], [422, 75]] as const;
 const under = (fight: string): Hour => ({ gone: 0.8, round: "cave", deep: 5, fight });
 const ROOMS: readonly (readonly [string, Place, Hour])[] = [
-  ["the cave with the well", "fell", under("another")], ["the cave with the seam", "fell", under(IDS.burrow)], ["the Stone Ring", "fell", { gone: 0.5, round: "ring" }], ["the cave of ice", "fell", { gone: 0.5, round: "ice" }],
+  ["the cave with the well", "fell", under("another")], ["the cave with the seam", "fell", under(IDS.burrow)], ["the sett", "fell", under(IDS.badger)], ["the old skin", "fell", under(IDS.adder)], ["the Stone Ring", "fell", { gone: 0.5, round: "ring" }], ["the cave of ice", "fell", { gone: 0.5, round: "ice" }],
   ...Object.keys(PLACES).map((fight) => {
     const place = game.content.cases[fight as CaseId]!.act === 2 ? "salt" : "hall";
     return [`${game.content.cases[fight as CaseId]!.name} (${fight})`, place, hourAt(place, undefined, fight as CaseId)] as const;
@@ -53,8 +53,24 @@ describe.each(ROOMS)("%s", (_, place, hour) => {
   });
 
   it("says so in plain data, since a picture may be painted in a worker", () => {
-    const moves = drawn(place, hour, SIZES[0]).living.filter(moving);
-    expect(structuredClone(moves)).toEqual(moves);
+    const { living } = drawn(place, hour, SIZES[0]), plain = living.filter((o) => moving(o) || o.open === undefined);
+    expect(structuredClone(plain)).toEqual(plain);
+  });
+
+  // Regression (2026-12-24): in 13 places the place's own light had given a lamp's glass another ink, and it was no lamp any more.
+  it.each(SIZES)("every lamp of the stage flickers, whatever light falls on it, at %i by %i cells", (w, h) => {
+    const world = drawn(place, hour, [w, h]), rest = world.pixels;
+    const still = world.living.filter((l) => l.what === "lamp").filter((o) => {
+      const [mx, my] = [o.x + (o.w >> 1), o.y + (o.h >> 1)], seen = new Set<string>();
+      for (const step of STEPS) for (const l of aliveIn(world).at(step)) {
+        const x = mx - l.x, y = my - l.y, ink = x >= 0 && y >= 0 && x < l.r.w && y < l.r.h ? l.r.pixels[y * l.r.w + x]! : "";
+        if (ink !== "" && ink !== rest[my * w + mx]) seen.add(ink);
+      }
+      return seen.size < 2;
+    });
+    // In the King's hall her roof stands before one on a phone, and in his gallery one is behind his own.
+    const covered = "fight" in hour && [PLACES["delve_fight_20"], PLACES["delve_fight_307"]].includes(PLACES[hour.fight as keyof typeof PLACES]);
+    expect(still.length).toBeLessThanOrEqual(covered ? 1 : 0);
   });
 
   it.each(SIZES)("is small, slow and no lighter than what is to be read, at %i by %i cells", (w, h) => {

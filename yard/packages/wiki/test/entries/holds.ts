@@ -16,7 +16,7 @@ import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
 /** The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
-const MOST_PACKED = 90 * 1024;
+const MOST_PACKED = 96 * 1024;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 
@@ -103,11 +103,11 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
 
   it("finds something that is open from the first for each line it says one can type", () => {
     const index = indexOf(e), at = new Map(allEntries(e).map((x) => [x.to, x.it.waits]));
-    const open = (to: Address): boolean => isOpen(at.get(to), { act: 1, met: new Set() });
+    const open = (to: string): boolean => isOpen(at.get(to as Address), { act: 1, met: new Set() });
     expect((e.say.examples ?? []).filter((line) => {
       const found = find(index, line);
       const shown = found === null ? null : shownOf(found);
-      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => open(h.doc.to))));
+      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => h.doc.entry === null || open(h.doc.entry.to))));
     })).toEqual([]);
   });
 

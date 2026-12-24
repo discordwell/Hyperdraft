@@ -206,7 +206,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
   the arrow points up at them.
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
-  it starts and which places take the card, and draws itself as the pointer moves.
+  it starts and which places take the card, and draws itself as the pointer moves. A card that a click picks up and the mouse
+  takes along has it from `carry({ aims: true, ... })`. Where the open table sends a card on to its one foe, `sent` says where
+  on that foe the arrow's point stands.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
@@ -226,7 +228,8 @@ card's left edge and width in px of the row, and cards may be of many widths.
   the pointer still under it.
 - `use-row.ts`: `useRow(uids, spots, keeps)` keeps a row so in React. Say `reads(uid, x)` when the mouse has really moved on a
   card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Where a face still glides to its place, `whose(uid, x)` says
-  whose place the move came to. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
+  whose place the move came to. Ask it again at the press, which can come before the page is drawn anew, and where it names
+  another card give `startDrag` that one with `pressFor(e)`. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
   hand and is less than half as high as a card is in no line of it. `gives: 1` is for cards that cannot be covered: as others
   come they are laid anew at once, and the row moves under the pointer so that it stays on the same card.
 - `raise.ts`: `raise(spots, at, size, room)` is a raised card's rectangle with the others' ways aside, `answering` what answers
@@ -301,8 +304,13 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
   pictures' names begin (`src/art/sent.ts`). `node gfx/drawn.ts --game <id>` measures what is drawn.
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
+  Absent: the introduction, the cards he carries or begins with, then the wiki's cards, trophies and foes. In a fight, what
+  the fight is drawn with comes before the stories of the stops after it.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
-- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`.
+- What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
+  has its canvas behind the title's own pictures.
+- The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
+  is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
 - `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
   `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
