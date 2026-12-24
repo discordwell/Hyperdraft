@@ -42,7 +42,7 @@ export function sharpened(all: readonly Painting[]): Promise<unknown> | null { c
 /** These are to be seen now, in the order in which they are to grow sharp, all of a group at once: what is not here yet stands there softly. */
 export function soften(groups: readonly (readonly string[])[]): void {
   const late = groups.map((all) => all.filter((src) => seen(src) === null)).filter((all) => all.length > 0);
-  for (const src of late.flat()) { soft.set(src, new Set()); void smallComes(src).then((is) => { if (is === null) return; const im = seen(src)!; for (const f of wait.get(src) ?? []) f(im); wait.delete(src); }); }
+  for (const src of late.flat()) { soft.set(src, new Set()); void smallComes(src).then((is) => { const its = wait.get(src); /* its canvas is made for whoever wants it now; the rest when it is drawn */ if (is === null || its === undefined || its.size === 0) return; const im = seen(src)!; for (const f of its) f(im); wait.delete(src); }); }
   void (async () => { for (const all of late) { await Promise.allSettled(all.map((src) => fetched(src, 'now'))); sharpens(all.filter((src) => isHere(src) !== null)); for (const src of all) if (isHere(src) === null) onHere(src, () => sharpens([src])); } })();
 }
 /** What is here and is to grow sharp: all that has gathered does so together. */

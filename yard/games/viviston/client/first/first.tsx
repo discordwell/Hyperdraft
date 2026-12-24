@@ -74,7 +74,7 @@ export function First({ stand, other }: { readonly stand: Stand; readonly other:
 
 /** Her picture lies where she will, in the window's own pixels, on whatever page he has come to before she has. */
 export function pictureLies(place: { readonly x: number; readonly y: number }, long: number): void {
-  for (const el of document.querySelectorAll<HTMLElement>("#hf-under .hf-first")) for (const [side, px] of Object.entries(lay(el.dataset["of"] as Picture, place, long))) el.style.setProperty(side, `${px}px`);
+  for (const el of document.body.querySelectorAll<HTMLElement>("#hf-under .hf-first")) for (const [side, px] of Object.entries(lay(el.dataset["of"] as Picture, place, long))) el.style.setProperty(side, `${px}px`);
 }
 /** The sky comes up out of the dark once it can be drawn: only the first of the page does, for the others are fetched before they are wanted. */
 let first = true;

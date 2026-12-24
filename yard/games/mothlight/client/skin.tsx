@@ -10,6 +10,7 @@ import { INK } from "./skin/ink.ts";
 import gabriela from "./fonts/gabriela-latin-400.woff2";
 import cabin from "./fonts/cabin-latin-500.woff2";
 import cabinBold from "./fonts/cabin-latin-700.woff2";
+import { grows } from "./skin/grows.ts";
 
 const FACES = [
   { family: "Gabriela", url: gabriela, weight: "400" },
@@ -49,7 +50,7 @@ export const plain: Skin = {
       return loadFaces(fonts, ['400 20px "Gabriela"', '500 16px "Cabin"', '700 16px "Cabin"']);
     },
   },
-  sheet: BUTTON_CSS,
+  sheet: grows(BUTTON_CSS),
   game: { wall: INK.stone, floor: INK.slate, sky: INK.mist, block: INK.stone, deep: INK.depth, hollow: INK.night, lit: INK.dusk },
 };
 

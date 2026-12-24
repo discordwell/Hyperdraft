@@ -6,6 +6,7 @@
 // of them by the fight (spot-play.ts `hour`, `bell`).
 
 import * as T from 'three';
+import { FALLS_MS } from '../hour-at.ts';
 import { asked } from '../spot-play.ts';
 import { DIE } from './below/names.ts';
 import { glow } from './citykit.ts';
@@ -35,14 +36,26 @@ export const fetchClock = (): Promise<void> => fetchPainted(SHEET.url);
 
 /** How long the hand takes over an hour, and how far past it it goes before it stands, in hours. */
 const TICK = .26, PAST = .3;
+/** How far down it is on its way back to one (hour-at.ts), at a share of that: it lets go, falls, and swings once under one. */
+const FALLS = FALLS_MS/1000;
+const fallen = (u: number): number => u < .62 ? (u/.62)**2 : 1+.06*Math.sin((u-.62)/.38*Math.PI*2)*(1-u);
 /** The bell's own moment over its time, 0 to 1: the hammer goes back a little, comes down, and is on the bell at `ON` (beats.tsx has it heard then). */
 export const ON = .22;
 /** How far his arm is turned on its pin, in radians from how he is painted: at one, before twelve, and with the hammer on the bell. */
 const ARM = { one: 1.02, twelve: -.03, bell: 1.62 } as const;
-/** As he strikes he comes out of his niche: so much larger, and so far to the front of the step. */
-const OUT = { size: .24, x: -6, y: -16 } as const;
+/**
+ * As he strikes he comes out of his niche to the front of the step, bell and all, so that his hammer finds it: so much larger,
+ * from where he stands, and lit by it, since in there he is iron before iron and 60 px high on a desk (somebody new to the
+ * game, 2026-12-24: grey on grey).
+ */
+const OUT = { size: .8, foot: [34, 58] as XY, x: -20, y: -34, light: 1.5, /** Over his moment: the number is with her at 1, and only then does he go back in. */ back: [1, 1.7] as XY } as const;
 /** The hour a picture of it shows, with no fight to ask: the one its fight begins at, which its sign on the map says beside it. */
 const RESTS_AT = 1;
+
+/** Brings a pane's light up by `lit`, in the warm of the lamp behind it. */
+const warmed = (m: T.ShaderMaterial, lit: T.IUniform<number>): void => {
+  m.fragmentShader = `uniform float lit; ${m.fragmentShader.replace('c=l.rgb*light;', 'c=l.rgb*light*(1.+lit*vec3(1.,.72,.42));')}`; m.uniforms['lit'] = lit;
+};
 
 const smooth = (a: number, b: number, n: number): number => { const f = Math.min(1, Math.max(0, (n-a)/(b-a))); return f*f*(3-2*f); };
 
@@ -57,19 +70,24 @@ export function clockRig(tips: (u: number) => number) {
   hull.position.y = -.5; hull.scale.setScalar(1/TALL);
   let order = 2;
   /** A piece in the order they are laid on: all of it is in one plane, so each lies on the one before. */
-  const card = (p: T.Object3D, cut: Cut, w: number, h: number, x: number, y: number): void => {
+  const card = (p: T.Object3D, cut: Cut, w: number, h: number, x: number, y: number): T.ShaderMaterial => {
     const k = (n: number): string => (n/SHEET.side).toFixed(5);
-    pane(p, SHEET.url, w, h, [x, y, order], { value: 0 }, `p=p*vec2(${k(cut.w)},${k(cut.h)})+vec2(${k(cut.x)},${k(SHEET.side-cut.y-cut.h)});`).renderOrder = ++order;
+    const s = pane(p, SHEET.url, w, h, [x, y, order], { value: 0 }, `p=p*vec2(${k(cut.w)},${k(cut.h)})+vec2(${k(cut.x)},${k(SHEET.side-cut.y-cut.h)});`);
+    s.renderOrder = ++order; return s.material;
   };
 
   card(hull, CUT.tower, WIDE, TALL, 0, TALL/2);
   const lamp = glow(hull, 420, 420, [30, 250, 3], '1.,.55,.18', 's=.34*pow(max(0.,1.-length(q)),1.8);');
-  const bell = group(hull, HOOK[0], HOOK[1], 0);
-  { const [x, y, w, h] = CUT.bell.from; card(bell, CUT.bell, w, h, x+w/2-WIDE/2-HOOK[0], TALL-y-h/2-HOOK[1]); }
+  // What goes out from the bell as it is struck goes out behind him.
+  const waves = [0, .1, .2].map((after) => { const m = new T.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }), g = new T.Mesh(new T.RingGeometry(.9, 1, 48), m); g.position.set(HOOK[0], HOOK[1]-64, order+after); g.renderOrder = order; g.visible = false; hull.add(g); return { after, g, m }; });
+  // The bell and its striker come out together, from the foot of the niche.
+  const works = group(hull, OUT.foot[0], OUT.foot[1], 0), lit = { value: 0 };
+  const bell = group(works, HOOK[0]-OUT.foot[0], HOOK[1]-OUT.foot[1], 0);
+  { const [x, y, w, h] = CUT.bell.from; warmed(card(bell, CUT.bell, w, h, x+w/2-WIDE/2-HOOK[0], TALL-y-h/2-HOOK[1]), lit); }
 
   // ---- the iron man, and his arm with the hammer on its pin ----
-  const man = group(hull, MAN.at[0], MAN.at[1], 0), arm = group(man, (MAN.pin[0]-MAN.hem[0])*MAN.size, (MAN.hem[1]-MAN.pin[1])*MAN.size, 0);
-  const his = (p: T.Object3D, cut: typeof CUT.body | typeof CUT.arm, [ox, oy]: XY): void => { const [x, y, w, h] = cut.from; card(p, cut, w*MAN.size, h*MAN.size, (x+w/2-ox)*MAN.size, (oy-y-h/2)*MAN.size); };
+  const man = group(works, MAN.at[0]-OUT.foot[0], MAN.at[1]-OUT.foot[1], 0), arm = group(man, (MAN.pin[0]-MAN.hem[0])*MAN.size, (MAN.hem[1]-MAN.pin[1])*MAN.size, 0);
+  const his = (p: T.Object3D, cut: typeof CUT.body | typeof CUT.arm, [ox, oy]: XY): void => { const [x, y, w, h] = cut.from; warmed(card(p, cut, w*MAN.size, h*MAN.size, (x+w/2-ox)*MAN.size, (oy-y-h/2)*MAN.size), lit); };
   his(man, CUT.body, MAN.hem); his(arm, CUT.arm, MAN.pin);
 
   // ---- the hand, the plate over its tail, and the hour on it ----
@@ -88,14 +106,17 @@ export function clockRig(tips: (u: number) => number) {
   // Its light is on its own face and a little of the stone round it, so that it is the lightest thing there.
   const shines = glow(face, R*2.7, R*2.7, [0, 0, 2.5], '1.,.9,.7', 'float d=length(q); s=.1*(1.-smoothstep(.62,.8,d))+.1*pow(max(0.,1.-d),1.4);');
 
-  // ---- what goes out from the bell as it is struck ----
-  const waves = [0, .1, .2].map((after) => { const m = new T.MeshBasicMaterial({ color: 0xffd79a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }), g = new T.Mesh(new T.RingGeometry(.9, 1, 48), m); g.position.set(HOOK[0], HOOK[1]-64, order+after*10); g.renderOrder = order+1; g.visible = false; hull.add(g); return { after, g, m }; });
-
   // ---- how it moves ----
-  let at = RESTS_AT, from = RESTS_AT, to = RESTS_AT, since = 0, rung: object | null = null, rang = 0, gone = false;
-  /** Where the hand is, in hours since it began: it only ever goes on, so past twelve it comes to one by the top. */
+  let at = RESTS_AT, from = RESTS_AT, to = RESTS_AT, since = 0, rung: object | null = null, rang = 0, gone = false, fell: object | null = null, down = -9;
+  /** Where the hand is, in hours since it began: with a trick it goes on, past twelve to one by the top; a landing that shakes it loose has it drop back to one, the way it came. */
   const hands = (t: number): number => {
-    const a = asked.get('hour'), want = a !== undefined && 'at' in a ? Math.round(a.at*12) : RESTS_AT, now = ((Math.round(to)-1)%12+12)%12+1;
+    const a = asked.get('hour'), now = ((Math.round(to)-1)%12+12)%12+1, loose = asked.get('falls');
+    if (loose !== undefined && loose !== fell) {
+      fell = loose;
+      if (t > 0) { down = t; from = at; to = Math.round(to)-now+1; }
+    }
+    const want = a !== undefined && 'at' in a ? Math.round(a.at*12) : RESTS_AT;
+    if (t-down < FALLS) { at = from+(to-from)*fallen((t-down)/FALLS); return Math.max(1, Math.min(12, Math.round(at-to)+1)); }
     if (want !== now) { from = at; to = Math.round(to)+((want-now)%12+12)%12; since = t; }
     const u = t === 0 ? 1 : Math.min(1, Math.max(0, t-since)/TICK);
     at = from+(to-from)*smooth(0, .55, u)+(u < 1 ? PAST*Math.sin(Math.max(0, (u-.45)/.55)*Math.PI) : 0);
@@ -113,20 +134,22 @@ export function clockRig(tips: (u: number) => number) {
   const blowAt = (ring: number | null): number => ring === null || ring > 1 ? 0 : ring < ON*.6 ? -.16*smooth(0, ON*.6, ring) : ring < ON ? -.16+1.16*((ring-ON*.6)/(ON*.4))**2 : 1-smooth(ON+.06, .8, ring);
   const put = (t: number, kick: number, h: number, u: number, still?: number): void => {
     const n = still ?? hands(t), ring = u > 0 ? null : ringing(t);
-    const down = tips(u), lean = h*-.05+.012*kick;
-    hull.rotation.set(0, 0, lean*(1-Math.min(1, u*4))-down);
-    hull.position.y = -.5+lifts(down)/TALL; hull.position.x = -.34*Math.sin(down);
+    // The landing that shakes the hand loose shakes all of it.
+    const over = tips(u), since = t-down, lean = h*-.05+.012*kick+(since < .8 ? .022*Math.exp(-since*5)*Math.sin(since*38) : 0);
+    hull.rotation.set(0, 0, lean*(1-Math.min(1, u*4))-over);
+    hull.position.y = -.5+lifts(over)/TALL; hull.position.x = -.34*Math.sin(over);
     // As it goes its hand runs away with it, and its light is out once it is down.
     const runs = u === 0 ? 0 : u*u*34;
     hand.rotation.z = -((still ?? at)+runs)/12*Math.PI*2; tell(u === 0 ? n : ((n-1+Math.floor(runs))%12)+1);
     dark.visible = u > .5; (dark.material as T.MeshBasicMaterial).opacity = Math.min(.86, Math.max(0, (u-.55)*3)); shines.on = 1-Math.min(1, Math.max(0, u-.4)*3);
     // The later the hour, the higher he has his hammer: at one it hangs by the bell, before twelve it is over his hat.
-    const raised = ARM.one+(ARM.twelve-ARM.one)*(n-1)/11, blow = blowAt(ring), out = ring === null || ring > 1 ? 0 : smooth(0, ON*.6, ring)*(1-smooth(.5, 1, ring));
+    const round = (((still ?? at)-1)%12+12)%12, late = round > 11 ? 11*(12-round) : round;
+    const raised = ARM.one+(ARM.twelve-ARM.one)*late/11, blow = blowAt(ring), out = ring === null ? 0 : smooth(0, ON*.6, ring)*(1-smooth(...OUT.back, ring));
     arm.rotation.z = blow < 0 ? raised+blow : raised+(ARM.bell-raised)*blow+.012*Math.sin(t*1.3)*(1-blow);
-    man.scale.setScalar(1+OUT.size*out); man.position.set(MAN.at[0]+OUT.x*out, MAN.at[1]+OUT.y*out, 0);
+    works.scale.set(1+OUT.size*out, 1+OUT.size*out, 1); works.position.set(OUT.foot[0]+OUT.x*out, OUT.foot[1]+OUT.y*out, 0); lit.value = OUT.light*out;
     bell.rotation.z = ring === null || ring < ON ? 0 : -.42*Math.exp(-(ring-ON)*2.3)*Math.cos((ring-ON)*15);
     lamp.on = .5+.08*Math.sin(t*7.3)+(ring === null || ring < ON ? 0 : 1.8*Math.exp(-(ring-ON)*5));
-    for (const { after, g, m } of waves) { const f = ring === null ? -1 : (ring-ON-after)/.62; g.visible = f > 0 && f < 1; if (!g.visible) continue; g.scale.setScalar(85+1160*f); m.opacity = .85*(1-f)**1.4; }
+    for (const { after, g, m } of waves) { const f = ring === null ? -1 : (ring-ON-after)/.62; g.visible = f > 0 && f < 1; if (!g.visible) continue; g.scale.setScalar(85+1160*f); g.position.x = works.position.x+(HOOK[0]-OUT.foot[0])*works.scale.x; g.position.y = works.position.y+(HOOK[1]-64-OUT.foot[1])*works.scale.y; m.opacity = .85*(1-f)**1.4; }
   };
   // A picture of it is cut out, so nothing shines past its stones.
   const pose = (move: Move, t: number, _a = 0, h = +(move === 'hit')): void => { shines.mesh.visible = lamp.mesh.visible = false; put(t, 0, h, +(move === 'defeat'), move === 'attack' ? 11 : RESTS_AT); };

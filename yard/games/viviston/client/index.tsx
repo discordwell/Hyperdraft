@@ -5,51 +5,32 @@ import type { Fights, Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
 import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
+import { ahead } from "../../../packages/shell/src/art/ahead.ts";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
 import { FourSigns, openedBy } from "./corner.tsx";
-import { CSS } from "./css.ts";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { speaksOf } from "./face.ts";
 import { Handbook } from "./handbook/over.tsx";
-import { HOLD_CSS } from "./hold-css.ts";
 import { afterHer } from "./her-layer.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
-import { MOVE_CSS } from "./move/css.ts";
 import { softly, useFinished } from "./move/leave.ts";
 import { cameBy, sails, turns } from "./move/pace.ts";
-import { DOCK_CSS } from "./dock-css.ts";
-import { SHORT_CSS } from "./short.tsx";
-import { ENDING_CSS } from "./ending-css.ts";
-import { LOOK_ARM_CSS } from "../look/new-arm-css.ts";
 import { FIRST_CHART } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
-import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
-import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
-import { LOOK_LIST_CSS } from "../look/list-css.ts";
-import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
-import { LOOK_FIELD_CSS } from "../look/field-css.ts";
 import { url } from "../look/art.ts";
-import { LOOK_PICKED_CSS } from "../look/picked-css.ts";
 import { staysFor } from "./sound/heard.ts";
-import { LOOK_CITY_CSS } from "../look/city/css.ts";
-import { LOOK_SEAM_CSS } from "../look/seam-css.ts";
-import { LOOK_DRAWER_CSS } from "../look/drawer-css.ts";
-import { LOOK_ENDING_CSS } from "../look/ending-css.ts";
-import { LOOK_TITLE_CSS } from "../look/title-css.ts";
-import { FOUND_CSS } from "./found-css.ts";
 import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import SHEETS from "./small.ts?sheets";
 import { SOUND, begin } from "./sound/index.ts";
 import { dims, sound } from "./sound/mouth.ts";
-import { BAR_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
 import { hear, lies as learns } from "./lesson/when.ts";
@@ -57,10 +38,9 @@ import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
 import { settled } from "./settled.ts";
 import { stoodOf } from "./way-words.ts";
-import { STOP_GLYPHS, WAY_CSS, WAY_SIZE } from "./way.ts";
+import { putOn } from "./sheets.ts";
+import { STOP_GLYPHS, WAY_SIZE } from "./way.ts";
 import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
-import { HELD_CSS } from "../look/hold-css.ts";
-import { LIT_CSS } from "../look/lit.tsx";
 
 const fitted = (Of: View<Shape>): View<Shape> => (props) => {
   const box = laidIn(props.box);
@@ -72,16 +52,15 @@ function spare(work: Iterator<unknown>): void {
   const go = (): void => { if (awaited().length > 0 || "waits" in document.documentElement.dataset) setTimeout(() => idle(go), 400); else if (work.next().done !== true) idle(go); };
   idle(go);
 }
-/** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
+/** The game's own style sheets, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
-  if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS + LIT_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS + WAY_CSS }));
+  if (!putOn()) return;
   softly();
   answers(sound);
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
-  // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest() ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);

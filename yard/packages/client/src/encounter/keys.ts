@@ -1,7 +1,8 @@
 // The encounter's keys (SPEC §6.12): number keys select hand cards (1 to 9,
 // then 0), Left and Right move the selection along the hand, P or Enter plays
-// or aims, S stages or returns, O toggles TAKE SYMBOLS FIRST, E ends the turn,
-// Z undoes. While aiming, a number or Left and Right pick the enemy and Enter
+// or aims, S stages or returns, O marks one step after another to go first, and
+// with a card raised points it at one after another that takes it, where S puts
+// it, E ends the turn, Z undoes. While aiming, a number or Left and Right pick the enemy and Enter
 // confirms. During a scry (ScryPanel.tsx), a number picks the card drawn at
 // that place (past the 10th, two digits typed together: 1 then 2 is the 12th),
 // Left and Right move the picked card (with none picked, they pick the first or
@@ -10,14 +11,26 @@
 // it brings back the card put there last), Enter presses DONE. During a hand
 // choice, a number chooses that card and Enter presses DONE.
 
-import type { CardUid } from "@yard/core";
+import type { CardUid, StepKey } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
+import { dragOf } from "./drag.ts";
 import { pressEndTurn } from "./endturn.ts";
-import { nowKey } from "./places.ts";
+import { currentModel } from "./model.ts";
+import { nowKey, placesOf } from "./places.ts";
 import { answerKey, arrangerOf, discard, pick, restore, shift, typedNumber } from "./scry.ts";
 import { playControl } from "./targeting.ts";
 import { cannotPlay } from "./why.ts";
+
+/** Points a raised card at the next step that takes it, and after the last at none. */
+function pointOn(store: Store, uid: CardUid): void {
+  const m = currentModel(store);
+  if (m === null) return;
+  const steps = [...placesOf(store, m, uid).values()].flatMap((x) => (x.goes.step === undefined ? [] : [x.goes]));
+  const at = steps.findIndex((x) => x.step === dragOf(store).getOver()?.step);
+  const next = steps[at + 1];
+  dragOf(store).points(next === undefined ? null : { uid, ...next });
+}
 
 /** Handles a key on the encounter screen; true when it was used. */
 export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
@@ -160,11 +173,12 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
   }
   if ((k === "s" || k === "S") && snap.selected !== null) {
     if (staged.has(snap.selected)) store.unstage(snap.selected);
-    else store.stage(snap.selected);
+    else store.stage(snap.selected, (dragOf(store).getOver()?.step as StepKey | undefined) ?? null);
     return true;
   }
   if (k === "o" || k === "O") {
-    store.toggleOptionalFirst();
+    if (snap.selected !== null) pointOn(store, snap.selected);
+    else store.markNext();
     return true;
   }
   if (k === "e" || k === "E") {

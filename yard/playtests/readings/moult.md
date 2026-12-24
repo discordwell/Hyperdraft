@@ -1,10 +1,10 @@
-# Moult: the Death-watch hears a moult, and the Shoehorn moults twice (live since 16:18, f2b15f751d), read by 16:22 UTC on 24 December 2026
+# Moult: whole runs on Hard (8af1c3afe, the rules live now; the beginner on ea4fbd31a8, which comes next), read by 19:53 UTC on 24 December 2026
 
-- **A strong human wins on Hard by thinking each turn through.** All five starts were won by hand, with 23 to 66 health left, as the five before them were. The game's own player, which looks less far, hardly ever wins there.
-- **Act 2 asks least of a strong hand.** Eleven of its fifteen hard fights cost nothing by hand and lasted three turns. Act 3 takes the most.
-- **The Death-watch asks a little more now.** A moult brings the ceiling nearer, as a card does. It costs the game's own player 13 health where it cost 10, and more than half of the decks still get by for nothing.
-- **The Shoehorn is no trick.** Each moult more in a turn costs 2 health, and whoever pays that again and again to end a fight at once pays more than the fight would have cost.
-- **Loy takes something from everybody, mostly by his first hits.** Your own Shell stops them, and Shut Him In It holds them as well.
-- **The Queue falls to whoever kills the smallest first,** and the Petitioner makes turn 2 of the Battery the last safe turn to moult.
-- **What to change first:** the hard fights of Act 2, which still ask too little of a strong hand.
-- How: five readers, each playing one run card by card on 9bde53f98; the Queue and the Battery by hand on 981b2171f1. The Death-watch and the Shoehorn by the game's own player on the live build and the one before, before the same 28 decks. Nobody has played the live build by hand. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- **A strong human should win two runs in three on Hard.** Our strongest test player won 26 of 40. Before the last fight most of its fights cost nothing, and ten of its fourteen lost runs ended in Act 3.
+- **The deck decides it.** The same player with cards and relics chosen by the game's own player won 10 of 40. An ordinary fight of Act 3 then takes 8 health instead of 1.
+- **The cards that win take a whole attack away or turn it on another foe:** Here It Comes, Hold Him in Front, Through His Legs. Leave the Claw In It was taken every time. The Old Claw Will Do, Drag One Over, Straight Off the Stool and Push It Over make a deck worse.
+- **Act 2's hard fights ask for a good deck.** With one the Death-watch takes 3 health and The Queue 2. With a middling one they take 24 and 18 and end one try in five. Thumb-splitter asks little of either.
+- **Loy in four shells is the hardest end.** He takes about 42 health, over eighteen turns, and ended six tries in eighteen.
+- **Somebody new does not get through Act 1 yet.** The first two fights are fair now, 16 and 17 health. The third takes 25 and ends more than one run in three.
+- **What to change first:** the ordinary fights of Act 3. Three of them give a good deck health back.
+- How: forty runs by the strongest player, the same forty starts with the game's own choices between fights, and 72 by a player that looks at one card at a time. The players see only what a player sees. The King's Tongue is left out: our players do not yet get the orders the page shows.

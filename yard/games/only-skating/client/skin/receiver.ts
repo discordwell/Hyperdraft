@@ -66,7 +66,7 @@ export function receiver(key:string) {
   root.name=key;
   base.scale.setScalar(1/138);
   const dark=darkGlass(1.24,true), body=group(base), coat=group(body);
-  dress(coat,'velvet',P.velvet,'receiver');
+  dress(coat,'velvet',P.velvet);
   coat.traverse(o=>{ if(o instanceof T.Mesh) o.material=dark; });
   coat.scale.set(1.04,1.21,1.03);
   const tails=group(body);

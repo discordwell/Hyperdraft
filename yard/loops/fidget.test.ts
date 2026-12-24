@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Thing } from "./fidget.ts";
-import { Fidgets, chanceOf, standsOtherwise } from "./fidget.ts";
+import { Fidgets, chanceOf, moreIn, standsOtherwise } from "./fidget.ts";
 
 const thing = (id: string, more: Partial<Thing> = {}): Thing => ({ id, x: 10, y: 10, w: 40, h: 20, says: id, is: "", ...more });
 
@@ -38,5 +38,9 @@ describe("a player who fidgets", () => {
     expect(said.join("\n")).toMatch(/control=deck is picked and was plain/);
     expect(said.join("\n")).toMatch(/stop=6c stands at 60,10/);
     expect(said.join("\n")).toMatch(/value-of=gold says "9" for "12"/);
+  });
+
+  it("counts what a page says as often as it says it", () => {
+    expect(moreIn(["12", "+7", "+7", "RIDE ON"], ["RIDE ON", "+7", "12"])).toEqual(["+7"]);
   });
 });

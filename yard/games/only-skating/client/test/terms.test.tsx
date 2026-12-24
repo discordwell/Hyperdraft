@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import { modulesOf, rulesOf, setPath, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { modulesOf, observe, rulesOf, setPath, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { termsShapeFaults } from "../../../../packages/wiki/src/load-terms.ts";
 import type { GameTerms } from "../../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms, termIdOf } from "../../../../packages/wiki/src/registry.ts";
@@ -12,10 +12,12 @@ import { rolesOf } from "../../../../packages/wiki/src/roles.ts";
 import { figureMisses } from "../../../../packages/wiki/src/term-figures.ts";
 import { ruleWords } from "../../../../packages/wiki/src/rule-words.ts";
 import { game } from "../../content/index.ts";
+import { fight } from "../../content/keys.ts";
 import type { Feat } from "../../mechanics/feats.ts";
 import { featsOn } from "../../mechanics/feats.ts";
 import { cardFxOf, cardLineOf } from "../../mechanics/line/data.ts";
 import type { BarRead } from "../../mechanics/types.ts";
+import { fightOf } from "../../test/helpers/fight.ts";
 import { IDS, featShapes, reading, terms, termsFor } from "../../wiki/terms.ts";
 import { registryOf, termsOf, words } from "../index.tsx";
 import { KINDS, TERM, kindGlyph } from "../shape.tsx";
@@ -83,12 +85,24 @@ describe("the terms", () => {
     for (const k of KINDS) expect(byId(terms, IDS.kind[k]).glyph, k).toBe(kindGlyph(k));
     // 2026-12-19, the owner (LN604, LN607, LN609, LN610): spin the damage, grind the Block, Hands the Grip that keeps her
     // on the board, flip the decay it saves.
-    expect(byId(terms, IDS.kind.spin).short).toMatch(/^Spin is the best kind for big damage/);
+    expect(byId(terms, IDS.kind.spin).short).toMatch(/^Spin is for big damage/);
     expect(byId(terms, IDS.kind.grind).short).toMatch(/^Grind is for Block/);
-    expect(byId(terms, IDS.kind.hands).short).toMatch(/^Hand tricks keep you on the board.*Grip/);
+    expect(byId(terms, IDS.kind.hands).short).toMatch(/Grip saves you from a wipe-out/);
     expect(byId(terms, IDS.kind.flip).short).toMatch(/^Flip protects your line.*decays/);
     // Each popout is a line or two (the registry's popout).
     for (const t of terms.terms) expect(t.short.split(/(?<=[.!?])\s+/).length, `${t.name}: ${t.short}`).toBeLessThanOrEqual(2);
+  });
+
+  // Regression (2026-12-24): the slip for a word on a card was 143 px high and lay over the names of the cards at both its sides.
+  // Two lines of it end above them, and a third is as much as one may have; a line holds 33 letters or so (skin.tsx `slip`).
+  it("say what a word on a card is in two short sentences", () => {
+    const deck = Object.keys(game.content.cards), s = fightOf(game, fight("a1-first-boots"), deck, { act: 1 });
+    const said = new Set(observe(game, s).run.deck.flatMap((c) => findTerms(compileTerms(terms), c.text).map((x) => x.term.id)));
+    const words = terms.terms.filter((t) => said.has(t.id) && !Object.values(IDS.god).includes(t.id as never));
+    expect(words.length).toBeGreaterThan(15);
+    expect(words.filter((t) => t.short.length > 78).map((t) => `${t.name}: ${t.short}`)).toEqual([]);
+    // Those on a starting hand have two lines at most.
+    expect(words.filter((t) => [...Object.values(IDS.kind), "block", "grip"].includes(t.id) && t.short.length > 66).map((t) => t.name)).toEqual([]);
   });
 
   it("say of grind what its cards do: most grind tricks gain Block", () => {
@@ -109,7 +123,7 @@ describe("the terms", () => {
   });
 
   it("read their figures from the pack's tuning, so a tuned number never leaves a popout behind", () => {
-    expect(byId(terms, IDS.kind.spin).short).toContain("Four spins is a 720, ×4.");
+    expect(byId(terms, IDS.kind.spin).short).toBe("Spin is for big damage. Each one multiplies your landing.");
     expect(byId(terms, "closing-in").short).toContain("2 at first, doubling each turn");
     expect(byId(terms, "wipe-out").short).toContain("4 more health, and one energy less");
     expect(byId(terms, "blessing").short).toContain("2 an act and 8 a run");

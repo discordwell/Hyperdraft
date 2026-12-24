@@ -9,6 +9,7 @@ import { AGAIN_MS } from "./again.ts";
 import { LOOK_MS, QUIET_LOOKS, awaited, hasCome, hasLanded } from "./coming.ts";
 import { filesOf } from "./resolve.ts";
 import { chassisOf } from "../ui/sort.ts";
+import { seenIn } from "../session/seen.ts";
 
 /** One picture on its way: whether it came, and a way to let it go. */
 export type Fetching = { readonly done: Promise<boolean>; cancel(): void };
@@ -209,7 +210,7 @@ const starts = new WeakMap<object, readonly string[]>();
 function startsWith<G extends GameShape>(game: GameClient<G>): readonly string[] {
   const { engine } = game, had = starts.get(engine);
   if (had !== undefined) return had;
-  const deck = deckIn(game, engine.observe(engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)));
+  const deck = deckIn(game, seenIn(engine, engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)));
   starts.set(engine, deck);
   return deck;
 }

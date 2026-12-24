@@ -1,14 +1,16 @@
-// A card in the desk's hand. It is read without being pointed at, so its words are as large as their room holds, and that
-// is the same on every card of the hand: its name, its cost and its points stand at one height along the row whatever else
-// it says (stickers.ts `oneLine`). Its picture has what is over them.
+// A card in the desk's hand. It is read without being pointed at, so its words are as large as the most room they may have
+// holds, and that is the same on every card of the hand. Its picture has all that its own words then leave: by whole lines
+// of them, so that the names of a hand stand at as few heights as what its cards say (stickers.ts `ownWords`).
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { scuffed } from "./scuffed.tsx";
 import type { OneLine } from "./stickers.ts";
-import { askew, lineFor, oneLine, tallBy } from "./stickers.ts";
+import { placeSigns } from "./signs.tsx";
+import { askew, lineFor, ownWords, tallBy } from "./stickers.ts";
 import { HAND_TALLEST, SLOT_MOST } from "./table.tsx";
 
 /** How much larger than the shell's face lays them out her words are drawn (stickers.ts `--words-grow`): its largest, 16 px, is 20 here. */
@@ -19,7 +21,13 @@ const READ = 16;
 export const handLine = (w: number): OneLine => lineFor(w, 14.5 - (1.5 * (SLOT_MOST.w - Math.min(w, SLOT_MOST.w))) / 66);
 /** How far a sticker's face stands inside its edge, over its picture and under its words together, as a share of its width (stickers.ts `FACE`). */
 export const EDGES = 0.04;
-/** How high the picture of a card of that cost is over its name. */
+/** A line of words at their largest, and what is kept round all of them, in px. */
+const LINE = 16 * GROWN * 1.22, ROUND = 6;
+/** The fewest lines a card that says anything has room for: one line and two are drawn with their names at one height (the owner's sheet, 2026-12-24). */
+const FEWEST = 2;
+/** The room words `tall` px high take of the `most` there is: so many whole lines of it. A line with a sign in it is a little higher than one without, and is one line. */
+export const wordsRoom = (tall: number, most: number): number => Math.min(most, Math.round(ROUND + LINE * Math.max(FEWEST, Math.ceil(tall / LINE - 0.15))));
+/** How high the picture of a card of that cost is over its name at the least, on one with the longest words there are. */
 export const pictureOf = (w: number, h: number, cost: CardProps["face"]["cost"]): number => standsAt(h, cost) - EDGES * w - handLine(w).strip - handLine(w).words;
 /** A card leans in the hand by this share of what a sticker leans elsewhere: its two ends stay within a pixel of the row's line. */
 const LEANS = 0.4;
@@ -43,12 +51,18 @@ export function HandFace({ upright, counts, ...given }: CardProps & { readonly u
   // Its button lays it out in a column, which would make one taller than its place as low as that (2026-12-23: every card
   // of cost 2 or more hung a finger's width over the others' foot).
   const lies = { flex: "none", top: cardTop(given.h, given.face.cost, upright), "--askew": upright === true ? "0deg" : `${askew(given.face.uid) * LEANS}deg` } as CSSProperties;
-  const box = useRef<HTMLDivElement>(null);
-  // The card fits its words as it is laid out; this comes after each of its steps.
+  const box = useRef<HTMLDivElement>(null), line = handLine(props.w);
+  useFontsIn();
+  // The card fits its words as it is laid out, in all the room they may have; this comes after each of its steps.
   useLayoutEffect(() => {
     queueMicrotask(() => {
-      const words = box.current?.querySelector<HTMLElement>(".card-text");
-      if (words != null) box.current!.toggleAttribute("data-small-words", Number.parseFloat(words.style.fontSize) * GROWN < READ);
+      const el = box.current, words = el?.querySelector<HTMLElement>(".card-text");
+      if (el == null || words == null) return;
+      el.toggleAttribute("data-small-words", Number.parseFloat(words.style.fontSize) * GROWN < READ);
+      const tall = (words.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+      if (tall > 0) el.style.setProperty("--own", `${wordsRoom(tall, line.words)}px`);
+      const card = words.closest<HTMLElement>(".card");
+      if (card !== null) placeSigns(card);
     });
   });
   // A title is set tight here, a long single word tighter: a word too wide for its line is broken at a syllable
@@ -56,7 +70,7 @@ export function HandFace({ upright, counts, ...given }: CardProps & { readonly u
   const scuffs = scuffed(counts, props.face.uid);
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
-    <div ref={box} {...scuffs} {...oneLine(handLine(props.w), { display: "contents", ...scuffs.style, "--track-display": track, "--words-grow": GROWN } as CSSProperties)}>
+    <div ref={box} {...scuffs} {...ownWords(line, { display: "contents", ...scuffs.style, "--track-display": track, "--words-grow": GROWN } as CSSProperties)}>
       <Card {...props} style={{ ...lies, ...props.style }} />
     </div>
   );
