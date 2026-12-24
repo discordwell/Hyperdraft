@@ -80,7 +80,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   maren: () => ({ glyph: "pushed", title: "Pushes" }),
   ringstone: (f, at) => (f.front && at.ring > 1 ? { glyph: "turned", title: "The ring turns" } : null),
   serpent: (f, at) => (f.n === undefined ? null : ((n) => ({ glyph: "coil" as const, n, title: `One card, ${n} at most` }))(toCoilsEnd(at.hp, f.n))),
-  shell: () => ({ glyph: "gets-in", n: 1, title: "One card gets in" }),
+  shell: (f) => (f.closed === true ? { glyph: "gets-in", n: 0, title: "No card gets in this turn" } : { glyph: "gets-in", n: 1, title: "One card gets in" }),
   // As asked, 2026-12-24, after a stranger who read "0/3" and "split it" as two foes to come: what 3/3 is, in a picture.
   stone: (f) => ({ glyph: "halves", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: "Cards stick in it" }),
   stowe: () => ({ glyph: "claim", title: "Takes a card" }),

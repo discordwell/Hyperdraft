@@ -7,7 +7,7 @@ import type { CourseView } from "./shape.tsx";
 import { POINTS } from "./skin/geode.ts";
 import { HOD_FULL } from "./skin/men.ts";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "n" | "holds" | "asleep" | "gas">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "from" | "under" | "closed" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** The foe a light of hers, or his own shield, is on its way to now. */ readonly carries?: number | undefined; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** It sits on another foe's back as the page stands. */ readonly rides?: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** On how many blocks a stone lies as the turn starts. */ readonly stones: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -48,7 +48,7 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
     case "shell": {
       const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
-      const shut = broke + said(told.done, "stops") > 0;
+      const shut = f.closed === true || broke + said(told.done, "stops") > 0;
       return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
     }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;

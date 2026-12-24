@@ -23,6 +23,7 @@ import { badger } from "./badger.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
+import { coiled } from "./coiled.ts";
 import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
 import { delver, kingsDelver } from "./delver.ts";
@@ -99,6 +100,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  coiled,
   flood,
   rider,
   veined,

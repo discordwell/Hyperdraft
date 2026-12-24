@@ -143,7 +143,8 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // Together: the shell-beast alone (the probe pack's fight 9).
   // 2026-12-22 (the first turn): it uncoils on turn one, a small bite that raises it, and Snaps from turn two, here and in
   // the fight below. Its Snap at once was 33 on Hard with nothing laid.
-  { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, sends: "eel" },
+  // On Hard it is shut to every card every other turn (2026-12-24; mechanics/course/foes/coiled.ts).
+  { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, asks: { shell: "coiled" }, sends: "eel" },
   // In order: the shell-beast, then an eel (the probe pack's fight 12, where they came together until 2026-12-22). The
   // eel waits for turn three at most: with the shell felled first every time the room cost 3 health on Hard, and 22 with
   // the eel there from turn two. On Hard it is there on turn two and does nothing (2026-12-24).

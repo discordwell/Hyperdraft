@@ -40,6 +40,14 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect(turn([{ stands: "lode" }, { stands: "lode" }], [SHELL], lode)).toMatchObject({ hits: [[0, 9], [0, 9]], stops: [] });
   });
 
+  it("alone in its room on Hard lets nothing in on the turns of its Spines, and every card or thing it stops breaks a ring; elsewhere, on its Snap and on Regular the first card gets in", () => {
+    const at = (move: string, room: string, hard = true) => {
+      const t = turn(["pick", { stands: "lode" }, "chisel"], [{ key: "shell", move }], { room, hard, before: (_es, c) => void (c.built.forEach((b) => void (b.n = 2)), (Object.values(c.foes ?? {})[0]!.n = 4)) });
+      return [t.hits.length, t.stops.length + t.said.filter((x) => x.includes("a ring of its shell breaks")).length];
+    };
+    expect([at("Spines", "delve_fight_9"), at("Snap", "delve_fight_9"), at("Spines", "delve_fight_12"), at("Spines", "delve_fight_9", false)]).toEqual([[0, 3], [1, 2], [1, 2], [1, 2]]);
+  });
+
   it("asks nothing for another foe in the line", () => {
     expect(turn(["sledge", "chisel"], [SHELL, { key: "watch" }]).hits.map(([i]) => i)).toEqual([0, 1, 1]);
   });
@@ -68,8 +76,8 @@ describe("the Coiled Shell-Beast's shell", () => {
     // Both Bounce Backs hit back, and Get Behind the Wall strikes as her turn starts.
     const two = turn([{ stands: "buttress" }, { stands: "buttress" }, wall, "getbehind"]);
     expect([two.hits.length, two.stops]).toEqual([3, []]);
-    // Her next Work: the same card gets in again.
-    const first = turn(["pick", "chisel"]);
+    // Her next Work: the same card gets in again. On Regular, for on Hard it is shut that whole turn.
+    const first = turn(["pick", "chisel"], [SHELL], { hard: false });
     const again = edit(first.next, (es) => void (es.enc.piles.hand = [first.f.uids[1]!, first.f.uids[0]!].map((uid) => ({ uid, paired: false }))), game);
     expect(press({ ...first.f, s: again }, `${first.f.uids[1]}@0,${first.f.uids[0]}@1`).hits.map(([, n]) => n)).toEqual([5]);
   });
