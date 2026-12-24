@@ -386,6 +386,8 @@ const NO_CUT: readonly Kind[] = [];
 
 /** How large a beaten boss lies beside its name. */
 const FELLED = { desk: 240, phone: 84 } as const;
+/** How long one lies, as a share of that, where he is taller than most stand: the tower lay over the first letter of its name. */
+const LIES: Readonly<Record<string, number>> = { town_clock: 0.92 };
 
 /**
  * A beaten boss, tipped over. A picture, never a control. It is the figure's standing pose, which the fight has already
@@ -394,7 +396,7 @@ const FELLED = { desk: 240, phone: 84 } as const;
 function Felled(props: { readonly enemy: string; readonly px: number }) {
   const { px } = props;
   return (
-    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
+    <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * (LIES[props.enemy] ?? 0.62), height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
         <Art artKey={`char/${props.enemy}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
       </span>

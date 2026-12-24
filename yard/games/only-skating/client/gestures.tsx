@@ -10,8 +10,8 @@
 //                                                                                    foe, a drag onto the stage too)
 //   endTurn:land:<uid>           a drag of the line onto the foe                     line.tsx `Line` (a click on the
 //                                                                                    foe's landing mark, too)
-//   endTurn:ride                 a click on the kicktail sticker                     line.tsx `Sticker` (the E key too)
-//   endTurn:skate:<uid>          a click on Skate with her                           line.tsx `SkateMark`
+//   endTurn:ride                 a click on her board's tail                         tail.tsx `RideOn` (the E key too)
+//   endTurn:skate:<uid>          a click on Skate with her                           land.tsx `SkateMark`
 //   mech:line:feed:<uid>         a click on the hand card, then on the Wood         chipper.tsx `Chipper` (a drag onto
 //                                Chipper                                             it too)
 //   removeCard:<uid>             a click on the cart's tile, on the card in the      shop.tsx, the shell's TakeOut
