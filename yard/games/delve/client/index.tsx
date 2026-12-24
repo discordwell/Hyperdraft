@@ -33,7 +33,7 @@ import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
 import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
-import { goesOn, runSaid, views } from "./views.tsx";
+import { goesOn, runSaid, stood, views } from "./views.tsx";
 import { HARD_SAYS } from "../content/second.ts";
 import { hardLine } from "./hard.ts";
 import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -172,6 +172,7 @@ export default defineGame<Shape>({
   turn,
   runSaid,
   goesOn,
+  stood,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent, early: true },
 });
