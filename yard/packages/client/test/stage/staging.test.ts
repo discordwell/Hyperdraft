@@ -17,7 +17,7 @@ import { firstTurnSession, firstTurnState, referenceSession } from "../../src/sh
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
-import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
+import { CHIP_H, STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import { frameAt, phoneFrame, render, tagsWith } from "../encounter/helpers.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -203,11 +203,11 @@ describe("the stage's staging", () => {
 
   // The Last Rally on Hard, 2026-12-24: with a fourth fighter in the hall the tell of three faces and "≤3" was placed as if it
   // had two, in the strip beside the last man, and its count ran off the picture; on a phone it lay half under his health.
-  it("tells three who come in, and the most of them, inside the picture beside a fourth fighter, and clear of his health on a phone", () => {
+  it("has room for a tell of three and the most of them inside the picture beside a fourth fighter, and on a phone clear of his health and of the file", () => {
     const m = mount({ prune: false });
-    m.store.load(firstTurnSession(noir, "union_hall_the_last_rally", { hard: true, day: 11, flags: ["strike_broken", "special_police"] }));
+    m.store.load(firstTurnSession(noir, "union_hall_the_last_rally", { hard: true, day: 11, flags: ["special_police"] }));
     m.settle();
-    for (let i = 0; i < 3 && (enc(m.store.getSnapshot().obs).scene.tell?.arrivals.length ?? 0) < 3; i++) {
+    for (let i = 0; i < 3 && (enc(m.store.getSnapshot().obs).enemies.length < 4 || enc(m.store.getSnapshot().obs).scene.tell === null); i++) {
       endTurnEmpty(m);
       m.settle();
       m.run(beat.walkMax + 400);
@@ -216,13 +216,14 @@ describe("the stage's staging", () => {
       const model = encounterModel(m.store.getSnapshot(), frame, m.store.game.content)!;
       const { layout: l } = model;
       const tell = model.enc.scene.tell!;
-      expect(tell.arrivals.length).toBe(3);
       expect(model.pv.enemies.length).toBe(4);
-      const [slot] = placeWays(model, [standSpec(model, model.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave), tell.at, 1, doorW(3, tell.upTo !== null))]);
+      const [slot] = placeWays(model, [standSpec(model, model.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave), tell.at, 1, doorW(3, true))]);
       // Drawn, the door with three faces and "≤3" is about 158 wide at u = 1; a row is made no smaller than 0.6 of itself.
       expect(slot!.w, "room for it at its smallest").toBeGreaterThanOrEqual(0.6 * 158 * l.u);
       expect(slot!.x + slot!.w).toBeLessThanOrEqual(l.backdrop.w);
-      if (l.health !== undefined) expect(slot!.x).toBeGreaterThanOrEqual(l.health.x + l.health.w);
+      if (l.health === undefined) continue;
+      expect(slot!.x).toBeGreaterThanOrEqual(l.health.x + l.health.w);
+      expect(slot!.foot - CHIP_H * l.u, "under the file's steps").toBeGreaterThanOrEqual(l.band.y + l.band.h);
     }
   });
 
@@ -378,8 +379,8 @@ describe("the stage's staging", () => {
     const kills = clearTags(session, plays("haymaker"), e.enemies);
     expect([...kills.keys()]).toEqual([e.enemies[0]!.uid]);
     const chip = aimChip(kills.get(e.enemies[0]!.uid)!);
-    // The door, the picker's face and the count that comes in: the play's own step, as the observation's ifCleared says.
-    expect([chip.sym, chip.n, chip.faces]).toEqual(["arrive", "1", ["ragpicker"]]);
+    // The door and the picker's face: the play's own step, as the observation's ifCleared says. One who comes in is his face without a number.
+    expect([chip.sym, chip.n, chip.faces]).toEqual(["arrive", null, ["ragpicker"]]);
     expect(chip.tip.title).toBe("Clears the room · 1 Ragpicker comes in");
     // A Jab leaves him standing: no tag.
     expect(clearTags(session, plays("jab"), e.enemies).size).toBe(0);

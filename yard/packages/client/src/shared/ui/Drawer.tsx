@@ -3,9 +3,10 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useRef } from "react";
-import { useStore } from "../app/context.tsx";
+import { useSnap, useStore } from "../app/context.tsx";
 import { useFrameNow } from "../layout/phone.ts";
 import { spare } from "../layout/screens.ts";
+import { signsOf } from "./Corner.tsx";
 
 /** Whether a drawer is open, or lies there a moment longer: under the one that comes over it, or on its way back. */
 export const DrawerIs = createContext<"open" | "under" | "going">("open");
@@ -48,12 +49,15 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
   const cards = props.cards === true && !phone;
   // Past 1440 a drawer takes most of what the page gained.
   const more = frame === null ? 0 : Math.min(160, spare(frame) * 0.7);
+  // On a desk the corner's signs lie over its head (Corner.tsx), at its right.
+  const n = signsOf(useSnap(), phone).length;
+  const signs = phone || n === 0 ? 12 : `calc(var(${n > 4 ? "--his-tabs" : "--his-signs"}) + 12px)`;
   // Its title and ✕ stay at its top while its body scrolls, and a press anywhere outside it closes it: the words build's
   // screen look (2026-12-09) found the log opened at its bottom with its only ✕ 3,584 px up its own scroll, over the
   // run bar's buttons and END TURN, and a mouse player shut in (only Esc got out).
   return (
     <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: cards ? OF_CARDS : props.cards === true ? OF_CARDS_PHONE : `calc(${props.wide === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingRight: signs, paddingBottom: 6, flex: "none" }}>
         <h2>{props.title}</h2>
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
           {props.behind}

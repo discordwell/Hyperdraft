@@ -137,7 +137,7 @@ async function bandMarkup(session: Session) {
   const markup = render(t.store, frameAt(1440, 900));
   const m = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), t.store.game.content);
   if (m === null) throw new Error("no encounter");
-  const band = renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(CaseBand, { m, preview: null })));
+  const band = renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(CaseBand, { m, preview: t.store.currentSession()!.plan([], false) })));
   return { markup, e: enc(t.store), band };
 }
 

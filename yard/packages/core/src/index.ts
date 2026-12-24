@@ -30,6 +30,7 @@ export * from "./wiki.ts";
 export * from "./engine/step.ts";
 export * from "./engine/clone.ts";
 export * from "./engine/log.ts";
+export * from "./engine/label.ts";
 export * from "./engine/lookup.ts";
 export * from "./engine/encounter.ts";
 export * from "./engine/answer.ts";

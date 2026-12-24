@@ -3,7 +3,7 @@
 // and then yours again, free. From the second turn on his own move plays the three that lie face up (core ops/playsYours.ts).
 
 import type { CardUid, EncSim, EnemyId } from "@yard/core";
-import { addBlock, defOf, emitMech, takeCard, turned } from "@yard/core";
+import { addBlock, cardSaid, emitMech, takeCard, turned } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -16,7 +16,7 @@ const coverOf = (es: EncSim, card: CardUid): number => turned(es, card, 0).reduc
 function first(es: EncSim): { readonly card: CardUid; readonly name: string; readonly block: number } | null {
   if (es.enc.turn !== 1 || himOf(es) === undefined) return null;
   const [best] = [...es.enc.piles.window, ...es.enc.piles.unseen].map((card) => ({ card, block: coverOf(es, card) })).sort((a, b) => b.block - a.block || a.card - b.card);
-  return best === undefined || best.block === 0 ? null : { ...best, name: defOf(es.game, es.run, best.card).name };
+  return best === undefined || best.block === 0 ? null : { ...best, name: cardSaid(es.game, es.run, best.card) };
 }
 
 export const goesFirstRule: RoomRule = {

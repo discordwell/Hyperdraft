@@ -193,6 +193,16 @@ export const HUB_CSS = `
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 8; }
+/* The map over another page (MapOver.tsx): the wall's sheet tacked over whatever he is at. */
+.map-sheet { position: absolute; z-index: var(--z-dialog); box-sizing: border-box; border: 6px solid var(--paper); background: var(--paper); box-shadow: 8px 10px 0 color-mix(in srgb, var(--ink) 60%, transparent); outline: none; }
+.map-sheet[data-drawer="open"] { animation: map-comes calc(160ms * var(--pace)) var(--ease-out); }
+.map-sheet[data-drawer="going"] { animation: map-goes calc(110ms * var(--pace)) var(--ease-in) forwards; pointer-events: none; }
+@keyframes map-comes { from { opacity: 0; translate: 0 -18px; } }
+@keyframes map-goes { to { opacity: 0; translate: 0 -18px; } }
+.map-sheet :is(.map-district, .building .sign, .d-name) { cursor: default; }
+.here { position: absolute; width: 54px; height: 54px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--mark); background: var(--paper); box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 40%, transparent), 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
+.here > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+[data-form="phone"] .here { width: 40px; height: 40px; }
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
 /* One page laid over another (Laid.tsx). */
 .laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }

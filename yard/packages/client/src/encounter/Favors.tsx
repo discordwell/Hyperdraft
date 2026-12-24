@@ -21,6 +21,7 @@ import { currentModel } from "./model.ts";
 import { RaisedFace } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
+import { cardName } from "../shared/ui/card/words.ts";
 
 export function Favors(props: { readonly m: EncounterModel }) {
   const { m } = props;
@@ -57,7 +58,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const drag = dragOf(store);
   const uid = face.uid as CardUid;
   const phone = m.layout.phone === true;
-  const tip = useTip({ page: "t:favor", title: face.name, line: favorLine(face.text, face.symbols) }, { acts: true });
+  const tip = useTip({ page: "t:favor", title: cardName(face), line: favorLine(face.text, face.symbols) }, { acts: true });
   const flying = drag.holds(uid);
   const style: CSSProperties = {
     zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
@@ -68,7 +69,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const held: Rect = { x: rect.x + rect.w / 2 - m.layout.card.w / 2, y: rect.y + rect.h / 2 - m.layout.card.h / 2, w: m.layout.card.w, h: m.layout.card.h };
   return (
     <button
-      type="button" {...tip} className="paper display" data-favor={face.card} data-card-uid={uid} data-select={uid} aria-pressed={props.raised} aria-label={`${face.name} owes you one. ${face.text}`} style={at(rect, style)}
+      type="button" {...tip} className="paper display" data-favor={face.card} data-card-uid={uid} data-select={uid} aria-pressed={props.raised} aria-label={`${cardName(face)} owes you one. ${face.text}`} style={at(rect, style)}
       onPointerDown={(e) => {
         tip.onPointerDown?.(e);
         if (m.enc.pending === null) startPress(store, () => currentModel(store), uid, "hand", e.nativeEvent, held);
@@ -77,7 +78,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
         if (!drag.swallowClick) store.select(uid);
       }}
     >
-      <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap" }}>{face.name.toUpperCase()}</span>
+      <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap" }}>{cardName(face).toUpperCase()}</span>
       {face.symbols[0] !== undefined && <Sym name={CARD_SYMBOL[face.symbols[0]]} size={phone ? 14 : 18 * m.layout.u} />}
     </button>
   );

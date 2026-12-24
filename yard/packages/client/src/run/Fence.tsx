@@ -23,7 +23,7 @@ import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
-import { cardLine, cardWords } from "../shared/ui/card/words.ts";
+import { cardLine, cardName, cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
@@ -267,7 +267,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               return (
                 <div key={i} className="offer" data-offer={c.card.card} data-sold={c.sold ? "true" : undefined} data-bought={bought?.t === "buyCard" && bought.card === c.card.card ? "true" : undefined}>
                   {c.sold ? (
-                    <Sold name={c.card.name} kind="card" now={just.has(c.card.card)} />
+                    <Sold name={cardName(c.card)} kind="card" now={just.has(c.card.card)} />
                   ) : (
                     <Ware
                       actionKey={key}
@@ -276,7 +276,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       list={list}
                       short={short}
                       id={c.card.card}
-                      tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
+                      tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${cardName(c.card)}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
@@ -309,7 +309,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
           </div>
         </section>
       </div>
-      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${heldCard.card.name}`} press={buy(heldCard.price)} note={note} now={heldCard.card} act={act} frame={props.frame} />}
+      {heldCard !== undefined && <PickedUp actionKey={held!} label={`Buy ${cardName(heldCard.card)}`} press={buy(heldCard.price)} note={note} now={heldCard.card} act={act} frame={props.frame} />}
       {heldRelic !== undefined && (
         <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)} note={note}>
           <span className="relic-in-hand">
@@ -366,7 +366,7 @@ function RemoveTile(props: { readonly act: number; readonly label: string; reado
 }
 
 /** Why the shop won't take a card, said at the dialog's foot when it is pressed. Such a card is not `aria-disabled`: a press on a dead thing opens its page of the wiki instead (shared/ui/Tip.tsx). */
-const staysLine = (c: CardView): string => (c.type === "attack" ? "The shop won't take your last Attack." : `${c.name} can't be taken out of your deck.`);
+const staysLine = (c: CardView): string => (c.type === "attack" ? "The shop won't take your last Attack." : `${cardName(c)} can't be taken out of your deck.`);
 
 function RemoveDialog(props: { readonly obs: Observation; readonly price: number }) {
   const store = useStore();
@@ -391,7 +391,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
           <div className="remove-grid" style={{ ["--face-k" as string]: phone ? 1 : LIST_K }}>
             {cards.map(({ id, now: c, n }) => (
               <div key={id} data-listed={id} style={{ position: "relative" }}>
-                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
+                <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} data-stays={can(c) ? undefined : "true"} aria-label={`${cardName(c)}${can(c) ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
                   <ScaledCard face={c} act={act} tips={false} textFloor={phone ? phoneTextFloor(1) : undefined} />
                 </button>
                 <Many n={n} />
@@ -401,7 +401,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
         </CardRoom>
         <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
           <span className="serif" style={{ flex: 1 }}>
-            {picked === null ? "" : !can(picked) ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
+            {picked === null ? "" : !can(picked) ? staysLine(picked) : `${cardName(picked)} leaves your deck.`}
           </span>
           <button type="button" onClick={() => store.setRemoval(null)}>
             BACK
