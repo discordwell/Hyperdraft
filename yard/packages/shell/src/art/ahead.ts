@@ -57,6 +57,8 @@ export class Ahead {
   private list: () => readonly (string | null)[] = () => [];
   /** Those of them a page is first seen by (`GameClient.firstPictures`); null in a game that names none. */
   private opens: (() => readonly string[]) | null = null;
+  /** What the stage could do with before it is drawn, in the order it was asked for (`turn`): next after those. */
+  private readonly soon = new Set<string>();
   /** What nothing else is begun before (`first`). */
   private only: (() => readonly string[]) | null = null;
   private readonly flying = new Map<string, Fetching>();
@@ -83,21 +85,39 @@ export class Ahead {
     if (this.timer === null) this.later();
   }
 
-  /** Whether a picture is on its way or still to come behind the page. */
-  private readonly comes = (url: string): boolean => (this.flying.has(url) || this.wants(url)) && this.list().includes(url);
+  /** Whether any of these is on its way or still to come behind the page. */
+  private comes(urls: readonly string[]): boolean {
+    const left = urls.filter((url) => this.flying.has(url) || this.wants(url));
+    if (left.length === 0) return false;
+    const list = this.list();
+    return left.some((url) => list.includes(url));
+  }
 
   /** Resolves once none of those the page opens on is still to come. */
   async opened(): Promise<void> {
-    while (this.opens?.().some(this.comes) === true) await new Promise((on) => setTimeout(on, LOOK_MS));
+    while (this.opens !== null && this.comes(this.opens())) await new Promise((on) => setTimeout(on, LOOK_MS));
   }
 
   /**
-   * Resolves as a picture that nobody waits for has come in its turn, or will not: at once in a game that does not say what
-   * its pages open on. Regression (a first visit filmed on the owner's line, 2026-12-24): the stage asked for each blow's
+   * Has a picture that the stage could do with, and nobody waits for yet, come right behind those the page opens on, and
+   * resolves as it is here, or will not come: at once in a game that does not say what its pages open on. Regression (a first visit filmed on the owner's line, 2026-12-24): the stage asked for each blow's
    * picture itself, one after another, and each let go the land under the first fight, which came 24 s into it.
    */
   async turn(url: string): Promise<void> {
-    while (this.opens !== null && this.comes(url)) await new Promise((on) => setTimeout(on, LOOK_MS));
+    if (this.opens === null || this.deps.has(url)) return;
+    this.soon.add(url);
+    if (this.timer === null) this.later();
+    while (this.opens !== null && (this.flying.has(url) || this.wants(url))) await new Promise((on) => setTimeout(on, LOOK_MS));
+    this.soon.delete(url);
+  }
+
+  /** All that is still to come, in the order it is fetched in. */
+  private order(): readonly (string | null)[] {
+    const list = this.list();
+    if (this.opens === null || this.soon.size === 0) return list;
+    const opens = new Set<string | null>(this.opens());
+    const from = list.findLastIndex((url) => opens.has(url)) + 1;
+    return [...list.slice(0, from), ...this.soon, ...list.slice(from)];
   }
 
   /** Resolves once those the page opens on are here and no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
@@ -109,7 +129,7 @@ export class Ahead {
   /** Resolves once none of these is still to come of what the player meets next. Until then nothing else of it is begun: whoever waits for that wants the line after them. */
   async first(urls: () => readonly string[]): Promise<void> {
     this.only = urls;
-    while (urls().some(this.comes)) await new Promise((on) => setTimeout(on, LOOK_MS));
+    while (this.comes(urls())) await new Promise((on) => setTimeout(on, LOOK_MS));
     if (this.only !== urls) return;
     this.only = null;
     if (this.timer === null) this.later();
@@ -118,6 +138,7 @@ export class Ahead {
   /** Lets go of the pictures on their way and asks for no more. */
   stop(): void {
     this.list = () => [];
+    this.opens = null;
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     for (const got of this.flying.values()) got.cancel();
@@ -163,7 +184,7 @@ export class Ahead {
   private fill(): void {
     const rests = this.rests > performance.now(), nearest = this.only?.() ?? null;
     let left = false;
-    for (const url of this.list()) {
+    for (const url of this.order()) {
       if (url === null || (nearest !== null && !nearest.includes(url)) || !this.wants(url)) continue;
       left = true;
       if (rests || this.waiting.length > 0 || this.flying.size >= LANES) break;
