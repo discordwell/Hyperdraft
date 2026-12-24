@@ -37,7 +37,7 @@ function fight(form: Form, size: { readonly w: number; readonly h: number }, jar
 describe("the jars in a fight", () => {
   it.each([["desk", 1728, 934], ["desk", 1280, 720], ["phone", 844, 390]] as const)("stand whole in the hand's row: %s, %i x %i", (form, w, h) => {
     const page = fight(form, { w, h }, favors.slice(0, 3).map((f) => f.id));
-    const row = /data-zone="hand" style="([^"]*)"/.exec(page)?.[1] ?? "no hand";
+    const row = /data-zone="hand"[^>]*? style="([^"]*)"/.exec(page)?.[1] ?? "no hand";
     expect(page.match(/data-jar=/g)).toHaveLength(3);
     expect(row).toContain("width");
     expect(row).not.toContain("overflow-x:auto");

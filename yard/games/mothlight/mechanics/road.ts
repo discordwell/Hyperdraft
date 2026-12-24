@@ -173,12 +173,19 @@ const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Cha
 
 // ---- saying it ---------------------------------------------------------------------------------------------------
 
-/** One line of an answer. `cost`: it takes something. `n`: how much is given or got, below 0 what is given. `card`, `relic`: what it names, for the page to show. */
-export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly n?: number; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
+/** A thing by its sign, and its number beside it: what stands on a page for a sentence (asked for by the owner, 2026-12-23: an icon and its number, the words under the pointer). */
+export type Sum = readonly [sign: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings" | "energy" | "draw" | "foe" | "fights" | "beacon" | "win" | "turn" | "hand" | "twice" | "later" | "guard" | "hit" | "ahead", n?: string];
+const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
+
+/** One line of an answer. `sums`: the same in signs. `cost`: it takes something. `n`: how much is given or got, below 0 what is given. `card`, `relic`: what it names, for the page to show. */
+export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly sums: readonly Sum[]; readonly n?: number; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
 export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
+
+/** Which fights ahead something waits for: the next, the next few, or the beacon's. */
+const aheadSum = ({ fights }: { readonly fights: number | "beacon" }): Sum => (fights === "beacon" ? ["beacon"] : fights === 1 ? ["fights"] : ["fights", `×${fights}`]);
 
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
@@ -186,12 +193,12 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const when = boss !== null ? `Against ${boss}` : `In your next ${omen.fights === 1 ? "fight" : `${omen.fights} fights`}${sparesBosses(omen) ? ", bosses aside" : ""}`;
   const who = boss ?? "each foe";
   const told: Told[] = [];
-  const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
-  if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`);
-  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${who} starts with ${foes.flame} more Flame`);
-  if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`);
-  if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`);
-  if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`);
+  const say = (cost: boolean, icon: Told["icon"], text: string, ...what: readonly Sum[]) => told.push({ cost, icon, text, sums: [aheadSum(omen), ...what] });
+  if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`, ["foe"], ["bleeding", `${foes.bleeding}`]);
+  if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${who} starts with ${foes.flame} more Flame`, ["foe"], ["flame", signed(foes.flame)]);
+  if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`, ["flame", signed(you.flame)]);
+  if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`, ["energy", signed(you.energy)]);
+  if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`, ["draw", signed(you.draw)]);
   return told;
 }
 
@@ -199,34 +206,34 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
 export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): Told[] {
   const lit = litIn(r);
   switch (change.do) {
-    case "gold": return [{ cost: change.n < 0, icon: "gold", n: change.n, text: change.n < 0 ? `Pay ${buttons(-change.n)}` : `Gain ${buttons(change.n)}` }];
-    case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, text: `Give all your ${MONEY} (${run.gold})` }];
-    case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
-    case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
-    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
+    case "gold": return [{ cost: change.n < 0, icon: "gold", n: change.n, sums: [["gold", signed(change.n)]], text: change.n < 0 ? `Pay ${buttons(-change.n)}` : `Gain ${buttons(change.n)}` }];
+    case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, sums: [["gold", signed(-run.gold)]], text: `Give all your ${MONEY} (${run.gold})` }];
+    case "health": return [change.n === "all" ? { cost: false, icon: "health", sums: [["health", signed(run.maxHp - run.hp)]], text: "Heal to full" } : { cost: change.n < 0, icon: "health", sums: [["health", signed(change.n < 0 || run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp))]], text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
+    case "mostHealth": return [{ cost: change.n < 0, icon: "most", sums: [["most", signed(change.n)]], text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
+    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", lit === 0 ? signed(flameOf(change.n, game)) : `${flameOf(lit, game)} → ${flameOf(lit + change.n, game)}`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
-      lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
-        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, text: `Pay ${buttons(paidToKeep(game, run)!)}, and your lantern stays lit` }
-        : { cost: true, icon: "dark", n: -lit, text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
-      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, n: change.goldEach * lit, text: `Gain ${buttons(change.goldEach * lit)}: ${change.goldEach} for each light` }]),
+      lit < (change.least ?? 1) ? { cost: true, icon: "dark", sums: [["dark", signed(-(change.least ?? 1))]], text: `Put out a lantern with ${lights(change.least ?? 1)}` }
+        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, sums: [["gold", signed(-paidToKeep(game, run)!)], ["lantern"]], text: `Pay ${buttons(paidToKeep(game, run)!)}, and your lantern stays lit` }
+        : { cost: true, icon: "dark", n: -lit, sums: [["dark"], ["flame", signed(-flameOf(lit, game))]], text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
+      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, n: change.goldEach * lit, sums: [["gold", signed(change.goldEach * lit)] as const], text: `Gain ${buttons(change.goldEach * lit)}: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);
       const better = comesBetter(game, run, lit, change);
-      return [{ cost: false, icon: "card", text: `Get ${card.name}${better ? "+" : ""}`, card: { id: card.id, tier: better ? 1 : 0 } }];
+      return [{ cost: false, icon: "card", sums: [["card", `${card.name}${better ? "+" : ""}`]], text: `Get ${card.name}${better ? "+" : ""}`, card: { id: card.id, tier: better ? 1 : 0 } }];
     }
     case "relic": {
       const relic = relicGiven(game, run, stop, change);
-      return relic === null ? [{ cost: false, icon: "relic", text: "Nothing is left to find" }] : [{ cost: false, icon: "relic", text: `Get ${game.content.relics[relic]!.name}`, relic }];
+      return relic === null ? [{ cost: false, icon: "relic", sums: [["relic", "0"]], text: "Nothing is left to find" }] : [{ cost: false, icon: "relic", sums: [["relic", game.content.relics[relic]!.name]], text: `Get ${game.content.relics[relic]!.name}`, relic }];
     }
-    case "soot": return [{ cost: true, icon: "soot", text: change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck` }];
-    case "burn": return [{ cost: change.good === true, icon: "burn", text: change.good === true ? "Remove an uncommon or rare card from your deck" : "Remove a card of your choice from your deck" }];
+    case "soot": return [{ cost: true, icon: "soot", sums: [["soot", `+${change.n} Soot`]], text: change.n === 1 ? "A Soot joins your deck" : `${change.n} Soot join your deck` }];
+    case "burn": return [{ cost: change.good === true, icon: "burn", sums: [["burn", change.good === true ? "1 uncommon or rare" : "1"]], text: change.good === true ? "Remove an uncommon or rare card from your deck" : "Remove a card of your choice from your deck" }];
     case "better":
     case "everyBetter": {
       const names = bettered(game, run, stop, change).map(card => game.content.cards[card.card]!.name);
-      return [{ cost: false, icon: "better", text: change.do === "everyBetter" ? `Upgrade every ${game.content.cards[cardKey(change.card)]!.name} (${names.length})` : `Upgrade ${list(names)}` }];
+      return [{ cost: false, icon: "better", sums: [["better", change.do === "everyBetter" ? `${names.length} ${game.content.cards[cardKey(change.card)]!.name}` : names.join(", ")]], text: change.do === "everyBetter" ? `Upgrade every ${game.content.cards[cardKey(change.card)]!.name} (${names.length})` : `Upgrade ${list(names)}` }];
     }
-    case "sail": return [{ cost: false, icon: "sail", text: "Go on to any stop of the next row" }];
+    case "sail": return [{ cost: false, icon: "sail", sums: [["sail", "any"]], text: "Go on to any stop of the next row" }];
     case "omen": return omenTold(game, run, change.omen);
   }
 }
@@ -551,21 +558,32 @@ export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 
 export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
   map.taken.flatMap(id => { const s = map.stops.find(x => x.id === id); return s === undefined ? [] : [{ kind: s.kind, row: s.row, col: s.col }]; });
 
-/** What waits ahead, in a few words beside the lantern's. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight. */
-export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null): string[] {
+/**
+ * What waits ahead, in a few words beside the lantern's. The Flame of the next fight is said whole, the lantern's with it: an answer promised
+ * "start your next fight with 3 Flame", and the chart then said "1 more Flame" (a stranger, 2026-12-23). `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight.
+ */
+export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): string[] => carried(r, fight, game).map((c) => c.text);
+/** The same with its signs. */
+export function carried(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[] {
   const when = (omen: Waiting): string => {
     const { fights } = omen, aside = sparesBosses(omen) ? ", bosses aside" : "";
     if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
     if (fight === null || (fight === "beacon" && aside !== "")) return `${fights === 1 ? "next fight" : `next ${fights} fights`}${aside}`;
     return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
   };
-  return roadIn(r).omens.map((omen) => {
-    const { foes = {}, you = {} } = omen;
+  const starts = fight === null ? roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined) : [];
+  const whole = flameOf(litIn(r), game) + starts.reduce((sum, omen) => sum + omen.you!.flame!, 0);
+  return roadIn(r).omens.flatMap((omen) => {
+    const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
-      you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
+      you.flame === undefined || start > 0 ? null : start === 0 ? `you start with ${whole} Flame` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
-    return `${when(omen)}: ${parts.join(", ")}`;
+    const sums: Sum[] = [
+      ...(foes.bleeding === undefined && foes.flame === undefined ? [] : [["foe"] as const]), ...(foes.bleeding === undefined ? [] : [["bleeding", `${foes.bleeding}`] as const]), ...(foes.flame === undefined ? [] : [["flame", signed(foes.flame)] as const]),
+      ...(you.flame === undefined || start > 0 ? [] : [["flame", signed(start === 0 ? whole : you.flame)] as const]), ...(you.energy === undefined ? [] : [["energy", signed(you.energy)] as const]), ...(you.draw === undefined ? [] : [["draw", signed(you.draw)] as const]),
+    ];
+    return parts.length === 0 ? [] : [{ text: `${when(omen)}: ${parts.join(", ")}`, sums: [aheadSum(omen), ...sums], bad: foes.flame !== undefined || (you.draw ?? 0) < 0 }];
   });
 }

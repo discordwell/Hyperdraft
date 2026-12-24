@@ -293,10 +293,14 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           if (await settled()) return null;
         }
         no(`${key}: a hand did what the page says and the run did not move`);
-      } else if (g?.kind === "click" && g.via === undefined) {
-        const at = await seenPoint(page, g.at);
-        if (at !== null) await page.mouse.click(at.x, at.y);
-        if (at !== null && (await settled())) return null;
+      } else if (g?.kind === "click" && (g.via ?? []).every((v) => v === g.at)) {
+        // A control that stands behind itself asks once more before it does it: a press that would lose the run.
+        for (let i = 0; i <= (g.via ?? []).length; i++) {
+          const at = await seenPoint(page, g.at);
+          if (at === null) break;
+          await page.mouse.click(at.x, at.y);
+          if (await settled()) return null;
+        }
       } else if (g !== null) {
         const why = await perform(page, key).then(() => null, words);
         if (why === null && (await settled())) return null;

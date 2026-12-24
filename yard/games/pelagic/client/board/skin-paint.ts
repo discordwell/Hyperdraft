@@ -5,6 +5,8 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C, hers } from "../../skin/palette.ts";
+import { FACE } from "../../skin/type.ts";
+import { LIFE_BAR } from "../frame.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 
@@ -70,9 +72,9 @@ export const WATER = {
 export const PLATE = {
   strike: { background: "#5a2350", color: "#fff", borderColor: "#fdeef6" },
   dying: { background: DOOM, color: "#fff", borderColor: LOSS },
-  bar: "#0f2b23",
+  bar: LIFE_BAR.gone,
   going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
-  shine: "inset 0 5px 0 rgba(255,255,255,.26)",
+  shine: LIFE_BAR.shine,
   /** A name written on the water itself. */
   name: "0 .05em 0 #0a241d, 0 0 .14em #0a241d, 0 0 .14em #0a241d, 0 0 .4em rgba(6,26,34,.8)",
   dark: "linear-gradient(90deg, rgba(24,16,38,0), rgba(24,16,38,.72) 60%)",
@@ -713,6 +715,18 @@ export function threads(g: G, zone: { readonly l: number; readonly t: number; re
   g.restore();
 }
 
+/** A shield round (0, 0), `r` from its middle to its top, so many times as wide as it is alone. */
+function shieldOf(r: number, wider = 1): Path2D {
+  const w = 0.86 * r * wider;
+  const path = new Path2D();
+  path.moveTo(0, -0.95 * r);
+  path.lineTo(w, -0.56 * r);
+  path.quadraticCurveTo(w, 0.5 * r, 0, 0.98 * r);
+  path.quadraticCurveTo(-w, 0.5 * r, -w, -0.56 * r);
+  path.closePath();
+  return path;
+}
+
 /**
  * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, or one
  * struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
@@ -764,9 +778,9 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard"
     }
   } else {
     g.beginPath();
-    g.moveTo(0, -0.95); g.lineTo(0.86, -0.56); g.quadraticCurveTo(0.86, 0.5, 0, 0.98); g.quadraticCurveTo(-0.86, 0.5, -0.86, -0.56); g.closePath();
-    g.moveTo(0, -0.6); g.lineTo(-0.5, -0.36); g.quadraticCurveTo(-0.5, 0.26, 0, 0.58); g.closePath();
-    g.fill("evenodd");
+    const shield = shieldOf(1);
+    shield.addPath(shieldOf(0.6));
+    g.fill(shield, "evenodd");
     if (kind === "noguard") for (const [col, w] of [[C.ink, 0.62], [LOSS, 0.32]] as const) {
       g.strokeStyle = col;
       g.lineWidth = w;
@@ -881,7 +895,30 @@ export function crossed(g: G, x: number, y: number, r: number, alpha: number): v
   g.restore();
 }
 
-/** A shut eye, on one that is tapped. */
+/** Lids half down, on one that is tired: `down`, 0 to 1 of that. */
+export function heavy(g: G, x: number, y: number, r: number, rot: number, down: number): void {
+  if (down < 0.02) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  const edge = lerp(-r * 1.1, r * 0.12, down);
+  const half = Math.sqrt(Math.max(0, (r * 1.16) ** 2 - edge ** 2));
+  g.beginPath();
+  g.arc(0, 0, r * 1.16, Math.atan2(edge, -half), Math.atan2(edge, half));
+  g.quadraticCurveTo(0, edge + r * 0.22, -half, edge);
+  g.fillStyle = "#c9bfd1";
+  g.fill();
+  g.strokeStyle = C.pupil;
+  g.lineWidth = Math.max(2, r * 0.3);
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(-half, edge);
+  g.quadraticCurveTo(0, edge + r * 0.22, half, edge);
+  g.stroke();
+  g.restore();
+}
+
+/** A shut eye, on one that sleeps. */
 export function shut(g: G, x: number, y: number, r: number, rot: number, alpha: number): void {
   if (alpha < 0.02) return;
   g.save();
@@ -920,23 +957,33 @@ export function breath(g: G, x: number, y: number, t: number, alpha: number): vo
 }
 
 /** A loss as it lands: its number leaves the one who takes it, and is gone. `t`: 0 to 1 of its flight; `px` its size. */
-export function loss(g: G, x: number, y: number, says: string, px: number, col: string, t: number, struck = false): void {
+export function loss(g: G, x: number, y: number, says: string, px: number, col: string | "held", t: number, struck = false): void {
   // What a blow takes is there at once, larger than it stays; anything else comes up out of nothing.
   const k = struck ? 1 + 0.45 * (1 - late(clamp(t * 5))) : 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
   g.save();
   g.globalAlpha *= 1 - smooth(0.68, 1, t);
-  // Off one that lies at the top of the water it goes no higher than it can be read.
-  g.translate(x, Math.max(px * 0.8, y - 58 * late(clamp(t * 1.2))));
+  g.translate(x, y);
   g.scale(k, k);
-  g.font = `800 ${px}px ui-rounded, system-ui, sans-serif`;
+  g.font = `800 ${px}px ${FACE}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.strokeStyle = C.ink;
-  g.lineWidth = px * 0.3;
-  g.strokeText(says, 0, 0);
-  g.fillStyle = col;
-  g.fillText(says, 0, 0);
+  if (col === "held") {
+    // What a guard stopped stands in a shield, as the place it was sent to had one (`sign`).
+    const shield = shieldOf(px * 0.8, Math.max(1, says.length * 0.62));
+    g.lineWidth = px * 0.24;
+    g.stroke(shield);
+    g.fillStyle = C.leaf;
+    g.fill(shield);
+    g.fillStyle = C.ink;
+    g.fillText(says, 0, px * 0.02);
+  } else {
+    g.lineWidth = px * 0.3;
+    g.strokeText(says, 0, 0);
+    g.fillStyle = col;
+    g.fillText(says, 0, 0);
+  }
   g.restore();
 }
 

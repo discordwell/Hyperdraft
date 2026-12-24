@@ -1,23 +1,21 @@
-// The hand choices (SPEC §6.6): a heavy spot frame on the stage's foot just above the hand, with DONE beside its words
-// for an Exhaust when finishing early is legal. It stood over the spend
-// slots, which a choice cannot use; since staged spends stay staged through a choice (the owner, 2026-12-06, BRIEF
-// 5.12: "it shouldn't move cards that I've placed in the (I guess) symbol box back into the main deck"), the slots
-// show what is staged, and a press on one still returns it to the hand. It says what the
-// choice is and what it does, a title and one plain line ("EXHAUST UP TO 2 CARDS" / "They are gone until the case
-// ends."), and each hand card's foot is a labelled button (ON TOP, EXHAUST) in place of its spend band (ui-v2 D20: the
-// prompt that asks for an action now is the one sentence kept; the owner's first game, 2026-12-06, read a choice with
-// no words on its controls as the turn ending).
+// The hand choices (SPEC §6.6): a heavy spot frame on the stage's foot just above the hand, with the choice's symbol, how
+// many cards it still takes, and DONE beside them for an Exhaust when finishing early is legal; what it asks and what comes
+// of it are under the pointer. It stood over the spend slots, which a choice cannot use; since staged spends stay staged
+// through a choice (the owner, 2026-12-06, BRIEF 5.12: "it shouldn't move cards that I've placed in the (I guess) symbol box
+// back into the main deck"), the slots show what is staged, and a press on one still returns it to the hand. Each hand
+// card's foot is a labelled button (ON TOP, EXHAUST) in place of its spend band: the owner's first game, 2026-12-06, read a
+// choice with no words on its controls as the turn ending.
 
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { Words } from "../shared/ui/Words.tsx";
+import { Fact } from "../run/parts.tsx";
 import type { EncounterModel } from "./model.ts";
 import { atFoot } from "./place.ts";
 
 /** A hand choice's title and line, from the pending choice. */
 export function handChoiceWords(choice: "topdeck" | "exhaustFromHand", remaining: number): { readonly title: string; readonly line: string } {
-  if (choice === "topdeck") return remaining === 1 ? { title: "PUT A CARD ON TOP OF YOUR DRAW PILE", line: "You draw it next." } : { title: `PUT ${remaining} CARDS ON TOP OF YOUR DRAW PILE`, line: "You draw them next: the last one you put there comes first." };
-  return { title: `EXHAUST UP TO ${remaining} CARD${remaining === 1 ? "" : "S"}`, line: `${remaining === 1 ? "It is" : "They are"} gone until the case ends.` };
+  if (choice === "topdeck") return remaining === 1 ? { title: "Put a card on top of your draw pile", line: "You draw it next." } : { title: `Put ${remaining} cards on top of your draw pile`, line: "You draw them next: the last one you put there comes first." };
+  return { title: `Exhaust up to ${remaining} card${remaining === 1 ? "" : "s"}`, line: `${remaining === 1 ? "It is" : "They are"} gone until the case ends.` };
 }
 
 /** The banner's least width, for its title on one or two lines and DONE, and its least height. */
@@ -47,21 +45,13 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
   return (
     <div
       data-region="choice-banner"
-      data-words="prompt"
       data-choice-prompt={p.choice}
       role="dialog"
       aria-label={`${words.title}. ${words.line}`}
       className="paper"
       style={atFoot(box, layout.backdrop.h, { width: "max-content", maxWidth: w, left: Math.round(centre), transform: "translateX(-50%)", minHeight: MIN_H, zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", display: "flex", alignItems: "center", justifyContent: "center", gap: 14, padding: "2px 10px", textAlign: "center", boxSizing: "border-box" })}
     >
-      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 0 }}>
-        <span className="display" data-choice-title="true" style={{ fontSize: "var(--fs-lg)", lineHeight: 1.05 }}>
-          {words.title}
-        </span>
-        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>
-          <Words text={words.line} />
-        </span>
-      </span>
+      <Fact sym={p.choice === "topdeck" ? "deck" : "exhaust"} n={p.remaining} size={30} data={{ "choice-title": "true" }} tip={words} />
       {done !== null && (
         // A tap's height on a phone (DESIGN 1.1 sizes; verify r1: 36), inside the banner's 56.
         <ActionButton actionKey={done} moveOn="choice-done" style={{ minHeight: press, height: press, padding: "0 16px", flex: "none" }}>

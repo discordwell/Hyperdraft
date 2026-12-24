@@ -93,7 +93,8 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
 export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
-export type How = { readonly way: Way; readonly things: readonly Thing[] };
+/** `place`: the follower whose place it takes on a full floor; without one the smallest goes. */
+export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
@@ -128,7 +129,7 @@ export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonl
 /** What the ledger counts. A turn's counts are since that turn of hers started; a fight's never go back. */
 export type TurnCount =
   | "joined" | "sunk" | "sunkany" | "lifted" | "tricks" | "cards" | "drawn" | "laid" | "vented" | "burned" | "eaten"
-  | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks"
+  | "dropcount" | "fell" | "mydropped" | "struckcount" | "inked" | "looks"
   /** Health lost: Maren's to the hunt's strikes, and the hunter's to anything. */
   | "bled" | "hunterbled";
 export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "joins" | "sourcessunk";
@@ -157,7 +158,7 @@ export type Follower = {
   /** Its card's key, or "fry", "pup", "ghost", or a kit piece's key. A copy has the key of what it copies, a kin that joined her the enemy's id ("kin_squid_1"). */
   readonly key: string;
   readonly tier: number;
-  /** The order it joined in: every "in the order they joined" and every tie reads it. */
+  /** The order it joined in: every "in the order they joined" and every tie reads it. Those that eat or strike do so in the order they were told to (`inPlace`). */
   readonly joined: number;
   /** Its body without growth: printed, a 1/1 while young, what the card that made it said for a pup or a kin. */
   power: number;
@@ -273,15 +274,25 @@ export type KinBlock = { readonly kin: number; readonly striker: number; readonl
 /** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
 
+/** Whether two of hers do one thing one after another, so that who was told first is heard: both strike, both eat, or both guard against one strike. */
+const inTurn = (a: Order, b: Order): boolean => (a.kind === b.kind && (a.kind === "s" || a.kind === "e")) || (a.guards !== undefined && a.guards === b.guards);
+
 /**
- * Orders in the one order they are written in: by follower, but the guards of one strike, in the places they have so,
- * stand in the order given. In that order the strike meets them.
- * Regression (three runs by hand, 2026-12-23): they met it as they had joined, whichever she put first.
+ * Orders in the one order they are written in: by follower, but those that do one thing one after another stand in the
+ * order they were told to. In that order they eat, strike and meet a strike.
+ * Regression (three runs by hand, 2026-12-23): guards met a strike as they had joined, whichever she put first. Then the
+ * first stranger's run, 2026-12-23: five guesses at who strikes first, all wrong; it was the order they had joined.
  */
 export function inPlace(orders: readonly Order[]): readonly Order[] {
-  const guards = new Map<StrikeRef, Order[]>();
-  for (const o of orders) if (o.guards !== undefined) guards.set(o.guards, [...(guards.get(o.guards) ?? []), o]);
-  return [...orders].sort((a, b) => a.follower - b.follower).map((o) => (o.guards === undefined ? o : guards.get(o.guards)!.shift()!));
+  const left = [...orders];
+  const out: Order[] = [];
+  while (left.length > 0) {
+    const free = left.filter((o, i) => !left.slice(0, i).some((x) => inTurn(x, o)));
+    const next = free.reduce((a, b) => (b.follower < a.follower ? b : a));
+    out.push(next);
+    left.splice(left.indexOf(next), 1);
+  }
+  return out;
 }
 
 /** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), then the cards given up. */
@@ -363,8 +374,9 @@ export type FallFoe = {
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it in her turn, and a guard hits it back as it would a kin. In the hunt's turn it is out
  *   of the mud, and what strikes it back then finds it too.
- * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
- * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
+ * - `ribbons`: it has `from` of its `of` arms down as the hunt begins. One more comes down as each turn ends, but not on one she inked in; it strikes once for each that is down.
+ * - `breath`: it has `at` breaths. One goes as each turn ends, and one as a guard lives through the first strike of its turn;
+ *   with none left it goes up for air, and that is a hunt won.
  * - `cannibal`: a kin that sinks it eats: it leaves no food, and from then on the hunter strikes once more a turn, for `each`, `most` times at the most.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
@@ -376,7 +388,7 @@ export type FallFoe = {
  * - `tall`: no strike of hers of less than `at` reaches it, and `each` more with every turn after the first: the strike as it
  *   comes, with Shoal and all. Tricks, Vents and Sting do.
  * - `hooks`: whoever meets a strike of the hunter's and lives stays tapped through her next turn.
- * - `slimes`: whoever takes health off it with a strike has half its power until it next eats.
+ * - `slimes`: whoever takes health off it with a strike, or meets a strike of its and lives, has half its power until it next eats.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
  *   while it holds any, the biggest joins again. It has room for `most`; past them what it sinks has sunk, as in any hunt, so
  *   that no deck ever lies in there whole.
@@ -404,7 +416,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "crowds" }
   | { readonly word: "arms"; readonly each: number; readonly most: number }
   | { readonly word: "buried" }
-  | { readonly word: "ribbons"; readonly of: number }
+  | { readonly word: "ribbons"; readonly of: number; readonly from: number }
   | { readonly word: "breath"; readonly at: number }
   | { readonly word: "feeds"; readonly each: number }
   | { readonly word: "wards"; readonly each: number; readonly kin: string }
@@ -469,6 +481,8 @@ export type FallRun = {
   home: number[];
   /** Those of her first cards she put back in the deck herself: they are as chosen as one she took. */
   readonly kept?: readonly number[];
+  /** Only in a run played by hand, which is asked who stays home for a card taken (home.ts): how many she took at this stop, and who stayed for them. */
+  readonly asks?: { readonly taken: number; readonly sent: readonly number[] };
   cast: Record<string, number>;
   fed: string[];
   practised: number;
@@ -478,6 +492,8 @@ export type FallRun = {
   /** What cards have grown in fights won, by their numbers in the deck: `grown` for the rest of the run, `next` for the next fight they join. */
   readonly grown?: Readonly<Record<string, number>>;
   readonly next?: Readonly<Record<string, number>>;
+  /** The halves of a pair she held as this act began (mechanics/fall/pairs.ts); absent for none. */
+  readonly halves?: { readonly act: number; readonly held: readonly string[] };
 };
 
 // ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
@@ -550,6 +566,8 @@ export const FALL_EV = {
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
+  breath: "breath", // a guard has lived through the first strike of its turn, and that costs it a breath; n: how many it has left
+  armStays: "arm-stays", // she has inked, and its next arm does not come down this turn; n: how many are down
   feeds: "feeds", // the hunter has sunk one of hers, and gets health for it: about.who; n: how much
   lamps: "lamps", // each cloud she inked has lit a lamp of the hunter's; n: how many burn for its next turn
   cannibal: "cannibal", // the hunter eats one of its own that sank, and strikes once more each turn: about.who and `was` in own: which; about.foe: the hunter; n: how many it has eaten
@@ -578,7 +596,7 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `colour`: of a cloud, told once for each colour a card gives the ink. `was` also on a join: the size of what joined. */
 /** `strike`, of a `guard`, a `missed` and a `reaches`: which of the strikes shown it is of, and how hard that comes before any guard. */
 /** `past`, of a `strike`: it is what a blow on the kin that blocks it carried past (Through), and no strike of its own. So each `blow`, and each `strike` without it, is where one strike of hers lands. */
-export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
+export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number; /** What of it comes to the guard that meets it here. */ readonly left?: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
 /**
  * What `given` gives. A follower: strikes once more, or twice in her next turn, can strike or act and still guard, Rise, toughness this turn. She: a source more to lay,
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
@@ -625,6 +643,8 @@ export type FallTuning = {
   readonly draw: { readonly perTurn: number; readonly sources: readonly [number, number] };
   /** How many sources a deck holds, and how many cards beside them make it a bigger one, which holds more. */
   readonly sources: { readonly few: number; readonly more: number; readonly from: number };
+  /** How many sources she may lay on turn 1, and on each later turn. */
+  readonly lays: { readonly first: number; readonly later: number };
   readonly eat: number;
   /** The most food one that sinks leaves. */
   readonly deathMost: number;
@@ -644,8 +664,13 @@ export type FallTuning = {
   /** Whether a card she owns can be left at home (`FallRun.home`). Passing a card pays only where it can (the owner, 2026-12-22). */
   readonly collection: boolean;
   readonly pass: { readonly heal: number; readonly catch: number };
-  /** The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. */
-  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number };
+  /**
+   * The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. `other`: how
+   * many times as likely the other half of a pair is for a run that holds one, wherever a card or a keepsake is drawn.
+   */
+  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number; readonly other: number };
+  /** Cards and keepsakes that ask for each other, by key (mechanics/fall/pairs.ts). The pack names them (content/pairs.ts). */
+  readonly pairs: readonly (readonly [string, string])[];
   readonly practice: { readonly price: number; readonly more: number };
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly deedPays: number;

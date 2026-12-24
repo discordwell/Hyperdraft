@@ -4,10 +4,13 @@
 // back from JSON shows the same page.
 
 import { once } from "../../../../packages/tmp/src/once.ts";
-import { handFrames, script as make } from "../facts.tsx";
+import { endingLost, endingWon, handFrames, script as make } from "../facts.tsx";
 
 export function script(variant: string | null = null): ReturnType<typeof make> {
   const s = once(`beast-frames-${variant ?? "default"}`, () => make(variant));
   handFrames(variant, s);
   return s;
 }
+
+/** A finished run as the frames end one, lost or won: played once in a run of the tests, each call's a copy of its own (2026-12-23). */
+export const finished = (how: "lost" | "won"): ReturnType<typeof endingLost> => once(`beast-finished-${how}`, () => (how === "lost" ? endingLost : endingWon)(null));

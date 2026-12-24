@@ -65,10 +65,14 @@ describe.each([[1728, 934], [844, 390]])("the hand on the water at %i by %i", (w
   });
 });
 
-// Whole, each of the game's faces has its words at 16 px there (measured in a browser, 2026-12-23); narrow, it has none.
-it("draws a hand of up to eight whole on the desk, at 1728 by 934", () => {
-  const box = boxAt(1728, 934), l = layoutOf(box, []), whole = (n: number) => layHand(n, l.hand.w, handLay(l.window.h, n)).every((s) => !s.narrow);
-  expect([1, 5, 7, 8, 9].map(whole)).toEqual([true, true, true, true, false]);
+// Regression ("Every turn with seven or more cards: the hand shrinks to strips and I see only names", a stranger,
+// 2026-12-23): narrow, a face has no words. Whole, the ten longest of the game have them at 16 px at 1728 by 934.
+it.each([[1728, 934, 10], [1440, 900, 10], [1280, 720, 8]])("draws every card of a hand with its words, at %i by %i up to %i of them", (w, h, most) => {
+  const box = boxAt(w, h), l = layoutOf(box, []), whole = (n: number) => layHand(n, l.hand.w, handLay(l.window.h, n)).every((s) => !s.narrow);
+  for (let n = 1; n <= most; n++) expect.soft(whole(n), `${n} cards`).toBe(true);
+});
+it("has the hand's words at 16 px at 1728 by 934", () => {
+  const box = boxAt(1728, 934);
   expect(HAND_WORDS.least * box.scale).toBeGreaterThanOrEqual(16);
 });
 

@@ -8,7 +8,7 @@ import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
-import { HESITATES, action, advance, allEnemies, also, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, onTheCase, player, self, summon, takesOff, throughBlock } from "../dsl.ts";
+import { HESITATES, action, advance, allEnemies, also, apply, asksMore, atIt, attack, cycle, fill, gainBlock, onceFilled, onTheCase, player, self, summon, takesOff, throughBlock } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
@@ -60,6 +60,8 @@ const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
  * Every Death in Harrow cost 12 HP on Hard where it had cost 15; at 12, here and in the Recorder's book, it costs 15.
  */
 const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
+/** Told as he comes in and shown again on his first turn, so there is a turn to kick it out of his hand before anybody swings by its light. */
+export const HOLDS_THE_LAMP = onTheCase("boot", action("holds_the_lamp_on_you", "Holds the Lamp on You", [apply("exposed", 2, player)]));
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
 const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
@@ -70,7 +72,7 @@ const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("gr
 
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
-  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), triggers: [] },
+  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: also(cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), HOLDS_THE_LAMP), triggers: [] },
   // Never attacks; keeps the room staffed: kill a Lamplighter and he rings for another. Up to 1 Lamplighter, was 2
   // (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand").
   {
@@ -123,8 +125,8 @@ export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("g
 /** Story v2 C9: Graves's knife, twice in his cycle. */
 const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
 const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
-/** On Hard he has the book open as you walk in (cases.ts everyDeath), and strikes at what he finds. */
-export const FINDS_YOUR_PAGE = onTheCase("lips", action("finds_your_page", "Finds Your Page", [apply("exposed", 2, player)]));
+/** On Hard he has the October book open as you walk in (cases.ts everyDeath): let him read you your page and you see the others, and it takes up your time. */
+export const FINDS_YOUR_PAGE = onTheCase("lips", action("finds_your_page", "Finds Your Page", [fill(2), { op: "nextEnergy", n: -1 }]));
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
 
 /** The new man at Tuesday's fire (act2/enemies.ts `act2OnTheCase` says what he is for): every question to the old man, he answers. Once Tuesday has talked he goes back into the dark, as they all do when a step fills. */

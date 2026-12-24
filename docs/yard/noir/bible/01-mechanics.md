@@ -36,6 +36,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 10. Spending a card never does what its text says, except its Spent: text, so a spent Drink adds no Drunk and gives no energy.
 11. Every card has one upgraded version, printed in full, and a card can be upgraded once.
 151. A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.
+196. **Once a turn:** after you play this card, it stays in your discard pile until your turn ends, and a shuffle leaves it there.
 
 ### 2.2 The turn
 
@@ -433,10 +434,10 @@ Costs are energy, symbols are in brackets, and upgrades are printed in full. Num
 | Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 11 damage. |
 | Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 9 Block. |
 | Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 14 damage. Apply 2 Exposed. |
-| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 5. Draw 1 card. |
+| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it. Once a turn. |
 | Sweet Talk | Skill, 1 | Apply 2 Shaken. | [lips] | Apply 3 Shaken. |
 | Shot of Rye | Skill, 0 | Gain 1 energy. Drink. | [lips] | Gain 1 energy. Draw 1 card. Drink. |
-| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. |
+| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. Once a turn. |
 | Gumshoe | Attack, 1 | Deal 4 damage. Gain 4 Block. | [lens, key] | Deal 7 damage. Gain 7 Block. |
 
 Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy **[R: spire-economy rec 4]**, and the two weakest effects carry two symbols each **[R: dual-use rec 4]**. No two starters show 4 different symbols, so the starter never makes a Hunch: Hunch is a deckbuilding goal.

@@ -245,18 +245,30 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   );
 }
 
-/** The drawer open now: the shell's settings, or the game's by its name. */
-function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
+/**
+ * The drawer open now: the shell's settings, or the game's by its name. When the last one shuts, the focus goes back to
+ * what opened the first, and opens no tooltip there (ask G2-tip-escape). Regression (2026-12-23): SETTINGS opens CREDITS
+ * over a page still inert, which takes no focus between the two, and Escape out of CREDITS left the focus on nothing.
+ */
+export function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
+  const opener = useRef<HTMLElement | null>(null);
+  // Before the drawer takes the focus (its own effect); given back once the page is live again.
+  useLayoutEffect(() => {
+    opener.current = document.activeElement as HTMLElement | null;
+  }, []);
+  useEffect(() => () => focusQuietly(opener.current), []);
+  // As wide as what is in it asks for once that is here, where it comes behind the title.
+  useComingPart(store.game.views.part ?? null);
   const Own = store.game.views.settings;
   if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name}>
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null}>
       <V box={props.box} model={snap.model} send={send} />
     </Drawer>
   );
@@ -427,6 +439,7 @@ export function App() {
   const bleeds = store.game.stage.bleeds === true;
   const { w: windowW } = useViewport();
   const f = useMemo(() => (fits === null || !bleeds ? fits : withBleed(fits, windowW)), [fits, bleeds, windowW]);
+  store.box = f;
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;

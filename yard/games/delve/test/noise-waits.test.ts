@@ -59,13 +59,13 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     expect(joined({ kind: "delve_eel", level: 1 }, [{ kind: "delve_crawler", level: 1 }])).toEqual({ kind: "delve_eel", level: 2 });
   });
 
-  it("one she dug on for makes him no heavier but by its health, and what a fight's noise told adds a level to that", () => {
+  it("one she dug on for makes him heavier by its health and a hit harder for each 20 of it, and what a fight's noise told adds a level to that", () => {
     const dug = { ...wolf(1), more: 25 };
     expect(joined(null, [dug])).toEqual(dug);
     expect(joined(dug, [{ ...wolf(1), more: 35 }], 0)).toEqual({ ...wolf(1), more: 60 });
     expect(joined(dug, [wolf(1)])).toEqual({ ...wolf(2), more: 25 });
     const run = enter(2, { act: 1, count: 0 }).run;
-    expect(weightOf(game, run, WOLF, 2, 25)).toEqual({ hp: weightOf(game, run, WOLF, 2).hp + 25, rise: weightOf(game, run, WOLF, 2).rise });
+    expect(weightOf(game, run, WOLF, 2, 25)).toEqual({ hp: weightOf(game, run, WOLF, 2).hp + 25, rise: weightOf(game, run, WOLF, 2).rise + 1 });
   });
 
   it("the boss's fight shows him from its first turn, and he steps in front of the boss as turn 2 starts, as heavy as he waited", () => {

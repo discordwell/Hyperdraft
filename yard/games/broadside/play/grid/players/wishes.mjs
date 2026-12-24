@@ -20,8 +20,8 @@ export const WISHES = {
   astern: ({ t, u, p }) => (u < 0 ? 0.4 : 0) + (u < 4 ? 0.6 : 0.3) * near(u, -12, -4, 24) * near(abs(p), 0, 3, 12) * (t > 0 ? 1 : 0.5),
   /** He goes before her, the way she goes. */
   leads: ({ u, p, across, meets }) => (u > 0 && !across && !meets ? near(u, 6, 12, 10) * near(abs(p), 0, 3, 8) : 0),
-  /** Until turn eight: she is behind him, and he goes on. */
-  gone: ({ s, t, o }) => (s.turn > 7 ? 0 : t < 0 ? 1 : near(abs(o), 3, 6, 6) * 0.5),
+  /** He goes by her against her way, in the lane beside hers, and on. (`gone` was here, she lies behind him: to turn his back on her was enough for that, and he swung off before he had passed her. 23 December.) */
+  past: ({ t, o, meets }) => (meets ? near(abs(o), 3, 5, 3) * (t <= 0 ? 1 : max(0, 1 - t / 24)) : 0),
   /** He takes his way off and lets her come, or makes all he can (the part that does this: Engine Telegraph). */
   slow: ({ a }) => (4 - a.speed) / 3,
   fast: ({ a }) => (a.speed - 1) / 3,
