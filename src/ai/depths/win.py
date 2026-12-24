@@ -263,6 +263,13 @@ def may_be(card: Card, shape: Boat) -> bool:
             and not card.shows and card.hull > shape.damage and (shape.loaded or "silent" in card.keys))
 
 
+def could_be(sea: Sea, shape: Boat) -> list[Card]:
+    """Every card that the dark ``shape`` may be: those of its side that the other one has not seen, and that fit."""
+    side = sea.sides[shape.side]
+    pool = [h.card for h in side.library + side.hand] + [b.card for b in shapes_of(sea, shape.side)]
+    return list({card.name: card for card in pool if may_be(card, shape)}.values())
+
+
 def shapes_of(sea: Sea, side: int) -> list[Boat]:
     """The boats of ``side`` that the other one does not know."""
     return sorted((b for b in sea.boats.values() if b.side == side and not b.known), key=lambda b: (-b.depth, b.contact))

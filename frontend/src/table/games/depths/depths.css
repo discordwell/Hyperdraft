@@ -25,7 +25,7 @@
 .dp-step[data-down] svg:first-child { transform: scaleY(-1); }
 .dp-step .dp-again { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 74px; height: 74px; stroke-width: 4; } .dp-step .dp-again circle:not(:last-child) { display: none; } .dp-step .dp-again circle:last-child { stroke-width: 4; opacity: 1; } /* the arrow is in its middle */
 .dp-depth[data-aimed] .dp-step svg { stroke: #ffe2a0; }
-.dp-step > .dp-plate { position: absolute; left: 74%; top: 50%; translate: 0 -50%; } /* what it costs */
+.t-table .dp-step > .dp-plate { position: absolute; left: 78%; top: 50%; translate: 0 -50%; } /* what it costs */
 .dp-depth[data-poor] .dp-step > * { opacity: .5; }
 .dp-boat > .dp-again, .dp-boat + .dp-again, .dp-sea-tap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .dp-boat:not([data-told], [data-lensed]) > .dp-again, .dp-boat + .dp-again { top: calc(var(--s0) * -.72); } /* over its numbers, where they are not over the finger */
