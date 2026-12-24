@@ -106,6 +106,8 @@ export type Figure = {
   /** Whether his body is here by now where his picture stands, or a finer one than he stands in, and what that waits for (the shell's cinema/scene.tsx `Cast`): only he does. */
   readonly stale?: () => boolean;
   readonly comes?: Promise<unknown>;
+  /** He breathes by himself, his feet on the floor (body/one.ts; the shell's cinema/scene.tsx `Cast`). Regression (filmed, 2026-12-24): the stage's own breath had all of him slide up and down on it, his sneakers too, by fifteen points. */
+  readonly planted?: true;
   /** The middle of his face, where that is not the drawn one's, and him as a shape in one colour (body/man.ts). */
   readonly face?: THREE.Object3D;
   readonly shades?: Man['shades'];
@@ -531,9 +533,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }) }), ...waits };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }) }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...waits };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null ? {} : { planted: true as const }), ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

@@ -86,6 +86,8 @@ export interface Cast {
   readonly answers?:true;
   /** It watches the one it faces: the shell tells it of their moves (`Told.saw`). */
   readonly watchful?:true;
+  /** It breathes by itself, its feet on the floor: the shell does not lift all of it with a breath of its own (2026-12-24). */
+  readonly planted?:true;
   /** `false`: its blows trail no light and none grows behind it for them. Absent: they do. */
   readonly trails?:false;
   /**
@@ -415,7 +417,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watchful: model.watchful, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, fallsBack: model.fallsBack, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, get sunk() { return model.sunk?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watchful: model.watchful, planted: model.planted, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -634,6 +636,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   }
   /** How the figure standing as `id` goes, where it has legs of its own, else null. It is built for the asking: one who comes in is asked before he is drawn. */
   const gait = (id:string, key:string) => (cast.get(id) ?? figureOf(id,key)).gait ?? null;
+  const planted = (id:string) => cast.get(id)?.planted === true;
   /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
   const reach = (id:string, key:string, using:string|null, by:Swing|null, to:Aimed|null = null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using,by,to) ?? null;
   /**
@@ -772,7 +775,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,falls,stays,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,planted,falls,stays,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,handOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

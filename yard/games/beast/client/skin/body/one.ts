@@ -65,6 +65,8 @@ export function makeOne(his: Figure, after = false, once = false, prints = false
   // Where his belly is, how fast it goes, and where it is to be, across and up.
   const belly = { at: new THREE.Vector2(), goes: new THREE.Vector2(), to: new THREE.Vector2() }, late = new THREE.Vector3();
   const gaze = { aside: 0, up: 0, head: 0 };
+  // Whether he has been drawn on a clock that runs: his picture looked into the camera, and he goes on from that. Regression (filmed, 2026-12-24): his eyes were off to one side for a single frame as his body came.
+  let begun = !after;
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), turn = new THREE.Quaternion(), world = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), other = new THREE.Vector3();
 
   /** Which way a place of the room is from his eyes, as he is turned in it. */
@@ -117,7 +119,7 @@ export function makeOne(his: Figure, after = false, once = false, prints = false
 
     // ---- where he looks: his head some of the way, his eyes the rest
     const startled = told.startled !== null && time - told.startled < 0.9 ? told.startled : null;
-    const much = looks(him, told, startled, v), eased = (tau: number): number => (runs ? 1 - exp(-gone / tau) : 1);
+    const much = looks(him, told, startled, v), eased = (tau: number): number => (runs ? 1 - exp(-gone / tau) : begun || time === 0 ? 1 : 0);
     gaze.head += ((Number.isNaN(much) ? 0 : much) - gaze.head) * eased(EYES.head);
     if (!Number.isNaN(much)) {
       v.applyQuaternion(q.copy(place.quaternion).invert());
@@ -131,6 +133,7 @@ export function makeOne(his: Figure, after = false, once = false, prints = false
     } else v.set(0, 0, 1);
     gaze.aside += (clamp(atan2(v.x, v.z), EYES.aside) - gaze.aside) * eased(EYES.there);
     gaze.up += (clamp(atan2(v.y, hypot(v.x, v.z)), EYES.up) - gaze.up) * eased(EYES.there);
+    begun ||= time > 0;
 
     shown = turns({ time, motion: him.plays?.motion ?? null, at: him.plays?.at ?? 0, jaw: pose.jaw, eyes: pose.eyes, hit: told.hit, fear: him.marks.fear.position.x, no: told.no, stares: told.stares, startled: told.startled, winks: told.winks });
     shown.aside = gaze.aside;

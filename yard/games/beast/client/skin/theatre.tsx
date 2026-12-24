@@ -77,7 +77,7 @@ export function inFight(key: string) {
   if (key === HUGE_HAND) return makeFist(key);
   if (key === HUGE_ONE) return makeGiant(key, chainsNow);
   if (key !== "hero") return hops(cast(key), key);
-  const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes } = makeCast(key, true);
+  const { root: him, animate, plays, fears, wins, watches, heeds, stale, comes, planted } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
@@ -90,6 +90,7 @@ export function inFight(key: string) {
     ...(plays === undefined ? {} : { plays }),
     ...(stale === undefined ? {} : { stale }),
     ...(comes === undefined ? {} : { comes }),
+    ...(planted === undefined ? {} : { planted }),
     // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
     animate: (time: number, attack: number, hit: number, act: Act | null = null, told: Told | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;

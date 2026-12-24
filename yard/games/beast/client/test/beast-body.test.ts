@@ -30,6 +30,7 @@ import { HANDS, handSteps } from "../skin/hands.ts";
 import { buildScenery, isHeld, type SceneryName } from "../skin/scenery.ts";
 import { makeSet, pose } from "../skin/set.ts";
 import { shotOf } from "../skin/shots.ts";
+import { inFight } from "../skin/theatre.tsx";
 import { hopAt, thuds } from "../skin/thud.ts";
 
 const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
@@ -148,6 +149,22 @@ describe("his body", () => {
       for (let ms = 0; ms <= 640; ms += 1000 / 120) step(act(nameOf(motion), ms / 640, began, 0));
       for (let k = 0; k < 30; k++) step(null);
     }
+  });
+
+  it("goes on from his picture with his eyes in the camera, where they were, and breathes with his feet on the floor", () => {
+    let one: One | null = null;
+    bodyIs(body(), (file) => (one = makeOne(file, true)));
+    const hero = makeCast("hero", true), gaze = (): number => one!.shows().aside;
+    const picture = gaze();
+    // A while into the page, at a moment at which he looks at those before him.
+    let furthest = 0, before = picture;
+    for (let t = 9; t < 10; t += 1 / 60) { hero.animate(t, 0, 0); furthest = Math.max(furthest, Math.abs(gaze() - before)); before = gaze(); }
+    expect(Math.abs(gaze() - picture)).toBeGreaterThan(0.2);
+    expect(furthest).toBeLessThan(0.3);
+    expect(hero.planted).toBe(true);
+    expect(inFight("hero").planted).toBe(true);
+    const feet = Array.from({ length: 90 }, (_, k) => { hero.animate(10 + k / 30, 0, 0); return one!.body.at("shoe1").y; });
+    expect(Math.max(...feet) - Math.min(...feet)).toBeLessThan(0.003);
   });
 
   it("begins as his picture has him, and gets up from the floor of his cell without a jump", () => {
