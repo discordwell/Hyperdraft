@@ -13,7 +13,8 @@ import type { Difficulty } from "@yard/core";
 // By its file, for the package brings the whole game's protocol with it.
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import { TITLE_PHONE, phoneTitleSize } from "../shared/layout/run-phone.ts";
-import { useFrameNow } from "../shared/layout/phone.ts";
+import { FrameContext, useFrameNow } from "../shared/layout/phone.ts";
+import { NO_INSETS, wholeOf } from "../shared/layout/screens.ts";
 import { COVER_WIDE, titlePicture, titleWords } from "../shared/layout/title-picture.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -43,17 +44,19 @@ export function TitleStill(props: { readonly at?: string; readonly sharp?: strin
   return <div data-title-still="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: stills.map((s) => `${at} ${s}`).join(", ") }} />;
 }
 
-/** The words over what is `behind` them: the title's own and those of who may tell a run (Tellers.tsx). `size`: the name's on a phone, or none there. */
+/** The words over what is `behind` them: the title's own and those of who may tell a run (Tellers.tsx). `size`: the name's on a phone, or none there. The picture reaches every edge of the window, whatever its shape. */
 export function TitleBackdrop(props: { readonly region: string; readonly still: boolean; readonly behind: ReactNode; readonly size?: number | undefined; readonly children: ReactNode }) {
-  const frame = useFrameNow();
+  const box = useFrameNow();
+  const past = box?.past ?? NO_INSETS;
+  const frame = box === null ? null : wholeOf(box);
   const k = frame === null ? 1 : titleWords(frame.size);
-  return (
-    <div data-region={props.region} data-anim={props.still ? "off" : "on"} className="run-screen" style={{ display: "block", overflow: "hidden" }}>
+  const page = (
+    <div data-region={props.region} data-anim={props.still ? "off" : "on"} className="run-screen" style={{ display: "block", overflow: "hidden", inset: `${-past.top}px ${-past.right}px ${-past.bottom}px ${-past.left}px` }}>
       {props.behind}
       {frame?.form === "phone" ? (
         // On a phone the cover's padding is a phone's, and what still runs past its foot (a short phone, a save's extra
         // lines) scrolls in it rather than past the screen (TITLE_PHONE).
-        <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER_WIDE, padding: `${TITLE_PHONE.pad}px ${TITLE_PHONE.side}px`, overflowY: "auto", overscrollBehavior: "contain", gap: 0, background: skin.title.cover, borderRight: `var(--stroke) solid var(${skin.parts.backdrop === "whole" ? "--line" : "--paper"})` }}>
+        <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `calc(${COVER_WIDE} + ${past.left}px)`, padding: `${TITLE_PHONE.pad + past.top}px ${TITLE_PHONE.side}px ${TITLE_PHONE.pad + past.bottom}px ${TITLE_PHONE.side + past.left}px`, overflowY: "auto", overscrollBehavior: "contain", gap: 0, background: skin.title.cover, borderRight: `var(--stroke) solid var(${skin.parts.backdrop === "whole" ? "--line" : "--paper"})` }}>
           {props.size !== undefined && <TitleBlock size={props.size} />}
           {props.children}
         </div>
@@ -73,6 +76,7 @@ export function TitleBackdrop(props: { readonly region: string; readonly still: 
       )}
     </div>
   );
+  return <FrameContext.Provider value={frame}>{page}</FrameContext.Provider>;
 }
 
 /**
@@ -93,10 +97,14 @@ function Kicker() {
       {skin.title.brand}
     </div>
   ) : (
-    // Above the title's h1, whose tight line box reaches up over the kicker; its padding is a finger's room and moves nothing.
-    <a href={HOME} data-control="home" className="kicker" aria-label={`${HOME_LABEL}: back to the shelf`} style={{ ...KICKER, color: "inherit", textDecoration: "none", alignSelf: "flex-start", position: "relative", zIndex: 1, padding: "14px 0", margin: "-14px 0" }}>
-      ← {HOME_LABEL}
-    </a>
+    // Above the title's h1, whose tight line box reaches up over the kicker; its padding is a finger's room and moves nothing: it
+    // stands in the kicker's own row. Regression (the owner's side, 2026-12-24): the link was the row, so its margins drew the
+    // name up under it and the H of HARROW touched it.
+    <div className="kicker" style={KICKER}>
+      <a href={HOME} data-control="home" aria-label={`${HOME_LABEL}: back to the shelf`} style={{ display: "inline-block", color: "inherit", textDecoration: "none", position: "relative", zIndex: 1, padding: "14px 0", margin: "-14px 0" }}>
+        ← {HOME_LABEL}
+      </a>
+    </div>
   );
 }
 
@@ -115,7 +123,7 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
   );
 }
 
-/** A row of the page's choices at a desk: `first`, the yellow bar; any other, bare letters a yellow bar slides in behind under the pointer. */
+/** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
 function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: GivesUp | null; readonly onOver?: (over: boolean) => void; readonly children: ReactNode; readonly after?: ReactNode }) {
@@ -265,7 +273,7 @@ export function TitleMenu(props: TitleFacts) {
   });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
     const row = streakWords(past.streaks[d], d);
-    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, side: "[data-region=title] .front-choice" };
+    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
   };
   return (
     <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu" })}>

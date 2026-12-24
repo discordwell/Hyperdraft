@@ -1,4 +1,4 @@
-// The coming cards of a fight that plays them face up (content CaseDef.faceUp: the Croupier's top card, the two the Other
+// The coming cards of a fight that plays them face up (content CaseDef.faceUp: the Croupier's top card, those the Other
 // Mr. Sloane will play): cards on the table between the two of you, the next one nearest you. They are looked at, never
 // played from here.
 
@@ -26,9 +26,12 @@ const UP = 1.4;
 /** Two or more on a phone lie as the hand's own tabs do: whole cards that small would cut their words. */
 const TAB = { w: 78, h: 46 } as const;
 
+/** Which they are: once the turn stands still, those he will play if it ends now (core plan.ts `plays`), so that what lies there is what comes; else as many as the case lays out. */
+export const laidOut = (m: EncounterModel): readonly CardUid[] => m.laid ?? m.pv.window.slice(0, m.enc.faceUp ?? 0);
+
 /** Those cards, where each lies. */
 export function faceUpAt(m: EncounterModel): readonly { readonly uid: CardUid; readonly rect: Rect }[] {
-  const cards = m.pv.window.slice(0, m.enc.faceUp ?? 0);
+  const cards = laidOut(m);
   if (cards.length === 0) return [];
   const { midStage: gap, favors, favorsHead } = m.layout;
   const phone = m.layout.phone === true;

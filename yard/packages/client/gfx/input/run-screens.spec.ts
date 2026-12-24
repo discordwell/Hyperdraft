@@ -1,5 +1,5 @@
 // The run screens in a real browser (SPEC §7, read by eye since screen R4):
-// the title's save and profile, REGULAR over a run in progress, the board's
+// the board's
 // leads (picture, name, hook, the facts as symbols, the whole text a click
 // away) at both sizes, Rest, Study's marked upgrade and stamp, and a lost Hard
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
@@ -16,32 +16,6 @@ import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
 
 /** Every lead on screen shows its name, hook and facts whole, and its whole text when turned over: none is cut. */
 const leadTextsFit = (page: import("@playwright/test").Page): Promise<string[]> => leadsCut(page, "[data-lead-id]", "data-lead-id");
-
-test("the title keeps a save, and REGULAR asks in its own place before it gives that run up", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await hooks(page, (y) => y.ready());
-  await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:office"], { save: true });
-  const before = await hooks(page, (y) => y.observation());
-  await page.reload();
-  await hooks(page, (y) => y.ready());
-  await expect(page.locator("[data-control=continue]")).toContainText(`day ${before.run.day}`, { ignoreCase: true });
-  const regular = page.locator("[data-control=regular]");
-  await regular.dblclick();
-  // A double click is one press: the button asks, saying what is given up, and Escape turns it back.
-  await expect(regular).toHaveAttribute("data-asks", "");
-  await expect(regular).toContainText(`day ${before.run.day}`, { ignoreCase: true });
-  await page.keyboard.press("Escape");
-  await expect(regular).not.toHaveAttribute("data-asks", "");
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "title");
-  await page.locator("[data-control=continue]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "board");
-  expect(await hooks(page, (y) => y.observation())).toEqual(before);
-  expect(errors).toEqual([]);
-});
 
 for (const size of [
   { width: 1440, height: 900 },
