@@ -94,7 +94,7 @@ MANUAL = (
          "why did my trader die", "my balloon popped", "my trader burst", "both died when they fought", "my trader is gone", "where did my trader go", "what killed my trader", "my trader disappeared", "why was my trader destroyed", "what happened to my trader"),
         ("Why did I lose Capital when my Trader died?", "It had Debt: when a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone. A Grizzly of theirs takes {THREE} more, and a Weasel that bet on it {FOUR}.",
          "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life",
-         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more", "who pays when my trader dies with debt", "do i still owe when my trader is dead", "debt of a dead trader", "what happens to the debt when a trader dies"),
+         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies", "my guy died and then i lost even more", "who pays when my trader dies with debt", "do i still owe when my trader is dead", "debt of a dead trader", "what happens to the debt when a trader dies", "lost capital when my <trader> died why", "why did i lose so much when my <trader> died"),
     ), "test_a_death_as_the_wiki_tells_it"),
     ("attack", "Attacking and blocking", (
         "You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn "
@@ -113,13 +113,13 @@ MANUAL = (
         ("Why can’t my Trader attack?", "It came this turn: it can attack from the next, unless it is Fast. Or you have attacked already: there is one attack a turn, with all of them "
          "together.",
          "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice",
-         "i just bought it and it wont attack", "i just played him why cant he attack", "can i play a trader and attack with it the same turn", "my new animal cant attack", "wont attack i just bought it", "my calf wont attack i just bought it", "it wont let me attack", "my trader wont attack", "the trader is grey", "attack button does nothing", "nobody of mine can attack", "my trader just stands there", "trader cannot attack this turn"),
+         "i just bought it and it wont attack", "i just played him why cant he attack", "can i play a trader and attack with it the same turn", "my new animal cant attack", "wont attack i just bought it", "my calf wont attack i just bought it", "it wont let me attack", "my trader wont attack", "the trader is grey", "attack button does nothing", "nobody of mine can attack", "my trader just stands there", "trader cannot attack this turn", "my <trader> wont attack"),
         ("How do I block?", "When they attack, drag one of your Traders onto the attacker: none does it by itself. The two hit each other, and your Capital is spared.",
          "how do i block", "how do i defend", "stop their attack", "put a trader in the way", "protect my capital",
          "they walked right past my trader and hit me", "my traders did not stop them", "nobody blocked for me", "how do i defend myself", "how do i protect my capital", "how do i stop their attack"),
         ("Why can’t my Trader block?", "It attacked in your turn, and is spent until your next one. Or the attacker Slips past, and nobody can block that one. Or the attacker has a "
          "blocker already.",
-         "why cant i block", "my trader wont block", "my animals wont block", "cant block the hummingbird", "blocking does not work"),
+         "why cant i block", "my trader wont block", "my animals wont block", "cant block the hummingbird", "blocking does not work", "my <trader> wont block", "why cant <trader> block", "<trader> cannot block them", "can my <trader> block now"),
         ("Can they attack me directly?", "Yes. They always attack your Capital, and you choose who blocks. You cannot choose to attack one of their Traders either.",
          "can they attack me directly", "can i attack a trader", "attack their trader", "choose whom i attack",
          "they hit me though i had traders standing there"),
@@ -159,7 +159,7 @@ MANUAL = (
         ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders. "
          "The coin is bright under every card you can pay for.",
          "why cant i play this card", "3 cash short", "cash short", "cant play my card", "what can i pay for",
-         "the trader in my hand is grey and i cant buy it", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played", "why cant i play a second big one", "why does the card go back to my hand", "i cant put the trader down"),
+         "the trader in my hand is grey and i cant buy it", "card is grey", "it wont let me play this", "my card is not lit up", "nothing happens when i click the card", "cant use this card", "the card is dark", "clicking the card does nothing", "why is my card greyed out", "card cannot be played", "why cant i play a second big one", "why does the card go back to my hand", "i cant put the trader down", "<trader> is grey and i cant buy it"),
         ("How many Traders can I have?", "As many as {FLOOR} on your side at the same time, and with them {FIXTURES} fixtures and {HIDDEN} face-down orders.",
          "how many traders can i have", "how many fixtures can i have", "how many face down orders can i have", "is my side full", "is there room for more traders", "is there a limit of traders", "my side is full", "no more room on my side", "maximum traders on the table", "no space for another trader", "how many traders fit on the board", "why cant i put down another trader", "is there a limit for fixtures", "how many cards can lie on my side"),
         ("What is an order?", "A card that happens once and is gone. A face-down order waits first, and springs in their turn by itself.",

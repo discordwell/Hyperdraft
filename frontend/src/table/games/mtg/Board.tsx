@@ -5,6 +5,7 @@
  * each attacker has a banner. Whoever's turn it is stands in the light.
  */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCovered } from '../../../turning';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
 import { useSeasoned } from '../../seasoned';
@@ -33,6 +34,7 @@ import { crownOf } from './cloth/plants';
 import { standsIn } from './comings';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
+import { rolledOut } from './unrolls';
 import { amid, banners, abreast, outside, cluster, drawnUp, inTwo, joins, layout, line, rows, shifted, under, type Body, type Layout, type Spot, type Taken } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
@@ -594,6 +596,10 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { stands, lanes, mode, fight: flown } = useScene(board, { ...useStandsClear(own, l, fight, now), fight, mode: now }, lands ?? 0);
   // Where they block and nobody asks you, a creature comes undone by the blow, and nothing of it is told before.
   const told = useForetold(fight), hit = useFelt().struck, falls = fallsOf(board, striking && fight ? null : then, told ? shown : null, struck, game.dies!, told ? [] : (fight?.result?.dies ?? []).filter((id) => hit.has(id)));
+  const covered = useCovered();
+  useEffect(() => { // the page has turned behind the cloth that unrolled from the door
+    if (!covered) rolledOut();
+  }, [covered, page.id]);
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
   // What is in your hand, and what is a spell until it stands, is woven before it is played.
   const comes = [...board.you.hand, ...board.stack.map((it) => it.card)].join();

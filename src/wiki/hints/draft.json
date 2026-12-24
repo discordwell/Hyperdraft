@@ -241,6 +241,34 @@
     "should i want to begin",
     "first or second"
    ]
+  },
+  {
+   "ask": "Shambleshark or Master Biomancer first?",
+   "answer": "[Master Biomancer], if you can wait for four lands: [Shambleshark] then arrives with two more counters, as a 4/3. The other way round it grows by one only, but you have a creature two turns sooner.",
+   "also": [
+    "shambleshark first or master biomancer first"
+   ]
+  },
+  {
+   "ask": "Which of two creatures should I play first?",
+   "answer": "The one that gets better by those that come after it, or makes them better. If neither does, the one that uses up your mana, for what you do not use this turn is lost.",
+   "also": [
+    "<creature> or <creature> first",
+    "which creature should i play first",
+    "which one do i play first",
+    "which of my two cards first",
+    "play the cheap one or the big one first"
+   ]
+  },
+  {
+   "ask": "Does the computer keep somebody home to block?",
+   "answer": "On Hard, yes: before it attacks it weighs what you could strike back with. On Regular it does not think of that, so strike back after a large attack of theirs. If its own attack kills you, it sends as many as that takes.",
+   "also": [
+    "will the computer leave someone home to block",
+    "does the computer keep blockers",
+    "does the computer keep someone at home",
+    "will they have blockers after they attack"
+   ]
   }
  ]
 }
