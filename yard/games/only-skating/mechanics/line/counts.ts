@@ -42,7 +42,7 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  * so a line of cards keeps its cards (a landing still needs one) and its share of plain points. A line of no points takes
  * `n` as trick points, as a reader adds them.
  */
-export function setLinePoints(s: LineState, n: number): void {
+export function setLinePoints(s: Pick<LineState, "cards" | "trickPoints" | "plainPoints">, n: number): void {
   const want = whole(n);
   const total = s.trickPoints + s.plainPoints;
   if (want === total) return;
@@ -51,9 +51,13 @@ export function setLinePoints(s: LineState, n: number): void {
     s.plainPoints = 0;
     return;
   }
-  const r = want / total;
-  s.cards = s.cards.map((c) => ({ ...c, points: whole(c.points * r), ...(c.into === undefined ? {} : { into: whole(c.into * r) }) }));
-  s.trickPoints = whole(s.trickPoints * r);
+  // Each card keeps its part, and what rounding leaves over goes to those it took the most of, so the cards still come to the whole.
+  const loose = Math.max(0, total - s.cards.reduce((n, c) => n + c.points, 0));
+  const parts = [...s.cards.map((c) => c.points), loose].map((n) => (n * want) / total), left = parts.map(Math.floor);
+  const short = want - left.reduce((n, x) => n + x, 0);
+  for (const i of parts.map((_, i) => i).sort((a, b) => parts[b]! - left[b]! - (parts[a]! - left[a]!) || a - b).slice(0, Math.max(0, short))) left[i]! += 1;
+  s.cards = s.cards.map((c, i) => ({ ...c, points: left[i]!, ...(c.into === undefined ? {} : { into: Math.min(left[i]!, whole((c.into * want) / total)) }) }));
+  s.trickPoints = left.at(-1)! + s.cards.reduce((n, c) => n + (c.plain ? (c.into ?? 0) : c.points), 0);
   s.plainPoints = want - s.trickPoints;
 }
 

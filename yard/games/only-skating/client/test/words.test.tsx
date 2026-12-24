@@ -83,9 +83,9 @@ describe("the keywords", () => {
   // the tuning plays them, so a tuned number never leaves a meaning behind (test/terms.test.tsx tunes them).
   it("take their meanings from the game's terms, at the pack's tuning", () => {
     const terms = termsOf(game);
-    expect(terms["spin"]).toContain("Four spins is a 720, ×4.");
+    expect(terms["720"]).toMatch(/^Four spins .* ×4\.$/);
     expect(terms["closing in"]).toContain("2 at first, doubling each turn");
-    expect(terms["Grip"]).toContain("wipe out");
+    expect(terms["Grip"]).toContain("wipe-out");
     // The keywords are those of the terms the rules text says, each meaning the term's own.
     // A keyword is the word as the text says it: one of its term's forms, its first letter in either case.
     for (const [k, v] of Object.entries(keywords)) expect(v, k).toBe(terms[k] ?? terms[`${k.charAt(0).toLowerCase()}${k.slice(1)}`]);

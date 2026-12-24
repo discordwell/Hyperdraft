@@ -1,15 +1,15 @@
 // What each piece of Lord Alabaster's collection (mechanics/line/spots-bosses.ts `a3-collection`) is worth, on the piece
 // itself: a label with its kind and what it will hit her for while it hangs, the same in red once it has come loose over
-// her, and that its kind counts double where it stands. And the stamp on a card that would bring one down.
+// her, and that its kind's points count double where it stands. And the stamp on a card that would bring one down.
 
-import { andList } from "../../../packages/core/src/index.ts";
+import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { COLLECTION, DOWN, HAULS, LOOSE, PIECE, UP, bringsDown, pieceHits } from "../mechanics/line/spots-bosses.ts";
+import { COLLECTION, DOWN, HAULS, LOOSE, PIECE, UP, bringsDown, doubles, pieceHits } from "../mechanics/line/spots-bosses.ts";
 import type { Bar, Kind, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
-import { FLOOR, PIECES, SAYS, STANDS_TALL, TALL } from "./hung-at.ts";
+import { FLOOR, PIECES, STANDS_TALL, TALL, overHer } from "./hung-at.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { Deed } from "./cost.tsx";
 import type { Stamp } from "./line.tsx";
@@ -29,6 +29,9 @@ const NAMED = `hung-arrives var(--way) linear ${BOSS_COMES.there + BOSS_COMES.co
 /** What one more piece would hit for, as the sign says it while one hangs: the row's own mark. */
 const hitsFor = (trick: Pick<SpotTrickView, "sign">): number => Number((trick.sign.marks.find((m) => m.does === "harder")?.n ?? "0").replace("+", ""));
 
+/** Whether his collection hangs over this fight: its pieces are over her head and across the pool, where a place's own things are nowhere else, so what else stands there makes room (fight.tsx). */
+export const hangsHere = (trick: Pick<SpotTrickView, "key"> | null): boolean => trick !== null && spotOfFight(trick.key) === ID;
+
 /** How high a piece's label is, in px of the page as drawn and on a phone. */
 const LABEL = { desk: 36, phone: 18 } as const;
 /** How far down a phone's page the pieces that hang reach with their labels, or 0 where none does: a line is said under them. */
@@ -37,13 +40,17 @@ export function hungFoot(trick: SpotTrickView, stage: Rect): number {
   return Math.max(0, ...up.map((k) => Math.round(stage.y + (PIECES[k].hangs.y + TALL) * stage.h) + LABEL.phone));
 }
 
+/** How far across the page the pieces that hang over her reach with their labels, or 0 with none there. */
+export const looseEnd = (trick: SpotTrickView | null, stage: Rect): number =>
+  trick !== null && hangsHere(trick) && trick.on.includes(LOOSE) ? Math.round(stage.x + PIECES.flip.over * stage.w) + LABEL.phone * 2 : 0;
+
 /** The stamp on a card whose symbols would bring pieces down: how much more he hits for, and what that buys. */
 export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partial<Bar>>): Stamp | null {
   if (trick === null || spotOfFight(trick.key) !== ID) return null;
   const kinds = bringsDown(trick.on, symbols);
   if (kinds.length === 0) return null;
   const n = kinds.length * hitsFor(trick);
-  return { glyph: "hit", says: `+${n}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you as your turn ends: ${n}. From your next turn on, ${andList(kinds.map((k) => KIND_NAME[k].many))} count double.` };
+  return { glyph: "hit", says: `+${n}`, line: `It brings the ${andList(kinds.map((k) => PIECE[k]))} down on you as your turn ends: ${n}. From your next turn on ${doubles(...kinds)}.` };
 }
 
 /** The labels, one to a piece. `then`: the place with the card looked at played; `paid`: what the place did last; `named`: his name stands over them now. */
@@ -67,9 +74,9 @@ export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numb
 
 function Label(props: { readonly kind: Kind; readonly n: number; readonly now: number; readonly comes: boolean; readonly stage: Rect; readonly named: boolean; readonly phone: boolean }) {
   const { kind, n, now, comes, stage, phone: p } = props;
-  const at = PIECES[kind], many = KIND_NAME[kind].many;
-  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over.x, y: at.over.y + SAYS };
-  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${n}. From then on ${many} count double.` : now === DOWN ? `${KIND_NAME[kind].title}s count double.` : `It comes down on you as your turn ends: ${n}. From then on ${many} count double.`;
+  const at = PIECES[kind];
+  const to = now === UP ? { x: at.hangs.x, y: at.hangs.y + TALL } : now === DOWN ? { x: at.stands, y: FLOOR - STANDS_TALL } : { x: at.over, y: overHer(stage.w / stage.h) };
+  const words = now === UP ? `Your first ${KIND_NAME[kind].one} brings it down on you as your turn ends: ${n}. From then on ${doubles(kind)}.` : now === DOWN ? `${capitalize(doubles(kind))}.` : `It comes down on you as your turn ends: ${n}. From then on ${doubles(kind)}.`;
   const tip = useTip({ title: `The ${PIECE[kind]}`, line: words }, { focusable: false });
   // His splash has the piece's hit in it already (cost.tsx): red on the piece says that it is one of those it is made of.
   const red = (now !== UP && now !== DOWN) || comes, down = now === DOWN;
