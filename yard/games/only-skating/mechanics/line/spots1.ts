@@ -98,7 +98,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-shrine": {
     says: "Keep 1 energy and a Wright runs after the pram instead of hitting you.",
     rule: "Every turn: end it with an energy left, and she kicks the pram with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
-    more: "Every turn you end with an energy left, the front Wright runs after it and loses the move he shows. He brings it back up.",
+    more: "It's the front Wright, and he loses the move he shows. He brings the pram back up, so it works every turn.",
     name: "Kick the pram",
     thing: "pram",
     sign: (_, at) => figure(at === null || kicked(at.es, kindOf(at.es, "wright")[0]) !== null ? 1 : 0, [SPARES]),
