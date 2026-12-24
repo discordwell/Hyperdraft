@@ -26,7 +26,7 @@ import { heldWords } from "./counted.ts";
 import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
-import { KERB, KERB_H, KerbStone, PHONE_KERB_H } from "./kerb.tsx";
+import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { lightOf, paintDark } from "./last.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import { overPictures } from "./over.tsx";
@@ -137,7 +137,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
 
 function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly children: ReactNode }) {
   const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
-  const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = (phone ? PHONE_KERB_H : KERB_H) + (phone ? 6 : 22);
+  const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
     <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "apart" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? 6 : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
@@ -270,7 +270,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
 // ---- its foot ----------------------------------------------------------------------------------------------------------------
 
 function Kerb(props: { readonly box: DesignBox; readonly children?: ReactNode }) {
-  const { w, h } = props.box.size, { iron, stone } = KERB[props.box.form === "phone" ? "phone" : "desk"];
+  const { w, h } = props.box.size, { iron, stone } = kerbOf(props.box);
   return (
     <div data-region="ends-foot" style={{ position: "absolute", left: 0, top: h - iron - stone, width: w, height: iron + stone }}>
       <KerbStone iron={iron} stone={stone} />
@@ -281,7 +281,7 @@ function Kerb(props: { readonly box: DesignBox; readonly children?: ReactNode })
 
 /** Her board with the run's cards on it over the kerb's left end, and the ways on over its right one. */
 function Foot(props: { readonly o: SkateObs; readonly as: Ending; readonly offers: boolean; readonly box: DesignBox; readonly send: Send<Shape> }) {
-  const { o, box, send, offers } = props, { w } = box.size, phone = box.form === "phone", { iron, stone } = KERB[phone ? "phone" : "desk"];
+  const { o, box, send, offers } = props, { w } = box.size, phone = box.form === "phone", { iron, stone } = kerbOf(box);
   const edge = marginOf(w, phone), wide = Math.round(Math.min(w * 0.42, ((stone + iron) * 1.24) / BOARD_HIGH)), last = o.run.difficulty;
   return (
     <Kerb box={box}>

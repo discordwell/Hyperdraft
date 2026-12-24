@@ -139,11 +139,10 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
     expect(termNamed(c, "Dues")?.id).toBe(TERM.dues);
   });
 
-  it("draws the bar's health and coin with those titles, the act and the map's stops anchoring their terms", () => {
+  it("draws the kerb's health and coin with those titles, the map's sign with the act's name, and the map's stops anchoring their terms", () => {
     const html = pageOf(frameOf("run").save as GameState, desk(1440, 900));
     expect(html).toMatch(/data-tip="Health \d+"/);
     expect(html).toMatch(/data-tip="Coin \d+"/);
-    expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="act"'))).toContain(`data-term="${TERM.act}"`);
     // Each stop opens its kind's page.
     const stops = tagsWith(html, "data-stop").filter((t) => t.includes("data-stop-kind"));
     expect(stops.length).toBeGreaterThan(0);

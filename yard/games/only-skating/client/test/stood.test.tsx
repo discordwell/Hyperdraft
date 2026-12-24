@@ -18,7 +18,7 @@ import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
-import { KERB_H, PHONE_KERB_H } from "../kerb.tsx";
+import { kerbH } from "../kerb.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, pageObs } from "../shape.tsx";
 import { laidEnd, stoodRead } from "../stood.ts";
@@ -60,7 +60,7 @@ describe("a lost run's last page", () => {
       expect(scene.figures.map((f) => f.id)).toEqual([FIG.hero, FIG.foe(stood.by!)]);
       expect(scene.shot!.who).toEqual(scene.figures.map((f) => f.id));
       const across = (x: number): number => (x - part.x) * k, down = (y: number): number => (y - l.stage.y - part.y) * k;
-      const kerb = size.h - (size.form === "phone" ? PHONE_KERB_H : KERB_H);
+      const kerb = size.h - kerbH(box);
       expect(down(him!.feet.y)).toBeLessThan(kerb);
       expect(down(him!.feet.y - him!.height)).toBeGreaterThanOrEqual(0);
       expect(across(hero.feet.x - hero.height * 0.6)).toBeGreaterThanOrEqual(0);

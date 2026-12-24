@@ -79,8 +79,8 @@ const TREE = 580;
 const WRECK = 700;
 /** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
 const TOPPLED = 860, CROSSED = 1120;
-/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. The first two are when the biggest of a game's falls are heard (Only Skating's `boss.falls`). */
-const GIVES = 700, SITS = 1100, ROLLED = 1420;
+/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him (Only Skating's `BOSS_GOES`): with that hold the first two are when the biggest of its falls are heard. */
+const GIVES = 540, SITS = 930, ROLLED = 1140;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
 /** One who comes down on his hands: on his knees, and on those. */
@@ -218,8 +218,8 @@ export const FALLS = {
     knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
     ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
     at(ms) {
-      const gives = soft(part(ms, 60, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
-      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 260)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 360)) - 0.2 * jars, hands: soft(part(ms, 200, SITS + 40)) }, spreads: soft(part(ms, 200, SITS + 40)), drops: part(ms, 180, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
+      const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 210)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 270)) - 0.2 * jars, hands: soft(part(ms, 160, SITS + 40)) }, spreads: soft(part(ms, 160, SITS + 40)), drops: part(ms, 120, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
     },
   },
   /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */

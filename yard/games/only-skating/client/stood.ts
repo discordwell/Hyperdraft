@@ -9,7 +9,7 @@ import { foe as foeId } from "../content/keys.ts";
 import { BUILT, LIFTS, look } from "./art.tsx";
 import { topOf } from "./bodies.ts";
 import { overHer } from "./counted.ts";
-import { KERB_H, PHONE_KERB_H } from "./kerb.tsx";
+import { kerbH } from "./kerb.tsx";
 import type { LastPicture } from "./last.tsx";
 import { leftStanding } from "./last.tsx";
 import { overPictures } from "./over.tsx";
@@ -84,7 +84,7 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
   // He may stand lower than she, on the floor before what she rode on.
   const low = Math.max(hero.feet.y, him?.feet.y ?? 0), top = Math.min(hero.feet.y - hero.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * (topOf(look.figureArt(him.enemy)) ?? 1));
   const { x, wide, tall, most } = STANDS[apart ? "apart" : ending], k = Math.max(1, Math.min(most, (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
-  const foot = H - (box.form === "phone" ? PHONE_KERB_H : KERB_H) - H * OVER_KERB;
+  const foot = H - kerbH(box) - H * OVER_KERB;
   // Never past the picture's edge.
   return { l, place, hero, him, apart, last, part: { x: Math.min(W - w, Math.max(0, (from + to) / 2 - x * w)), y: Math.max(0, low - foot / k), w, h } };
 }

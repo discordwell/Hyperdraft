@@ -17,7 +17,7 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { STARTER, fight } from "../../content/keys.ts";
+import { BOSSES, STARTER, fight } from "../../content/keys.ts";
 import { edit, fightOf, inHand, play } from "../../test/helpers/fight.ts";
 import { terms } from "../../wiki/terms.ts";
 import { spokenLines } from "../fight.tsx";
@@ -32,6 +32,8 @@ import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
 import { heroPlate, phoneLineChips } from "../table.tsx";
+import { bossFoe } from "../stop-figure.tsx";
+import { FightWon, lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
@@ -279,5 +281,16 @@ describe("a boss beaten", () => {
   it("is found whichever room it came in with", () => {
     const beaten = (key: "a1-boss" | "a2-boss" | "a3-boss") => beatenOf({ before: { screen: { view: "encounter", case: { id: fight(key) } } }, after: { screen: { view: "reward" } } }, {});
     expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
+  });
+
+  // Regression (seen on the page after The Deep Pool, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
+  it("lies beside his name in a picture of him, whichever way he fought", () => {
+    const store = storeOf(fightOf(game, fight("a3-boss"), STARTER, { act: 3 }));
+    const lies = (enemy: string, phone: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(FightWon, { coin: 0, boss: { enemy, name: "he" }, phone })));
+    for (const phone of [false, true]) {
+      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).toContain("<img");
+      const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => /src="([^"]+)"/.exec(lies(k, phone))?.[1]);
+      expect(new Set(pictures).size).toBe(1);
+    }
   });
 });

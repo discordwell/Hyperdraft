@@ -74,7 +74,7 @@ export function restClose(things: readonly RestThing[], key: string, px: number,
   return {
     key: t.k,
     show: { picture: <ThingPicture art={t.art} px={px} />, name: t.tip.title, text: t.tip.line },
-    take: t.word,
+    take: { word: t.word },
     ...(t.name !== "rest" ? {} : hang === undefined || health === undefined ? { stays: "stands" as const } : { rest: { art: t.art, hang, ...health, to: Math.min(health.max, health.hp + heal), stands: STANDS.rest, ...(heal > 0 ? { attrs: saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [t.k] }) } : {}) } }),
   };
 }

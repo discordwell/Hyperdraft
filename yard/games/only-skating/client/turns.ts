@@ -100,7 +100,7 @@ const TURNED = 240;
 export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
 /** A card's back: a wheel, seen from its side. */
 const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
-const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > button';
+const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > [data-raises]';
 /** `--deals-after`: how long the page needs before the first of them (takings.tsx). */
 const paced = (ms: number): string => `calc(var(--deals-after, 0ms) + var(--row) * ${(ms / PACE.row).toFixed(3)})`;
 const deals = `
