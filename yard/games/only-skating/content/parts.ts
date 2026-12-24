@@ -60,7 +60,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   long_ride_home: { name: "Long Ride Home", rarity: "rare", from: "run" },
   cargo_shorts: { name: "Cargo Shorts", rarity: "boss" },
   blood_tape: { name: "Blood Tape", rarity: "boss" },
-  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: { passRemoves: 1 } },
+  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: { passRemoves: 1, passCosts: LINE_TUNING.parts.keyCoin } },
   sponsors_sticker: { name: "Sponsor's Sticker", rarity: "uncommon", from: "shop" },
   knee_pads: { name: "Knee Pads", rarity: "common" },
   double_set: { name: "Double Set", rarity: "boss" },

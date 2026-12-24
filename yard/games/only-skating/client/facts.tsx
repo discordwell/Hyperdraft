@@ -28,10 +28,11 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import type { BlessingId, Kind, LineState } from "../mechanics/types.ts";
 import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
+import { owing } from "./doors.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -411,25 +412,6 @@ function withEnergy(s: S): S {
  * whose debts are still owed (`owes`), and those whose debts a feat let go (`paid`).
  */
 type Setup = { readonly variant: string | null; readonly deck?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly owes?: readonly BlessingId[]; readonly paid?: readonly BlessingId[] };
-
-/**
- * The debt's run state as a run's stops leave it (types.ts `DebtRun`): the blessings `paid` first, each debt let go by a
- * feat; then those she `owes`, each a debt still owed. Each is taken in the act its place in that order
- * gives, as many an act as the act's cap (`perAct`), so the run bar's places by act fill as a run fills them.
- */
-function owing(g: Game, owes: readonly BlessingId[], paid: readonly BlessingId[] = []): DebtRun {
-  const perAct = Math.max(1, debtTuning(g).perAct);
-  const blessings = [...paid, ...owes].map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + Math.floor(i / perAct), debt: i + 1 }));
-  return {
-    blessings,
-    owed: blessings.slice(paid.length).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
-    letGo: blessings.slice(0, paid.length).map((b) => b.debt),
-    seen: [],
-    nextId: blessings.length + 1,
-    offer: null,
-    offers: [],
-  };
-}
 
 /**
  * A new run put into one of the pack's fights, its first turn: core's `newRun` with the setup's deck and parts, the

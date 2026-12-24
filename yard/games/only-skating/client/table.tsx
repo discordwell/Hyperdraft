@@ -20,7 +20,7 @@ import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Obse
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { FOES } from "../content/keys.ts";
+import { FOES, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
@@ -169,7 +169,7 @@ const FOE_SCALE: Readonly<Record<string, number>> = {
 
 /** A foe's height in Scuffs: the look's size for it, else its party's. */
 export function scaleOf(enemy: string): number {
-  const own = FOE_SCALE[enemy];
+  const own = FOE_SCALE[looksLike(enemy)];
   if (own !== undefined) return own;
   const party = partyOf(enemy);
   return party === null ? inScuffs(1) : PARTY_SCALE[party];
