@@ -63,8 +63,9 @@ export function flight(ms: number, part: number, least: number, most: number): {
   return { sets: ms - takes, takes };
 }
 
-/** The last flame of a side is the end of the match, and has a moment of its own. So long it lasts, against a blow. */
-const LAST_FLAME = 1.65;
+/** The last flame of a side is the end of the match, and has a moment of its own. So long it lasts, against a blow. And whose deck is empty loses a
+ * candle by nobody's hand: it is seen to come from there, which takes its time too. */
+const LAST_FLAME = { blown: 1.65, empty: 1.9 }, OUT_OF_CARDS = 1.25;
 /** What happens in it, in ms, where it lasts `ms`: the others of that side have gone out, and it flares up; it stands still, and all else with it;
  * and it is out, just before the match is told to be over. Late in a long turn all goes faster, and still nobody misses the stillness. */
 export function lastFlame(ms: number): { flares: number; stands: number; out: number } {
@@ -92,7 +93,7 @@ function closed(board: KinBoard): { board: KinBoard; set: Record<string, unknown
 export function beat(raw: Record<string, unknown>, shown: KinBoard, step: Step<KinBoard>): Beat | null {
   const { board, set: closes } = closed(shown);
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME[b.empty ? 'empty' : 'blown'] : b?.kind === 'candles' && b.empty ? OUT_OF_CARDS : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, set: { ...closes, ...(b.set as Record<string, unknown>) }, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
@@ -234,7 +235,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         const { attacks } = step.board.cards[i] ?? {};
         if (attacks && board.cards[i].attacks) set[`${i}.attacks`] = attacks;
       }
-      return { ...raw, kind: 'candles', set, ...(!still() && { ends: !b.left }) };
+      return { ...raw, kind: 'candles', set, ...(!still() && { ends: !b.left, empty: before?.kind === 'turn' && !me.deck }) };
     case 'relight':
       set[`${who}.candles`] = b.left;
       return { ...raw, kind: 'relight', set };

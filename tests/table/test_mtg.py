@@ -1214,3 +1214,17 @@ def test_a_cost_that_only_creatures_can_pay_does_not_hold_up_the_board(caplog):
     do(match, "Attack them with Grizzly Bears")
     do(match, "Aang's Iceberg: Waterbend")
     assert match.now.game.state.pending_choice is not None and "iteration cap" not in caplog.text
+
+
+def test_who_keeps_a_card_in_exile_shows_it_and_what_lies_there_face_down_is_counted():
+    match = table({"board": ["Plains"], "hand": ["Seam Rip"]}, {"board": ["Llanowar Elves"]})
+    do(match, "Cast Seam Rip")
+    if match.board()["ask"]["kind"] != "main":
+        do(match, next(m.label for m in match.legal() if "Llanowar Elves" in m.label))
+    board = match.board()
+    rip = next(c for c in board["cards"].values() if c["name"] == "Seam Rip")
+    assert rip["held"] == board["foe"]["exile"] and board["cards"][rip["held"][0]]["held_by"] == "Seam Rip"
+    match = table({"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator"], "library": ["Island"] * 9}, {"library": ["Island"] * 8})
+    do(match, "Cast Doomsday Excruciator")
+    assert [match.board()[side]["exile_face_down"] for side in ("you", "foe")] == [3, 2]
+    assert not match.board()["you"]["exile"] and not match.board()["foe"]["exile"], "nobody is told which"

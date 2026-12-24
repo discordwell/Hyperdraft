@@ -544,3 +544,11 @@ def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
             assert "kick" not in as_cast(card.text, None, paid).lower(), name
         if card.cost.x:
             assert "X" not in as_cast(card.text, 3).split("When")[0], name
+
+
+def test_who_keeps_a_card_in_exile_shows_it():
+    t = Table(Scene(hand=["Banisher Priest"], theirs=("Wall of Omens",), colours="W").cast("Banisher Priest"))
+    while t.board["ask"]["kind"] != "main":
+        t.do(next(iter(t.moves())))
+    priest = t.board["cards"][t.named("Banisher Priest")]
+    assert priest["held"] == [t.named("Wall of Omens")] == t.board["foe"]["exile"]

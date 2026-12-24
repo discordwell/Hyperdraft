@@ -32,7 +32,7 @@ const ENDS = {
       beats: [{ kind: 'attack', who: 'you', id: 'a1', on: 'b1', n: 0 }, { kind: 'hurt', id: 'b1', n: 3, by: 'a1' }, { kind: 'fall', who: 'foe', id: 'b1', form: 'sizzle' }, { kind: 'candles', who: 'foe', n: 1, left: 0 }] })],
   before: board('you', mine, theirs) },
   'your turn begins without a card in the deck': { out: 'you', steps: [
-    step(1, 'foe', 'end_turn', board('over', { ...mine, deck: 0, candles: 0 }, theirs), { beats: [{ kind: 'turn', who: 'you', turn: 9 }, { kind: 'candles', who: 'you', n: 1, left: 0 }] })],
+    step(1, 'foe', 'end_turn', board('over', { ...mine, deck: 0, candles: 0, cards_to_feed: 1 }, theirs), { beats: [{ kind: 'turn', who: 'you', turn: 9 }, { kind: 'candles', who: 'you', n: 1, left: 0 }] })],
   before: board('foe', { ...mine, deck: 0, candles: 1 }, theirs) },
 } as const;
 
@@ -48,12 +48,12 @@ it.each(Object.entries(ENDS))('%s', async (_, { out, steps, before }) => {
       undo: { can: false, why: '' }, over: more ? { won, cause: 'The last candle went out', turns: 9, broke: false } : null, watch: false, moving: more ? null : 'foe', guest: null }));
   });
   /** What stands on the page while the match ends, each time something of it changes. */
-  const seen: { dark: string | null; next: boolean; asks: number; numbers: string }[] = [];
+  const seen: { dark: string | null; next: boolean; asks: number; numbers: string; matches: number }[] = [];
   const look = () => {
     const room = document.querySelector<HTMLElement>('.kin');
     if (!room?.querySelector('.kin-night')) return;
     const next = [...document.querySelectorAll<HTMLElement>('.t-end')].some((e) => e.dataset.next === undefined || room.dataset.last === undefined);
-    seen.push({ dark: room.dataset.dark ?? null, next, asks: room.querySelectorAll('.kin-asks, .kin-bare, .kin-mouth, [data-can]').length, numbers: [...room.querySelectorAll('.kin-at b')].map((e) => e.textContent).join(' ') });
+    seen.push({ matches: document.querySelectorAll('.kin-matches > *').length, dark: room.dataset.dark ?? null, next, asks: room.querySelectorAll('.kin-asks, .kin-bare, .kin-mouth, [data-can]').length, numbers: [...room.querySelectorAll('.kin-at b')].map((e) => e.textContent).join(' ') });
   };
   new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
@@ -64,7 +64,7 @@ it.each(Object.entries(ENDS))('%s', async (_, { out, steps, before }) => {
   look();
   expect([...document.querySelectorAll<HTMLElement>('.kin-night')].map((e) => e.dataset.who)).toEqual([out]);
   expect(new Set(seen.map(({ dark, next, asks }) => `${dark} ${next} ${asks}`))).toEqual(new Set([`${out} false 0`]));
-  expect(new Set(seen.map(({ numbers }) => numbers)).size, 'no number changes any more').toBe(1);
+  expect(new Set(seen.map(({ numbers, matches }) => `${numbers}, ${matches}`)).size, 'no number changes any more, and nothing is dealt out').toBe(1);
 }, 30_000);
 
 it('stands still long enough to be seen, however fast all else goes by then', () => {
