@@ -932,7 +932,8 @@ function goldSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): GoldSeen {
 /** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
 function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
   const f = seenIn(m, he), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
-  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies: f?.down === true, up: f?.at !== undefined };
+  const lies = f?.down === true, foot = f?.at !== undefined ? "left" : f?.next !== undefined ? "right" : null;
+  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies, up: !lies && f?.at !== undefined, ...(lies && foot !== null ? { kicks: foot } : {}) };
 }
 
 /**
