@@ -856,4 +856,18 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     things: [{ name: "let_go", at: [0.02, 0.24, 0], size: 0.95 }, { name: "mic", at: [0.06, -0.22, 0.1], size: 1.9, turn: [0.3, 0, 0.5] }],
     marks: [["dash", 0.42, 0.68, 0.16, 1.5]],
   },
+  // Down his own finger: at the end of it, on the floor of the hall, a very small moth looks at what is on its nose.
+  got_your_nose: {
+    kind: "hall", eye: { from: [0.1, 0.0, 1.7], to: [0.1, -0.16, 0], sees: 28 }, middle: [0.45, 0.5], burst: [0.4, 0.24],
+    moths: [{ at: [-0.12, -0.12, 0], tall: 0.5, beat: 0.4, squints: true, turn: [0.34, -0.05] }],
+    things: [{ name: "poke", at: [-0.065, -0.135, 0.17], size: 0.66, turn: [0.9, 0.05, -0.25] }],
+  },
+  // From in the cage, along the rope: three of them lean on this end of it, and he sees that nobody cheats.
+  tug_of_war: {
+    kind: "bars", tone: 1, eye: { from: [-0.3, 0.42, 2.6], to: [0.02, -0.02, 0], sees: 32 }, middle: [0.5, 0.45], floor: 0.55,
+    him: { at: [-0.05, 0, -0.75], turn: [-0.05], stance: { yaw: 0, jaw: 0.02, eyes: 1.2, near: [20, 58, 6], far: [-42, 2, 26], curl: 0.3, wide: 0.4 } },
+    others: [{ who: "enemy/beast_a3_scp_682", at: [1.35, 0.0, -1.9], tall: 1.1, turn: [0.5] }],
+    moths: [{ at: [-0.3, -0.15, 0.36], tall: 0.5, turn: [1.7, 0, 0.55], beat: 0.3 }, { at: [-0.53, -0.13, 0.7], tall: 0.5, turn: [1.7, 0, 0.65], beat: 0.9 }, { at: [-0.77, -0.11, 1.04], tall: 0.5, turn: [1.7, 0, 0.75], beat: 0.5 }],
+    things: [{ name: "tug_rope", at: [0, 0, 0] }, { name: "way_out", at: [0.05, 0.2, 0.0], size: 1 }, { name: "whistle", at: [-0.03, 0.15, -0.3], size: 1.5, turn: [0.9] }],
+  },
 };

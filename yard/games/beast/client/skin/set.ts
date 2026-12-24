@@ -55,6 +55,7 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);
   gasp.ball(0xb64c80, 0, -5, 23.4, 3.8, 3, 1.4);
   for (const side of [-1, 1]) { squint.ball(ink, side * 10.5, 14, 19.4, 10.6, 11.6, 9); squint.ball(white, side * 10.5, 14, 21, 9.2, 10.2, 9); squint.ball(ink, side * 4.8, 9.6, 28.4, 4, 4.6, 2.6); squint.ball(white, side * 4.8 - 1.2, 11.2, 30.6, 1.3); }
+  squint.ball(0xff9fbe, 0, 2.6, 25, 8.4, 6.2, 3);
   for (const one of [lids, gasp, squint]) { one.finish(material); body.add(one); }
   // On his own head (hero.ts), row over row, the way his ruff goes.
   const mane = new Piece();

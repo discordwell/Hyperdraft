@@ -4,7 +4,7 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
+const wood = coat(0xb9814f, 0, .06), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -435,6 +435,39 @@ const BUILDS = {
     p.cord(ink, 8, [-34, 14, 0], [-30, -8, 8], [18, -4, 12]); p.cord(ink, 8, [34, 14, 0], [30, -8, 6], [-18, 2, 16]);
     p.ball(paper, 24, -3, 12, 8); p.ball(paper, -24, 4, 16, 8);
   },
+  /** One finger of his from behind it, as he has it before him: its tip away from us, his hand below and near. */
+  poke: (p) => {
+    const bone = (color: number, from: number, to: number, ...at: readonly (readonly [number, number, number])[]): void => {
+      const line = new THREE.CatmullRomCurve3(at.map((one) => new THREE.Vector3(...one))), tube = new THREE.TubeGeometry(line, 24, 1, 28), place = tube.getAttribute("position"), v = new THREE.Vector3();
+      for (let k = 0; k < place.count; k++) { const u = Math.floor(k / 29) / 24, mid = line.getPointAt(u); v.fromBufferAttribute(place, k).sub(mid).multiplyScalar(from + (to - from) * u).add(mid); place.setXYZ(k, v.x, v.y, v.z); }
+      p.shape(color, tube, 0, 0, 0);
+    };
+    bone(plum, 13.4, 14.6, [0, 0, 9], [2, 1, 22], [6, -1, 36]);
+    p.ball(chalk, 0, 0, 8, 14.6, 14.4, 11.5);
+    p.ball(plum, 6, -.6, 37, 16.6, 16.4, 16.6);
+    bone(plum, 15, 18, [6, -1, 38], [11, -9, 54], [18, -22, 72]);
+    p.ball(lilac, -3, 11, 14, 10.4, 5.6, 11.4, .12);
+    // The rest of his hand, three fingers shut with the thumb over them, and its hair.
+    p.ball(plum, 34, -38, 92, 36, 30, 28); p.ball(plum, 19, -24, 74, 21, 20, 19);
+    for (const [x, y, z] of [[4, -46, 66], [10, -70, 72], [20, -92, 80]] as const) { p.cord(plum, 12.4, [x + 30, y + 14, z + 10], [x + 4, y + 8, z - 12], [x - 14, y, z - 4], [x - 6, y - 4, z + 14]); p.ball(lilac, x - 16, y - 1, z - 8, 7, 7, 7); }
+    p.cord(plum, 24, [40, -44, 104], [70, -78, 140], [110, -120, 190]);
+    for (let k = 0; k < 9; k++) p.tuft(k % 2 === 0 ? plum : 0x934387, 34 + (k % 3) * 14, -14 - (k % 3) * 9, 96 + Math.floor(k / 3) * 18, 9, 26, -.4 - (k % 3) * .3);
+  },
+  /** The rope of the tug: from what hauls at its far end, taut, to the last of those at its near one, and its end on the floor. */
+  tug_rope: (p) => {
+    const line = new THREE.CatmullRomCurve3([[116, -39, -172], [80, -38, -114], [38, -35, -50], [0, -32, 6], [-44, -29, 70], [-86, -25, 132], [-104, -34, 150], [-108, -54, 150]].map((at) => new THREE.Vector3(...at)));
+    p.shape(hemp, new THREE.TubeGeometry(line, 90, 3.2, 10), 0, 0, 0);
+    for (let k = 0; k < 90; k++) { const at = line.getPointAt(k / 90), on = line.getTangentAt(k / 90), it = new THREE.TorusGeometry(3.3, .8, 6, 14).rotateY(Math.atan2(on.x, on.z)); p.shape(shade, it.rotateZ(.35), at.x, at.y, at.z); }
+    // The rag at its middle, which one side has to get over the line.
+    p.ball(red, 26, -34, -32, 5.8, 5.8, 5.8); p.box(red, 26, -45, -31, 9, 19, 2.4, .12);
+  },
+  /** The door of the cage from inside it, open: its two posts and what is over it. */
+  way_out: (p) => {
+    for (const k of [-1, 1]) { post(p, steel, k * 78, 0, 0, 7, 190); post(p, steel, k * 104, 0, 0, 4.4, 190); post(p, steel, k * 126, 0, 0, 4.4, 190); }
+    p.box(steel, 0, 84, 0, 290, 13, 13);
+  },
+  /** A whistle, its mouthpiece to the back. */
+  whistle: (p) => { p.ball(gilt, 0, -3, 6, 7, 7, 7); p.box(gilt, 0, 1, -2, 6.4, 5, 13); p.ball(dark, 0, 2.4, 8, 3, 2.4, 3); p.ring(red, 0, -10, 5, 3, 1); },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
