@@ -31,6 +31,7 @@ import { titleSheet } from "./skin/title-page.ts";
 import { TitlePage, WagersPage } from "./title.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { TEXT_MORE, asText } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
@@ -752,14 +753,14 @@ function OfferedKeepsake(props: { readonly relic: string; readonly name: string;
   );
 }
 
-/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
-const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
+/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9, all of them larger by `more` where the player has them so. */
+const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number, more: number): number => 186 + (1 + more) * (24 * Math.ceil((name.length * 13 * (1 + more)) / (w - 32)) + 20 * Math.ceil((text.length * 9 * (1 + more)) / (w - 32)));
 
-/** Where the parts of a won fight's end stand on a desk (slabs.tsx `wonPlaces`). `digs`: whether there is a face to dig on in. */
-export function placesWon(size: Size, fell: Fell | null, { cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, digs: boolean): WonPlaces {
-  const pairs = cards.some((c) => c.partner !== null), pair = deskPair(size.w).size, wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pair.w : OFFERED.most;
+/** Where the parts of a won fight's end stand on a desk (slabs.tsx `wonPlaces`). `digs`: whether there is a face to dig on in; `more`: how much larger the player has the words (theme/text.ts `TEXT_MORE`). */
+export function placesWon(size: Size, fell: Fell | null, { cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, digs: boolean, more: number): WonPlaces {
+  const pairs = cards.some((c) => c.partner !== null), pair = deskPair(size.w, more).size, wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pair.w : OFFERED.most;
   // Every keepsake's slab is as tall as the wordiest needs.
-  return wonPlaces(size, fell, { n: cards.length || relics.length, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) });
+  return wonPlaces(size, fell, { n: cards.length || relics.length, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pair : OFFERED.least, most: wide, dig: digs, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw, more))) });
 }
 
 /**
@@ -770,8 +771,8 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const { model: m, o } = props, { size } = props.box, { w, h } = size, room = overBelt(size, "desk");
   const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
-  const pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
-  const places = useMemo(() => placesWon({ w, h }, fell, { cards, relics }, o.face !== undefined), [w, h, fell?.enemy, fell?.i, fell?.of, cards.length, relics.map((r) => r.relic).join(), pairs, o.face === undefined]);
+  const more = TEXT_MORE[m.shell.settings.text], pairBox = deskPair(w, more), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
+  const places = useMemo(() => placesWon({ w, h }, fell, { cards, relics }, o.face !== undefined, more), [more, w, h, fell?.enemy, fell?.i, fell?.of, cards.length, relics.map((r) => r.relic).join(), pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, room));
@@ -867,7 +868,7 @@ function OpeningReward(props: Props) {
   useWayOut(null);
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
-  const pairBox = deskPair(w), first = firstOffer(h);
+  const pairBox = deskPair(w, TEXT_MORE[props.model.shell.settings.text]), first = firstOffer(h);
   const { from, to } = besideHer(props.box), { offered, beside } = openingRow({ cards, relics }, props.box), sides = { from: beside ? from : PAD, to };
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : first.h;
   const next = o.next ?? null;

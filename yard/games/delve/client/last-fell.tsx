@@ -3,6 +3,7 @@
 // so neither he nor the ground under him changes as it turns, and what the fight pays comes out of him there (won.tsx `usePay`).
 
 import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import { look } from "./art.tsx";
 import { phonePlacesWon } from "./phone/views.tsx";
 import type { CourseScene, LiesAt } from "./plan.ts";
@@ -20,10 +21,10 @@ const places = new WeakMap<DelveObs, { readonly of: string; readonly lies: LiesA
 /** Where he lies on the page after the fight, in the Work that wins it; null in any other, and where nobody lies there. */
 export function liesAfter(m: Model, box: DesignBox): LiesAt | null {
   if (!wins(m)) return null;
-  const o = m.obs!, there: Model = { ...m, shown: null }, fell = fellOn(there), of = `${box.form}:${box.size.w}:${box.size.h}`, had = places.get(o);
+  const o = m.obs!, there: Model = { ...m, shown: null }, fell = fellOn(there), of = `${box.form}:${box.size.w}:${box.size.h}:${m.shell.settings.text}`, had = places.get(o);
   if (fell === null) return null;
   if (had?.of === of) return had.lies;
-  const p = box.form === "phone" ? phonePlacesWon(there, o, box.size) : placesWon(box.size, fell, rewardParts(there), o.face !== undefined);
+  const p = box.form === "phone" ? phonePlacesWon(there, o, box.size) : placesWon(box.size, fell, rewardParts(there), o.face !== undefined, TEXT_MORE[there.shell.settings.text]);
   const lies = p.lies.tall === 0 ? null : { ...p.lies, art: look.figureArt(fell.enemy), edge: edgeOf(p) };
   places.set(o, { of, lies });
   return lies;

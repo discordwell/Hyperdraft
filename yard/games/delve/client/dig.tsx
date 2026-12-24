@@ -43,7 +43,8 @@ import { LOOK, PlaceName } from "./places.tsx";
 import { faceOf, pageObs } from "./table.tsx";
 import { foePage, keepsakePage } from "./things.tsx";
 import { CARD_BUTTON, Gain, Leftover, leftOver, pageLegal } from "./views.tsx";
-import { WaitFigure, nextWords } from "./waits.tsx";
+import { useSignPx } from "./sign-px.ts";
+import { CHIP, WaitFigure, nextWords } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
 import { BlockSigns, ChoiceSigns, ROAD, SIGNS, roadWide } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
@@ -234,7 +235,7 @@ function Shut(props: { readonly words: TipWords; readonly r: Rect; readonly attr
 function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place; readonly size: number }) {
   const { noise, size } = props;
   const tip = useTip({ title: "Noise", line: noiseLine(noise) });
-  const inner = Math.round(size * 0.72), edge = (size - inner) / 2;
+  const inner = Math.round(size * 0.72), edge = (size - inner) / 2, chip = useSignPx()(CHIP.px);
   return (
     <span {...tip} role="img" aria-label={noiseLine(noise)} data-dig-noise={noise.heard} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.14) }}>
       <span key={noise.heard} data-dig-heard="" style={{ position: "relative", width: size, height: size, flex: "none" }}>
@@ -243,7 +244,7 @@ function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place;
       </span>
       <span className="display num" style={{ fontSize: Math.round(size * 0.28), lineHeight: 1, whiteSpace: "nowrap" }}>{`${noise.heard}/${noise.of}`}</span>
       {/* His chip is wider than he is, toward the count. */}
-      <span aria-hidden="true" style={{ display: "inline-flex", marginLeft: 22 }}>
+      <span aria-hidden="true" style={{ display: "inline-flex", marginLeft: 22 + 6 * (chip - CHIP.px) }}>
         <WaitFigure who={noise.now} to={noise.then.hp} h={Math.round(size * 0.72)} />
       </span>
     </span>

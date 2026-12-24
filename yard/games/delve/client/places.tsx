@@ -9,6 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { ActionKey, Legal, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { byPointer, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import type { EventChoiceView, EventPage } from "./event.ts";
@@ -69,7 +71,7 @@ export const shutOf = (ev: EventPage, keyOf: (payload: string) => ActionKey | nu
 
 /** An event's place on a page `page` large, its choices or what came of the one taken. `keyOf`: a choice's action, by its payload; `on`: Go on's. */
 export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage; readonly o: DelveObs; readonly healed: number; readonly dug: Dug | null; readonly paid: PaidNow | null; readonly page: Size; readonly free: Free; readonly form: Form; readonly keyOf: (payload: string) => ActionKey | null; readonly on: ActionKey | null; readonly children?: ReactNode }) {
-  const { stop, ev, o, page, form, keyOf } = props;
+  const { stop, ev, o, page, form, keyOf } = props, larger = useTextFactor();
   // What the choice took of her, once it is taken.
   const had = useRef(o.inner.run.hp), lost = ev.chose === null ? 0 : had.current - o.inner.run.hp;
   if (ev.chose === null) had.current = o.inner.run.hp;
@@ -114,11 +116,11 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
           <div style={{ ...(card ? { ...spot(chosen), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" } : givenAt(at, chosen, form)), pointerEvents: "none" }}>
             <div className="col" style={{ ...(card ? { marginBottom: Math.min(at.h - CARD.h, (shelfOf(ROWS, inTexels(rooms, texelsAcross(page.w, page.h), ROWS)) * page.h) / ROWS - f.under) } : { ...ON_SLAB, padding: f.pad }), pointerEvents: "auto", alignItems: "center", gap: 10, maxWidth: "100%", boxSizing: "border-box" }}>
               {ev.said !== null && (
-                <p data-event-said="" data-words="story" className="display" style={{ margin: 0, textAlign: "center", fontSize: form === "desk" ? "var(--fs-lg)" : 14, textWrap: "balance" }}>
+                <p data-event-said="" data-words="story" className="display" style={{ margin: 0, textAlign: "center", fontSize: form === "desk" ? "var(--fs-lg)" : asText(14), textWrap: "balance" }}>
                   <Named text={ev.said} story />
                 </p>
               )}
-              <Given gave={ev.gave} healed={props.healed} o={o} {...(form === "phone" ? { phone: { w: at.w, h: Math.min(CARD.h, at.h - 60) } } : {})} />
+              <Given gave={ev.gave} healed={props.healed} o={o} {...(form === "phone" ? { phone: { w: at.w, h: Math.min(CARD.h, at.h - 60 * larger) } } : {})} />
             </div>
           </div>
           <div {...lights(road)} style={{ ...edgeOf(place), ...spot(road) }}>
@@ -139,7 +141,7 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
 export function PlaceName(props: { readonly ev: EventPage; readonly held: readonly string[]; readonly form: Form }) {
   const { ev, held, form } = props, f = LOOK[form], tip = useTip({ title: ev.name, line: ev.opening ?? "", ...namedIn(ev.opening ?? "", held) }), cell = frameCell(usePixels(), form === "phone");
   return (
-    <h2 {...(ev.opening === null ? {} : tip)} className="display" style={{ ...onPlank(cell, f.plank), position: "absolute", left: "50%", top: f.over, transform: "translateX(-50%)", zIndex: 1, margin: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontSize: f.name, lineHeight: 1 }}>
+    <h2 {...(ev.opening === null ? {} : tip)} className="display" style={{ ...onPlank(cell, f.plank), position: "absolute", left: "50%", top: f.over, transform: "translateX(-50%)", zIndex: 1, margin: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontSize: asText(f.name), lineHeight: 1 }}>
       {ev.name}
     </h2>
   );

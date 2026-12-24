@@ -15,6 +15,8 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { PHONE_STRIP, ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
+import { TEXT_MORE, asText, textPx } from "../../../../packages/shell/src/theme/text.ts";
+import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { Named, namedIn, readsFirst, takeWords } from "../named.tsx";
@@ -63,15 +65,17 @@ import { GAP } from "./fight.tsx";
 import { PAST, overBelt, phoneRoom } from "../frame/room.ts";
 import { Frame } from "../frame/frame.tsx";
 import { Herself, besideHer, hersIn, narrowIn, onMap } from "../frame/herself.tsx";
-import { SIDE, TAP } from "./rect.tsx";
+import { SIDE, TAP, lineH, mostPx, wrap } from "./rect.tsx";
 import type { WareAt } from "./pages.tsx";
-import { besideOffer, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneBunk, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, STRIP_GAP, COL_W, WON_SILL, wonGround, PACK_GAP } from "./pages.tsx";
+import { besideOffer, KEEPSAKE_PIC, NIGHT_CHOICE, phoneBunk, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, STRIP_GAP, COL_W, WON_SILL, wonGround, PACK_GAP } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
 
 /** A part's rect on a laid-out page, by its name. */
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
+/** The size a part's words stand at. */
+const pxOf = (l: Laid, name: string): number | undefined => l.parts.find((p) => p.name === name)?.px;
 
 /** The slab the words and the forge stand on over the rock (views.tsx `ON_SLAB`). */
 const SLAB: CSSProperties = { ...BOARD, boxSizing: "border-box" };
@@ -350,13 +354,13 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
       <span data-offered={keepsakeArt(props.relic)} style={{ ...at(props.pic), borderRadius: 6, overflow: "hidden" }}>
         <Art artKey={keepsakeArt(props.relic)} w={props.pic.w} h={props.pic.h} fit="contain" />
       </span>
-      <span data-relic-words={props.relic} data-offered="" style={{ ...at(props.words), fontSize: 12, lineHeight: 1.32, overflow: "hidden", display: "flex", alignItems: "center" }}>
+      <span data-relic-words={props.relic} data-offered="" style={{ ...at(props.words), fontSize: asText(12), lineHeight: 1.32, overflow: "hidden", display: "flex", alignItems: "center" }}>
         <span>
           <b>{props.name}</b> — <Named text={props.text} />
         </span>
       </span>
       {props.k !== null && (
-        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: 14 }}>
+        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: asText(14) }}>
           Take
         </ActionButton>
       )}
@@ -389,7 +393,7 @@ export function phoneRewardAt(m: Model, o: DelveObs, box: Size, gains: number) {
   // She stands at the left of what the opening offers; a row of four, of pairs, or of three on a short phone has only room for her plate over it.
   const beside = kind === "opening" && !pairs && besideOffer(box, cards.length, relics.length), past = beside ? PAST : 0;
   const relicChars = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
-  const need = { kind, cards: cards.length, relics: relics.length, gains, waits: kind === "fight" && o.face === undefined && o.atBoss !== undefined, digOn: o.face !== undefined, corner: !beside, next: (o.next ?? null) !== null, skip: (skip ?? leave) !== null, tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, relicChars, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs };
+  const need = { kind, cards: cards.length, relics: relics.length, gains, waits: kind === "fight" && o.face === undefined && o.atBoss !== undefined, digOn: o.face !== undefined, corner: !beside, next: (o.next ?? null) !== null, skip: (skip ?? leave) !== null, tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, relicChars, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs, more: TEXT_MORE[m.shell.settings.text] };
   return { l: movedBy(phoneRewardLayout(phoneRoom(box, past), need), past), beside };
 }
 
@@ -450,17 +454,17 @@ export function PhoneReward(props: Props) {
       {won && <RoomOpens stays />}
       <Taken model={props.model} />
       {heading !== null && (
-        <h2 data-reward-of="opening" className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
+        <h2 data-reward-of="opening" className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: pxOf(l, "heading"), display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
         </h2>
       )}
       {next !== null && rectOf(l, "next") !== null && (
-        <div style={{ ...at(rectOf(l, "next")!), display: "flex", alignItems: "center", fontSize: 13, overflow: "hidden", ...(won ? { ...ON_PLATE, padding: "0 6px", justifyContent: "center" } : {}) }}>
-          <NextFight next={next} {...(morning || won ? { px: 13 } : {})} />
+        <div style={{ ...at(rectOf(l, "next")!), display: "flex", alignItems: "center", fontSize: won ? asText(13) : pxOf(l, "next"), overflow: "hidden", ...(won ? { ...ON_PLATE, padding: "0 6px", justifyContent: "center" } : {}) }}>
+          <NextFight next={next} {...(morning ? { px: pxOf(l, "next")! } : won ? { px: textPx(13, m.shell.settings.text) } : {})} />
         </div>
       )}
       {kind === "opening" && (
-        <div data-opening-lines={morning ? "morning" : ""} style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: morning ? "hidden" : "auto" }}>
+        <div data-opening-lines={morning ? "morning" : ""} style={{ ...at(rectOf(l, "opening lines")!), fontSize: pxOf(l, "opening lines"), lineHeight: morning ? 1.2 : 1.3, overflowY: morning ? "hidden" : "auto" }}>
           <span data-words="story">{OPENING_STORY}</span>{" "}
           <span data-words="rules">
             <Words text={OPENING_RULE} />
@@ -530,7 +534,7 @@ const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y
 
 /**
  * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
- * and its name and what it does at 12 px in it at rest (a finger has no hover to read a tooltip by); its price under it.
+ * and its name and what it does at 12 px, or as much larger as the player has the words and it holds, in it at rest (a finger has no hover to read a tooltip by); its price under it.
  * A tap on a marked word of it reads and buys nothing (named.tsx `readsFirst`).
  * Out of the gold's reach, dimmed, its price in the removal's rose; bought, its place stands empty.
  */
@@ -539,7 +543,8 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const words = { title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...namedIn(r.text), ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) }, tip = useTip(words);
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
-  const ink = wareInk(stock === "short" ? "short" : "open");
+  const ink = wareInk(stock === "short" ? "short" : "open"), more = useTextFactor() - 1;
+  const px = mostPx(12, more, (n) => wrap(`${r.name} ${r.text}`, n, props.r.w - 18).lines * lineH(n) <= props.r.h - KEEPSAKE_PIC - 20) ?? 12;
   return (
     <>
       <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
@@ -550,7 +555,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
             <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
-            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
+            <span style={{ fontSize: px, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
               <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules" {...readsFirst(words)}>
                 <Named text={r.text} />
               </span>
@@ -641,7 +646,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         </div>
         {/* Over the shelf and not on it: slid along with the wares, "Pick a card to give for it." lost its first words (2026-12-23). */}
         {line !== null && (
-          <h2 className="display" style={{ ...at(line), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+          <h2 className="display" style={{ ...at(line), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: asText(12), lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
             {t.line}
           </h2>
         )}

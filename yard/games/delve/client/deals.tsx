@@ -5,6 +5,7 @@
 import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Named, namedIn } from "./named.tsx";
 import { INK, tone } from "./skin.tsx";
@@ -73,7 +74,7 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
         ...CUT(INK.stone),
       }}
     >
-      <span className="display" style={{ display: "flex", gap: 6, fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.12 }}>
+      <span className="display" style={{ display: "flex", gap: 6, fontSize: phone ? asText(14) : "var(--fs-lg)", lineHeight: 1.12 }}>
         <span style={{ flex: 1, textWrap: "balance" }}>{deal.name}</span>
         {/* A phone's slab has no hand over it to strike for: his crown stands by the name, and the words have the height. */}
         {phone && won > 0 && <span>×{won}</span>}
@@ -83,7 +84,7 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
           </span>
         )}
       </span>
-      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>
+      <span style={{ flex: 1, fontSize: phone ? asText(12.5) : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>
         <Named text={deal.face} story />
       </span>
       {!phone && (
@@ -111,10 +112,10 @@ function NoWager(props: { readonly held: boolean; readonly phone: boolean }) {
   const { title, line } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 9 : 16, clipPath: blocky(s), background: props.held ? INK.oak : INK.peat, boxShadow: `inset 0 ${s}px 0 ${tone(INK.peat, -5)}`, color: INK.paper }}>
-      <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
+      <span className="display" style={{ fontSize: props.phone ? asText(14) : "var(--fs-lg)" }}>
         {title}
       </span>
-      <span style={{ fontSize: props.phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
+      <span style={{ fontSize: props.phone ? asText(12.5) : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
     </span>
   );
 }
