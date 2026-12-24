@@ -1,9 +1,9 @@
 // What a deck can become, one plan a line: which cards and parts it wants, in hull points of a whole run. Guesses of a good player, and none of them is a rule.
 // That is what the plan adds to what the card is worth by itself (VALUES below); a card that no plan names is worth OTHER more. (At -1.5 they turned nearly every card down and never built anything: 13 cards at the end, and 13 of 80 runs won.) `sailor.mjs` chooses at the stops by it.
 export const PLANS = {
-  swarm: { cards: { fighters: 1.2, bombers: 1.8, drones: 1.4, lead: 2, guard: 1, scramble: 1.2, aboard: 1.2, again: 1.6, tender: 1.2 }, parts: { deck2: 5, patrol: 4, rail: 4, catapult: 3, bunkers: 2 } },
-  escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, again: 1.8, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
-  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, rerun: 1.8, mine: 0.8, grapple: 0.6, jettison: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
+  swarm: { cards: { fighters: 1.2, bombers: 1.8, drones: 1.4, lead: 2, guard: 1, scramble: 1.2, aboard: 1.2, again: 1.6, seam: 1.2, tender: 1.2 }, parts: { deck2: 5, patrol: 4, rail: 4, catapult: 3, bunkers: 2 } },
+  escorts: { cards: { corvette: 1.4, frigate: 2.2, destroyer: 2.4, tender: 1.6, again: 1.8, seam: 1.2, boat: 0.8, tug: 0.4 }, parts: { deck2: 5, escort: 4, rail: 4, catapult: 3 } },
+  torpedoes: { cards: { torpedo: 1.6, slow: 2.2, spread: 1.8, mine: 0.8, seam: 0.8, grapple: 0.6, jettison: 0.6 }, parts: { magazine: 5, bowTugs: 2, rack: 2 } },
   ram: { cards: { tug: 1.6, grapple: 1.8, ahead: 2, over: 2, seal: 1, mine: 0.6, jettison: 1 }, parts: { ram: 6, telegraph: 5, bowTugs: 5, plates: 2 } },
   side: { cards: { gun: 1.6, long: 2, close: 1.8, hold: 1.8, roll: 1.8, seal: 1, grapple: 0.8, tug: 0.6, jettison: 1 }, parts: { gundeck: 5, telegraph: 4, plates: 3, bowTugs: 2 } },
 }
@@ -28,7 +28,7 @@ export const VALUES = {
   // guesses, until the players hand has counted what got another job on 23 December
   torpedo2: 0.5, guard: 0.5, guard2: 0.7,
   spread: 0.8, spread2: 0.9,
-  roll: 0.3, roll2: 0.5, jettison: 0.3, jettison2: 0.6,
+  roll: 0.3, roll2: 0.5, jettison: 0.3, jettison2: 0.6, seam: 0.3, seam2: 0.5,
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
 export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['side'], patrol: ['swarm'], escort: ['swarm', 'escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
@@ -53,9 +53,9 @@ export const deckIs = (deck) => deck.reduce((n, id) => n + (VALUES[id] ?? VALUES
 /** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
 const mostly = (without, more) => { const l = ['fighters', 'fighters', 'corvette', 'corvette', 'tug', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun']; for (const id of without) l.splice(l.indexOf(id), 1); return [...l, ...more] }
 export const FINISHED = {
-  escorts: { deck: mostly(['tug', 'boat', 'torpedo'], ['frigate2', 'frigate2', 'frigate', 'destroyer2', 'destroyer', 'corvette2', 'corvette2', 'tender2', 'again', 'guard2']), parts: ['deck2', 'escort', 'rail', 'catapult'] },
+  escorts: { deck: mostly(['tug', 'boat', 'torpedo'], ['frigate2', 'frigate2', 'frigate', 'destroyer2', 'destroyer', 'corvette2', 'corvette2', 'tender2', 'again', 'seam2']), parts: ['deck2', 'escort', 'rail', 'catapult'] },
   swarm: { deck: mostly(['tug', 'boat', 'torpedo'], ['bombers2', 'bombers2', 'bombers', 'drones2', 'drones', 'lead2', 'lead', 'fighters2', 'again', 'aboard2']), parts: ['deck2', 'patrol', 'rail', 'catapult'] },
-  torpedoes: { deck: mostly(['tug', 'boat', 'gun'], ['slow2', 'slow2', 'slow', 'spread2', 'spread', 'torpedo2', 'torpedo2', 'rerun2', 'rerun', 'mine2']), parts: ['magazine', 'bowTugs', 'rack', 'telegraph'] },
+  torpedoes: { deck: mostly(['tug', 'boat', 'gun'], ['slow2', 'slow2', 'slow', 'spread2', 'spread', 'torpedo2', 'torpedo2', 'torpedo2', 'jettison2', 'mine2']), parts: ['magazine', 'bowTugs', 'rack', 'telegraph'] },
   side: { deck: mostly(['tug', 'boat', 'torpedo'], ['long2', 'long2', 'long', 'close2', 'close2', 'roll2', 'hold', 'gun2', 'gun2', 'seal2']), parts: ['gundeck', 'telegraph', 'plates', 'bowTugs'] },
   ram: { deck: mostly(['boat', 'torpedo', 'gun'], ['ahead2', 'ahead', 'ahead', 'over2', 'over', 'grapple2', 'grapple', 'seal2', 'tug2', 'mine2']), parts: ['ram', 'telegraph', 'bowTugs', 'plates'] },
 }

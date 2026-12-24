@@ -153,7 +153,7 @@ export function ready(s) {
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], sits = null, left = lights, taken = [], ground = {}, captain = null }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: 4 - MIDDLE[0], oy: 6 - MIDDLE[1], x: MIDDLE[0], y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, dash: 0, rung: 0, orders: RULES.orders, crew: RULES.orders, still: 0, helm: null, bound: null, fire: 0,
     bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: [], pile: [], foes: [], torps: [], late: [], wake: [], rubble: [], drift: null, mass: null, chains: [],
-    again: 0, rerun: 0, thrown: null, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, many: foes.length > 1 ? 1 : 0, healed: 0, tugged: 0, grip: 0, next: 1, over: null, him: null,
+    again: 0, rerun: 0, thrown: null, seam: 0, kept: {}, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, many: foes.length > 1 ? 1 : 0, healed: 0, tugged: 0, grip: 0, next: 1, over: null, him: null,
     ...(sits && { sits, works: Object.fromEntries(sits.flatMap((id, bay) => (id && PARTS[id].bay !== undefined ? [[id, bay]] : []))) }) } // works: ships.mjs, worksOn
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = MIDDLE[1] - 2 + Math.floor(rnd(s) * 4)
@@ -183,9 +183,9 @@ export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x
 export function reach(s, f, n, by, at = midOf(f)) {
   if (n <= 0 || !s.foes.includes(f)) return
   if (f.hull !== undefined) { const had = f.hull, dmg = Math.max(0, Math.min(n, had, PARTS.bulkheads.most - f.took)); f.hull -= dmg; f.took += dmg; say({ t: 'hit', by, to: fid(f), dmg, stopped: n - dmg, n, cell: at }); if (!f.hull) gone(s, f, 'destroyed'); return } // half of a great ship: what it has lost stays lost, and it has Bulkheads
-  f.took += n; const size = sizeOf(f)
-  say({ t: 'hit', by, to: fid(f), dmg: f.took >= size ? size : 0, stopped: 0, n, took: f.took, size, cell: at })
-  if (f.took >= size) gone(s, f, 'destroyed')
+  f.took += n; const size = sizeOf(f), took = f.took + (f.kept?.n ?? 0)
+  say({ t: 'hit', by, to: fid(f), dmg: took >= size ? size : 0, stopped: 0, n, took, size, cell: at })
+  if (took >= size) gone(s, f, 'destroyed')
 }
 export function gone(s, f, why, more) { s.foes = s.foes.filter((q) => q !== f); s.chains = s.chains.filter((c) => c.by !== f.id); left(s, f); say({ t: 'gone', id: fid(f), at: midOf(f), why, ...more }) }
 /** A torpedo or a mine, of either side. */
@@ -193,12 +193,25 @@ export function sunk(s, p, why = 'destroyed') { s.torps = s.torps.filter((q) => 
 /** A shot that meets a torpedo: most are gone with the first. */
 export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk(s, p); else say({ t: 'hit', by: null, to: `s${p.id}`, dmg: 1, stopped: 0, cell: [p.x, p.y] }) }
 const SIDES = ['stern', 'port', 'bow', 'starboard']
+/** No Time to Weld. What still counts of the turns before: { n, used, lasts }. n: so many hits, all told; used: so much of the armor there is gone; lasts: it goes on for as long as something hits there again in every turn. On a small foe `kept`, on a great ship `kept[side]`. */
+const keptAt = (q, side) => q.kept[side] ?? { n: 0, used: 0 }
+/** What a turn's hits are when it is over: nothing, for whatever did not break is whole again. But they stay for one more turn when whoever hit has ordered it (seam: 1), and on and on with the + (2). used: what they took of the armor. */
+const stays = (kept, n, seam, used = 0) => (n && (seam || kept?.lasts) ? { n: n + (kept?.n ?? 0), used: used + (kept?.used ?? 0), lasts: kept?.lasts || seam > 1 } : null)
+/** So it is with whoever the one in this chair has hit. A half of a great ship keeps its losses anyway. Shutters are gone with the turn, so what they stopped has used up nothing, and a plate that a bow has lost for good is not counted twice. */
+export function keeps(s) {
+  for (const f of s.foes) f.kept = f.hull === undefined ? stays(f.kept, f.took, s.seam) : null
+  const h = s.him; if (h) h.kept = Object.fromEntries(SIDES.map((side) => { const n = h.took[side] ?? 0; return [side, stays(h.kept[side], n, s.seam, Math.max(0, n - sealing(h)) - (side === 'bow' ? h.took.plates ?? 0 : 0))] }).filter(([, kept]) => kept))
+}
+/** The orders that hold for one turn are over. */
+export function lapses(s) { s.aimed = s.aim; s.aim = 0; s.seam = 0; s.seal = 0; s.took = {}; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0 }
 /** The plates on a side of a great ship, whichever of the two it is, in a match. A bow loses them for good (worn).
  *  The owner, 2026-12-23: "successive damage to the front should strip armor." */
 export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? q.worn ?? 0 : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
 const sealing = (s) => (s.seal ? CARDS.seal.armor : 0)
+/** What stands on a side of a great ship before anything is sealed: its plates, what an end gives it, and less what is used up already. */
+export const barelyAt = (q, side) => Math.max(0, platesOf(q, side) + (q.bound?.armor ?? 0) - keptAt(q, side).used)
 /** What stands on a side of her: in a match always something, and more while her bays are sealed. */
-export const armorAt = (s, side) => (s.him ? platesOf(s, side) : has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + sealing(s) + (s.bound?.armor ?? 0)
+export const armorAt = (s, side) => (s.him ? barelyAt(s, side) : has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + sealing(s)
 /** Every loss of hull goes through here: a shot, a torpedo, a mine, a ram. With Bulkheads a turn takes no more than so much. Says what it took. */
 export function loses(s, n) { if (has(s, 'bulkheads')) { const had = s.took.hull ?? 0; n = Math.max(0, Math.min(n, PARTS.bulkheads.most - had)); s.took.hull = had + n } if (s.bound?.floor) n = Math.max(0, Math.min(n, s.lights - s.bound.floor)); s.lights -= n; return n }
 /** Does this blow cost her bow a plate? before: what had reached it this turn. A sealed ship's shutters lie over the plates: what they stop leaves those whole. The plate is off from the next turn on (./duel.mjs), so what comes in one turn meets the same armor in whatever order it comes. */
@@ -224,7 +237,7 @@ export function hitHer(s, x, y, way, n, by, through = false) {
   if (s.lights <= 0 && !s.him) s.over = 'lost'
 }
 /** The rule of an end hears what has reached a side of him this turn, in all. */
-export const reached = (s, side, n = s.took[side]) => { if (s.chair && rule(s).struck) them(s, () => rule(s).struck(s, side, n)) }
+export const reached = (s, side, n = s.took[side] + keptAt(s, side).n) => { if (s.chair && rule(s).struck) them(s, () => rule(s).struck(s, side, n)) }
 
 // ---------------------------------------------------------------- her orders
 /** Where a ship of a bay comes to lie, and a torpedo starts from: beside the bay's foremost gun but one. far: a mine lies so many spaces out. */
@@ -247,6 +260,7 @@ export function marksOf(s, id) {
   if (now === 'again') return !s.again && s.ships.length ? ['me'] : []
   if (now === 'rerun') return !s.rerun && s.torps.some((p) => p.mine && p.kind === 'torpedo') ? ['me'] : []
   if (now === 'seal') return !s.seal ? ['me'] : []
+  if (now === 'seam') return s.seam < K.open ? ['me'] : []
   if (now === 'roll') return sided(s) || K.reloads && s.guns.some(Boolean) ? ['me'] : []
   if (now === 'hold') return !s.aim && !s.fire ? ['me'] : []
   if (now === 'ahead') return !s.dash && (!s.helm || s.helm.card || s.helm.in > 1) && s.still !== 1 && !gripped(s) ? ['me'] : [] // with Swing Now in either order, and with a swing for next turn (the lead, 2026-12-23)
@@ -280,6 +294,7 @@ export function lay(s, i, b, at, far = 1) {
   else if (now === 'aboard') for (const p of s.ships.filter((q) => CARDS[q.card].fly && !CARDS[q.card].stays)) aboard(s, p, null, K.free ?? 0)
   else if (now === 'again') { s.again = 1; for (const p of s.ships) if (p.twice) { p.twice = 0; s.orders += RULES.twice } } // now all of them do, and none rests: the single orders come back
   else if (now === 'rerun') s.rerun = 1
+  else if (now === 'seam') s.seam = K.open
   else if (now === 'jettison') { s.thrown = { way: Number(at.slice(3)), n: s.hand.length }; s.pile.push(...s.hand.filter((q) => !q.part).map((q) => q.id)); s.hand = [] }
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
   else if (now === 'roll') rolls(s, K)
@@ -326,10 +341,10 @@ export function end(s, weigh = false) {
   come(s)
   breakOff(s)
   if (!s.foes.length && !s.late.length) s.over = 'won'
-  s.aimed = s.aim; s.aim = 0; s.seal = 0; s.took = {}; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.turn++
+  keeps(s); lapses(s); s.turn++
   s.shut = s.shuts; s.shuts = Array(6).fill(null) // shut: why a bay does not open this turn. shuts: why not next turn
   if (s.over || weigh) return s
-  if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn // the first turn on which somebody stands there whole again: it is said once
+  if (!s.healed && s.foes.some((f) => f.took && !f.kept)) s.healed = s.turn // the first turn on which somebody stands there whole again: it is said once
   theyAim(s)
   s.orders = s.crew
   deal(s)

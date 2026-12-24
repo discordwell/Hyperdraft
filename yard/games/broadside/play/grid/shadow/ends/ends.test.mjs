@@ -114,6 +114,7 @@ test('The Rake: eight on one side in one turn breaks that arm, seven do not; the
   }
   const free = quiet(raked({ port: 8, starboard: 8 })); assert.deepEqual(swingsOf(free), ['wheel:-1', 'wheel:1']); assert.deepEqual(rules.see(free).him.end.signs, [])
 })
+test('The Rake: after No Time to Weld eight break an arm in two turns', () => { const arms = (seam) => { const s = quiet({ ...blow(match('rake', [6, 16, 1]), 5), seam }); assert.deepEqual(s.him.bound.arms, [1, 1]); return quiet(blow(s, 3, 701)).him.bound.arms }; assert.deepEqual(arms(1), [0, 1]); assert.deepEqual(arms(0), [1, 1]) })
 test('The Rake: a swing to the other side that he had ordered does not come when the arm breaks', () => { const s = raked({ port: 8 }); s.him.helm = { by: 1, in: 1 }; const { face } = s.him, next = quiet(s); assert.equal(next.him.face, face); assert.equal(next.him.helm, null) })
 test('The Rake: a full side that breaks the arm takes the swing with it as well, and the match goes on', () => {
   const s = match('rake', [0, 6, 0]), side = rules.see(s).him.at[1] > her(s)[1] ? 3 : 0; for (const b of [0, 1, 2]) s.bays[side + b] = { card: 'gun', what: 'gun', hull: 1 }; s.fire = 1
@@ -146,6 +147,7 @@ test('The Halves: a Grapple on the back holds it from the next turn on, for two:
   for (let i = 0; i < 40 && !(told(s) === 1 && lays(s) && rams(rules.step(s, 'end'))); i++) s = { ...rules.step(s, 'end').state, lights: 12, waits: 0 }
   const held = turns({ ...s, hand: [{ uid: 'g', id: 'grapple' }] }, lays(s)); assert.deepEqual(held.slice(0, 3), [{ in: 1, rams: 1, lies: false }, { in: 0, rams: 0, lies: true }, { in: 0, rams: 0, lies: true }]); assert.ok(held[3].in > 0, 'and then it looks for a way again')
 })
+test('The Halves: No Time to Weld does nothing to the back, whose losses stay anyway', () => { const s = halved(); s.seam = 2; s.foes.find((f) => f.kind === 'half').took = 4; assert.equal(backOf(quiet(s)).open, null) })
 test('The Halves: when the front is gone first he is the back, and the match is won with both gone and not before', () => {
   const s = halved(), back = backOf(s), next = { ...s, him: { ...s.him, lights: 1 } }, then = quiet(blow(next, 4)), told = rules.see(then); assert.equal(rules.over(then), null); assert.equal(backOf(then), undefined); assert.deepEqual([told.him.hull, told.him.hullMax, told.him.end.back], [back.hull, back.hull, 'him'])
   let last = then; for (let i = 0; i < 12 && !rules.over(last); i++) last = quiet(blow({ ...last, lights: 12 }, 4, 710 + i)); assert.equal(rules.over(last), 'won')

@@ -16,6 +16,7 @@ import { heard as aloud, named as plussed } from '../board/named.js'
 import { clawAt, grapples, holdsHer } from '../board/grapple.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, IDLE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
 import { overboard } from '../board/overboard.js'
+import { seams, tore } from '../board/seams.js'
 import { INK } from '../pieces/palette.js'
 import CSS from './page.css?inline'
 
@@ -147,7 +148,7 @@ function marks(t, future) {
   const leaves = (c) => leaving(c, turn)
   const first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)
   if (turn.over !== 'lost') { soon(t, now.me, future.turns[1], !t.atEnd, shot, !!ramming(future)); rams(t, future) }
-  tries(t, now); overboard(t, now.me, bodies(now), HERS); overboard(t, now.him, bodies(now), THEIRS, true); rounds(t, now, turn, dim); bars(t, now)
+  tries(t, now); overboard(t, now.me, bodies(now), HERS); overboard(t, now.him, bodies(now), THEIRS, true); seams(t, now, [HERS, THEIRS]); rounds(t, now, turn, dim); bars(t, now)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full?.[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); if (t.focus === 'me' || now.me.bays.some((c) => c.side === side && `bay:${c.bay}` === t.focus)) t.tag(sc.flat(from(now.me, -4.3, o * 1.5)), 0, '+1 each', 'fullside') }
   if (now.him) { const all = !t.over && !t.held && (t.flank || now.him.easy) && !turn.over ? sums(t) : null; armor(t, now.him, false, all && t.flank, all); armor(t, now.me, true, null, null, turn); if (all) sinkable(t, now.him, all) }
   // whom she comes down on is marked even when she is lost before she goes
@@ -553,12 +554,12 @@ function space(t, g) { const them = [t.seen.me, t.seen.him].filter((q) => q && q
 /** Somebody small stands in the first space before that bow; or beside it, along the side that o is on. */
 const stand = (t, cells) => { const { ships = [], small = [], foes = [] } = t.seen; return [...ships.map((q) => q.cell), ...small.filter((q) => !q.ship).flatMap((q) => q.cells ?? [q.at]), ...foes.flatMap((q) => q.cells)].some((c) => c && cells.some((d) => same(c, d))) }
 const fronted = (t, g) => stand(t, [-1, 0, 1].map((o) => from(g, rowsOf(g)[1] + 1, o))), beside = (t, g, o) => stand(t, [-3, -2, -1, 0, 1, 2, 3].filter((a) => a >= rowsOf(g)[0] && a <= rowsOf(g)[1]).map((a) => from(g, a, o * 2)))
-function bow(t, g, { of = 0, plates = 0, off = 0, reached }, tone, mine, touch = false) {
+function bow(t, g, { armor, of = 0, plates = 0, off = 0, reached }, tone, mine, touch = false) {
   const { high, flat, UP } = t.scene, y = touch ? UP + 0.4 : UP * 0.6, back = touch ? 3.4 - of * THICK - BOW : 0, form = (d, list) => list.map(([u, o]) => flat(from(g, d + u + rowsOf(g)[1] - 3, o)))
   for (let i = 0; i < of; i++) {
     const d = BOW + back + i * THICK, whole = form(d, [[0.14, -1.32], [0.14, 1.32], [0, 1.32], [0, -1.32]]) /* wound as a line is: of two that lie on each other the later one is over the other only then */
     if (i >= plates) high.line([...whole, whole[0]], 1.2, tone, 0.55, { y })
-    else if (i < plates - off) high.poly(whole, reached ? PALE : tone, 0.92, y)
+    else if (i < plates - off) high.poly(whole, reached ? PALE : tone, i < armor ? 0.92 : 0.28 /* used up in the last turn, and not back yet: No Time to Weld */, y)
     else for (const s of [-1, 1]) { const half = form(d, [[0.14, 1.32 * s], [0.40 + 0.06 * s, 0.16 * s], [0.24 + 0.06 * s, 0.30 * s], [0, 1.32 * s]]); high.poly(half, mine ? HARM : PALE, 1, y + 0.2) } // this turn breaks it in two, and the halves stand out
   }
 }
@@ -569,7 +570,7 @@ const ENDS = { destroyed: 'breaks', taken: 'taken', crushed: 'crushed', left: 'l
 const port = (id) => `<span class="port" data-pic="${WORDS.parts[id].pic ?? id}"></span>`
 /** A foe: how much of its size reaches it this turn, and how it ends. */
 function foe(t, q, turn, { turns: [come, later] }) {
-  const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = q.reached ?? hit?.took ?? 0 /* all of it, also what is more than its size: the blows add up to the same number when they fall */
+  const size = q.size ?? q.hull, hit = turn.events.filter((e) => e.t === 'hit' && e.to === q.id).at(-1), got = q.reached == null ? hit?.took ?? 0 : q.reached + (q.open ? size - q.open : 0) /* all of it, also what is more than its size: the blows add up to the same number when they fall */
   const ends = q.ends ?? (turn.gone.find((e) => e.id === q.id) ?? come.gone.find((e) => e.id === q.id && e.why === 'crushed'))?.why ?? null, soon = !ends && later?.gone.some((e) => e.id === q.id && e.why === 'crushed')
   if (ends === 'crushed' || soon) { if (!soon) for (const c of q.cells) t.scene.low.poly(t.scene.poly(c), HERPANE, 0.5, 0.7); t.outline(t.scene.low, q.cells, EDGE, 1, { w: soon ? 3 : 4.5, dash: soon ? 8 : 0, y: 1.2 }) } // the ship itself is seen first, on the brightest pane there is
  
@@ -694,6 +695,7 @@ function land(what, d, t) {
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'order' && d.id === 'bulkheads') t.scene.shuts()
   if (what === 'order' && d.what === 'part') t.fly(t.seen.him.at, port(d.id), 'has')
+  if (what === 'hit') tore(t, d)
   if (what === 'hit' && d.plate !== undefined) sheds(t, d)
   if (what === 'hit' && d.to === 'me' && d.last && was) { was.bays = []; clear(); t.scene.low.clear(); t.scene.low.done(); t.scene.high.clear(); t.scene.high.done() } // what lay ready is nothing any more
   if (what === 'hit' && d.to === 'me' && d.card) { holed(t, d, d.dmg || d.stopped || 0, `<i>${plussed(short(d.card))}</i>`, d.lost || d.dmg ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
