@@ -23,7 +23,7 @@ const PICTURE: Readonly<Record<string, string>> = {
   boa: 'arm-constrictor', lastGasp: 'arm-final-cramp', milkTeeth: 'arm-budding-palm', heaveHo: 'arm-linked-shoulder', fatLip: 'arm-callus', midwife: 'arm-scar-bud',
   badBlood: 'arm-shared-vein', phantomLimb: 'arm-phantom-limb', tantrum: 'arm-spasm', ticklishBit: 'arm-startle-reflex', hush: 'arm-submission-hold', welcomeAboard: 'arm-graft-bed',
   growingPains: 'arm-mimic-bud', wisdomTooth: 'arm-late-bud', seam: 'arm-suture', sling: 'arm-sling', afterYou: 'arm-offering-hand', greatArm: 'arm-great-arm',
-  lap: 'arm-cradle', finger: 'arm-finger', neverLetGo: 'arm-locking-tendon', newborn: 'arm-new-hand', itStuck: 'arm-settling-copy',
+  lap: 'arm-cradle', finger: 'arm-finger', neverLetGo: 'arm-locking-tendon', newborn: 'arm-new-hand', itStuck: 'arm-settling-copy', softSpot: 'arm-thin-skin',
 };
 /**
  * Those that are painted, in dots of the picture; every one of them lies in its file with its forearm coming from below, and all their hands are of one size (asked for so, 2026-12-23):

@@ -208,7 +208,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:softSpot": [
     { id: "thin-when", q: `Does a wound from ${thin} bleed on the turn it opens?`, a: "No. Your wounds have bled before the blows come. You have the whole next turn to close it or to use it, and what is left bleeds as that turn ends.", also: ["how long do I have to close the new wound", `does ${thin} only put the damage off`] },
-    { id: "thin-empty", q: `Does ${thin} work if what it holds is gone by the end of the turn?`, a: "No. Everything you hold is squeezed before the blows come. If its wound closes by that, it holds nothing any more, and a blunt blow takes blood. Put it on something that stays: a ship, a container or a larger wound.", also: [`why did ${thin} not work`, `what should ${thin} hold`, "the wound it held closed and I lost blood"] },
+    { id: "thin-empty", q: `Does ${thin} work if what it holds is gone by the end of the turn?`, a: "No. Your hands squeeze before the blows come. If its wound closes by that, it holds nothing any more, and a blunt blow takes blood. Put it on something that stays: a ship, a container or a larger wound.", also: [`why did ${thin} not work`, `what should ${thin} hold`, "the wound it held closed and I lost blood"] },
     { id: "thin-cuts", q: `Does ${thin} make a cut smaller, too?`, a: "No. A cut opens a wound as large as what gets through, with it or without it. Only a blunt blow is halved.", also: [`does ${thin} work on every ship`, "does it halve wounds"] },
   ],
   "c:cork": [
