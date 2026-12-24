@@ -44,7 +44,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Second Cast:** a second muscle on the reel throws the hook sideways as it slips, on to the next ship.
 - **Metal, Barbed:** the point of the hook stays in the hull as a hollow slate spike, and the ship runs out through it.
 
-### Iron Jaw (`coldHands`), off a Snatcher
+### Chain Stopper (`coldHands`), off a Snatcher
 - **Was:** the clamp that locks a Snatcher's catch to its hull for the way home.
 - **Joined:** the collar is round its whole back. It has filaments, so she feels it, and no muscle at all, so nothing in it can tire or open. It takes hold by itself.
 - **Moves:** two blocks come together on the thing, and three bars drop behind them, one after the other. They stay down. Only when the thing is gone do the bars rise.
@@ -60,7 +60,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Running Hot:** with each blow of one turn the muscles stand thicker, and the block starts from further back.
 - **Metal, Left Loaded:** a slate spring drive has been built on behind, and the hammer still falls when its arm lies folded.
 
-### Scar Riveter (`wrongWayUp`), off a Lurker
+### Breach Press (`wrongWayUp`), off a Lurker
 - **Was:** the press with which a Lurker, which has no armour, closes a hole in itself while it runs.
 - **Joined:** an open frame, the collar along its back, two muscles on each of its press plates.
 - **Moves:** a container is laid in the frame. The plates come together, and in one stroke it is flat, pressed over the cut vessel and fused there. The wound is shut as far as there was container to cover it.
@@ -103,9 +103,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Breaker's Saw (`fishSlice`), off a Melk breaking ship, sold at a dock
 - **Was:** the disc with which the Melk take captured ships apart.
 - **Joined:** a collar on either side of its axle. A bed of muscle lies under it to carry a wreck along.
-- **Moves:** the hand takes hold of a wreck or a caught ship, and the disc runs up until its teeth are one bright edge. When the fight is over the bed draws the wreck through it from end to end, and two equal halves lie there.
+- **Moves:** the hand takes hold of a wreck or a caught ship, and the disc runs up until its teeth are one bright edge. As the turn ends, once a fight, the bed draws the wreck through it from end to end, and two equal halves lie there.
 - **Outline:** a large toothed disc standing upright between two collars.
-- **Own, Full Strip:** the bed of muscle has grown longer and brings every other wreck she holds to the same disc.
+- **Own, Full Strip:** the bed of muscle has grown longer and brings every wreck in her other hands to the same disc.
 - **Metal, Loose Plate:** the disc cuts during the fight too, and a plate as large as the squeeze drifts off the ship.
 
 ### Slow Fuse (`stillTicking`), off a Fuse
@@ -198,7 +198,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Refill:** a second red chamber has grown round the sphere, and the vessel fills by as much as the container held.
 - **Metal, Purge:** a slate ram in the duct throws the folded container at a ship.
 
-### Quick Spur (`politeCough`), off an Eider
+### Triple Edge (`politeCough`), off an Eider
 - **Was:** three of the thousand loose blades of an Eider, on the spring that lets them give.
 - **Joined:** the spring stands in a small collar. Three thin muscles, one to each blade.
 - **Moves:** as the hand closes on a ship, the upper and the lower blade go out and back, and as the turn ends all three do, one after the other, top, middle, bottom, and leave short cuts side by side.
@@ -232,7 +232,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Comes Round:** a long tendon goes with the load, and swings what is left of it in a wide curve back to the root.
 - **Metal, Gathers Wrecks:** a broad slate head goes ahead of the load, and takes the wreck of each ship along.
 
-### Second Lance (`looseOne`), off a Rank
+### Guide Lance (`looseOne`), off a Rank
 - **Was:** one of the guides that make a Rank's blades fall as one.
 - **Joined:** on two hinged bars that join it to the shoulder of the next arm, so that it always lies as that arm lies. The collar is round the hinges.
 - **Moves:** another arm closes on a ship. The lance leans over by the same angle in the same moment, and its point goes into that ship.
@@ -300,8 +300,6 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 
 Nothing a player reads was changed.
 
-- **Scar Riveter:** nothing is riveted any more. It is a press that fuses a container over a wound. Proposed: **Breach Press**.
-- **Quick Spur** is three blades. Proposed: **Triple Edge**. **Second Lance** lies as the arm beside it lies. Proposed: **Guide Lance**. Both can also stay.
 - **Four take two places** in a fight and are twice as wide as the others: Long Lance, Override, Full Rank, Breaker's Saw.
 - **Not to be seen in any picture:** which ship has the least hull, "once a fight" before it has happened, and that a grip counts differently for catching.
 
@@ -312,7 +310,7 @@ The Trip Hammer has a picture already. Of these, whatever rests waits until it c
 | | Part | The moment to paint | Why this one |
 |---|---|---|---|
 | 1 | Hauling Hook | the hook closed behind a ship's frame, the ribbon tight, the engines out | common, act 1; the plainest act of all, and the ribbon has to look like nothing off a sailing ship |
-| 2 | Iron Jaw | shut on a wreck, two bars down, the third falling | common, act 1; the one machine without muscle, so the filaments must carry the picture |
+| 2 | Chain Stopper | shut on a wreck, two bars down, the third falling | common, act 1; the one machine without muscle, so the filaments must carry the picture |
 | 3 | Ram Plate | one step back on its slide, a saw stopped against it | common; her armour, and the first piece that stands off her |
 | 4 | Lure Magnet | the ring turned to one rib, three weapons pointing there | common; Bitaxi spar and her bone as one row |
 | 5 | Shutter Trap | the two leaves shut, the broken head inside | common; the first piece of the Court, and how dark and plain it may be |

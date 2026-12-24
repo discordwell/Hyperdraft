@@ -28,8 +28,8 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a small, fine hand. A gland at the wrist sends clear film to the fingertips, and the film sets as a clot does, clear and firm.
 - **Moves:** thumb and finger pinch the cut vessel shut and pass along it. Behind them lies a pale closed line, and the cut is much shorter.
 - **Outline:** a small hand, fingers together, a clear band running out behind it.
-- **Own, Long Stitch:** the film runs on along the bone, to every other wound, and draws those together a little.
-- **Metal, Drawing Thread:** a slate line goes from the wound to the weakest ship, and as much as closes here opens in its hull.
+- **Own, Long Suture:** the film runs on along the bone, to every other wound, and draws those together a little.
+- **Metal, Drawn Across:** a slate line goes from the wound to the weakest ship, and as much as closes here opens in its hull.
 
 ### Sling (`sling`)
 - **Is:** an arm with a long elastic tendon along the outside of its elbow, drawn before the hand has closed.
@@ -181,7 +181,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a hand with fine ducts from the fingertips to a gland at the elbow, and a vessel from there to her heart.
 - **Moves:** the hand squeezes. Something dark goes up the ducts, swells the gland, and her own blood stands higher.
 - **Outline:** an arm with one large round swelling at the elbow.
-- **Own, Shared Meal:** ducts go to the other hands on that ship, and as it breaks each of them fills the gland too.
+- **Own, Shared Feed:** ducts go to the other hands on that ship, and as it breaks each of them fills the gland too.
 - **Metal, Overflow:** a slate nozzle on the gland opens when she is full, and what is too much strikes the weakest ship.
 
 ### Shed Limb (`giveAHand`)
@@ -331,8 +331,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 
 Nothing a player reads was changed.
 
-- **Suture** can stay: it is what a surgeon calls the closing of a cut. Its two ways are still sewn. Proposed: **Long Suture** for Long Stitch, **Drawn Across** for Drawing Thread.
-- **Shared Meal** (Feeding Palm) has no meal in it any more. Proposed: **Shared Feed**.
+- **Suture** can stay: it is what a surgeon calls the closing of a cut.
 - `GROWN` in `story/names.ts` still describes a needle of bone (`seam`), a strap (`sling`), nails (`holdStill`), a stomach (`secondBreakfast`) and a fold of hide (`pouch`). It should follow this file.
 - **Not to be seen in any picture:** that Runners lie in the deck, that a Late Bud waits for a ship of a certain kind, and why a wreck held by Long Stowage pays only every second time.
 
