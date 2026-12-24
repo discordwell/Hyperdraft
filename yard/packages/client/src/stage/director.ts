@@ -674,7 +674,7 @@ function shook(u: number): number {
 
 /** Every channel a move runs on, for pruning, stillness and a snap. */
 function moves(r: Rig): readonly Channel[] {
-  return [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.spin, r.rise, r.nod, r.bend];
+  return [r.lunge, r.knock, r.lift, r.squash, r.crouch, r.tilt, r.spin, r.rise, r.nod, r.bend];
 }
 
 /** Whether he is on his feet and in the picture still. */
