@@ -18,9 +18,10 @@ export const PASSAGE_CSS = `
 .pass-seen { ${mask(`radial-gradient(${AT}, #000 calc(var(--pass) * 0.6), transparent var(--pass))`)} }
 .pass-rim { background: radial-gradient(${AT}, transparent calc(var(--pass) * 0.36), rgba(${FIRE}, 0.12) calc(var(--pass) * 0.62), rgba(${FIRE}, 0.42) calc(var(--pass) * 0.84), rgba(${FIRE}, 0.14) calc(var(--pass) * 1.02), transparent calc(var(--pass) * 1.3)); }
 .pass-dark { background: radial-gradient(${AT}, transparent calc(var(--pass) * 0.3), rgba(${NIGHT}, 0.62) calc(var(--pass) * 0.66), rgb(${NIGHT}) var(--pass)); }
-/* A chart that unrolls, and the roll of it */
-.pass-unrolls { ${mask("linear-gradient(90deg, #000 var(--pass), transparent var(--pass))")} }
-.pass-roll { top: -6px; bottom: -6px; left: -42px; width: 84px; translate: var(--pass); border-radius: 4px / 10px; background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(48, 30, 24, 0.16) 9px 10px), linear-gradient(90deg, #10131f, #39343d 8%, #7d6c5a 24%, #b8a27c 38%, #97805f 54%, #5a4a45 74%, #262029 93%, #10111c); box-shadow: 34px 0 46px 4px rgba(${NIGHT}, 0.72), -16px 0 26px rgba(${NIGHT}, 0.62); }
+/* The clouds he climbs through on his way up to the chart */
+.pass-clouds, .pass-clouds::before { background: ${puffs([[50, 48, 44, 40, 0.98], [20, 26, 36, 34, 0.95], [80, 22, 38, 34, 0.95], [16, 74, 36, 36, 0.95], [84, 76, 38, 36, 0.95], [48, 4, 40, 28, 0.9], [52, 98, 42, 30, 0.9]])}; }
+.pass-clouds { inset: -14%; }
+.pass-clouds::before { content: ""; position: absolute; inset: 4%; scale: -0.8 0.86; opacity: 0.7; }
 /* A boat's side that pushes it off */
 .pass-side { ${mask("linear-gradient(90deg, transparent calc(var(--pass) - 340px), #000 var(--pass))")} }
 /* Mist that rises off the water */
