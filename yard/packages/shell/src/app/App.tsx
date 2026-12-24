@@ -31,6 +31,7 @@ import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
+import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import { RefusedLayer } from "../ui/Refused.tsx";
@@ -53,14 +54,16 @@ import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
-import { routeKey, spendsOnSpace } from "./keys.ts";
+import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
+import { wikiTakes } from "../wiki/glance.ts";
 import { WikiLayer } from "../wiki/Layer.tsx";
+import { StepBack } from "../wiki/StepBack.tsx";
 import { wiki } from "../wiki/store.ts";
 import { CoachedLayer } from "../wiki/Coached.tsx";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
@@ -625,7 +628,7 @@ export function App() {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
-      if (!asking.current && !waiting.current && !wiki.isOpen() && store.turning !== "goes") void routeKey(store, e);
+      if (!asking.current && !waiting.current && !wiki.isOpen() && (store.turning !== "goes" || onTheWay(e))) void (wikiTakes(store, e) || routeKey(store, e));
     };
     // A browser may press a button as Space is let go, whatever became of its going down.
     const onKeyUp = (e: KeyboardEvent) => void (spendsOnSpace(e) && e.preventDefault());
@@ -657,21 +660,24 @@ export function App() {
   const send = sendOf(store);
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
-  // Under the introduction the fight has yet to begin, and nobody stands there, whether its stage is built already or not.
+  // On a page one came back to everyone stands there at once. Under the introduction the fight has yet to begin, and nobody
+  // does, whether its stage is built already or not.
   const before = intro !== null && on === kind;
-  const present = Stage === null || levelOf(s.settings.motion) === "off" || (scene === null && !before) ? null : before ? NONE : (store.stagePresent() ?? NONE);
+  const present = Stage === null || levelOf(s.settings.motion) === "off" || (scene === null && !before) ? null : before ? NONE : (store.stagePresent() ?? (s.back === true ? null : NONE));
   began.current = !before && begun(began.current, kind, scene, present);
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
-  const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
+  const under = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null || s.way === true });
   // The game's wiki open over all of it leaves every layer under it inert (wiki/Layer.tsx).
   const coachedOver = s.coached !== null && s.coached.at >= (store.game.coached?.steps.length ?? 0);
   const taughtBy = lessonOf(store.game);
-  const inert = { page: under.page || coachedOver || wikiOpen, panel: under.panel || wikiOpen };
-  // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
-  const layers: ReactNode = (
-    <BoxContext.Provider value={f}>
+  // In a game with the wiki every game is to have, all of the page steps back under it as one, and is inert as one (wiki/StepBack.tsx).
+  const framed = store.game.wiki?.frame !== undefined;
+  const wikiOver = wikiOpen && !framed;
+  const inert = { page: under.page || coachedOver || wikiOver, panel: under.panel || wikiOver };
+  const page: ReactNode = (
+    <>
       {waits ? (
         <Waiting title={store.game.words.title} inks={SKIN_INKS} at="absolute" says={WAIT_WORDS} />
       ) : (
@@ -691,9 +697,7 @@ export function App() {
           )}
         </>
       )}
-      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
-      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOpen} />}
-      {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone fight={kind === "fight"} inert={inert.page} />}
+      {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone box={f} fight={kind === "fight"} inert={inert.page} />}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
@@ -706,23 +710,32 @@ export function App() {
         </div>
       )}
       {intro !== null && (
-        <div inert={wikiOpen} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+        <div inert={wikiOver} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} frame={frame} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
         </div>
       )}
       {s.drawer !== null && (
-        <div inert={wikiOpen} style={{ display: "contents" }}>
+        <div inert={wikiOver} style={{ display: "contents" }}>
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
+      {s.way === true && <WayBack box={f} />}
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
+      <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />
       {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
       {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
-      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer page={kind} covered={inert.page || waits} />}
-      {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer page={kind} covered={inert.page || wikiOpen || waits} />}
+      {taughtBy === "boards" && <BoardsLayer covered={inert.page || wikiOpen || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
+    </>
+  );
+  // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
+  const layers: ReactNode = (
+    <BoxContext.Provider value={f}>
+      {framed ? <StepBack box={f} motion={motionOn}>{page}</StepBack> : page}
+      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
+      {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOver || s.way === true} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer box={f} />
       {/* One tooltip layer over every page. */}
@@ -751,13 +764,17 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
-        const next = e.button === 0 && s.screen === "game" ? (views.ahead?.(store.getSnapshot().model) ?? null) : null;
+        // UNDO takes every press, however fast one follows another: while the page it left still goes, and in a foe's turn that it takes back.
+        const undo = e.target instanceof Element && e.target.closest('[data-control="undo"]') !== null && (!store.interceptsInput() || store.undoesNow());
+        // What was pressed for the page to come is let go by it too: that page does not come now.
+        const next = !undo && e.button === 0 && s.screen === "game" ? (views.ahead?.(store.getSnapshot().model) ?? null) : null;
         if (madeAhead.current!.begins(e, next, (el) => store.isInert() || store.getSnapshot().shell.busy || (settling !== null && !wouldTake(settling, el, e.timeStamp)))) {
           e.preventDefault();
           e.stopPropagation();
           swallowClick.current = true;
           return;
         }
+        if (undo) return;
         // The page that goes is a picture already (turn.ts): what it shows is no longer there to press.
         if (store.turning === "goes") {
           e.preventDefault();

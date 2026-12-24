@@ -123,10 +123,46 @@ it("a practised card has the one name in both lines, the name the page writes", 
   // Two turns played, and the third only ended.
   const one = turnOf(base), two = turnOf(one.end), fight = kept(base, [...one.keys, ...two.keys, engine.observe(two.end).turn!.end.key]);
   const part = turnsOf(rules, rules.page!.from(fight))!.at(-1)!.parts[0]!;
-  const left = everyChange(rules, part, 0).filter((c) => c.kind === "more" && c.about.length === 1), says = left.map((c) => lines(rules, words).ways(3, c, part.taken.at(-1)!.on, null).map((w) => w.says));
+  const left = everyChange(rules, part, 0).filter((c) => c.kind === "more" && c.about.length === 1), says = left.map((c) => lines(rules, words).ways(3, { change: c, stood: part.taken.at(-1)!.on, comes: null, goesOn: false }).map((w) => w.says));
   const practised = says.filter(([, other]) => other!.includes("+"));
   expect(practised.length).toBeGreaterThan(0);
   for (const [his] of practised) expect(his).toMatch(/^Turn 3\. You kept [^()]+\+ in your hand\.$/);
+});
+
+// Regression (a run looked back on in a browser, 2026-12-24): Whisk opens a look at two cards. "Had you played Whisk+, you
+// would have lived through that turn" was said with the look still open and the hunter's strike to come, and SHOW ME stopped there.
+it("a card that opens a look has saved nobody until the turn is over, and SHOW ME plays that turn to its end", async () => {
+  const base = made("a1-shark", 12, { ...DECK, cards: Array.from({ length: 12 }, () => "goatfish") }), keys: ActionKey[] = [];
+  let s = base;
+  const does = (key: ActionKey) => ([s] = [step(s, key), keys.push(key)]);
+  // One source, in the first turn, and Whisk always kept in the hand.
+  const plays = (on: PgState, card: string) => engine.legal(engine.observe(on)).filter((l) => l.key.startsWith("play:") && engine.name(engine.observe(on), l.key).startsWith(`Play ${card}`));
+  while (!isLost(s)) {
+    const source = plays(s, "Glow Source")[0];
+    if (source !== undefined && markOf(page, s).turn === 1) does(source.key);
+    // END TURN, which with too many in the hand first asks what she gives up.
+    for (const { turn } = markOf(page, s), done = keys.length; markOf(page, s).turn === turn; ) {
+      const o = engine.observe(s), { key } = o.turn!.end;
+      does(engine.step(s, key).ok ? key : engine.legal(o).find((l) => readKey(l.key)?.t === "spend" && !keys.includes(l.key, done))!.key);
+    }
+  }
+  const fight = kept(base, keys), turns = turnsOf(rules, rules.page!.from(fight))!, last = turns.at(-1)!.parts[0]!;
+  const looks = everyChange(rules, last, 0).filter((c) => c.kind === "more" && c.about.length === 1 && lines(rules, words).ways(1, { change: c, stood: last.taken.at(-1)!.on, comes: null, goesOn: false })[0].says.includes("Whisk"));
+  expect(looks.length).toBeGreaterThan(0);
+  expect(looks.map((c) => lookAt(rules, last, c.keys, 2).lives)).toEqual(looks.map(() => 0));
+
+  // How the plays come out is given: the second turn wins with Whisk in it, and nothing after it does.
+  const whisks = new Set(plays(engine.pack!.enter!(startOf(turns[1]!).inner), "Whisk").map((l) => l.key.split(/[|>]/)[0]!)), all: Told[] = [];
+  await lookBack(rules, rules.page!.from(fight), words, { now: () => 0, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => {
+    if (job.t === "look") return answer(rules, turns, job);
+    const won = job.turn < 1 || (job.turn === 1 && (job.keys.length === 0 || job.keys.some((k) => whisks.has(k.split(/[|>]/)[0]!))));
+    return { won, hp: won ? 5 : 0, turns: 1 };
+  }) });
+  const { lines: said, show } = all.at(-1)!;
+  expect(said[0]).toBe("Turn 2. You kept Whisk in your hand.");
+  expect(said[1]).toMatch(/, and (gone|go) on from there\b/);
+  const { state, ways } = rules.page!.to(fight, show!);
+  for (const w of ways) expect(markOf(page, w.keys.reduce((on, key) => step(on, key as ActionKey), state as PgState)).turn).not.toBe(2);
 });
 
 /** A run of ours on its session, lost in its first fight by one who sets a follower to something now and then and thinks better of it. */

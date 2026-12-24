@@ -41,7 +41,7 @@ export const relics: readonly RelicDef[] = [
   relic("jack", "Shell Puller", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
   relic("gauge", "Thickness Gauge", "common", `End your turn in ${HEAVY} Shell or more and gain 1 energy next turn.`, [turnEnd([next(energy(1))], atLeast(worn, HEAVY))], { emptiedBy: ["grease"] }),
   relic("steel", "Sharpening Steel", "common", "The first attack you play each turn counts Might once more.", [thing("steel", 1)]),
-  relic("pauldron", "Jagged Shoulder Plate", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
+  relic("pauldron", "Cheap Pauldron", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
   relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)]),
   relic("hook", "Belt Hook", "common", "When your turn ends, keep the card in your hand that costs the most.", [thing("hook")], { emptiedBy: ["belt"] }),
   relic("aniseed", "Bag of Stones", "common", "When you moult, every foe is Cracked 1.", [on("moulted", [cracked(1, "allEnemies")])], { emptiedBy: ["grease"] }),
@@ -50,11 +50,11 @@ export const relics: readonly RelicDef[] = [
   relic("splint", "Arm Splint", "uncommon", "When a limb grows back, gain 1 energy. Your second moult in a fight grows one extra.", [on("regrown", [energy(1)]), on("moulted", [thingDoes("splint")])], { emptiedBy: ["grease"] }),
   relic("moss", "Moss Bandage", "uncommon", "A limb you have lost grows back at the start of each turn. Win a fight and heal the damage of the first hit that hurt.", [thing("moss", 1), on("hurt", [thingDoes("dress", came)]), won([heal(just({ count: "mech", id: MOULT, of: "wound" satisfies ThingCount }))])]),
   relic("couple", "Chained Collars", "uncommon", "Damage left over from a kill goes on to another foe. A foe left alone, or met alone, is Cracked 2.", [thing("couple", 2)]),
-  relic("blanket", "Trick Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
+  relic("blanket", "Drover's Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
   relic("shoehorn", "Shoehorn", "uncommon", "You can moult while you are Soft, as if you wore 10 Shell. After the first in a turn, each costs 2 health.", [thing("shoehorn", 10), thing("shoehornAgain", 2)]),
   relic("apron", "Bloody Apron", "uncommon", "Health you lose to hits counts as Shell shed in your next moult.", [on("hurt", [thingDoes("apron", came)]), on("moulted", [thingDoes("apronPays")])], { emptiedBy: ["grease"] }),
-  relic("cover", "Overnight Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
-  relic("sinkers", "Lead Weights", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
+  relic("cover", "Oilcloth Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
+  relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Grindstone", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight won with this. It needs Shell from last turn in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
   relic("gaff", "Quick Hook", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
@@ -69,8 +69,8 @@ export const relics: readonly RelicDef[] = [
   // ---- rare ------------------------------------------------------------------------------------------------------------
   relic("oil", "Oil for New Joints", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "fare"] }),
   // The words of Silk and Grease are the lead's (2026-12-23).
-  relic("silk", "Slippery Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
-  relic("cuirass", "Borrowed Breastplate", "rare", "Walk into each fight with your shell full. The extra Shell gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 2 pearls.", [thing("full"), on("broken", [thingDoes("owner", 2)])], { emptiedBy: ["grease"] }),
+  relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
+  relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. The extra Shell gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 2 pearls.", [thing("full"), on("broken", [thingDoes("owner", 2)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Shell Soup Pot", "rare", "When your turn ends, an old shell still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
   relic("broom", "Scarecrow Pole", "rare", "When you shed 20 Shell or more, the old shell stands up in front of you with all of it. You cannot attack past it or push it over this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
   relic("sledge", "Sledgehammer", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
@@ -79,22 +79,22 @@ export const relics: readonly RelicDef[] = [
   relic("bolt", "Brittle Varnish", "boss", "Every card you have is upgraded, and every card you get. You have 35 less max health.", [thing("awake"), thing("frail", 35)]),
   // Its moults cost nothing once, and two of five hand players who held it weighed nothing any more. The lead asked for a price
   // (2026-12-23): for energy, as any moult, they were worth nothing.
-  relic("key", "Changing Room Key", "boss", "You can moult 3 times each turn. Each costs 1 health and no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), rule("strained", 1), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
+  relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn. Each costs 1 health and no energy. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), rule("strained", 1), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
   // Its price is on the moult, for that is the choice it took away: with every attack doubled four hand players of four moulted
   // and ended the fight on turn 1 (2026-12-23).
-  relic("trap", "Trap That Bites Twice", "boss", "Your attacks hit twice. After a moult they hit once for the rest of that turn.", [thing("trap")], { ways: ["long", "short"] }),
+  relic("trap", "Gin Trap", "boss", "Your attacks hit twice. After a moult they hit once for the rest of that turn.", [thing("trap")], { ways: ["long", "short"] }),
   relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. You draw 1 card fewer each turn.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)], { ways: ["quick", "butter"] }),
   relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you two relics, each your choice of three.", [thing("contract", 2), thing("creel")]),
-  relic("bed", "Bed to Grow Strong In", "boss", "A moult gives twice the Might. You gain no Shell for the rest of that turn.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease"], ways: ["long"] }),
-  relic("grease", "Slip-Away Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
-  relic("nippers", "Limb Cutters", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
-  relic("lodger", "Crab in the Old Shell", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your old shell. Then half of that is gone.", [on("dusk", [thingDoes("lodger")])], { emptiedBy: ["grease", "kettle"], ways: ["suits"] }),
-  relic("horn", "Stag-Horn Shell Puller", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 5 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -5)], { boss: "a1_stag" }),
-  relic("rasp", "Hungry Snail's Tongue", "boss", "Gain 1 Shell for every 2 damage your attacks do to a foe's health. A card you play gives you no Shell, and your shell holds 10 less.", [thing("rasp", 2), rule("holds", -10)], { boss: "a1_wallfish" }),
+  relic("bed", "Camp Bed", "boss", "A moult gives twice the Might. You gain no Shell for the rest of that turn.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease"], ways: ["long"] }),
+  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
+  relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
+  relic("lodger", "Lodger", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your old shell. Then half of that is gone.", [on("dusk", [thingDoes("lodger")])], { emptiedBy: ["grease", "kettle"], ways: ["suits"] }),
+  relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 5 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -5)], { boss: "a1_stag" }),
+  relic("rasp", "The Wallfish's Tongue", "boss", "Gain 1 Shell for every 2 damage your attacks do to a foe's health. A card you play gives you no Shell, and your shell holds 10 less.", [thing("rasp", 2), rule("holds", -10)], { boss: "a1_wallfish" }),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight a limb short.", [more(1), thing("jaws", 1)], { boss: "a1_hornet" }),
   // The lead asked for a door she shuts on a turn she chooses, for a price (2026-12-23): it paid for turns in which she did
   // nothing, and a player stood still on 3 of 8 against the King.
-  relic("hinge", "Lid to Hide Under", "boss", "Once a fight, end your turn with 2 energy left, and nothing can hit you until your next turn.", [thing("hinge", 2)], { boss: "a2_nine" }),
-  relic("thumb", "Claw That Won't Let Go", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no pearls.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),
+  relic("hinge", "Number Nine's Lid", "boss", "Once a fight, end your turn with 2 energy left, and nothing can hit you until your next turn.", [thing("hinge", 2)], { boss: "a2_nine" }),
+  relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no pearls.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),
   relic("fare", "Everything Must Go", "boss", "Your cards cost nothing. Each is gone for the fight once played.", [], { boss: "a2_victualler" }),
 ];

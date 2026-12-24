@@ -42,6 +42,9 @@ the wiki" (LN537).
   `short`, `shortOf(price, purse)` for a price (`src/ui/refused.ts`). A press there gives it a small shake, says the words where
   it was made and opens nothing. A game that refuses in its own way hears `yard-refuses` on the thing and calls
   `preventDefault`; the words' dress is `[data-region="refused"] > span`.
+- **A button that is no box**: `data-outline` (`ATTR.outline`). `round` on a round one, and the lines round it are round; `own`
+  on one that answers the pointer in its own way, and none is drawn for it; `here` on the thing in it that one sees, a shell, a
+  coin: none for the pointer, and the keys' line goes round that thing.
 - **A button pressed** goes down and stays so until the page it leads to is there (`[data-down]`, `src/ui/pressed.ts`). A game
   with a look of its own for `:active` names both.
 - **A press still down as the page changes** is put down with the page it was made on, and lets go over nothing. A layer of a
