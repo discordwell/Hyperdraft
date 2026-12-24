@@ -13,6 +13,7 @@
 import type { CSSProperties } from "react";
 import type { EncounterView } from "@yard/core";
 import { words } from "../shared/theme/symbols.ts";
+import { cardName } from "../shared/ui/card/words.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { HeartTag, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -36,13 +37,13 @@ const nextHand = (c: { readonly miss: number; readonly dead: number }): string =
  * the chances the next turn will roll as it starts if you end now (`drinking.next`, after end-of-turn effects and the
  * Drunk the shown intents add), or none while both are 0; at the cap of 10 the refused glass.
  */
-export function drunkChip(drinking: EncounterView["drinking"], drunk: number, hand: readonly Pick<EncounterView["hand"][number], "name" | "miss" | "deadSymbols">[]): { readonly sym: "drunk" | "refused"; readonly hurt: boolean; readonly chances: { readonly miss: number; readonly dead: number } | null; readonly mayRise: boolean; readonly tip: TipWords } {
+export function drunkChip(drinking: EncounterView["drinking"], drunk: number, hand: readonly Pick<EncounterView["hand"][number], "name" | "tierMark" | "miss" | "deadSymbols">[]): { readonly sym: "drunk" | "refused"; readonly hurt: boolean; readonly chances: { readonly miss: number; readonly dead: number } | null; readonly mayRise: boolean; readonly tip: TipWords } {
   const next = drinking.next;
   const chances = next !== null && (next.miss > 0 || next.dead > 0) ? { miss: next.miss, dead: next.dead } : null;
   const reads = next === null ? "" : next.drunk === drunk ? "" : ` ${next.drunk > drunk ? "An enemy will pour you another drink first" : "Something at the end of your turn lowers it"}, so next turn it will be ${next.drunk}.`;
   // The numbers are the next hand's. What this one got stands on its cards, and is told here first: regression (a player on
   // Hard, 2026-12-24), who read "80% miss" over five Jabs that could not and counted on one of them.
-  const named = (which: (h: (typeof hand)[number]) => boolean) => [...new Set(hand.filter(which).map((h) => h.name))];
+  const named = (which: (h: (typeof hand)[number]) => boolean) => [...new Set(hand.filter(which).map(cardName))];
   const [misses, lost] = [named((h) => h.miss === "misses"), named((h) => h.deadSymbols.length > 0)];
   const now = [...(misses.length > 0 ? [`${and(misses)} ${misses.length === 1 ? "misses" : "miss"} this turn.`] : []), ...(lost.length > 0 ? [`${and(lost)} ${lost.length === 1 ? "has" : "have"} no symbols this turn.`] : [])].join(" ") || (chances === null ? "" : "Nothing in this hand misses.");
   const later =

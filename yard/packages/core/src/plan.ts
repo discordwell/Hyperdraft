@@ -139,7 +139,7 @@ export type EndTurnPlan = {
   readonly landing: SpendLanding;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts but those who land a last blow (`total`; content CaseDef `lastBlows`). */
   readonly closes: boolean;
-  /** It closes all the same before you play again, by what others do (`TurnForecast.closesThen`): Mrs. Abernathy's hatchet takes the last man. Absent when it does not, and where something of it cannot be known. */
+  /** It closes all the same before you play again, by what others do or what you have in play (`TurnForecast.closesThen`): Mrs. Abernathy's hatchet takes the last man, or Airtight Case as your next turn starts. Absent when it does not, and where something of it cannot be known. */
   readonly closesThen?: true;
   /** The card it makes better for good as it closes so (`TurnForecast.betters`). Absent for none. */
   readonly betters?: CardUid;

@@ -459,7 +459,7 @@ export const ACT_CASES: Readonly<Record<string, ActCase>> = {
   crates_off_the_molly_b: { act: 2, plate: "bg/district/narrows", enemies: ["bootlegger", "precinct_dick", "torpedo", "goon"], people: [] },
   the_steward_in_the_footing: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "sandhog", "goon", "torpedo", "flatfoot"], people: [] },
   // Top-up 4 (2026-12-07): content's Coffee on the Picket Line (yard-join act2/street.ts), the old sandhog at his drum at 0.07.
-  // Words-art 2 (2026-12-09; act2.pictures.md): the strikers' urn up on the strikebreakers' wagon, a thing of its own.
+  // Words-art 2 (2026-12-09; act2.pictures.md): the strikers' can of coffee up on the strikebreakers' wagon, a thing of its own.
   picket_coffee: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "precinct_dick", "flatfoot", "goon", "sandhog", "bootlegger", "torpedo"], people: [{ id: "old_sandhog", x: 0.07 }, { id: "old_miner", x: 0.07 }, { id: "coffee_wagon", x: 0.8 }] },
   rosa_hears_things: { act: 2, plate: P("rosa_hears_things"), enemies: ["bouncer", "bookkeeper", "precinct_dick", "torpedo", "bootlegger", "flatfoot"], people: [{ id: "rosa", x: 0.06 }] },
   the_hill_account: { act: 2, plate: P("the_hill_account"), enemies: ["bouncer", "precinct_dick", "torpedo", "bootlegger", "flatfoot"], people: [] },

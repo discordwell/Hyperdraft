@@ -161,7 +161,7 @@ You give up part of this turn for a larger next one. What you have set stands in
 | Card | Cost | Rarity | Text | Upgraded | Job | Also | Rules |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Dusk Oil** `dusk` | 1 | common | Gain 7 Block. Next turn, gain 2 energy. Burns. | Gain 7 Block. Next turn, gain 2 energy and draw 2 cards. Burns. | Energy for a turn's wait |  |  |
-| **Bow Wave** `bow` | 1 | common | Deal 14 damage. If that fells the foe, what is left over hits every other foe, or whoever comes next. | Deal 14 damage. If that fells the foe, twice what is left over hits every other foe, or whoever comes next. | What a blow does too much goes to the others |  | small |
+| **Bow Wave** `bow` | 1 | common | Deal 18 damage. If that fells the foe, what is left over hits every other foe, or whoever comes next. | Deal 18 damage. If that fells the foe, twice what is left over hits every other foe, or whoever comes next. | What a blow does too much goes to the others |  | small |
 | **Owe the Ferryman** `owe` | 0 | common | Gain 2 energy. Your next turn starts with only 1 energy. Burns. | Double your energy. Your next turn starts with only 1 energy. Burns. | Two energy now, for two of the next turn | the Wick | 8 |
 | **Ripples** `ripples` | 1 | common | Deal 12 damage to every foe. Next turn, deal 12 damage again. | Deal 12 damage to every foe. Each of your next 2 turns, deal 12 damage again. | The same blow now and next turn |  | 8+ |
 | **Mooring Line** `mooring` | 1 | common | Gain 5 Block. Next turn, gain 7 Block. | Gain 5 Block. Each of your next 2 turns, gain 7 Block. | Block now and Block later | the Wall | 8+ |

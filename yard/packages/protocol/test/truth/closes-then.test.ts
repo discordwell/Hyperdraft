@@ -1,5 +1,6 @@
-// The end of a turn that closes the case by what others do: a blow of somebody else's in the enemies' own turn, or what a
-// foe has on him, takes the last of them. END TURN says so as it does when the spend closes it.
+// The end of a turn that closes the case before you play again: a blow of somebody else's in the enemies' own turn, or what a
+// foe has on him, takes the last of them, or a Habit of yours does it as your next turn starts. END TURN says so as it does
+// when the spend closes it.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
@@ -54,4 +55,25 @@ describe("the end of a turn closes the case where it says so, and says so where 
       expect(bad.slice(0, 12)).toEqual([]);
       expect([...closed].sort()).toEqual(expect.arrayContaining([caseId("mrs_abernathy_goes_in")]));
     });
+
+  // Regression (a player on Hard, 2026-12-24): Airtight Case was about to end the case, and END TURN had said END TURN.
+  it("with a Habit that hits them all as your turn starts: told where it fells the last of them, and not where one stands", () => {
+    const told: string[] = [];
+    for (const id of ["ninth_street_shakedown", "the_dolan_brothers", "wine_cellar", "the_tab_at_dunphys"].filter((x) => x in noir.content.cases)) {
+      const s = does(start(noir, { case: id, deck: ["airtight_case", ...DECK.slice(0, 4)], hp: 900, difficulty: "regular" }), "play:1");
+      if (s === null || s.screen.screen !== "encounter") throw new Error(`${id}: the Habit is not in play`);
+      for (const hp of [1, 40]) {
+        const t = cloneState(s, noir);
+        if (t.screen.screen !== "encounter") continue;
+        // Nobody else is on the way.
+        for (const w of t.screen.enc.waves) w.came = 1;
+        for (const e of t.screen.enc.enemies) e.hp = hp;
+        const end = legalActions(noir, t).find((l) => l.key === "endTurn:")!;
+        expect(checkEnd(on, t, end).bad).toEqual([]);
+        told.push(`${id} ${hp}: ${endTurnPlan(noir, t, "")?.closesThen === true}`);
+      }
+    }
+    expect(told.filter((x) => x.includes(" 1: true")).length).toBeGreaterThan(0);
+    expect(told.filter((x) => x.includes(" 40: true"))).toEqual([]);
+  });
 });
