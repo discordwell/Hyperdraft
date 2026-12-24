@@ -44,6 +44,8 @@ export type EndNumbers = {
   readonly longest: N;
   /** It does the spot's trick. */
   readonly trick: Maybe<boolean>;
+  /** The number of what that does, as its mark writes it; null where it has none. */
+  readonly mark: Maybe<string | null>;
   /** What riding on takes off them; nothing for a landing. */
   readonly hurts: Maybe<RideHurts>;
   readonly after: Maybe<End["after"]>;
@@ -79,7 +81,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp])), foes = new Map(o.screen.enemies.map((e) => [e.uid as number, e.enemy]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0 }];
   });
   return {
     hp: o.run.hp,
@@ -369,4 +371,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, hurts: UNSURE, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, mark: UNSURE, hurts: UNSURE, after: UNSURE };

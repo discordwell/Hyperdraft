@@ -11,13 +11,14 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { look } from "./art.tsx";
+import { CardPicture } from "./card-plus.tsx";
 import { type Playback, type PlayedStep, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
@@ -103,7 +104,7 @@ function givenBy(parts: readonly TimesPart[]): readonly Gives[] {
 /** The picture of a card that gives, as small as a sign. */
 function Giver(props: { readonly by: Gives; readonly size: number }) {
   const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
-  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><Art artKey={art} w={w} h={h} fit="cover" /></span>;
+  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><CardPicture of={{ art, fixed: props.by.fixed === true }} w={w} h={h} /></span>;
 }
 
 /** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */
@@ -314,7 +315,11 @@ export function FourLit(props: Counted) {
 }
 
 /** A trick's name as her deck has it, or the step of the place she comes up by. */
-const nameOf = (o: SkateObs, s: PlayedStep): string => (s.mark !== undefined ? `Step ${s.mark.on}` : o.run.deck.find((c) => (c.uid as number) === s.uid)?.name ?? "");
+function nameOf(o: SkateObs, s: PlayedStep): string {
+  if (s.mark !== undefined) return `Step ${s.mark.on}`;
+  const card = o.run.deck.find((c) => (c.uid as number) === s.uid);
+  return card === undefined ? "" : cardLabel(card);
+}
 
 type SumSoFar = { readonly points: number; readonly times: number; readonly plain: number };
 /** What the multiplier takes is in its gold, and what goes on after it in bone, as on the card and on the kerb. */

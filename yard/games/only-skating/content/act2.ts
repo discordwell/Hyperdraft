@@ -209,6 +209,9 @@ export const FOES2: readonly Foe[] = [
     // What the last is worth is the pot's (`POT.dip`): written here is the first pot's, for whoever reads of him before a fight.
     cycle: [move("Cleaver", "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(3)])],
   },
+  // The Prizefighter: one blow a turn, and what she has taken off him is in it (mechanics/line/spots-bosses.ts `PUNCH`). He
+  // never mends, or a landing would be taken back out of it.
+  { key: "prizefighter", name: castName("fighter"), hp: 480, data: { party: "conscripts", role: "boss" }, cycle: [move("Punch", "fist", [hit(5)])] },
 ];
 
 /** A foe's moves by their names. */
@@ -244,6 +247,7 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-road": ["crawler", "crawler", "crawler"],
   // The two who brought Nibs in, and himself behind the pot.
   "a2-boss": ["brute", "brute", "cook"],
+  "a2-ring": ["prizefighter"],
 };
 
 /**

@@ -9,7 +9,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -17,6 +16,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
+import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
 import { SIGN_H, TOP_LINE, marginOf } from "./margins.ts";
 import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
@@ -126,16 +126,16 @@ function Fig(props: { readonly now: string | undefined; readonly then: string | 
 }
 
 /** The thing of the place and the number that counts. */
-function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly art?: string | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
+function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly size: Size; readonly then?: Would; readonly card?: SmallCard | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
   const { figure: f, size: z } = props;
   return (
     <>
       <Glyph name={thingGlyph(props.thing)} size={z.thing} />
       <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={z.n} {...(props.again === true ? {} : { attrs: { "data-sign-n": "" } })} />
       {f.kind !== undefined && <Glyph name={kindGlyph(f.kind)} size={z.mark} />}
-      {props.art != null && (
-        <span data-sign-card="" style={{ display: "inline-block", flex: "none", width: Math.round(z.thing * 0.76), height: z.thing - 2, overflow: "hidden", borderRadius: 3, border: "2px solid var(--game-bone)", boxSizing: "border-box" }}>
-          <Art artKey={props.art} w={Math.round(z.thing * 0.76)} h={z.thing - 2} fit="cover" />
+      {props.card != null && (
+        <span data-sign-card="" style={{ position: "relative", display: "inline-block", flex: "none", width: Math.round(z.thing * 0.76), height: z.thing - 2, overflow: "hidden", borderRadius: 3, border: "2px solid var(--game-bone)", boxSizing: "border-box" }}>
+          <CardPicture of={props.card} w={Math.round(z.thing * 0.76)} h={z.thing - 2} />
         </span>
       )}
     </>
@@ -262,9 +262,9 @@ const FOLD_MS = 160;
 
 /**
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
- * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `art`: the picture of a card of hers.
+ * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly fresh: boolean; readonly phone?: boolean; /** Where the sentence lies in a box of its own (`saidBeside`). */ readonly beside?: { readonly x: number; readonly px: number } | null; readonly art: (uid: number) => string | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly fresh: boolean; readonly phone?: boolean; /** Where the sentence lies in a box of its own (`saidBeside`). */ readonly beside?: { readonly x: number; readonly px: number } | null; readonly card: (uid: number) => SmallCard | null }) {
   const { line, paid } = props, spot = line.spot, trick = spot.trick;
   const p = props.phone === true, z = p ? TOUCH : DESK, round = ROUND[p ? "phone" : "desk"];
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -301,7 +301,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   /** The sentence stands over what the sign says after its thing: that waits until it has folded. */
   const short = open && beside !== null;
   const frame = { borderColor: lit ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit ? "0 0 14px var(--hot)" : undefined } as const;
-  const tall = text === null ? z.h : sentenceTall(text, p), art = says?.sign.card === undefined ? null : props.art(says.sign.card);
+  const tall = text === null ? z.h : sentenceTall(text, p), card = says?.sign.card === undefined ? null : props.card(says.sign.card);
   const tail = says !== null && (says.sign.marks.length > 0 || pays.some((x) => payMark(x).glyphs.length > 0));
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: at.x, top: at.y, zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
@@ -309,7 +309,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
         <span data-sign="" style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: z.gap, height: z.h, padding: `0 ${z.pad}px`, borderRadius: z.round, ...frame, ...(open ? { boxShadow: undefined } : {}), transition: "box-shadow 200ms", whiteSpace: "nowrap" }}>
           {says !== null && (
             <span data-sign-thing={row!.thing} style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink }}>
-              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={art} />
+              <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} card={card} />
             </span>
           )}
           {!short && tail && <Stroke size={z} />}
@@ -330,7 +330,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
             <span ref={whole} aria-hidden={!open} style={{ ...LINE_LOOK, ...frame, position: "absolute", left: `calc(${beside === null ? 0 : beside.x - at.x}px - var(--stroke))`, top: "calc(-1 * var(--stroke))", boxSizing: "border-box", ...(beside === null ? { minWidth: "calc(100% + 2 * var(--stroke))" } : {}), height: tall, display: "flex", alignItems: "center", gap: z.gap, padding: `0 ${round.x}px 0 ${beside === null ? z.pad : round.x}px`, borderRadius: z.round, zIndex: 1, pointerEvents: open ? "auto" : "none", clipPath: open ? "inset(-24px)" : beside === null ? `inset(0 calc(100% - ${2 * z.thing}px) ${tall - z.h}px 0)` : "inset(0 100% 0 0)", visibility: open ? "visible" : "hidden", transition: still ? undefined : `clip-path ${FOLD_MS}ms ease-in, visibility 0s linear ${open ? 0 : FOLD_MS}ms` }}>
               {beside === null && (
                 <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: z.near, color: ink, transform: open ? "none" : `translateY(${(z.h - tall) / 2}px)`, transition: still ? undefined : `transform ${FOLD_MS}ms ease-in` }}>
-                  <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} art={art} again />
+                  <Thing thing={row!.thing} figure={says.sign} size={z} then={then?.sign ?? null} card={card} again />
                 </span>
               )}
               <span data-sentence={open ? "stands" : "folded"} className="display" style={{ fontSize: text!.px, lineHeight: LEAD, letterSpacing: "0.02em", textTransform: "uppercase" }}>

@@ -139,7 +139,7 @@ These fights are against foes with about a boss's health for the time (three tim
 | 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | any boss, end of Act 1 at the soonest | a rare card |
 | 5. **Sawdust** + Powerslide | 28, now 31 | 7, -3, now 21, -3 | 21 ± 5, now 11 | a shop or a hard fight, **from Act 2 on** | a common card |
 | 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight, **from Act 2 on** | a rare card |
-| 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash | a rare card |
+| 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash, now a shop or a hard fight, **from Act 2 on** | a rare card |
 | 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
 | 9. **Sawdust** + Bank It | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight, **from Act 2 on** | a common card |
 | 10. **Sponsor's Sticker** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |
@@ -189,11 +189,12 @@ They keep their strength. Seeing Stars and Juggling Act are rare cards already: 
 | **Pro Model** | any shop or hard fight | from Act 2 on | Too Easy, Red Mist, Kinetic |
 | **Patchwork Deck** | any shop or hard fight | from Act 2 on | Kitchen Sink |
 | **Primo** | an uncommon card | a rare card | Take the Hit |
+| **Wood Chipper** | the first Stash | from Act 2 on | a 900, and any reward of the first fights: 15 of the 21 cards the first offer can hold won the second fight by turn 2 with it, and none without |
 | **Marble Bearings** | any shop or hard fight | from Act 2 on | nothing: Act 1 has no use for it |
 
 The act a part or a gift is first found in is one number in its row: `since` in `content/parts.ts`, `from` in `mechanics/debt/blessings.ts`.
 
-So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for Foresight, Powerslide or Bank It for Sawdust, Kitchen Sink for the Patchwork Deck, Take the Hit for Primo, the Wood Chipper for a 900, a Long Rail or a Double Flip for the Flat Bar.
+So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for Foresight, Powerslide or Bank It for Sawdust, Kitchen Sink for the Patchwork Deck, Take the Hit for Primo, a 540 for the Wood Chipper, a Long Rail or a Double Flip for the Flat Bar.
 
 Whole runs, the careful player and the one with a strong person's habits, on the same seeds. The share that held both halves of any of the pairs in `test/pairs.test.ts`:
 
