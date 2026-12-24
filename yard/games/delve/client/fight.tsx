@@ -56,7 +56,7 @@ import { usePace } from "./lively.ts";
 import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
-import { HandFeet, HandRow, feetOf } from "./hand.tsx";
+import { HandFeet, HandRow, feetOf, handBlocks } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
 import { widthOf } from "./plays.ts";
@@ -1665,6 +1665,7 @@ export function Fight(props: Props) {
           l={l}
           ground={ground}
           o={o.inner}
+          blocks={handBlocks(v.hand, widths)}
           items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: laysAnywhere(turn, h.uid), why: laysNowhere(turn, h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
           aim={m.aim}
           onDown={turn === null ? undefined : (uid, e, card) => lifted(uid, ZONE.hand, e, card)}
