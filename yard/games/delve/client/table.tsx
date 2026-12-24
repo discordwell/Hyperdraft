@@ -170,7 +170,7 @@ export function markAt(c: CardFaceView, tier: number, o: Observation): TierMark 
 // ---- the layout ---------------------------------------------------------------------------------------------------
 
 /** A figure on the stage: its feet and height, its plate's box and the point its intent stands on, in the design box. */
-export type Placed = { readonly id: FigureId; readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly plate: Rect; readonly intent: { readonly x: number; readonly y: number; /** Its marks end at `x`: that is not their middle. */ readonly ends?: true } };
+export type Placed = { readonly id: FigureId; readonly feet: { readonly x: number; readonly y: number }; readonly height: number; /** So much of its height hangs under its feet. */ readonly hangs?: number; readonly plate: Rect; readonly intent: { readonly x: number; readonly y: number; /** Its marks end at `x`: that is not their middle. */ readonly ends?: true } };
 
 /** The course row: its first block's left edge, its top, a block's size, the gap, a cell's height and the marks above. */
 export type CourseBox = {
@@ -917,7 +917,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** Where a figure stands, or what is said over it, when it is not its own place. */
-type Moved = Pick<Placed, "intent"> & Partial<Pick<Placed, "feet">>;
+type Moved = Pick<Placed, "intent" | "hangs"> & Partial<Pick<Placed, "feet">>;
 /**
  * Who sits on another's back as the page has it now, with his feet there, and that one, each with where what is said over
  * it stands meanwhile: the Climber on the Shell-Beast, until that has fallen (2026-12-24, course/foes/rider.ts). What
@@ -928,13 +928,13 @@ function ridersOn(m: Pick<Model, "obs" | "shown" | "view">, l: Pick<FightLayout,
   const mount = riders.length === 0 ? undefined : on.find((e) => e.enemy === "delve_shell");
   const under = mount === undefined ? undefined : l.figures.find((f) => f.id === foeFigure(mount.uid as unknown as number));
   if (mount === undefined || under === undefined) return new Map();
-  const { up, back, says, his } = RIDES, feet = { x: under.feet.x + Math.round(back * under.height * figureAspect(look.figureArt(mount.enemy))), y: under.feet.y - Math.round(up * under.height) };
+  const { up, back, says, his, lies } = RIDES, feet = { x: under.feet.x + Math.round(back * under.height * figureAspect(look.figureArt(mount.enemy))), y: under.feet.y - Math.round(up * under.height) };
   return new Map<FigureId, Moved>([
     [under.id, { intent: { x: under.feet.x - Math.round(says.before * under.height), y: under.feet.y - Math.round(says.up * under.height), ends: true } }],
     // Over his own back; where the page has no room up there, beside him, over his plate.
     ...riders.flatMap((r) => l.figures.filter((f) => f.id === foeFigure(r.uid)).map((f): [FigureId, Moved] => {
-      const y = feet.y - Math.round(his * f.height);
-      return [f.id, { feet, intent: y < HEAD_ROOM ? { x: f.plate.x + f.plate.w / 2, y: HEAD_ROOM } : { x: feet.x, y } }];
+      const over = feet.y - lies * f.height >= HEAD_ROOM;
+      return [f.id, { feet, hangs: 1 - lies, intent: over ? { x: feet.x, y: Math.max(HEAD_ROOM, feet.y - Math.round(his * f.height)) } : { x: f.plate.x + f.plate.w / 2, y: HEAD_ROOM } }];
     })),
   ]);
 }

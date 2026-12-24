@@ -679,9 +679,9 @@ function PlateTip(props: { readonly figure: FigureId; readonly r: Rect; readonly
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
-export const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
+export const figureBox = (f: Pick<Placed, "feet" | "height" | "hangs">, aspect: number): Rect => {
   const w = f.height * aspect;
-  return { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
+  return { x: f.feet.x - w / 2, y: f.feet.y - (1 - (f.hangs ?? 0)) * f.height, w, h: f.height };
 };
 
 /** "a Starving Wolf", "an Eel", "one of the King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names). */

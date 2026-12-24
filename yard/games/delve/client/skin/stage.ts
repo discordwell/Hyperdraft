@@ -880,8 +880,8 @@ export class FightStage {
       // remains upright through a strike or recoil.
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
     };
-    // One that goes by another is drawn over it, one that goes round behind them under them, and Wren in an act, who is among the foes, over them all.
-    const order = [...director.rigs.values()].filter(r => now < (this.lasts.get(r.who)?.t0 ?? (r.who === stays?.who ? stays.still : Infinity)) && !this.boss.down(r.who)), rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : samples.get(r)!.behind > 0 || (!reduced && this.boss.is(r.who) && this.boss.isBehind(now)) ? -1 : 0;
+    // One that goes by another is drawn over it, one that goes round behind them under them, one on another's back over that one, and Wren in an act, who is among the foes, over them all.
+    const order = [...director.rigs.values()].filter(r => now < (this.lasts.get(r.who)?.t0 ?? (r.who === stays?.who ? stays.still : Infinity)) && !this.boss.down(r.who)), rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : samples.get(r)!.behind > 0 || (!reduced && this.boss.is(r.who) && this.boss.isBehind(now)) ? -1 : this.perched.has(r.who) ? .5 : 0;
     const last = [...order].sort((a, b) => rank(a)-rank(b));
     if (stays !== null && now >= stays.still) drawLies((image, x, y, wide, high, alpha) => down(image, x*unit, y*unit, wide*unit, high*unit, alpha), stays.lies, { x: 0, y: 0 });
     const by = new Map(last.map(rig => [rig.who, drawn(rig)]));

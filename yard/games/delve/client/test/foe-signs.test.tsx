@@ -152,7 +152,7 @@ describe("the Climber on the Shell-Beast's back, on the page before Work", () =>
       const at = (s: DelveState) => layoutOfModel({ obs: engine.observe(s), shown: null, view: engine.present(s) }, b.box);
       const s = pair([]), up = at(s), [, shell, rider] = up.figures as [unknown, (typeof up.figures)[number], (typeof up.figures)[number]], where = `${form} ${size.w}`;
       const [under, over] = (["delve_shell", "delve_climber"] as const).map((k, i) => figureBox([shell, rider][i]!, figureAspect(look.figureArt(k)))) as [ReturnType<typeof figureBox>, ReturnType<typeof figureBox>];
-      expect(over.y + over.h, where).toBeLessThan(shell.feet.y - shell.height / 2);
+      expect(over.y + over.h, where).toBeLessThan(shell.feet.y - shell.height / 3);
       expect(over.x, where).toBeGreaterThan(under.x);
       expect(over.x, where).toBeLessThan(under.x + under.w);
       expect(shell.plate.x + shell.plate.w, where).toBeLessThanOrEqual(rider.plate.x);
