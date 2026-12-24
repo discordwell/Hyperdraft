@@ -1213,7 +1213,7 @@ test("a caught ship goes to the bay its middle is over, wherever it is taken hol
     const keel = ship ? seam.keel(seam.view.foes[0]) : { x: 0, y: 0 }, r = 0.8 * seam.radius("f1"), holds: readonly Spot[] = ship ? [{ x: 0, y: 0 }, { x: -r, y: 0 }, { x: r, y: 0 }, { x: 0.95 * keel.x, y: 0.95 * keel.y }, { x: -0.95 * keel.x, y: -0.95 * keel.y }] : [{ x: 0, y: 0 }, { x: -20 * k, y: 0 }, { x: 20 * k, y: 0 }];
     for (const at of holds) for (let rib = 0; rib < 5; rib++) {
       const say = `${w}, ${what} taken at ${Math.round(at.x)},${Math.round(at.y)} for bay ${rib}`, p = { ...seam.p(id) }, from = { x: p.x + at.x, y: p.y + at.y }, to = seam.frontOf(rib); if (from.y < 40 * k || from.x < 0) continue;
-      if (seam.under(from) !== id) { /* beyond its ring a hand or another ship may lie on it */ expect(Math.hypot(at.x, at.y), say).toBeGreaterThan(ship ? r : 0); continue; }
+      /* its hook and its tail too, outside its ring (by both of them nothing happened, 2026-12-24) */ expect(seam.under(from), say).toBe(id);
       const had = done.length; stage.down(from); draws(1); expect([...seam.framed].sort(), say).toEqual([0, 1, 2, 3, 4]);
       for (const [hit, n] of [[1, "7"], [3, "9"]] as const) { const f = seam.frontOf(hit); expect(written.some((q) => q.s === n && Math.abs(q.x + q.w / 2 - f.x) < 60 * k && Math.abs(q.y + q.h / 2 - row.y) < 8 * k), `${say}: ${n} is in its frame`).toBe(true); }
       // Its middle a third of a bay beside the middle of that one, and a little over the row.

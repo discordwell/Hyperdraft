@@ -5,8 +5,8 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { type Call, hung, placed } from './call.ts';
 
-/** In dots of the painted slab: its size, its middle; its door, as an opening in it with the corners off; the block that keeps its orders, let into the wall beside the door. */
-const SLAB = { w: 900, h: 267, k: 0.98, mid: [450, 133], turn: 0.085, door: [214, 34, 330, 196], corner: 40, block: [668, 88, 92, 92] } as const;
+/** In dots of the painted slab: how wide it is, its middle; its door, as an opening in it with the corners off; the block that keeps its orders, let into the wall beside the door. */
+const SLAB = { w: 900, k: 0.98, mid: [450, 133], turn: 0.085, door: [214, 34, 330, 196], corner: 40, block: [668, 88, 92, 92] } as const;
 /** When the door begins to slide, and when it is open; and on each of so many shelves in there stand so many stores. */
 const DOOR = { from: 520, to: 1500 } as const, SHELVES = { rows: 3, each: 6, wide: 40, high: 34 } as const, TAKEN = [1, 3] as const;
 const opening = (g: CanvasRenderingContext2D, more = 0): void => { const [x, y, w, h] = SLAB.door, c = SLAB.corner; g.beginPath(); g.moveTo(x - more, y + h + more); g.lineTo(x - more, y + c); g.lineTo(x + c, y - more); g.lineTo(x + w - c, y - more); g.lineTo(x + w + more, y + c); g.lineTo(x + w + more, y + h + more); g.closePath(); };
