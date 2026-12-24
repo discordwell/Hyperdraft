@@ -3,7 +3,7 @@
 // Everything that moves on it moves here, and says so in `log` as it goes, for the board to show.
 
 import type { CardInDeck, Dice, Rules } from "../../../packages/run/src/index.ts";
-import { KINDS, type Kind, RISES, TRIPS, type Trip } from "./foes.ts";
+import { BACK_UP, KINDS, type Kind, RISES, TRIPS, type Trip } from "./foes.ts";
 import { when } from "./times.ts";
 
 /** His end, or hers. */
@@ -144,7 +144,8 @@ export const lit = (f: Pick<Fight, "who" | "lift">): number => inLift(f).reduce(
 export const tripOf = (lift: Lift): Trip => TRIPS[Math.min(lift.gone, TRIPS.length - 1)]!;
 /** How many squares its sign has, and after how many turns its floor comes up: later where the floors are milder. */
 export const signOf = (f: Pick<Fight, "lift">): number => (f.lift === null ? 0 : tripOf(f.lift).takes);
-export const risesOf = (f: Pick<Fight, "rules">): number => (f.rules.foeHits < 1 ? RISES.regular : RISES.hard);
+const milder = (f: Pick<Fight, "rules">): "regular" | "hard" => (f.rules.foeHits < 1 ? "regular" : "hard");
+export const risesOf = (f: Pick<Fight, "rules">): number => RISES[milder(f)];
 export const halfOf = (place: number): End | null => (place < MID ? 0 : place > MID ? 1 : null);
 /** What the piano itself weighs on each end now: more as arms tire. What people gave them to take up stands in its middle and weighs on neither. */
 export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE);
@@ -445,7 +446,7 @@ function liftActs(f: Fight, log: Log): void {
   if (!lift.here) {
     if (f.turn < lift.since) return;
     lift.here = true;
-    f.floor[1] = lift.gone;
+    f.floor[1] = lift.gone * BACK_UP[milder(f)];
     say(f, log, { t: "lift", does: "comes", uids: lets.map((id) => add(f, id, 1).uid) });
     return ride(f, log);
   }

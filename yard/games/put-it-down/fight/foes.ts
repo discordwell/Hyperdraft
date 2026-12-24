@@ -69,3 +69,9 @@ export const TRIPS: readonly Trip[] = [
 ];
 /** After so many turns here its floor comes up 1 more under her end: on Hard, and on Regular. */
 export const RISES = { hard: 2, regular: 4 } as const;
+/**
+ * So many rungs up its floor is when it is back, for each trip it has made. On Regular none: most newcomers who were stopped by it were stopped
+ * after its first trip, their end hanging at 1 to 3. Of 603 of them who came to it 545 came past, and without that rung 568; for the player who
+ * knows nothing changed (213 of 213 either way, 0.6 rungs lost, 3.6 turns). Two weights more on its second sign stop 243 of the 603 (12-24).
+ */
+export const BACK_UP = { hard: 1, regular: 0 } as const;

@@ -68,3 +68,14 @@ test("its floor comes up later where the floors are milder, and it never comes b
   expect([floorAt(1, 2), floorAt(0.75, 2), floorAt(0.75, 4)]).toEqual([1, 0, 1]);
   for (const { takes, lets } of TRIPS) expect(takes).toBeGreaterThan(2 * lets.length);
 });
+
+// It stopped newcomers as it came back: its floor was a rung up at once, under an end that hung low from the trip before (12-24).
+test("back from a trip its floor is a rung up, and level with the landing where the floors are milder", () => {
+  const back = (foeHits: number): number => {
+    const f = lifted([5, 5], [["widow", 0, 100]], 1);
+    const g = act({ ...f, rules: { ...f.rules, foeHits }, floor: [0, 0], lift: { gone: 1, here: false, since: f.turn } }, "end");
+    expect(g.lift!.here).toBe(true);
+    return g.floor[1];
+  };
+  expect([back(1), back(0.75)]).toEqual([1, 0]);
+});
