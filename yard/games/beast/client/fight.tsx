@@ -2204,8 +2204,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {chained !== null && !shutting && door === null && <Chains x={chained} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} bow={cageBow(tight, burst)} />}
       {theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
-      {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
-      {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} clear={lifted !== null} />}
+      {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} gate={chained !== null} clear={lifted !== null} />}
+      {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} gate={chained !== null} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door === null && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door === null && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}

@@ -8,13 +8,14 @@ import type { Trophy } from './trophies.ts';
 // go, or sprung; the links of the slack under them; and its fingers round the two front posts. Each is a small picture out
 // of the same shapes and the same light as the stage's figures (trophies.ts).
 
-const iron = coat(0x8d7770, .42, .04), dull = coat(0x5a4a47, .36, .02), hole = coat(0x1a1110, 0, 0), pink = coat(0xff38ad, .06, .42), bow = coat(0x9b8a86, .55, .04);
+const iron = coat(0x8d7770, .42, .04), loose = coat(0xd9cbc0, .3, .16), hole = coat(0x1a1110, 0, 0), pink = coat(0xff38ad, .06, .42), bow = coat(0x9b8a86, .55, .04);
 const rock = coat(0xc85441, 0, .03), nail = coat(0xf3dfd0, 0, .14), crease = coat(0x7e2c20, 0, .01);
 
-/** A padlock, its body's middle at 0: `body` its colour, and its shackle home or sprung out of one side. The next one has a number where its keyhole is. */
-const padlock = (body: number, shackle: number, sprung: boolean, says = false) => (p: Piece): void => {
+/** A padlock, its body's middle at 0: `body` its colour, and its shackle home or sprung out of one side. */
+const padlock = (body: number, shackle: number, sprung: boolean) => (p: Piece): void => {
   p.box(body, 0, 0, 0, 44, 38, 17);
-  if (!says) { p.ball(hole, 0, 3, 8.6, 5.2, 5.2, 1.4); p.box(hole, 0, -5, 8.6, 4.4, 13, 2.2); }
+  p.ball(hole, 0, 3, 8.6, 5.2, 5.2, 1.4);
+  p.box(hole, 0, -5, 8.6, 4.4, 13, 2.2);
   const up = sprung ? 15 : 0;
   p.cord(shackle, 4.4, [-12.5, 14, 0], [-12.5, 27 + up, 0], [-9, 36 + up, 0], [0, 40 + up, 0], [9, 36 + up, 0], [12.5, 27 + up, 0], [12.5, (sprung ? 24 : 14) + up * .3, 0]);
   if (sprung) p.ball(shackle, 12.5, 24 + up * .3, 0, 4.4);
@@ -47,8 +48,8 @@ const grip = (from: -1 | 1) => (p: Piece): void => {
 
 export const CAGE_THINGS = {
   'chain/lock': [padlock(iron, bow, false), 0, 0],
-  'chain/next': [padlock(pink, bow, false, true), 0, 0],
-  'chain/open': [padlock(dull, dull, true), 0, 0],
+  'chain/next': [padlock(pink, bow, false), 0, 0],
+  'chain/open': [padlock(loose, loose, true), 0, 0],
   'chain/loop': [loop, 0, 0],
   'chain/left': [grip(-1), 0, 0],
   'chain/right': [grip(1), 0, 0],

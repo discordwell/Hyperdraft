@@ -24,7 +24,7 @@ import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
-import { RISEN } from "../content/act3/index.ts";
+import { GATES, RISEN } from "../content/act3/index.ts";
 import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
@@ -66,7 +66,7 @@ import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
@@ -646,6 +646,8 @@ export type LayoutInput = {
   readonly hasSideDoor?: boolean;
   /** The Doorman's furnace stands in the room (`furnaceNow`): he stands past it, and his next move hangs over its arch, for the fire is what hits. */
   readonly furnace?: boolean;
+  /** The room where SCP-2317 comes to stand in the cage (`HAND_ON`). */
+  readonly chains?: boolean;
   /** The door of SCP-3125's room stands in the yard (room-door.ts): half its width, in its own heights; absent, there is none. */
   readonly roomDoor?: number;
   /** The Night Guard whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
@@ -698,8 +700,9 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest, (w * ACROSS.hero) / WAVES);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
   const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
-  const cageFrom = win.x + w * ACROSS.cageFrom;
-  const cageTo = win.x + w * ACROSS.cageTo;
+  const further = i.chains === true ? HAND_ON * heroH : 0;
+  const cageFrom = win.x + w * ACROSS.cageFrom + further;
+  const cageTo = win.x + w * ACROSS.cageTo + further;
   // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
   // the room's side, at the back: its feet lifted toward the back by `lift` of the stage's height and smaller for it
   // (`BACK_SHRINK`), the things' homes beyond it. Regression (the cast-3d looker, 2026-12-20): the Porter stood on SCP-3125's place, over its plate
@@ -711,7 +714,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const asideW = Math.max(0, Math.min(asideWant, edge - (win.x + w * ACROSS.things) + GAP - i.roster.length * (PLATE_LEAST + GAP)));
   const asideH = asideW > GAP ? (asideW - GAP) / 2 / asideHalf : 0;
   // Reserve each spider's 86 px minimum plate and its gap before fitting Ruth's desk.
-  const { from, to, row, spots, ceiling, door: roomDoor, furnace } = lastRoom(i, win.x + w * ACROSS.things + asideW, edge, stage.y + head, ground, heroH, 86 + GAP);
+  const { from, to, row, spots, ceiling, door: roomDoor, furnace } = lastRoom(i, win.x + w * ACROSS.things + further + asideW, edge, stage.y + head, ground, heroH, 86 + GAP);
   const heroX = win.x + w * ACROSS.hero;
   const hero = stand(HERO, heroX, heroH);
   const heroPlateW = Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (cageFrom - GAP / 2 - heroX))));
@@ -1060,7 +1063,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownKey(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}), ...(furnaceNow(m) === null ? {} : { furnace: true }) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}), ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };

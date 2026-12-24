@@ -1,6 +1,6 @@
 // SCP-2317 in the open cage (2026-12-24, asked for so; mechanics/cage/foes/scp_2317.ts): it stands up out of it, further
 // with every chain that comes off, and what holds it are the chains between its crown and the cage's top rail, each with
-// a lock on the rail. The next to come off has the only pink lock, and on it what its push grows by. Its push stands on
+// a lock on the rail. The next to come off has the only pink lock, and under it what its push grows by. Its push stands on
 // the cage's plate, where every door's does.
 //
 // It stands where the cage does and nowhere in the row (table.tsx `rosterOf`). Its figure is the stage's (skin/scp_2317.ts;
@@ -188,8 +188,13 @@ export const cageBow = (tight: boolean, burst: boolean): number => (burst ? STAN
 
 /** How far under the rail's top a lock has its middle, how wide its body is, and how wide the picture's is. */
 const LOCK_AT = 22, LOCK_W = 26, LOCK_DRAWN = 44;
+/**
+ * A lock whose chain is off hangs loose from the rail: lower by its open shackle, and turned a little, no two beside each
+ * other the same way (asked for so with its paler body, 2026-12-24): those still shut are counted at one look.
+ */
+const LOOSE = { lower: 8.9, turned: [13, -11, 10, 14, -10, 11, -13] } as const;
 /** Where its fingers are on the posts: how far from the middle, and under the rail. */
-const GRIPS = { x: 107.5, y: 82 } as const;
+const GRIPS = { x: 107.5, y: 97 } as const;
 
 /** How long a chain that has come off falls. */
 const FALLS_MS = 760;
@@ -209,8 +214,8 @@ function useFallen(off: number): number {
 }
 
 /**
- * What holds it, fixed to the cage and over its bars: a lock on the rail for each chain, shut, and open once that is off;
- * on the next one, the only pink, what its push grows by; a loop of each chain, as much as is slack of it until its turn
+ * What holds it, fixed to the cage and over its bars: a lock on the rail for each chain, shut, and open and loose once that
+ * is off; under the next one, the only pink, what its push grows by; a loop of each chain, as much as is slack of it until its turn
  * comes; and its fingers round the posts, but for the hand it is hitting with. `bow`: how far the bars are bent
  * (door.tsx). With no 3D the chains over the rail are here too.
  */
@@ -222,13 +227,13 @@ export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** Ho
   const spot = (i: number): number => (SPRUNG[i]! - 3) * APART;
   const up = RISES.at(-1)! + 20, down = 60;
   const tip = useSaid({ title: "The next chain", line: `It comes off as your next turn starts, and ${x.name} pushes ${each} harder.` }, { focusable: false });
-  const px = Math.max(13, 16 * props.u), wide = LOCK_W * k, nextWide = Math.max(wide, px * 1.5);
+  const px = Math.max(13, 16 * props.u), big = (LOCK_W * k) / LOCK_DRAWN;
   const isOf = (i: number): LockIs => (i < off ? "off" : i === off ? "next" : "on");
   // The rail goes up in its middle as the bars bend, and the posts go out (skin/cage.ts).
   const railAt = (i: number): number => y - bow * cage.h * 0.4 * (0.25 - (spot(i) / BODY) ** 2), out = bow * 0.13 * BODY;
-  const lockBig = (i: number): number => (i === off ? nextWide : wide) / LOCK_DRAWN;
-  // The larger one hangs lower, its shackle over the rail as the others' are.
-  const lockY = (i: number): number => railAt(i) + LOCK_AT * k + (i === off ? (nextWide - wide) * 0.75 : 0);
+  const lockY = (i: number): number => railAt(i) + (LOCK_AT + (i < off ? LOOSE.lower : 0)) * k;
+  // The number under the next lock, as wide as its figures: at an end of the rail it goes no further out than the lock does.
+  const sign = { w: px * 1.6, h: px * 1.2 }, signX = Math.max(-1, Math.min(1, spot(off) / (3 * APART))) * Math.max(0, (sign.w - LOCK_W * k) / 2);
   const bends = moves ? { transition: "transform 220ms" } : {};
   return (
     <>
@@ -262,16 +267,16 @@ export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** Ho
         {Array.from({ length: of }, (_, i) => i).map((i) => {
           const is = isOf(i), just = i >= off - fell && i < off;
           return (
-            <div key={i} data-lock={is} style={{ position: "absolute", left: mid + spot(i) * k, top: lockY(i), ...(moves ? { transition: "top 220ms" } : {}) }}>
+            <div key={i} data-lock={is} style={{ position: "absolute", left: mid + spot(i) * k, top: lockY(i), transformOrigin: `0 ${-(LOCK_AT + LOOSE.lower) * k}px`, transform: `rotate(${is === "off" ? LOOSE.turned[i]! : 0}deg)`, ...(moves ? { transition: "top 220ms, transform 220ms" } : {}) }}>
               <div style={{ transformOrigin: `0 ${-LOCK_AT * k}px`, ...(just && moves ? { animation: `beast-lock-springs ${FALLS_MS}ms both` } : {}) }}>
-                {theatre ? <Fixed thing={LOCKS[is]} big={lockBig(i)} x={0} y={0} /> : <svg width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}><g transform={`scale(${(lockBig(i) * LOCK_DRAWN) / 25})`}><Lock is={is} /></g></svg>}
+                {theatre ? <Fixed thing={LOCKS[is]} big={big} x={0} y={0} /> : <svg width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}><g transform={`scale(${(LOCK_W * k) / 25})`}><Lock is={is} /></g></svg>}
               </div>
             </div>
           );
         })}
       </div>
       {off < of && (
-        <span {...tip} data-next-chain={String(each)} role="img" aria-label={`The next chain: ${x.name} pushes ${each} harder`} className="display" style={{ position: "absolute", left: mid + spot(off) * k - nextWide / 2, top: lockY(off) - nextWide * 0.43, width: nextWide, height: nextWide * 0.86, display: "flex", alignItems: "center", justifyContent: "center", color: PALE, fontSize: px, lineHeight: 1, letterSpacing: "-0.04em", zIndex: "var(--z-live)" }}>
+        <span {...tip} data-next-chain={String(each)} role="img" aria-label={`The next chain: ${x.name} pushes ${each} harder`} className="display" style={{ position: "absolute", left: mid + spot(off) * k - signX - sign.w / 2, top: lockY(off) + 12 * k, width: sign.w, height: sign.h, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 3, background: PALETTE.pink, color: PALE, fontSize: px, lineHeight: 1, letterSpacing: "-0.04em", zIndex: "var(--z-live)" }}>
           +{each}
         </span>
       )}
