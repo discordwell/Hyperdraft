@@ -68,7 +68,7 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
         </Captioned>
       </div>
       <div className="row" onClickCapture={once} style={{ flexWrap: "nowrap", alignItems: "center", gap: 12 }}>
-        <ActionButton actionKey={props.actionKey} control={TRADE.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...tall }}>
+        <ActionButton pays actionKey={props.actionKey} control={TRADE.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...tall }}>
           <span className="display">Trade</span>
           {props.gold > 0 && (
             <span {...costs}>

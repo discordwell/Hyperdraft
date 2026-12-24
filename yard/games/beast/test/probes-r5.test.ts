@@ -17,7 +17,6 @@ import { KINDS, KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { corneredStacks } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { cageNarrate, cageObserve } from "../mechanics/cage/words.ts";
-import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { cageIn, edit, fightOf, fixture, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
@@ -68,14 +67,15 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   // F2 (model-c [124], model-d run1 line 145, first-timer-a F1): a dare lost as the room clears is owed at the next
   // fight, so in the run's last fight it is never paid: "owes a forfeit: 7" on the last screen, and the dare card's
   // bars and Loud were free.
-  it("F2: a dare lost as the run's last fight clears costs its forfeit", () => {
+  // Till 2026-12-24 its forfeit was paid there and then. Once the run is won nothing costs anything any more.
+  it("F2: a dare lost as the run's last fight clears costs nothing, then or later", () => {
     const start = D.edit(D.fight("last"), (es) => void es.enc.enemies.splice(1));
     const dared = D.turn(D.herd(D.withHand(start, [D.LAST_TO_LEAVE, D.BIG_BARS]), 1), [D.LAST_TO_LEAVE], "press");
     const plain = D.turn(D.herd(D.withHand(start, [D.BIG_BARS, D.DUCK]), 1), [D.BIG_BARS], "press");
     expect(dared.state.screen.screen, "the scaffold's boss is the run's last fight").toBe("over");
     expect(plain.state.screen.screen).toBe("over");
     expect(D.owedIn(dared.state).owed, "nothing is left owed when no fight follows").toEqual([]);
-    expect(dared.state.run.hp, "the forfeit is paid").toBe(plain.state.run.hp - DARE_TUNING.forfeit);
+    expect(dared.state.run.hp, "no forfeit is paid").toBe(plain.state.run.hp);
   });
 
   // F3 (model-a run1 lines 89 and 97): The Bullhorn says "Your first loud card each turn is Loud 3 more", but the turn's

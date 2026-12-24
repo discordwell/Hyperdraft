@@ -157,7 +157,7 @@ export const PROOFS: Proofs = {
     },
   },
   "jar-is-no-card": {
-    says: "no", shows: "A jar, a moult and a card in front of one who answers a card (Thumb-splitter), one who eats one (Taster) and one who counts them (Death-watch): only the card does anything to them. Straight Off the Stool does all its damage after the jar and the moult, and less after a card. Quicklime knocks a body off the Corpse-carrier.",
+    says: "no", shows: "A jar, a moult and a card in front of one who answers a card (Thumb-splitter), one who eats one (Taster) and one who counts them (Death-watch): only the card does anything to them, but that the last counts the moult too. Straight Off the Stool does all its damage after the jar and the moult, and less after a card. Quicklime knocks a body off the Corpse-carrier.",
     run: () => {
       const splitter = until(fight("a2_thumb", "", { jars: ["spirit"] }), "thumb_splitter", "blow", 60), arm = (s: GameState): string | null => shows(s, "thumb_splitter");
       expect([arm(splitter), arm(jar(splitter, "spirit")), arm(moult(splitter)), arm(play(splitter, "cut"))]).toEqual(["blow", "blow", "blow", null]);
@@ -165,7 +165,7 @@ export const PROOFS: Proofs = {
       expect([enc(jar(taster, "spirit")).player.energy > enc(taster).player.energy, might(drunk) > 0]).toEqual([true, true]);
       expect([shell(eaten), shell(play(eaten, "plate")) > 0]).toEqual([0, true]);
       const watch = fight("a2_deathwatch", "plate", { jars: ["spirit"], shell: 20 }), count = (s: GameState): number | undefined => mark(s, "death_watch", "count"), { at } = rule("death_watch", "knocks");
-      expect([count(watch), count(jar(watch, "spirit")), count(moult(watch)), count(play(watch, "plate"))]).toEqual([at, at, at, at - 1]);
+      expect([count(watch), count(jar(watch, "spirit")), count(moult(watch)), count(play(watch, "plate"))]).toEqual([at, at, at - 1, at - 1]);
       const stool = fight("a1_watchman", "stool plate", { jars: ["spirit"], shell: 20 }), does = (s: GameState): number => foe(s, "watchman").hp - foe(play(s, "stool"), "watchman").hp, after = moult(jar(stool, "spirit"));
       expect([does(after) - might(after), does(play(stool, "plate")) < N.stool]).toEqual([N.stool, true]);
       const heap = fight("a1_heap", "", { jars: ["lime"] }), left = (s: GameState): number | undefined => mark(s, "corpse_carrier", "bodiesLeft"), { n } = rule("corpse_carrier", "bodies");
@@ -268,11 +268,12 @@ export const PROOFS: Proofs = {
     },
   },
   "kill-before-the-door": {
-    says: "no", shows: "A Crusher for hundreds stops at half the Wallfish's health and shuts the door on its Shell; the same Crusher again kills it.",
+    says: "no", shows: "A Crusher for hundreds stops at half the Wallfish's health and shuts the door on its Shell; the same Crusher again takes the lid off and no health, and a third kills it.",
     run: () => {
-      const s = fight("a1_wallfish", "crusher crusher", { might: 200 }), at = "wallfish", shut = play(s, "crusher");
+      const s = fight("a1_wallfish", "crusher crusher crusher", { might: 200 }), at = "wallfish", shut = play(s, "crusher"), open = play(shut, "crusher");
       expect(foe(shut, at)).toMatchObject({ hp: Math.floor(foe(s, at).maxHp / 2), block: rule(at, "lid").shell });
-      expect([shows(shut, at), inFight(play(shut, "crusher"))]).toEqual(["shut", false]);
+      expect(foe(open, at)).toMatchObject({ hp: foe(shut, at).hp, block: 0 });
+      expect([shows(shut, at), shows(open, at), inFight(play(open, "crusher"))]).toEqual(["shut", "rolls", false]);
     },
   },
   "vinegar-and-lid": {

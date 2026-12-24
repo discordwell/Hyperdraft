@@ -265,11 +265,12 @@ export const WOOD: Table<WoodRule> = {
   // Sixteen of 23 decks lost nothing to it (players, 2026-12-24): it healed behind its door and struck nobody, and whoever wanted Might
   // stood before it and made some. Now the door is the hard part, and how long that lasts is hers to say.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `At half its health it shuts itself in with ${r.shell} Shell and shoots darts at you, one more each turn, until you break the lid.`, more: () => "It does so once, and the hit that sends it in takes it no lower than half. In there it cannot smell you." },
+    words: { name: "Shuts its door", says: (r) => `At half its health it shuts itself in with ${r.shell} Shell and shoots more darts each turn. The hit that breaks the lid goes no further.`, more: () => "It does so once, and the hit that sends it in takes it no lower than half. In there it cannot smell you." },
     over: (a) => a.mine.done && !a.mine.in,
     put: (a) => (a.mine.in ? "shut" : null),
-    // The blow that would have carried it past half meets the door.
-    takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
+    // The blow that would have carried it past half meets the door, and the one that breaks the lid ends there: one card, twice
+    // for 204, went through both and had it dead on turn 4 of a first run (player 10, 2026-12-24).
+    takes: ({ e, mine }, _r, n) => (mine.in && e.block > 0 ? Math.min(n, e.block) : mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
     again: (a, _r, move, times) => (move === "shut" ? times + a.mine.n : times),
     hurt(a, r) {
       const { es, s, e, mine } = a;

@@ -25,21 +25,21 @@ import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_
 import { firstStands } from "../phone/hand.tsx";
 import { frameCell } from "../card.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
-import { nameEms } from "../type.ts";
+import { capsEms, nameEms } from "../type.ts";
 import { NARROW, WIDE, WIDEST, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { SIGNS, cardHigh, laidIn, onBlock, smallCard } from "../choice-signs.tsx";
 import { engine } from "../engine.tsx";
 import { besideHer, hersIn, onMap } from "../frame/herself.tsx";
-import { spotsOn } from "../places.tsx";
+import { LOOK, spotsOn } from "../places.tsx";
 import { cardFaceAt } from "../wiki.tsx";
 import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
 import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
-import { digLayout, phoneSlab, pressRect, signsRoom } from "../dig.tsx";
+import { byHer, digLayout, pressRect, signsRoom } from "../dig.tsx";
 import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
-import { PAST, STONE, phoneRoom } from "../frame/room.ts";
+import { LIP, PAST, STONE, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
@@ -499,7 +499,7 @@ describe("an event's signs (choice-signs.tsx)", () => {
 
 describe("the signs on a block of a site that is dug (dig.tsx)", () => {
   // As asked, 2026-12-24: at 667 by 331 "no number stands under 12 px".
-  it("stand clear of the slab, her stones and each other, 12 px or more on the screen, at every size and after each swing", () => {
+  it("stand clear of her plate, the road's sign and each other, 12 px or more on the screen, at every size and after each swing", () => {
     const boxes = SIZES.flatMap((s) => { const b = boxFor(s, "phone"); return b.ok ? [b.box] : []; });
     for (const [key, act] of [["seam", 1], ["well", 1], ["chalk", 2], ["table", 3], ["sky", 3]] as const)
       for (let s = atDigs(key, act, 1)[0]!, i = 0; i < 6; i++) {
@@ -510,10 +510,13 @@ describe("the signs on a block of a site that is dug (dig.tsx)", () => {
             const { signs: c } = v.blocks[to]!, r = pressRect(l, v.w, to, true), stand = onBlock(c ?? { walk: false, bet: false, pays: [], ways: [] }, signsRoom(l, v, to, true), "phone", []);
             return c === null ? [] : [{ row: Math.floor(to / v.w), px: stand.px, from: r.x + stand.x - stand.wide / 2, to: r.x + stand.x + stand.wide / 2 }];
           });
+          expect(l.face.x + l.face.w, `${key} at ${at(box.size)}: the road's sign`).toBeLessThanOrEqual(l.way.to - 56);
+          // She stands at a shaft's mouth in the page's first rows, where its name hangs.
+          if (key === "well") expect(l.face.x + ((v.w - 1) / 2) * l.block, `at ${at(box.size)}: the board`).toBeGreaterThan(box.size.w / 2 + (capsEms(EVENTS.find((e) => e.id === key)!.name) * LOOK.phone.name) / 2 + 8);
           for (const [k, x] of signs.entries()) {
             const where = `${key} after ${i} at ${at(box.size)}`;
             expect(x.px * box.scale, where).toBeGreaterThanOrEqual(12);
-            expect([x.from >= l.slab.x + l.slab.w, x.to <= box.size.w - STONE.phone.w], where).toEqual([true, true]);
+            expect([x.from >= l.hers.x + l.hers.w, x.to <= l.way.to - 56], where).toEqual([true, true]);
             for (const y of signs.slice(k + 1)) expect(x.row !== y.row || x.to <= y.from, where).toBe(true);
           }
         }
@@ -522,17 +525,17 @@ describe("the signs on a block of a site that is dug (dig.tsx)", () => {
       }
   });
 
-  // Regression (2026-12-24): with a Lampstone found and one gone on to the next fight, both lay under her plate at 667 by 331, and the way out was off the page.
-  it("leave her plate, what was found and the way out each its own place on the slab, at every size", () => {
+  // Regression (2026-12-24): with a Lampstone found and one gone on to the next fight, both lay under her plate at 667 by 331.
+  it("leave her plate, the noise and what was found each its own place, at every size", () => {
     for (const s of SIZES) {
       const b = boxFor(s, "phone"), l = b.ok ? digLayout(b.box.size, true, { w: 5, h: 4 }, true) : null;
       if (!b.ok || l === null) continue;
-      const { plate } = hersIn(b.box), { over, row, out, foot, noise } = phoneSlab(l, plate), down = [over, plate, row, out];
+      const { plate } = hersIn(b.box), { noise, found } = byHer(l, plate, "phone"), down = [noise, plate, found];
       for (const [i, r] of down.entries()) {
         expect(r.y, `${at(s)}: ${i}`).toBeGreaterThanOrEqual(i === 0 ? 0 : down[i - 1]!.y + down[i - 1]!.h);
-        expect(r.x + r.w, `${at(s)}: ${i}`).toBeLessThanOrEqual(l.slab.x + l.slab.w);
+        expect(r.x + r.w, `${at(s)}: ${i}`).toBeLessThanOrEqual(l.hers.x + l.hers.w);
       }
-      expect([out.y + out.h <= foot, foot <= l.room.h, out.h >= TAP, noise >= 48], at(s)).toEqual([true, true, true, true]);
+      expect([found.y + found.h <= l.room.h - LIP.phone, noise.h >= 48], at(s)).toEqual([true, true]);
     }
   });
 });
