@@ -24,7 +24,7 @@ import { asWho, whoIs, whoOf } from "../who.ts";
 
 const THINGS = Object.values(pack.content.enemies as Readonly<Record<string, EnemyDef>>);
 const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
-const PICKS: readonly CardPick[] = ["runTwo", "runNow", "brawl", "brawlOn", "soothe", "lockOne"];
+const PICKS: readonly CardPick[] = ["runTwo", "runNow", "brawl", "soothe", "lockOne"];
 
 /** Every line the page can say about a thing, desk and phone, wherever it stands and whatever is on it. */
 function linesOf(d: EnemyDef): readonly string[] {

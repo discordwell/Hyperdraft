@@ -316,7 +316,7 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
   const page = useBossPage(g, g.content.cases[props.plan.last as CaseId] ?? planLast(map, g, props.plan.act), lastRoom);
   return (
     <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
-      <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
+      <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
       <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {corridorOrder(map.paths, (a, b) => !taken(a) || !taken(b)).map(([a, b]) => {
           const pts = lines.get(`${a}>${b}`);

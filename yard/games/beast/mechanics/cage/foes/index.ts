@@ -445,7 +445,7 @@ const fold =
 
 /** The number each folded point hands on (ops/index.ts `at`). */
 const FIELD: Readonly<Record<(typeof FOLD_POINTS)[number], string>> = {
-  loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", cut: "n", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
+  loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
 };
 
 const runs = Object.fromEntries(RUN_POINTS.map((k) => [k, run(k)])) as Pick<Points, (typeof RUN_POINTS)[number]>;

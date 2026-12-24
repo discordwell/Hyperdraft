@@ -13,7 +13,7 @@ export const wholePicture = (box: DesignBox): Rect => ({ x: 0, y: 0, w: box.size
 export const HEAD = 88;
 
 /** What the two top corners take of the picture's width, and the least room between them that a line is laid in. */
-const WORDS = { left: 390, right: 570, least: 320 } as const;
+const WORDS = { left: 390, right: 520, least: 320 } as const;
 /** Where a line said over the picture stands: between its two top corners, or under them (`under`) where that is too narrow for one. */
 export const lineRoom = (w: number): { readonly left: number; readonly right: number; readonly under: boolean } =>
   w - WORDS.left - WORDS.right < WORDS.least ? { left: 24, right: 24, under: true } : { left: WORDS.left, right: WORDS.right, under: false };
@@ -61,8 +61,8 @@ export const handSides = (size: Size): { readonly left: number; readonly right: 
  */
 export const wordsWide = (s: string, px = 16): number => ([...s].reduce((a, c) => a + (c === " " ? 5 : /[\p{L}&]/u.test(c) ? 12 : 9.5), 0) * px) / 16;
 
-/** The rows' own measures: from the picture's edge, the gap between two things of a row, a sign before its number, a key of the camera and its gap, his face. */
-export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, face: 54, chapter: 20, words: 16 } as const;
+/** The rows' own measures: from the picture's edge, the gap between two things of a row, a sign before its number, a key of the camera and its gap. */
+export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, chapter: 20, words: 16 } as const;
 
 /** What the words at the top left say now. */
 export type HeadNeeds = {
@@ -82,7 +82,7 @@ export const NOT_SAVING = "Not saving: this browser blocked storage.";
  * the keys; and where the row under it ends at its left (`to`), for the counts and the trophies at its right, which fold by themselves (fight.tsx `Held`).
  */
 export function headOf(w: number, need: HeadNeeds): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
-  const keys = corners({ w, h: 768 }).battery.x - 10 - ROW.face - 4 * (ROW.key + ROW.keyGap) - ROW.keyGap;
+  const keys = corners({ w, h: 768 }).battery.x - 10 - 4 * (ROW.key + ROW.keyGap) - ROW.keyGap;
   const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, ROW.chapter);
   const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", ROW.chapter) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, ROW.chapter) : 0));
   const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)), 0) + (need.unsaved ? ROW.gap + wordsWide(NOT_SAVING) : 0);

@@ -82,7 +82,7 @@ describe("the end screen of a won fight", () => {
   });
 
   it("has his thumb up for a boss alone, and for any other fight does what the fight gives him to do", () => {
-    const o = (hp: number, ...cells: number[]) => ({ run: { hp, maxHp: 70 }, paid: { pay: 1, mixed: false, cells: cells.map((heads) => ({ heads, pays: heads * heads })) } }) as unknown as Parameters<typeof wonAct>[1];
+    const o = (hp: number, ...cells: number[]) => ({ run: { hp, maxHp: 70 }, paid: { pay: 1, cells: cells.map((heads) => ({ heads, pays: heads * heads })) } }) as unknown as Parameters<typeof wonAct>[1];
     expect(wonAct("boss", o(5, 1))).toBe("won_thumb");
     const plain = [o(20, 4), o(60, 1), o(60, 2, 1), o(60, 2, 2), o(60, 3, 3), o(60, 3), o(60, 2), o(60, 1, 1), o(60), null].map((x) => wonAct("plain", x));
     expect(plain).toEqual(["won_wipes", "won_tall", "won_3", "won_4", "won_5", "won_there", "won_leans", "won_leans", "won_leans", "won_leans"]);
