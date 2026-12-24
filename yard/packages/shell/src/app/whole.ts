@@ -68,6 +68,13 @@ export const LOOKS: Looks = {
 /** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
 const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
 
+/**
+ * A picture of the opening story whose part of the script is still on its way (ui/Art.tsx). Elsewhere a frame may stand empty
+ * for that long, but this page is its picture. Regression (a first visit filmed on a line of 130 KB a second, 2026-12-24): a
+ * story drawn in code stood for three seconds as bare lines over an empty window.
+ */
+const STORY_COMING = '[data-region="app"] [data-region="intro"] [data-art-status="coming"]';
+
 /** Asks for the pictures the page's sheets lay in it, each once for the page's life. From here on they are waited for as any picture the page asks for. */
 const askLaid = (): void => void preloadArt(laidInPage().filter((url) => !hasCome(url)));
 
@@ -96,7 +103,7 @@ export function lacking(store: Staged, slow: boolean): () => Lacks {
       read = performance.now();
     }
     const names = toCome(store.stageCovered !== true), files = names.filter(isFile);
-    const loading = typeof document === "undefined" ? undefined : document.querySelector<HTMLElement>('[data-region="app"] [data-loading-page]')?.dataset["loadingPage"];
+    const loading = typeof document === "undefined" ? undefined : (document.querySelector<HTMLElement>('[data-region="app"] [data-loading-page]')?.dataset["loadingPage"] ?? (document.querySelector(STORY_COMING) === null ? undefined : "part"));
     return { files: loading === undefined ? files : [...files, loading === "bare" ? BARE : "the script"], made: slow && (stage() || files.length < names.length) };
   };
 }

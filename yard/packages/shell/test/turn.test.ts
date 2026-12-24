@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
 import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, isNew, standing, turnOf } from "../src/app/turn.ts";
-import type { TurnWorld } from "../src/app/turn.ts";
+import type { TurnWorld } from "../src/app/turn-world.ts";
 import type { Lacks } from "../src/app/whole.ts";
 import { LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
 import { forgetComing, hasLanded } from "../src/art/coming.ts";

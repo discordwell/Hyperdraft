@@ -5,7 +5,7 @@
 import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
-import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
+import type { Asked, EarlyPage, EarlyStory, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
 import { ANSWERS, BESIDES, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
@@ -15,17 +15,19 @@ import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import { FILLS } from "../src/ui/press-fill.ts";
 import { DOWN } from "../src/ui/pressed.ts";
+import type { Story } from "./early-story.ts";
+import { storyOf } from "./early-story.ts";
 import type { FirstFile } from "./first-files.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
 import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
 
-const SHELL = join(import.meta.dirname, "..");
+export const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
 const STAND = join(SHELL, "src/app/early.ts");
 
-type Client = GameClient<GameShape> & ShellClient;
-type Draw = typeof import("../src/app/early-draw.tsx");
+export type Client = GameClient<GameShape> & ShellClient;
+export type Draw = typeof import("../src/app/early-draw.tsx");
 
 /**
  * The boxes a title is drawn at, form by form: layout/screens.ts `boxOf` gives every window one between them, and those
@@ -51,11 +53,14 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
  * title until the script came.
  */
 const STAND_IN = /url\((&quot;|")data:image\/(?:svg\+xml(?:;(?!base64)[^,;]*)*,(.*?)|(?:webp|svg\+xml);base64,[^&"]*)\1\)/g;
-const unescaped = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-const EMPTY = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+export const unescaped = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+export const EMPTY = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 /** A drawing whose own size says nothing: it is stretched to its place by its viewBox, and written once for every place. */
-const sizeless = (svg: string): string => svg.replace(/^<svg[^>]*>/, (root) => (/\sviewBox=/.test(root) && !/\spreserveAspectRatio="none"/.test(root) ? root.replace(/\s(?:width|height)="[^"]*"/g, "") : root));
+export const sizeless = (svg: string): string => svg.replace(/^<svg[^>]*>/, (root) => (/\sviewBox=/.test(root) && !/\spreserveAspectRatio="none"/.test(root) ? root.replace(/\s(?:width|height)="[^"]*"/g, "") : root));
+
+/** A length of none, which React writes without its unit: at another size it has one. */
+export const ZERO = /\b(left|top|right|bottom|width|height):0(?=[;"])/g;
 
 /** A title's markup with nothing in it the page would ask the network for, its drawings taken out in order, and a mark in place of each. */
 export function quietMarkup(html: string): { readonly text: string; readonly drawings: readonly string[] } {
@@ -71,14 +76,14 @@ export function quietMarkup(html: string): { readonly text: string; readonly dra
     .replace(/\ssrc[sS]et="[^"]*"/g, "")
     // `%23`: a part of a drawing that an <img> holds names another of its parts.
     .replace(/url\((?!(?:&quot;|")[\ue001d]|#|%23)[^)]*\)/g, "none")
-    .replace(/\b(left|top|right|bottom|width|height):0(?=[;"])/g, "$1:0px")
+    .replace(ZERO, "$1:0px")
     // React escapes a page's own rules as it does any words, and a browser reads a style element's as they stand.
     .replace(/(<style[^>]*>)([^<]*)/g, (_, tag: string, rules: string) => tag + unescaped(rules));
   return { text, drawings };
 }
 
 /** Where `x` stands in a list that holds each thing once, put in where it is new. */
-function placeIn<T>(list: T[], key: (x: T) => string): (x: T) => number {
+export function placeIn<T>(list: T[], key: (x: T) => string): (x: T) => number {
   const at = new Map(list.map((x, i) => [key(x), i]));
   return (x) => {
     const k = key(x);
@@ -162,8 +167,8 @@ const boxesOf = (form: Form, fills: Fills) =>
     }),
   );
 
-/** Where a picture lies that a client loaded in Node names by its address there, and the other way about in `urlOf`s. */
-const fileOf = (address: string): string => address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
+/** Where a picture lies that a client loaded in Node names by its address there (a module's own `import.meta.url` is a file's), and the other way about in `urlOf`s. */
+export const fileOf = (address: string): string => address.replace(/^(?:\/@fs|file:\/\/)/, "").replace(/\?.*$/, "");
 
 /** Someone new's title and new-run page. */
 const NEW_TITLE: Kept = { save: false, runs: 0, streak: false, device: null };
@@ -313,13 +318,16 @@ export type OwnSheet = { readonly id: string; readonly css: string; readonly at:
 
 /** What the build puts in the page for it. `named`: the files its run's first page needs besides (game.ts `GameClient.firstFiles`), by their addresses here. `sheets`: those of the game's own its pages need besides the skin's. `shows`: the pictures the title itself draws in the largest window of its first form, by their addresses here. */
 export type EarlyTitle = { readonly named: readonly string[]; readonly shows: readonly string[]; readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
+/** The same before its script is written: that names the opening story's file, which the build has yet to put beside the page. */
+export type DrawnTitle = Omit<EarlyTitle, "script"> & { readonly story: Story | null; readonly scriptWith: (story?: EarlyStory) => Promise<string> };
 
 /**
  * The game's client read with the module that draws its pages, and the sheets its modules put in the document as they are
  * read, in the browser's order. Regression (2026-12-23): read where there is no document they put none in, and until the
- * script came one game's title and another's new-run page stood bare.
+ * script came one game's title and another's new-run page stood bare. `late`: with the parts its pictures are drawn with that
+ * come behind the title (`loadClientWith`), which the story is drawn with.
  */
-export async function clientForEarly(m: Manifest): Promise<{ readonly client: Client; readonly other: Draw; readonly sheets: readonly OwnSheet[]; readonly named: readonly string[] }> {
+export async function clientForEarly(m: Manifest, late = false): Promise<{ readonly client: Client; readonly other: Draw; readonly sheets: readonly OwnSheet[]; readonly named: readonly string[] }> {
   type Put = { readonly tag: string; readonly id: string; readonly textContent: string };
   const element = (tag: string, holds: Put[] = []) => {
     const put = (...els: Put[]) => (holds.push(...els), els[0]);
@@ -332,7 +340,7 @@ export async function clientForEarly(m: Manifest): Promise<{ readonly client: Cl
   const had = Object.getOwnPropertyDescriptor(world, "document");
   Object.defineProperty(world, "document", { value: page, configurable: true, writable: true });
   try {
-    const { client, other, named } = await loadClientWith<Draw, Client>(m, DRAW, undefined, [], false);
+    const { client, other, named } = await loadClientWith<Draw, Client>(m, DRAW, undefined, [], late);
     const sheets = ([["head", head], ["body", body]] as const).flatMap(([at, els]) => els.filter((el) => el.tag === "style" && el.textContent !== "").map((el): OwnSheet => ({ id: el.id, css: el.textContent, at })));
     return { client, other, sheets, named };
   } finally {
@@ -353,13 +361,14 @@ export function dressFor(titles: Pick<EarlyTitles, "pages">, css: string, sheets
 }
 
 /** The game's title before the script with its new-run page, or why it has none (a client whose title draws only in a browser), the skin's faces and the files it names. */
-export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle | ({ readonly none: string } & Pick<EarlyTitle, "faces" | "named">)> {
+export async function earlyTitle(m: Manifest, built: Built): Promise<DrawnTitle | ({ readonly none: string } & Pick<EarlyTitle, "faces" | "named">)> {
   let titles: EarlyTitles;
   let css: string;
   let sheets: readonly OwnSheet[];
   let faces: readonly Face[] = [];
   let shows: readonly string[] = [];
   let named: readonly string[] = [];
+  let story: Story | null = null;
   try {
     const { client, other, sheets: all, named: its } = await clientForEarly(m);
     named = its;
@@ -370,11 +379,24 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
     shows = [...other.shownOn([other.titleOf(client, NEW_TITLE)], boxesOf((client.forms ?? (["desk"] as const))[0]!, titleFills(client)).slice(-1)).pictures.keys()];
     const { worn, bare } = dressFor(titles, css, all);
     sheets = worn;
+    story = await storyFor(m, client, other, built, css, all, worn);
     if (bare.length > 0) console.warn(`${m.id}'s pages before the script have classes that no sheet they are given dresses: ${bare.join(" ")}. Give the sheet as the skin's (game.ts \`Skin.sheet\`), or put it in as its module is read.`);
   } catch (e) {
     return { none: e instanceof Error ? e.message : String(e), faces, named };
   }
-  return { named, shows, css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
+  return { named, shows, css, sheets, early: EARLY_CSS, scriptWith: (its) => scriptOf(its === undefined ? titles : { ...titles, story: its }), story, faces };
+}
+
+/** The opening story before the script (node/early-story.ts). One that cannot be drawn in Node waits for the script as before, and the build says so last of all. */
+async function storyFor(m: Manifest, client: Client, other: Draw, built: Built, css: string, sheets: readonly OwnSheet[], worn: readonly OwnSheet[]): Promise<Story | null> {
+  if (client.words.intro === undefined) return null;
+  try {
+    const with_ = client.art.part == null ? { client, other } : await clientForEarly(m, true);
+    return await storyOf(with_.client, with_.other, built, css, worn, sheets);
+  } catch (e) {
+    process.once("exit", () => console.warn(`${m.id}'s opening story waits for the script, for it was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`));
+    return null;
+  }
 }
 
 const FACE_RULE = /@font-face\s*\{[^{}]*\}/g;
@@ -382,7 +404,7 @@ const FACE_RULE = /@font-face\s*\{[^{}]*\}/g;
 /** A sheet's words with its files where the build has them, `lost` in place of one it has not. */
 const filesOf = (css: string, urlOf: (file: string) => string | null, lost: string): string =>
   css.replace(/url\((["']?)([^"')]+)\1\)/g, (all, _quote, file: string) => {
-    if (/^(?:data:|#)/.test(file)) return all;
+    if (/^(?:data:|#|%23)/.test(file)) return all;
     const url = urlOf(file);
     return url === null ? lost : `url("${url}")`;
   });
@@ -393,7 +415,7 @@ const filesOf = (css: string, urlOf: (file: string) => string | null, lost: stri
  * Regression (2026-12-23): a game found this copy in its sheet's place, never put its own in, and was without every
  * ground of its pages from then on.
  */
-const sheetFor = ({ id, css }: OwnSheet, urlOf: (file: string) => string | null): string =>
+export const sheetFor = ({ id, css }: OwnSheet, urlOf: (file: string) => string | null): string =>
   `<style ${SHEET}="${id}">${filesOf(css.replace(FACE_RULE, ""), urlOf, "none").replace(/<(?=\/)/g, "\\3c ")}</style>`;
 
 /** The faces a sheet of the game's own declares, for the page to keep as it keeps the skin's. */
@@ -469,6 +491,8 @@ export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
     root: SHELL,
     configFile: false,
     logLevel: "error",
+    // A game without a story has nothing of it in its page.
+    define: { EARLY_STORY: String(titles?.story !== undefined) },
     plugins: [
       {
         name: "yard-early",
