@@ -195,3 +195,28 @@ export function foodSaid(b: Board, now: number): string {
   const first = `Both sides eat from it: a follower put here eats up to ${numberWord(fallTuning(game).eat)}.`;
   return said(first, a === null || falls(a) || (a.fall === now && !a.hidden) ? null : `This turn leaves ${a.fall}${a.hidden ? ", or more if a dark strike kills" : ""}.`);
 }
+
+// ---- the turn's end ---------------------------------------------------------------------------------------------------------
+
+/** What the turn that wins costs her, or 0: the price on YOU WIN. */
+export const winCosts = (b: Board): number => (b.verdict === "wins" && !b.playing ? Math.max(0, b.maren.hp - b.maren.after) : 0);
+
+/**
+ * YOU WIN's own words: that it is won, and whether the hunt still strikes before it is. Regression (a stranger, 2026-12-23):
+ * they pressed END TURN at once under YOU WIN and lost 24 health to Gloves, whom his own pack finished after his strikes;
+ * "I thought my fish strike first and a dead hunter strikes no more", which is so only where hers are what kills it.
+ */
+export function winSaid(b: Board): string {
+  const h = b.hunter;
+  const n = winCosts(b);
+  const seen = b.lanes.filter((l) => l.comes && !l.hidden);
+  // A hunter its Sting finishes as the hunt's turn starts has no strike left, dark or not.
+  const dark = b.doubt && h?.stings?.sinks !== true;
+  const goes = h?.leaves === true ? "leaves" : "falls";
+  const strikes = !dark && seen.every((l) => byHunter(l.ref)) ? `${h?.name} still strikes, and ${goes}` : `The hunt still strikes, and ${h?.name} ${goes}`;
+  const how =
+    h === null ? null
+    : seen.length === 0 && !dark ? `${h.name} ${goes} before the hunt strikes you${n > 0 ? `, but this turn costs you ${n} health` : ""}.`
+    : `${strikes} only after that: ${dark ? "how hard the dark strike comes cannot be read" : n > 0 ? `this turn costs you ${n} health` : "none of it costs you health"}.`;
+  return said("If you end the turn now, you win.", how);
+}
