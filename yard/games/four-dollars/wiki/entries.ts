@@ -483,6 +483,7 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  wordSigns: { hunch: "wild" },
   first: ["spend", "step", "wild", "block", "hunch", "energy", "grit", "exposed", "drunk"],
   wordGroups: [
     { id: "symbols", name: "The five symbols", words: ["boot", "lens", "lips", "key", "book", "wild"] },

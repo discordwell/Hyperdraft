@@ -22,6 +22,16 @@ export const WIKI_DRESS = `
   --w-r: 0px;
 }
 
+/* his signs: cut lines in the colour of what a sign lies on, and no shadow of its own. A large one is a square of his marker, as a symbol is on a card in the hand */
+.wk :is(.wk-gl, .wk-glyph, .wk-sg) { --sym-offset: transparent; --cut: var(--w-leaf); }
+.wk .wk-sg { --cut: var(--slip); }
+.wk .wk-sign .wk-gl { --cut: var(--w-deep); border-radius: 0; }
+.wk :is(.wk-ph .wk-glyph, .wk-hards .wk-glyph, .wk-stop .wk-glyph, .wk-first .wk-gl:not(:empty), .wk-wordtop .wk-gl:not(:empty), .wk-bigsign.wk-glyph, .wk-hs.wk-glyph) { --cut: var(--w-hot); display: grid; place-items: center; background: var(--w-hot); color: var(--slip-ink); box-shadow: 0 0 0 1.5px var(--slip-ink), 4px 5px 0 1px color-mix(in srgb, var(--paper-shade) 45%, transparent); }
+.wk :is(.wk-ph .wk-glyph, .wk-hards .wk-glyph, .wk-stop .wk-glyph, .wk-first .wk-gl, .wk-wordtop .wk-gl, .wk-bigsign.wk-glyph, .wk-hs.wk-glyph) > svg { transform: scale(.68); }
+.wk .wk-hards .wk-glyph { --cut: var(--step-tie); background: var(--step-tie); color: var(--slip-lit); }
+.wk .wk-ph { border-radius: 0; }
+.wk .wk-ph > em { left: 0; top: 0; width: 36px; height: 36px; border-radius: 0; background: var(--step-tie); color: var(--slip-lit); }
+
 /* the folder's own tabs */
 .wk .wk-rail { --w-ink: var(--slip-ink); --w-ink-2: color-mix(in srgb, var(--slip-ink) 88%, var(--manila)); --w-hot: var(--step-tie); --w-hot-ink: var(--slip-lit); background: linear-gradient(90deg, var(--manila-edge), var(--manila) 30%, var(--manila) 92%, color-mix(in srgb, var(--manila-dark) 30%, var(--manila))); box-shadow: 4px 0 0 color-mix(in srgb, var(--paper-shade) 30%, transparent); }
 .wk .wk-hole { border-radius: 0; box-shadow: 0 0 0 4px var(--slip-lit), 5px 6px 0 3px color-mix(in srgb, var(--paper-shade) 45%, transparent); }
@@ -39,7 +49,7 @@ export const WIKI_DRESS = `
 .wk :is(.wk-peek, .wk-found, .wk-say) { border-radius: 0; box-shadow: 0 0 0 1.5px var(--slip-ink), 6px 7px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
 .wk :is(.wk-row, .wk-relic, .wk-gang, .wk-trow, .wk-then li, .wk-way, .wk-evt, .wk-asks, .wk-gang em, .wk-sg, .wk-tag, .wk-row .wk-pic, .wk-chance u, .wk-hold, .wk-hc > button) { border-radius: 0 !important; }
 .wk .wk-sg { background: var(--slip); box-shadow: inset 0 0 0 1.5px var(--w-line); }
-.wk .wk-sg-hurts { background: var(--step-tie); color: var(--slip-lit); box-shadow: none; }
+.wk .wk-sg-hurts { --cut: var(--step-tie); background: var(--step-tie); color: var(--slip-lit); box-shadow: none; }
 .wk .wk-arrow, .wk .wk-sq.wk-asked-for b { color: var(--step-tie); }
 @media (hover: hover) { .wk .wk-wd dt a:hover, .wk .wk-step:hover { color: var(--step-tie); } }
 
