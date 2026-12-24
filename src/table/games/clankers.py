@@ -165,6 +165,8 @@ class Clankers(TableGame):
                     max(0, C.turn_ended(C.their_answer(s)).seats[i].life) if s.active == i and s.phase == "main" else None}
 
         you, foe = side(me), side(1 - me)
+        # The tutorial asks: which of these robots carry a part, and how many could stand in the way of an attack.
+        you |= {"armed": [r.id for r in s.seats[me].floor if r.parts], "guards": sum(C.why_no_block(r) is None for r in s.seats[me].floor)}
         for p in s.yard:
             cards[part(p)]["cost_on"] = {r.id: C.price(s, s.active, p.card, r, yard=True) for _, r in C.weld_targets(s, s.active, p.card)}
         if s.paid and s.paid[0] in cards:

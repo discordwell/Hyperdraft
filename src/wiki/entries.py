@@ -178,7 +178,9 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks)]
         else:
-            out.append({"id": f"sign-{slug(key)}", "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
+            id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
+            id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
     return out
 
 
@@ -186,7 +188,7 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
     """What helps against each deck, as one asks for it."""
     helps = wiki.hints.helps if wiki.hints else {}
     return [{"id": f"against-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"What helps against {d.name}?", "a": mark(helps[d.id]),
-             "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"I lose to {d.name}"]} for d in wiki.decks if d.id in helps]
+             "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}"]} for d in wiki.decks if d.id in helps]
 
 
 def _kinds(game: str, line: str) -> list[str]:
@@ -341,6 +343,7 @@ def entries(wiki: WikiPayload) -> dict:
 def faults(e: dict) -> list[str]:
     """What stands there twice or leads nowhere. The whole list is `entryFaults`; this is what a change to a game can break."""
     ids = Counter(f"{k}:{x['id']}" for k, part in (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages")) for x in e[part])
+    ids.update(f"the question {a['id']}" for a in e["asks"])
     lost = {a for a in re.findall(r"\[\[([a-z]:[^|\]]+)\|", json.dumps(e, ensure_ascii=False)) if a not in ids}
     lost |= {a for s in [s for part in e["how"].values() for s in part] for a in s.get("shows", []) if not a.startswith("glyph:") and a not in ids}
     lost |= {a["on"] for a in e["asks"] if a["on"] not in ids}

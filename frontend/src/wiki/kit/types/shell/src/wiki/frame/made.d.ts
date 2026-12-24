@@ -21,6 +21,10 @@ export type Wiki = {
     };
 };
 export declare function madeOf(e: Entries): Wiki;
+export declare const nameOf: (x: {
+    readonly name: string;
+    readonly beside?: string;
+}) => string;
 export declare const entry: <K extends Kind>(w: Wiki, kind: K, id: string) => OfKind<K> | null;
 export declare const headOf: (w: Wiki, s: SectionId) => string;
 export declare const tabOf: (w: Wiki, s: SectionId) => string;
@@ -68,6 +72,7 @@ export declare function gangsOf(w: Wiki, act: number): readonly {
 }[];
 export declare const actsOf: (w: Wiki) => readonly number[];
 export declare const actName: (w: Wiki, act: number) => string;
+export declare const healthWord: (w: Wiki) => string;
 export declare const groundOf: (w: Wiki, act: number) => Pic | null;
 export declare function neighbours(w: Wiki, f: FoeEntry): {
     readonly back: string;

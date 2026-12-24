@@ -49,7 +49,8 @@ MANUAL = (
         ("Does a stone give mana in the turn I burn it?", "Yes, at once."),
         ("What does taking a card back cost?", "The burn of this turn, and the stone's {ONE} mana from then on. Its own cost you pay when you play it.",
          "why did i lose mana", "took my card back and now i have less mana"),
-        ("Do I lose that mana at once?", "Not if you have spent some of your mana first."),
+        ("Do I lose the mana at once when I take a card back?", "Not if you have spent {ONE} mana first. After it you can have at most {ONE} mana more than the stones you have left. From the next turn on you have {ONE} less.",
+         "if i take a card back do i lose the mana now", "do i lose that mana at once", "take back before or after spending mana"),
         ("What is the small number on a stone?", "What its card costs if you take it back now. It gets {LESS} less with each of your turns.",
          "tiny number on the burned cards", "numbers in the row of stones", "number on the cards in the fire", "number on the cards in the hearth",
          "little number on the card i burned"),
@@ -66,7 +67,7 @@ MANUAL = (
          "how did he get out a dragon that costs so much",
          "how did he get out a 10 mana dragon on turn 6"),
         ("What if the hearth is full?", "It holds {HEARTH} stones, and you can burn no more. If a card burns another one for you, that one goes "
-         "to the graveyard, and its Ember still happens."),
+         "to the graveyard, and its Ember still happens.", "what if i burn a card with a full hearth", "my hearth is full", "more than nine stones", "why cant i burn any more"),
         ("Does it count as my burn when a card burns something?", "No. You can still tend the hearth yourself."),
         ("Why do I have less mana than last turn?", "A stone is gone from your hearth: you took it back, or a card used it up or stole it. Or a card Dimmed stones for this turn.",
          "where did my mana go", "my mana went down", "less mana than last turn"),
@@ -149,7 +150,7 @@ MANUAL = (
          "can my hero hit too", "how do i attack with my hero", "your hero has no attack", "how do i use a weapon"),
         ("How do I get health back?", "Some cards heal, and what a minion with Lifesteal deals heals your hero. A hero never has more than {LIFE}.",
          "how do i heal my hero", "get life back", "restore health", "heal myself"),
-        ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it."),
+        ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it.", "does my hero attack hurt me", "do i lose life when my hero attacks"),
         ("Can healing give more health than before?", "No. A minion heals up to its own health, a hero up to {LIFE}."),
         ("Two minions die at once, and both do something then. Which is first?", "Those of the player whose turn it is, from left to right."),
         ("How do I attack?", "Drag a minion onto one of theirs, or onto their hero. Each can attack once a turn, from the turn after it came. If a minion of theirs has Taunt, "

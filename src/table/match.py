@@ -440,10 +440,11 @@ class Match:
     def _drawn(self, who: str) -> dict[str, Any]:
         """The board as ``who`` sees it. One that cannot be drawn once the match is over stays as it last stood: a drawing that breaks must
         not take back the blow that won (it did in Nine Fires, 2026-12-23)."""
+        over = self._ended is not None or self.rules.port.outcome(self._game) is not None
         try:
-            return self.rules.board(self._game, who)
+            return (self.rules.at_end if over else self.rules.board)(self._game, who)
         except Exception:
-            if self.rules.port.outcome(self._game) is None:
+            if not over:
                 raise
             self._fault("", "the board at the end")
             return self._seen[who][-1].board
@@ -485,7 +486,7 @@ class Match:
         sees: in some games a card's id says which card it is."""
         hidden = {move.source, *move.targets} - {None, *board["cards"]}
         if hidden and who != seat:
-            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"]}
+            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"], *self.rules.buried(before)}
             hidden -= set(self.rules.board(before, who)["cards"])
         else:
             hidden = set()

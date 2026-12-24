@@ -22,6 +22,12 @@ it('counts what a bowl costs whose cats are sick in the same way, down to what t
   expect([grownBy(9), grownBy(0), grownBy(-9)].map((size) => Math.sign(size - 1))).toEqual([1, 0, -1]);
 });
 
+it('counts out on a house number that has waited, and leaves its places as they are', () => { // critic-12a, 24 December 2026: -8, up to 21 and down to 13 while ten cats walked
+  const now = { score: 13, points: { couch: 0, sunbeam: 13, bowl: 0, more: 0 } } as unknown as House, walked: Gains = { foe: [['a', { score: 10 }], ['b', { score: 11 }]] };
+  const shares = sharesOf(walked), stood = shares.map((_, i) => uncounted(now, shares.slice(i))).concat(now);
+  expect(stood.map((h) => [h.score, h.points.sunbeam])).toEqual([[-8, 13], [2, 13], [13, 13]]);
+});
+
 it('takes little more than a second for however many cats, one after another, and leaves a moment for the sum', () => {
   for (const cats of [2, 5, 9, 14]) {
     const ms = countMs(cats), whens = countsAt(cats, ms, 140);

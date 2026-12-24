@@ -576,6 +576,83 @@ def test_the_sword_counts_the_hero_power(cls, theirs):
     assert board()["threat"] == 0
 
 
+def test_the_sword_counts_what_answers_to_the_blows():
+    """13 stood on the hero, and he died of 20: a Lifesteal blow of the Morning Star heals her side, and Mercy Turned makes a wound
+    of that (a critic's match, 2026-12-24)."""
+    game, me, foe = table("Paladin", "Priest")
+    g = game.core
+    for key in ("retainer", "loyal_hound", "retainer", "sworn_brothers", "sworn_brothers"):
+        stand(game, me, key)
+    for key in ("stone_breaker", "mercy_turned", "morning_star"):
+        stand(game, foe, key)
+    lay(game, foe, *["old_river"] * 5)
+    g.sides[me].life, g.sides[foe].life = 20, 12
+    you = GAME.board(game, "p1")["you"]
+    assert (you["threat"], you["threat_by_power"]) == (7 + 7 + 3 + 4 + 2, 2)
+
+
+def test_the_sword_counts_the_blows_first_where_there_is_much_else_to_do():
+    """Nothing stood on the hero before 11 (a played match, 2026-12-24): with all these to strike at and to heal, the look had ended
+    before the first blow."""
+    game, me, foe = table("Paladin", "Priest")
+    for key in ("sworn_brothers", "hearth_keeper", "field_marshal", "wandering_healer", "retainer"):
+        stand(game, me, key)
+    for m in game.core.sides[me].board:
+        m.kw = 0
+    for key in ("bell_ringer", "morning_star", "wandering_healer"):
+        stand(game, foe, key)
+    for i, m in ((me, 0), (me, 1), (foe, 0)):
+        game.core.sides[i].board[m].hp -= 2
+    game.core.sides[foe].mana = 6
+    lay(game, foe, "last_rites", "banner_bearer", "mercy_turned", "candle_priestess", "coal_thrower", "coal_thrower")
+    lay(game, me, "field_marshal", "drill_captain", "coal_thrower", "candle_priestess", "muster", "banner_bearer")
+    assert GAME.board(game, "p1")["you"]["threat"] >= 1 + 7 + 3
+
+
+def test_the_sword_counts_whom_the_power_calls_once_one_has_fallen_to_make_room():
+    """Six stood there, so nobody could be called; one fell on a wall, and a Retainer who attacks at once came for him: 9, and 6 was
+    said (a played match, 2026-12-24)."""
+    game, me, foe = table("Shaman", "Paladin")
+    for key in ("fox_spirit", "fox_spirit", "stone_spirit"):
+        stand(game, me, key)
+    for key in ("retainer", "fox_guard", "retainer", "retainer", "retainer", "frog"):
+        stand(game, foe, key)
+    lay(game, foe, "field_marshal", "banner_bearer", "banner_bearer", "wandering_healer")
+    you = GAME.board(game, "p1")["you"]
+    assert (you["threat"], you["threat_by_power"]) == (9, 3)
+
+
+@pytest.mark.parametrize("mine, theirs", [("Priest", "Hunter"), ("Shaman", "Paladin"), ("Rogue", "Warrior")])
+def test_nothing_that_stands_there_deals_more_than_the_sword_says(mine, theirs):
+    """Positions out of played matches: whatever attacks, power and answers the other side makes, the hero loses no more than the number
+    that stood on it, on either hero."""
+    rnd, looked = random.Random(5), 0
+    game = deal(mine, theirs, 5)
+    g = game.core
+    bots = [Bot(seat, "regular", random.Random(seat)) for seat in (0, 1)]
+    while not g.over:
+        if g.phase == "main" and g.ask is None and rnd.random() < 0.15:
+            board = GAME.board(game, "p1")
+            for seat, who in enumerate(("you", "foe")):
+                start = g.clone()
+                for s in start.sides:
+                    s.hearth = [x._replace(down=False) for x in s.hearth]  # a trap nobody has seen is no part of the number
+                if start.active == seat:
+                    start.do(Move("end"))
+                if start.over:
+                    continue
+                left = lambda g: g.sides[seat].life + g.sides[seat].armor
+                for _ in range(12):
+                    w = start.clone()
+                    while not w.over and (can := [m for m in w.legal() if m.kind in ("attack", "power", "pick")]):
+                        w.do(rnd.choice(can))
+                    lost = left(start) - left(w)
+                    assert lost <= board[who]["threat"], (g.turn, who)
+                    looked += lost > 0
+        g.do(bots[g.seat].move(g))
+    assert looked > 50
+
+
 def test_the_sword_counts_the_power_only_while_it_can_be_paid():
     game, me, foe = table("Hunter", "Mage")
     g, s = game.core, game.core.sides[me]
@@ -767,6 +844,25 @@ def test_hard_takes_the_win_on_the_table():
     for move in told:
         assert HAND.apply(game, move).ok
     assert game.core.winner == me, "a visiting AI is told the same win"
+
+
+def test_hard_wins_by_the_blow_it_has_and_not_by_the_empty_deck_after_it():
+    """At 1 life, with nobody before the hero and an empty deck, a player saw Hard end its turn with ten Attack standing there: the deck
+    would kill as well (a critic's match, 2026-12-24)."""
+    game, me, foe = table("Priest", "Paladin")
+    s, f = game.core.sides
+    s.life, s.mana, f.life, f.deck, game.core.turn = 23, 2, 1, [], 30
+    for key in ("retainer", "retainer", "ash_gleaner", "banner_bearer"):
+        stand(game, me, key)
+    hold(game, me, "ash_reader", "ash_reader", "bell_ringer", "temple_guardian", "coal_thrower")
+    lay(game, me, "candle_priestess")
+    stand(game, foe, "wandering_healer")
+    for seed in range(3):
+        end, _ = hards_turn(game, seed)
+        assert (end.winner, end.cause) == (me, "the hero fell")
+    s.board, s.hand, s.hearth = [], [], []
+    end, _ = hards_turn(game, 0)
+    assert (end.winner, end.cause) == (me, "the deck ran out"), "with nothing to strike with"
 
 
 def before_the_steed() -> Hearth:

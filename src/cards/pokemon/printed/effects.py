@@ -390,7 +390,7 @@ def _evolve_next(g: Game, me: int, done: tuple, left: int) -> None:
     can = [m.id for m in g.seats[me].bench if m.id not in done and _grows_to(g, me, m)] if left else []
     if can:
         g.ask(me, "target", "Evolution: which Pokémon evolves?", can, _evolve_who, done, left, stop="No more",
-              label="Evolve {}", source="Evolution")
+              label="Evolve {}", source="Evolution", idle=True)
     else:
         g.shuffle_deck(me)
 
@@ -568,14 +568,18 @@ def brain_can(g: Game, me: int, m: Mon) -> Optional[str]:
     return None if any(x.damage for x in g.seats[me].mons()) else "None of yours has damage"
 
 
+def brain_gives(g: Game, me: int) -> dict[str, int]:
+    """From whom Adrena-Brain may take damage counters, and how many at most."""
+    return {m.id: min(3, counters_on(m)) for m in g.seats[me].mons() if m.damage}
+
+
 def adrena_brain(g: Game, me: int, mid: str, target: str) -> None:
-    hurt = [x.id for x in g.seats[me].mons() if x.damage]
-    g.ask(me, "target", "Adrena-Brain: take damage counters from", hurt, _brain_from, target, label="Take from {}",
+    g.ask(me, "target", "Adrena-Brain: take damage counters from", brain_gives(g, me), _brain_from, target, label="Take from {}",
           source="Adrena-Brain")
 
 
 def _brain_from(g: Game, me: int, pick: str, target: str) -> None:
-    most = min(3, counters_on(g.mon(pick)))
+    most = brain_gives(g, me)[pick]
     g.ask(me, "count", "Adrena-Brain: how many?", tuple(str(n) for n in range(most, 0, -1)), _brain_move, pick, target,
           where="words", words=tuple(f"Move {n} damage counter{'s' if n > 1 else ''}" for n in range(most, 0, -1)),
           source="Adrena-Brain")

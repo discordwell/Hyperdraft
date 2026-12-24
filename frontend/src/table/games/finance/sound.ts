@@ -142,6 +142,12 @@ const voices: Record<string, Voice> = {
   rises: { ms: 480, level: -6, variants: 2, draw: (s) => { s.burst({ at: 0, dur: 0.36, type: 'bandpass', freq: 240, to: 1300, q: 0.7, attack: 0.26, peak: 1.2 }); s.tone({ type: 'sine', freq: 80, to: 190, at: 0, dur: 0.33, attack: 0.2, peak: 0.6 }); } },
   splash: { ms: 380, level: -7, variants: 3, draw: (s) => { s.burst({ at: 0, dur: 0.09, type: 'lowpass', freq: 3200, to: 500, attack: 0.001, peak: 1.2 }); s.tone({ type: 'sine', freq: s.vary(210, 0.05), to: 560, at: 0.012, dur: 0.1, peak: 0.8, attack: 0.004 }); s.burst({ at: 0.02, dur: 0.28, type: 'highpass', freq: 2200, attack: 0.012, peak: 0.4 }); s.grains({ at: 0.06, span: 0.24, count: 12, dur: [0.01, 0.03], freq: [700, 2200], q: 6, db: [-18, -7] }); } },
   gasp: { ms: 900, level: -15, variants: 2, draw: (s) => people(s, 0, 0.8, 9, 1, OH, 0.78) },
+  // His alarm clock: a hammer between two small bells; and a sign that is stamped on somebody.
+  alarm: { ms: 760, level: -7, variants: 2, draw: (s) => {
+    for (let i = 0; i < 13; i++) { const f = i % 2 ? 2637 : 2217, at = i * 0.034; s.modal(at, [{ f: s.vary(f, 0.003), decay: i > 10 ? 0.4 : 0.11, amp: 0.5 }, { f: f * 1.51, decay: 0.09, amp: 0.3 }, { f: f * 2.74, decay: 0.05, amp: 0.18 }]); s.burst({ at, dur: 0.006, type: 'highpass', freq: 4200, peak: 0.4 }); }
+    s.grains({ at: 0, span: 0.42, count: 26, dur: [0.004, 0.012], freq: [500, 1500], q: 2, db: [-20, -10] }); // its feet on the tin
+  } },
+  tag: { ms: 170, level: -11, ...often, draw: (s) => { bonk(s, 0, s.vary(310, 0.04), 0.09, 0.8); s.modal(0, [{ f: s.vary(784, 0.02), decay: 0.09, amp: 0.4 }, { f: s.vary(1568, 0.02), decay: 0.06, amp: 0.25 }]); paper(s, 0.008, 0.04, 0.4); } },
   // Paper.
   order: { ms: 460, level: -10, variants: 2, draw: (s) => { paper(s, 0, 0.09, 0.9); flap(s, 0.02, 0.7, 1200); air(s, 0.1, 0.27, 500, 2300, 0.6, 0.2); } },
   stamp: { ms: 260, level: -6, variants: 2, draw: (s) => { thud(s, 0, 105, 0.2, 1); s.modal(0, [{ f: s.vary(430, 0.04), decay: 0.09, amp: 0.4 }, { f: s.vary(1060, 0.04), decay: 0.05, amp: 0.25 }]); paper(s, 0.012, 0.05, 0.5); } },
@@ -218,7 +224,7 @@ export default {
     const own: Record<string, Cue[] | null> = {
       blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: null, throw: beat?.alone !== true ? null : list(beat.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null,
       cash: null, air: beat?.good ? [{ voice: 'vent', gain: -2 }] : [{ voice: 'pump2', gain: -3 }, ...(Number(beat?.much) > 1 ? [{ voice: 'pump4', after: 0.17, gain: -3 }] : [])],
-      grow: [{ voice: beat?.joined || Number(beat?.ate) > 2 ? 'airl' : beat?.ate ? 'airm' : 'airs' }], home: beat?.water ? null : list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
+      grow: [{ voice: beat?.good === false ? 'vent' : beat?.joined || Number(beat?.ate) > 2 ? 'airl' : beat?.ate ? 'airm' : 'airs' }], home: beat?.water ? null : list(beat?.targets).length ? [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }] : null, join: [{ voice: 'vent', gain: -2 }, { voice: 'airm', after: 0.2 }], take: [{ voice: 'take' }], wake: null, barred: null, spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       turn: [{ voice: 'draw' }], hurt: beat?.flies === true ? null : [{ voice: list(beat?.targets).length > 2 ? 'thump' : 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };
     if (!beat) return usual.filter((cue) => cue.voice === 'draw' || cue.voice === 'deal');

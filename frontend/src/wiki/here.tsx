@@ -16,6 +16,8 @@ import { useWalk } from './trail';
 /** Something on the page under the wiki that has an entry of its own. */
 export interface Pointed {
   el: HTMLElement;
+  /** Which card it is: one that is drawn twice is one. */
+  id: string;
   /** Its place in the wiki, as a card says it (`About.wiki`). */
   wiki: string;
   name: string;

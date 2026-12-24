@@ -174,6 +174,20 @@ def test_the_fight_as_the_wiki_tells_it():
         assert s.life[1] == D.START_LIFE - hurt, attacker
 
 
+def test_what_people_ask_of_a_fight_is_so_in_the_draft_too():
+    """The answers of `src/wiki/magic_asks.py` that `tests/table/test_mtg_rules.py` plays with the other decks."""
+    s = Scene(hand=["Forest", BEAR], mine=["Soul Warden"], colours="G", lands=6).attack("Soul Warden")
+    s.do(("land", s.id("Forest", ("hand",)))).cast(BEAR)
+    assert s.zone(BEAR) == "bf" and s.obj("Soul Warden").tapped, "the second main phase, and what attacked lies tapped"
+    s = Scene(hand=[BOLT, BOLT], theirs=["Vorstclaw+-1"], colours="R").cast(BOLT, BEAR)
+    assert s.zone(BEAR) == "bf"
+    assert s.cast(BOLT, BEAR).zone(BEAR) == "grave", "three and three are six"
+    menace = "Kari Zev, Skyship Raider"
+    s = Scene(mine=[menace], theirs=[BEAR, "Soul Warden"]).attack(menace)
+    foe, a, b = s.id(menace), s.id(BEAR), s.id("Soul Warden")
+    assert D.check_blocks(s.g, ((a, foe),)) and not D.check_blocks(s.g, ((a, foe), (b, foe)))
+
+
 def test_where_cards_go_as_the_wiki_tells_it():
     s = Scene(hand=["Raise the Alarm", "Village Rites"], colours="WB").cast("Raise the Alarm").cast("Village Rites")
     s.pick("Soldier") if s.ask.kind == "choice" else None
