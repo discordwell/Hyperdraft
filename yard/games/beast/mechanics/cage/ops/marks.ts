@@ -26,7 +26,6 @@
 import type { CountDef, EncSim, EnemyState, EnemyUid, Game, Json } from "../../../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../../../content/keys.ts";
-import { TROPHY_NUMBERS } from "../../../content/relics.ts";
 import { STARSTRUCK_BPS, makersOf, share } from "../../../content/statuses.ts";
 import type { CagePort, CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
@@ -70,9 +69,8 @@ export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
 /** Jittery's name where one stands: the cards write it out, so what it does is its name (2026-12-23). */
 const AIMED_MORE = "more Fright when aimed at";
 
-/** What a thing `n` Jittery takes more from each card aimed at it, under The Seeker's Lamp or not: its sign's number, and its title. */
-export const jitterAdds = (n: number, lamp: boolean): number => n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
-export const jitteryTitle = (n: number, lamp = false): string => `Takes ${jitterAdds(n, lamp)} more Fright from each card aimed at it`;
+/** Jittery's title on a thing with `n`: what it takes more from each card aimed at it. */
+export const jitteryTitle = (n: number): string => `Takes ${n} more Fright from each card aimed at it`;
 
 // ---- the words' acts --------------------------------------------------------------------------------------------------
 
@@ -82,9 +80,6 @@ function addJittery(m: MarksState, port: CagePort, uid: number, n: number): void
   m.jittery[key(uid)] = now;
   port.emit("marks:jittery", now, uid);
 }
-
-/** A trophy gives a thing n Jittery (cage/plain.ts). */
-export const giveJittery = (s: CageState, port: CagePort, uid: number, n: number): void => addJittery(marksOf(s), port, uid, n);
 
 /**
  * A word's act. Only a word that writes this family's state makes it (`marksOf`): one that reads it, or finds nothing
@@ -168,13 +163,11 @@ const until = (k: number): string => (k <= 1 ? "until your next turn" : `until $
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
   const a = who === "a thing";
-  // The Seeker's Lamp sets it for the whole run, so the face says it (words.ts `Said`).
-  const aimedMore = said.held.has("seekers_lamp") ? String(jitterAdds(k, true)) : num;
   switch (ev) {
     case "jitter":
-      return `${who} takes ${aimedMore} more Fright when aimed at`;
+      return `${who} takes ${num} more Fright when aimed at`;
     case "jitterLoose":
-      return `loose things take ${aimedMore} more Fright when aimed at`;
+      return `loose things take ${num} more Fright when aimed at`;
     case "starLoose":
       // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
       return "make every loose thing Starstruck";
@@ -394,9 +387,8 @@ export const marks: Family = {
       if (left > 1) m.hushLeft = left;
       if (left < 1) m.hush = null;
     },
-    // A3 r2 (judge-sameness 1.3): under The Seeker's Lamp each Jittery counts its times (content/relics.ts).
-    aim: ({ s, port, ctx, kit, th }) => {
-      const j = jitteryOn(s, th.uid) * (ctx.r.seekers_lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
+    aim: ({ s, port, kit, th }) => {
+      const j = jitteryOn(s, th.uid);
       if (j <= 0) return;
       port.emit("marks:jitterHit", j, th.uid);
       kit.frighten(th.uid, j);

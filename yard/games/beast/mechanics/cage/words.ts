@@ -46,7 +46,7 @@ import { boutsNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
 import { guestTitle } from "./ops/crowd.ts";
 import { creepedNow } from "./ops/dread.ts";
-import { jitterAdds, jitteryTitle } from "./ops/marks.ts";
+import { jitteryTitle } from "./ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "./ops/show.ts";
 import { keptPays } from "./ops/turn.ts";
 import type { AmountNow } from "./now.ts";
@@ -139,8 +139,8 @@ export type Who = "a thing" | "it";
  * What a card's words need of the game beyond the operation: the tunings that a clause says, and `held`, the trophies the
  * run holds where the words are read for a run (A3 r2, judge-true-text TT-4: core hands a module the relics held, and the
  * cage dropped them, so every face printed its base numbers under Collector's Shelf, Confetti Cannon, The Seeker's Lamp,
- * Second Camera, The Bullhorn, Indoor Voice and Clearance Sale). Only a number a trophy sets for the whole run is said;
- * one that changes within a turn (The Bullhorn's price, Running Commentary) is the page's dry play (asks A3-loud-lift,
+ * Second Camera, The Bullhorn, Indoor Voice and Everything Must Go). Only a number a trophy sets for the whole run is said;
+ * one that changes within a turn (Running Commentary's price) is the page's dry play (asks A3-loud-lift,
  * A3-aim-lift).
  */
 export type Said = {
@@ -163,10 +163,10 @@ function saidIn(game: Game, held: readonly string[] = []): Said {
 /** "spend all your Hype", or half of it under Confetti Cannon (rules.ts `spendHype`). */
 export const spendWords = (said: Said): string => (said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype");
 
-/** What a card that reads a count reads it times under the run's trophies: Second Camera's Hype, Clearance Sale's cards used up. */
+/** What a card that reads a count reads it times under the run's trophies: Second Camera's Hype, Everything Must Go's cards used up. */
 function readTimes(ev: string, said: Said): number {
-  if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "barsByHype" || ev === "blockByHype")) return TROPHY_NUMBERS.second_camera.times;
-  if (said.held.has("clearance") && (ev === "barsByUsed" || ev === "scareByUsed" || ev === "blockByUsed")) return GIVEAWAY_TROPHIES.clearance.times;
+  if (said.held.has("second_camera") && (ev === "scareByHype" || ev === "barsByHype" || ev === "blockByHype" || ev === "reveal" || ev === "cooldown" || ev === "premiere")) return TROPHY_NUMBERS.second_camera.times;
+  if (said.held.has("must_go") && (ev === "barsByUsed" || ev === "scareByUsed" || ev === "blockByUsed")) return GIVEAWAY_TROPHIES.must_go.times;
   return 1;
 }
 
@@ -389,7 +389,7 @@ function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly 
  */
 function risesOf(hits: NonNullable<ReturnType<typeof hitsOf>>, said: Said): readonly string[] | null {
   const of = (ev: string): number => hits.act.reduce((n, op) => n + (op.op === "mech" && op.ev === ev && typeof op.n === "number" ? op.n : 0), 0);
-  const adds = of("jitter") * (said.held.has("seekers_lamp") ? TROPHY_NUMBERS.seekers_lamp.times : 1);
+  const adds = of("jitter");
   if (adds === 0 || hits.act.length !== 2) return null;
   const each = Array.from({ length: hits.times }, (_, i) => of("scare") + i * adds);
   return [`aim at a thing ${timesWord(hits.times)}: ${each.slice(0, -1).join(", ")}, then ${each.at(-1)} Fright`, `it then takes ${hits.times * adds} more when aimed at`];
@@ -522,10 +522,10 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     if (DRAWS.has(op.ev) && drawsNothing(game)) continue;
     if (op.ev === "usedUpOn" && goneOncePlayed(game, card)) continue;
     if (op.ev === "loud") {
-      // A3 r2 (TT-4): the Loud the run's trophies give it for good: The Bullhorn's on a card of Loud 3 or more as
-      // printed, Second Camera's on an aimed card; Indoor Voice keeps a card of Loud 1 silent.
-      const t = cageTuning(game);
-      const lifted = k + (said.held.has("bullhorn") && k >= t.bigLoud ? t.bullhorn : 0) + (said.held.has("second_camera") && aimedCard ? TROPHY_NUMBERS.second_camera.loud : 0);
+      // A3 r2 (TT-4): the Loud the run's trophies give it for good: Second Camera's on an aimed card, then The Bullhorn's on
+      // whatever is loud (rules.ts `loudOf`); Indoor Voice keeps a card of Loud 1 silent.
+      const own = k + (said.held.has("second_camera") && aimedCard ? TROPHY_NUMBERS.second_camera.loud : 0);
+      const lifted = own + (said.held.has("bullhorn") && own > 0 ? cageTuning(game).bullhorn : 0);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
       const silent = lifted === 1 && said.held.has("indoor");
       const text = by?.ev === "loudAsTop" ? words(by.ev, lifted) : by !== null ? words(by.ev, by.n) : silent ? "quiet" : words("loud", lifted);
@@ -943,8 +943,6 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // T5 r7, looker-first-timer F2: what the cells pay as the fight is won, and why.
     case "paid":
       return `Your cells pay ${n} prize money: each pays the square of how many are in it.`;
-    case "paidMixed":
-      return `Your cells pay ${n} prize money: each pays the square of how many are in it, and Mixed Bag pays a cell once more for each class past the first.`;
     // A one-hand room's prize money (one-hand.ts); what else its signs pay is chosen on the next page.
     case "paidRungs":
       return `What you shut in pays ${n} prize money.`;
@@ -1650,7 +1648,7 @@ export function familyMarks(es: EncSim, s: CageState): ReadonlyMap<number, reado
       const { tip, lands } = creepedNow(s, r, uid, first);
       return { title: `Chills ${n}`, tip, ...(lands > 0 ? { lands } : {}) };
     },
-    jittery: (n) => ({ n: jitterAdds(n, r.seekers_lamp === true), title: jitteryTitle(n, r.seekers_lamp === true), tip: "This lasts until a door shuts on it." }),
+    jittery: (n) => ({ title: jitteryTitle(n), tip: "This lasts until a door shuts on it." }),
     onCamera: (n) => ({ title: `${GIVES_HYPE}${n > 1 ? ` ${n}` : ""}`, tip: onCameraNow(n) }),
     guest: (n) => ({ title: guestTitle(n, r), tip: "Its cell, your dares and your cards all count it that way." }),
   };
@@ -1870,8 +1868,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
     case "indoor":
       return "Cards of Loud 1 make no noise.";
     case "bullhorn":
-      // B14: every big card as printed, and an aimed card after one this turn.
-      return `${plainSaid("bullhorn")} Cards printed Loud ${t.bigLoud} or more get Loud +${t.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`;
+      return `Every Loud is ${t.bullhorn} more. Price: in the cage too.`;
     case "earplugs":
       return "Your noise never reaches what is in the cage.";
     case "padlock":
@@ -1879,8 +1876,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
     case "spare_key":
       return `Holding the door costs ${t.spareKey} health for each bar short.`;
     case "chalk":
-      // The fixer's F1.
-      return `Each fight's first card frightens every loose thing ${t.chalk}. After a door, the next does, ${t.chalk} for each shut in.`;
+      return `The first card of each fight and after each door frightens every loose thing ${t.chalk}.`;
     case "popper":
       return `Each fight's first Loud card draws ${PLAIN.popper.draw === 1 ? "a card" : `${PLAIN.popper.draw} cards`}. So does every card of Loud ${t.popperLoud} or more.`;
     case "biscuit":
@@ -1893,8 +1889,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
     case "pleaser":
       return `${plainSaid("pleaser")} Each dare you take gives ${t.pleaser} Hype.`;
     case "mixed_bag":
-      // The fixer's F1.
-      return `${plainSaid("mixed_bag")} Cells pay again for each class past the first.`;
+      return plainSaid("mixed_bag");
   }
 }
 

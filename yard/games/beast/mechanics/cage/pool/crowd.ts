@@ -36,7 +36,7 @@ export const CROWD_KINDS = {
   peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 2), c("scareByHeads", 3)), upgraded: face(0, c("scare", 2), c("scareByHeads", 5)) },
   // The bridge from heads into Hype, the Show's count.
   group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },
-  // A maker by class: a room of one class runs in together, against Mixed Bag's cell of many.
+  // A maker by class: a room of one class runs in together.
   bring_friend: { name: "Bring a Friend", ...crowd, role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("scareClass", 5)), upgraded: face(1, c("scare", 5), c("scareClass", 9)) },
   // The chain on the board: its target's Fright lands on the loose thing to its right too; better, on both sides.
   domino: { name: "Domino Effect", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("passOn")), upgraded: face(1, c("scare", 5), c("passBoth")) },

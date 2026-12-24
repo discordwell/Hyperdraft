@@ -376,7 +376,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   pleaser: HYPE,
   stunt_mat: NONE,
   double: { makes: [T.hype], reads: [T.hype] },
-  mixed_bag: { makes: [T.block, T.bars, T.hype], reads: [T.cls] },
+  mixed_bag: { makes: [T.block, T.bars, T.hype] },
   boombox: { makes: [T.loud] },
   creepy_doll: CREEP,
   bedtime: CREEP,
@@ -404,8 +404,8 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   teleprompter: { reads: [T.hype] },
   studio_audience: HYPE,
   echo_chamber: { makes: [T.loud], reads: [T.loud] },
-  night_light: { reads: [T.creeped] },
-  blackout: scare(T.creeped, T.spooked),
+  night_light: NONE,
+  blackout: { makes: [T.spooked] },
   collector_shelf: { reads: [T.guest] },
   prize_wheel: { reads: [T.used] },
   turnstile: NONE,
@@ -413,16 +413,16 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   // Its price: every card you aim is Loud 1 more.
   second_camera: { makes: [T.fright, T.panic, T.push], reads: [T.hype] },
   // Its price: a thing you aimed a card at this fight pushes 2 more in the cage.
-  seekers_lamp: { makes: [T.fright, T.push], reads: [T.jittery] },
+  seekers_lamp: { makes: [T.fright, T.panic, T.push] },
   clown_car: { reads: [T.push] },
-  commentary: NONE,
+  // Its price: the turn's first card you aim is Loud 2 more.
+  commentary: SCARE,
   late_checkout: { makes: [T.block] },
   prize_budget: NONE,
-  // What Creeped Out lands past a nerve goes on to another thing as Fright, and no thing gains the mark (dread.ts, spill).
-  found_footage: { makes: [T.push], reads: [T.creeped] },
-  clearance: { reads: [T.used] },
+  found_footage: { makes: [T.creeped, T.push], reads: [T.creeped] },
+  clearance: scare(T.used),
   feedback_loop: { makes: [T.loud], reads: [T.loud] },
-  must_go: { makes: [T.used] },
+  must_go: { reads: [T.used] },
 };
 
 /** A trophy's key from its id (content/keys.ts `trophyId`: the pack's prefix and the key). */
@@ -465,22 +465,19 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
   },
   ...(
     [
-      ["bullhorn", [T.fright, T.panic], "a card of Loud 3 or more is played"],
       ["whistle", [T.bars], "a card of Loud 3 or more is played"],
       ["padded", [T.block], "a card of Loud 3 or more is played"],
-      ["echo_chamber", [T.loud], "a turn ends with Loud to carry"],
-      ["feedback_loop", [T.loud], "a turn ends with Loud to carry"],
+      ["echo_chamber", [T.loud], "a turn starts after one with Loud"],
+      ["feedback_loop", [T.loud], "a turn starts after one with Loud"],
       ["prop_box", [T.fright, T.panic], "a card is aimed at a thing with a mark on it"],
       ["night_vision", [T.bars], "a thing with Chills runs in"],
-      ["seekers_lamp", [T.fright], "a card is aimed at a thing that takes more Fright for it"],
-      ["blackout", [T.fright, T.panic], "Chills frighten a Spooked thing"],
       ["bedtime", [T.creeped], "a card gives a thing Chills"],
       ["found_footage", [T.push], "a thing with Chills is in the cage"],
       ["poker_chip", [T.bars], "a dare is taken"],
       ["pleaser", [T.hype], "a dare is taken"],
       ["double", [T.hype], "Hype is gained with 10 or more held"],
       ["name_tags", [T.guest], "a thing runs in after another in the same turn"],
-      ["must_go", [T.used], "a card is used up"],
+      ["clearance", [T.fright, T.panic], "a card is used up"],
       ["gift_bag", [T.block], "a card is used up"],
       ["gaffer", [T.bars], "a card is used up"],
       ["tally_wall", [T.block], "a fight starts with five things shut in this run"],

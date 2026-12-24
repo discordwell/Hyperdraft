@@ -17,7 +17,7 @@
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { trophyId } from "../content/keys.ts";
-import { COMMENTARY } from "../mechanics/cage/ops/show.ts";
+import { TROPHIES } from "../content/relics.ts";
 import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, ownMarkup, readMakes, removal, restHeals, share, trophyPrices } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
@@ -363,13 +363,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       [{ id: `${id.replace(/^beast_/, "").replaceAll("_", "-")}-comes`, q: `When can I be offered ${name}?`, a: `${name} is offered ${from}.`, also: [`Where do I get ${name}?`, `Why do I never see ${name}?`] }],
     ]),
   ),
-  // 2026-12-23: left its words for its page.
-  [`r:${trophyId("commentary")}`]: [
+  // 2026-12-24: left its words for its page.
+  [`r:${trophyId("clearance")}`]: [
     {
-      id: "commentary-loud",
-      q: `Why did a card that gives Hype draw nothing with ${COMMENTARY.name}?`,
-      a: `It was a quiet card. The Loud that ${COMMENTARY.name} adds frightens things, but it draws nothing.`,
-      also: [`Does the Loud from ${COMMENTARY.name} draw a card?`],
+      id: "clearance-last",
+      q: `Can ${TROPHIES.clearance.name} end my run?`,
+      a: "No. It never takes your last health.",
+      also: [`What if I have 1 health with ${TROPHIES.clearance.name}?`],
     },
   ],
 };

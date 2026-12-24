@@ -142,10 +142,10 @@ function forgetGone(d: DreadState, port: CagePort): number {
 
 /**
  * The Dread's trophies' numbers (synthesis 6, draft numbers set high to tune down from): Creepy Doll's Creeped Out on
- * every thing as a fight starts, Incident Report's more on each give, Glow Stick's on a thing a burst lets out, and Found
- * Footage's price, the push more of a Creeped Out thing in the cage. Each rule, its words and its worth read them here.
+ * every thing as a fight starts, Incident Report's more on each give, and Found Footage's price, the push more of a
+ * Creeped Out thing in the cage. Each rule, its words and its worth read them here.
  */
-export const DREAD_TROPHY = { doll: 2, bedtime: 1, glow: 3, footagePush: 2 } as const;
+export const DREAD_TROPHY = { doll: 2, bedtime: 1, footagePush: 2 } as const;
 
 // ---- giving, and landing -----------------------------------------------------------------------------------------------
 
@@ -173,29 +173,8 @@ function heard(p: PointCtx, th: ThingView, n: number, over: number, creeped?: tr
 }
 
 /**
- * Found Footage: Fright a landing put past a thing's nerve goes on to the loose thing with the least nerve left (the first
- * on the board on a tie), and on again past that one's; returns what is left when no other loose thing has nerve left.
- */
-function spill(p: PointCtx, from: number, past: number, card: number | null, creeped?: true): number {
-  let rest = past;
-  while (rest > 0) {
-    let to: ThingView | undefined;
-    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && p.kit.takes(th, rest) > 0 && (to === undefined || th.left < to.left)) to = th;
-    if (to === undefined) break;
-    const took = p.port.loseNerveFrom(to.uid, p.kit.takes(to, rest), card);
-    if (took <= 0) break;
-    p.port.emit("dread:footage", took, to.uid);
-    if (creeped === undefined) p.kit.gave(to.uid, took);
-    heard(p, to, took, 0, creeped);
-    rest -= took;
-  }
-  return rest;
-}
-
-/**
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
- * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is, and it
- * stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve). A thing's own rule may
+ * it is panic, as the cage's Fright is, and it stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve). A thing's own rule may
  * send on what would be panic on it, as the same Creeped Out's (`by`: who has sent it on already).
  */
 function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true, by: readonly number[] = []): void {
@@ -207,10 +186,8 @@ function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: t
   // What its own rule keeps off is gone; what its nerve cannot take is `over`.
   const n = p.kit.meets(th, fright, own);
   if (n <= 0) return;
-  const card = cardOfSrc(src);
-  const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
-  // A thing's own rule first, before Found Footage or Night Light has any of it.
-  const spare = p.ctx.r.found_footage ? n - took : lands - took;
+  const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, cardOfSrc(src)) : 0;
+  const spare = lands - took;
   const on = spare > 0 ? p.kit.passes(uid, spare, by) : undefined;
   if (own) p.kit.gave(uid, on === undefined ? lands : took);
   if (on !== undefined) {
@@ -218,23 +195,16 @@ function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: t
     if (on !== null) land(p, on, spare, src, creeped, [...by, uid]);
     return;
   }
-  const rest = p.ctx.r.found_footage && n > took ? spill(p, uid, n - took, card, creeped) : n - took;
-  let past = Math.min(rest, lands - took);
-  if (past > 0 && p.ctx.r.night_light) {
-    p.port.emit("dread:nightLight", past, uid);
-    past = 0;
+  if (spare > 0) {
+    p.s.panic[key(uid)] = (p.s.panic[key(uid)] ?? 0) + spare;
+    p.port.emit("panicked", spare, uid);
   }
-  if (past > 0) {
-    p.s.panic[key(uid)] = (p.s.panic[key(uid)] ?? 0) + past;
-    p.port.emit("panicked", past, uid);
-  }
-  heard(p, th, n, rest - past, creeped);
+  heard(p, th, n, n - took - spare, creeped);
 }
 
 /**
  * The landing, with his first card each turn (synthesis 9.1): Overnight Challenge gives first; then every loose thing
- * takes its Creeped Out as Fright, each stack credited to its card, once more for each Spooked on it under Blackout
- * Curtains, and once more for each Double Feature down, credited to it. The stacks stay. The better Overnight Challenge
+ * takes its Creeped Out as Fright, each stack credited to its card, and once more for each Double Feature down, credited to it. The stacks stay. The better Overnight Challenge
  * gives again with his second card, which lands nothing: it is there for the cash-ins of that hand and the next landing.
  */
 function tick(p: PointCtx): void {
@@ -251,10 +221,9 @@ function tick(p: PointCtx): void {
     const st = d.creep[key(th.uid)];
     const all = total(st);
     if (st === undefined || all <= 0) continue;
-    const spooks = p.ctx.r.blackout ? p.s.spooked.filter((u) => u === th.uid).length : 0;
     const { left } = th;
-    p.port.emit(spooks > 0 ? "dread:blackout" : "dread:ticked", all * (1 + spooks + d.doubleTick.length), th.uid);
-    for (const [src, k] of Object.entries({ ...st })) land(p, th.uid, k * (1 + spooks), src, true);
+    p.port.emit("dread:ticked", all * (1 + d.doubleTick.length), th.uid);
+    for (const [src, k] of Object.entries({ ...st })) land(p, th.uid, k, src, true);
     for (const x of d.doubleTick) land(p, th.uid, all, srcOf(x.card), true);
     // Nightmare Fuel: after the landing, so the number on its chip is what lands next. Not where none of it landed, nor on what it runs in.
     if (p.port.things().some((x) => x.uid === th.uid && x.left > 0 && x.left < left)) grow(p, th.uid, d.grows ?? []);
@@ -424,7 +393,7 @@ const at: Points = {
     const all = forgetGone(d, p.port);
     for (const x of d.left ?? []) for (const th of p.kit.loose()) give(p, th.uid, share(all, x.n), srcOf(x.card));
   },
-  // What gets out is half as Creeped Out, rounded down (LN152); Glow Stick gives a burst's more after.
+  // What gets out is half as Creeped Out, rounded down (LN152).
   out: (p) => {
     const d = peek(p.s);
     const st = d?.creep[key(p.th.uid)];
@@ -433,9 +402,6 @@ const at: Points = {
       d.creep[key(p.th.uid)] = half;
       p.port.emit("dread:halved", total(half), p.th.uid);
     }
-  },
-  burst: (p) => {
-    if (p.ctx.r.glow_stick) give(p, p.th.uid, DREAD_TROPHY.glow, NONE, "glow");
   },
   // Found Footage's price: a Creeped Out thing pushes more in the cage.
   push: ({ s, ctx, th, push, told }) => {
@@ -543,16 +509,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Glow Stick: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:ticked":
       return `Chills frighten ${it ?? "a thing"}: ${n} Fright.`;
-    case "dread:blackout":
-      return `Blackout Curtains: Chills frighten ${it ?? "a thing"} one more time for each Spooked: ${n} Fright.`;
     case "dread:cashed":
       return `${thing} takes ${n} Fright, and its Chills are gone.`;
     case "dread:halved":
       return `${it === null ? "Its" : `${it}'s`} Chills halve to ${n}.`;
-    case "dread:footage":
-      return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that another thing had no need of.`;
-    case "dread:nightLight":
-      return `Night Light: ${n} Fright more than ${it ?? "it"} breaks at brings no extra push.`;
     case "dread:held":
       return `${thing} runs in, and puts up ${n} ${n === 1 ? "bar" : "bars"}.`;
     case "dread:none":
@@ -588,10 +548,9 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
  * The fight a Dread card or trophy is worth its play on, value.ts `A_FIGHT`'s fight read for Creeped Out: the turns a
  * fight lasts, the things loose when a card lands, the landings a stack given in a fight's middle still meets, the stack
  * a reader meets (Under the Bed's), the doors a fight shuts, the bursts and a thing's hit, and the share of decks that
- * make Creeped Out, the cards of such a deck that give it in a fight, and the share of its landings past a nerve; a
- * boss's trophy meets a deck past its first act, whose stacks are `late` times a common maker's.
+ * make Creeped Out, the cards of such a deck that give it in a fight, and the things that run in.
  */
-const FIGHT = { turns: 3, loose: 1.5, ticks: 2, stack: 4, doors: 2, bursts: 0.3, hit: 5, makers: 0.5, gives: 3, past: 0.25, late: 2 } as const;
+const FIGHT = { turns: 3, loose: 1.5, ticks: 2, stack: 4, doors: 2, hit: 5, makers: 0.5, gives: 3, runIns: 2.5 } as const;
 
 /** The landings of `n` given every turn, each adding to the last: 1 + 2 + ... over a fight's turns (Overnight Challenge). */
 const piled = (n: number): number => (n * FIGHT.turns * (FIGHT.turns + 1)) / 2;
@@ -667,9 +626,8 @@ function cashHeld(es: EncSim): number {
 
 /**
  * The family's state at a search's leaf, in health (value.ts `cageValue`; judge-buildable 5): the next two landings on
- * each loose thing, as far as its nerve left (Overnight Challenge's gives first, Double Feature's and Blackout Curtains'
- * landings more, Nightmare Fuel's growth between the two), less the panic the next landing puts past its nerve (none under
- * Night Light, nor under Found Footage while another thing is loose), and Contagious handing the largest stack to the room. A2 r1's lesson for the leaf: what the next hand meets is priced, or the search stacks a thing past its nerve for
+ * each loose thing, as far as its nerve left (Overnight Challenge's gives first, Double Feature's landings
+ * more, Nightmare Fuel's growth between the two), less the panic the next landing puts past its nerve, and Contagious handing the largest stack to the room. A2 r1's lesson for the leaf: what the next hand meets is priced, or the search stacks a thing past its nerve for
  * nothing. A scratch reading (the Dread's fourteen with the starter, 56 Hard fights, the measuring player): without the
  * panic term the player lost 27.6 health a fight, with it 26.1.
  */
@@ -686,12 +644,10 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   for (const e of loose) {
     const stack = total(d.creep[key(e.uid)]);
     most = Math.max(most, stack);
-    const spooks = ctx.r.blackout ? s.spooked.filter((u) => u === e.uid).length : 0;
-    const lands = (stack + haunt + (stack + haunt) * times + haunt) * (1 + spooks + d.doubleTick.length);
+    const lands = (stack + haunt + (stack + haunt) * times + haunt) * (1 + d.doubleTick.length);
     v += FOE_HP * Math.min(lands + share(stack, cash), e.hp);
-    const first = (stack + haunt) * (1 + spooks + d.doubleTick.length);
-    const spills = ctx.r.night_light || (ctx.r.found_footage && loose.length > 1);
-    if (!spills && first > e.hp) v -= BAR * (first - e.hp) * SHORT;
+    const first = (stack + haunt) * (1 + d.doubleTick.length);
+    if (first > e.hp) v -= BAR * (first - e.hp) * SHORT;
   }
   // Down before anything is Creeped Out, it is worth what it does to a common maker's stack.
   v += FOE_HP * FIGHT.stack * (times - 1);
@@ -701,13 +657,12 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
 
 // ---- the count on the screen (LN172, LN174, LN229) ------------------------------------------------------------------------
 
-/** The Fright one landing brings a loose thing as things stand: what Overnight Challenge gives it first, then once more for each Spooked under Blackout Curtains and each Double Feature. */
+/** The Fright one landing brings a loose thing as things stand: what Overnight Challenge gives it first, then once more for each Double Feature. */
 function landingOn(s: CageState, r: RuleCtx["r"], uid: number): number {
   const d = peek(s);
   if (d === undefined) return 0;
   const haunt = d.haunt.reduce((a, h) => a + h.n + (r.bedtime ? DREAD_TROPHY.bedtime : 0), 0);
-  const spooks = r.blackout ? s.spooked.filter((u) => u === uid).length : 0;
-  return (total(d.creep[key(uid)]) + haunt) * (1 + spooks + d.doubleTick.length);
+  return (total(d.creep[key(uid)]) + haunt) * (1 + d.doubleTick.length);
 }
 
 /**
@@ -754,10 +709,8 @@ function counts(): readonly CountDef[] {
         }
       },
       says: "My creepy cards put them on, and they stay until a door shuts on the thing or a card cashes them in. With my first card each turn they frighten the thing again. A burst halves them.",
-      // Raised by a card, and by the turn where a burst gives it (Glow Stick); lowered by a card
-      // (Lights Flicker spends it) and by the turn (a burst halves it). Taken away, the first card of the turn frightens
-      // nothing more. A3 r1 fixer: the claims name the card alone, as Hype's do, for the counts reading's deck holds no
-      // Glow Stick, so no turn raised it in 62 fights (ask A3-count-turn-makers).
+      // Raised by a card; lowered by a card (Lights Flicker spends it) and by the turn (a burst halves it). Taken away, the
+      // first card of the turn frightens nothing more.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
@@ -779,23 +732,16 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: () => FOE_HP * T.bedtime * FIGHT.ticks * FIGHT.gives * FIGHT.loose * FIGHT.makers,
   },
   glow_stick: {
-    text: () => `The first thing you aim at each fight gets ${chillsSaid(PLAIN.glow_stick.creep)}, and so does each a burst lets out.`,
-    worth: () => FOE_HP * T.glow * FIGHT.ticks * FIGHT.bursts * FIGHT.loose,
+    text: () => `The first thing you aim at each fight gets ${chillsSaid(PLAIN.glow_stick.creep)}.`,
+    worth: () => 0,
   },
-  // The panic a landing past a nerve puts on a thing, each point of which pushes the bars once it is in.
-  night_light: {
-    text: () => `${plainSaid("night_light")} Chills give no thing more Fright than it needs.`,
-    worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
-  },
-  blackout: {
-    text: () => `${plainSaid("blackout")} Chills frighten a thing once more each turn for each Spooked on it.`,
-    worth: () => FOE_HP * FIGHT.stack * FIGHT.turns * FIGHT.makers * FIGHT.makers,
-  },
-  // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
-  // price: a Creeped Out thing in the cage half the turns pushes more.
+  // What these do is their plain use's (cage/plain.ts), and so is its worth; here Found Footage's price: every thing that
+  // runs in has its Chills, and pushes more.
+  night_light: { text: () => plainSaid("night_light"), worth: () => 0 },
+  blackout: { text: () => plainSaid("blackout"), worth: () => 0 },
   found_footage: {
-    text: () => `${plainSaid("found_footage")} Chills left over go to the loose thing nearest breaking. Price: things with Chills push ${T.footagePush} more.`,
-    worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
+    text: () => `${plainSaid("found_footage")} Price: things with Chills push ${T.footagePush} more.`,
+    worth: () => -BAR * T.footagePush * FIGHT.runIns,
   },
 };
 

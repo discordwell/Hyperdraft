@@ -1,6 +1,6 @@
 // The Show family (synthesis 5.4, 7, 8.3, 12.2; A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-4-p-show.md): the
-// pool's `show` words (types.ts `POOL_WORDS.show`), each with its act, its words, its worth and what it grows with, On
-// Camera's count, and Running Commentary's rule. Megaphone's, Go Viral's and The Crowd Goes Wild's rules (B1, B4) are the
+// pool's `show` words (types.ts `POOL_WORDS.show`), each with its act, its words, its worth and what it grows with and On
+// Camera's count. Megaphone's, Go Viral's and The Crowd Goes Wild's rules (B1, B4) are the
 // probe's words, P-rules' in rules.ts.
 //
 // - On Camera, a name no player reads since 2026-12-24 (three cards used it, and a first-time player could not say what it
@@ -41,11 +41,10 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
-import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
 import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
+import type { Family, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.show`). */
@@ -54,15 +53,10 @@ export type ShowState = {
   cam: Record<string, number>;
   /** The things On Camera that have paid for the card being played: each pays once a card. */
   paid: number[];
-  /** Whether the card being played has frightened a thing (Running Commentary). */
-  hit: boolean;
-  /** The same as its Loud step began, before its noise. */
-  hitBefore?: boolean;
   /** His Hype as the card being played began. */
   before: number;
-  /** What Superfan and Running Commentary's price add to the card's Loud, set as its Loud step begins. */
+  /** What Superfan adds to the card's Loud, set as its Loud step begins. */
   liftFan: number;
-  liftPrice: number;
   /** Live Stream's Hype a turn for each loose thing, every copy's n added. */
   stream: number;
   /** The Front Rows down. */
@@ -78,15 +72,12 @@ export type ShowState = {
   more?: number;
 };
 
-const fresh = (): ShowState => ({ cam: {}, paid: [], hit: false, before: 0, liftFan: 0, liftPrice: 0, stream: 0, front: 0, fan: 0 });
+const fresh = (): ShowState => ({ cam: {}, paid: [], before: 0, liftFan: 0, stream: 0, front: 0, fan: 0 });
 
 /** The family's state, made where the fight has none: for a word that writes it. */
 const stateOf = (s: CageState): ShowState => famOf(s, "show");
 /** The family's state where the fight has one, made nowhere: for a point every card meets. */
 const peek = (s: CageState): ShowState | undefined => s.fam?.show;
-
-/** Running Commentary's numbers, which its rule reads and its words say: a card drawn, and its price in Loud. */
-export const COMMENTARY = { name: "Running Commentary", draw: 1, loud: 2 } as const;
 
 /** The mark's name, where one is needed: over its sign's words, and in the list of the marks. */
 export const GIVES_HYPE = "Gives Hype";
@@ -127,26 +118,20 @@ function looseCamera(s: CageState, st: ShowState, uids: readonly number[]): numb
   return uids.filter((u) => !s.inCage.includes(u)).reduce((n, u) => n + (st.cam[key(u)] ?? 0), 0);
 }
 
-/** What Superfan and Running Commentary add to the Loud of a card that gave the Hype he has now past what he had before it. */
-function liftsOf(st: ShowState, s: CageState, ctx: RuleCtx): Pick<ShowState, "liftFan" | "liftPrice"> {
-  const gave = Math.max(0, s.hype - st.before);
-  return { liftFan: st.fan * gave, liftPrice: ctx.r.commentary && gave > 0 ? COMMENTARY.loud : 0 };
-}
+/** What Superfan adds to the Loud of a card that gave the Hype he has now past what he had before it. */
+const liftOf = (st: ShowState, s: CageState): number => st.fan * Math.max(0, s.hype - st.before);
 
 /** The cage as a card's Loud is about to land on it, for the Loud it would have (now.ts): nothing is changed. */
-export function beforeItsLoud(s: CageState, ctx: RuleCtx): CageState {
+export function beforeItsLoud(s: CageState): CageState {
   const st = peek(s);
-  return st === undefined ? s : { ...s, fam: { ...s.fam, show: { ...st, ...liftsOf(st, s, ctx) } } };
+  return st === undefined ? s : { ...s, fam: { ...s.fam, show: { ...st, liftFan: liftOf(st, s) } } };
 }
 
-/** A card's own bookkeeping, set back: nothing paid, nothing frightened, his Hype now as the next card's start. */
+/** A card's own bookkeeping, set back: nothing paid, his Hype now as the next card's start. */
 function nextCard(st: ShowState, s: CageState): void {
   st.paid = [];
-  st.hit = false;
   st.before = s.hype;
   st.liftFan = 0;
-  st.liftPrice = 0;
-  delete st.hitBefore;
   delete st.gave;
 }
 
@@ -274,10 +259,6 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${SHOW_KINDS.superfan.name}: this card is Loud ${n} more.`;
     case "show:more":
       return `${SHOW_KINDS.superfan.name}: this card gives ${n} more Hype.`;
-    case "show:price":
-      return `${COMMENTARY.name}: this card is Loud ${n} more.`;
-    case "show:drew":
-      return `${COMMENTARY.name}: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
     default:
       return null;
   }
@@ -403,54 +384,31 @@ const at: Points = {
     port.emit("show:front", block);
     port.block(block);
   },
-  // What the card gave before its Loud lands sets Superfan's and Running Commentary's Loud, said before the noise.
-  beforeLoud: ({ s, port, ctx }) => {
+  // What the card gave before its Loud lands sets Superfan's Loud, said before the noise.
+  beforeLoud: ({ s, port }) => {
     const st = peek(s);
     if (st === undefined) return;
-    Object.assign(st, liftsOf(st, s, ctx));
-    if (st.liftPrice > 0) st.hitBefore = st.hit;
+    st.liftFan = liftOf(st, s);
     if (st.liftFan > 0) port.emit("show:fan", st.liftFan);
-    if (st.liftPrice > 0) port.emit("show:price", st.liftPrice);
   },
-  loud: ({ s, n }) => {
-    const st = peek(s);
-    return st === undefined ? n : n + st.liftFan + st.liftPrice;
-  },
-  // 2026-12-22: a card that makes a noise only by the Loud Running Commentary adds has frightened nothing by it. That Loud
-  // is the trophy's price, and it drew the cards it was the price of (Wait For It, Quiet, drew one every time).
-  afterNoise: ({ s, ctx, loud }) => {
-    const st = peek(s);
-    if (st === undefined || st.liftPrice === 0) return;
-    const own = loud - st.liftPrice;
-    if (own <= 0 || (own === 1 && ctx.r.indoor)) st.hit = st.hitBefore === true;
-  },
+  loud: ({ s, n }) => n + (peek(s)?.liftFan ?? 0),
   // Each hit of a card that hits more than once counts as a card aimed at its thing, so On Camera pays for each.
   again: ({ s, th }) => {
     const st = peek(s);
     if (st !== undefined) st.paid = st.paid.filter((u) => u !== th.uid);
   },
-  frightened: ({ s, port, ctx, kit, th, n }) => {
+  frightened: ({ s, port, kit, th, n }) => {
     if (n <= 0) return;
     const st = peek(s);
     if (st === undefined) return;
     const cam = st.paid.includes(th.uid) ? 0 : (st.cam[key(th.uid)] ?? 0);
-    // Only On Camera pays here, and only Running Commentary reads whether the card frightened: the port's card is read
-    // where one of them needs it.
-    if (cam <= 0 && (!ctx.r.commentary || st.hit)) return;
-    if (port.card() === null) return;
-    st.hit = true;
-    if (cam <= 0) return;
+    if (cam <= 0 || port.card() === null) return;
     st.paid.push(th.uid);
     kit.addHype(cam, "show:camera", th.uid);
   },
-  played: ({ s, port, ctx, kit }) => {
+  played: ({ s }) => {
     const st = peek(s);
-    if (st === undefined) return;
-    if (ctx.r.commentary && st.hit && s.hype > st.before) {
-      port.emit("show:drew", COMMENTARY.draw);
-      kit.draw(COMMENTARY.draw);
-    }
-    nextCard(st, s);
+    if (st !== undefined) nextCard(st, s);
   },
   // A thing a door shut in is out of the fight, and its On Camera with it.
   door: ({ s, port }) => {
@@ -507,25 +465,6 @@ function counts(): readonly CountDef[] {
   ];
 }
 
-// ---- Running Commentary ----------------------------------------------------------------------------------------------
-
-/** Of the pool's cards that give Hype, those that frighten by themselves: 12 of 16, all but the Quiet ones. */
-const FRIGHTENS = 0.75;
-
-/**
- * Its words from its numbers (TT-0.3), and its worth a fight: a card drawn for each card a fight that gives Hype and
- * frightens by itself (a Show deck's Hype cards a turn, in the half of decks that hold them, over a fight's three turns),
- * and each Hype card's 2 more Loud on what is loose, less the panic it puts on the cage.
- */
-const commentary: TrophyRule = {
-  text: () =>
-    `${plainSaid("commentary")} Cards that give Hype and frighten draw ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`}. Price: all that give Hype get Loud +${COMMENTARY.loud}.`,
-  worth: (_game: Game) => {
-    const cards = F.givers * F.turns * F.reader;
-    return cards * (COMMENTARY.draw * FRIGHTENS * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));
-  },
-};
-
 // ---- the family ------------------------------------------------------------------------------------------------------
 
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
@@ -553,7 +492,7 @@ export const show: Family = {
   counts,
   value,
   at,
-  trophies: { commentary },
+  trophies: {},
   shown: (s, _ctx, say) => {
     const st = peek(s);
     if (st === undefined) return { fight: [], turn: [] };

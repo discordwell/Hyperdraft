@@ -20,7 +20,7 @@ import type { CountDef, EncSim, EnemyState, EnemyUid, Json } from "../../../../p
 import { andList } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { key } from "../types.ts";
-import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
+import { LOUD_AGAIN, TROPHIES } from "../../content/relics.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { answersTo, makersOf } from "../../content/statuses.ts";
 import { KINDS } from "./cards.ts";
@@ -231,10 +231,9 @@ export function cageCounts(): readonly CountDef[] {
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
       // TT-0.4 (A3 r1): the cards that read it are named by what they say, not listed here.
-      // A3 r2 referee (G4): the trophies that carry it are named from the pack (`NOISE_CARRIERS`), as a mark's makers are,
-      // so the sentence stays true under Feedback Loop, which carries all of it.
-      says: `The Loud numbers of the cards I played this turn, added up, for the cards that count it. It is gone when the turn ends, but for what ${andList(NOISE_CARRIERS.map((k) => TROPHIES[k].name))} ${NOISE_CARRIERS.length === 1 ? "carries" : "carry"} over.`,
-      // Raised by a loud card, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
+      // A3 r2 referee (G4): the trophies that make a Loud of their own are named from the pack, as a mark's makers are.
+      says: `The Loud numbers of the cards I played this turn, added up, for the cards that count it. What ${andList((["boombox", ...LOUD_AGAIN] as const).map((k) => TROPHIES[k].name))} land as a turn starts is in it too, and it is gone when the turn ends.`,
+      // Raised by a loud card, and as a turn starts by Echo Chamber (A3 r1 fixer: the reading met it,
       // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
       claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

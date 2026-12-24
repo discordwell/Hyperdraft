@@ -761,10 +761,9 @@ export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
   const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
   const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
-  const why = p.mixed ? ", and once more for each class past its first" : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${why}${each}.${tier}`;
+  return `A cell pays the square of how many are in it${each}.${tier}`;
 }
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */

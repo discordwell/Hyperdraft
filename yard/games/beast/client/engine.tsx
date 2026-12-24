@@ -154,10 +154,7 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  // As the fight paid it. Regression (a first-time player, 2026-12-22): Mixed Bag taken from this very page counted the
-  // fight's cells again, and the page said +25 where the purse had gained 16.
-  const mixed = block?.mixed ?? trophiesOf({ run: state.run } as never).mixed_bag;
-  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
+  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
   // number its close drew from the tier's range (`caseGold`), on the fight's key, as the plan entered it (run/map.ts
@@ -179,9 +176,9 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
   if (oneHandOf(g, last) !== null) {
     const signs = (block?.extra ?? []).reduce((n, x) => n + (x.from === "rung" ? x.n : 0), 0);
-    return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], mixed: false, ...(extra.length === 0 ? {} : { extra }) };
+    return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], ...(extra.length === 0 ? {} : { extra }) };
   }
-  return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
+  return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
 
 /** The bonus taken in place of the prize money of the fight just won (`BeastObs.bonusTaken`): the pay the block notes as given back for it (steps.ts). */

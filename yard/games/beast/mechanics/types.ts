@@ -616,11 +616,6 @@ export type CageState = {
   found: number[];
   /** Cards drawn this turn beside the deal's five, whatever drew them: the port's `draw` counts them (Previously On). */
   drawn: number;
-  /**
-   * Cards of Loud 3 or more played this turn, by their printed Loud: The Bullhorn reads the first (T5 r9,
-   * looker-rules finding 3: it read the first loud card of any size, so the starter's own Surprise! was Loud 4 every turn).
-   */
-  bigPlayed: number;
   /** Cards played this turn whose Loud landed at Party Popper's size or more (`popperLoud`): it draws at the `popperNth`. */
   popperCount: number;
   /**
@@ -716,8 +711,6 @@ export type CageRun = {
   made?: { readonly [uid: string]: MadeCard };
   owed?: StepOwed;
   extra?: readonly PaidExtra[];
-  /** Whether he held Mixed Bag as the last won fight paid its cells: its reward page counts by that. Absent on a run saved before 2026-12-22. */
-  mixed?: boolean;
   /** Under Enormous Trousers: the cards played and not yet back in his hand, by uid, as the last fight ended (cage/deals.ts). */
   away?: CardUid[];
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
@@ -843,12 +836,6 @@ export type CagePort = {
   readonly handSize: () => number;
   /** Use up every card of his hand but the kept ones (Empty the Warehouse): returns how many went. */
   readonly useUpHand: () => number;
-  /**
-   * Use up the first n cards from the top of his draw pile that are not kept, none shuffled in (Everything Must Go; A3 r2
-   * referee G2, judge-buildable 7.7: a trophy that makes the used-up count names the cards it takes): returns how many
-   * went.
-   */
-  readonly useUpTop: (n: number) => number;
   /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`); the fight waits for him. */
   readonly askHand: (ev: PoolCardEv, n: number) => void;
   /** A thing shows another of its moves, by name, and makes that one at its turn (core `showMove`). */
@@ -885,7 +872,7 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
-  | "taken" | "paid" | "paidMixed" | "paidRungs" | "idle"
+  | "taken" | "paid" | "paidRungs" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
@@ -920,7 +907,7 @@ export type PoolEvent = `${FamilyId | "trophies" | "plain" | "dares"}:${string}`
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
-  "taken", "paid", "paidMixed", "paidRungs", "idle",
+  "taken", "paid", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
   "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
