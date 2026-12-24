@@ -38,10 +38,10 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn'] = 'you', known = true) {
+async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn'] = 'you', known = true, over: Page['over'] = null) {
   localStorage.clear();
   if (known) markIntro(game);
-  now = { ...page(game, b, moves), turn };
+  now = { ...page(game, b, moves), turn, over };
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
   await screen.findAllByLabelText('Faerie Seer', undefined, { timeout: 30000 }); // a crowded machine takes its time to load the game
 }
@@ -278,6 +278,19 @@ it.each([['draft', '.mx-unit'], ['mtg', '.ty-fig']])('%s: who is exiled is neith
   await waitFor(() => expect(document.querySelector(`.t-moving > ${css}[data-gone=dies]`)).toHaveAttribute('data-flung'), { timeout: 5000 });
   expect(document.querySelector('.ty-blow, .mx-half, [data-torn], [data-unravels=on]')).toBeNull();
 });
+
+// The critic, 2026-12-24: after a lost match "Look back" showed the table without its owner's lands.
+it.each(['draft', 'mtg'])('%s: who looks back at a lost match sees the table as it stood', async (game) => {
+  const fallen = () => document.querySelector(game === 'mtg' ? '.ty-bare, .ty-fig[data-doom]' : '.mx[data-lost]') !== null;
+  await sit(game, board({ stack: [], ask: null }), [], null, true, { won: false, cause: 'life', turns: 6 });
+  await waitFor(() => expect(fallen()).toBe(true), { timeout: 8000 });
+  const back = await screen.findByRole('button', { name: 'Look back' }, { timeout: 8000 });
+  await new Promise((done) => { setTimeout(done, 650); }); // a press in the end's first moment was still meant for the board
+  fireEvent.click(back);
+  await waitFor(() => expect(fallen()).toBe(false), { timeout: 4000 });
+  fireEvent.click(screen.getByRole('button', { name: 'The end' }));
+  await waitFor(() => expect(fallen()).toBe(true), { timeout: 4000 });
+}, 30_000);
 
 // The critic, 2026-12-23: "3/-1" at the end of a fight.
 it('Magic: whom more than enough damage has hit has 0 left, and not less', async () => {

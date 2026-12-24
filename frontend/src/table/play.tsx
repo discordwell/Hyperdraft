@@ -50,6 +50,8 @@ const SLACK = 7; // px a finger or mouse may wander in a tap
 const AWAY = { hand: 40, table: 20 };
 /** The same for a card pressed high up while it was being read: large, it stood over the table, and what lies under it was not meant. */
 const AWAY_HIGH = 100;
+/** And with a finger on the table, as far as the thing's own ground goes: whoever stands half on it is not meant by one who sets it down again. */
+const AWAY_FINGER = 30;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
 const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
@@ -83,6 +85,12 @@ function straight(points: Way['points']): boolean {
   const a = points[0], b = points[points.length - 1], far = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   return points.every((p) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / far < 14);
 }
+
+/** What is held was laid where it goes and asks for its target there (a card in the fire, a spell with two targets that has one): until it has it, or is
+ * put back, nothing else is taken up. The next card was, and the one that waited was in the hand again without a word (critic-14b, 2026-12-24). */
+const waits = (held: Hold | null, asked: Question): boolean => !!held?.source && hasThings(asked) && held.picked.some((p) => !isUse(p));
+const mustWait = ({ hold, asked, moves }: { hold: Hold | null; asked: Question; moves: readonly Move[] }, id: string | null): boolean => (
+  id !== null && id !== hold?.source && waits(hold, asked) && moves.some((m) => m.source === id && can(m)));
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
@@ -132,7 +140,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
-  const taken = useRef<{ x: number; y: number; high?: boolean } | null>(null); // where it was taken up, until it has been put somewhere
+  const taken = useRef<{ x: number; y: number; high?: boolean; ground?: DOMRect } | null>(null); // where it was taken up, and where it stood then, until it has been put somewhere
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
   const [nowhere, setNowhere] = useState(NONE);
@@ -394,9 +402,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
   }, [rested, laying, ways, aim, moves, hold, nowhere, sole, unseen, lone, again, asked]);
   const fires = useMemo(() => {
-    const got = replies && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
-    return lone ?? (got?.kind === 'move' ? got.move : null);
-  }, [lone, replies, hold, by, sent, ways, aim, moves, nowhere]);
+    const got = (replies || game.fires) && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
+    return lone ?? (got?.kind === 'move' && (replies || game.fires!(got.move, board)) ? got.move : null);
+  }, [lone, replies, game, board, hold, by, sent, ways, aim, moves, nowhere]);
 
   /** Where the things that can be aimed at stood before anything was foreseen for this hold: what is shown may push one of them
    * out from under the hand. An attacker that a block lifted by 44 px was let go of on nothing (2026-12-24). */
@@ -538,7 +546,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const pick = useCallback((id: string, how: Grip, at: { x: number; y: number } | null) => {
     const next = takenUp(live.current.moves, id);
     const slot = at && readAt.current?.id === id ? el(thing(id))?.closest('[data-hand]')?.getBoundingClientRect() : undefined;
-    taken.current = at && { ...at, high: !!slot && at.y < slot.top };
+    taken.current = at && { ...at, high: !!slot && at.y < slot.top, ground: el(thing(id))?.getBoundingClientRect() };
     setEarly([]); // what was clicked after it was meant for a board nobody had seen
     setInHand(!!el(thing(id))?.closest('[data-hand]'));
     setMark(null);
@@ -553,14 +561,23 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setAim(how !== 'tap' || place === undefined ? null : spots.has(TABLE) ? TABLE : new Set([...spots.values()].flat()).size === 1 ? place : null);
   }, []);
 
+  /** Pulled along and still where it was taken up: let go there it is put back, whoever stands there too. A player who set their own figure down
+   * again to think struck the one on the square before it (Minecraft on a phone, 2026-12-24). */
+  const setDown = useCallback((x: number, y: number): boolean => {
+    const { current: from } = taken, { by: grip, inHand: ofHand } = live.current;
+    if (grip !== 'drag' || !from) return false;
+    const far = Math.hypot(x - from.x, y - from.y);
+    return far < AWAY.table || (pointer.current.touch && !ofHand && far < AWAY_FINGER && inside(from.ground, x, y));
+  }, []);
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
   const onself = useCallback((x: number, y: number): boolean => {
     const { hold: held, inHand: ofHand } = live.current;
     const { current: from } = taken;
     if (!held) return false;
+    if (setDown(x, y)) return true;
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
     return (from !== null && Math.hypot(x - from.x, y - from.y) < (from.high ? AWAY_HIGH : AWAY[ofHand ? 'hand' : 'table'])) || under?.dataset.thing === held.source;
-  }, []);
+  }, [setDown]);
   /** On a card that stands lifted or under it, down to the hand it came from: a second quick tap falls there while it still
    * rises. Over the place it was taken from too: what is shown of the move can push the hand along, and the card slides
    * out from under the finger. */
@@ -599,12 +616,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const { asked: q, hold: held, inHand: ofHand } = live.current;
     const top = document.elementFromPoint(x, y);
     if (!top || !mount?.contains(top)) return null;
-    const { aim: now, by: grip, board: here } = live.current, own = onself(x, y);
+    const { aim: now, by: grip, board: here } = live.current, own = onself(x, y), back = setDown(x, y);
     // A finger that is lifted between two touches goes by what it sees, not by what stood there.
     const home = homes.current?.hold === held && homes.current.board === here && (grip === 'drag' || !pointer.current.touch) ? homes.current.at : null;
-    const stays = now !== null && q.spots.has(now) && inside(home?.get(now), x, y) ? now : null; // what is aimed at keeps the place it had
+    const stays = !back && now !== null && q.spots.has(now) && inside(home?.get(now), x, y) ? now : null; // what is aimed at keeps the place it had
     for (let at: HTMLElement | null = top as HTMLElement; at && at !== mount; at = at.parentElement) {
       const { thing: t, place: p, row, meant } = at.dataset ?? {};
+      if (back && t !== held?.source) continue; // it is not in the way of who goes back
       if (t !== undefined && q.spots.has(thing(t))) return stays && !inside(home!.get(thing(t)), x, y) ? stays : thing(t); // another thing right beside it is meant
       if (stays || own) continue;
       if (at.dataset?.openBoard !== undefined && q.spots.has(TABLE)) return TABLE; // marked so, it is meant for the board itself, close beside a place too
@@ -636,18 +654,19 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (best) return best[1];
     }
     return q.spots.has(TABLE) ? TABLE : null;
-  }, [mount, onself, athome, ledBy, asksFirst]);
+  }, [mount, onself, setDown, athome, ledBy, asksFirst]);
 
   /** What lies under a point that the game says the held thing cannot go to now, and why. */
   const refusedUnder = useCallback((x: number, y: number): { spot: Spot; why: string } | null => {
     const { hold: held, moves: all, board: here } = live.current;
+    if (setDown(x, y)) return null;
     const no = held && refusedSpots(all, held);
     for (let at = held && document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing], [data-place]'); at; at = at.parentElement?.closest<HTMLElement>('[data-thing], [data-place]')) {
       const spot = at.dataset.thing !== undefined ? thing(at.dataset.thing) : place(at.dataset.place!), why = refusedAt(all, held!, spot) ?? refusedAt(all, held!, ledBy(spot, no!, held, here) ?? spot);
       if (why) return { spot, why };
     }
     return null;
-  }, [ledBy]);
+  }, [ledBy, setDown]);
 
   /** `at`: when the finger or button went down, which on a slow machine is well before the page hears of it.
    * `kept`: that was before the last move had come back, and the thing is meant wherever it stands now. */
@@ -749,6 +768,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       usedAt.current = { id, at };
       make(uses);
     }
+    else if (mustWait(s, id)) note(BESIDE, POINTER);
     else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
@@ -830,11 +850,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
     };
     const usable = (id: string | null) =>
-      id !== null && live.current.table.yours && !live.current.sent
+      id !== null && live.current.table.yours && !live.current.sent && !mustWait(live.current, id)
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
 
-    const laidHere = ({ hold: held, asked: q, ways: which }: typeof live.current, id: string | null, on: Element) => !!held?.source && !which && hasThings(q)
-      && held.picked.some((p) => !isUse(p)) && (id === held.source || (id === null && held.picked.includes(`place:${dataset(on, 'place')}`)));
+    const laidHere = ({ hold: held, asked: q, ways: which }: typeof live.current, id: string | null, on: Element) => !which && waits(held, q)
+      && (id === held!.source || (id === null && held!.picked.includes(`place:${dataset(on, 'place')}`)));
 
     const overBoard = (e: PointerEvent) => {
       const under = document.elementFromPoint(e.clientX, e.clientY);
@@ -914,7 +934,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       else if (press.onward || (usable(press.id) && s.hold?.picked.every(isUse))) setBy('drag');
       else if (press.id !== null) {
         press.slid = true;
-        const why = s.table.yours && !s.hold && !press.told ? refusalOf(s.moves, press.id, game.refusal) : null; // known only once the last move is back
+        if (press.told || !s.table.yours) return; // known only once the last move is back
+        const why = !s.hold ? refusalOf(s.moves, press.id, game.refusal) : !s.sent && mustWait(s, press.id) ? BESIDE : null;
         if (!why) return;
         press.told = true;
         note(why, thing(press.id));
@@ -1000,6 +1021,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
       pressed.current = null;
       acting.current = null;
+      setRaised(null);
       if (live.current.by === 'drag') drop();
     };
 
@@ -1043,7 +1065,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         else if (id !== null && id === s.hold?.source && s.asked.spots.has(TABLE)) give(TABLE);
         else if (usable(id)) pick(id!, 'tap', null);
         else if (id !== null) {
-          const why = refusalOf(s.moves, id, game.refusal);
+          const why = mustWait(s, id) ? BESIDE : refusalOf(s.moves, id, game.refusal);
           if (why) note(why, thing(id));
           else look(id, true);
         }

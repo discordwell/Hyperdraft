@@ -149,8 +149,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. */
-  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. `decks`: all there are to pick, for a door where they stand in the picture itself. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean; decks?: Deck[] }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
@@ -245,7 +245,7 @@ export interface GameModule<B extends Board = Board> {
   whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where there is more to say than that. Default: "Your choice" over a question, whoever's turn it is, else "Your turn". */
   yourMove?: (board: B) => string | undefined;
-  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
+  /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". The same words stand in full twice in a match, then for a breath (`.t-banner[data-brief]`). */
   banner?: (board: B) => string | null;
 
   /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one
@@ -260,6 +260,8 @@ export interface GameModule<B extends Board = Board> {
   endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** Whether a move whose last answer a finger has pointed out is made by the big button (`pickWord` is its word), as an answer to them is. Default: by a second touch. */
+  fires?: (move: Move, board: B) => boolean;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
    * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
    * thing up, and the button or the next one does it. */
@@ -293,7 +295,7 @@ export interface GameModule<B extends Board = Board> {
   between?: (board: B) => boolean;
   /** The card whose question stands open. When it was let go `on` one of the answers, that is the answer; null when it only lay down there. */
   asking?: (board: B, on: string) => string | null;
-  /** What a mode or a number choice of a move is called. Default: the move's label. */
+  /** What a mode or a number choice of a move is called. Default: the move's label. Null: it is left out where there is another way. */
   modeName?: (move: Move, board: B) => ReactNode;
   /** A thing on the board whose one use is drawn on it, as a hero's power is: pressed, it shows what it does, and pressed again it does it.
    * No menu with one line comes up; pressed anywhere else, it is put back. `touch`: it is a finger. `play.again` is that use while it is held. */

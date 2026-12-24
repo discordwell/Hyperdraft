@@ -5,6 +5,7 @@
   "{life:3}": ["Health. A minion with none left dies, and a hero with none left has lost.", "the red circle with a number", "the red ball", "the red number at the corner", "the big number at my hero"],
   "{plate:3}": ["Armor. It is lost before life.", "the grey shield with a number"],
   "{uses:2}": ["How many blows the weapon has left.", "the grey square on a weapon", "the number on my weapon"],
+  "{burst:3}": ["What a stone deals if you choose it.", "the burst on a stone", "the number on a stone while one is melted"],
   "{mana:2:down}{attack:3:up}": ["Gold is better than printed: a lower cost, or more Attack or Health.", "a gold number", "why is this number yellow", "a number with an arrow up", "the small triangle at a number"],
   "{mana:3:up}{attack:1:down}": ["Red is worse than printed: a higher cost, or less Attack or Health.", "a red number on a card", "why is this number red", "a number with an arrow down"],
   "{mana:3:next}": ["The mana of a turn still to come. It is not there to be spent now.", "the dark diamond with a number"],
