@@ -172,6 +172,10 @@ Each step runs for both sides from the same board, and only then is counted what
 
 **In the way.** A small ship that lies where the other great ship comes is crushed. Flights get out of the way, and so does whoever stays with that great ship.
 
+### The one rule of whoever holds an end
+
+He plays by her rules, and one more is his alone. It is one file, `ends/<id>.mjs`, listed in `ends/index.mjs`, and his entry in `captains.mjs` names it: `end: '<id>'`. The core calls it at seven places and nowhere else: `begins`, `turns`, `went`, `struck`, `moved`, `pulls`, `tells`; what each gets stands at the head of `ends/index.mjs`. A place a rule does not need it leaves out. What it keeps lies in `bound` of his great ship or of hers, plain JSON that is put there anew and never written into; four names in it work by themselves, in what is done and in what is told: `go` (no more spaces a turn than this), `by` (the ways it can still swing), `armor` (so much more on every side), `firm` (nobody pushes it). A bay that sleeps is `shut[b]`, set anew in `turns`. Whatever a rule does when the turn ends is in the preview without more, for that is the turn played ahead; what is told of the turn after it (`cone`, `also`) and what a captain thinks ahead ask `pulls`. The page gets `see().him.end`: `{ id, ... }` with what `tells` gives, or null. `ends/fall.mjs` is the shortest example.
+
 ### A match in `road.mjs`
 
-`{ id, name, about, captain: { name, hull, deck: [card ids], parts: [ids], temper, at: [ahead, to starboard, face against hers], stays, orders }, foes: [small foes, as in any fight] }`. `stays: 1`: the captain at the end of an act. `orders`: how many he gives a turn, 3 if nothing stands there; `see().him.crew` says it. With `rubble: [[ahead, to starboard], …]` beside `captain`, ground.
+`{ id, name, about, captain: { name, hull, deck: [card ids], parts: [ids], temper, at: [ahead, to starboard, face against hers], stays, orders }, foes: [small foes, as in any fight] }`. `stays: 1`: the captain at the end of an act. `end`: the rule that is his alone (above). `orders`: how many he gives a turn, 3 if nothing stands there; `see().him.crew` says it. With `rubble: [[ahead, to starboard], …]` beside `captain`, ground.
