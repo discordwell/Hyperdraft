@@ -120,7 +120,9 @@ function person(base:T.Group,id:Person,rank:number) {
   weapon.name='weapon';
   // The grip of it runs up through his hand, and its mouth ends it where he strikes with it too.
   if(pistol) {
-    group(weapon,-27,6.6,0).name='muzzle';
+    const muzzle=group(weapon,-27,6.6,0); muzzle.name='muzzle';
+    // What is no joint is made one with what it hangs on, and an empty mark was gone with that: the flash hung before his hips.
+    joints.push(muzzle);
     // His whistle, in his hand for as long as it is at his mouth, from the lips to the palm.
     const held=pipe(group(other,0,3,0)); held.scale.setScalar(1.7); held.rotation.x=-1.1;
   }
