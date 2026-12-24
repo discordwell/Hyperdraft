@@ -7,6 +7,7 @@
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { FORMS } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { DIGIT_EM, capsEms, ems } from "../type.ts";
 
 /** The smallest and the largest phone box the arrangement is drawn for (DESIGN 1.2: the shell's narrow to wide). */
 export const PHONE_NARROW: Size = FORMS.phone.narrow;
@@ -45,36 +46,29 @@ export const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.001 && b
 /** A box's smaller side. */
 export const least = (r: Rect): number => Math.min(r.w, r.h);
 
-/**
- * A letter's width as a share of the type's size, generous: the display face is set in capitals (Arial Rounded MT Bold,
- * its tracking included), the body face in Avenir Next or its fallbacks (skin.tsx `ROUND`, `SANS`). The wireframes'
- * browser measures what a fallback face really takes, and these stand above it (the notes' measure). `caps` is a hand
- * tab's name, a word in the display face's capitals at 12 px: drawn, they took up to 0.75 ("THROUGH"), over `display`,
- * and the tabs measured in the body face cut names mid-letter (verify-r1: "LAMPSTOI", "CHISEI").
- */
-export const EM = { display: 0.74, body: 0.56, digits: 0.62, caps: 0.78 } as const;
-export type Face = keyof typeof EM;
+/** What is kept to spare over the measure of a line: a browser rounds each word, and this page's own never runs wider. */
+const SPARE = 1.03;
+/** How many letters stand at `px` where only their number is known: a sentence's, generous (the widest of the game's comes to 0.44 of its size a letter), or a count's figures. */
+const EM = { body: 0.47, digits: DIGIT_EM } as const;
+export const textW = (chars: number, px: number, of: keyof typeof EM = "body"): number => chars * px * EM[of];
 
-/** How wide `chars` letters stand at `px` in `face`. */
-export const textW = (chars: number, px: number, face: Face = "body"): number => chars * px * EM[face];
+/** The face a line stands in: a title's or a button's, in capitals, or the words'. */
+export type Face = "display" | "body";
+/** How wide `text` stands in one line at `px`. */
+export const lineW = (text: string, px: number, face: Face = "body"): number => (face === "display" ? capsEms(text) : ems(text, "words")) * px * SPARE;
 
 /**
  * The lines `text` takes in `w` at `px`, broken at spaces as a browser breaks them, and whether every word fits a line
  * (a word wider than the line would be cut: never allowed).
  */
 export function wrap(text: string, px: number, w: number, face: Face = "body"): { readonly lines: number; readonly fits: boolean } {
-  const per = Math.floor(w / (px * EM[face]));
-  if (per <= 0) return { lines: Infinity, fits: false };
-  let lines = 0;
-  let used = -1;
-  let fits = true;
+  const space = lineW(" ", px, face);
+  let lines = 0, used = 0, fits = true;
   for (const word of text.split(/\s+/).filter((x) => x !== "")) {
-    if (word.length > per) fits = false;
-    if (used >= 0 && used + 1 + word.length <= per) used += 1 + word.length;
-    else {
-      lines++;
-      used = word.length;
-    }
+    const wide = lineW(word, px, face);
+    if (wide > w) fits = false;
+    if (lines > 0 && used + space + wide <= w) used += space + wide;
+    else (lines++, (used = wide));
   }
   return { lines: Math.max(1, lines), fits };
 }
