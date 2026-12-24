@@ -46,7 +46,7 @@ const people: readonly EnemyDef[] = [
 export const clientWantsToGo: Fight = {
   kase: {
     id: CASE, name: "The Client Wants to Go", act: 3, tier: "normal", street: false,
-    mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes"),
+    mech: says("They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you.", "Do nothing, and he goes", { pic: "not_yours_to_hit" }),
     place: { plate: "bg/case/the_client_wants_to_go", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LUND }, says: "I sold them my years in 1911, and I enjoyed them. No fuss, please." },
     people: [],

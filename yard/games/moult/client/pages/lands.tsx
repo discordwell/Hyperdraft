@@ -1,8 +1,9 @@
 // What the maps of the acts are made of. Hanger Wood is one great beech among others (wood.tsx, tree.tsx). Hasp is a town that climbs a hill: its roads are streets on
 // the walls and flights of steps between them. The King is a lobster as large as a hill: his back is seen up to the palace
 // on its skyline, and the roads are the cracks that run up his shell from one. All three grow from below and are
-// read alike: a road gone is painted, one she may take is pale, one that is pointed at or marked is gold (green on the
-// tree's gold), darker where it leads on from there, one out of reach is faint.
+// read alike: a road gone is painted, one she may take now is pale and broad, those after it go back into the ground the
+// farther up they are, one that is pointed at or marked is gold (green on the tree's gold), darker where it leads on from
+// there, one out of reach is faint.
 
 import { memo } from "react";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
@@ -11,8 +12,9 @@ import type { FieldOf } from "../book/Field.tsx";
 import { Field } from "../book/Field.tsx";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
-import type { As, Bough, Point } from "./tree.tsx";
-import { Boughs, GREEN, Gone, ORDER, at, curve, f, grows } from "./tree.tsx";
+import type { Point } from "./spots.ts";
+import type { Bough } from "./tree.tsx";
+import { Boughs, GREEN, Gone, ORDER, at, curve, f, grows, mix, seen } from "./tree.tsx";
 import { Wood } from "./wood.tsx";
 
 export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -24,7 +26,6 @@ const rolls = (seed: string): (() => number) => {
   return () => (hashId(`${seed}:${n++}`) % 1000) / 1000;
 };
 const line = (points: readonly Point[]): string => points.map((p, i) => `${i === 0 ? "M" : "L"}${f(p.x)} ${f(p.y)}`).join("");
-const mix = (a: string, b: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(Number.parseInt(a.slice(i, i + 2), 16) * (1 - k) + Number.parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")}`;
 
 // ---- Hasp ------------------------------------------------------------------------------------------------------------
 
@@ -38,18 +39,18 @@ function street(a: Point, b: Point, by: number, u: number, wide: number): { read
 }
 
 const Streets: Land["Roads"] = ({ roads, u, w, h }) => {
-  const wide = (as: As): number => (as === "been" ? 15 : as === "off" ? 8 : 11) * u;
+  const wide = ({ as, quiet }: Bough): number => (as === "been" || as === "next" ? 15 : as === "off" ? 8 : as === "ahead" ? 11 - 3.5 * quiet : 11) * u;
   return (
     <svg className="m-tree" width={w} height={h} fill="none" strokeLinejoin="miter" aria-hidden="true">
       {ORDER.map((as) => {
-        const drawn = roads.filter((b) => b.as === as).map((b) => ({ b, id: b.id, in: grows(b.up), ...street(b.from, b.to, b.by ?? 0.5, u, wide(as)) }));
+        const drawn = roads.filter((b) => b.as === as).map((b) => ({ b, id: b.id, in: grows(b.up), ...street(b.from, b.to, b.by ?? 0.5, u, wide(b)) }));
         if (as === "gone") return <g key={as} data-as={as}>{drawn.map((x) => <Gone key={x.id} b={x.b} d={x.way} clear={24 * u} u={u} />)}</g>;
         return (
           <g key={as} data-as={as}>
-            {drawn.map((x) => <path key={x.id} {...x.in} d={x.way} stroke={INK.iron} strokeWidth={wide(as) + 3.2 * u} />)}
-            {drawn.map((x) => <path key={x.id} {...x.in} data-path={x.id} d={x.way} stroke={as === "lit" ? GOLD : as === "on" ? DEEP : as === "been" ? STONE : INK.flake} strokeWidth={wide(as)} />)}
-            {drawn.map((x) => <g key={x.id} style={x.in.style}><path d={x.steps} stroke={as === "been" ? JOINT : INK.iron} strokeWidth={1.3 * u} /></g>)}
-            {as === "been" && drawn.map((x) => <path key={x.id} {...x.in} d={x.way} stroke={GREEN} strokeWidth={wide(as) * 0.5} />)}
+            {drawn.map((x) => <path key={x.id} {...x.in} d={x.way} stroke={seen(INK.iron, 2, x.b)} strokeWidth={wide(x.b) + 3.2 * u} />)}
+            {drawn.map((x) => <path key={x.id} {...x.in} data-path={x.id} d={x.way} stroke={as === "lit" ? GOLD : as === "on" ? DEEP : as === "been" ? STONE : seen(INK.flake, 2, x.b)} strokeWidth={wide(x.b)} />)}
+            {drawn.map((x) => <g key={x.id} style={x.in.style}><path d={x.steps} stroke={as === "been" ? JOINT : seen(INK.iron, 2, x.b)} strokeWidth={1.3 * u} /></g>)}
+            {as === "been" && drawn.map((x) => <path key={x.id} {...x.in} d={x.way} stroke={GREEN} strokeWidth={wide(x.b) * 0.5} />)}
           </g>
         );
       })}
@@ -128,13 +129,13 @@ function crack(b: Bough, lying: boolean, u: number): string {
 const DARK = "#2b1d15";
 const Cracks: Land["Roads"] = ({ roads, u, w, h, lying }) => {
   /** From the outside in, each line narrower than the one it lies on. */
-  const lines: Readonly<Record<Exclude<As, "gone">, readonly (readonly [string, number])[]>> = { off: [[INK.iron, 5]], ahead: [[INK.iron, 9], [INK.flake, 5.4]], lit: [[INK.iron, 11], [GOLD, 7]], on: [[INK.iron, 12], [DEEP, 8]], been: [[INK.iron, 17], [GOLD, 14], [DARK, 9]] };
+  const lines: Readonly<Record<Exclude<Bough["as"], "gone">, readonly (readonly [string, number])[]>> = { off: [[INK.iron, 5]], ahead: [[INK.iron, 9], [INK.flake, 5.4]], next: [[INK.iron, 13], [INK.flake, 8.6]], lit: [[INK.iron, 11], [GOLD, 7]], on: [[INK.iron, 12], [DEEP, 8]], been: [[INK.iron, 17], [GOLD, 14], [DARK, 9]] };
   return (
     <svg className="m-tree" width={w} height={h} fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
       {ORDER.map((as) => {
         const drawn = roads.filter((b) => b.as === as).map((b) => ({ b, id: b.id, in: grows(b.up), d: crack(b, lying, u) }));
         if (as === "gone") return <g key={as} data-as={as}>{drawn.map((x) => <Gone key={x.id} b={x.b} d={x.d} clear={24 * u} u={u} />)}</g>;
-        return <g key={as} data-as={as}>{lines[as].map(([ink, wide], i) => drawn.map((x) => <path key={`${x.id}${i}`} {...x.in} {...(i === 0 ? { "data-path": x.id } : {})} d={x.d} stroke={ink} strokeWidth={wide * u} />))}</g>;
+        return <g key={as} data-as={as}>{lines[as].map(([ink, wide], i) => drawn.map((x) => <path key={`${x.id}${i}`} {...x.in} {...(i === 0 ? { "data-path": x.id } : {})} d={x.d} stroke={seen(ink, 3, x.b)} strokeWidth={wide * (as === "ahead" ? 1 - 0.3 * x.b.quiet : 1) * u} />))}</g>;
       })}
     </svg>
   );

@@ -32,6 +32,6 @@ export const goesFirstRule: RoomRule = {
   },
   observe: (es) => {
     const his = first(es);
-    return his === null ? null : { short: `First he takes your ${his.name}` };
+    return his === null ? null : { short: `First he takes your ${his.name}`, sign: { word: his.name } };
   },
 };

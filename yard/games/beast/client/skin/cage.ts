@@ -55,20 +55,23 @@ const PLACES = [5, 1, 9, 3, 7, 11, 6, 2, 10, 4, 8, 0] as const;
 /** As many as are drawn: what more there is, the number says. */
 const MOST = 2 * PLACES.length;
 
-/** The rods in a frame of `framed`'s measures: each lies `dropped` off its place, in the frame's heights, and those a held card would put up are dashed there. */
+/** The rods in a frame of `framed`'s measures: each lies `dropped` off its place, in the frame's heights, those a held card would put up are dashed there, those that do not count yet are pale, and those a wall still needs are places left empty. */
 function rods(w: number, h: number, wide: number, thick: number, ends: readonly [number, number], bow: number, bars: Rods): string {
   const lift = h * 0.1 * bow, first = thick / 2 + 1, last = h - thick / 2 - 1, thin = Math.max(2.5, wide * 0.3);
   const [x0, x1] = [w * ends[0] + wide / 2, w * ends[1] - wide / 2];
   const bulge = (x: number): number => w * 0.32 * (x / w - 0.5) * bow;
-  const one = (k: number, dashed: boolean): string => {
+  type Drawn = "up" | "held" | "missing";
+  const line = (d: string, as: Drawn): string => (as === "held" ? dash(d, thin) : as === "missing" ? empty(d, thin) : pale(d, thin));
+  const one = (k: number, as: Drawn): string => {
+    const steel = as === "up" && k < (bars.old ?? MOST);
     const place = (PLACES[k % PLACES.length]! + 1) / (PLACES.length + 1);
     if (k < PLACES.length) {
       const x = x0 + (x1 - x0) * place, y = first - lift * 4 * (x / w) * (1 - x / w);
-      return dashed ? dash(`M${n(x)} ${n(y)}Q${n(x + 2 * bulge(x))} ${n((y + last) / 2)} ${n(x)} ${n(last)}`, thin) : bar(x, y, last, thin, bulge(x));
+      return steel ? bar(x, y, last, thin, bulge(x)) : line(`M${n(x)} ${n(y)}Q${n(x + 2 * bulge(x))} ${n((y + last) / 2)} ${n(x)} ${n(last)}`, as);
     }
     const y = thick + (h - 2 * thick) * place, round = 4 * (y / h) * (1 - y / h);
     const [from, to] = [w * ends[0] + bulge(w * ends[0]) * round, w * ends[1] + bulge(w * ends[1]) * round];
-    return dashed ? dash(`M${n(from)} ${n(y)}H${n(to)}`, thin) : rail(ROUND, from, y, to, y, thin);
+    return steel ? rail(ROUND, from, y, to, y, thin) : line(`M${n(from)} ${n(y)}H${n(to)}`, as);
   };
   let out = "";
   const up = Math.min(bars.up, MOST);
@@ -76,11 +79,20 @@ function rods(w: number, h: number, wide: number, thick: number, ends: readonly 
   for (let k = 0; k < up; k++) {
     const off = bars.dropped === undefined ? 0 : bars.dropped(k);
     if (off === null) continue;
-    out += off === 0 ? one(k, false) : `<g transform="translate(0 ${n(off * h)})" opacity="${n(Math.min(1, 2.6 * (1.3 - Math.abs(off))))}">${one(k, false)}</g>`;
+    out += off === 0 ? one(k, "up") : `<g transform="translate(0 ${n(off * h)})" opacity="${n(Math.min(1, 2.6 * (1.3 - Math.abs(off))))}">${one(k, "up")}</g>`;
   }
-  for (let k = up; k < Math.min(MOST, bars.up + (bars.more ?? 0)); k++) out += one(k, true);
+  const held = Math.min(MOST, bars.up + (bars.more ?? 0));
+  for (let k = held; k < Math.min(MOST, bars.wall ?? 0); k++) out += one(k, "missing");
+  for (let k = up; k < held; k++) out += one(k, "held");
   return out;
 }
+/** A rod that stands and does not count yet (mechanics/cage/foes/old_wing.ts): the air in a rod's place, with no steel in it. */
+const pale = (d: string, width: number): string => `<g data-pale-rod="" fill="none"><path d="${d}" stroke="${PALETTE.paper}" stroke-opacity="0.62" stroke-width="${fine(width)}"/><path d="${d}" stroke="#04101b" stroke-opacity="0.75" stroke-width="${fine(width * 0.52)}"/></g>`;
+/** The place of a rod that a wall needs and does not have: the two ends it would sit in, and nothing between them. */
+const empty = (d: string, width: number): string => {
+  const ends = (ink: string, share: number): string => `<path d="${d}" pathLength="100" stroke="${ink}" stroke-width="${fine(width * share)}" stroke-dasharray="13 74 13"/>`;
+  return `<g data-empty-rod="" fill="none">${ends("#04101b", 1.35)}${ends(lit("#a0aeba"), 1)}${ends("#ffffff", 0.3)}</g>`;
+};
 /** A rod that is not there yet, in the dashes of all that a held card would do. */
 const dash = (d: string, width: number): string => `<path d="${d}" fill="none" stroke="#04101b" stroke-opacity="0.55" stroke-width="${fine(width * 0.9)}"/><path d="${d}" fill="none" stroke="${PALETTE.pink}" stroke-width="${fine(width * 0.6)}" stroke-dasharray="${fine(width * 1.5)} ${fine(width)}"/>`;
 
@@ -104,6 +116,12 @@ export function cell(size: Size): string {
   // A cell of three is wide, its bars no thicker than a cell of one's: they stood before what is in it (2026-12-22).
   const thick = Math.max(5, h * 0.075), wide = Math.max(5, Math.min(w * 0.075, h * 0.085));
   return svg(size, shadow(w / 2, h - thick * 0.4, w * 0.5, thick * 0.8) + framed(w, h, wide, thick, [0.1, 0.37, 0.63, 0.9]) + tag(w * 0.9, thick, w, h), `0 0 ${n(w)} ${n(h)}`, "none", true);
+}
+
+/** A shut cell with no tag, its bars at `at` of its width: a lost run's, as its tape goes by, and his own (rewind.tsx), with none before his face. */
+export function bareCell(size: Size, at: readonly number[]): string {
+  const { w, h } = size, thick = Math.max(4, h * 0.05);
+  return svg(size, shadow(w / 2, h - thick * 0.4, w * 0.5, thick * 0.8) + framed(w, h, Math.max(4, h * 0.042), thick, at), `0 0 ${n(w)} ${n(h)}`, "none", true);
 }
 
 /**

@@ -7,7 +7,7 @@
 // So the page makes that click itself: a true one, which every guard on a press's click meets as it would the browser's
 // (click.ts, App.tsx). A finger's tap needs none of it: its click goes to what stands there as it lifts.
 
-import { lastPress } from "./click.ts";
+import { clickFor, lastPress } from "./click.ts";
 
 /** What a press is on, and stays on: a control, or a card's place in the hand, whose control may be another by then. */
 const PRESSED = 'button:not(:disabled), a[href], [role=button]:not([aria-disabled=true]), [data-zone="hand"] > *';
@@ -34,7 +34,7 @@ export function keepClicks(win: Window = window, world: ClickWorld = BROWSER): (
     if (on === null) return;
     world.next(() => {
       if (world.last() !== p.last || !on.isConnected) return;
-      on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: win, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+      clickFor(on, e);
     });
   };
   win.addEventListener("pointerdown", down, { capture: true, passive: true });

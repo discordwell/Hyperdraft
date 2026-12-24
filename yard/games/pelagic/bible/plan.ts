@@ -20,7 +20,7 @@ export const PROMISES = [
   "Every growth stays until the fight ends; power for a turn goes with the turn.",
   "Sting does its damage as its side's turn begins, then is one less; a dazzled kin does nothing for a round.",
   "An ink takes one card more than the last, costs no mana and no health, and its colour says what it does.",
-  "She lays one source a turn, and it gives its mana at once unless it says otherwise. Mana not spent is gone.",
+  "She lays two sources on turn 1 and one on each later turn, and each gives its mana at once unless it says otherwise. Mana not spent is gone.",
   "She opens on six cards with two or three sources among them, and never starts a turn without a source to lay or a card to play while her deck has one.",
   "The hunter circles, hunts and frenzies on the turns its plate names, and no card moves them.",
   "The hunter at 0 loses the fight and its kin flee, but Carmine, who rises once more where the fight says he does.",

@@ -50,6 +50,8 @@ const speaker = (p: Piece, y: number, size: number) => {
 const BUILDS = {
   // ---- the cage
   bars: (p) => railed(p, steel, navy, 4, 34, 58),
+  // One bar by itself, pushed toward us: it stands before his palm.
+  one_bar: (p) => post(p, steel, 0, -78, 11, 5, 5, 156),
   gold_bars: (p) => { railed(p, gold, gold, 4, 36, 60, 3.2); for (const side of sides) p.ball(gold, side * 20, 33, 0, 5); },
   gift_bars: (p) => { railed(p, steel, navy, 4, 34, 58); p.box(red, 0, 0, 3, 42, 7, 7); for (const side of sides) p.ball(red, side * 10, 5, 7, 10, 6, 4, side * .5); p.ball(chalk, 0, 2, 9, 4); },
   crossed_bars: (p) => { for (const side of sides) { p.box(steel, 0, 0, side * 2, 7, 74, 7, side * .72); p.box(navy, 0, 0, side * 2, 8.4, 9, 8.4, side * .72); } p.ball(gold, 0, 0, 7, 5); },

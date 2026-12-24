@@ -49,4 +49,20 @@ describe("skin B's marks on the stage", () => {
       expect(g.data.path.bounds.maxX).toBeLessThan(augie.front + 60);
     }
   });
+
+  it("puts a blow's star where the striker's fist ends, on the one it strikes", () => {
+    const augie: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, width: 140, height: 340, side: 1, tip: null };
+    const foe: Spot = { ...augie, x: 500, front: 430, side: -1 };
+    const star = (tip: Spot["tip"]) => {
+      const fx = new FxLayer();
+      fx.draw(10, [{ kind: "impact", who: 1, t0: 0, t1: 200, high: 0.5, size: 26, kill: false, toward: 1, by: "augie" }], new Map<"augie" | number, Spot>([["augie", { ...augie, tip }], [1, foe]]), { width: 1440, height: 900 }, false);
+      const m = fx.marks()[0]!;
+      return { x: m.x + m.w / 2, y: m.y + m.h / 2 };
+    };
+    const near = (a: { x: number; y: number }, x: number, y: number) => Math.hypot(a.x - x, a.y - y) < 6;
+    expect(near(star({ x: 450, y: 360 }), 450, 360)).toBe(true);
+    // Through him: no further than the middle of him. Short of him: on his front, never in the air.
+    expect(near(star({ x: 560, y: 360 }), 500, 360)).toBe(true);
+    expect(near(star({ x: 380, y: 360 }), 430, 360)).toBe(true);
+  });
 });

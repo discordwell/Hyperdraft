@@ -117,7 +117,7 @@ describe("SCP-106", () => {
       let f = foeFight(["scp_106"], ["surprise", "duck", "encore", "duck", "surprise"], { pile: ["surprise", "duck", "surprise", "duck", "surprise", "duck"] });
       let row: ReadonlyMap<number, number> = new Map();
       const hand = (x: FoeFight): number[] => { const o = observe(x.game, x.s); return o.screen.view === "encounter" ? o.screen.hand.map((h) => h.uid as unknown as number) : []; };
-      row = slotsOf(row, hand(f), null);
+      row = slotsOf(row, hand(f));
       for (const i of order) {
         const card = f.hand[i] as CardUid;
         const [at, next] = behind(f);
@@ -129,7 +129,7 @@ describe("SCP-106", () => {
         if (!r.ok) throw new Error(r.rejected.reason);
         f = { ...f, s: r.state };
         drawn += hand(f).filter((c) => !row.has(c)).length;
-        row = slotsOf(row, hand(f), card as unknown as number);
+        row = slotsOf(row, hand(f));
         if (card !== at && next !== card) { expect(behind(f)[0]).toBe(next); moved++; }
       }
     }

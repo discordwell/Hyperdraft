@@ -28,7 +28,7 @@ const people: readonly EnemyDef[] = [
 export const freeClinic: Fight = {
   kase: {
     id: CASE, name: "The League's Free Clinic", act: 3, tier: "normal", street: false,
-    mech: says(`She takes ${MOST} pints of you, no more: ${PINT} health puts 1 on a step, then ${PINT + MORE}, then ${PINT + 2 * MORE}.`, `${MOST} pints, 1 symbol each`, { health: { price: PINT, rises: MORE, most: MOST } }),
+    mech: says(`She takes ${MOST} pints of you, no more: ${PINT} health puts 1 on a step, then ${PINT + MORE}, then ${PINT + 2 * MORE}.`, `${MOST} pints, 1 symbol each`, { pic: "heart", n: `−${PINT}` }, { health: { price: PINT, rises: MORE, most: MOST } }),
     place: { plate: "bg/case/the_leagues_free_clinic", mirror: false, ways: [] },
     opening: null,
     people: [{ who: MARROW, at: { x: 0.45, lift: 0.04 } }],

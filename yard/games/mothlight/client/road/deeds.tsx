@@ -14,7 +14,7 @@ import type { Shape } from "../engine.tsx";
 import { HERO, faceOf } from "../table.tsx";
 import { HOOK, bump, lastRelic, pickedAt } from "../taken.ts";
 import { middle } from "../turning.ts";
-import { GLYPH } from "./dark.tsx";
+import { GLYPH } from "../token.tsx";
 import type { Deed, PartKind } from "./deed.ts";
 import { LIGHT_MS } from "./deed.ts";
 import { HIGH, OUT_W, RelicPicture, livesIn, paintedNow, pictureOf } from "./place.tsx";
@@ -56,7 +56,7 @@ class Scene {
   readonly lamp: Spot;
   readonly spots: Spots;
   readonly pace: number;
-  /** The picture without the light this answer takes, where it is painted. */
+  /** The picture without what this answer takes from it, where it is painted. */
   private readonly without: HTMLCanvasElement | null;
   private readonly layer: HTMLElement;
   private readonly page: HTMLElement;
@@ -190,16 +190,19 @@ class Scene {
   private comes(el: HTMLElement, from: number, ms: number): void {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: from * this.pace, duration: ms * this.pace, fill: "backwards", easing: "ease-out" });
   }
-  /** The picture's own light is gone from it. */
-  goesOut(from: number): void {
+  /** The picture's own light, or what else was taken from it, is gone. */
+  goesOut(from: number, ms = 260): boolean {
     const picture = this.page.querySelector(".road-picture"), el = this.without;
-    if (picture === null || el === null) return;
+    if (picture === null || el === null) return false;
     const r = this.box(picture), at = this.on({ x: 0, y: 0 });
     el.className = "road-out";
     Object.assign(el.style, { left: `${at.x - r.x}px`, top: `${at.y - r.y}px`, width: `${OUT_W * this.k}px`, height: `${HIGH * this.k}px` });
     // Over the painting and what moves in it, and under whatever else stands there.
     (picture.querySelector(".road-living") ?? picture.firstElementChild)?.after(el);
-    this.comes(el, from, 260);
+    const { within } = this.spots;
+    if (within !== undefined) el.style.maskImage = `radial-gradient(circle ${within.r * this.k}px at ${within.x * this.k}px ${within.y * this.k}px, #000 82%, transparent)`;
+    this.comes(el, from, ms);
+    return true;
   }
 }
 
@@ -210,10 +213,13 @@ const HEALTH = `[data-value-of="${valueField.hp(HERO)}"]`;
 
 function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
   const { s, pip, lamp, spots } = z, gives = z.on(spots.gives), from = z.on(spots.from), taken = pickedAt();
+  /** When a light given that gets there at `t` has left Pip's lantern: it flies to who is given it, or gutters out. */
+  const gone = (t: number): number => t - (spots.takes?.[deed.answer] === undefined ? 40 : 320);
   const over = (at: Spot, up: number): Spot => ({ x: at.x, y: at.y - up * s });
   deed.parts.forEach((part, i) => {
     const t = part.at;
-    if (part.kind === "most" || part.kind === "light" || part.kind === "relic") z.then(t, () => landed(part.kind));
+    // A light given is gone from the lantern on the string as it leaves Pip's hand.
+    if (part.kind === "most" || part.kind === "light" || part.kind === "relic") z.then(part.kind === "light" && part.n < 0 ? gone(t) : t, () => landed(part.kind));
     switch (part.kind) {
       case "health": {
         z.answers(z.find(HEALTH), t);
@@ -298,13 +304,13 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
             z.sinks(p, t + 20, 0, 160);
             z.bloom(z.on(to), 300 * s, t, 460);
           }
-          const gone = to === undefined ? t - 40 : t - 320;
+          const goes = gone(t);
           for (let j = 0; j < 3; j++) {
             const puff = z.piece("deed-smoke", lamp, (22 + j * 12) * s);
-            z.play(puff.outer, [{ opacity: 0, translate: "0 0" }, { opacity: 0.9, offset: 0.2 }, { opacity: 0, translate: `${(j - 1) * 14 * s}px ${-(70 + j * 26) * s}px` }], gone + j * 60, 480, "ease-out");
-            z.play(puff.inner, [{ scale: 0.4 }, { scale: 1.6 }], gone + j * 60, 480);
+            z.play(puff.outer, [{ opacity: 0, translate: "0 0" }, { opacity: 0.9, offset: 0.2 }, { opacity: 0, translate: `${(j - 1) * 14 * s}px ${-(70 + j * 26) * s}px` }], goes + j * 60, 480, "ease-out");
+            z.play(puff.inner, [{ scale: 0.4 }, { scale: 1.6 }], goes + j * 60, 480);
           }
-          z.stays("dark", lamp, 560 * z.k, gone, 240);
+          z.stays("dark", lamp, 560 * z.k, goes, 240);
           z.answers(z.find(LANTERN), t);
         }
         break;
@@ -388,6 +394,16 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
       }
     }
   });
+  leaves(z, deed);
+}
+
+/** What else was taken from the picture is gone from it as what is got sets out; and a thing that is seen on its way flies to Pip. */
+function leaves(z: Scene, { parts }: Deed): void {
+  const got = parts.find(p => !p.gives), { off } = z.spots, a = z.on(z.spots.from);
+  if (got === undefined || parts.some(p => p.kind === "ahead" || (p.kind === "light" && p.n > 0)) || !z.goesOut(got.at - 440, off === undefined ? undefined : 50) || off === undefined) return;
+  const p = z.piece(off, a, 150 * z.k, 68 * z.k), x = z.pip.x - a.x, y = z.pip.y - a.y;
+  z.play(p.outer, [{ opacity: 0, translate: "0 0" }, { opacity: 1, translate: "0 0", offset: 0.02, easing: "cubic-bezier(0.4, 0, 0.6, 1)" }, { opacity: 1, translate: `${x * 0.5}px ${y * 0.5 - 90 * z.k}px`, offset: 0.55, easing: "cubic-bezier(0.4, 0, 0.7, 1)" }, { opacity: 1, translate: `${x}px ${y}px`, offset: 0.92 }, { opacity: 0, translate: `${x}px ${y}px` }], got.at - 440, 640);
+  z.play(p.inner, [{ rotate: "24deg", scale: 1 }, { rotate: "-28deg", scale: 1.15, offset: 0.4 }, { rotate: "16deg", scale: 0.8, offset: 0.75 }, { rotate: "-8deg", scale: 0.5 }], got.at - 440, 640, "ease-in-out");
 }
 
 /** A card or a find on its way: toward you first, then off and small as it gets there. `seen`: it stands there already. */

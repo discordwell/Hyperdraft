@@ -122,10 +122,10 @@ describe("Same Again Porridge", () => {
   it("the four starters do twice as much and are no louder, and Duck leaves a quarter", () => {
     const { dealt } = runOf(deal);
     expect(words(dealt, "surprise")).toBe("Frighten a thing 10. Loud 1.");
-    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 12 bars, +6 for each caged thing with no panic. Quiet.");
+    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 12 bars, +6 for each caged thing with no extra push. Quiet.");
     expect(words(dealt, "hello", 1)).toBe("Frighten every loose thing 4, +2 for each loose thing. Loud 2.");
     expect(words(dealt, "duck")).toContain("¼ of what it was");
-    expect(rulesOf(dealt, dealt.rules.mechanics.defining).find((r) => r.id === "cage.panic")!.text).toContain("Duck leaves each thing ¼ of its panic");
+    expect(rulesOf(dealt, dealt.rules.mechanics.defining).find((r) => r.id === "cage.panic")!.text).toContain("Duck leaves each thing ¼ of its extra push");
   });
 
   it("a found card says it is gone for good, is gone once played, and the next starter is made better", () => {

@@ -3,6 +3,7 @@
 // needs it, or ahead of need by the page's errands (fetch-ahead.ts).
 
 import { useEffect, useSyncExternalStore } from "react";
+import { again } from "../assets/retry.ts";
 
 export type Later<M> = {
   /** Asks for it, once. A part that could not be had is asked for again by the next who needs it. */
@@ -19,7 +20,7 @@ export function later<M>(fetch: () => Promise<M>): Later<M> {
   const ears = new Set<() => void>();
   return {
     load: () =>
-      (coming ??= fetch().then(
+      (coming ??= again(fetch).then(
         (m) => {
           here = m;
           for (const fn of ears) fn();

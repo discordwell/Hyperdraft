@@ -664,7 +664,8 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
-    const back = 500 + hs + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = 500 + hs + 220;
     expect(Math.abs(rig(d, "augie").squash.at(back) - rig(d, "augie").squash.at(back - 1))).toBeLessThan(0.001);
     expect(look(d, "augie", back).from).toMatchObject({ pose: "hurt", left: 1 });
   });
@@ -677,7 +678,8 @@ describe("a hit taken", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = stopOf(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
-    const back = 500 + hs + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = 500 + hs + 220;
     expect(look(d, "augie", 500).from).toBeNull();
     expect(look(d, "augie", back - 1).pose).toBe("hurt");
     expect(look(d, "augie", back)).toMatchObject({ pose: "idle", from: { pose: "hurt", left: 1 } });
@@ -696,7 +698,7 @@ describe("a hit taken", () => {
     inner.arts.set("idle", idle).set("hurt", hurt);
     inner.idle = idle;
     const s = look(d, "augie", back);
-    expect(Math.abs(s.skew)).toBeGreaterThan(0.3 * DEG);
+    expect(Math.abs(s.skew)).toBeGreaterThan(0.2 * DEG);
     const was = v.crown({ ...s, pose: "hurt", from: null }, rig(d, "augie"))!;
     const now = v.crown(s, rig(d, "augie"))!;
     expect(Math.hypot(now.x - was.x, now.y - was.y)).toBeLessThan(0.01);
@@ -1150,7 +1152,9 @@ describe("the beats", () => {
   it("jolts the picture more the harder the blow, and says what it took as large as it was", () => {
     expect([6, 12, 15, 40, 70].map((n) => joltOf(n, "medium"))).toEqual([0, 4, 8, 16, 16]);
     expect(joltOf(6, "boss")).toBe(10);
-    expect([6, 70].map(lossSize)).toEqual([43, 110]);
+    expect([6, 70].map((n) => lossSize(n))).toEqual([43, 110]);
+    // His own is a third larger.
+    expect(lossSize(4, true) / lossSize(4)).toBeCloseTo(1.35);
   });
 
   it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {

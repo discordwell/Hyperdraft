@@ -1,0 +1,253 @@
+import * as THREE from "three";
+import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
+import { NOTHING } from "../../../../packages/shell/src/cinema/sight.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
+import { actNamed } from "./acts.ts";
+import { makeCast } from "./cast.ts";
+import { Piece, gloss, ink, navy, plum, steel, white } from "./kit.ts";
+import { MOTIONS, READY } from "./motions.ts";
+import { HIGH, WIDE } from "./paint.ts";
+import { ROOM, type Room } from "./places.ts";
+import { buildProp, type PropName } from "./props.ts";
+import { buildScenery, isScenery, type SceneryName } from "./scenery.ts";
+import type { Put, Shot } from "./shots.ts";
+import type { At, Shade, Staged, Turn } from "./staged.ts";
+
+// What a card's picture is taken of (stills.ts takes it): him, the hall moth, the cage and whatever stands about, lit, and
+// the eye. A shot is stood in one of two ways: `act`, his own act for the card, cut close on both from straight before
+// them; or `staged`, from a place of its own, with a vanishing point.
+
+export type Set = {
+  readonly scene: THREE.Scene;
+  readonly him: ReturnType<typeof makeCast>;
+  /** The thing he does it to, stood once in `crowd` for each that is in the picture; its eyelids, and its mouth as it cries out. */
+  readonly thing: ReturnType<typeof makeCast>;
+  readonly lids: THREE.Object3D;
+  readonly gasp: THREE.Object3D;
+  /** The hair on the back of his head, which no fight sees and so he is built without. */
+  readonly mane: THREE.Object3D;
+  readonly crowd: THREE.Group;
+  readonly cage: THREE.Group;
+  /** The eye straight before them, and the one that stands where the shot has it. */
+  readonly flat: THREE.OrthographicCamera;
+  readonly eye: THREE.PerspectiveCamera;
+  readonly lamps: Lamps;
+  /** What stands about, built once each. */
+  readonly built: Map<string, THREE.Object3D>;
+  readonly material: THREE.Material;
+};
+type Lamps = { readonly sky: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly key: THREE.DirectionalLight; readonly spark: THREE.PointLight; /** As every picture has them. */ readonly own: { readonly sky: number; readonly rim: number; readonly key: number; readonly from: THREE.Vector3 } };
+
+/** The cage as a figure one unit tall: its front bars apart from its back ones, so that what is in it stands between. */
+function makeCage(material: THREE.Material): THREE.Group {
+  const cage = new Piece();
+  const wide = 92, high = 100, deep = 26;
+  for (const z of [-deep, deep]) {
+    for (let k = 0; k < 5; k++) cage.shape(steel, new THREE.CylinderGeometry(3.4, 3.4, high, 14), (k / 4 - .5) * (wide - 6), 0, z);
+    for (const side of [-1, 1]) cage.box(navy, 0, side * (high / 2 - 4), z, wide + 6, 9, 9);
+  }
+  for (const side of [-1, 1]) for (const up of [-1, 1]) cage.box(navy, side * (wide / 2), up * (high / 2 - 4), 0, 9, 9, deep * 2);
+  cage.finish(material);
+  cage.scale.setScalar(.01);
+  const root = new THREE.Group();
+  root.add(cage);
+  return root;
+}
+
+export const castHim = (): Set["him"] => makeCast("hero", true);
+export const castThing = (): Set["thing"] => makeCast("enemy/hall_moth");
+
+export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
+  const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss(), cage = makeCage(material);
+  light(scene, { rim: 0xbdfff6, key: 0xfff0e4 });
+  const sky = scene.children.find((one) => one instanceof THREE.HemisphereLight)!, [rim, key] = scene.children.filter((one) => one instanceof THREE.DirectionalLight) as [THREE.DirectionalLight, THREE.DirectionalLight];
+  // Always there, so that no shader is made anew for a picture that lights it.
+  const spark = new THREE.PointLight(0xffffff, 0, 0, 1.6);
+  // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
+  const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
+  for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
+  gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);
+  gasp.ball(0xb64c80, 0, -5, 23.4, 3.8, 3, 1.4);
+  for (const one of [lids, gasp]) { one.finish(material); body.add(one); }
+  // On his own head (hero.ts), row over row, the way his ruff goes.
+  const mane = new Piece();
+  for (let row = 0; row < 4; row++) for (let k = -4 + (row % 2) / 2; k <= 4; k++) {
+    const a = k * .33, up = 17 - row * 9.5, out = Math.sqrt(1 - (up / 25) ** 2);
+    mane.tuft((k * 2 + row) % 3 === 0 ? 0x934387 : plum, Math.sin(a) * 28 * out, up, -Math.cos(a) * 20 * out - 1, 6, 17, Math.PI - a * .35);
+  }
+  mane.finish(material);
+  him.root.getObjectByName("head")!.add(mane);
+  // Never drawn: there when the shaders are made, so that the first shape in one colour (`shadeOf`) waits for none.
+  const plain = new THREE.Mesh(new THREE.BufferGeometry(), shadeOf([0, 0xffffff]));
+  plain.visible = false;
+  scene.add(him.root, crowd, cage, spark, plain);
+  return {
+    scene, him, thing, lids, gasp, mane, crowd, cage, material, built: new Map(),
+    flat: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), eye: new THREE.PerspectiveCamera(40, WIDE / HIGH, .02, 60),
+    lamps: { sky, rim, key, spark, own: { sky: sky.intensity, rim: rim.intensity, key: key.intensity, from: key.position.clone() } },
+  };
+}
+
+/** Stands a shot. Which way he faces in it, and the eye it is taken with. */
+export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -1; readonly eye: THREE.Camera } {
+  const { lamps, him } = set, lamp = shot.staged?.lamp ?? {}, [at, bright, color] = lamp.spark ?? [[0, 0, 0], 0, 0xffffff];
+  lamps.sky.intensity = lamps.own.sky * (lamp.sky ?? 1);
+  lamps.rim.intensity = lamps.own.rim * (lamp.rim ?? 1);
+  lamps.key.intensity = lamps.own.key * (lamp.key ?? 1);
+  if (lamp.from === undefined) lamps.key.position.copy(lamps.own.from);
+  else lamps.key.position.set(...lamp.from);
+  lamps.spark.position.set(...at);
+  lamps.spark.intensity = bright;
+  lamps.spark.color.set(color);
+  him.root.position.set(0, 0, 0);
+  him.root.scale.setScalar(1);
+  him.root.rotation.set(0, 0, 0);
+  him.root.visible = true;
+  worn(him.root, null);
+  set.mane.visible = false;
+  him.sees?.(NOTHING);
+  set.crowd.clear();
+  set.cage.visible = false;
+  return shot.staged === null ? act(set, card, shot) : staged(set, shot.staged);
+}
+
+// ---- his own act --------------------------------------------------------------------------------------------------------------
+
+/** Where the thing stands for his act, in his heights from his place, and a room with nothing else in his way. */
+const AIM = { across: .8, up: 0, tall: .6 };
+const CLEAR: Room = { ...ROOM, cage: [-3, -2] };
+
+/** Stands him and what is with him as the picture wants them; which way he faces in it. */
+function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
+  const { him, thing, cage, flat: camera, crowd } = set;
+  const name = `beast_${card}`, row = actNamed(name)!, stand = row.stand ?? MOTIONS[row.motion].stand;
+  const face = stand === "behind" || stand === "end" || stand === "door" || (row.motion === "selfie" && stand !== "cage") ? -1 : 1;
+  const room = stand === "cage" || stand === "door" ? ROOM : CLEAR;
+  // From the start in small steps: what he throws leaves his hand on its way.
+  const act = (at: number): Act => ({ name, began: 0, at, to: AIM, blows: { landed: 0, of: 0, next: 0 } });
+  him.animate(0, 0, 0, null, null, room);
+  for (let at = 0; at < shot.at; at += .02) him.animate(at, 0, 0, act(at), null, room);
+  him.animate(1, 0, 0, act(shot.at), null, room);
+  // What flies is drawn on the picture by hand (paint.ts), where it hides nobody's face.
+  for (const one of him.root.children) if (one instanceof THREE.Mesh) one.visible = false;
+  him.root.rotation.y = -face * shot.turn;
+  him.root.updateMatrixWorld(true);
+  const head = him.root.getObjectByName("head")!.getWorldPosition(new THREE.Vector3());
+  const high = shot.view, wide = (high * WIDE) / HIGH, side = (across: number): number => (face > 0 ? across : 1 - across);
+  const left = head.x - side(shot.face[0]) * wide, top = head.y + shot.face[1] * high;
+  Object.assign(camera, { left: 0, right: wide, top: 0, bottom: -high });
+  camera.position.set(left, top, 12);
+  camera.updateProjectionMatrix();
+  const put = (it: THREE.Object3D, [across, down, tall]: Put, z: number): void => {
+    it.position.set(left + side(across) * wide, top - down * high, z);
+    it.scale.setScalar(tall * high);
+  };
+  cage.visible = shot.cage !== null;
+  if (shot.cage !== null) put(cage, shot.cage, head.z - .1);
+  const scared = shot.kind === "scare", asleep = shot.kind === "calm";
+  thing.animate(scared ? .12 : 1.2, scared ? 1 : 0, 0);
+  set.lids.visible = asleep;
+  set.gasp.visible = !asleep && shot.kind !== "block";
+  shot.things.forEach((at, k) => {
+    const one = thing.root.clone();
+    put(one, at, shot.cage !== null ? head.z - .1 - .02 * k : head.z + (shot.before ? .9 : -.9 - .1 * k));
+    one.rotation.z = face * (scared ? .3 - .22 * k : asleep ? -.35 : k * .1);
+    crowd.add(one);
+  });
+  return { face, eye: camera };
+}
+
+// ---- from a place of its own -------------------------------------------------------------------------------------------------
+
+/** A build's units to a height of his. */
+const UNIT = 1 / 115;
+
+/** What each mesh was built in, of those that have worn a shade. */
+const OWN = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>();
+/** Every mesh of it in `shade`'s two colours, or in what it was built in again. */
+function worn(root: THREE.Object3D, shade: Shade | null): void {
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    if (shade === null) node.material = OWN.get(node) ?? node.material;
+    else {
+      if (!OWN.has(node)) OWN.set(node, node.material);
+      node.material = shadeOf(shade);
+    }
+  });
+}
+
+const SHADES = new Map<string, THREE.Material>();
+/** A shape in one colour, a little of its own left in it, its eyes and its teeth (all it has that is nearly white) in another. */
+function shadeOf([dark, lit]: Shade): THREE.Material {
+  const name = `${dark}/${lit}`, made = SHADES.get(name) ?? new THREE.MeshBasicMaterial({ vertexColors: true });
+  if (SHADES.has(name)) return made;
+  SHADES.set(name, made);
+  made.userData = { shade: [dark, lit] };
+  const colors = { shadeDark: { value: new THREE.Color(dark) }, shadeLit: { value: new THREE.Color(lit) } };
+  made.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, colors);
+    shader.fragmentShader = `uniform vec3 shadeDark, shadeLit;\n${shader.fragmentShader}`
+      .replace("#include <color_fragment>", "diffuseColor.rgb = mix(shadeDark + .07 * vColor.rgb, shadeLit, smoothstep(.45, .52, min(vColor.r, min(vColor.g, vColor.b))));");
+  };
+  // One program for all of them; the colours are each one's own.
+  made.customProgramCacheKey = () => "beast-shade";
+  return made;
+}
+
+function thingOf(set: Set, name: PropName | SceneryName): THREE.Object3D {
+  const had = set.built.get(name);
+  if (had !== undefined) return had.clone();
+  const made = isScenery(name) ? buildScenery(name) : buildProp(name);
+  made.traverse((node) => { if (node instanceof Piece) node.finish(set.material); });
+  set.built.set(name, made);
+  return made.clone();
+}
+
+function turned(it: THREE.Object3D, [about, over = 0, aside = 0]: Turn = [0]): void {
+  it.rotation.set(over, about, aside, "ZYX");
+}
+
+function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
+  const { him, thing, crowd, eye } = set, body = shot.him;
+  him.root.visible = body !== undefined;
+  set.mane.visible = true;
+  if (body !== undefined) {
+    const looks = body.looks ?? 0;
+    him.sees?.({ ...NOTHING, lens: 1 - Math.max(0, looks), away: Math.max(0, -looks) * .42 });
+    him.animate(1, 0, 0);
+    him.poses!({ ...READY, yaw: 0, ...body.stance }, body.holds, body.palms);
+    // His figure hangs about the middle of all he takes up, his arms too; a shot counts from where his feet are.
+    him.root.updateWorldMatrix(true, true);
+    const off = him.root.getObjectByName("head")!.parent!.parent!.getWorldPosition(new THREE.Vector3()).setY(0);
+    him.root.scale.setScalar(body.size ?? 1);
+    turned(him.root, body.turn);
+    him.root.position.set(...(body.at ?? [0, 0, 0])).sub(off.multiply(him.root.scale).applyEuler(him.root.rotation));
+    if (body.shade !== undefined) worn(him.root, body.shade);
+  }
+  for (const moth of shot.moths ?? []) {
+    thing.animate(moth.beat ?? .5, 0, moth.thrown ?? 0);
+    set.lids.visible = moth.sleeps === true;
+    set.gasp.visible = moth.gasps === true;
+    const one = thing.root.clone();
+    stood(one, moth.at, moth.tall, moth.turn, moth.shade);
+    crowd.add(one);
+  }
+  for (const { name, at, size = 1, turn, shade } of shot.things ?? []) {
+    const one = new THREE.Group().add(thingOf(set, name));
+    stood(one, at, size * UNIT, turn, shade);
+    crowd.add(one);
+  }
+  eye.fov = shot.eye.sees;
+  eye.position.set(...shot.eye.from);
+  eye.up.set(0, 1, 0);
+  eye.lookAt(...shot.eye.to);
+  eye.rotateZ(shot.eye.tips ?? 0);
+  eye.updateProjectionMatrix();
+  return { face: 1, eye };
+}
+function stood(one: THREE.Object3D, at: At, size: number, turn: Turn | undefined, shade: Shade | undefined): void {
+  one.position.set(...at);
+  one.scale.setScalar(size);
+  turned(one, turn);
+  if (shade !== undefined) worn(one, shade);
+}
