@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Apart, Crawl, Curl, Hangs, Looks, Rolls } from "./joints.ts";
-import { apartIn, bearsIn, crawlIn, crouchIn, curlsIn, hangsIn, hingeIn, joined, looksIn, piecesIn, rollsIn, sitsIn, tipsIn } from "./joints.ts";
+import { akimboIn, apartIn, bearsIn, crawlIn, crouchIn, curlsIn, hangsIn, hingeIn, joined, looksIn, piecesIn, rollsIn, sitsIn, tipsIn } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -36,6 +36,8 @@ export type Figure = {
   readonly crawl: Crawl | null;
   /** What of it is on a hinge (hinge.ts). */
   readonly hinge: ReturnType<typeof hingeIn>;
+  /** His other fist is on his hip (joints.ts `akimboIn`). */
+  readonly akimbo: boolean;
   /** The joint of the thing he bears in his other hand (joints.ts `bearsIn`), and the pieces it is made of. */
   readonly bears: string | null;
   readonly loose: ReturnType<typeof piecesIn>;
@@ -152,5 +154,5 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
   const own = meshes.filter((m) => !isWeapon(m) && !isHung(m)), all = own.flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
   const points = [...all, ...furthest(own)].filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
   const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
-  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), tips: tipsIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene), sits: sitsIn(scene), rolls: bears === null ? null : rollsIn(scene), looks: looksIn(scene), curls: curlsIn(scene) };
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), tips: tipsIn(scene), akimbo: akimboIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene), sits: sitsIn(scene), rolls: bears === null ? null : rollsIn(scene), looks: looksIn(scene), curls: curlsIn(scene) };
 }

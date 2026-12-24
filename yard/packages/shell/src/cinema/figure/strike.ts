@@ -195,6 +195,7 @@ type Of = {
   readonly jaws: Jaws | null;
   /** What he bears (read.ts `Figure`), and its pieces, each on its pin. */
   readonly bears: string | null;
+  readonly akimbo: boolean;
   readonly loose: readonly Jaws[];
   /** How he takes a blow. */
   readonly hurt: HurtBy;
@@ -356,7 +357,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   /** How he stands, in the words of a pose. */
   const rests: Pose = {
     hips: { ahead: 0, down: 0, faces: 90 - Math.abs(deg(is.front)) }, trunk: { bent: 0, turned: 0 }, head: { faces: 90 - Math.abs(deg(is.front)) - is.looks, down: 0 },
-    front: standing(front), back: standing(back), hand: handOf(striking), holds: weapon === null ? 0 : angleOf(weapon.end), other: handOf(idle),
+    front: standing(front), back: standing(back), hand: handOf(striking), holds: weapon === null ? 0 : angleOf(weapon.end), other: is.akimbo ? { ...handOf(idle), hip: 1 } : handOf(idle),
   };
   /** The same place, its angles counted the way round that is nearest to where another has them. */
   const nearTo = (pose: Pose, to: Pose): Pose => ({ ...pose, hand: { ...pose.hand, at: nearest(pose.hand.at, to.hand.at) }, holds: nearest(pose.holds, to.holds), other: { ...pose.other, at: nearest(pose.other.at, to.other.at) } });
@@ -406,6 +407,16 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     move(arm.bone, from.addScaledVector(goes, more), root);
   }
 
+  /** Where on his hip his other hand rests, wherever that is now. */
+  const onHip = ((): (() => THREE.Vector3) | null => {
+    const hips = is.akimbo ? boneOf("hips") : null, at = gripOf(idle)?.at;
+    if (hips === null || at === undefined) return null;
+    const rest = standsOf(hips, root), off = at.clone().sub(rest.at).applyQuaternion(rest.turn.clone().invert());
+    return () => {
+      const now = standsOf(hips, root);
+      return off.clone().applyQuaternion(now.turn).add(now.at);
+    };
+  })();
   // What he bears in his other hand: where it stands at rest, the box it fills, and where his hand has hold of it.
   const borne = ((): { readonly bone: THREE.Object3D; readonly limb: Limb; readonly rest: Stands; readonly middle: THREE.Vector3; readonly corners: readonly THREE.Vector3[] } | null => {
     const bone = is.bears === null ? null : boneOf(is.bears);
@@ -531,6 +542,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
         to.lerp(at.at.add(hitch).addScaledVector(way(0), 0.02 * tall).add(new THREE.Vector3(0, -0.1, 0.07).multiplyScalar(tall)), on);
       }
       if (posed && free === 1) to.add(outOfPlane.get(idle)!.clone().applyQuaternion(leant()));
+      if (onHip !== null) to.lerp(onHip(), p.other.hip ?? 0);
       reaches(idle, to, free === 0 ? angleOf(to.clone().sub(shoulderOf(idle))) : p.other.at);
       // Round it, his fist is turned as it is.
       if (posed && free === 0 && thing === null && idle.as === "bends" && theirs !== null) fistGoes(idle.limb);
