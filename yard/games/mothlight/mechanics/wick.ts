@@ -16,7 +16,7 @@ import { cardWords, lineWords } from "./words.ts";
 import { MONEY } from "../content/economy.ts";
 import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
-import { FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
+import { CARRIED, FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
 import { canAimAt } from "./foes.ts";
 import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
@@ -159,8 +159,6 @@ export type Fight = {
   caught: number;
   /** Flame of fallen foes that waits for the end of the card being played (`takeLight`). */
   taken?: number;
-  /** Stolen Light: the Flame of the foe that fell last, which the next fight starts with. */
-  theirs?: number;
   /** A dark lantern costs something in this fight (`darkCosts`). */
   dreads: boolean;
   free: number;
@@ -657,7 +655,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
       // What the lantern keeps that no fight changes stays (a stranger's run lost its `money`, 2026-12-23); what the last fight's end gave does not.
       const { gave: _gave, healed: _healed, ...stays } = run;
-      return { ...stays, lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, s.theirs) };
+      return { ...stays, lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, lightIsTaken(es.game) ? CARRIED : 0) };
     },
     carried(game, run, fight) {
       const lit = fight?.s?.lit ?? run.lit;
@@ -761,8 +759,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   foeFell(es, s, foe) {
     s.play.owed = owed(es);
     if (lightIsTaken(es.game) && foe.hp <= 0) {
-      s.theirs = foe.statuses.grit;
-      s.taken = (s.taken ?? 0) + s.theirs;
+      s.taken = (s.taken ?? 0) + foe.statuses.grit;
       if (es.enc.piles.resolving === null) takeLight(es, s);
     }
     const [times] = rules(es, "gaff");

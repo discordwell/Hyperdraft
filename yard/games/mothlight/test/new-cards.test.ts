@@ -245,3 +245,13 @@ it("a guard takes the first card you aim, so that card can be aimed at nobody el
   expect(lost(hit).filter((n) => n > 0)).toHaveLength(1);
   expect(aims(hit, 2)).toHaveLength(enc(s).enemies.length);
 });
+
+// "This leads to optimal play being unfun" (the owner, 2026-12-24): whoever can win does not stay for what the run keeps.
+it("heals, pays and keeps nothing for the run in the middle of a fight, but only as it is won", () => {
+  const { cards, relics } = game.content;
+  const inFight = [
+    ...Object.values(cards).map((c) => [c.name, c] as const),
+    ...Object.values(relics).map((r) => [r.name, r.passives.triggers.filter((t) => t.on !== "caseClosed")] as const),
+  ];
+  expect(inFight.filter(([, data]) => /"op":"(heal|reward)"/.test(JSON.stringify(data))).map(([name]) => name)).toEqual([]);
+});
