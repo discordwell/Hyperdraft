@@ -32,7 +32,7 @@ export default defineGame<MagicBoard>({
   wiki: true,
   signs: withSigns,
   uses,
-  line: 'Twenty life each, and eight decks that have won tournaments.',
+  line: 'Play a land each turn, and use them to pay for creatures and spells. Bring them from 20 life to 0 to win.',
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
     '--t-ground': '#33243d', '--t-ink': '#f3e8cc', '--t-ink-2': '#cdbfa8', '--t-panel': '#f3e8cc', '--t-panel-ink': '#21172a', '--t-line': '#6b5670', '--t-accent': '#dcb25c', '--t-accent-ink': '#21172a',
@@ -63,7 +63,7 @@ export default defineGame<MagicBoard>({
   },
   Picture: Door,
   intro: [
-    { title: 'Play one land each turn', text: 'Each land gives you 1 mana every turn. Drag a card onto the table and your lands pay for it by themselves. A land that has paid closes its blossom until your next turn.', picture: <LandScene /> },
-    { title: 'Attack and block', text: 'Drag your creatures to the middle to attack, or onto an attacker to block it. Before you agree, the threads of every creature that would die come loose. Each of you has 20 life.', picture: <FightScene /> },
+    { title: 'Play one land each turn', text: 'Each land gives you 1 mana every turn, and with mana you pay for creatures and spells. Drag a card onto the table and your lands pay for it by themselves.', picture: <LandScene /> },
+    { title: 'Attack and block', text: 'Drag your creatures to the middle to attack, or onto an attacker to block it. You see which creatures would die before you agree. Bring them from 20 life to 0 to win.', picture: <FightScene /> },
   ],
 });
