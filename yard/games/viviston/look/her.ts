@@ -100,6 +100,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const bare = Array.from({ length: F.w }, (_, X) => { const over = back(X / F.w)[1]; for (let Y = 0; Y < F.h; Y++) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return /* over an open bay it goes on from wall to wall */ F.bays !== undefined && X > F.back[0]![0] && X < F.back.at(-1)![0] && Y > over + 12 ? over : Y; return null; });
   /** Her outline from her back to her belly, her openings with it. */
   const low = bare.map((top, X) => { if (top === null) return null; for (let Y = F.h - 1; Y > top; Y--) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return top; }), outline = new Path2D(); { const on = bare.flatMap((top, X) => (top === null ? [] : [X])); for (const X of on) outline.lineTo(X, bare[X]! + 1); for (const X of on.reverse()) outline.lineTo(X, low[X]! - 1); outline.closePath(); }
+  /** Astern of her bays: the longest stretch in each column that is no part of her, between her flukes and what they grow from. */
+  const through = bare.map((top, X): readonly [number, number] | null => { const low_ = low[X]; if (top === null || low_ == null || F.bays === undefined || X >= F.back[0]![0]) return null; let best: readonly [number, number] | null = null, from = -1; for (let Y = top; Y <= low_; Y++) { const on = dots[(Y * F.w + X) * 4 + 3]! > 128; if (!on && from < 0) from = Y; if (on && from >= 0) { if (Y - from > (best === null ? 2 : best[1] - best[0])) best = [from, Y]; from = -1; } } return best; });
   /** The same with her doors as they are now: shut they stand over her hide, and arms come up from behind them. */
   const lies = F.doors?.flat.map((q) => q.at[0] + q.cut[2] / 2) ?? [], armoured = bare.map((top, X) => { const l = F.armour; if (top === null || l === undefined || X < l[0]![0] || X > l.at(-1)![0]) return top; return Math.min(top, along(l, X)); });
   const lidAt = (X: number, shut = doorsNow().shut): number => clamp(shut[lies.reduce((a, x, i) => (Math.abs(x - X) < Math.abs(lies[a]! - X) ? i : a), 0)] ?? 0);
@@ -113,6 +115,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   herBack.posts = (part) => (seen() && open ? (F.bays?.roots.above ?? []).map((q) => ox + (q.x + part * SHARE) * k + shift().x) : []);
   herBack.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
   herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
+
+  herBack.gap = (x) => { if (!seen()) return null; const o = shift(), q = through[Math.round((x - ox - o.x) / k)]; return q == null ? null : [oy + q[0] * k + o.y, oy + q[1] * k + o.y]; };
 
   /** Rack 0 is by the stern, on the floor. */
   const berth = (rack: number): Place => { const { x, floor, up, across, w: W, h: H } = F.hold, c = Math.min(across - 1, Math.floor(rack / up)), l = x + c * W, t = floor - ((rack % up) + 1) * H; return { x: l + W / 2, y: t + H / 2, r: H * 0.6, half: [W / 2, H / 2] }; };
