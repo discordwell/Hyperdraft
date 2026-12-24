@@ -159,6 +159,9 @@ export function inOrder(first: CaseStepDef, ...rest: CaseStepDef[]): NonEmpty<Be
   return [together(first), ...rest.map((s) => together(s))];
 }
 
+/** A step in a beat of its own that on Hard opens as a turn starts: nothing that fills the one before it reaches it that turn. */
+export const nextTurn = (s: CaseStepDef): BeatDef => ({ ...together(s), nextTurn: "hard" });
+
 /** A pattern that does one action every turn. */
 export function always(id: string, name: string, effect: Effect, how?: HowDone): PatternDef {
   const a = action(id, name, effect, how);

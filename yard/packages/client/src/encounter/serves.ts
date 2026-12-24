@@ -17,7 +17,8 @@ type ShownBeats = readonly { readonly steps: readonly { readonly key: StepKey; r
 
 /** `shown`: the steps as presented, so a card sinks as the symbols that close its step land. */
 export function servesOf(enc: EncounterView, shown: ShownBeats, hand: readonly number[], faceOf: (uid: number) => CardView | HandCardView | null): Serves {
-  const open = openBeatIndex(shown) < shown.length ? openKeys(shown) : new Set<StepKey>();
+  const at = openBeatIndex(shown);
+  const open = at < shown.length && enc.beats[at]?.nextTurn !== true ? openKeys(shown) : new Set<StepKey>();
   const lit = new Set<CardSymbol>(stepsOf(enc.beats).filter((s) => open.has(s.key)).flatMap((s) => s.goals.flatMap((g) => (g.goal === "symbols" ? g.accepts : []))));
   if (lit.size > 0) lit.add("wild");
   const up = hand.filter((uid) => {

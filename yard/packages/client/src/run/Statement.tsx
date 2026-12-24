@@ -77,7 +77,7 @@ export function DayTile(props: { readonly l: AccountLine; readonly act: number; 
     <span {...tip} className="day-tile day-case typed-row" style={rowAt(props.at)} data-day-tile={l.day} data-cost={cost ?? undefined} role="img" aria-label={`${w.title}. ${w.line}`}>
       <span className="day-pic">{id !== null && <CasePicture content={store.game.content} caseId={id} act={props.act} />}</span>
       <span className="day-hp">
-        <Fact sym="heart" n={cost === null ? "" : cost === 0 ? "0" : `−${cost}`} tone={cost !== null && cost > 0 ? "hot" : "paper"} size={16} focusable={false} tip={w} />
+        <Fact sym={cost !== null && cost > 0 ? "loss" : "heart"} n={cost === null ? "" : cost === 0 ? "0" : `−${cost}`} tone={cost !== null && cost > 0 ? "hot" : "paper"} size={16} focusable={false} tip={w} />
         {l.healed > 0 && <Fact sym="heal" n={`+${l.healed}`} tone="spot" size={16} focusable={false} tip={w} />}
       </span>
     </span>

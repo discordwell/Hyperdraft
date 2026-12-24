@@ -597,6 +597,8 @@ export type BeatDef = {
   readonly panel?: string;
   /** Rule 183: done as the beat opens, before its line is chosen and said; the caseEffect slot (summon, flee, swapAction). Absent: nothing. */
   readonly onOpen?: Effect;
+  /** It opens as a turn starts, never in the middle of one: whatever fills the beat before it, nothing goes on this one that turn, nor waits for it. "hard": on Hard alone. */
+  readonly nextTurn?: true | "hard";
 };
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
@@ -806,6 +808,8 @@ export type CaseDef = {
   readonly waves: readonly WaveDef[];
   /** Waves only Hard has, after `waves` (run/difficulty.ts `onDifficulty`). */
   readonly hardWaves?: NonEmpty<WaveDef>;
+  /** Beats only Hard has, after the case's own; each asks what it prints. Absent: the same on every setting. */
+  readonly hardBeats?: NonEmpty<BeatDef>;
   readonly scene: SceneDef;
   /**
    * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is

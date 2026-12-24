@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useRef } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useFrameNow } from "../layout/phone.ts";
-import { spare } from "../layout/screens.ts";
+import { OVER_WINDOW, spare } from "../layout/screens.ts";
 import { signsOf } from "./Corner.tsx";
 
 /** Whether a drawer is open, or lies there a moment longer: under the one that comes over it, or on its way back. */
@@ -28,7 +28,7 @@ export function Sheet(props: { readonly title: string; readonly kind: string; re
   }, [open]);
   return (
     <>
-      {open && <div data-drawer-outside="true" aria-hidden="true" onPointerDown={() => store.openDrawer(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />}
+      {open && <div data-drawer-outside="true" aria-hidden="true" onPointerDown={() => store.openDrawer(null)} style={{ position: "absolute", inset: OVER_WINDOW, zIndex: "var(--z-dialog)" }} />}
       <div ref={ref} inert={!open} tabIndex={-1} role="dialog" aria-label={props.title} data-region={open ? `drawer-${props.kind}` : undefined} data-drawer={is} className={props.className} style={props.style}>
         {props.children}
       </div>

@@ -11,6 +11,7 @@ import { OTHER_WORDS } from "../../../../wiki/src/registry.ts";
 import { useSnap } from "../app/context.tsx";
 import { inputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
+import { OVER_WINDOW } from "../layout/screens.ts";
 import { Art } from "../ui/Art.tsx";
 import { Card } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
@@ -86,7 +87,7 @@ function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
   return (
     <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-dialog) + 3)" }}>
       {/* The page under it, dimmed: a press there closes the panel and presses nothing. */}
-      <div data-wiki-scrim="" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: 0, background: "var(--ground)", opacity: 0.55 }} />
+      <div data-wiki-scrim="" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: OVER_WINDOW, background: "var(--ground)", opacity: 0.55 }} />
       <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={WIKI_WORDS.title} className="ink" style={{ position: "absolute", ...frame, display: "flex", flexDirection: "column", gap: phone ? 4 : 8, outline: "none" }}>
         <form
           data-wiki-ask=""

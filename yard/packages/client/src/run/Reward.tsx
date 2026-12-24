@@ -36,6 +36,7 @@ import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import { grantMark } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
@@ -382,7 +383,7 @@ function ThingOffer(props: { readonly taken: boolean; readonly thing: ThingView;
     case "gold":
       return <PlainOffer {...row} sym="coin" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
     case "deck":
-      return <PlainOffer {...row} sym="folder" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+      return <PlainOffer {...row} sym={grantMark({ grant: "deck", does: t.does, n: t.n }).sym} name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
   }
 }
 

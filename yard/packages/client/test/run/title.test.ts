@@ -15,6 +15,8 @@ import { DesignBox } from "../../src/shared/app/frame.tsx";
 import { Store } from "../../src/shared/app/store.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { frameOf, pastOf, wholeOf } from "../../src/shared/layout/screens.ts";
+import { coverWide, titlePicture } from "../../src/shared/layout/title-picture.ts";
 import { assets, frameAt, render } from "../encounter/helpers.ts";
 
 type Kept = ReturnType<typeof memoryStore>;
@@ -134,5 +136,30 @@ describe("over a saved run", () => {
     expect(pressStart(asked, "hard", true, 1000 + SLIP_MS, 1)).toBe("begins");
     // The other one asks for itself.
     expect(pressStart(asked, "regular", true, 5000, 1)).toEqual({ what: "regular", at: 5000 });
+  });
+});
+
+// Regression (the owner's side, 2026-12-24): at 1280 by 720 the picture ended 40 px before the window's left and right
+// edges, a strip of bare ground on each side.
+describe("the title's picture", () => {
+  it("reaches all four edges of the window at every shape of it, a phone's notch and home bar included", () => {
+    const none = { top: 0, right: 0, bottom: 0, left: 0 };
+    const at = [[1280, 720], [1440, 900], [1728, 934], [1920, 1080], [1024, 768], [2560, 1080], [1024, 1366], [844, 390], [1000, 420]].map(([w, h]) => ({ w: w!, h: h!, insets: none }));
+    for (const { w, h, insets } of [...at, { w: 844, h: 390, insets: { top: 0, right: 47, bottom: 21, left: 47 } }]) {
+      const fit = frameOf({ w, h }, undefined, insets);
+      if (!fit.ok) throw new Error(`${w} by ${h} has no box`);
+      const past = pastOf(fit.frame, { w, h });
+      const frame = wholeOf({ ...fit.frame, past });
+      const { x, y, scale } = { ...fit.frame.offset, scale: fit.frame.scale };
+      const name = `${w} by ${h}`;
+      // The page is the window.
+      expect([x - past.left * scale, y - past.top * scale, frame.size.w * scale, frame.size.h * scale].map((n) => Math.round(n * 1000) / 1000 + 0), name).toEqual([0, 0, w, h]);
+      // The picture covers the page; on a phone its left edge may lie under the words' panel.
+      const pic = titlePicture(frame.size.w, frame.size.h);
+      expect(pic.x, name).toBeLessThanOrEqual(frame.form === "phone" ? 0.25 * coverWide(frame.size.w) : 0);
+      expect(pic.y, name).toBeLessThanOrEqual(0);
+      expect(pic.x + pic.w, name).toBeGreaterThanOrEqual(frame.size.w);
+      expect(pic.y + pic.h, name).toBeGreaterThanOrEqual(frame.size.h);
+    }
   });
 });
