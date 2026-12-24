@@ -19,7 +19,15 @@ import { MUCH, WINKS, looksRound, type Looked } from "../skin/body/heeds.ts";
 import { bodyIs } from "../skin/body/man.ts";
 import { makeOne, type One } from "../skin/body/one.ts";
 import { makeCast } from "../skin/cast.ts";
+import { hasActed } from "../skin/aped.ts";
+import { printOf } from "../skin/body/print.ts";
+import { stanced } from "../skin/foe-acts.ts";
 import { MOTIONS, type MotionName } from "../skin/motions.ts";
+import { WIDE } from "../skin/paint.ts";
+import { DULL, markOf, plainBody, type Paint } from "../skin/plain/body.ts";
+import { plateOf } from "../skin/plain/plate.ts";
+import { makeSet, pose } from "../skin/set.ts";
+import { shotOf } from "../skin/shots.ts";
 import { hopAt, thuds } from "../skin/thud.ts";
 
 const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
@@ -76,7 +84,7 @@ describe("his body", () => {
   it("stops a build at a file that lacks a joint or its picture, or that names its block as the workshop does", () => {
     const at = mkdtempSync(join(tmpdir(), "beast-body-")), file = join(at, "beast.glb");
     copyFileSync(join(dir, "needs.json"), join(at, "needs.json"));
-    writeFileSync(join(at, "still.webp"), "");
+    for (const name of ["still.webp", "plain.json"]) writeFileSync(join(at, name), "");
     const glb = (joints: readonly string[], extras: object): Buffer => {
       const words = Buffer.from(JSON.stringify({ nodes: joints.map((joint) => ({ extras: { joint } })), scenes: [{ extras }], buffers: [], bufferViews: [], accessors: [] })), head = Buffer.alloc(20);
       head.write("glTF", 0, "latin1");
@@ -99,6 +107,8 @@ describe("his body", () => {
     const glb = readFileSync(join(dir, name)), says = open(glb).gltf.scenes?.[0]?.extras?.["figure"] as { readonly faces?: Record<string, unknown> } | undefined;
     expect(wanting(join(dir, name), glb)).toEqual([]);
     expect(FACES.filter((face) => face !== "grin" && says?.faces?.[face] === undefined)).toEqual([]);
+    // The wiki draws its cards of it with colours read off it once (skin/plain/body.ts): those of this very file.
+    expect((JSON.parse(readFileSync(join(dir, "plain.json"), "utf8")) as Paint).of).toBe(markOf(glb));
   });
 
   it("is carried by every motion he has: no joint lost, no sole in the floor, no hand further off than his arm is long", () => {
@@ -259,6 +269,81 @@ describe("what of the room his face answers to", () => {
     winksAt(-1e9);
     looksRound(null, room([], [25]), 7000);
     expect(winks()).toBe(-1e9);
+  });
+});
+
+describe("SCP-914's Wrong Copy, once his body is here", () => {
+  const KEY = "enemy/beast_a2_copy";
+  type Cast = ReturnType<typeof makeCast>;
+  /** As the stage draws one: where it stands is set anew each time. */
+  const draws = (it: Cast, time: number, hit = 0, copies: number | null = null): void => {
+    it.root.position.set(0, 0, 0); it.root.rotation.set(0, 0, 0); it.root.scale.set(1, 1, 1);
+    it.animate(time, 0, hit, copies === null ? null : { name: "copies", began: 1, at: copies, to: null, blows: { landed: 0, of: 0, next: 0 } });
+    it.root.updateMatrixWorld(true);
+  };
+  const joint = (it: Cast, name: string): THREE.Vector3 => { let at: THREE.Object3D | null = null; it.root.traverse((n) => { if (n instanceof THREE.Bone && n.name === name) at = n; }); return at!.getWorldPosition(new THREE.Vector3()); };
+  const him_ = (): One[] => { const all: One[] = []; bodyIs(body(), (file, after, once, prints) => { const one = makeOne(file, after, once, prints); all.push(one); return one; }); return all; };
+
+  it("is the drawn one until then, and is built anew as it comes", () => {
+    him_();
+    bodyIs(null);
+    const drawn = makeCast(KEY);
+    expect(drawn.stale!()).toBe(false);
+    him_();
+    expect(drawn.stale!()).toBe(true);
+    const here = makeCast(KEY);
+    expect(here.stale!()).toBe(false);
+    him_();
+    expect(here.stale!()).toBe(true);
+  });
+
+  it("does after him the act of the card he played last, in its own place, and stands again as it stood", () => {
+    him_();
+    const high = (card: string): number => { hasActed(card); const it = makeCast(KEY); draws(it, 1); for (let t = 0; t <= 0.42; t += 0.02) draws(it, 1 + t * 0.76, 0, t); expect(Math.abs(joint(it, "body").x), card).toBeLessThan(0.5); const head = joint(it, "crown").y; draws(it, 0); return head; };
+    // With the bars over his head he stands upright; before he jumps out at somebody he is down on his heels.
+    expect(high("beast_put_up_bars")).toBeGreaterThan(high("beast_surprise") + 0.1);
+    const it = makeCast(KEY);
+    draws(it, 1);
+    const rest = joint(it, "fist1");
+    for (let t = 0; t <= 1; t += 0.02) draws(it, 1 + t * 0.76, 0, t);
+    for (let t = 1.8; t < 3.2; t += 0.02) draws(it, t);
+    draws(it, 0);
+    expect(joint(it, "fist1").distanceTo(rest)).toBeLessThan(0.08);
+  });
+
+  it("keeps its grin whatever befalls it, and its eyes shut while it sleeps", () => {
+    const all = him_(), it = makeCast(KEY), mine = all.at(-1)!, made: Face[] = [], makes = mine.body.wears;
+    (mine.body as { wears: typeof makes }).wears = (pose, face, time, late) => { made.push({ ...face }); makes(pose, face, time, late); };
+    for (let t = 1; t < 1.3; t += 0.02) draws(it, t, 1);
+    expect(made.at(-1)!.grin).toBe(1);
+    expect(made.at(-1)!.blink).toBe(0);
+    it.becomes!(stanced(KEY, "sleeps"));
+    draws(it, 3);
+    expect(made.at(-1)!.blink).toBe(1);
+  });
+
+  it("is laid out of true, and he is not", () => {
+    const file = body(), at = (f: Figure): number[] => { const all: number[] = []; f.scene.traverse((n) => { if (n instanceof THREE.Mesh && n.name === "head") all.push(...(n.geometry as THREE.BufferGeometry).getAttribute("position").array); }); return all; }, before = at(file), copy = printOf(file);
+    expect(at(file)).toEqual(before);
+    expect(at(copy).some((x, i) => i % 3 === 0 && Math.abs(x - before[i]!) > 0.05)).toBe(true);
+    expect(at(copy).every((x, i) => i % 3 === 0 || Math.abs(x - before[i]!) < 1e-6)).toBe(true);
+    expect(printOf(file)).toBe(copy);
+  });
+});
+
+describe("him on the wiki's cards", () => {
+  it("stops the wiki's build at colours that are another body's", async () => {
+    await expect(plainBody({ glb: new TextEncoder().encode("one body"), paint: { of: markOf(new TextEncoder().encode("another")), paint: {} } })).rejects.toThrow("another body");
+  });
+
+  it("is drawn where his bones have him, in the colours of his corners", () => {
+    him();
+    const set = makeSet(makeCast("hero", true, true), makeCast("enemy/hall_moth")), { eye } = pose(set, "shout_out", shotOf("shout_out"));
+    set.crowd.clear();
+    set.scene.traverse((n) => { if (!(n instanceof THREE.SkinnedMesh)) return; const many = n.geometry.getAttribute("position").count, red = n.name === "head"; n.geometry.setAttribute("color", new THREE.BufferAttribute(Float32Array.from({ length: many * 3 }, (_, k) => (k % 3 === (red ? 0 : 2) ? 1 : 0)), 3)); n.geometry.setAttribute("coat", new THREE.BufferAttribute(Float32Array.from({ length: many * 3 }, (_, k) => (k % 3 === 0 ? DULL : 0)), 3)); });
+    const plate = plateOf(set, eye), middle = (of: 0 | 2): number => { let [sum, n] = [0, 0]; for (let i = 0; i < plate.length; i += 4) if (plate[i + 3]! > 200 && plate[i + of]! > 60 && plate[i + 2 - of]! < 30) { sum += Math.floor(i / 4 / WIDE); n++; } expect(n).toBeGreaterThan(50); return sum / n; };
+    // Rows from the bottom: his head is over his belly.
+    expect(middle(0)).toBeGreaterThan(middle(2));
   });
 });
 

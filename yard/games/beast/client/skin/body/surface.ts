@@ -15,7 +15,7 @@ export type Surface = {
 };
 
 export function surfaceOf(): Surface {
-  const pale = { value: 0 }, dark = { value: new THREE.Vector4(0, 0, 0, 0) }, lit = { value: new THREE.Vector4(0, 0, 0, 0) }, color = new THREE.Color(), took = new WeakSet<THREE.Material>();
+  const pale = { value: 0 }, dark = { value: new THREE.Vector4(0, 0, 0, 0) }, lit = { value: new THREE.Vector4(0, 0, 0, 0) }, color = new THREE.Color(), took = new WeakSet<THREE.Material>(), all: THREE.Material[] = [];
   let chin = (): number => 0;
   return {
     takes(root) {
@@ -25,6 +25,7 @@ export function surfaceOf(): Surface {
         for (const material of [mesh.material].flat()) {
           if (took.has(material)) continue;
           took.add(material);
+          all.push(material);
           const compiled = material.onBeforeCompile, key = material.customProgramCacheKey();
           material.onBeforeCompile = (shader, renderer) => { compiled.call(material, shader, renderer); worn(shader as Shader, { hisPale: pale, hisDark: dark, hisLit: lit }); };
           material.customProgramCacheKey = () => `${key} his`;
@@ -34,6 +35,8 @@ export function surfaceOf(): Surface {
     pales(much) { pale.value = much; },
     shades(as, at) {
       chin = at;
+      // For the wiki's plate, which has no shaders (plain/plate.ts).
+      for (const { userData } of all) Object.assign(userData, { shade: as, chin: at });
       color.set(as?.[0] ?? 0);
       dark.value.set(color.r, color.g, color.b, as === null ? 0 : 1);
       color.set(as?.[1] ?? 0);

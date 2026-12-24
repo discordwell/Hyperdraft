@@ -4,9 +4,12 @@
 
 import { drawn, sheets } from "../compose.ts";
 import { keyOf } from "../acts.ts";
+import { bodyIs } from "../body/man.ts";
+import { makeOne } from "../body/one.ts";
 import { HIGH, WIDE } from "../paint.ts";
 import { castHim, castThing, makeSet, pose } from "../set.ts";
 import { shotOf } from "../shots.ts";
+import { plainBody, plainFiles } from "./body.ts";
 import { PlainCanvas } from "./pen.ts";
 import { plateOf } from "./plate.ts";
 
@@ -19,6 +22,10 @@ type Rgb = readonly [number, number, number];
 const INKS = 64;
 /** Cells to each one asked for, along its side: these pictures are smooth, and are shown on fine screens. A small one stands among a hundred, so it is lighter. */
 const finer = (w: number): number => (w < 100 ? 1.5 : 2);
+
+// He stands in the pictures in his body, where the build has one (body.ts).
+const his = await plainFiles();
+if (his !== null) bodyIs(await plainBody(his), makeOne);
 
 let studio: { readonly set: ReturnType<typeof makeSet>; readonly on: ReturnType<typeof sheets> } | null = null;
 const made = new Map<string, Uint8ClampedArray>();
