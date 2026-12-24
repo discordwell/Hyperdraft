@@ -8,7 +8,7 @@ import { andList, bossesOf, initialRun, seed } from "../../../packages/core/src/
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { part, withWay } from "../content/keys.ts";
+import { part, wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtPrice } from "../mechanics/debt/price.ts";
@@ -96,7 +96,8 @@ function tricks(act: ActNo): readonly string[] {
 /** Whoever may end an act, a line each: his name, and what his place's sign says, which tells two ways of one man apart. */
 const bosses = (act: ActNo): readonly string[] => bossesOf(game.content.acts[act - 1]!).map((b) => {
   const key = caseLineOf(game, b.fallback)?.trick, says = key === undefined ? null : spotSays(key, false);
-  return `${withWay(game.content.cases[b.fallback]!.name, b.fallback)}${says === null ? "" : `: ${says.says}`}`;
+  const way = wayOf(b.fallback);
+  return `${game.content.cases[b.fallback]!.name}${way === null ? "" : `, ${way}`}${says === null ? "" : `: ${says.says}`}`;
 });
 
 const [under] = MAP.detours!;

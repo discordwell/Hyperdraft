@@ -11,10 +11,11 @@ import { cardTextAt, tierMark } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { wordsOf } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PRINTED } from "../../mechanics/line/data.ts";
-import { glanceOf } from "../../mechanics/line/glance.ts";
+import { glanceOf, pointsSaid } from "../../mechanics/line/glance.ts";
 import { HandFace, cardTop, pictureOf, stampTop } from "../hand-face.tsx";
 import { SlimFace } from "../hand-slim.tsx";
 import client from "../index.tsx";
@@ -93,6 +94,20 @@ describe("a card's own number", () => {
       return [sort];
     }));
     expect([...said].sort()).toEqual(["line", "plain"]);
+  });
+});
+
+describe("what the pointer says of a card", () => {
+  // Regression (2026-12-23): held, a card told all but its number, which stands on its name's strip and not in its words.
+  it("is all of it, with the number that stands apart on its face", () => {
+    const apart = cards.filter(({ view }) => {
+      const face = faceOf(view), whole = wordsOf(face);
+      expect(whole, view.name).toBe(view.text);
+      if (face.text === whole) return false;
+      expect(whole, view.name).toContain(`+${pointsSaid(view.text)!.n} `);
+      return true;
+    });
+    expect(apart.length).toBeGreaterThan(cards.length / 3);
   });
 });
 

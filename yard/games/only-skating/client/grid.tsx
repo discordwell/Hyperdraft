@@ -34,7 +34,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
-import { withWay } from "../content/keys.ts";
+import { wayOf } from "../content/keys.ts";
 import { readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import type { CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -153,6 +153,11 @@ export function spotKindsOf(s: Pick<Stop, "name" | "case">, g: Game = game, read
   return line === null || ((line.trick !== undefined || line.bare === true) && !reads.kinds) ? [] : line.kinds;
 }
 
+/** A boss as he is told on the map: his name, and the way he fights this time, where he has more than one. */
+const withWay = (name: string, kase: string | undefined): string => {
+  const way = kase === undefined ? null : wayOf(kase);
+  return way === null ? name : `${name}: ${way}`;
+};
 /** The key of a fight's own trick (mechanics/line/spots.ts), or null. */
 export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => spotLineOf(s, g)?.trick ?? null;
 
@@ -172,7 +177,7 @@ const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", 
 
 /**
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
- * who waits there, where ("Boots on the Stair. The Levy, on the stairs."). The act's boss: his name, the way he fights this time, and what he does.
+ * who waits there, where ("Boots on the Stair. The Levy, on the stairs."). The act's boss: his name, and what he does.
  */
 export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const key = trickOf(s);
@@ -619,15 +624,15 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
       <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
         <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
       </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} hard={props.hard} x={left} y={top + high} tall={geo.stop * AT_THE_DOME} />}
+      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={left} y={top + high} tall={geo.stop * AT_THE_DOME} />}
     </>
   );
 }
 
 /** Before his dome, from the run's first step: Lord Alabaster, with the sign of the way he fights this time; pointed at, it is said. */
-function AtTheDome(props: { readonly kase: string; readonly name: string; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
+function AtTheDome(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: withWay(props.name, kase), line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
+  const tip = useTip({ title: withWay(`${props.name}, Act ${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
   if (who === null) return null;
   const broad = tall * 0.8, px = Math.max(14, Math.round(tall * 0.24));
   return (
