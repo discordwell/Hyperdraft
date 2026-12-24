@@ -24,6 +24,7 @@ import { BOSSES_LATER } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { GOING } from "../beats.tsx";
 import { DRESS } from "../dress.tsx";
+import { endsNow } from "../fight.tsx";
 import client from "../index.tsx";
 import { boxOf, freeAt } from "../numbers.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
@@ -201,4 +202,18 @@ it("puts what a burst gives back over the sign of each on a phone, and so over a
   expect(out.things.filter((t) => t.stand === "cage")).toEqual([]);
   put.forEach((r, i) => expect(r.y + r.h, "over its sign once it is out").toBeLessThanOrEqual(out.phone.intents.get(caged[i]!.uid)!.y));
   expect(new Set(put.map((r) => r.y)).size).toBe(1);
+});
+
+// Regression (his run filmed to its end, 2026-12-24): GO IN pressed, WALK AWAY became END TURN, with the count of his free
+// cards over it, and stood there for the three seconds he walked into the light.
+it("offers no end of a turn from GO IN until the turn in that room begins", () => {
+  const from = atTheDoor(), { pages } = told(from, "endTurn:enter");
+  const offered = ({ m }: { readonly m: Model }): readonly string[] => endsNow((m.shown ?? m.obs)!.turn!, m.legal).map((e) => e.payload);
+  const o = client.engine.observe(from);
+  expect(endsNow(o.turn!, client.engine.legal(o)).map((e) => e.payload).sort()).toEqual(["enter", "press"]);
+  const begins = pages.findIndex((p) => encounterOf(p.m.shown ?? p.m.obs)!.turn > encounterOf(o)!.turn);
+  const walks = pages.slice(0, begins < 0 ? pages.length - 1 : begins);
+  expect(walks.length).toBeGreaterThan(20);
+  for (const p of walks) expect(offered(p), `${p.at} ms`).toEqual([]);
+  expect(offered(pages.at(-1)!)).toEqual(["press"]);
 });

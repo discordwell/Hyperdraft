@@ -97,7 +97,7 @@ import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, TakenBack, ThingAfter, ThingStand, WithNone } from "./shape.tsx";
+import type { CageTold, BeastObs, CageThing, CageView, CageTurn, EndOffer, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, TakenBack, ThingAfter, ThingStand, WithNone } from "./shape.tsx";
 import { barsDrawn, CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure, rodsOf } from "./shape.tsx";
 import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
@@ -170,8 +170,13 @@ export const endTurnKey = (legal: readonly Legal<Shape>[]): ActionKey | null => 
  * The ends of the turn the page draws: those of the turn it shows that the player can take now. Regression
  * (screen.pending-choice, T7 r10, 2026-12-14): while a held door or a burst played out, the turn shown still offered
  * HOLD DOOR, which the turn after no longer did, so it stood disabled with nothing on the screen saying why.
+ * The two at the open door go together. Regression (his run filmed to its end, 2026-12-24): GO IN pressed, WALK AWAY became
+ * END TURN and stood there for the three seconds he walked, with a turn to end that had not begun.
  */
-export const endsNow = (turn: Pick<CageTurn, "ends">, legal: readonly Legal<Shape>[]): CageTurn["ends"] => turn.ends.filter((e) => legal.some((l) => l.key === e.key));
+export const endsNow = (turn: Pick<CageTurn, "ends">, legal: readonly Legal<Shape>[]): CageTurn["ends"] => {
+  const now = turn.ends.filter((e) => legal.some((l) => l.key === e.key)), enters = (e: EndOffer): boolean => e.payload === "enter";
+  return turn.ends.some(enters) && !now.some(enters) ? [] : now;
+};
 
 /** The held door's end of the turn (`endTurn:hold`): legal only while the cage is short and holding would not end the run. */
 export const holdKey = (legal: readonly Legal<Shape>[]): ActionKey | null => endKey(legal, "hold");
