@@ -24,12 +24,13 @@ function on({ s, w, h }: Frame, t: number): P {
 const between = (a: Frame, b: Frame, k: number): Frame => ({ s: a.s + (b.s - a.s) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k });
 const away = ([x, y]: P, k: number): P => [V[0] + (x - V[0]) * k, V[1] + (y - V[1]) * k];
 
-export function burnt(): string {
+export function burnt(_: number, out = false): string {
   const p = new Paint(N, V[1], 43);
   outside(p);
   p.add(skin(p), ribs(p, 0, 4));
   p.add(p.glow(540, 700, 520, 0.7), bed(p), ribs(p, 4, 6), rail(p, -1), rail(p, 1));
-  p.add(strongbox(p), front(p));
+  const box = strongbox(p);
+  p.add(out ? "" : box, front(p));
   // He lies over the rail: it hides what is behind it of him, and his arms come over it.
   p.add(p.pip(222, 280, 230, { stance: "leans", look: [40, 10], eye: { down: -20 } }), `<g clip-path="${p.clip("M176 100H232V300H176ZM266 100H340V300H266Z")}">${rail(p, -1)}</g>`);
   p.add(p.sparks(540, 690, 460, 520, 70, FLAME.edge));

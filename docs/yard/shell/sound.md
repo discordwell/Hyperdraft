@@ -40,9 +40,10 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
   table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
 - **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
-  replay does, so a sound laid behind a blow stays with it. What a cue has laid ahead goes with a press as well: it comes
-  as much sooner, and what was to be heard in the part of a hold the press passes over is not. Of the cues a press passes
-  over in one go (a `pace` with `press: "ends"`) one is heard, the heaviest blow, or else the last that has a sound.
+  replay does, so a sound laid behind a blow stays with it. What a cue has laid ahead goes with a press as well, one whose
+  take is still being drawn too: it comes as much sooner, and what was to be heard in the part of a hold the press passes
+  over is not. Of the cues a press passes over in one go (a `pace` with `press: "ends"`) one is heard, the heaviest blow, or
+  else the last that has a sound.
 - **Loudest as a blow lands:** `lands`, the ms of the sound, as drawn, that falls as its cue ends. Ask for it on the attack's
   cue, which ends as its first blow lands, however far the stage has him step for it. In a cue shorter than that (at Fast,
   a foe who stands close) the sound comes in part way, so its loudest still falls on the blow. A sound's whole length

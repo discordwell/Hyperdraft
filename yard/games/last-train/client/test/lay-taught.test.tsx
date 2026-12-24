@@ -76,8 +76,9 @@ describe("a fight says how a card is laid", () => {
   // The words a card marks are the wiki's terms (kit, 2026-12-22): the popout says it, and its page how by hand.
   it("says in Couple's, carriage's and Lay's own words how a card is coupled", () => {
     const short = (id: string) => terms.terms.find((t) => t.id === id)!.short;
-    expect(short("couple")).toContain("Lay it on an empty carriage, and it couples when you end your turn.");
-    expect(short("carriage")).toContain("Lay a card on an empty one, and it couples when you end your turn.");
+    expect(short("couple")).toContain("Lay it, and it activates as you end your turn");
+    expect(said("couple")).toContain("lay it on an empty carriage and end your turn");
+    expect(short("carriage")).toContain("The card you lay on it couples when you end your turn");
     expect(said("lay")).toContain("Drag the card onto an empty carriage, or tap the card and then the carriage.");
   });
 });

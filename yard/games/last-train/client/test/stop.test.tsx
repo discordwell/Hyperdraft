@@ -127,15 +127,15 @@ describe("a stop on its page", () => {
   });
 
   it("the auction's sale says what each thing pays, and how many of a card she has, before one is picked", () => {
-    const s = choose(standing("unknown", { act: 3, stands: "a3-auction", fittings: ["salt_lick"] }), "sell").state;
+    const s = choose(standing("unknown", { act: 3, stands: "a3-auction", cards: ["cowhand", "cowhand", "rivet_gun"], fittings: ["salt_lick"] }), "sell").state;
     const { deck } = observe(game, s).run;
     for (const [form, size] of BOXES) {
       const things = at(s, form, size).markup.split(/(?=<button[^>]*data-control="pick-out:)/).slice(1);
       expect(things.length, form).toBe(waysOf(asks(s)).choices.length);
       for (const t of things) expect(t, form).toMatch(/data-tag="can".*?\+\d+</s);
-      const braces = things.find((t) => t.includes('data-card="Brace"'))!;
-      expect(attr(braces, "data-copies"), form).toBe(String(deck.filter((c) => String(c.card) === "brace").length));
-      expect(attr(braces, "data-count"), form).toBe(attr(braces, "data-copies"));
+      const hands = things.find((t) => t.includes('data-card="Cowhand"'))!;
+      expect(attr(hands, "data-copies"), form).toBe(String(deck.filter((c) => String(c.card) === "cowhand").length));
+      expect(attr(hands, "data-count"), form).toBe(attr(hands, "data-copies"));
     }
   });
 

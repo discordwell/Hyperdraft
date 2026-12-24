@@ -103,7 +103,7 @@ describe("the sounds of her hand", () => {
     const least = Math.min(...blows.map((b) => b.peak));
     const hands = Object.fromEntries(await Promise.all(HANDS.map(async (id) => [id, await loud(id)] as const)));
     for (const id of HANDS) expect(hands[id]!.peak, id).toBeLessThan(least - 3);
-    expect(hands["ui.over"]!.momentary).toBeLessThan(hands["ui.lift"]!.momentary - 10);
+    for (const id of ["ui.over", "ui.sand"] as const) expect(hands[id]!.momentary, id).toBeLessThan(hands["ui.lift"]!.momentary - 10);
   });
 
   test("weigh what the press does: the turn's end most, the start of a run next, a small button least", async () => {
@@ -120,9 +120,10 @@ describe("the sounds of her hand", () => {
     const h = hand(() => (clock += 1000));
     const things: readonly Touched[] = [over, { kind: "card", id: "4", zone: "hand" }, { kind: "control", id: "endTurn:" }, { kind: "control", id: "follower:3" }];
     for (const on of things) {
-      const rates = Array.from({ length: 30 }, () => h.touch("over", on)!.rate!);
-      expect(PATCHES["ui.over"].ms / Math.min(...rates)).toBeLessThan(60);
-      const heard = rates.map((r, i) => `${i % PATCHES["ui.over"].variants}@${r}`);
+      const asks = Array.from({ length: 30 }, () => h.touch("over", on)!), rates = asks.map((a) => a.rate!), sound = asks[0]!.sound as "ui.over" | "ui.sand";
+      expect([sound, ...new Set(asks.map((a) => a.sound))]).toEqual(on.zone === "hand" ? ["ui.sand", "ui.sand"] : ["ui.over", "ui.over"]);
+      expect(PATCHES[sound].ms / Math.min(...rates)).toBeLessThan(60);
+      const heard = rates.map((r, i) => `${i % PATCHES[sound].variants}@${r}`);
       expect(heard.every((x, i) => i === 0 || x !== heard[i - 1])).toBe(true);
       expect(new Set(heard).size).toBe(15);
     }
@@ -141,10 +142,12 @@ describe("the sounds of her hand", () => {
   });
 
   test("forty passes of the pointer in twenty seconds stay under the music", async () => {
-    const x = new Float32Array(20 * RATE);
-    const all = await takes("ui.over");
-    for (let i = 0; i < 40; i++) x.subarray(Math.round(i * 0.5 * RATE)).set(all[i % all.length]!);
-    expect(meter(x).momentary).toBeLessThan(BED - 12);
+    for (const id of ["ui.over", "ui.sand"] as const) {
+      const x = new Float32Array(20 * RATE);
+      const all = await takes(id);
+      for (let i = 0; i < 40; i++) x.subarray(Math.round(i * 0.5 * RATE)).set(all[i % all.length]!);
+      expect(meter(x).momentary, id).toBeLessThan(BED - 12);
+    }
   });
 
   test("are drawn first, for the first press is hers", () => {

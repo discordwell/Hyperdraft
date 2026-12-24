@@ -15,7 +15,7 @@ export const INTRO: IntroData = {
     { picture: "scene/open-1", lines: ["When you outgrow your shell you climb out of it, and for three days you’re soft. Somebody has to mind the door."] },
     { picture: "scene/open-2", lines: ["Perkin Loy minded mine. He unlocked it, and walked out in my shell."] },
     { picture: "scene/open-3", lines: ["He’s been Dame Gunnora Tull for eleven years. They say I’ve improved."] },
-    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Dame Gunnora Tull minds the door."] },
+    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Perkin Loy will be minding the door."] },
   ],
 };
 
@@ -35,7 +35,7 @@ const byBoss = (of: readonly (readonly [boss: string, panel: string])[], says: S
 
 /** After the boss of Hanger Wood: the dealer has its shell on his cart, and Loy wears it. */
 const SOLD: readonly EndingSlot[] = [
-  byBoss([["stag", "scene/sold-stag"], ["wallfish", "scene/sold-wallfish"], ["hornet", "scene/sold-hornet"]], [["pask", "Dame Gunnora Tull’s sent the cart for it."]]),
+  byBoss([["stag", "scene/sold-stag"], ["wallfish", "scene/sold-wallfish"], ["hornet", "scene/sold-hornet"]], [["pask", "Dame Gunnora Tull has sent the cart for it."]]),
   byBoss([["stag", "scene/loy-stag"], ["wallfish", "scene/loy-wallfish"], ["hornet", "scene/loy-hornet"]]),
 ];
 

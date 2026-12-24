@@ -7,7 +7,7 @@
 // travels on.
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardView, MapView } from "../../../packages/core/src/index.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -32,11 +32,13 @@ const listed = (names: readonly string[], last = "and"): string => (names.length
 export const DECK_WORDS = {
   home: "Staying home",
   down: "Going down",
+  /** Looked back at from the page a run ends on. */
+  stayed: "Stayed home",
+  went: "Went down",
   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
-  /** The act's least and how many are over it. */
-  needs: (act: number, least: number, spare: number) => `Act ${act} needs ${least}: ${spare <= 0 ? "none" : spare} to spare`,
+  /** The act's least, by how many go; and under the pointer how many are over it. */
+  needs: (act: number, least: number, spare: number) => ({ title: `At least ${least}`, line: `Act ${act} needs ${least} of your cards or more, so ${spare <= 0 ? "none" : spare === 1 ? "one" : spare} of these can stay home.` }),
   cast: (n: number) => (n === 0 ? "not cast yet" : n === 1 ? "cast once" : `cast ${n} times`),
-  all: "All your cards go down.",
   hunt: (marks: readonly string[]) => `Next hunt: ${listed(marks, "or")}`,
   leave: (name: string) => `Leave ${name} home`,
   take: (name: string) => `Take ${name} down`,
@@ -76,7 +78,12 @@ const costOf = (c: CardView): number => {
 };
 export const inOrder = (a: CardView, b: CardView): number => costOf(a) - costOf(b) || a.name.localeCompare(b.name) || (a.uid as number) - (b.uid as number);
 
-/** Her plain sources, one mark each in the order of the colours: one that comes in as the deck changes is seen to come. A phone has a mark for each colour and how many. */
+/** How long a plain source is seen to come or to go, in ms. */
+const FOLLOWS = 700;
+/**
+ * Her plain sources, one mark each in the order of the colours: one that comes in as the deck changes is seen to come, and one that goes to go, or a card
+ * sent home took a Glow source with it and nobody saw it (a stranger's run, 2026-12-23). A phone has a mark for each colour and how many.
+ */
 export function Sources(props: { readonly plain: readonly { readonly uid: number; readonly card: string | undefined }[]; readonly line: string; readonly why?: string; readonly phone: boolean }) {
   const { phone } = props;
   const tip = useTip({ title: props.line, line: props.why ?? "They follow your deck." });
@@ -85,12 +92,24 @@ export function Sources(props: { readonly plain: readonly { readonly uid: number
   const size = phone ? 17 : 26;
   const order = ["glow", "drift", "heat"];
   const marks = props.plain.flatMap((s) => (s.card === undefined ? [] : [{ uid: s.uid, glyph: glyphOfCard(s.card) }])).sort((a, b) => order.indexOf(a.glyph) - order.indexOf(b.glyph) || a.uid - b.uid);
-  const shown = phone ? marks.filter((s, i) => marks[i - 1]?.glyph !== s.glyph).map((s) => ({ ...s, uid: s.glyph, n: marks.filter((x) => x.glyph === s.glyph).length })) : marks.map((s) => ({ ...s, n: null }));
+  type Mark = { readonly uid: number | string; readonly glyph: (typeof marks)[number]["glyph"]; readonly n: number | null };
+  const now: readonly Mark[] = phone ? marks.filter((s, i) => marks[i - 1]?.glyph !== s.glyph).map((s) => ({ ...s, uid: s.glyph, n: marks.filter((x) => x.glyph === s.glyph).length })) : marks.map((s) => ({ ...s, n: null }));
+  const was = useRef(now);
+  const [gone, setGone] = useState<readonly Mark[]>([]);
+  useLayoutEffect(() => {
+    const left = was.current.filter((s) => !now.some((x) => x.glyph === s.glyph && (phone || x.uid === s.uid)));
+    was.current = now;
+    setGone((g) => (left.length === 0 && g.length === 0 ? g : left));
+    if (left.length === 0) return;
+    const t = setTimeout(() => setGone([]), FOLLOWS);
+    return () => clearTimeout(t);
+  }, [now.map((s) => `${s.uid} ${s.n}`).join()]);
+  const shown = [...now.map((s) => ({ ...s, goes: false })), ...gone.map((s) => ({ ...s, goes: true }))].sort((a, b) => order.indexOf(a.glyph) - order.indexOf(b.glyph));
   return (
     <span {...tip} role="img" aria-label={props.line} data-words="sources" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 5 : 3, minHeight: size + 4 }}>
-      <style>{"@keyframes pg-come{from{opacity:0;scale:.3}60%{scale:1.25}}"}</style>
+      <style>{"@keyframes pg-come{from{opacity:0;scale:.3}50%{scale:1.45}}@keyframes pg-go{30%{opacity:1;scale:1.45}75%{opacity:0;translate:0 18px;max-width:40px}to{opacity:0;translate:0 18px;max-width:0}}"}</style>
       {shown.map((s) => (
-        <span key={`${s.uid} ${s.n}`} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(opened.current ? {} : { animation: "pg-come .4s" }) }}>
+        <span key={`${s.uid} ${s.n}`} data-goes={s.goes ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(s.goes ? { animation: `pg-go ${FOLLOWS}ms forwards` } : opened.current ? {} : { animation: `pg-come ${FOLLOWS}ms` }) }}>
           <Glyph name={s.glyph} size={size} />
           {s.n !== null && <span style={{ fontSize: 14 }}>{s.n}</span>}
         </span>

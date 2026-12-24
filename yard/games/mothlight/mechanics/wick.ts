@@ -71,8 +71,6 @@ export type WickView = {
   readonly beacon: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
   readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number } | null;
-  /** What a win on an energy that does not count as 1 would heal: the lights it would put out. */
-  readonly warms: number;
 };
 
 /** What the page of a fight shows of the lantern's rules. */
@@ -602,7 +600,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
     won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy),
-    warms: lightsAfter(es, s, MISSED).heals, dark: takesCard(es, s, cardsATurn(es.game, es.run)),
+    dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),
   canPlay: (es, _s, card) => {
     const need = sideOf(es, card).needs;

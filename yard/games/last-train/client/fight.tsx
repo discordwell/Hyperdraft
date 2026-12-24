@@ -1471,7 +1471,7 @@ function PhoneParts(props: {
   );
 }
 
-/** Each notch of the lever has its key: E ends the turn (the cards laid couple on), H pulls a highball, W goes wide open. A key held down pulls once, and one pressed before the arm is home is knocked back (lever.tsx). */
+/** Each notch of the lever has its key: E ends the turn (the cards laid couple on), H pulls a highball, W goes wide open. A key held down pulls once, and one pressed in the still moment after the foes' turn (the shell's `INERT_MS`) takes nothing, and is heard to. */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || encounterOf(pageObs(m)) === null) return false;
   const ends = endsOf(m.legal);

@@ -70,15 +70,16 @@ export function drawing(whole: string): Drawn {
   const fell = /^her\/fell_([123])$/.exec(key);
   if (fell) return size => svg(size, LIES.w, LIES.h, herLies(DEPTH_OF_ACT[Number(fell[1])]!), "xMidYMid meet");
   // A foe by its id and one of hers by its card, for who knows no figure's name (the wiki's pages; a lost run's, ended.tsx).
-  const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.startsWith("crew/") ? subjectOf(figureOf("follower", id)) : key.includes("/") ? null : subjectOf(key);
+  const figure = /^(enemy|among)\//.test(key) ? subjectOf(figureOf("foe", id)) : key.startsWith("crew/") ? subjectOf(figureOf("follower", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {
     const { id, flip } = figure;
     const act = homeOf(id);
     return size => {
       const art = profile(id, act, true);
       const height = Math.min(size.h, size.w * art.h / art.w);
-      const body = portrait(id, act, size.w / 2, size.h - height / 2, size.w, size.h, flip, 0, undefined, true);
-      return svg(size, size.w, size.h, body, "xMidYMax meet");
+      const among = key.startsWith("among/");
+      const body = portrait(id, act, size.w / 2, among ? size.h / 2 : size.h - height / 2, size.w, size.h, flip, 0, undefined, true);
+      return svg(size, size.w, size.h, body, among ? "xMidYMid meet" : "xMidYMax meet");
     };
   }
   return size => svg(size, 1600, 800, plain());

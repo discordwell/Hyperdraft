@@ -222,8 +222,8 @@ describe("a notch of the lever", () => {
   });
 
   // Regression (a film, 2026-12-23): in the moment the new hand is free and the arm still falls home, E did nothing and
-  // sounded as if it had pulled, and a press on END TURN did nothing and said nothing.
-  it("is knocked back, and heard to be, by a key in the moment before its arm is home", () => {
+  // sounded as if it had pulled.
+  it("takes no key in the still moment after the foes' turn, and is heard to take none", () => {
     const m = modelOf(slag());
     const early = { ...m, shell: { ...m.shell, inert: true } } as Model;
     const [sent, heard]: [unknown[], string[]] = [[], []];

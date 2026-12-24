@@ -405,11 +405,11 @@ export const GLOW: Cards = {
     name: "The Shoal Turns", rarity: "rare", step: 5, builds: ["shoal", "gulp"],
     cost: cost(3, "glow", "glow"),
     plain: {
-      text: "All followers strike now, new ones too. They do not tap.",
+      text: "All followers strike now, new ones too. They do not tire.",
       rule: ["cast: strike_all()"],
     },
     practised: {
-      text: "All followers strike now, new ones too. They do not tap. Each that hurts the hunter grows 1.",
+      text: "All followers strike now, new ones too. They do not tire. Each that hurts the hunter grows 1.",
       rule: ["cast: strike_all(grow=1)"],
     },
   }),

@@ -69,7 +69,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // noise.heard; promise 11. On the meadow a stone Pick digs 2 ore. The bear's moves repeat: Swipe, Swipe, Roar.
     id: "noise-heard",
-    title: "Each ore dug makes one noise unless a Muffle quiets it, a spike rings once each time it fires, and nothing is heard twice",
+    title: "Each ore dug makes one noise unless a Muffle quiets it, a spike rings once each time it activates, and nothing is heard twice",
     teaches: [],
     setup: fight(4, [card("Muffle", "muffle"), card("PickA", "pick"), ...cards("Brace", "brace", 4), card("PickB", "pick"), ...cards("Brace", "brace", 5, 5), card("Swing", "swing"), card("Room", "lightroom"), ...cards("Brace", "brace", 4, 10)], {
       enemies: { Bear: 1 },

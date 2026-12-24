@@ -115,7 +115,7 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
     expect(rowLights(o)).toBe(true);
     const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(both), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
     expect([lightFired(at(0)), lightFired(at(o.turn!.fires.length))]).toEqual([false, true]);
-    expect(render(both)).toContain("The light on your course lights it when it fires.");
+    expect(render(both)).toContain("The light on your course lights it when it activates.");
   });
 });
 

@@ -10,6 +10,7 @@ import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
+import { carries } from "../passages.ts";
 import { useTurning } from "../turning.ts";
 import type { Standing } from "./figure.ts";
 import { castOver, standingIn } from "./figure.ts";
@@ -28,17 +29,18 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
 
 /**
  * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
- * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole. `paint`: the picture
+ * one. `left`: only so much of it from its left edge, to be laid over the whole, at half its size where it is only light
+ * that is another and not `fine`. `paint`: the picture
  * with the same paint, where only who stands in this one is another.
  */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly paint?: Picture };
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly fine?: boolean; readonly paint?: Picture };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
-/** `out`: its left part, with the light that is taken there gone. */
+/** `out`: its left part, with what is taken there gone. */
 export const pictureOf = (id: string, act: number, out = false): Picture => ({
   key: `${id}-${act}${out ? "-out" : ""}`,
   ...(id.startsWith("lost:") ? { paint: pictureOf("lost", act) } : {}),
-  ...(out ? { left: OUT_W } : {}),
+  ...(out ? { left: OUT_W, fine: SPOTS[id]?.within !== undefined } : {}),
   svg: async () => {
     await DRAWINGS.want();
     const { it } = DRAWINGS.now();
@@ -76,13 +78,13 @@ async function shares({ key, svg }: Picture, of: Picture): Promise<HTMLCanvasEle
 
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint(of: Picture): Promise<HTMLCanvasElement> {
-  const { key, svg, share = 1, left } = of;
+  const { key, svg, share = 1, left, fine = false } = of;
   const known = painted.get(key) ?? (of.paint !== undefined ? shares(of, of.paint) : new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = left !== undefined ? left / 2 : Math.round(share * Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
-      const w = left !== undefined ? WIDE / 2 : canvas.width, h = Math.round((w * image.naturalHeight) / image.naturalWidth);
+      canvas.width = left !== undefined ? left / (fine ? 1 : 2) : Math.round(share * Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
+      const w = left !== undefined ? WIDE / (fine ? 1 : 2) : canvas.width, h = Math.round((w * image.naturalHeight) / image.naturalWidth);
       canvas.height = h;
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, w, h);
@@ -104,7 +106,7 @@ export function paint(of: Picture): Promise<HTMLCanvasElement> {
   return known;
 }
 
-/** A picture whose light may be taken is painted without it, once the page has been read a moment. */
+/** A picture whose light, or what else stands in it, may be taken is painted without it, once the page has been read a moment. */
 export function useLightOut(choice: string, act: number): void {
   useEffect(() => {
     if (SPOTS[choice]?.out === undefined) return;
@@ -123,6 +125,7 @@ export function Painted({ of }: { readonly of: Picture }) {
       if (gone) return;
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
+      if (cast !== null && !still) carries(cast);
       // One that had to be painted first comes up out of the dark.
       if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});

@@ -120,7 +120,7 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
           }
           shown++;
           if (h.block > 0 && h.struck > 0) met.pastGuard++;
-          if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the course fires ${h.hp}, past her Guard ${h.struck})`);
+          if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the cards activate ${h.hp}, past her Guard ${h.struck})`);
         }
     }
     met.fights++;
