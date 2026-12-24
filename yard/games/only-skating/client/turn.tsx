@@ -25,7 +25,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, Takes, TurnOf, Took, UpgradesOf } from "./shape.tsx";
-import { ART, giftArt, mechOf, planHides, readEnd } from "./shape.tsx";
+import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { Counted, blowsOf, withGrip } from "./bill.ts";
 import type { BillPart } from "./bill.ts";
@@ -85,7 +85,7 @@ function took(r: Read, why: Takes["why"], n: number, name?: string): void {
   else r.made[at] = { ...r.made[at]!, n: r.made[at]!.n + n };
 }
 
-type Asker = Pick<BillPart, "name" | "art" | "fixed">;
+type Asker = Pick<BillPart, "name" | "art" | "god" | "fixed">;
 
 function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker): void {
   switch (e.e) {
@@ -207,9 +207,9 @@ function lineInFight(state: GameState): LineState | null {
 
 /** The one blessing that takes health of her, each time she lands (mechanics/debt/blessings.ts). */
 const BLEEDS = "bloodIn" satisfies BlessingId;
-/** The part, the card or the blessing of hers a loss comes of, by its name and its picture; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
+/** The part, the card or the blessing of hers a loss comes of, by its name and its picture, a blessing by its god; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function asker(g: Game, state: GameState, by: EffectSource): Asker {
-  if (by.src === "module") return by.id === LINE ? { name: "This place" } : { name: blessingDef(BLEEDS).name, art: giftArt(BLEEDS) };
+  if (by.src === "module") return by.id === LINE ? { name: "This place" } : { name: blessingDef(BLEEDS).name, god: blessingDef(BLEEDS).god };
   if (by.src === "relic") {
     const name = g.content.relics[by.relic]?.name;
     return name === undefined ? {} : { name, art: ART.part(by.relic) };
