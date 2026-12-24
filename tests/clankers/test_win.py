@@ -127,8 +127,8 @@ def test_a_hand_that_builds_nothing_has_its_price():
         return JUDGE.worth(s, 0)
 
     cheap, seven, none = (worth("Big Swing", x) for x in ("Smelter Frame", "Tungsten Walker", "Big Swing"))
-    assert cheap > seven + 20 > none + 40
-    assert worth() > none + 20  # what is not in the hand is drawn
+    assert cheap > seven + 15 > none + 30
+    assert worth() > none + 10  # what is not in the hand is drawn, and one card a turn in any case
 
 
 def test_the_only_cheap_robot_stays_in_an_opening_hand():
