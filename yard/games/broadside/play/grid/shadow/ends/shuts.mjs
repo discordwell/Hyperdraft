@@ -5,7 +5,7 @@ import { B, gripped, grid, IN, lying, pace, say, W } from '../core.mjs'
 /** So many plates a turn, so many spaces wide each of them, and so far from the line between the two one may still lie. */
 const MANY = 3, WIDE = 2, ASIDE = 6
 /** His bow has pushed ice all the way: so many of its plates are gone when he meets her. */
-const WORN = +(globalThis.process?.env?.WORN ?? 2)
+const WORN = 2
 
 /** Where the two will lie when this turn is over, as things stand: their middles and their cells. A sealed swing is not in it. (Not `course`: whoever looks ahead comes to places where one of them has left the window.) */
 const stands = (h) => { const by = h.helm?.in === 1 && !gripped(h) ? h.helm.by : 0, go = by ? 0 : pace(h), [dx, dy] = B.dirs[h.face], at = [h.x + go * dx, h.y + go * dy]; return { at, cells: B.cells({ shape: 'her', at, face: B.mod(h.face + by) }) } }
