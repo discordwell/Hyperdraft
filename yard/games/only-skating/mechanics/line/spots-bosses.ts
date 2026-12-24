@@ -110,7 +110,7 @@ const floorSays = (hard: boolean, her: number): string => `Each trick marks his 
  * what she drops. `piece` is the one to turn for a harder or a kinder fight: it is asked of every deck, once for each kind
  * it wants; his health asks the slow ones.
  */
-export const COLLECTION = { hp: 8000, own: 20, piece: { hard: 24, regular: 12 }, counts: 2 } as const;
+export const COLLECTION = { hp: 7000, own: 16, piece: { hard: 20, regular: 10 }, counts: 2 } as const;
 export const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
 /** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it came loose this turn and falls as the turn ends; it stands in the pool. */
 export const [UP, LOOSE, DOWN] = [0, 1, 2] as const;
