@@ -506,7 +506,7 @@ const name = (q) => kinds[q.kind]?.name ?? q.kind
 /** How long ago this turn began to be thought about, in ms, while the marks still fill; then null. */
 let begun = null; const refilled = (t) => { const now = performance.now(), key = `${t.choice.seed} ${t.road?.state?.at} ${t.seen.turn}`; if (begun?.key !== key) begun = { key, at: now }; const ms = Math.max(1, now - begun.at); return ms < 4200 ? ms : null }
 /** What the other great ship is, where it is pointed at: what he asks of whoever meets him, his armor side by side, and what he has bolted on. */
-const asks = new Map([...CAPTAINS.flat(), ...AGAIN].map((c) => [c.id, c.asks])), askOf = (q) => asks.get(`${q.great}${q.form > 1 ? q.form : ''}`)
+const asks = new Map([...CAPTAINS.flat(), ...AGAIN].map((c) => [c.id, c.asks])), askOf = (q) => asks.get(`${q.who ?? q.great /* a match begun before 24 December */}${q.form > 1 ? q.form : ''}`)
 /** The part he has later, where one points at its sign: when it works, and what it does. */
 const laters = (t, later) => (later?.parts ?? []).map((id) => [id, WORDS.parts[id]]).map(([id, w]) => `<h3>${t.esc(w.name)}<span>${icon('part', null, { turns: later.in, pic: port(id), on: true })}</span></h3><p>From turn ${later.from} on. ${t.esc(w.his ?? w.brief ?? w.text)}</p>`).join('')
 function him(t) {

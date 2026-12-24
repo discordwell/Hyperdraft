@@ -171,6 +171,9 @@ test('a match: what the page says End turn will do is what it does, to both grea
 test('no hint of a captain holds a number that belongs to a part or a card: hull, spaces, armor, plates or orders', () => { // 23 December: "two plates" and "at most 3 hull" stood there after both had changed
   for (const c of [...CAPTAINS.flat(), ...AGAIN]) for (const said of [c.does, c.asks]) assert.doesNotMatch(said.replace('falls one space toward him', '') /* his own rule, ends/fall.mjs, and no part's */, /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(more\s+)?(hull|spaces?|armor|plates?|orders?)\b/i, c.id)
 })
+test('a match knows which captain sits there, also when he has the ship of another', () => { // 24 December: the box of Ice Wall and of the one with the ship she lost last said what The Other One asks of her
+  for (const c of [...CAPTAINS.flat(), ...AGAIN]) { const { who, form } = rules.see(rules.start(1, `match.${c.id}`, 'hard', { deck: ['gun'] })).him; assert.equal(`${who}${form > 1 ? form : ''}`, c.id) }
+})
 test('whoever is held stays where it is, and nobody who goes along with her is carried onto it', () => { // 23 December: a Pusher ended on a Corvette that a Grapple held
   const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), at = (k) => cell(s, k, 5), ship = (kind, k, held) => { const [x, y] = at(k); return { id: s.next++, kind, card: kind, x, y, face: s.face, hull: 2, of: 2, go: 2, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [k, 5], bay: null, prey: null, boarded: 0, age: 1, struck: 0, held } }
   Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [ship('tug', 0, 0), ship('corvette', 2, 2)] }); Object.assign(s.him, { hand: [], ships: [], fire: 0 }); [s.him.x, s.him.y] = cell(s, 0, -10)
