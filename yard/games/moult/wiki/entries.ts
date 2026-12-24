@@ -2,7 +2,7 @@
 // without another of the game's words in it, what the cards are about, what a foe looks like. Tips on play are in
 // hints.ts, what the bestiary tells in leaves.ts, and every number here is read from the game.
 
-import type { CardDef } from "../../../packages/core/src/index.ts";
+import type { CardDef, CaseDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import type { Address, EventEntry, EventKind, Row, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -20,6 +20,8 @@ import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards } from "../content/potions.ts";
 import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
+import type { RoomData } from "../mechanics/beasts.ts";
+import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { hints } from "./hints.ts";
 import { LAST, said } from "./run.ts";
@@ -202,6 +204,13 @@ const SHOWS: OwnEntries["shows"] = {
   moult: "c:skinoff", holds: "c:plate", limb: "c:arm", cast: "c:claw", grit: "c:crusher", exposed: "c:pickin", shaken: "c:show", bleeding: "c:stick", soft: "c:slip", energy: "c:pay", goes: "c:eat",
 };
 
+/** Who comes into a fight later, on Hard, does so only from one stop of the act on (content/foes/kit.ts `late`). */
+const when: OwnEntries["when"] = (fight, foe) => {
+  const room = content.cases[fight as never] as CaseDef, late = (room.mech?.[MOULT] as unknown as RoomData | undefined)?.late;
+  const n = (room.hardWaves ?? []).flatMap((w) => w.enemies).filter((e) => e.enemy === foe).length;
+  return n === 0 || late === undefined ? undefined : `Only on Hard, from stop ${late.from} of the act on, as your turn 2 ends${n > 1 ? `: ${n} of them` : ""}`;
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "pearls",
@@ -236,6 +245,7 @@ export const entries: OwnEntries = {
   foes: FOES,
   aims: { limbs: "your limbs", cast: "your old shell", shell: "your Shell", hand: "your cards", relics: "your relics" },
   unsaid: Object.keys(content.enemies).filter((id) => LAST.is(id)),
+  when,
   events, eventKinds, stops,
   questions: QUESTIONS,
   signs: keyOfSigns(),
