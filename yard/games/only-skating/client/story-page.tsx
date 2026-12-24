@@ -6,6 +6,7 @@
 // picture painted less wide than the story's (`Shown.wide`) stands whole on a desk too, in the middle of the page.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Intro, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
@@ -72,8 +73,17 @@ export function StoryPage(props: StoryProps) {
   return props.box.form === "phone" ? <StoryBeside {...props} /> : <StoryOver {...props} />;
 }
 
+/**
+ * How long this picture takes to come in, in ms: the one the page comes with is there whole from its first frame, for the turn
+ * brings it (turns.ts), and only those after it cross with the one before. `first`: it is that one.
+ */
+function useComes(n: number, level: MotionLevel): { readonly ms: number; readonly first: boolean } {
+  const [opens] = useState(n), first = n === opens;
+  return { ms: first ? 0 : SCENE_IN_MS[level], first };
+}
+
 function StoryBeside(props: StoryProps) {
-  const { box, picture } = props, k = unitOf(box), ms = SCENE_IN_MS[props.level], { iron, stone } = kerbOf(box), H = box.size.h - kerbH(box);
+  const { box, picture } = props, k = unitOf(box), { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box), H = box.size.h - kerbH(box);
   const at = besideOf(box, picture.lines, { signs: props.strips !== true, strips: props.strips === true }, useTextPx(), picture.wide), rect = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
@@ -82,9 +92,9 @@ function StoryBeside(props: StoryProps) {
         <ScenePictures picture={picture.picture} over={picture.front} size={at.picture} turn={{ n: props.n, ms }} />
       </div>
       {props.kerb && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
-      <div key={props.n} data-scene-lines="" style={{ ...rect(at.said), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: u(SAID.phone.apart), ...(ms > 0 ? { animation: `yard-comes ${ms}ms ease-out both` } : {}) }}>
+      <div key={props.n} data-scene-lines="" style={{ ...rect(at.said), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: u(SAID.phone.apart) }}>
         {picture.lines.map((l, i) => (
-          <Paper key={i} n={i}>
+          <Paper key={i} n={i} first={first}>
             <span style={{ padding: `${u(5)} ${u(8)} ${u(6)}`, fontSize: at.px, lineHeight: BESIDE.row, fontWeight: 500, textWrap: "pretty" }}>
               {l.by !== null && <span className="display" data-words="screen" data-intro-by="" style={{ display: "inline-block", margin: `0 ${u(5)} 0 ${u(-1)}`, padding: `0 ${u(4)}`, background: COSTS.ink, color: COSTS.bone, fontSize: `${NAME}em`, lineHeight: 1.04, fontWeight: 400, letterSpacing: "0.02em", whiteSpace: "nowrap" }}>{l.by}</span>}
               <span data-words="story">{l.text}</span>
@@ -97,11 +107,11 @@ function StoryBeside(props: StoryProps) {
   );
 }
 
-/** The slip a line is on, the `n`th of its page. */
-function Paper(props: { readonly n: number; readonly children: ReactNode }) {
+/** The slip a line is on, the `n`th of its page: they slide in from the left one after the other, those of the picture its page comes with (`first`) once that is uncovered. */
+function Paper(props: { readonly n: number; readonly first: boolean; readonly children: ReactNode }) {
   const paper = useThing("paper");
   return (
-    <span style={{ position: "relative", display: "block", rotate: `${LEAN[props.n % LEAN.length]}deg` }}>
+    <span style={{ position: "relative", display: "block", rotate: `${LEAN[props.n % LEAN.length]}deg`, animation: "skate-slips var(--flip) var(--ride-ease) both", animationDelay: `calc(var(--away) * ${props.n} + var(--way) * ${props.first ? 1 : 0})` }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${u(3)} 0 ${u(-1)}`, background: shade(0.5), boxShadow: `0 ${u(5)} ${u(9)} ${shade(0.55)}` }} />
       <span style={{ position: "relative", display: "flex", background: `${paper}, ${COSTS.sheet}`, backgroundBlendMode: "multiply", color: COSTS.ink, clipPath: CUT }}>{props.children}</span>
     </span>
@@ -110,7 +120,7 @@ function Paper(props: { readonly n: number; readonly children: ReactNode }) {
 
 function StoryOver(props: StoryProps) {
   const { box, picture } = props, z = SAID.desk, k = unitOf(box);
-  const H = box.size.h - kerbH(box), size = { w: picture.wide === undefined ? box.size.w : Math.min(box.size.w, Math.round(H * picture.wide)), h: H }, ms = SCENE_IN_MS[props.level], { iron, stone } = kerbOf(box);
+  const H = box.size.h - kerbH(box), size = { w: picture.wide === undefined ? box.size.w : Math.min(box.size.w, Math.round(H * picture.wide)), h: H }, { ms, first } = useComes(props.n, props.level), { iron, stone } = kerbOf(box);
   return (
     <div data-region="scene" style={{ position: "absolute", inset: 0, ...unit(k) }}>
       {size.w < box.size.w && <Round picture={picture.picture} w={box.size.w} h={H} />}
@@ -118,9 +128,9 @@ function StoryOver(props: StoryProps) {
         <ScenePictures picture={picture.picture} over={picture.front} size={size} turn={{ n: props.n, ms }} />
       </div>
       {props.kerb && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: iron + stone }}><KerbStone iron={iron} stone={stone} /></div>}
-      <div key={props.n} data-scene-lines="" style={{ position: "absolute", left: z.edge * k, bottom: kerbH(box) + z.foot * k, maxWidth: box.size.w - tailW(box) - 2 * z.edge * k, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart), ...(ms > 0 ? { animation: `yard-comes ${ms}ms ease-out both` } : {}) }}>
+      <div key={props.n} data-scene-lines="" style={{ position: "absolute", left: z.edge * k, bottom: kerbH(box) + z.foot * k, maxWidth: box.size.w - tailW(box) - 2 * z.edge * k, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: u(z.apart) }}>
         {picture.lines.map((l, i) => (
-          <Paper key={i} n={i}>
+          <Paper key={i} n={i} first={first}>
             {l.by !== null && <span className="display" data-words="screen" data-intro-by="" style={{ flex: "none", display: "flex", alignItems: "center", padding: `0 ${u(z.by * 0.46)}`, background: COSTS.ink, color: COSTS.bone, fontSize: letters(z.by), lineHeight: 1, letterSpacing: "0.02em" }}>{l.by}</span>}
             <span data-words="story" style={{ boxSizing: "border-box", minHeight: u(z.high), padding: `${u(z.words * 0.38)} ${u(z.words * 0.8)} ${u(z.words * 0.42)} ${u(z.words * 0.64)}`, fontSize: letters(z.words), lineHeight: 1.25, fontWeight: 500, textWrap: "pretty" }}>{l.text}</span>
           </Paper>

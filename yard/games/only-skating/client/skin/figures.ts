@@ -142,6 +142,15 @@ export async function fetchFirstCopy(id: BodyId): Promise<void> {
   rough.add(id);
 }
 
+/** Done as a file of this body has come over the line, which is before it is unpacked, and at the latest once it is `read`. */
+export const cameOver = (id: BodyId, read: Promise<unknown>): Promise<void> => new Promise(done => {
+  const names = [FILES, SMALL, FIRST].map(all => all[`./figures/${id}.glb`]!.split('/').at(-1));
+  const line = typeof PerformanceObserver === 'undefined' ? null : new PerformanceObserver(list => { if (list.getEntries().some(e => names.includes(e.name.split('/').at(-1)))) over(); });
+  const over = (): void => { line?.disconnect(); done(); };
+  line?.observe({ type: 'resource', buffered: true });
+  void read.then(over, over);
+});
+
 const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
 /** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
 const AGAIN = { first: 1000, most: 15_000 } as const;

@@ -368,7 +368,7 @@ function Hung(props: { readonly cards: readonly OfferedCard[]; readonly deck: re
   );
 }
 
-/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). A card dragged to it is taken there, and as long as one is in the air the place is marked. */
+/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). A card dragged onto the board, over any part of it, is taken and lies there, and as long as one is in the air that place is marked. */
 export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: boolean; readonly laid?: CardFaceView | null }) {
   const air = useOfferedInAir(), phone = useForm() === "phone";
   const [cut, setCut] = useState<readonly Kind[]>([]), here = useRef<HTMLDivElement>(null);
@@ -386,7 +386,7 @@ export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wid
   return (
     <div ref={here} style={{ position: "relative", flex: "none" }}>
       <HerBoard deck={props.deck} wide={props.wide} next={props.next ? (props.laid == null ? cut : { ...props.laid, uid: 0 }) : null} says />
-      {props.next && <div data-drop={DROP.board} aria-hidden="true" style={{ ...freePlace(props.wide), pointerEvents: "none" }} />}
+      {props.next && <div data-drop={DROP.board} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />}
       {props.next && air !== null && <TakesSlot place={DROP.board} takes={{ over: air.over, strong: false }} phone={phone} style={freePlace(props.wide)} />}
     </div>
   );
