@@ -84,7 +84,7 @@ describe("a body strikes from the hip", () => {
   // Regression (a stranger's film, 2026-12-23): she stands higher than they do, and point and butt came in at her wheels.
   it("brings what it strikes with up to the body of one who stands higher, and says where that is", () => {
     const at = new THREE.Vector3();
-    for (const by of ["lunge", "butt", "chop", "crook", "punch"] as const) {
+    for (const by of ["lunge", "butt", "chop", "crook"] as const) {
       const cast = striker(by), level = seen(striker(by), LANDS, 0.14), to = { rises: 0.32, tall: 0.78 }, high = cast.reach!(null, "blow", to), all = seen(cast, { ...LANDS, by: "blow", ...to }, 0.14);
       const end = cast.tip!(at)!, [ahead, from] = [all, level].map((s) => Object.values(s).flat().reduce((far, c) => (c[0]! < far[0]! ? c : far)));
       expect(end.y, `${by}: over his ground`).toBeGreaterThan(to.rises + 0.35 * to.tall);

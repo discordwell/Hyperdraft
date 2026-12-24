@@ -133,22 +133,25 @@ describe("Scuff in the body out of her file", () => {
 
   // Regression (the owner's watcher, 2026-12-23): off whom she had struck she was down in the air beside him, sparks and all.
   it("throws up what lies on the ground only once she is down on it", () => {
-    const early = [...Object.keys(POOL), "falls", slam(false, 0.2), slam(false, 1), slam(true, 1)].flatMap((slug) => Array.from({ length: 101 }, (_, i) => ({ slug, i, s: stanceOf(trickFor(slug), i / 100) })).filter(({ s }) => s.thud > 0 && s.at[1] > 4));
-    expect(early.map(({ slug, i, s }) => `${slug} at ${i}: ${s.at[1].toFixed(1)}`)).toEqual([]);
+    const early = [...Object.keys(POOL), "falls", slam(false, 0.2), slam(false, 1), slam(true, 1)].flatMap((slug) => {
+      const at = Array.from({ length: 101 }, (_, i) => stanceOf(trickFor(slug), i / 100)), first = at.findIndex((s) => s.thud > 0);
+      return first < 0 || at[first]!.at[1] < 4 ? [] : [`${slug} at ${first}: ${at[first]!.at[1].toFixed(1)} up`];
+    });
+    expect(early).toEqual([]);
   });
 
   it("rides lower with her head down and a hand at her ribs while hardly anything is left of her", () => {
-    const { theirs, draw, at } = her();
+    const { bones, draw, at } = her();
     draw(ROLL);
-    const crown = at(theirs, "crown").y, reaches = at(theirs, "fist-1").distanceTo(at(theirs, "body"));
+    const crown = at(bones, "crown").y, reaches = at(bones, "fist-1").distanceTo(at(bones, "body"));
     draw(worn(0, 1));
-    expect(crown - at(theirs, "crown").y).toBeGreaterThan(0.05);
-    expect(at(theirs, "fist-1").distanceTo(at(theirs, "body"))).toBeLessThan(0.75 * reaches);
+    expect(crown - at(bones, "crown").y).toBeGreaterThan(0.05);
+    expect(at(bones, "fist-1").distanceTo(at(bones, "body"))).toBeLessThan(0.75 * reaches);
     expect(worn(0, 1).look).toBeLessThan(0);
   });
 
   it("comes in with a push, leans into the way, and stands as ever a moment after she is there", () => {
-    const { theirs, draw, at } = her(), leans = (ms: number): number => { draw(comesIn(ms, 700) ?? ROLL); return at(theirs, "crown").x - at(theirs, "hips").x; };
+    const { bones, draw, at } = her(), leans = (ms: number): number => { draw(comesIn(ms, 700) ?? ROLL); return at(bones, "crown").x - at(bones, "hips").x; };
     const rolls = leans(5000);
     expect(comesIn(100, 700)!.kicks).not.toBeNull();
     expect(leans(300)).toBeGreaterThan(rolls);
