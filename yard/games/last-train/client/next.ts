@@ -14,6 +14,7 @@ import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
 import { SCENES } from "../content/map.ts";
 import { STARTS } from "../content/starts.ts";
+import { foeDataOf } from "../mechanics/train/data.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
 import type { Bosses } from "./chart.tsx";
 import { bossFight, waitingAt } from "./chart.tsx";
@@ -34,6 +35,8 @@ const OFFERED = ["common", "uncommon", "rare"] as const;
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => figureUrl(key, pose));
 /** A foe's poses, and the drawings it runs in. */
 const foePoses = (kind: string): readonly Picture[] => [...poses(ART.foe(kind)), ...ridesIn(ART.foe(kind))];
+/** A foe, and who it becomes as it falls: what that one wears hangs on a carriage before it comes (claimed.tsx). */
+const andNext = (kind: string): readonly string[] => [kind, foeDataOf(game, kind as never)?.then?.foe as string | undefined].filter((k) => k !== undefined);
 const card = (kind: string): Picture => art.picture(`card/${kind}`);
 /** The car a card stands as on the train, and at work. */
 const car = (kind: string): readonly Picture[] => [figureUrl(ART.car(kind), "idle"), figureUrl(ART.car(kind), "attack")];
@@ -94,7 +97,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
-    ...(met === null ? [] : [...met.flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
+    ...(met === null ? [] : [...met.flatMap(andNext).flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,

@@ -165,7 +165,7 @@ const T = ASH_TUNING;
 /** One rule an entry, as 3.6 says it, at the ash's decided numbers. */
 const RULES: readonly MechRule[] = [
   { id: "ash.throw", text: "A Highball drops one Cinder into your ash pan for every carriage that activated in it." },
-  { id: "ash.pan", text: "When you shuffle your discard pile into your draw pile, every Cinder in your ash pan goes in with it. With no discard pile there is no shuffle, and they stay in the pan." },
+  { id: "ash.shuffle", text: "When you shuffle your discard pile into your draw pile, every Cinder in your ash pan goes in with it. With no discard pile there is no shuffle, and they stay in the pan." },
   { id: "ash.hand", text: "What burns, counts, discards or plays Cinders takes those in your hand first, then those in your ash pan." },
   { id: "ash.burn", text: `A Cinder still in your hand when your turn ends burns away, and you lose ${T.burn} health, before the foes act.` },
   { id: "ash.gone", text: "Cinders are gone when the fight ends." },
