@@ -114,11 +114,13 @@ test("a hard floor and a landing lay out two things for the lid, and one of them
   // The last of them wants nothing more, and goes as the turn ends.
   const f = (s.place as unknown as { fight: Fight }).fight;
   Object.assign(f, { waits: [], who: f.who.slice(0, 1).map((w) => ({ ...w, place: 4, want: 1 })), stay: { ...f.stay, tune: 5 }, arms: [30, 30] });
-  const won = after(s, "f:end"), two = after(won, "pass"), ask = two.asks[0] as { readonly artifacts: readonly string[] };
+  const won = after(s, "f:end"), ask = won.asks[0] as { readonly artifacts: readonly string[] };
   expect([won.artifacts, won.asks.length, ask.artifacts.length]).toEqual([[], 2, 2]);
-  expect(keys(two)).toEqual([...ask.artifacts.map((id) => `artifact:${id}`), "decline"]);
-  expect(after(two, `artifact:${ask.artifacts[1]}`).artifacts.map((a) => a.id)).toEqual([ask.artifacts[1]]);
-  expect(after(two, "decline").artifacts).toEqual([]);
+  expect(keys(won)).toEqual([...ask.artifacts.map((id) => `artifact:${id}`), "decline"]);
+  expect(after(won, `artifact:${ask.artifacts[1]}`).artifacts.map((a) => a.id)).toEqual([ask.artifacts[1]]);
+  // The keys come last, as after every other fight, and behind them the map.
+  const last = after(won, "decline");
+  expect([last.artifacts, keys(last).at(-1), after(last, "pass").asks]).toEqual([[], "pass", []]);
 });
 test("the map says of a hard floor that it gives a thing for the lid", () => {
   for (let seed = 1; seed < 9; seed++) for (const x of engine.observe(engine.newRun({ seed, difficulty: "hard", variant: null }, engine.profiles.fresh)).chart.stops) expect([x.kind, x.pays?.artifact ?? false]).toEqual([x.kind, x.kind === "hard"]);

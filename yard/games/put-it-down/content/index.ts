@@ -51,7 +51,11 @@ export const book: Book<Mine> = {
   own: () => ({ late: false, floor: 0 }),
   won(w, { rank, result }) {
     // One of two, as on a landing: a single one was handed over, and was often of no use to the deck (a stranger, 12-24: "no use at all to my deck, no choice").
-    if (rank === "hard") w.offerArtifact("find");
+    // And before the keys: after every other fight they are the last thing before the map, and a page that came behind them was gone through unread (12-24).
+    if (rank === "hard") {
+      w.offerArtifact("find");
+      w.s.asks.unshift(...w.s.asks.splice(-1));
+    }
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
     // The cake slid off.
     if (!(result.own as { readonly lid: readonly string[] }).lid.includes("cake")) w.s.artifacts = w.s.artifacts.filter((a) => a.id !== "cake");

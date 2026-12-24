@@ -43,7 +43,7 @@ test("a key or a thing that a stop gives, and a key that it tunes, is named with
   expect([...seen].sort()).toEqual(["card", "out", "thing"]);
 });
 
-test("the page after a won fight knows who was sent home, and no other page does", () => {
+test("the keys a won fight pays with come with who was sent home, and no other page does", () => {
   let won = 0;
   for (let seed = 1; seed <= 6; seed++) {
     let fought: string | undefined;
@@ -51,7 +51,8 @@ test("the page after a won fight knows who was sent home, and no other page does
       for (const e of log) if (e.e === "fightBegun") fought = e.group;
       const { sent } = engine.present(is), offers = typeof after.page === "object" && "ask" in after.page;
       if (sent !== undefined) { expect(offers).toBe(true); expect(sent).toBe(fought); }
-      if (log.some((e) => e.e === "fightWon") && offers) { won++; expect(sent).toBe(fought); }
+      // Of a whole floor the things for the lid come first.
+      if (log.some((e) => e.e === "fightWon") && offers) { won++; expect(sent).toBe("cards" in after.page && after.page.cards !== null ? fought : undefined); }
     }
   }
   expect(won).toBeGreaterThan(3);

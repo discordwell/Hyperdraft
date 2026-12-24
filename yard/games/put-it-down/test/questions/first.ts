@@ -407,8 +407,8 @@ export const PROOFS: Proofs = {
   }),
   "whole-floor-pays": proof("fact", "A whole floor and a normal fight are won: both offer three keys, and only the first two things for the lid. The one taken stands on the piano in the next fight.", () => {
     const [hard, plain] = [won(meets("night")), won(meets("rules"))], offers = (s: State) => s.asks.map((a) => (a.ask === "offer" ? [a.cards?.length ?? 0, a.artifacts?.length ?? 0] : []));
-    expect([offers(hard), offers(plain)]).toEqual([[[3, 0], [0, 2]], [[3, 0]]]);
-    const had = hard.artifacts.length, ids = (hard.asks[1] as { readonly artifacts: readonly string[] }).artifacts, took = go(hard, "pass", `artifact:${ids[1]}`);
+    expect([offers(hard), offers(plain)]).toEqual([[[0, 2], [3, 0]], [[3, 0]]]);
+    const had = hard.artifacts.length, ids = (hard.asks[0] as { readonly artifacts: readonly string[] }).artifacts, took = go(hard, `artifact:${ids[1]}`, "pass");
     expect([took.asks.length, took.artifacts.length, took.artifacts.at(-1)!.id]).toEqual([0, had + 1, ids[1]]);
     const on = { ...took, chart: { ...took.chart, stops: took.chart.stops.map((x) => (x.kind === "boss" ? x : { ...x, kind: "fight", group: "hours" })) } } as State;
     expect(fightOf(go(on, legal(on)[0]!)).lid).toContain(ids[1]);
