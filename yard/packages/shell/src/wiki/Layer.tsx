@@ -16,6 +16,7 @@ import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
 import type { WikiIndex } from "../game.ts";
 import { closes } from "../ui/click.ts";
+import { FramedLayer } from "./Framed.tsx";
 import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
 import type { WikiState } from "./store.ts";
 import { PLAN_PAGE, wiki } from "./store.ts";
@@ -30,6 +31,9 @@ const PANEL_Z = "calc(var(--z-dialog) + 5)";
 
 export function WikiLayer() {
   const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get);
+  const dress = useStore().game.wiki?.frame;
+  // A game whose own pages are whole has the frame every game is to have; the others keep the panel until then.
+  if (dress !== undefined) return <FramedLayer state={state} dress={dress} />;
   return state === null ? null : <WikiPanel state={state} />;
 }
 

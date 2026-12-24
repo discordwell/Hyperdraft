@@ -2260,6 +2260,27 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * shell's own. `hard`: the numbers are Hard's.
    */
   page?(page: AskPage, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode; readonly whole?: true } | null;
+  /** The wiki every game is to have, in this game's dress, which comes with it (`later(async () => (await import("./wiki-dress.tsx")).DRESS)`). Absent: the panel at the side, until this game's own pages are whole. */
+  readonly frame?: Later<WikiFrame>;
+};
+
+/**
+ * What a game brings to the wiki's frame (wiki/frame/): the frame is the same in every game, and this is its dress. A game
+ * that gives one has the frame in place of the panel at the side, and its build writes `wiki/entries.json`, which fills it
+ * (packages/wiki/src/entries.ts). Its cards, its signs and its pictures are the ones its pages draw.
+ *
+ * The owner, 2026-12-24: "Every game should have a wiki button and help so figure out a good consistent interface for that:
+ * every game wiki." And of the first of two designs, which this follows: "yeah, solid".
+ */
+export type WikiFrame = {
+  /** Its sheet, scoped to `[data-region="wiki"]`: the frame's own properties (`--w-leaf`, `--w-hot`, …; wiki/frame/css.ts has them all) and what this game draws otherwise. */
+  readonly css?: string;
+  /** What a foe has its eye on, drawn (ids of the file's `aims`): beside its rule on its page. */
+  readonly Eyes?: ComponentType<{ readonly aims: readonly string[] }>;
+  /** A card as it lies once it is played, beside the card on its page: a carriage in its train. Null for a card that leaves nothing. */
+  readonly Placed?: ComponentType<{ readonly card: string }>;
+  /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
+  readonly bare?: readonly string[];
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */

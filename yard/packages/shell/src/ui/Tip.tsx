@@ -41,7 +41,7 @@ import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setFramed, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
@@ -1774,6 +1774,7 @@ export function TipLayer() {
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);
+    setFramed(store?.game.wiki?.frame !== undefined);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
     return store === null ? undefined : followActs(store);
   }, [store]);
