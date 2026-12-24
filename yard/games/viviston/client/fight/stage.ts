@@ -71,7 +71,7 @@ import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
 import { RIBS, benched, caughtIn, crates, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched } from "./seam.ts";
-import { does, idles } from "./foretell.ts";
+import { does, idles, turnedOn } from "./foretell.ts";
 import { Entry, OUTSIDE } from "./entry.ts";
 import { ageOf, Fruits, isFruit, waits } from "./fruit.ts";
 import { berth, HAS_WALL, headSize, Niches, type Page, walled } from "./niches.ts";
@@ -1483,7 +1483,8 @@ export class Stage {
   /** Let go of anywhere near a ship, a hand reaches the last bit by herself. Not as low as her hands lie: there it is put down again. */
   private reached(): Move | undefined {
     const { grab, mouse } = this; if (grab === null || grab.hand === null || grab.id !== grab.hand || !grab.moved || mouse.y > (this.o.her.under(mouse.x)?.y ?? this.home.get(`slot${grab.hand}`)?.y ?? Infinity) - 60 * this.k) return undefined;
-    const own = handOf(this.view as Fight, grab.hand)?.on ?? null, f = this.hullAt(mouse, REACHES * this.k, (q) => q.id === own || this.takesHold(q) !== undefined); return f === null || f.id === own ? undefined : this.takesHold(f);
+    const own = handOf(this.view as Fight, grab.hand)?.on ?? null, /* on a ship that cannot be held it is that one that is meant, and it says why not */ on = this.hullAt(mouse, 0); if (on !== null && on.id !== own && this.takesHold(on) === undefined) return undefined;
+    const f = this.hullAt(mouse, REACHES * this.k, (q) => q.id === own || this.takesHold(q) !== undefined); return f === null || f.id === own ? undefined : this.takesHold(f);
   }
   /** Where each mark stood when the drag began: until it is over only what they say changes, and never their place (asked for so by the lead, 2026-12-22). */
   private kept: ReadonlyMap<string, Spot> = new Map();
@@ -1660,6 +1661,8 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) if (v.wounds[r]!.n > 0) test(`w${r}`, /* beside it stand pieces on her strip that are pointed at as well */ (this.grab === null && this.trial ? 28 : 50) * this.z);
     if (v.deck !== undefined) { test("d", 34 * this.z, this.pile(true)); test("o", 34 * this.z, this.pile(false)); }
     for (const id of this.people()) test(id, 34 * this.z, this.o.her.place(`person:${id.slice(1)}`) ?? undefined);
+    // Where nothing else is, a ship is met a little beside its hull too: whoever took one by the fire at its tail had nothing (asked for so, 2026-12-24).
+    if (top === null && this.trial) top = this.hullAt(at, 1.5 * ROOM * this.z, (f) => !but.includes(f.id))?.id ?? null;
     // "Goes out next turn" was pointed at, and nothing answered (2026-12-22).
     if (top === null && this.grab === null && this.watches(v) && Math.abs(at.x - this.window.x) < 90 * this.z && at.y > this.window.y - 50 * this.z && at.y < this.window.y + (this.phone ? 48 * this.z + 30 : 96 * this.z)) return "city";
     return top;
@@ -2467,7 +2470,7 @@ export class Stage {
   private runs(f: Foe, a: Act): boolean { return this.fate !== null && does(f, a, this.fate.end, this.fate.held); }
   /** The shots her hands make others fire at a ship as the turn ends: a caught one in the Captain's Chair at whoever is weakest. */
   private guns(): readonly { readonly key: string; readonly from: string; readonly to: string; readonly n: number }[] {
-    return (this.fate?.end.events ?? []).filter((e) => e.t === "gun").flatMap((e, i) => (e.id == null || e.to == null ? [] : [{ key: `x${e.id}.g${i}`, from: e.id, to: e.to, n: e.n ?? 0 }]));
+    return turnedOn(this.fate?.end.events ?? []).map((q, i) => ({ key: `x${q.from}.g${i}`, ...q }));
   }
   /** What a ship bleeds by itself this turn, as drawn last. */
   private readonly bled = new Map<string, Mark>();

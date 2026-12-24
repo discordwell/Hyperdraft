@@ -1213,7 +1213,7 @@ test("a caught ship goes to the bay its middle is over, wherever it is taken hol
     const keel = ship ? seam.keel(seam.view.foes[0]) : { x: 0, y: 0 }, r = 0.8 * seam.radius("f1"), holds: readonly Spot[] = ship ? [{ x: 0, y: 0 }, { x: -r, y: 0 }, { x: r, y: 0 }, { x: 0.95 * keel.x, y: 0.95 * keel.y }, { x: -0.95 * keel.x, y: -0.95 * keel.y }] : [{ x: 0, y: 0 }, { x: -20 * k, y: 0 }, { x: 20 * k, y: 0 }];
     for (const at of holds) for (let rib = 0; rib < 5; rib++) {
       const say = `${w}, ${what} taken at ${Math.round(at.x)},${Math.round(at.y)} for bay ${rib}`, p = { ...seam.p(id) }, from = { x: p.x + at.x, y: p.y + at.y }, to = seam.frontOf(rib); if (from.y < 40 * k || from.x < 0) continue;
-      if (seam.under(from) !== id) { /* beyond its ring a hand or another ship may lie on it */ expect(Math.hypot(at.x, at.y), say).toBeGreaterThan(ship ? r : 0); continue; }
+      /* its hook and its tail too, outside its ring (by both of them nothing happened, 2026-12-24) */ expect(seam.under(from), say).toBe(id);
       const had = done.length; stage.down(from); draws(1); expect([...seam.framed].sort(), say).toEqual([0, 1, 2, 3, 4]);
       for (const [hit, n] of [[1, "7"], [3, "9"]] as const) { const f = seam.frontOf(hit); expect(written.some((q) => q.s === n && Math.abs(q.x + q.w / 2 - f.x) < 60 * k && Math.abs(q.y + q.h / 2 - row.y) < 8 * k), `${say}: ${n} is in its frame`).toBe(true); }
       // Its middle a third of a bay beside the middle of that one, and a little over the row.
@@ -1500,6 +1500,16 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
   for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
 }, 240_000);
 
+// Two hands under an Override made a Scavenger strike four times: four marks lay on one ship, the last of them under the head of a phone, and its card said the same sentence four times (2026-12-24).
+test("all that a caught ship is made to fire at one other is one number there and one sentence, their sum", async () => {
+  const s = board({ hand: ["captainsChair:12", "palm:3"], foes: [{ kind: "picket", hull: 90, pull: 9, acts: [] }, { kind: "bailiff", hull: 60, acts: [] }], on: { a0: "f1", a1: "f1" }, turn: 3 }), stage = up();
+  s.foes[0]!.acts = [{ t: "shot", n: 3, rib: 2 }, { t: "shot", n: 4, rib: 3 }];
+  await lies(stage, s);
+  expect((step(K, s, "end").events as unknown as readonly Ev[]).filter((e) => e.t === "gun").map((e) => [e.to, e.n])).toEqual([["f2", 3], ["f2", 4], ["f2", 3], ["f2", 4]]);
+  expect(written.filter((q) => ["3", "4", "14"].includes(q.s) && Math.hypot(q.x + q.w / 2 - (stage as unknown as { p(id: string): Spot }).p("f2").x, q.y + q.h / 2 - (stage as unknown as { p(id: string): Spot }).p("f2").y) < 200).map((q) => q.s)).toEqual(["14"]);
+  const card = rules.tell(s as unknown as Fight, "f1")?.now ?? ""; expect(card.match(/Strikes [^.]*\./g)).toEqual([`Strikes ${rules.who("bailiff")} for 14.`]);
+  stage.dispose();
+});
 test("a shot that a hand makes a caught ship fire at another has its line's number there, and the card says it", async () => {
   // A player (2026-12-22): the Captain's Chair took 10 from a ship, and only its sum had it.
   const at = (hand: string, hulls: readonly [number, number]) => board({ hand: [`${hand}:14`, "palm"], foes: [{ kind: "picket", hull: hulls[0], pull: 9, acts: [] }, { kind: "bailiff", hull: hulls[1], acts: [] }], on: { a0: "f1" }, turn: 3 });
