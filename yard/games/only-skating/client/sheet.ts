@@ -141,10 +141,12 @@ const drawers = `
 [data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
 ${SHEET_OF} { --on-paper: #171b25; --line: rgba(23,27,37,.34); --btn: transparent; --on-btn: #171b25; --btn-frame: transparent; --focus: #171b25; --hp-trough: rgba(23,27,37,.3); border: none !important; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; box-shadow: -14px 0 34px rgba(9,11,16,.6) !important; }
 ${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18px; min-height: 44px; background: #171b25; color: #f1ebd8; --on-btn: #f1ebd8; --focus: #f1ebd8; }
-[data-form="phone"] ${SHEET_OF} > .row:first-child { margin: 0 -12px; padding-block: 0; }
+[data-form="phone"] ${SHEET_OF} > .row:first-child { margin: -8px -12px 0; padding-block: 8px 0; }
 ${SHEET_OF} > .row:first-child h2 { font-size: 32px; }
 ${SHEET_OF} [data-copies] { color: #f1ebd8 !important; border-color: #f1ebd8 !important; }
 ${SHEET_OF} [data-scroll-more] { background: none !important; border-top: ${INK_LINE} !important; }
+[data-region="drawer-credits"] h3 { font-size: 26px !important; }
+[data-region="drawer-credits"] p { font-size: 17px; line-height: 1.35; }
 ${SET} { width: 420px !important; }
 [data-form="desk"] ${SET} { top: 0 !important; border-top: var(--corner-h, 0px) solid #171b25 !important; }
 ${SET} fieldset { border-top: ${INK_LINE} !important; }
