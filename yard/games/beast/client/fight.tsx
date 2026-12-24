@@ -60,7 +60,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import { HIM, landsAt, roomOf, thingAt } from "./aim.ts";
+import { HIM, landsAt, plateUnder, roomOf, thingAt } from "./aim.ts";
 import { behindCount, behindHisDoors, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensGrown, look } from "./art.tsx";
 import { CageCounts, CagePairs, CagePlate, Count, DareChips, ForfeitFlies, DoorWay, Ends, NextUp, ThingLine, STAMPS, aimSays, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, nothingLeft, picksOn, shutInSays, signMarks, WARN, barsMore } from "./cage.tsx";
@@ -80,7 +80,7 @@ import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, lineRoom } from "./corners.ts";
-import { HANGS, HUNG_CSS, Peg, Rail, hangs, useSwings, heldUp, liesUnder } from "./rail.tsx";
+import { FightPage, HANGS, HUNG_CSS, Peg, Rail, hangs, useSwings, heldUp, liesUnder } from "./rail.tsx";
 import { StripCard, chipWhileFlying, useFlyingCard } from "./strip.tsx";
 import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
@@ -102,14 +102,16 @@ import { asWho } from "./who.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
-import { KeptRow } from "../../../packages/shell/src/ui/hand/use-row.ts";
+import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
+import { HisLights } from "./his-lights.tsx";
 import { Lamps } from "./lamps.tsx";
+import { Palm } from "./palm.tsx";
 import { awaited } from "./quiet.ts";
 import type { Come } from "./first-use.ts";
 import { comeBy, unlessCome } from "./first-use.ts";
@@ -639,7 +641,7 @@ export type HealWords = {
  * build, 2026-12-20): after Fetch it a blanket, a bonus taken on its room's reward page, the page said "YOU SLEPT.".
  */
 export function healedWords(by: Healer): HealWords {
-  if (by === "rest") return { glyph: "rest", said: "Rest", label: (n) => `Healed ${n}. Go on`, line: (n) => `You healed ${n}.`, chip: (n) => `Healed ${n}`, note: "Rest", noteLine: (n) => `A Rest room on the way healed ${n}.` };
+  if (by === "rest") return { glyph: "rest", said: "Rest", label: (n) => `Healed ${n}. Go on`, line: (n) => `You healed ${n}.`, chip: (n) => `Healed ${n}`, note: "Rest", noteLine: (n) => `The Rest room healed ${n}.` };
   if (by === "acts") return { glyph: "health", said: "You healed between acts.", label: (n) => `You healed ${n} between acts. Go on`, line: (n) => `You healed ${n} between acts.`, chip: (n) => `Healed ${n} between acts`, note: "Between acts", noteLine: (n) => `You healed ${n} between acts.` };
   if (by === "other") return { glyph: "health", said: "You healed.", label: (n) => `You healed ${n}. Go on`, line: (n) => `You healed ${n}.`, chip: (n) => `Healed ${n}`, note: "Healed", noteLine: (n) => `You healed ${n}.` };
   const name = by.bonus;
@@ -647,18 +649,18 @@ export function healedWords(by: Healer): HealWords {
 }
 
 /**
- * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much. The run page draws
- * its own; a reward, a shop, or a fight the core went on to through a one-way Rest draws this. Regression (round 1's looker-screen,
+ * A heal the step took on its way to this page (slice.tsx `healedOf`): what healed him and how much, on the run's
+ * plan, and on a reward, a shop or a fight the core went on to through a one-way Rest. Regression (round 1's looker-screen,
  * 2026-12-11): a Rest passed on the way into a fight healed 45 to 66 with no word on any page.
  */
-export function RestedNote(props: { readonly heal: Healed | null; readonly style?: CSSProperties }) {
+export function RestedNote(props: { readonly heal: Healed | null; /** How large its glyph is, in px. */ readonly glyph?: number; readonly style?: CSSProperties }) {
   const words = healedWords(props.heal?.by ?? "other");
   const n = props.heal?.heal ?? 0;
   const tip = useTip({ title: words.note, line: words.noteLine(n) });
   if (props.heal === null) return null;
   return (
     <span {...tip} data-rested={String(n)} role="img" aria-label={words.chip(n)} className="display" style={{ ...RESTED_CHIP, gap: 8, fontSize: "var(--fs-lg)", ...props.style }}>
-      <Glyph name={words.glyph} size={26} />
+      <Glyph name={words.glyph} size={props.glyph ?? 26} />
       <span>+{n}</span>
     </span>
   );
@@ -1091,7 +1093,7 @@ const pageOf = (enemy: string): { readonly thing?: string } => {
  */
 export const OVER_IT_ATTRS = { [TIP_OVER]: "" } as const;
 
-export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER_IT_ATTRS`). */ readonly held?: boolean; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void; readonly thing?: string; /** A card is picked that can't go to it. */ readonly wrong?: boolean }) {
+export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER_IT_ATTRS`). */ readonly held?: boolean; readonly id: string; readonly title: string; readonly line: string; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void; readonly thing?: string; /** A card is picked that can't go to it. */ readonly wrong?: boolean; /** It stands in the open cage, and is read there: over the cage's own box, where no card is held. */ readonly caged?: boolean }) {
   const arrived = useArrived(props.id);
   const words = useSaid({ title: props.title, line: props.line }, { focusable: false });
   const over = props.onOver;
@@ -1118,7 +1120,7 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
             over(false);
           },
         };
-  const box = { ...at(props.box), ...arrivedStyle(arrived) } as const;
+  const box = { ...at(props.box), ...arrivedStyle(arrived), ...(props.caged === true ? { zIndex: 2 } : {}) } as const;
   const held = props.held === true ? OVER_IT_ATTRS : {};
   if (props.actionKey !== undefined && props.actionKey !== null)
     return (
@@ -1501,10 +1503,12 @@ export function stillPointed(el: { matches(q: string): boolean; querySelector(q:
   return el !== undefined && ((hovers && el.matches(":hover")) || el.querySelector(":focus-visible") !== null);
 }
 
-/** Reads a pointed card again at each move of the pointer, once the browser has moved its hover (`later`): `clear` when it is no longer pointed at. Returns the stop. */
+/** Reads a pointed card again at each move of the pointer of its own (`moved`), once the browser has moved its hover (`later`): `clear` when it is no longer pointed at. Returns the stop. */
 export function watchPointed(win: Pick<EventTarget, "addEventListener" | "removeEventListener">, pointedNow: () => boolean, clear: () => void, later: (f: () => void) => () => void): () => void {
   let cancel = (): void => {};
-  const read = (): void => {
+  const read = (e: Event): void => {
+    const by = e as globalThis.PointerEvent;
+    if (by.pointerType === "mouse" && !moved(by)) return;
     cancel();
     cancel = later(() => {
       if (!pointedNow()) clear();
@@ -1838,11 +1842,13 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   const [pointed, setPeek] = useState<number | null>(null);
-  const peek = livePeek(pointed, presentedHand(m)?.hand ?? []);
+  const live = livePeek(pointed, presentedHand(m)?.hand ?? []);
+  // Nothing is pointed at till its card has landed there (as asked, 2026-12-23): under a pointer at rest an empty place was up as the hand was dealt.
+  const peek = useFlyingCard(pointed ?? -1) ? null : live;
   useEffect(() => {
     // The card that came into the place of the one played may be up already (`row`).
-    if (pointed !== null && peek === null) setPeek((p) => (p === pointed ? null : p));
-  }, [pointed, peek]);
+    if (pointed !== null && live === null) setPeek((p) => (p === pointed ? null : p));
+  }, [pointed, live]);
   const cardEls = useRef(new Map<number, HTMLElement>());
   const handRef = useRef<HTMLDivElement>(null);
   useSwings(handRef);
@@ -1878,6 +1884,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Where a cell just shut is on its way from the cage's place to its own.
   const [door, setDoor] = useState<Door>(null);
   const shutNow = justShut(m);
+  const won = fightWon(m), ended = won ? "won" : fell(m) ? "fell" : null;
   const counted = useCounted(shutNow?.prices.length ?? 0, (n) => send({ kind: "local", msg: { t: "heard", what: "counts", step: n - 1 } }));
   const places = useRef<Places | null>(null);
   const firstUses = useRef<Come | null>(null);
@@ -2054,7 +2061,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     if (e.key === "Enter" && e.target instanceof Element && e.target.closest("button, a[href], [role=button]") !== null) return false;
     const does = keyDoes(e.key, { at: inSlot.map((x) => x?.uid), aim, playsOf: (uid) => playsOf(m.legal, uid), choosing: choice !== null });
     if (does === null) return false;
-    if (does.t === "play") act(does.key);
+    if (won) send({ kind: "skip" });
+    else if (does.t === "play") act(does.key);
     else if (does.t === "place") goToPlace(does.step);
     else {
       // The card has the focus, so Enter is the card's, and no button pressed before it is pressed again.
@@ -2079,7 +2087,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const slots = lies.spots;
   const inHand = slots.filter((_, i) => inSlot[i] !== undefined);
   // The card that is up: the one pointed at, else the one the keys or a finger took up.
-  const upAt = inAir !== null || back !== null ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (peek ?? aim));
+  const upAt = inAir !== null || back !== null || won ? -1 : inSlot.findIndex((x) => x !== undefined && x.uid === (peek ?? aim));
   const aside = goAside(inHand, upAt < 0 ? -1 : inHand.indexOf(slots[upAt]!), manners.wide, manners.room, upAt >= 0 && inSlot[upAt]?.uid === row.on ? row.x ?? undefined : undefined);
   const asideBy = (i: number): number => (i === upAt ? aside.x - slots[i]!.x : (aside.by[inHand.indexOf(slots[i]!)] ?? 0));
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
@@ -2128,12 +2136,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} />;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} /></FightPage>;
   const cut = fightCut(m, l);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
+    <FightPage over={ended} send={send}>
     <div
       data-region="fight"
       style={{ ...PAGE, ...litBy(backdrop) }}
@@ -2201,7 +2210,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // ten lines hold (table.tsx `hoverSays`).
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
         const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} title={e.name} line={line} />;
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={e.name} line={line} />;
       })}
       {comers.map((c) => {
         const s = l.stands.get(thingFigure(c.into ?? c.uid));
@@ -2236,6 +2245,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
       <OpenCage keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
       {theatre && <InFront stage={l.stage} />}
+      <HisLights m={m} l={l} />
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
       {dealt && cage?.step !== undefined && (bonusWon(m) || (!shutting && door === null)) && <BonusSign step={cage.step} won={bonusWon(m)} rect={l.cage} tight={tight} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door === null && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
@@ -2303,6 +2313,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <GateSays m={m} l={l} px={20} w={420} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      <Palm m={m} l={l} />
       <Tape m={m} kase={enc.case.id as string} />
       </div>
       <div
@@ -2315,10 +2326,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <style>{HUNG_CSS}</style>
         <div ref={handRef} data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}
           onPointerMove={(e) => {
-            if (e.pointerType !== "mouse") return;
+            // A browser says a move, and a leave, of a mouse at rest too, where a card has moved from under it: only its own
+            // moves are read, and the next one elsewhere ends the reading (`watchPointed`).
+            if (e.pointerType !== "mouse" || !moved(e)) return;
             pointerAt(designPoint(e.clientX, e.clientY).x - l.hand.x);
           }}
-          onPointerLeave={(e) => e.pointerType === "mouse" && pointerAt(null)}>
+          onPointerLeave={(e) => e.pointerType === "mouse" && (row.on === null || moved(e)) && pointerAt(null)}>
           {inHand.length > 0 && <div {...{ [TIP_SPARE]: "" }} aria-hidden="true" style={{ position: "absolute", left: inHand[0]!.x, top: inHand[0]!.y, width: inHand.at(-1)!.x + inHand.at(-1)!.w - inHand[0]!.x, height: inHand[0]!.h, pointerEvents: "none" }} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
@@ -2480,7 +2493,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         dealt && shownTurn !== null && aim === null && m.told?.gate !== "leaves" && <DoorWay ends={endsNow(shownTurn, m.legal)} box={openDoorBox(things, l, played)} />
       )}
       {choice === null && (
-        dealt && shownTurn !== null && m.told?.gate !== "leaves" && <Ends ends={endsNow(shownTurn, m.legal)} waits={awaited(m, enc.case.id as string, things)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other")} box={l.ends} send={send} disabled={false} />
+        dealt && shownTurn !== null && m.told?.gate !== "leaves" && <Ends ends={endsNow(shownTurn, m.legal)} waits={awaited(m, enc.case.id as string, things)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", endsNow(shownTurn, m.legal))} box={l.ends} send={send} disabled={false} />
       )}
       {/* At END TURN's right hand, a disc of its make (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
       <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
@@ -2489,12 +2502,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Over what it can't go to it is grey (asked 2026-12-23).
         draw={(f, w, h) => <span style={{ display: "block", ...(astray && carries !== null ? { filter: "grayscale(1) brightness(0.72)" } : {}) }}><Card face={f} w={w} h={h} /></span>}
         clear={(over) => (over !== null && over !== DROP.stage ? 0.72 : false)}
+        foot={(held) => (pressed === null ? null : plateUnder(l, pressed, held, typeof playsOn === "number" ? playsOn : null, on))}
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);
           return h === undefined ? null : faceOf(h, h.uid, o);
         }}
       />
     </div>
+    </FightPage>
   );
 }
 
@@ -2508,6 +2523,10 @@ export const fightKeys: Keys = (e, m, send) => {
   const k = e.key.toLowerCase();
   const key = k === "e" ? endTurnKey(m.legal) : k === "h" ? holdKey(m.legal) : null;
   if (key === null) return false;
+  if (fightWon(m)) {
+    send({ kind: "skip" });
+    return true;
+  }
   // A key pressed again while the turn was ending ends no second turn (cage.tsx `endTaken`).
   if (endKeyStale(e.timeStamp)) return true;
   send({ kind: "act", key });

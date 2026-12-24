@@ -10,7 +10,7 @@
 //   In or A Hundred Days while such a card is held;
 // - `Ends`, the ends of the turn the pack offers: the next-video disc that presses, and while the cage is short a second
 //   control that holds the door, each with its price and what follows it under it;
-// - `CageCounts`, the counts a card brings: Hype, the big noise, the Stick of Chalk's Fright, the cards still at work;
+// - `CageCounts`, the counts a card brings: Hype, the turn's Loud, the Stick of Chalk's Fright, the cards still at work;
 // - `DareChips`, the open dares and the forfeits due.
 //
 // Numbers and glyphs at rest, every sentence behind a hover (L74). Each count's hover says what raises it and what it
@@ -49,7 +49,7 @@ import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { ENTER_TIP, MARKS, cageLine, cageTrophyText, harder, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
+import { ENTER_TIP, MARKS, cageLine, harder, nextSaid, numberWord, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -100,20 +100,16 @@ export function namesOf(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
-/** What a burst leaves of a thing's nerve, of one thing or of several: "half the Fright it breaks at". */
-const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "half" : `${bps / 100}% of`} the Fright ${one ? "it breaks" : "they break"} at`;
-
 /**
- * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half the Fright they break at,
- * and hit half again as hard until a door shuts on them". A4 r3 (LN704, LN717): a burst no longer takes every bar;
- * what the bars take of the hits after it is `breaksLine`'s. `waned`: what is said of one that gets out with less each
- * time (words.ts `wanedSaid`).
+ * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out". How they get out, and
+ * how hard they hit then, is the word's own to say (wiki/terms.ts `burst`), a pointer away; it stood in each of these
+ * too until 2026-12-23. What the bars take of the hits after it is `breaksLine`'s. `waned`: what is said of one that gets
+ * out with less each time (words.ts `wanedSaid`).
  */
 export function burstClause(n: number, waned: string | null = null): string {
   const one = n === 1;
   const who = one ? "it gets" : n === 2 ? "both get" : `all ${numberWord(n)} get`;
-  const at = burstShare(CAGE_TUNING.burstBps, one);
-  return `the cage bursts, and ${who} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, and ${one ? "hits" : "hit"} ${harder(CAGE_TUNING.cornerBps)} until a door shuts on ${one ? "it" : "them"}`;
+  return `the cage bursts, and ${who} out${waned === null ? "" : one ? ` ${waned}` : `, ${waned}`}`;
 }
 
 const barsStay = (n: number): string => `${n} ${n === 1 ? "bar stays" : "bars stay"} up`;
@@ -294,19 +290,16 @@ function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
   // What leans on the bars from outside is in the number too (`CageThing.leans`; 2026-12-22).
   const outside = cage.things.filter((x) => x.leans === true);
-  const lean = outside.length === 0 ? "" : ` ${outside.reduce((n, x) => n + x.push, 0)} of the push is from outside: ${namesOf(outside.map((x) => x.name))}.`;
+  const lean = outside.length === 0 ? "" : `, and ${namesOf(outside.map((x) => x.name))} from outside for ${outside.reduce((n, x) => n + x.push, 0)}`;
   // Two sentences, 2026-12-23: a list, then "big old things push hard, and extra push adds to it, the cage's own too" and what a short door costs, which the bars say.
-  const who = inside.length === 0 ? "Nothing in your cage pushes on the bars yet." : `${namesOf(inside.map((x) => x.name))} ${inside.length === 1 ? "pushes" : "push"} on the bars.${lean}`;
+  const who = inside.length === 0 ? "Nothing in your cage pushes on the bars yet." : `${namesOf(inside.map((x) => x.name))} ${inside.length === 1 ? "pushes" : "push"} on the bars${lean}.`;
   return `${who} ${cage.door.then === undefined ? "Your bars have to cover it as your turn ends." : `As your turn ends it will be ${cage.door.then.push}, and your bars have to cover it.`}`;
 }
 
-/** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
+/** The bars' hover: what they do, and what they don't, or how many of them count where not all do. What The Old Padlock leaves standing its own words say, and END TURN's how many. */
 function barsLine(cage: CagePlateProps["cage"]): string {
-  const words = cageTrophyText(game, "padlock");
-  const lock = cage.padlock ? ` ${TROPHIES.padlock.name}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : "";
   const { counted } = cage;
-  const old = counted === undefined ? "" : ` For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
-  return `${says("bars")}${old}${lock}`;
+  return counted === undefined ? says("bars") : `${firstSentence(says("bars"))} For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
 }
 
 /**
@@ -1364,8 +1357,12 @@ export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly bo
  */
 export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay: { readonly left: number } | null = null): number => (toPlay !== null ? 0 : hand.filter((h) => h.playable).length);
 
-/** On his own turn, whether no card of his hand can be played: END TURN is lit (`EndFace`). Never while the things take theirs, when his hand is gone. */
-export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean): boolean => !theirs && !hand.some((h) => h.playable);
+/**
+ * On his own turn, whether all that is left to press is END TURN: no card of his hand can be played, and no other end is
+ * offered (`EndFace` is lit). Never while the things take theirs, when his hand is gone. Regression (a stranger on Hard,
+ * 2026-12-24): over a cage four bars short it was lit, which would have let the cage burst, and HOLD DOOR beside it was not.
+ */
+export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean, ends: readonly Pick<EndOffer, "payload">[]): boolean => !theirs && !hand.some((h) => h.playable) && ends.every((o) => o.payload === "press");
 
 /**
  * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
@@ -1461,8 +1458,8 @@ export function powersLine(cage: CageCountsProps["cage"]): string {
 }
 
 /**
- * The counts by his plate that a card brings (2.9): Hype once a card in the deck names it (LN175: as built); the big
- * noise on the speaker in a deck that reads it (T3-noise-count (1)); the Stick of Chalk's Fright while it waits for his
+ * The counts by his plate that a card brings (2.9): Hype once a card in the deck names it (LN175: as built); the turn's
+ * Loud on the speaker in a deck that reads it (T3-noise-count (1)); the Stick of Chalk's Fright while it waits for his
  * next card (T5-chalk-shown); the cards still at work, their words behind a hover. Nothing while none is drawn.
  */
 export function CageCounts(props: CageCountsProps) {
@@ -1480,7 +1477,7 @@ export function CageCounts(props: CageCountsProps) {
     <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hypeGhost} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
       {hype === null && hypeGhost !== null && <Count glyph="hype" chip n={null} ghost={hypeGhost} attrs={{ ...CLEAR, "data-hype-after": String(hypeGhost) }} tip={{ title: `Hype after this card: ${hypeGhost}`, line: HYPE_UNREAD }} />}
-      {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Big noise this turn: ${c.noise}`, line: says("noise") }} />}
+      {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Loud this turn: ${c.noise}`, line: firstSentence(says("noise")) }} />}
       {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} ghost={chalkGhost} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
       {powers > 0 && <Count glyph="power" chip n={null} attrs={{ "data-powers": String(powers) }} tip={{ title: powers === 1 ? "A card still at work" : `${cap(numberWord(powers))} cards still at work`, line: powersLine(c) }} />}
     </div>
@@ -1495,7 +1492,7 @@ export function CageCounts(props: CageCountsProps) {
  */
 export const HYPE_INTO = "Fright, bars, Block or cards drawn";
 
-export const HYPE_UNREAD = `A card that names Hype turns it into ${HYPE_INTO}, and no such card is in your deck yet. It never falls by itself.`;
+export const HYPE_UNREAD = `Some cards turn it into ${HYPE_INTO}. You have none yet, and it never falls by itself.`;
 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage
@@ -1516,8 +1513,8 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
 export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null): TipWords {
   if (d.clean !== undefined) {
-    if (d.now === "won") return { title: "Dare met", line: `Your door shut with no extra push in the cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
-    if (d.now === "lost") return { title: "Dare lost", line: `The door shut with extra push in the cage, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+    if (d.now === "won") return { title: "Dare met", line: `Your door shut on a calm cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
+    if (d.now === "lost") return { title: "Dare lost", line: `The cage was not calm as the door shut, or it burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
     return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${cleanPaySaid(d.pays, d.clean.perHead, MONEY)}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
   }
   const spare = `with ${d.bet} or fewer to spare`;

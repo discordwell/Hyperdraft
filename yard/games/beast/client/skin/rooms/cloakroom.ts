@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, orbit, spell, swing, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { disc, dusk, placed } from "./strokes.ts";
 
@@ -138,25 +138,16 @@ export const cloakroom: Room = {
     color += shine(pos, vec2(.02,.08)) * .06;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: MID - 400, y: 40, w: 800, h: 640 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // One hanger is empty yet, and has not come to rest; and two moths that were in the coats.
-    const hanger = patch({ x: BARE.x1 - 100, y: RAIL - 6, w: 120, h: 72 }, 3, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(120, 72, (pen) => { const b = brush(pen, ROOM_INKS.cloakroom); b.stroke("#f0c890", 4, [54, 10], [60, 4], [66, 10], [60, 18], [60, 28]); b.stroke("#c98f56", 8, [60, 28], [12, 60], [108, 60], [60, 28]); }) }));
-    const map = picture(48, 32, (pen) => { const b = brush(pen, ROOM_INKS.cloakroom); for (const s of [-1, 1]) b.form("#f6dcb0", `M0 0C${s * 4} -14 ${s * 20} -14 ${s * 21} -4C${s * 21} 4 ${s * 8} 6 ${s * 4} 4C${s * 12} 8 ${s * 8} 14 0 8Z`, 24, 16, 1); b.rect(23, 9, 2, 14, "#8a5a40"); });
-    const moths = [[0.6, 1.5, 96, 74], [3.4, -1.2, 128, 110]].map(([from, speed, rx, ry]) => ({ from: from!, speed: speed!, rx: rx!, ry: ry!, mesh: patch({ x: 0, y: 0, w: 48, h: 32 }, 4, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })) }));
-    const top = RAIL - 2;
-    return (time) => {
-      glow.material.opacity = 0.07 + 0.01 * Math.sin(time * 1.9);
-      const a = 0.16 * Math.sin(time * 2.6) * (0.55 + 0.45 * Math.sin(time * 0.31));
-      hanger.rotation.z = a;
-      hanger.position.x = (BARE.x1 - 40 + Math.sin(a) * 32) / 100;
-      hanger.position.y = (540 - top - Math.cos(a) * 32) / 100;
-      for (const { from, speed, rx, ry, mesh } of moths) {
-        const t = from + time * speed, x = MID - 20 + rx * Math.cos(t), y = 300 + ry * Math.sin(t * 1.3) + 10 * Math.sin(t * 5.1);
-        mesh.position.set(x / 100, (540 - y) / 100, mesh.position.z);
-        mesh.scale.x = 0.44 * (0.65 + 0.35 * Math.sin(time * 21 + from * 5));
-        mesh.rotation.z = -0.5 * Math.cos(t) * Math.sign(speed);
-      }
-    };
-  },
+  moves: [
+    { w: 800, h: 640, at: [MID, 360], color: light, lit: true, does: shines({ seen: 0.07, by: 0.01, every: 5.3 }) },
+    // One hanger is empty yet, and has not come to rest; and two moths that were in the coats, that fly when it does, and sit.
+    {
+      w: 120, h: 72, at: [BARE.x1 - 40, RAIL - 2], hold: [60, 4], does: spell({ every: 17, from: 0.5, to: 8 }, swing({ by: 0.12, every: 2.5 })),
+      paint(pen) { const b = brush(pen, ROOM_INKS.cloakroom); b.stroke("#f0c890", 4, [54, 10], [60, 4], [66, 10], [60, 18], [60, 28]); b.stroke("#c98f56", 8, [60, 28], [12, 60], [108, 60], [60, 28]); },
+    },
+    ...[[96, 74, 8], [128, 110, -8]].map(([across, deep, every]): Part => ({
+      w: 44, h: 32, at: [MID - 20, 300], does: spell({ every: 17, from: 8.3, to: 16.3 }, orbit({ across: across!, deep: deep!, every: every!, late: every! < 0 ? 0.5 : 0, strays: 10 })),
+      paint(pen) { const b = brush(pen, ROOM_INKS.cloakroom); for (const s of [-1, 1]) b.form("#f6dcb0", `M0 0C${s * 4} -14 ${s * 20} -14 ${s * 21} -4C${s * 21} 4 ${s * 8} 6 ${s * 4} 4C${s * 12} 8 ${s * 8} 14 0 8Z`, 22, 16, 1); b.rect(21, 9, 2, 14, "#8a5a40"); },
+    })),
+  ],
 };

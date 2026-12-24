@@ -89,11 +89,13 @@ import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
 import type { Room } from "../aim.ts";
-import { landsAt, roomOf, thingAt } from "../aim.ts";
+import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { RoomLight } from "../room-light.tsx";
+import { HisLights } from "../his-lights.tsx";
 import { Lamps } from "../lamps.tsx";
+import { Palm } from "../palm.tsx";
 import { awaited, useAwaited } from "../quiet.ts";
 import type { Come } from "../first-use.ts";
 import { unlessCome } from "../first-use.ts";
@@ -380,6 +382,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         )}
       </div>
       {b.theatre && <InFront stage={l.stage} />}
+      <HisLights m={m} l={l} />
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} over={b.inCage === 0 && b.cage.stored?.who.length === 0} />}
@@ -441,6 +444,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <GateSays m={m} l={l} px={14} w={230} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
+      <Palm m={m} l={l} />
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: l.phone.rail.y + 3, pointerEvents: "none", zIndex: 1 }}><Rail w={l.phone.rail.w} h={10} /></div>
       <Tape m={m} kase={enc.case.id as string} />
       {/* The columns a tap reads, and plays a picked card on. */}
@@ -459,7 +463,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other")} l={l} held={aim !== null} />
+        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
       )}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
@@ -471,6 +475,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           const h = hand.find((x) => x.uid === uid);
           return h === undefined ? null : { ...faceOf(h, h.uid, o), text: "" };
         }}
+        foot={(held) => plateUnder(l, inRoom.current, held, b.overThing !== null && b.goesTo.includes(b.overThing) ? b.overThing : null, b.on)}
         draw={(face, w, h) => (
           <>
             <Card face={face} w={w} h={h} kindWord={false} />

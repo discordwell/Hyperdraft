@@ -35,6 +35,7 @@ import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { T, terms } from "../../wiki/terms.ts";
+import { bagTip } from "../bag.tsx";
 import { likes, watching } from "../dress.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
@@ -114,11 +115,10 @@ describe("the beast's terms where its pages draw them", () => {
   });
 
   // Regression (2026-12-21): asked "what does a Hard fight pay?", the wiki said it does not cover it: no page named it.
-  it("says on prize money's page what a Hard fight and a floor's boss pay on top of the cells", () => {
+  it("says on prize money's page what a Hard fight and an act's boss pay on top of the cells", () => {
     const page = terms.terms.find((t) => t.id === "prize-money")!.page.join(" ");
     const { elite, boss } = game.content.economy.gold;
-    expect(page).toContain(`A Hard fight pays ${goldText(elite)} more`);
-    expect(page).toContain(`the boss of each floor but the last ${goldText(boss)} more`);
+    expect(page).toContain(`On top of the cells, a Hard fight pays ${goldText(elite)}, and the boss of each act but the last ${goldText(boss)}.`);
   });
 
   it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {
@@ -313,7 +313,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("winds-up: the hollow fist has beside it what the thing then hits for on the next turn", () => {
-    const s = roomWith("guards", FIVE("put_up_bars"));
+    const s = roomWith("showers", FIVE("put_up_bars"));
     const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
@@ -425,6 +425,8 @@ describe("the popouts that open the run's own pages", () => {
       forgetPages();
     }
     expect(["t:cell", "t:hard"].every((p) => held.has(p))).toBe(true);
+    // Regression (2026-12-23): the deck's count at the top led to no page, and its words are all of the last boss.
+    for (const over of [0, 3]) expect(tipPage(bagTip({ cards: 25 + over, free: 25, over }).title)).toBe("t:bag");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const setup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(NewRun)));
     for (const tip of ["Regular", "Hard"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(setup)?.[0], tip).not.toContain("data-thing");
@@ -529,8 +531,7 @@ describe("the first fight's guide", () => {
     expect(names("data-region")).toContain("cage");
     expect(names("data-open-cage")).toHaveLength(1);
     expect(names("data-pile-count")).toHaveLength(3);
-    for (const s of tutorial) for (const part of ["[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
-    expect(tutorial.find((x) => x.id === "door")!.clear).toContain("[data-open-cage]");
+    for (const s of tutorial) for (const part of ["[data-open-cage]", "[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
   });
 
   // The owner, 2026-12-22 (BRIEF 5.99): every card is free, and "a short reminder stays by the button".

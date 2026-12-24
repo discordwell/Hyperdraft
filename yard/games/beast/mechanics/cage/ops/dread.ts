@@ -36,7 +36,7 @@
 //   comes in for what was shut in among them (Nightmare Fuel).
 // - `doubleTick` (power): each landing lands once more for each copy, the landing added credited to it (Double Feature,
 //   B13).
-// - `creepLooseByNoise n`: every loose thing gains n percent of the big noise this turn (Ringing Ears, P-volume's card).
+// - `creepLooseByNoise n`: every loose thing gains n percent of this turn's Loud (Ringing Ears, P-volume's card).
 // - `barsOnOwnRun n`: each thing this card runs in (at its `loud` step's run-in) puts up n percent of its push as bars,
 //   so the room the cash-in runs in at once has a door (Lights Flicker; A3 r2, judge-bold B15). It arms as the word is
 //   played and disarms as the card's `loud` step is done.
@@ -519,7 +519,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "doubleTick":
       return "this fight, Chills frighten once more each turn";
     case "creepLooseByNoise":
-      return `give every loose thing Chills for ${shareWord(k)} the big noise`;
+      return `give every loose thing Chills for ${shareWord(k)} this turn's Loud`;
     case "barsOnOwnRun":
       // This card's own run-ins alone: "what runs in puts up its push in bars" read as the whole turn's (a first-time player, 2026-12-22).
       return `put up ${k === 100 ? "as many bars as" : `bars for ${shareWord(k)}`} what runs in pushes`;
@@ -558,7 +558,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:none":
       return it === null ? "Nothing loose has any Chills." : `${it} has no Chills.`;
     case "dread:quiet":
-      return "There is no big noise this turn to read.";
+      return "You have made no noise this turn yet.";
     default:
       return null;
   }
@@ -578,7 +578,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   creepGrows: "Chills on what is loose",
   creepGrowsNow: "Chills on what is loose",
   creepByFright: "Fright on what is loose",
-  creepLooseByNoise: "the big noise this turn",
+  creepLooseByNoise: "this turn's Loud",
   barsOnOwnRun: "the push of each runner",
 };
 
@@ -730,7 +730,7 @@ export function creepedNow(s: CageState, r: RuleCtx["r"], uid: number, first: bo
  * Chills, for a card's or a page's word, in one go (2026-12-23): what they do and what ends them. That a burst halves them
  * is their page's (wiki/terms.ts). A thing's own chip says what they do to that thing now (`creepedNow`).
  */
-export const CHILLS_TIP = "Your first card each turn frightens a thing 1 for each Chill on it. They stay until a door shuts on it.";
+export const CHILLS_TIP = "Each Chill frightens its thing 1 every turn, with your first card. They stay until a door shuts on it.";
 
 function counts(): readonly CountDef[] {
   return [
@@ -784,7 +784,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   },
   // The panic a landing past a nerve puts on a thing, each point of which pushes the bars once it is in.
   night_light: {
-    text: () => `${plainSaid("night_light")} Nor do Chills.`,
+    text: () => `${plainSaid("night_light")} Chills give no thing more Fright than it needs.`,
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
   blackout: {
@@ -821,7 +821,7 @@ export const dread: Family = {
       case "creepLoose creepByFright":
         return `${last.text}, plus ${shareWord(k)} its Fright`;
       case "creepLoose creepLooseByNoise":
-        return `${last.text}, plus ${shareWord(k)} the big noise`;
+        return `${last.text}, plus ${shareWord(k)} this turn's Loud`;
       case "spookLoose creepLoose":
         return `${last.text} and give it ${q(chillsNoun)}`;
       case "scare scareByCreep":

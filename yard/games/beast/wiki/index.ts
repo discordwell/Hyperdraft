@@ -191,7 +191,7 @@ export const wikiData: PackWikiData = {
         title: "Dares",
         // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
         // (looker-first-timer 6): "when you took it" read as the forfeit.
-        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no extra push is in the cage. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {
@@ -201,9 +201,9 @@ export const wikiData: PackWikiData = {
       },
       // W1 r1, looker-first-timer surprises 1 to 3: what changed outcomes in Act 1 that the front page did not say.
       {
-        title: "Counts only some cards read",
-        text: "Hype and the big noise do nothing by themselves: only the cards and trophies that name them use them. Chills on a thing frighten it with your first card each turn.",
-        rules: rules("cage.hype", "cage.big-noise"),
+        title: "Hype and Chills",
+        text: "Hype does nothing by itself: only the cards and trophies that name it use it. Each Chill frightens its thing 1 every turn, with your first card.",
+        rules: rules("cage.hype"),
       },
       ...(LOOSE_AHEAD
         ? [

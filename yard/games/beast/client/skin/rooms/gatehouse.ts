@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed } from "./strokes.ts";
 
@@ -80,16 +80,9 @@ export const gatehouse: Room = {
     color += shine(pos, vec2(.02,.06)) * .1 * crown;
     return color * (.93+.13*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
+  moves: [
     // Somebody goes to and fro behind it.
-    const { x, half, top } = DOOR;
-    const who = patch({ x: x - 60, y: top + 34, w: 120, h: 230 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: "#0c3830", transparent: true, depthWrite: false }));
-    const glow = patch({ x: x - 340, y: 60, w: 680, h: 640 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const at = Math.sin(time * 0.8);
-      who.position.x = (x + (half - 74) * at) / 100;
-      who.material.opacity = 0.34;
-      glow.material.opacity = 0.11 - 0.02 * Math.abs(at);
-    };
-  },
+    { w: 120, h: 230, at: [DOOR.x, DOOR.top + 149], color: "#0c3830", does: shines({ seen: 0.34, by: 0, every: 11, late: 0.1, sways: DOOR.half - 74 }) },
+    { w: 680, h: 640, at: [DOOR.x, 380], color: signal, lit: true, does: shines({ seen: 0.105, by: 0.01, every: 5.5 }) },
+  ],
 };

@@ -32,6 +32,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { LOST_PART, rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -74,7 +75,7 @@ import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
-import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
+import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
@@ -104,7 +105,7 @@ import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
-import { faceOf, forThisFight, pileCards } from "./table.tsx";
+import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SAID_TAB, TAP } from "./phone/rect.tsx";
@@ -513,19 +514,13 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
 function Run(props: Dressed) {
   const rest = props.model.rest;
   const heal = rest?.heal ?? null;
-  const words = healedWords(rest?.by ?? "other");
   const choice = choiceParts(props.model);
   return (
     <Page {...props} region={rest?.by === "rest" ? "rest" : "run"} style={{ isolation: "isolate" }}>
       {(room) => {
         const over = (heal !== null || choice.plain.length > 0) && (
           <>
-            {heal !== null && (
-              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
-                <Glyph name={words.glyph} size={34} />
-                <span>+{heal}</span>
-              </span>
-            )}
+            <RestedNote heal={rest} glyph={34} style={{ gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1 }} />
             <Plain legal={choice.plain} />
           </>
         );
@@ -757,16 +752,18 @@ export function paidTitle(p: Paid): string {
 }
 
 /**
- * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), what each here paid, and the tier's pay:
+ * The pay's sentence behind its hover: what a cell pays (as words.ts `cageLine` says it), the fullest here as the
+ * example (the row draws what each paid), and the tier's pay:
  * its range, and what this fight drew of it (LN540).
  */
 export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
-  const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
+  const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
+  const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
   const why = p.mixed ? ", and once more for each class past its first" : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${why}: ${each}.${tier}`;
+  return `A cell pays the square of how many are in it${why}${each}.${tier}`;
 }
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */
@@ -1133,7 +1130,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
       <TakeOut
         cards={cards}
-        words={TAKE_OUT_WORDS}
+        words={{ ...TAKE_OUT_WORDS, gone: "" }}
         price={<Price n={parts.removal ?? 0} />}
         zone="remove"
         top={props.top}
@@ -1150,10 +1147,9 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   );
 }
 
-/** What the take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
+/** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is the deck's own count (`DeckStep`). */
 export const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
-  gone: "It's gone for good.",
   take: "Take it out",
   // Why some of it is grey each of those says for itself, pressed or pointed at (`keptWhy`; LN169 (1), LN185 (2)): "Greyed
   // cards stay in." stood here too until 2026-12-23, a sentence for what is seen.
@@ -1565,8 +1561,11 @@ function Ending(props: Dressed) {
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
-  const end = useStore().ended()?.end ?? null;
+  const ended = useStore().ended(), end = ended?.end ?? null;
   const row = end === null ? null : endLine(end);
+  // Drawn from the page's first moment, long before the card with it falls in. Regression (filmed on a slow machine,
+  // 2026-12-24): his name hung there for half a second with no picture beside it.
+  useFoePicture(ended?.by?.foe ?? null);
   // The last page of either end, whose room for lines stood all but empty, has its line on the wall there, large (the
   // coordinator, 2026-12-23): that the run is won, or its report's first line once more.
   const wall = !last || page.lines.length > 0 || under ? null : won ? WON_WORDS : endingLines(false)[0]!.text;
@@ -2000,6 +1999,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const holds = cameTo(m) ? { holds: true as const } : {};
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
     },
+    // SHOOT IT AGAIN, from the blow that ends the run on (2026-12-23, as asked).
+    ahead: (m) => (fell(m) ? "again" : null),
     stage: stageScene,
     // The fight's keys (E presses), on the fight alone.
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),

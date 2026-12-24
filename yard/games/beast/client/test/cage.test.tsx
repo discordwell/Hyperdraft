@@ -30,6 +30,7 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
+import { T, terms } from "../../wiki/terms.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { betOf, cardNumbers } from "../table.tsx";
@@ -205,7 +206,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
     { name: "the first turn", state: first },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
-    { name: "Hype, the big noise and a dare", state: shown },
+    { name: "Hype, this turn's Loud and a dare", state: shown },
     { name: "Last One In held", state: picked, card: kindId("last_one") as string },
     { name: "Starstruck and Spooked", state: marked },
   ];
@@ -319,7 +320,7 @@ describe("the cage's parts on a fight", () => {
     expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
     expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
     const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
-    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no extra push");
+    expect(chip["data-tip"]).toBe("Dare: the next door shuts on a calm cage");
     expect(chip["data-tip-line"]).toMatch(/^If it does, you get 10 prize money\. If it doesn't, you lose 7 health/);
     for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
@@ -547,13 +548,13 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     }
   });
 
-  it("draw every count the turn holds: a thing's panic past its nerve, as its run past the strip, Cornered, Hype and the big noise", () => {
+  it("draw every count the turn holds: a thing's panic past its nerve, as its run past the strip, Cornered, Hype and this turn's Loud", () => {
     const seen = { panic: 0, out: 0, hype: 0, noise: 0 };
     for (const s of all) {
       const { markup, t } = parts(s.state, s.card === undefined ? {} : { card: s.card });
       const drawn = drawnOf(markup);
       if (t.cage.hype !== null) (seen.hype++, expect(drawn.get(VALUE.hype), `${s.name}: Hype`).toBe(t.cage.hype));
-      if (t.cage.noise !== null) (seen.noise++, expect(drawn.get(VALUE.noise), `${s.name}: the big noise`).toBe(t.cage.noise));
+      if (t.cage.noise !== null) (seen.noise++, expect(drawn.get(VALUE.noise), `${s.name}: this turn's Loud`).toBe(t.cage.noise));
       for (const x of t.cage.things) {
         const f = thingFigure(x.uid);
         if (x.panic > 0) {
@@ -630,13 +631,15 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const out = turn(burst).cage.things.find((x) => x.out > 0)!;
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
-    expect(burstClause(1)).toContain(`out at ${said} the Fright it breaks at`);
+    // The word says it, and an end only that it bursts and who gets out (2026-12-23).
+    expect(terms.terms.find((x) => x.id === T.burst)!.page.join(" ")).toContain(`out at ${said} the Fright it breaks at`);
+    expect(burstClause(1)).toBe("the cage bursts, and it gets out");
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, "a quarter short of breaking")).toContain("it gets out a quarter short of breaking, and hits half again as hard until a door shuts on it");
-    expect(burstClause(2, "The Doorman a quarter short of breaking")).toContain("both get out at half the Fright they break at, The Doorman a quarter short of breaking, and hit half again as hard until a door shuts on them");
+    expect(burstClause(1, "a quarter short of breaking")).toBe("the cage bursts, and it gets out a quarter short of breaking");
+    expect(burstClause(2, "The Doorman a quarter short of breaking")).toBe("the cage bursts, and both get out, The Doorman a quarter short of breaking");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
-    expect(endLine(press)).toContain(`${said} the Fright`);
+    expect(endLine(press)).toMatch(/^The cage bursts, and (?:it gets|both get|all \w+ get) out\. /);
   });
 
   // Regression (A4 r3, the integrator, 2026-12-21; LN704, LN717, LN719): a burst said "every bar is gone", and the moth's

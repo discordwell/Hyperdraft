@@ -9,7 +9,7 @@
 // test/hero-acts.test.ts holds every card of the pack to a row of its own, and no two rows alike.
 
 import type { FlyName } from "./flies.ts";
-import { MOTIONS, type Lets, type MotionName } from "./motions.ts";
+import { LANDS, MOTIONS, type Lets, type MotionName } from "./motions.ts";
 import type { PropName } from "./props.ts";
 
 /**
@@ -248,6 +248,8 @@ export type Won = keyof typeof WON;
 export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */
 export const FALLS_MS = 2400;
+/** How long after the blow that ends the run he goes over, for it is seen on him first; and then he is on the floor, in ms at Normal. */
+export const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS;
 
 /** After a card's name in a pose beat: what he did makes a thing run in, so he stays by it until it does, and chases it. */
 const STAYS = "+stays";

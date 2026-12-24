@@ -82,7 +82,7 @@ export const NOT_SAVING = "Not saving: this browser blocked storage.";
  * the keys; and where the row under it ends at its left (`to`), for the counts and the trophies at its right, which fold by themselves (fight.tsx `Held`).
  */
 export function headOf(w: number, need: HeadNeeds): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
-  const keys = corners({ w, h: 768 }).battery.x - 10 - 3 * (ROW.key + ROW.keyGap) - ROW.keyGap;
+  const keys = corners({ w, h: 768 }).battery.x - 10 - 4 * (ROW.key + ROW.keyGap) - ROW.keyGap;
   const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, ROW.chapter);
   const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", ROW.chapter) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, ROW.chapter) : 0));
   const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)), 0) + (need.unsaved ? ROW.gap + wordsWide(NOT_SAVING) : 0);
