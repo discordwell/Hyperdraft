@@ -61,10 +61,10 @@ export function brink(k: Kit): void {
 }
 
 /** Sand on its way down, falling straight and spreading as it goes: `from` and `to` are how far down its tail and its head are, 0 to 1. */
-export function falling(w: number, h: number, clock: T.IUniform<number>): T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
+export function falling(w: number, h: number, clock: T.IUniform<number>, lean = -34): T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
   return new T.Mesh(new T.PlaneGeometry(w, h, 1, 8), new T.ShaderMaterial({
     transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { time: clock, smog: { value: soot() }, from: { value: -1 }, to: { value: 2 } },
-    vertexShader: 'varying vec2 st; void main(){ st=uv; vec3 p=position; p.x=p.x*(.5+.62*(1.-uv.y))-34.*uv.y*uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }',
+    vertexShader: `varying vec2 st; void main(){ st=uv; vec3 p=position; p.x=p.x*(.5+.62*(1.-uv.y))+(${lean.toFixed(1)})*uv.y*uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
     fragmentShader: 'uniform sampler2D smog; uniform float time,from,to; varying vec2 st; void main(){ float a=texture2D(smog,vec2(st.x*.9,st.y*.16+time*.62)).r, b=texture2D(smog,vec2(st.x*2.3+.3,st.y*.3+time*.9)).g; float edge=smoothstep(0.,.26,st.x)*smoothstep(1.,.74,st.x), down=1.-st.y+(b-.5)*.12; vec3 c=mix(vec3(.42,.33,.19),vec3(.86,.72,.45),smoothstep(.3,.74,a*.6+b*.4)); gl_FragColor=vec4(c,edge*smoothstep(.22,.5,a*.5+b*.35+edge*.22)*smoothstep(0.,.1,st.y)*smoothstep(from,from+.08,down)*(1.-smoothstep(to-.05,to,down))*.94); }',
   }));
 }

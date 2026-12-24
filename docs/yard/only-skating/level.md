@@ -19,32 +19,37 @@ On Regular a newcomer reaches Act 2 on a first or second try.
 ## What stands
 
 **The rules come before the numbers.** Power doubles from act to act in a deck that works, so more health for everybody is
-nothing to a strong deck and the end of a middling one. These ask something of every deck, and more of a quick one:
+nothing to a strong deck and the end of a middling one. These ask something of every deck, and in Act 3 more of a slow one:
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
    fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
    four, one behind the other.
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
+   In Act 3 it is only a tap (3 on Hard), since what asks something there is the next rule.
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
-3. *In Act 3 whoever steps in does his own trick too* (below).
-4. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
+3. *In Act 3 whom she leaves standing hits hard.* In the ordinary fights a man's first move is light, and every one after it
+   3.3 times harder (below).
+4. *In Act 3 whoever steps in does his own trick too* (below).
+5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
+   `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
+6. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
-5. *A trick again is worth less* (below).
-6. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
+7. *A trick again is worth less* (below).
+8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
 
 **The numbers** (`content/level.ts`), a foe's written health and hits times these:
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| ordinary | 1.4, 1.1 | 4, 1.7 | 6.2, 1.5, and 1.95 as he steps in |
+| ordinary | 1.4, 1.1 | 4, 1.7 | 6.2, 1.5, 5 from his second move on, and 0.45 as he steps in |
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
-The Prizefighter's health is Suet's kind of number (900 before the level, 4,500 on Hard) and his blow is `PUNCH` (8, and 1 more for
-each 90 he has lost). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
+The Prizefighter's health is Suet's kind of number (680 before the level, 3,400 on Hard, and less than the others' share of it on Regular) and his blow is `PUNCH` (8, and 1 more for
+each 70 he has lost or has waiting in her line). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
 the Deep Pool are `DEEP`, his health, his own blow and what a piece hits for in The Collection `COLLECTION`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
@@ -127,7 +132,35 @@ She lands on nearly every turn, so the turns are landings too. Five of the runs 
 fight they made 3.8 of the 6.6 moves they showed, in the undercity 1.8 of 4.3, and on the streets after it 0.8 of 2.6, none
 at all in three fights of five. So the stranger is right about the streets, and not about the first fight or the undercity.
 
+## In Act 3 the choice of cards decides
+
+On 24 December 2026 twenty starts on Hard were each played with three decks: the first ten cards and nothing else won 7, cards
+taken at random 10, cards chosen with care 11. So what she took hardly mattered. The three came apart in Act 2 and nowhere after
+it, and the ordinary fights of Act 3 showed why. They have three rooms, and no landing does better than a room a turn. A turn that
+cleared one cost any deck 1 to 2 health, for whoever stepped in. A turn that didn't cost 0.9. To be slow was free.
+
+Now it is the other way round. Whoever steps in only taps her (`STEPS_IN`, 1.3 of his first hit before, 0.3 now). A man's first
+move hits as it did, so nobody meets a blow on turn 1 that she couldn't see coming, and every move after it is at `later`, 5 where it
+was 1.5: a Mummer's Slapstick 45 on Hard, an Attendant's Sweep 45, a Framer's Hang It Up 65. It stands over him for the turn she has to
+answer it. Regular has the same shape at its own half. A move that a room opens on stays light (the Framer's Frame It at First
+Night), and at Bad News the Long Mask opens on Foreseen, the first of his two. In Private View and before Lord Alabaster the same
+men hit as they did (`even`), and the Oathless step in for 12 as before.
+
+The same twelve meetings for each deck: six runs' boards at the door of Act 3, two rooms each of four (The Attendants, First Night,
+One for the Wall, Next in Line). Health a fight, then turns. "Now" has the cards of Acts 2 and 3 fixed as they are offered:
+
+| | before | now | the middle fight of the twelve, before | now |
+|---|---|---|---|---|
+| the first ten cards | 4.2, 5.0 | 12.5, 5.1 | 3 | 3.5 |
+| cards at random | 8.2, 3.6 | 5.2, 3.3 | 4.5 | 3 |
+| cards chosen | 3.8, 3.4 | 2.6, 3.2 | 2.5 | 1.5 |
+
+So a chosen deck pays a little less than it did. The first ten pay three times as much, but nearly all of that is two fights of twelve
+(48 and 69 health, turns 7 and 9), so it is the slow fight that has become dear and not each fight. Twelve fights can't tell more. The runs will.
+
 ## In Act 3 whoever steps in does his own trick
+
+(The tables here and in the next part were counted before the hits moved, on 24 December.)
 
 Act 3's ordinary rooms were a walk for a strong deck. It clears a room a turn, and whoever steps in sits that turn out,
 so in most rooms hardly a foe lived to do what it is there for. More health or harder hits would have ended the middling
@@ -188,6 +221,11 @@ turn 2, enough for the room, and rode on for six turns.
 
 ## Tried and not kept
 
+- *Two rooms for three in Act 3's ordinary fights, with half as much health again on everybody.* Meant to pay a big landing, and
+  it cost the chosen deck as much as the first ten: 9.3 and 9.9 health a fight, for 3.8 and 4.2. Two who stand and strike at once
+  hit whoever builds for landing. With only one of the two swinging it was 8.4 and 5.4.
+- *Every hit of theirs harder (4 for 1.5), the first one too.* It told the decks apart best, 18.4 health for the first ten and 5.0
+  for the chosen, but 12 of the 18 came on turn 1, and one deck lost 58 there.
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
   So the rooms stayed and the hits came down, the foes' own turns most.
 - *The lord with floors of 1,700, 2,400 and 3,400.* None of ten careful runs got past him. Longer is dearer for a middling

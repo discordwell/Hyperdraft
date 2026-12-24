@@ -35,6 +35,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
+import { evenShare } from "./data.ts";
 import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
@@ -271,7 +272,8 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
   const hits = slots.map((x) => {
     const { pattern } = enemyDef(es.game.content, x.enemy);
     const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
-    return first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
+    const n = first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
+    return n === null ? null : Math.round(n * evenShare(es.game, es.enc.caseId, x.enemy, first!));
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   const comes = slots.length === 0 ? null : spotComes(es, s);

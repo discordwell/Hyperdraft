@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bone, Object3D } from "three";
-import { Quaternion, Texture, TextureLoader, Vector3 } from "three";
+import { Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
@@ -17,6 +17,7 @@ import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figu
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
@@ -180,7 +181,7 @@ describe("the bodies out of files", () => {
     }
   });
 
-  it("has the Crawler run with its feet holding the ground, its teeth on her board as it bites and still there for the next bite, no two of them alike, and shut on its back as it lies", async () => {
+  it("has the Crawler run with its feet holding the ground, its teeth on her board as it bites and still there for the next bite, no two of them alike, and on its back as it lies, each leg limp in its own way", async () => {
     const { falls, goes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
     const stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
     const [one, two] = [stood(), stood()], feet = Array.from({ length: 10 }, (_, i) => `foot${i}`);
@@ -212,18 +213,18 @@ describe("the bodies out of files", () => {
     // Where they stand they are never the same.
     const poses = [2, 3.3, 4.9, 6.1].map((t) => [one!, two!].map((cast) => (cast.animate(t, 0, 0, null, told), settle(cast.root), at(cast, "feeltip-1").z - at(cast, "feel-1").z))).map(([a, b]) => a! - b!);
     expect(Math.max(...poses) - Math.min(...poses)).toBeGreaterThan(0.03);
-    // It lies on its plates, nothing of it in the floor, and its feet are in over its belly.
-    const apart = (cast: Cast): number => at(cast, "foot4").distanceTo(at(cast, "foot5"));
+    // It lies on its plates, nothing of it in the floor, its feet over its belly and no two of them alike.
     one!.animate(12, 0, 0, null, told);
     settle(one!.root);
-    const stands = apart(one!), plate = at(one!, "crown").y;
+    const plate = at(one!, "crown").y;
     for (let ms = 0; ms <= 1500; ms += 30) one!.animate(12 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
     settle(one!.root);
     const lowest = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
     expect(plate).toBeGreaterThan(0.1);
     expect(lowest).toBeGreaterThan(-0.05);
     expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
-    expect(apart(one!)).toBeLessThan(0.65 * stands);
+    const turned = feet.map((name) => one!.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion()));
+    turned.forEach((a, i) => turned.slice(i + 1).forEach((b) => expect(a.angleTo(b)).toBeGreaterThan(0.05)));
   });
 
   it("has the Crawler call the others as it backs away from its bite, come up out of the ground to its place, and the Gorged one stand as high as it is to with the rings behind its neck apart", async () => {
@@ -566,6 +567,27 @@ describe("the bodies out of files", () => {
   });
 
   // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
+  // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
+  it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
+    for (const [key, row] of Object.entries(WHOSE)) {
+      const body: Body = BODIES[row.body];
+      if (body.posed) continue;
+      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, grown: body.grown, strikes: { ...STRIKES, ...body.strikes } });
+      const group = new Group(), line = 1.7;
+      group.add(cast.root);
+      group.scale.setScalar(2);
+      for (const ms of [120, 240, 360, 480, 600, 5000]) {
+        group.position.set(4, line, -2);
+        cast.animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1 } });
+        lay(group, line, 1);
+        settle(group);
+        const low = (Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y))) - line) / 2 / row.tall;
+        expect(low, `${key}, ${ms} ms`).toBeGreaterThan(-0.015);
+        if (ms > 600) expect(low, `${key} lies`).toBeLessThan(0.03);
+      }
+    }
+  });
+
   it("keeps every body whole as it falls, lies and gets up again, and does all of it alike wherever on the stage it stands", async () => {
     for (const id of IDS) {
       const row: Body = BODIES[id];

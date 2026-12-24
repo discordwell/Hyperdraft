@@ -22,6 +22,7 @@ import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
 import type { Model, Shape, SkateObs } from "./shape.tsx";
 import { FIG, VALUE, pageObs } from "./shape.tsx";
+import { TakeBack, undoRoom } from "./take-back.tsx";
 import { Takings } from "./takings.tsx";
 
 /** The page's width the drawing's sizes hold at, and the least share of them a narrower page has. */
@@ -164,7 +165,7 @@ export function KerbBar(props: ViewProps<Shape>) {
   const m = props.model, o = pageObs(m);
   if (o === null) return null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", s = kerbSizes(size.w, phone), kerb = KERB[form], tail = TAIL[form];
-  const h = kerb.iron + kerb.stone, end = tail.w + s.edge + (phone ? 8 : 22);
+  const h = kerb.iron + kerb.stone, end = tail.w + s.edge + undoRoom(form) + (phone ? 8 : 22);
   // A page as narrow as a tablet's leaves the act out, as a phone does (the map says it): its room is the parts'.
   const act = phone || size.w < 1300 ? 0 : size.w < 1500 ? ACT.close : ACT.off;
   const left = size.w - s.edge - hersW(s) - s.gap - end, owed = owedW(o.gods, left);
@@ -178,6 +179,7 @@ export function KerbBar(props: ViewProps<Shape>) {
         <BehindItem o={o} />
         {act > 0 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ marginLeft: act }} />}
       </KerbRow>
+      <TakeBack edge={s.edge} />
     </div>
   );
 }
