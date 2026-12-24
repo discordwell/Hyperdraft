@@ -83,19 +83,28 @@ describe("the lesson", () => {
     expect(six.filter((l) => l.low === true)).toHaveLength(1);
   });
 
+  // A stranger (2026-12-24) had never been told that what a landing has left over runs on to the next of them: here it is
+  // seen, one number through both, and the same number on the page before she lands it.
+  it("fells two in a row with one landing, what the first leaves over being all that the second has", () => {
+    const lay = ["ollie_flip", "ollie_180"].reduce((s, card) => press(s, legalActions(game, s).find((a) => a.action.t === "play" && s.run.deck[a.action.card]!.card === card)!.key), lesson.run(six[3]!.state) as GameState);
+    const now = lesson.at(client.engine.observe(lay) as SkateObs)!, { landing } = mechOf(now.obs)!.line.lands[0]!, [first, second] = encounterOf(now.obs)!.enemies;
+    expect(landing.deals).toBe((first!.hp as number) + (second!.hp as number));
+    expect(landing.fells).toEqual([first!.uid, second!.uid]);
+  });
+
   it("says what the rules did", () => {
     const say = (i: number, did: string): string => all[i]!.find((w) => w.did === did)!.says;
     expect(six.map((l) => told(l, l.state).text)).toEqual([
       "Click Ollie Flip, then the stage.",
       "One energy left. Play the one that drops somebody.",
-      "He has 45 left, and this only hits for 20. RIDE ON: the line stays.",
+      "He has 42 left, and this only hits for 20. RIDE ON: the line stays.",
       "Same two again.",
       "One energy. Drop the front one, and don't let the other one hurt me.",
       "Every place has a trick. Read this one's, then do it.",
     ]);
     expect(say(1, "ollie_180, land:1")).toBe("A flip and a spin hit for 20. Two flips are only 15.");
     expect(say(1, "ollie_flip, land:1")).toBe("Two flips are only 15. A flip and a spin hit for 20.");
-    expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("He's down. Landed twice, it's only 40.");
+    expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("Both down. Landed twice, it's only 40.");
     expect(say(4, "ollie, land:1")).toBe("He's down, but the other one got me for 3.");
     // A plain card's damage goes on after the multiplier, and the step says so while both numbers stand on the page.
     const boneless = legalActions(game, lesson.run(six[4]!.state) as GameState).find((a) => a.action.t === "play" && (lesson.run(six[4]!.state) as GameState).run.deck[a.action.card]!.card === "boneless")!;
