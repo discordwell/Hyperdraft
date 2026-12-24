@@ -636,7 +636,7 @@ describe("rule 5 (F5): a Habit whose own text sets off its own Whenever is in pl
         case "enemyDefeated":
           return op.op === "damage" && op.target.sel !== "player";
         case "playerStepFilled":
-          return op.op === "fill" && (op.on === "optional") === t.optional;
+          return op.op === "fill" && (op.on === "optional" || !t.optional);
         default:
           return false;
       }
