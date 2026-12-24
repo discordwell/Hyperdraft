@@ -186,7 +186,8 @@ function Won(props: Props & { readonly o: Observation }) {
         </div>
       )}
       <Ways send={props.send} played={o.run.difficulty} choose={l.choose} back={l.back} px={{ choose: l.px.back, back: l.px.back }} won style={comes("press", 420)} />
-      <KeepRun labels={keeps(form === "phone")} style={{ ...at(l.keep), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.keep, lineHeight: 1.05, ...comes("press", 420) }} box={{ ...PLATE, position: "absolute", left: l.keep.x, bottom: size.h - l.choose.y + 8, width: form === "phone" ? 300 : 420 * l.d, padding: 12 }} />
+      {/* On the bright meadow it stands on the dark of TITLE: the shell's bare outline could not be read there. */}
+      <KeepRun labels={keeps(form === "phone")} style={{ ...at(l.keep), padding: 0, minWidth: 0, minHeight: 0, fontSize: l.px.keep, lineHeight: 1.05, background: undefined, border: undefined, color: undefined, ...comes("press", 420) }} box={{ ...PLATE, position: "absolute", left: l.keep.x, bottom: size.h - l.choose.y + 8, width: form === "phone" ? 300 : 420 * l.d, padding: 12 }} />
       <AgainButton
         label={AGAIN}
         difficulty={o.run.difficulty}

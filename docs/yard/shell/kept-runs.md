@@ -41,6 +41,9 @@ shell would say "It beat you in act 2.", on the ending and in the mark's words.
 page already knows (the map, rewards, shops, your names for what a button does). Fights come from the engine's `marks` and `opening`.
 A game with an observation of its own has its fights there and no offers.
 
+**A rule of yours over every drawer** (`[data-region^="drawer-"]`) leaves this page out: `:not([data-spread])`. It fills the window and has
+measures of its own, and one game's rule for a drawer at the side stretched it.
+
 ## What to know
 
 - A run is told right after it is kept, a few milliseconds at a time, and the story is stored beside it. A later build of the game,
