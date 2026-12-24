@@ -44,7 +44,9 @@ describe("a foe the wiki hides until asked", () => {
     // A wager's page says each wager's own name and face, as the new-run page lays them out, whoever they name.
     const wagers = new Set(dealsOf(game).map((d) => `${d.name}: ${d.face}`));
     const says = (n: string): RegExp => new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u");
-    for (const [page, qs] of Object.entries(terms.questions ?? {})) for (const x of qs) for (const n of hidden) expect(`${x.q} ${x.a}`, `${page} names ${n}`).not.toMatch(says(n));
+    // A hidden foe's own page is hidden with it, its questions too (packages/wiki/src/ask.ts `later`).
+    const open = Object.entries(terms.questions ?? {}).filter(([page]) => file.pages.some((p) => p.id === page));
+    for (const [page, qs] of open) for (const x of qs) for (const n of hidden) expect(`${x.q} ${x.a}`, `${page} names ${n}`).not.toMatch(says(n));
     for (const t of terms.terms) for (const n of hidden) expect([t.short, ...t.page.filter((l) => !wagers.has(l))].join("\n"), `${t.id} names ${n}`).not.toMatch(says(n));
   });
 });
