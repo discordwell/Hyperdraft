@@ -320,10 +320,11 @@ function pushLine(cage: CagePlateProps["cage"]): string {
   return `${who} ${cage.door.then === undefined ? "Your bars have to cover it as your turn ends." : `As your turn ends it will be ${cage.door.then.push}, and your bars have to cover it.`}`;
 }
 
-/** The bars' hover: what they do, and what they don't, or how many of them count where not all do. What The Old Padlock leaves standing its own words say, and END TURN's how many. */
+/** The bars' hover: that they stay until the door shuts and what is left then goes, or how many of them count where not all do. */
 function barsLine(cage: CagePlateProps["cage"]): string {
   const { counted } = cage;
-  return counted === undefined ? says("bars") : `${firstSentence(says("bars"))} For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  if (counted !== undefined) return `They have to cover the push as your turn ends. For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  return cage.padlock !== true ? says("bars") : `They stay up from turn to turn until the door shuts, and ${TROPHIES.padlock.name} then keeps half of what is left. It shuts as your turn ends, if they cover the push.`;
 }
 
 /**
