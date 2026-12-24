@@ -133,6 +133,7 @@ describe("a card at rest in a phone's hand", () => {
     expect(marksOf("Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 3 cards.").map((m) => m.glyph)).toEqual(["guard"]);
     expect(marksOf("Gain 11 Block. When this burns, draw 2 cards.").map((m) => m.glyph)).toEqual(["guard"]);
     expect(marksOf("Gain 8 Block. Apply 2 Shaken. Draw 1 card.").map((m) => m.glyph)).toEqual(["guard", "shaken", "draw"]);
+    expect(marksOf("Take all the Flame every foe has. Then deal 12, 17 or 23 damage to every foe.")).toEqual([{ glyph: "hit", n: "12–23" }]);
   });
 
   it("breaks a long name once at most, and loses no letter", () => {
