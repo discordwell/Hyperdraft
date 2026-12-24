@@ -246,6 +246,13 @@
 @media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
 .t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
+/* What letting go does stands at the card itself (`useLets`), as large there as at a creature, however small or large the card is drawn. */
+.t-table[data-game=kindling]:has(.kin[data-lets]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before {
+  content: 'Play'; position: absolute; z-index: 5; inset: auto auto 100% 50%; translate: -50% 24%; width: auto; padding: .1em .7em .2em; border-radius: 3px; background: #a8363c; color: #fff6e2;
+  font: 400 calc(var(--word, 20) * var(--u) / var(--drawn, 1.12))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
+.t-table[data-game=kindling]:has(.kin[data-lets=feed]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Feed'; }
+.t-table[data-game=kindling] .t-held[data-aimed] { --drawn: .52; }
+.kin-hand .t-hand-card[data-held=tap] { --drawn: 1.28; }
 /* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
 .t-held-card.kin-being > .t-held-shadow { inset: auto 10% -4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, #2a27428c, transparent); box-shadow: none; }
 .t-held-card.kin-being .kin-foot, .t-held-card.kin-ghost > .t-held-shadow { display: none; }
@@ -494,6 +501,7 @@
   .kin-foot { height: calc(12 * var(--u)); }
   .kin-ring { border-width: calc(1.6 * var(--u)); }
   .kin-verb { font-size: calc(12 * var(--u)); }
+  .t-held-card, .kin-hand { --word: 14; }
   .kin-bare > b { font-size: max(calc(17 * var(--u)), 13px); }
 }
 
@@ -559,6 +567,18 @@
 .kin-walks > span[data-turned] { transform: scaleX(-1); }
 .kin-walks i { position: absolute; background: #1d1736; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .85; } 78% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+.kin-rises { position: absolute; transform-origin: 50% 100%; animation: kin-rises .93s linear both; }
+.kin-rises > .kin-paper { animation: none; }
+/* its shadow swells, the light falls on it, it stands, and it goes down */
+@keyframes kin-rises {
+  0% { scale: var(--from); filter: brightness(.08); opacity: .85; animation-timing-function: ease-in; }
+  9% { scale: 1.02; filter: brightness(.08); opacity: 1; }
+  13% { scale: 1.07; filter: brightness(2.4) saturate(.6); animation-timing-function: ease-out; }
+  26% { scale: 1; filter: brightness(1.12) saturate(1); }
+  40% { filter: brightness(1) saturate(1); }
+  64% { translate: 0 0; scale: 1.02; filter: brightness(1) saturate(1); animation-timing-function: cubic-bezier(.45, 0, .75, .6); }
+  100% { translate: var(--dx) var(--dy); scale: var(--k); filter: brightness(1) saturate(1); opacity: 1; }
+}
 .kin-turns { position: absolute; transform-origin: 50% 100%; animation: kin-turns .2s both ease-in; }
 .kin-turns[data-turned] { --m: -1; }
 @keyframes kin-turns { from { transform: scale(var(--m, 1), 1); } 35% { transform: scale(calc(var(--m, 1) * 1.1), .93); } 100% { transform: scale(calc(var(--m, 1) * .02), 1.1); filter: brightness(2); } }

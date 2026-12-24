@@ -207,6 +207,39 @@ def lies(game: Hearth, id: int) -> str:
                  (("hearth", [x.card for x in s.hearth]), ("hand", s.hand), ("table", s.board)) for c in cards if c.id == id), "")
 
 
+@pytest.mark.parametrize("key, way", [(d.key, i) for d in CARDS.values() for i, _ in enumerate(d.options)])
+def test_each_way_of_a_card_is_shown_as_it_will_stand_there(key, way):
+    """The two of "Choose one" are held up side by side: with the numbers and signs of the minion that then stands there, and the
+    damage, cards and Health of what then happens."""
+    d = CARDS[key]
+    game, me, foe = table("Shaman" if d.kind == "power" else "Druid")
+    g = game.core
+    s = g.sides[me]
+    s.mana, s.life = 9, 10
+    stand(game, me, "storm_spirit")  # a spell deals 1 more
+    g.sides[foe].hearth.clear()
+    prey = stand(game, foe, "ember_mountain")
+    source = s.power_id if d.kind == "power" else hold(game, me, key)[0]
+    board = GAME.board(game, SEATS[me])
+    shown = board["cards"][str(source)]["ways"][way]
+    assert "ways" not in GAME.board(game, SEATS[foe])["cards"].get(str(source), {}), "the choice is theirs, and a card of the hand is not seen"
+    hp, held, stood = g.minion(prey)[1].hp, len(s.hand), {m.id for m in s.board}
+    if d.kind == "spell":
+        g.do(Move("play", source, prey, way))
+        dealt, drawn = hp - g.minion(prey)[1].hp, len(s.hand) - (held - 1)
+        assert f"Deal {dealt} damage" in shown["text"] and ("draw a card" in shown["text"]) == (drawn == 1)
+        return
+    g.do(Move("power" if d.kind == "power" else "play", source, 0, way))
+    [m] = [m for m in s.board if m.id not in stood]
+    there = GAME.board(game, SEATS[me])["cards"][str(m.id)]
+    assert {k: shown[k] for k in ("name", "art", "attack", "health", "printed_attack", "printed_health", "keywords")} == {
+        k: there[k] for k in ("name", "art", "attack", "health", "printed_attack", "printed_health", "keywords")}
+    if "Draw" in shown["text"]:
+        assert f"Draw {len(s.hand) - (held - 1)} cards" == shown["text"]
+    if "to your hero" in shown["text"]:
+        assert f"Restore {s.life - 10} Health" in shown["text"]
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
     """Whole matches of any legal moves: no card fails, no two moves read the same, no card is lost or doubled."""

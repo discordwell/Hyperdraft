@@ -36,8 +36,13 @@ export interface Card {
   frozen?: boolean;
   hurt?: boolean;
   art: string;
+  /** What stands there, or what it does, once it is played or used in each of its ways, in the order of `Move.modes`. */
+  ways?: Way[];
   [key: string]: unknown;
 }
+
+/** One of the two of "Choose one": a minion as it will stand, or a spell that does this. */
+export type Way = Pick<Card, 'name' | 'kind' | 'art' | 'text' | 'attack' | 'health' | 'printed_attack' | 'printed_health' | 'keywords'>;
 
 export interface Side {
   class: string;

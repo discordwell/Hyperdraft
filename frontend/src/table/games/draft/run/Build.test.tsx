@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PackCard, Settled } from './api';
-import { Build } from './Build';
+import { Build, landsFor } from './Build';
 
 const card = (name: string): PackCard => ({ name, cost: '{R}', line: 'Instant', text: '', types: [], value: 1, colors: ['R'], rarity: 'common', art: '/api/pic/cube/art/x', face: '/api/pic/cube/face/x' } as unknown as PackCard);
 const deck = { spells: ['Shock'], lands: { R: 39 } };
@@ -47,4 +47,12 @@ it('a finger sees the card before it moves it, and what that does to the lands; 
   act(() => screen.getByRole('button', { name: 'Undo' }).click());
   expect(inDeck()).toEqual(['Shock']);
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+// Found while the tutorial was built, 24 December 2026: a deck of 11 Plains and 6 Mountains was laid out, and one red card more left it 12 and 4.
+it('the lesser of two colours has six lands, so a card of it that goes in takes none away', () => {
+  const cards = { White: { cost: '{1}{W}' }, Red: { cost: '{1}{R}' }, Blue: { cost: '{U}' } } as unknown as Record<string, PackCard>;
+  const lands = (white: number, red: number, blue = 0) => landsFor([...Array<string>(white).fill('White'), ...Array<string>(red).fill('Red'), ...Array<string>(blue).fill('Blue')], cards, 40);
+  expect([lands(19, 4), lands(19, 5), lands(12, 11), lands(23, 0)]).toEqual([{ W: 11, R: 6 }, { W: 10, R: 6 }, { W: 9, R: 8 }, { W: 17 }]);
+  expect(lands(15, 7, 1)).toMatchObject({ U: 1 });
 });
