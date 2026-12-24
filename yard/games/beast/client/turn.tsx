@@ -179,10 +179,11 @@ function faceIn(game: Game, state: GameState, card: number): CardFace | null {
 /**
  * The ends as a card would leave them, once it lies there (`PlayPreview.ends`): those that lose the dare it takes, whose
  * cost stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
- * 2026-12-24); and every end of one that changes what the door does.
+ * 2026-12-24); and every end of one that changes what the door does, or puts him in the cage.
  */
 function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
-  const face = faceIn(game, state, card), turnsDoor = face !== null && lightsOf(face).door !== null;
+  const face = faceIn(game, state, card), hides = cageStateOf(state)?.heHides !== true && cageStateOf(r.state)?.heHides === true;
+  const turnsDoor = hides || (face !== null && lightsOf(face).door !== null);
   if (!turnsDoor && face?.effect.some((op) => op.op === "mech" && op.id === DARE) !== true) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
@@ -320,6 +321,7 @@ const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
   typed: ahead.typed,
   tramples: ahead.tramples,
   ...(cage.stampede === true ? { stampede: true as const } : {}),
+  ...(cage.heHides === true ? { heHides: true as const } : {}),
   kept: ahead.kept,
   doors: ahead.doors,
 });

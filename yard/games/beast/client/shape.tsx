@@ -208,6 +208,8 @@ export type PlayPreview = {
   readonly runsIn: readonly number[];
   /** The things a door shuts on in the middle of the turn, as this play is done. */
   readonly shutsIn: readonly number[];
+  /** He is then in the cage himself (`CageView.heHides`). */
+  readonly heHides?: true;
   /** Who changes places, of a card that swaps two: the one that runs in and the one that gets out for it (mechanics/cage/index.ts `swapsAt`). */
   readonly swaps?: { readonly in: number; readonly out: number };
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */
@@ -228,7 +230,7 @@ export type PlayPreview = {
   readonly kept: readonly number[];
   /**
    * The ends as each would be once the card lies there: of a card that takes a dare those that would then lose it, and of one
-   * that changes what the door does every one (lights.ts `Lights.door`, 2026-12-24). Absent for any other card.
+   * that changes what the door does (lights.ts `Lights.door`, 2026-12-24), or puts him in the cage, every one. Absent for any other card.
    */
   readonly ends?: readonly EndOffer[];
   /** `CageTurn.tramples` after the play, and `CageView.stampede`. */
@@ -489,6 +491,8 @@ export type CageTold = {
   readonly shut?: number;
   /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
   readonly won?: true | undefined;
+  /** He has gone into the cage since the step began, or come out of it (`CageView.heHides`; 2026-12-24). */
+  readonly hides?: boolean;
   /** How many bars went up or came down since the step began, and how much Hype, but for what a door took: the count goes with the sound of it (`cageNow`). */
   readonly bars?: number;
   readonly hype?: number;

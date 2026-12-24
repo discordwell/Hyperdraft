@@ -150,6 +150,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const uid = e.about.foe as unknown as number;
     return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
   }
+  if (e.ev === "crowd:hides" || e.ev === "crowd:comesOut") return { ...was, hides: e.ev === "crowd:hides" };
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };

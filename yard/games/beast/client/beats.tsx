@@ -1274,8 +1274,10 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   // With motion off he goes nowhere: the pose he always had.
   const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
-  const waits = act !== null && goesTo(act) && flat(play).some((e) => isCage(e, "ran"));
-  const own = face === null ? undefined : CARD_SOUND[face.card];
+  // Switcheroo with nobody in the cage: he stays where he is, and the cage that comes over him is what is heard (door.tsx `overHim`; 2026-12-24).
+  const hides = flat(play).some((e) => isCage(e, "crowd:hides"));
+  const waits = act !== null && goesTo(act) && (hides || flat(play).some((e) => isCage(e, "ran")));
+  const own = face === null || hides ? undefined : CARD_SOUND[face.card];
   return [
     { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),

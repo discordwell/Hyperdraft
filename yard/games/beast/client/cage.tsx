@@ -1206,6 +1206,12 @@ export const EndCostWords = ({ o, then = false, word }: { readonly o: EndOffer; 
   </>
 );
 
+/** How many bars are there to take a hit on him while he hides in the cage: those up, less what the door at the turn's end takes (`CageView.heHides`; 2026-12-24). Null where he is not in there. */
+export const barsForHim = (c: Pick<CageView, "bars" | "door" | "heHides"> | null): number | null => (c?.heHides !== true ? null : Math.max(0, (c.door.then?.bars ?? c.bars) - c.door.takes));
+
+/** What is said of that, at his shield and on the cage over him. */
+export const HE_HIDES = { title: "You are in the cage", line: "Until your next turn each hit on you breaks bars first, one for each point, and the rest is for your Block. A door that shuts takes its bars before that." } as const;
+
 /** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
 export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
 
