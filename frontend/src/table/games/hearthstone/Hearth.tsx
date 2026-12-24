@@ -2,12 +2,14 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
 import { toReader } from '../../kit/sides';
+import { useCovered } from '../../../turning';
 import { useBaked } from './bake';
 import { Now } from './doing';
 import { useFlicker } from './flicker';
 import { Gem } from './Gem';
 import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
+import { windowsLeft } from './setIn';
 import { Mark } from './signs';
 import { kiln, trough as troughJob } from './stage';
 import { known, shining, type Hearthstone, type Side } from './types';
@@ -71,7 +73,7 @@ const lick = (x: number, y: number, w: number, h: number, l: number) =>
   + `C${x - w * 0.2 + l * 0.7} ${y - h * 0.8} ${x - w * 0.05 + l} ${y - h * 0.92} ${x + l * 1.3} ${y - h}`
   + `C${x + w * 0.06 + l} ${y - h * 0.8} ${x + w * 0.34 + l * 0.4} ${y - h * 0.66} ${x + w * 0.24 + l * 0.2} ${y - h * 0.44}`
   + `C${x + w * 0.34} ${y - h * 0.4} ${x + w * 0.66} ${y - h * 0.26} ${x + w * 0.5} ${y}Z`;
-const TONGUES = ([[3, '#b3201d', 0.98, 1.5], [4, '#ea5a1a', 0.84, 1.45], [3, '#ffa42a', 0.68, 1.25], [4, '#ffd76a', 0.46, 1.15], [3, '#fff6d2', 0.28, 1]] as const)
+export const TONGUES = ([[3, '#b3201d', 0.98, 1.5], [4, '#ea5a1a', 0.84, 1.45], [3, '#ffa42a', 0.68, 1.25], [4, '#ffd76a', 0.46, 1.15], [3, '#fff6d2', 0.28, 1]] as const)
   .flatMap(([n, fill, tall, wide], layer) => Array.from({ length: n }, (_, i) => {
     const mid = 1 - Math.abs((i + 0.5) / n - 0.5) * 0.7, x = 10 + (80 * (i + 0.5)) / n;
     return { fill, d: lick(x, 100, (80 / n) * wide, 100 * tall * mid, Math.sin(i * 2.4 + layer) * 4), x, from: i * 0.37 + layer * 0.61, long: 0.9 + ((i * 7 + layer * 3) % 5) * 0.17 };
@@ -93,6 +95,9 @@ export function Fire({ cool }: { cool?: boolean }) {
   );
 }
 
+/** The flame in the sound a match begins with. */
+const LIT_MS = 420;
+
 export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   const { board, hold, aim, open, preview } = usePlay<Hearthstone>();
   const { w, h } = layout.kiln, got = useBaked(kiln(layout, useScale()));
@@ -109,6 +114,13 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
     const timer = setTimeout(() => flare(false), 650);
     return () => clearTimeout(timer);
   }, [side.hearth.length]);
+  // And as the match begins it is lit: heard in `begin`.
+  const covered = useCovered(), begins = useRef(board.phase === 'mulligan' || windowsLeft() !== null);
+  useEffect(() => {
+    if (covered || !begins.current) return;
+    const lit = setTimeout(flare, LIT_MS, true), burns = setTimeout(flare, LIT_MS + 900, false);
+    return () => { clearTimeout(lit); clearTimeout(burns); };
+  }, [covered]);
   const roars = flares || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
   const tells = takes ? `Drag a card here to burn it: it becomes a stone. This turn you can burn ${left === 1 ? 'one more' : left}.` : mine && side.tended ? 'One card a turn goes in or out, and this turn it has.' : 'On your turn you drag a card here to burn it: it becomes a stone.';
   const mouth = (h * 0.44 + (40 * w) / 300) / h;

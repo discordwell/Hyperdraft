@@ -1,14 +1,14 @@
 {
- "commit": "1168b7b111e3050ec01576aac5aad9b5672f559f",
+ "commit": "a8ee41b7e4b92fea1e3916e6d4a48d0b7698ccab",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T16:07:49Z",
+ "moved": "2026-12-24T17:16:08Z",
  "news": {
-  "said": "Doctor Sulfur, and 3 new cards",
-  "at": "2026-12-24T16:07:49Z"
+  "said": "Doctor Sulfur puts on a show",
+  "at": "2026-12-24T17:16:08Z"
  }
 }
