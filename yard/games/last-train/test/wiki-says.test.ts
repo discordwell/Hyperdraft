@@ -32,6 +32,8 @@ const on = (id: string, sign: string, at?: string, nth = 0): number[] =>
 const signs = (id: string, sign: string): readonly TurnSign[] => turns(id).flatMap((t) => t.signs.filter((s) => s.sign === sign));
 const numbers = (id: string, sign: string): string[] => [...new Set(signs(id, sign).map((s) => s.n ?? ""))];
 const takes = (id: string, nth = 0): number[] => turns(id, nth).map((t) => t.takes ?? 0);
+/** The turns it hits for more on than on those beside them. */
+const greatest = (id: string, nth = 0): number[] => EIGHT.filter((t) => [t - 1, t + 1].every((x) => x < 1 || x > 8 || takes(id, nth)[t - 1]! > takes(id, nth)[x - 1]!));
 const health = (id: string): number => Number(foe(id).health.regular);
 
 /** What each line says, by its foe: null where it holds. */
@@ -78,6 +80,12 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   repo_man: () => expect([on("repo_man", "board", "third"), on("repo_man", "car-hit", "stands on")]).toEqual([[1], [2, 4, 6, 8]]),
   bailiff: () => expect([on("bailiff", "rob"), numbers("bailiff", "rob")]).toEqual([[1, 3, 5, 7], ["8"]]),
   tuba: () => expect([on("tuba", "board", "back"), on("tuba", "car-hit", "stands on")]).toEqual([[1], [3, 5, 7]]),
+  vulture: () => {
+    for (const k of [0, 1, 2]) {
+      const [first] = on("vulture", "hook", "most Block", k);
+      expect(takes("vulture", k)[first!]!, `the turn after it takes one, bird ${k}`).toBeGreaterThan(Math.max(...takes("vulture", k).slice(0, first)));
+    }
+  },
   drum: () => {
     expect([on("drum", "grit", "every foe"), numbers("drum", "grit")]).toEqual([[2, 4, 6, 8], ["3"]]);
     expect(health("drum") * 2).toBeLessThan(health("tuba"));
@@ -86,40 +94,58 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   model_two: () => expect(on("model_two", "car-hit", "front")).toEqual([2, 5, 8]),
   auditor: () => expect(turns("auditor").map((t) => t.signs.find((s) => s.at?.includes("each loaded"))?.n ?? null)).toEqual([null, "3", null, "5", "3", null, "5", "3"]),
   turntable: () => expect(on("turntable", "turn")).toEqual([2, 5, 8]),
-  company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], [3, 4, 5, 6, 7, 8], [3, 4, 5, 6, 7, 8]]),
+  company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], EIGHT, EIGHT]),
   town_model: () => expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]),
   outrider: () => expect(on("outrider", "car-hit", "blue")).toEqual([2, 4, 6, 8]),
   outrider_white: () => expect(on("outrider_white", "car-hit", "white")).toEqual([1, 3, 5, 7]),
   outrider_yellow: () => expect(on("outrider_yellow", "car-hit", "yellow")).toEqual([2, 4, 6, 8]),
-  tie_burner: () => expect(on("tie_burner", "light", "front")).toEqual([1, 3, 4, 6, 7]),
-  coyote: () => expect(ACT3_FOES.coyote.data.mad).toBeGreaterThan(0),
-  hound: () => expect(ACT3_FOES.hound.cycle.map((m) => JSON.stringify(m).includes("pack"))).toEqual([true, true, false]),
+  tie_burner: () => {
+    expect([on("tie_burner", "light", "front"), on("tie_burner", "drag"), numbers("tie_burner", "drag")]).toEqual([[1, 4, 7], [1, 4, 7], ["1"]]);
+    expect(greatest("tie_burner")).toEqual([2, 5, 8]);
+  },
+  coyote: () => {
+    expect([on("coyote", "board", "back"), on("coyote", "board", "hit hardest")]).toEqual([[1], [2, 4, 6, 8]]);
+    expect(ACT3_FOES.coyote.data.mad).toBeGreaterThan(0);
+  },
+  hound: () => {
+    expect(ACT3_FOES.hound.cycle.map((m) => JSON.stringify(m).includes("pack"))).toEqual([true, true, true]);
+    expect(greatest("hound")).toEqual([2, 5, 8]);
+  },
   night_rider: () => {
-    expect([takes("night_rider", 0).map((n) => n > 0), takes("night_rider", 1).map((n) => n > 0)]).toEqual([[true, true, false, true, true, false, true, true], [true, false, true, true, false, true, true, false]]);
-    expect(takes("night_rider", 0)[1]!).toBeGreaterThan(takes("night_rider", 0)[0]!);
+    for (const k of [0, 1]) expect(takes("night_rider", k).map((n) => n > 0)).toEqual([true, false, true, true, false, true, true, false]);
+    expect(takes("night_rider")[2]!).toBeGreaterThan(takes("night_rider")[0]! * 2);
   },
   night_herd: () => expect(ACT3_FOES.night_herd.data.herd.spared).toBe(2),
-  mail_engine: () => expect(on("mail_engine", "hit")).toEqual(EIGHT),
+  mail_engine: () => expect([on("mail_engine", "hit"), greatest("mail_engine")]).toEqual([EIGHT, [2, 4, 6, 8]]),
   gun_car: () => expect(signs("gun_car", "hit").map((s) => s.times)).toEqual([3, 2, 3, 2, 3, 2, 3, 2]),
-  mail_van: () => expect([on("mail_van", "grit", "every foe"), numbers("mail_van", "grit"), on("mail_van", "car-hit", "third"), on("mail_van", "hit")]).toEqual([[1, 3, 5, 7], ["2"], [2, 4, 6, 8], []]),
+  mail_van: () => expect([on("mail_van", "freeze", "third"), on("mail_van", "grit", "every foe"), numbers("mail_van", "grit"), on("mail_van", "hit")]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8], ["2"], []]),
   trestle_foreman: () => expect([on("trestle_foreman", "hit"), rowsIn("sawyer").length]).toEqual([EIGHT, 2]),
   sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [1, 3, 5, 7]]),
   hangmans_widow: () => expect([on("her_hook", "hook", undefined, 0), on("her_hook", "hook", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
-  devil: () => expect([on("devil", "hit"), on("devil", "pull")]).toEqual([EIGHT, [3, 7]]),
-  devil_aboard: () => expect([on("devil_aboard", "kick"), on("devil_aboard", "hit")]).toEqual([EIGHT, EIGHT]),
+  devil: () => expect([on("devil", "hit"), on("devil", "drag"), on("devil", "pull"), on("devil", "guard")]).toEqual([EIGHT, [1, 3, 5, 7], [2, 4, 6, 8], [2, 4, 6, 8]]),
+  devil_aboard: () => expect([on("devil_aboard", "kick"), on("devil_aboard", "hit")]).toEqual([EIGHT.slice(1), EIGHT]),
 };
 
 const COUNTED = /\d|\b(one|two|three|every|each|half|third|second|once|twice)\b/i;
 
 describe("what a person wrote of the foes", () => {
   it("holds in the fights as they are played", () => {
-    for (const claim of Object.values(CLAIMS)) claim();
+    // Every one that does not hold is told, not only the first.
+    const wrong = Object.entries(CLAIMS).flatMap(([id, claim]) => {
+      try {
+        claim();
+        return [];
+      } catch (e) {
+        return [`${id}: ${(e as Error).message}`];
+      }
+    });
+    expect(wrong).toEqual([]);
   });
 
   it("has every line that counts something held here", () => {
     const counts = e.foes.filter((f) => COUNTED.test(bare(`${f.rule} ${f.hint ?? ""}`))).map((f) => f.id);
     // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage.
-    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "vulture", "rail_gang", "her_hook", "drover"];
+    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover"];
     expect(counts.filter((id) => CLAIMS[id] === undefined && !plain.includes(id))).toEqual([]);
   });
 
@@ -133,8 +159,8 @@ describe("what a person wrote of the foes", () => {
     const [thrown, coupled] = sides("headbutt").map((t) => Number(t.match(/\d+/)![0])) as [number, number];
     expect(thrown).toBe(coupled * 3);
     expect(mistake("Throwing every card")).toContain(`hits for ${thrown} once, or for ${coupled} every time`);
-    for (const said of [mistake("Pulling the lever every turn"), bare(e.how!.turn.at(-1)!.text)]) expect(said).toContain("for every two carriages");
-    expect(rules("highball")).toContain("one Cinder for every two carriages");
+    for (const said of [mistake("Pulling the lever every turn"), bare(e.how!.turn.at(-1)!.text)]) expect(said).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
+    expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
     expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);
     expect(["energy", "start-of-turn", "wide-open"].map((w) => /\b3\b/.test(plain(w)))).toEqual([true, true, true]);

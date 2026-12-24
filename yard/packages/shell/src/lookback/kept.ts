@@ -53,10 +53,11 @@ export function keptAfter<G extends GameShape>(was: FightsKept<G>, key: ActionKe
   return { now, before };
 }
 
-/** What is kept once the last `steps` steps are taken back. A step that ended a fight or began one is not taken back; where a game lets it, the fight is not known. */
+/** What was kept `steps` steps before, where none of them ended a fight or began one; where one did, the fight is not known. */
 export function keptBack<G extends GameShape>({ now, before }: FightsKept<G>, steps: number): FightsKept<G> {
   if (now === null) return { now, before };
-  return now.keys.length < steps ? { now: null, before: null } : { now: { ...now, keys: now.keys.slice(0, now.keys.length - steps) }, before };
+  const { lost: _, ...fight } = now;
+  return now.keys.length < steps ? { now: null, before: null } : { now: { ...fight, keys: now.keys.slice(0, now.keys.length - steps) }, before };
 }
 
 /** The run of a save that kept no fight: where it stands in one, the fight from here on, or from the oldest step an undo can take back. */

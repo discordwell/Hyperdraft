@@ -10,12 +10,15 @@
 //
 // Between two hunts it stands at the same place of the page, on the map too, while there is something to take back (the
 // owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet").
+//
+// That is Hard's. On Regular a press goes back over draws and turns as well (the owner, 2026-12-24), and the tooltip says where to.
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { undoKey } from "../../../packages/shell/src/app/machine.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -101,7 +104,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept, props.road), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : snap.shell.free === true ? undoLine(store.undoLeads(), store.nothingToUndo()) : undoWords(depth, key, name, kept, props.road), key: undoKey() }, { acts: true });
   const { phone } = props;
   const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {
