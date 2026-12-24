@@ -89,12 +89,14 @@ const PLATE: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "
 const PICTURES: Readonly<Record<string, string>> = Object.fromEntries(Object.values(game.content.cases).flatMap((c) => (PLATE[c.act] === undefined ? [] : [[c.place.plate, PLATE[c.act]!]])));
 
 /**
- * The game's manual: every pack's, but that only the foes of its hard fights and its boss are told whole. With what each
- * of Act 1's does it was 12,086 words, over the 12,000 the owner asked for (2026-12-03).
+ * The game's manual: every pack's, but that only the foes of its hard fights are told whole. With what each of Act 1's
+ * does it was 12,086 words, over the 12,000 the owner asked for (2026-12-03), and with its third boss again.
  */
 const manual = (model: Model): Manual => {
   const whole = packManual(model);
-  const foes = enemiesSection(model, "What the foes of a hard fight and the bosses do, with rough odds where it is random. Every foe shows its next move over its head, and its own page has them all.", false);
+  const all = enemiesSection(model, "What the foes of a hard fight do, with rough odds where it is random. Every foe shows its next move over its head, and its own page has them all, a boss's too.", false);
+  const bosses: ReadonlySet<string> = new Set(model.enemies.filter((e) => e.def.role === "boss").map((e) => e.def.name));
+  const foes = { ...all, blocks: all.blocks.map((b) => (b.kind === "table" ? { ...b, rows: b.rows.map((r) => (bosses.has(r[0]!) ? [...r.slice(0, -1), ""] : r)) } : b)) };
   return { ...whole, sections: whole.sections.map((s) => (s.id === foes.id ? foes : s)) };
 };
 

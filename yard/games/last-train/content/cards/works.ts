@@ -122,10 +122,10 @@ export const WORKS_CARDS = {
       [{ do: "while", what: "noHand" }, { do: "while", what: "startPasses", n: 3 }],
       [{ do: "while", what: "noHand" }, { do: "while", what: "startPasses", n: 4 }],
     ],
-    // 24 December 2026: the words of the order for the card.
+    // 24 December 2026: the order for the card, its "passes" in the word every other card has for a train at work.
     own: {
-      played: "Next turn you draw no hand, and your train makes {next#2|word} passes.",
-      coupled: "You draw no hand. Each turn starts with {startPasses|word} passes.",
+      played: "Next turn you draw no hand, and your train activates {next#2|word} times.",
+      coupled: "You draw no hand. As each turn starts, your train activates {startPasses|word} times.",
     },
   },
   perpetual_mootion: {

@@ -289,7 +289,7 @@ export const TOOLS_CARDS = {
     // 24 December 2026: the words of the order for the card. Coupled it hits as well: when it only waited for a foe to
     // fall, the game's own players coupled it in 5 fights of 108, for in most fights few fall and the last ends it.
     own: {
-      played: "Deal {hit} damage. If that fells a foe about to hit, it joins your train and deals that blow every pass.",
+      played: "Deal {hit} damage. If that fells a foe about to hit, it joins your train and deals that blow each time it activates.",
       coupled: "Deal {hit} damage. Every foe that falls about to hit joins your train.",
     },
   },
