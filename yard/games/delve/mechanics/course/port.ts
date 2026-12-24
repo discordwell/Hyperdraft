@@ -5,7 +5,7 @@ import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RunState } from 
 import { addBlock, cardLabel, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, tierMark, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
+import { dataFn, SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
@@ -248,7 +248,7 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
     if (dealt !== null) {
       port.foesAsk!.landed(foe, one, dealt);
-      cracksFrom(c, port, foe, hit, dealt.lost);
+      cracksFrom(c, dataFn(es.game), port, foe, hit, dealt.lost);
     }
     for (const thing of c.built.filter(works))
       for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });

@@ -387,7 +387,7 @@ export type PoolOp =
   /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
   /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Keld's Mark). */
   | { readonly op: "marks"; readonly n: Whole }
-  /** While this stands, light falls on `n` blocks as each of her turns starts, others than the turn before: each hit from there gives its foe as many Cracks as the health it takes (Look for Flaws). */
+  /** While this stands, light falls on a block as each of her turns starts, another than the turn before, until `n` hits from there have each given their foe as many Cracks as the health they took (Look for Flaws). */
   /** While this stands, as a Work ends every frozen block thaws and gives every foe Cracks, and then the blocks left empty in it freeze for her next turn (Freeze and Thaw). */
   | { readonly op: "freeze"; readonly stacks: Size }
   | { readonly op: "shine"; readonly n: Whole }
@@ -541,7 +541,7 @@ export type Built = {
    * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
    * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldGives`), so its `n` stays 0. Keld's
    * Mark's (2026-12-22), the tiers it has given every edge this fight. Counting Stones' cards counted since the last that
-   * fired more (`countLaid`). 0 for anything else.
+   * fired more (`countLaid`). Look for Flaws' hits given for. 0 for anything else.
    */
   n: number;
   /**
@@ -1205,6 +1205,7 @@ export const COURSE_EVENTS = {
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
+  wentOut: "the light of a Look for Flaws went out with the last hit it was there for, and the card went to the discard pile (n: 1; about: the card and the block)",
   froze: "blocks left empty froze for her next turn (n: how many; about: the Freeze and Thaw)",
   sanded: "blocks were sanded for next turn (n: how many)",
   drilled: "a block was drilled for the fight (n: the Cracks each hit from it gives too; about: the card and the block)",

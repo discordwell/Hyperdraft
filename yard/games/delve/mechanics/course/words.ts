@@ -682,6 +682,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
       return "A thing that stood is laid over and goes to the discard pile.";
+    case "wentOut":
+      return "The light on a block goes out.";
     case "downed":
       return "A thing that stood is thrown down, and goes to the discard pile.";
     case "widened":
@@ -867,6 +869,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
       return `${card}${at} is laid over and goes to the discard pile.`;
+    case "wentOut":
+      return `The light of ${card} goes out${a.block === undefined ? "" : ` on block ${a.block + 1}`}, and the card goes to the discard pile.`;
     case "downed":
       return `${card}${at} is thrown down and goes to the discard pile; its block is free.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
@@ -961,10 +965,10 @@ export type BlockView = {
   readonly sand?: number;
   /** 2026-12-22: a stone a foe left on it (course/foes/stones.ts). It may still be laid on. */
   readonly stone?: true;
-  /** 2026-12-24: the marks her tools have left on it, the Cracks each hit from it gives beside its own, this turn's light, and the Cracks its ice gives every foe as it thaws (lies.ts). */
+  /** 2026-12-24: the marks her tools have left on it, the Cracks each hit from it gives beside its own, the hits this turn's light on it is there for, and the Cracks its ice gives every foe as it thaws (lies.ts). */
   readonly marks?: number;
   readonly hole?: number;
-  readonly shines?: true;
+  readonly shines?: number;
   readonly thaws?: number;
 };
 
@@ -1141,7 +1145,7 @@ const liesLine = (b: BlockView): string =>
     ...(b.sand === undefined ? [] : [`sanded (a card laid here gains ${levels(b.sand)})`]),
     ...(b.marks === undefined ? [] : [`marked (a tool laid here gains ${levels(b.marks)})`]),
     ...(b.hole === undefined ? [] : [`drilled (each hit from here gives ${b.hole} Cracks too)`]),
-    ...(b.shines === true ? ["in the light (each hit from here gives as many Cracks as the health it takes)"] : []),
+    ...(b.shines === undefined ? [] : [`in the light (${b.shines === 1 ? "the first hit from here gives" : `the first ${b.shines} hits from here give`} as many Cracks as the health taken, and the light goes out)`]),
   ].map((l) => `, ${l}`).join("");
 
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */

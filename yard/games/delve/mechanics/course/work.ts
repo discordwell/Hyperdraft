@@ -307,7 +307,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
     if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
     give(f, opts.block ?? -1, dealt);
-    if (dealt !== null) cracksFrom(c, port, f, hit, dealt.lost);
+    if (dealt !== null) cracksFrom(c, r.data, port, f, hit, dealt.lost);
     ride(card, f, n, opts, held);
     // A foe turned to stone by the hit's own card does not snap.
     const back = opts.stoned === true || !laidNow.has(card) ? 0 : port.snaps(f);

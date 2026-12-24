@@ -50,10 +50,10 @@ const KINDS: { readonly [K in LiesKind]: Kind } = {
   },
   stone: { has: (b) => (b.stone === true ? { n: null } : undefined), glyph: "boulder", face: INK.basalt, ink: INK.paper, later: INK.stone, title: "A stone", line: () => STONE_LINE, then: () => STONE_LINE },
   light: {
-    has: (b) => (b.shines === true ? { n: null } : undefined),
+    has: (b) => (b.shines === undefined ? undefined : { n: b.shines > 1 ? b.shines : null }),
     glyph: "shines", face: INK.lamp, ink: INK.workDeep, later: INK.lamp, title: "Light falls here",
-    line: () => "Each hit from this block gives as many Cracks as the health it takes. Next turn the light falls on another block.",
-    then: () => "Each hit from this block next turn gives as many Cracks as the health it takes.",
+    line: (n) => `${n === null ? "The first hit from this block gives" : `The first ${n} hits from this block give`} as many Cracks as the health taken, and the light goes out. Until then it falls on another block each turn.`,
+    then: () => "Light falls here next turn.",
   },
   hole: {
     has: (b) => some(b.hole),

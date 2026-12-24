@@ -48,7 +48,7 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
       ["shalewall", `Wall ${M() + 2}, +${M()} each turn. A foe that hits it gains ${M()} Cracks.`],
       ["mallet", `Hit ${M()}. Give every lit foe 1 Blinded.`],
       ["prospector", "Every dig finds 2 more. Also a light."],
-      ["flaws", "This fight, light falls on another block each turn. Hits from there give as many Cracks."],
+      ["flaws", "Light falls on another block each turn, until a hit from there gives as many Cracks."],
     ]);
   });
 

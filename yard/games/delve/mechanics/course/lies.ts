@@ -6,7 +6,7 @@ import type { EncSim } from "../../../../packages/core/src/index.ts";
 import { rngKeys, rollBelow } from "../../../../packages/core/src/index.ts";
 import type { CourseState } from "../types.ts";
 import { workRules } from "./data.ts";
-import { shining } from "./ops/blocks.ts";
+import { flawLights } from "./ops/blocks.ts";
 import { freeBlocks } from "./work.ts";
 
 /** The course has closed up over the block `gone`: what lay there is gone with it, and what lay right of it has come along. */
@@ -28,7 +28,7 @@ export function closeOver(c: CourseState, gone: number): void {
  * another, and there on one that takes a card if one does. The roll is the fight's and the turn's own.
  */
 export function lightFalls(es: EncSim, c: CourseState): void {
-  const r = workRules(es.game, c.place), n = shining(c, r.data), was = c.shines ?? [];
+  const r = workRules(es.game, c.place), n = flawLights(c, r.data).length, was = c.shines ?? [];
   delete c.shines;
   if (n === 0) return;
   const free = freeBlocks(c, es.enc.turn, r), key = rngKeys.intent(es.enc.key, "scene", es.enc.turn);

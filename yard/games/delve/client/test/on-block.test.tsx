@@ -28,9 +28,9 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
 }
 /** One of each: sand, ice, a stone, marks under a laid Hammer, a drilled hole under a laid Pick, light, marks under a wall, and marks where the ore is. */
 function six(): DelveState {
-  const f = foeFight([{ key: "hod" }], [null, null, null, "hammer", "pick", null, { stands: { kind: "wall", health: 24 } }, null], {
+  const f = foeFight([{ key: "hod" }], [{ stands: "flaws" }, null, null, "hammer", "pick", null, { stands: { kind: "wall", health: 24 } }, null], {
     len: 8, lit: true,
-    before: (es, c) => void Object.assign(c, { sand: { "0": 2 }, rime: { n: 1, until: es.enc.turn, at: [1] }, stones: { "2": 99 }, marks: { "3": 2, "6": 3, "7": 1 }, holes: { "4": 3 }, shines: [5] } satisfies Partial<CourseState>),
+    before: (es, c) => void Object.assign((Object.assign(c.built.find((b) => b.card === "delve_flaws")!, { at: -1, width: 0 }), c), { sand: { "0": 2 }, rime: { n: 1, until: es.enc.turn, at: [1] }, stones: { "2": 99 }, marks: { "3": 2, "6": 3, "7": 1 }, holes: { "4": 3 }, shines: [5] } satisfies Partial<CourseState>),
   });
   return { inner: f.s, row: [...rowOf(f.payload)!] };
 }

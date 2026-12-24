@@ -40,10 +40,12 @@ describe("a marked block", () => {
 });
 
 describe("a block in the light", () => {
-  it("says the Cracks a card's hits would give from it, as many as they take", () => {
-    const lit = (c: CourseState): void => void (c.shines = [1]);
-    expect(said(held([], ["hammer"], lit))).toEqual([[1, "+10 Cracks", "+10"]]);
-    expect(said(held([], ["brace"], lit))).toEqual([]);
+  it("says the Cracks the first hit of a card would give from it, as many as it takes, and at level 2 the first two", () => {
+    const lit = (c: CourseState): void => void (Object.assign(c.built[0]!, { at: -1, width: 0 }), (c.shines = [1]));
+    const by = (tier: 1 | 2): Row => [null, null, null, { stands: { kind: "flaws", tier } }];
+    expect(said(held(by(1), ["hammer"], lit))).toEqual([[1, "+5 Cracks", "+5"]]);
+    expect(said(held(by(2), ["hammer"], lit))).toEqual([[1, "+10 Cracks", "+10"]]);
+    expect(said(held(by(1), ["brace"], lit))).toEqual([]);
   });
 });
 

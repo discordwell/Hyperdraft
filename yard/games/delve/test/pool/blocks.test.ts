@@ -107,35 +107,63 @@ describe("Look for Flaws", () => {
     return seen;
   };
 
-  it("lights 1, 1, 2, 3 and 4 blocks from her next turn on, others than the turn before while there are any", () => {
+  const flawsUp = (s: GameState): number => courseIn(s).built.filter((b) => b.card === "delve_flaws").length;
+
+  it("lights one block from her next turn on, another each turn, and two of them light two", () => {
     for (const tier of TIERS) {
-      const n = [1, 1, 2, 3, 4][tier]!, seen = lights([{ kind: "flaws", tier }], 6);
-      expect(seen.map((x) => new Set(x).size), `level ${tier}`).toEqual(Array(7).fill(n));
-      // Five blocks: three lit now leave two that were not.
-      for (let i = 1; i < seen.length; i++) expect(seen[i]!.filter((b) => seen[i - 1]!.includes(b)).length).toBe(Math.max(0, 2 * n - 5));
+      const seen = lights([{ kind: "flaws", tier }], 6);
+      expect(seen.map((x) => x.length), `level ${tier}`).toEqual(Array(7).fill(1));
+      for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toEqual(seen[i - 1]);
     }
-    // It falls everywhere in time, and two of them light two blocks.
     expect(new Set(lights([{ kind: "flaws" }], 12).flat()).size).toBe(5);
     expect(lights(["flaws", "flaws"], 1).map((x) => x.length)).toEqual([2, 2]);
   });
 
-  it("a hit from the light gives as many Cracks as the health it takes, past Guard, and one from beside it none", () => {
+  it("the first hit from the light gives as many Cracks as the health it takes, past Guard, and one from beside it none", () => {
     const f = fight(["flaws"]), s = asShown(f).next, [lit] = courseIn(s).shines!;
-    const on = (b: number, block: number): readonly number[] => {
+    const on = (b: number, block: number): readonly [readonly number[], number] => {
       const g = after(f, s, Array.from({ length: 5 }, (_, i) => (i === b ? "hammer" : null)));
-      const guarded = { ...g, s: edit(g.s, (es) => void (es.enc.enemies[0]!.block = block), game) };
-      return cracks(asShown(guarded).next);
+      const guarded = { ...g, s: edit(g.s, (es) => void (es.enc.enemies[0]!.block = block), game) }, { next } = asShown(guarded);
+      return [cracks(next), flawsUp(next)];
     };
-    expect([on(lit!, 0), on(lit!, 3), on((lit! + 1) % 5, 0)]).toEqual([[10], [7], [0]]);
+    expect([on(lit!, 0), on(lit!, 3), on((lit! + 1) % 5, 0)]).toEqual([[[5], 0], [[2], 0], [[0], 1]]);
   });
 
-  it("falls where a card can be laid while there is such a block, and on what stands when there is none", () => {
+  it("goes out for good after 1, 1, 2, 3 and 4 such hits by its level, and is laid again from the discard pile", () => {
+    for (const tier of TIERS) {
+      let f = fight([{ kind: "flaws", tier }]), s = asShown(f).next;
+      const seen: (readonly [number, number])[] = [];
+      for (let turn = 0; turn < 5; turn++) {
+        const lit = courseIn(s).shines?.[0] ?? 0;
+        expect(blocksOf(s).map((b) => b.shines)).toEqual(Array.from({ length: 5 }, (_, b) => (flawsUp(s) === 1 && b === lit ? [1, 1, 2, 3, 4][tier]! - turn : undefined)));
+        // Without the Guard he gives himself: a hit that takes no health gives no Cracks, and the light stays.
+        f = after(f, edit(s, (es) => void (es.enc.enemies[0]!.block = 0), game), Array.from({ length: 5 }, (_, b) => (b === lit ? "hatchet" : null)));
+        s = asShown(f).next;
+        seen.push([cracks(s)[0]!, flawsUp(s)]);
+      }
+      const n = [1, 1, 2, 3, 4][tier]!;
+      expect(seen, `level ${tier}`).toEqual(Array.from({ length: 5 }, (_, i) => [10 * Math.min(i + 1, n), i + 1 < n ? 1 : 0]));
+      expect(courseIn(s).shines ?? []).toEqual([]);
+    }
+  });
+
+  /** A Look for Flaws that stands beside the blocks already, with its light on `at`. */
+  const lit = (at: number) => (_: unknown, c: CourseState): void => {
+    Object.assign(c.built.find((b) => b.card === "delve_flaws")!, { at: -1, width: 0 });
+    c.shines = [at];
+  };
+
+  it("a hit that fells its foe gives none and leaves the light on", () => {
+    const { next } = asShown(fight(["pick", null, null, { stands: "flaws" }], [{ key: "tender2", hp: 4, full: 90 }, TENDER], { before: lit(0) }));
+    expect([cracks(next), flawsUp(next)]).toEqual([[0], 1]);
+  });
+
+  it("falls where a card can be laid while there is such a block, and counts for what stands there when there is none", () => {
     for (let seedOf = 0; seedOf < 4; seedOf++) {
       const f = fight([{ stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, ...Array<null>(seedOf % 2).fill(null), "flaws"]);
       expect(courseIn(asShown(f).next).shines!.every((b) => b >= 3)).toBe(true);
     }
-    const full = fight([{ stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, { stands: "lode" }], [TENDER], { before: (_, c) => void (c.shines = [4]) });
-    expect(cracks(asShown(full).next)[0]).toBeGreaterThan(0);
+    expect(cracks(asShown(fight([{ stands: "flaws" }, null, null, null, { stands: "lode" }], [TENDER], { before: lit(4) })).next)[0]).toBeGreaterThan(0);
   });
 });
 

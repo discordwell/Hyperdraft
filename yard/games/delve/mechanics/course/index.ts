@@ -26,7 +26,7 @@ import { KINDS } from "./kinds.ts";
 import { lightFalls } from "./lies.ts";
 import { keepsakeSuits, offersCard, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
-import { thawGives } from "./ops/blocks.ts";
+import { flawLights, thawGives } from "./ops/blocks.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
@@ -395,7 +395,7 @@ function observe(es: EncSim, s: Json): Json {
   };
   /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
   const PIECE = "Piece of the House";
-  const thaws = thawGives(c, r.data, r.t);
+  const thaws = thawGives(c, r.data, r.t), shine = flawLights(c, r.data)[0]?.hits;
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
     stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
@@ -406,7 +406,7 @@ function observe(es: EncSim, s: Json): Json {
     ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
     ...(c.marks?.[i] === undefined ? {} : { marks: c.marks[i]! }),
     ...(c.holes?.[i] === undefined ? {} : { hole: c.holes[i]! }),
-    ...(c.shines?.includes(i) === true ? { shines: true as const } : {}),
+    ...(shine === undefined || c.shines?.includes(i) !== true ? {} : { shines: shine }),
   }));
   const view: CourseView = {
     place: c.place,
