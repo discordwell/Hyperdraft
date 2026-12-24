@@ -1682,6 +1682,8 @@ export type IntentChip = {
   readonly page?: string;
   /** Nothing comes of it as the turn stands: it is drawn faint, and its tip says so. */
   readonly idle?: true;
+  /** It will miss: a line goes through it. */
+  readonly misses?: true;
 };
 
 export type Intent = {
