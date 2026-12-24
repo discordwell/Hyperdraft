@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Action, ActionKey as CoreKey, GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, bossesOf, cardTextAt, cloneState, goldText, legalActions, newRun, relicText, seed, step, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
@@ -422,8 +422,8 @@ describe("the popouts that open the run's own pages", () => {
     await entriesRead({ stops, foes: foes as never });
     const hard = new Map(o.run.map!.stops.flatMap((x) => (x.kind === "hard" ? [[x.id, foes.find((f) => f.name === x.name)!.id]] : [])));
     expect(hard.size).toBeGreaterThan(0);
-    const ofKind = (kind: string) => `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`;
-    expect(["fight", "odd", "stores", "rest", "shop"].map(ofKind)).toEqual(["s:fight", "s:unknown", "s:lockers", "s:rest", "s:shop"]);
+    const ofKind = (kind: string) => (kind === UNKNOWN_STOP ? "s:unknown" : `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`);
+    expect(["fight", UNKNOWN_STOP, "stores", "rest", "shop"].map(ofKind)).toEqual(["s:fight", "s:unknown", "s:lockers", "s:rest", "s:shop"]);
     for (const [on, markup] of drawnOn(s)) {
       const signs = [...markup.matchAll(/<[^>]*data-stop="([^"]+)"[^>]*data-stop-kind="([^"]+)"[^>]*>/g)].map((m) => ({ id: m[1]!, kind: m[2]!, to: /data-thing="([^"]*)"/.exec(m[0])?.[1] }));
       expect(new Set(signs.map((x) => x.kind)).size, on).toBeGreaterThan(5);
