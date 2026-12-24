@@ -1,0 +1,41 @@
+[
+ {
+  "out": "../book/foe/upholsterer/rest.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: A leaf-cutter bee as tall as a man on a ladder, up on her two hind legs like a tradeswoman at a window: a stout umber body, the breast all short bone-coloured fur, the round hind body banded in slate and bone with a brush of ochre bristles under it; a broad slate head, two elbowed feelers, a pair of short toothed jaws like the blades of shears; two pairs of clear smoky wings folded back over her, one pair over the other, with a few plain veins. She is turned to the LEFT. With her front legs she holds up before her, at arm's length, a piece she has cut from a rose leaf, a clean oval as long as her own body, green earth with one straight rib and a few veins, and has her head a little on one side, looking past its edge at somebody on the left to see whether it will fit. The leaf stands clear of her face. Where it lives on the page: filling the outer margin from the lower line to the top, the leaf held in over the words. From where one looks: straight from the side, at the height of her head. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/upholsterer/cuts.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/upholsterer/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same bee: keep her form, colours, fur, wings and six legs exactly, drawn by the same hand at the same scale. Only the pose and the view are new. She is turned to the LEFT. She has let the leaf go. She leans far forward to the left with her head stretched out and her jaws open wide, both front legs reaching beside them, as she would to cut a curve out of something; the wings half raised. Where it lives on the page: coming in from the outer edge at the height of the middle lines. From where one looks: from in front and a little above: the head and the open jaws are nearest and largest. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/upholsterer/folds.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/upholsterer/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same bee: keep her form, colours, fur, wings and six legs exactly, drawn by the same hand at the same scale. Only the pose and the view are new. She is turned to the LEFT. She bends over to the left and brings the leaf down round something that is not there: it is curved into an open half tube, its hollow side to the left, held at its two edges by her front and middle legs. Where it lives on the page: bent in over the first lines like somebody making a bed. From where one looks: from above and behind her shoulder. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/upholsterer/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/upholsterer/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same bee: keep her form, colours, fur, wings and six legs exactly, drawn by the same hand at the same scale. Only the pose and the view are new. She is turned to the LEFT. She lies on her side, dead, drawn together, the six legs folded, the wings crumpled under her; the oval leaf lies half over her like a cover. Where it lives on the page: on the lower line. From where one looks: from above and in front. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ }
+]

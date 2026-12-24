@@ -1,0 +1,41 @@
+[
+ {
+  "out": "../book/foe/porter/rest.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: A spider crab as large as a kitchen table, one of those that hang things on their backs: a wide body like a loaf, high in the middle and drawn out in front to a short forked beak, umber and slate with ochre along the edge; all over its back stand strong bent hooks of bone, a dozen of them, each by itself and EMPTY; two eyes on short stalks, two short feelers; eight long thin jointed legs, verdigris at the hip and bone at the tip, on which it stands high; two small slender claws held before it like the hands of a man who carries luggage. It is turned three quarters to the LEFT, high on its legs, the two claws held out open before it. Nothing hangs on any hook: the back is bare between them. Where it lives on the page: standing on the lower line, the hooks up among the words. From where one looks: from the side, a little above its back, so that the hooks stand clear of each other. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/porter/nips.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/porter/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same crab: keep its form, colours, hooks, eight legs and two claws exactly, drawn by the same hand at the same scale. Only the pose and the view are new. It is turned to the LEFT. It leans forward to the left on bent legs and stretches one of its small claws out as far as it goes, the tips just closing on something; the other claw is drawn back. The hooks are empty. Where it lives on the page: along the lower line, the one arm out under the words. From where one looks: from in front and low, the reaching claw nearest and largest. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/porter/sets.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/porter/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same crab: keep its form, colours, hooks, eight legs and two claws exactly, drawn by the same hand at the same scale. Only the pose and the view are new. It is turned to the LEFT. It stands as high as its legs go and lifts over itself, with both claws, a heavy travelling trunk of slate-blue boards with two ochre bands and a rope round it, about to set it down to the left. The hooks are empty. Where it lives on the page: at the foot of the page, the trunk held up into the first lines. From where one looks: from in front and near the ground, the trunk above one. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/porter/dead.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/porter/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same crab: keep its form, colours, hooks, eight legs and two claws exactly, drawn by the same hand at the same scale. Only the pose and the view are new. It is turned to the LEFT. It has sat down flat on the ground, dead, the legs slid out from under it on both sides, the claws open before it, the eye stalks laid down. The hooks still stand up, empty. Where it lives on the page: on the lower line, spread along it. From where one looks: from in front and above. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ }
+]
