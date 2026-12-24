@@ -458,7 +458,7 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "In hard cases, and in the shop.", uncommon: "In hard cases, and in the shop.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too.", fence: "Only in the shop." },
     helper: { name: "Augie", pic: "bust/augie" },
-    examples: ["what is a wild", "a name, a number, a word", "Bootlegger", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet"],
+    examples: ["what is a wild", "how do I sober up", "why did my attack miss", "how do I beat the Ragman", "18 damage", "hatchet", "how do I get HP back"],
   },
   sections: {
     how: { pic: "bust/augie" }, cards: { line: `${TO_FIND} of them to find.`, pic: "c:case_file" }, foes: { pic: "e:ragman" }, relics: { pic: "r:brass_knuckles" }, events: { pic: "panel/doorstep_home" }, words: { pic: "glyph:lens" },
