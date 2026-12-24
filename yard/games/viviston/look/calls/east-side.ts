@@ -1,0 +1,52 @@
+// The Docks of Viviston: the city stands so near behind her that only its great gate and what grows round that is on the page. Half out of the gate hangs a gun that was a ship, on five lines of light from five mirrors, and one after another they go taut. She pulls it out, and the mirrors go dark; or two containers are set down in the gate (asked for so, 2026-12-24).
+import { AT } from '../../client/signals/moments.ts';
+import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
+import type { P } from '../ships.ts';
+import { lies } from '../stand.ts';
+import { type Call, dyed, hung, placed, scrap, shines } from './call.ts';
+import { mirror } from './mirror.ts';
+
+/** In dots of the city: its size, the middle of the gate, and half as wide as that is; how large it is drawn. */
+const CITY = { w: 1240, h: 694, gate: [612, 560], r: 168, k: 0.8 } as const;
+/** In dots of the gun, that is seen the other way round, its teeth to the left: its size, its middle; and where each line holds it. */
+const GUN = { w: 620, h: 201, mid: [300, 104], k: 0.56, held: [[84, 78], [150, 56], [214, 38], [282, 18], [334, 60]] } as const;
+/** The five mirrors over the gate, from its middle, and half as wide as each is. */
+const FIVE = [[-226, -60, 19], [-150, -160, 21], [0, -204, 23], [150, -160, 21], [226, -60, 19]] as const;
+export const eastSide: Call = {
+  pictures: () => ['city-near', 'loose-wreck-lance'],
+  desk: { mid: [1186, 272], unit: 1, her: (box) => ({ ...lies(box), y: lies(box).y + 34 }), words: 610, answers: { take: { at: [96, 240, 380], thing: [970, 236, 250, 110, -8] }, send: { at: [96, 380, 380], thing: [1222, 270, 120, 100, 0] } } },
+  phone: { mid: [606, 128], unit: 0.44, words: 370, answers: { take: { at: [16, 124, 200], thing: [500, 112, 110, 50, -8] }, send: { at: [16, 208, 200], thing: [616, 138, 54, 46, 0] } } },
+  at({ mid, unit, now }, t, moved) {
+    const off = moved?.id === 'take' ? moved : null, fed = moved?.id === 'send' ? soft(0, 500, moved.done) : 0, k = GUN.k * unit, comes_ = comes(0, 900, t), hangs = { x: mid.x + mix(30, -96, comes_) * unit, y: mid.y + (26 + 16 * (1 - soft(AT.five[0], AT.five[4], t)) + 7 * rings(AT.five[4], 600, t, 2)) * unit }, at = off?.at ?? hangs, turn = -0.13 + 0.012 * Math.sin(now * 0.5) - 0.12 * (off?.go ?? 0), on = placed(at, turn, k, GUN.mid as P);
+    /** How much light each mirror has. */
+    const lights = FIVE.map((_, i) => (off !== null && off.done > 0 ? 1 - soft(110 * i, 110 * i + 170, off.done) : 1) * soft(AT.five[i]!, AT.five[i]! + 120, t)), all = lights.reduce((a, b) => a + b, 0) / 5;
+    return {
+      hands: [],
+      deeds: {
+        take: { takes: 'thing', from: hangs, r: 0.5 * GUN.h * k * 0.7, to: { x: hangs.x - 120 * unit, y: hangs.y + 120 * unit }, ms: 900, rests: 900, heavy: 200, heard: 'iron' },
+        send: { takes: 'box', n: 2, to: { x: mid.x + 88 * unit, y: mid.y + 92 * unit }, turn: 0, wide: 104 * unit, ms: 640, rests: 700 },
+      },
+      behind(g, art, near) {
+        const seen = soft(0, 700, t), city = art('city-near'), light = Math.min(1, 0.68 * all + 0.4 * fed); g.globalAlpha = seen;
+        hung(g, mid, 0, CITY.k * unit, CITY.gate as P, () => {
+          const [x, y] = CITY.gate, r = CITY.r, deep = g.createRadialGradient(x, y - 20, 20, x, y, r); deep.addColorStop(0, `rgba(255,190,150,${(0.5 * seen * (0.5 + 0.5 * all) + 0.3 * near('send')).toFixed(2)})`); deep.addColorStop(1, 'rgba(70,20,44,.9)'); g.fillStyle = '#1a0a16'; g.beginPath(); g.rect(x - r - 9, y - r - 9, 2 * r + 18, CITY.h - 26 - (y - r - 9)); g.save(); g.clip(); g.beginPath(); g.arc(x, y, r + 8, 0, 7); g.fill(); g.fillStyle = deep; g.fill(); g.restore();
+          g.drawImage(dyed(city, 'brightness(.58)'), 0, 0); if (light > 0.01) { g.globalAlpha = seen * light; g.drawImage(city, 0, 0); }
+        });
+        g.globalAlpha = 1;
+      },
+      draw(g, art, _web, near) {
+        const gun = art('loose-wreck-lance');
+        FIVE.forEach(([x, y, r], i) => {
+          const from = { x: mid.x + x * unit, y: mid.y + y * unit }, [hx, hy] = GUN.held[i]!, to = on(hx, hy), lit = lights[i]!, slack = (1 - soft(AT.five[i]!, AT.five[i]! + 90, t)) * 46 * unit;
+          if (lit > 0.02 || t < AT.five[i]!) { g.globalCompositeOperation = 'lighter'; for (const [wide, much] of [[9, 0.12], [2.2, 0.85]] as const) { g.strokeStyle = `rgba(255,240,206,${(much * mix(t < AT.five[i]! ? 0.25 : 0, 1, lit) * (0.86 + 0.14 * Math.sin(now * 3 + i))).toFixed(3)})`; g.lineWidth = wide * unit; g.beginPath(); g.moveTo(from.x, from.y); g.quadraticCurveTo((from.x + to.x) / 2, (from.y + to.y) / 2 + slack, to.x, to.y); g.stroke(); } g.globalCompositeOperation = 'source-over'; }
+          mirror(g, from, r * unit, 0.3 + 0.6 * lit, 0.8 * lit);
+        });
+        if (gun.width === 0) return;
+        // As far as it is still in the gate one does not see it.
+        const [sheet, s] = scrap(GUN.w, GUN.h); s.save(); s.translate(GUN.w, 0); s.scale(-1, 1); shines(s, 1 + 0.25 * near('take')); s.drawImage(gun, 0, 0); s.filter = 'none'; s.restore();
+        const inside = 1 - (off?.go ?? 0); if (inside > 0.01) { s.globalCompositeOperation = 'destination-out'; const shade = s.createLinearGradient(330, 0, 600, 0); shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, `rgba(0,0,0,${inside.toFixed(2)})`); s.fillStyle = shade; s.fillRect(330, 0, 290, GUN.h); s.globalCompositeOperation = 'source-over'; }
+        hung(g, at, turn, k, GUN.mid as P, () => g.drawImage(sheet, 0, 0, GUN.w, GUN.h, 0, 0, GUN.w, GUN.h));
+      },
+    };
+  },
+};

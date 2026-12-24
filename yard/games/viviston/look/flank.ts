@@ -38,6 +38,8 @@ const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body
 export const WHALE = opened(BODY);
 /** THE ONE LINE TO CHANGE for another flank. */
 export const FLANK: Flank = WHALE;
+/** Her hide where an arm leaves her, and her skin from its elbow on. */
+export const TONES: Tones = FLANK.tones ?? { dark: [0.37, 0.21, 0.33], pale: [0.93, 0.57, 0.62] };
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Where her picture lies for the middle of her place and her length: its left upper corner, and how large a dot of it is. */
